@@ -150,7 +150,7 @@ type is `ChartPrimaryView`: `'absolute' | 'percentage' | 'calendar-return'`, def
 
 The FX list (`routes/(app)/fx/+page.svelte`) works the same way, with `buildFxCalendarQuery()`
 (`lib/utils/reducedFxQuery.ts`) over `POST /fx/currencies/convert` (sampling:
-[backend FX architecture](../../../backend/fx/architecture.md#convert-sampling)).
+[backend FX architecture](../../../backend/fx/architecture/sampling.md#convert-sampling)).
 
 - For each card in the view it builds one conversion of 1 unit in the direction the card shows the pair (a flipped card
   asks the flipped rate), with the calendar signal, `key` `fx:<slug>` and `max_points` from the card's plot width.

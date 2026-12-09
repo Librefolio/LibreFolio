@@ -82,4 +82,4 @@ flowchart LR
 !!! note "Related pages"
 
     [Styling & Design System](../styling.md) for the variables and the dark mode the Lab edits, and
-    [Charts & Animations](../components/charts.md) for how the charts build their ECharts options.
+    [Charts & Animations](../components/charts/index.md) for how the charts build their ECharts options.

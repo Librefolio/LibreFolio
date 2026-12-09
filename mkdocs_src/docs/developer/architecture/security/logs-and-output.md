@@ -227,7 +227,7 @@ without its query string. No surface prints a raw error object.
 
 `client_log_level()` (`backend/app/logging_config.py`) holds the rule. Two states only: the level itself is not
 published. `instanceConfig.load()` hands each answer's value to `setApiConsoleLevel()`
-([Instance configuration](../../frontend/state/app-state.md#instance-config)). The level is `error` until an answer
+([Instance configuration](../../frontend/state/app-state/instance-config.md#instance-config)). The level is `error` until an answer
 sets it, and a failed or superseded request changes nothing.
 
 **Every test backend runs at `DEBUG`.** `dev.py server --test` always sets `LIBREFOLIO_LOG_LEVEL=DEBUG` (`cmd_server()` in

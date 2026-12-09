@@ -80,8 +80,8 @@ graph TD
     - 🔎 **[Asset Search & Link-Finder](../../backend/assets/search_link_finder.md)**: the three-layer interactive
       search (on-site → `ddgs` web link-finder → `resolve_url`). Best-effort, last resort, and **never** used on
       automated price fetches.
-- 💱 **[FX Architecture](../../backend/fx/architecture.md)**: the foreign exchange system.
-    - 🔀 **[FX Configuration & Routing](../../backend/fx/configuration.md)**: the multi-provider setup.
+- 💱 **[FX Architecture](../../backend/fx/architecture/index.md)**: the foreign exchange system.
+    - 🔀 **[FX Configuration & Routing](../../backend/fx/configuration/index.md)**: the multi-provider setup.
 - 🧮 **[Financial Math Layer](../../backend/financial_math.md)**: `backend/app/services/financial_math/`, the one home
   of financial calculations — package map, layer rules, guards.
 - 📉 **[Risk Engine](../../backend/risk/architecture.md)**: bulk risk analytics over a portfolio, a broker, an asset or
@@ -89,7 +89,7 @@ graph TD
 - 🧰 **[Tool Plugins](../patterns/tool_plugins/index.md)**: atomic, typed calculations behind a versioned catalogue, each
   computed in a spawned process the executor owns. Two Tools share one [planner engine](../../backend/pac_allocator.md):
   the PAC allocator and the Portfolio rebalancer.
-- 🧭 **[Onboarding Guides](../../frontend/onboarding.md)**: welcome setup, intro tour and contextual guides, with
+- 🧭 **[Onboarding Guides](../../frontend/onboarding/index.md)**: welcome setup, intro tour and contextual guides, with
   versioned per-user progress kept by the backend.
 - 📁 **File uploads**: custom uploads are stored with a JSON metadata sidecar; the default avatars are seeded at
   startup (`backend/app/services/files/static_uploads.py`). Broker report files belong to

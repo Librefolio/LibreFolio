@@ -139,4 +139,4 @@ in the interface locale, never as a raw ISO date.
   and the sign stay readable.
 - The Abs composition rows (assets at cost, returns, capital) print `—` at zero, masked or not.
 
-The general rule is in [ECharts formatters](../../state/app-state.md#privacy-echarts).
+The general rule is in [ECharts formatters](../../state/app-state/privacy-masking.md#privacy-echarts).

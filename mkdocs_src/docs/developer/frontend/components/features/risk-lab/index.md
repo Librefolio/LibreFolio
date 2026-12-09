@@ -37,5 +37,5 @@ flowchart LR
 - 📗 **[Risk Tab](../../../../../user/dashboard/risk.md)** — the Dashboard's user page
 - 📉 **[Risk Engine](../../../../backend/risk/architecture.md)** — request flow, analytics, eligibility, controller and benchmark store
 - 🧺 **[AssetPickerPanel](../../core-ui/select/asset-picker-panel.md#assetpickerpanel)** — the panel behind the lab's **+**
-- 🛡️ **[DataQualityBanner](../../../data-quality-banner.md)** — the banner above the sections
+- 🛡️ **[DataQualityBanner](../../../data-quality-banner/index.md)** — the banner above the sections
 - 📊 **[Risk Metrics](../../../../../financial-theory/technical-analysis/risk-metrics/index.md)** — the mathematics

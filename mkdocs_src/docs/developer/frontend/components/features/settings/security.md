@@ -57,7 +57,7 @@ It changes neither of its inputs.
 - Pushed after the server's findings, the stable sort puts it after the server's warnings and before the infos. With
   the mode pinned by `LIBREFOLIO_REGISTRATION` the notice is `auth.notices.openRegistrationLocked`, without an action.
 - The finding holds whether or not the notice was closed: the tab does not read the
-  [instance notices](../../../state/app-state.md#instance-notices).
+  [instance notices](../../../state/app-state/instance-notices.md#instance-notices).
 - The blocked scripts: when `blockedScripts` (the sources of the scripts the Content-Security-Policy blocked in this
   tab, read by `readBlockedScripts()`) is not empty, a `warning` with the id `platform.blockedScript`
   (`BLOCKED_SCRIPT_ID`).

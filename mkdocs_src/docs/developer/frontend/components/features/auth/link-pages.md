@@ -20,7 +20,7 @@ The cards these pages draw are on [Link page cards](link-cards.md).
 | Token inspected as | `invite` | `password_reset` | `admin_setup` |
 | Valid link | `RegisterCard` in [invitation mode](sign-in-cards.md#registercard): `inviteToken`, then `initialEmail` and `grantsAdmin` from the inspection. While the mode in force is `disabled`, the page shows `closed`: the server would refuse the invitation | `ResetPasswordCard` for the `username` of the inspection | [`SetupCard`](link-cards.md#setupcard) for the `username` of the inspection. The registration mode plays no part: setting up the administrator is not a registration |
 | Success | The [message of `RegisterCard`](sign-in-cards.md#registercard), with its tone, goes to `setAuthFlash()` | `ondone`: `setAuthFlash()` with `auth.resetPassword.done` | `ondone`: the setup answered like a login, session cookie included; the page awaits `auth.checkAuth()`, so the auth store holds the administrator, and leaves no flash |
-| Then | `goto('/')`: the login page shows the message in `login-success` | The same | `goto('/dashboard')`: the `(app)` layout's bootstrap and gate take over, Welcome first ([From login to the first guide](../../../onboarding.md#layout-gate)) |
+| Then | `goto('/')`: the login page shows the message in `login-success` | The same | `goto('/dashboard')`: the `(app)` layout's bootstrap and gate take over, Welcome first ([From login to the first guide](../../../onboarding/login-to-first-guide.md#layout-gate)) |
 
 All five link pages are outside the `(app)` group: they need no session, and none runs an auth check on mount
 (`/setup` runs one once its setup has signed the administrator in). They are not prerendered, so the backend serves
@@ -118,4 +118,4 @@ would lose the token, already out of the address bar. The page handles the answe
 - `/verify-email` shows its own failure, with **Retry**.
 
 The `423` `instance_blocked` handling holds on those pages too: it turns
-[`instanceBlock`](../../../state/app-state.md#instance-block) on.
+[`instanceBlock`](../../../state/app-state/instance-block.md#instance-block) on.

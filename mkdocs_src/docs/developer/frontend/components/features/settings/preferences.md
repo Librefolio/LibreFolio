@@ -73,7 +73,7 @@ of `PreferencesTab` (`{id: 'onboarding', icon: Compass, labelKey: 'onboarding.se
 - It lists every onboarding flow with its progress and lets the user replay any of them without changing that recorded
   progress.
 - This section covers the Settings UI only. When a guide is due, what a replay does once it runs and where its position
-  is kept are explained in [Onboarding Guides](../../../onboarding.md).
+  is kept are explained in [Onboarding Guides](../../../onboarding/index.md).
 
 ### 📋 What it lists
 

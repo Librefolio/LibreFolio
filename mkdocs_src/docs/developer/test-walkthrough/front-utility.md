@@ -57,7 +57,7 @@ lane `registration_mode` open and no user limit.
 
 The usage line, the limit banner, the billing link, the refusals with their error codes and the copy itself are left
 to the Vitest component tests: see
-[Users Tab and Account Deletion Tests](../frontend/components/features/settings.md#users-tests).
+[Users Tab and Account Deletion Tests](../frontend/components/features/settings/users-tests.md#users-tests).
 
 ```bash
 ./dev.py test front-utility admin-users
@@ -121,7 +121,7 @@ that wrote it clears it over the API; then the asset is deleted.
 - the justETF and Borsa Italiana search preferences of both users on their default.
 
 The tab's rules without a browser are in the Vitest files listed in
-[Plugin Settings › Tests](../architecture/patterns/plugin_settings.md#tests).
+[Plugin Settings › Tests](../architecture/patterns/plugin_settings/tests.md#tests).
 
 ```bash
 ./dev.py test front-utility plugin-settings

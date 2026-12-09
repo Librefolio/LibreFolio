@@ -190,7 +190,7 @@ Add one with the i18n tool, which finds the source from the prefix:
 ```
 
 - A message with a count is an ICU plural, and its text must differ between languages (*Locale-Sensitive ICU
-  Messages*, in the [frontend i18n guide](../../../frontend/i18n.md)).
+  Messages*, in the [frontend i18n guide](../../../frontend/i18n/index.md)).
 - `TestGenericCSVRefusesWithACode` (`test_brim_providers.py`) and `TestRefusalCodes` (`test_brim_degiro.py`) pin the
   codes and contexts of the two plugins file by file.
 - `defaultPluginCheck.test.ts` (`./dev.py test front-transaction tx-unit`) checks that every code has its key in the

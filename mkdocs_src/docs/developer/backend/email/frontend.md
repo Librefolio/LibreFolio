@@ -65,7 +65,7 @@ A `data-testid` on each part (`email-tab`, `email-state`, `email-problem`, `emai
 
 ### 🌍 Its Texts
 
-The texts are a subsystem source of the frontend catalogue ([The Sources](../../frontend/i18n.md#sources)): its
+The texts are a subsystem source of the frontend catalogue ([The Sources](../../frontend/i18n/catalogue.md#sources)): its
 `prefixes.txt` owns `email`, and the four languages hold the same keys. They cover:
 
 - the tab, the states, the ten problem codes and `unknown`, the budget, the test email and its errors;

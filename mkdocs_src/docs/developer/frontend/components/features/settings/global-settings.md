@@ -73,7 +73,7 @@ bar, `limit_locked` of `GET /backup/instance/storage` (`getInstanceStorage`). Th
 
 The server variable `LIBREFOLIO_REGISTRATION` can pin it
 ([Registration Modes](../../../../architecture/access_control/registration.md#registration-modes)). The tab learns it from the
-[instance configuration](../../../state/app-state.md#instance-config),
+[instance configuration](../../../state/app-state/instance-config.md#instance-config),
 `instanceConfig.config.accounts.registration_locked`:
 
 - **Locked by the variable**: the select shows the mode in force, `instanceConfig.config.accounts.registration_mode`,

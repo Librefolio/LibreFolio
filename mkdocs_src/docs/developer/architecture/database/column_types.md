@@ -151,8 +151,8 @@ zero. Decimals are never refused.
 
 The conversions read only the rates from `1E-10` up to below `1E+14` (`usable_fx_rate_bounds()`): an infinite, 0 or
 20-digit rate an older release stored is a missing rate. See
-[FX Configuration & Routing](../../backend/fx/configuration.md#chain-dates-writes-and-counters) and
-[FX Architecture](../../backend/fx/architecture.md#convert-bulk-window).
+[FX Configuration & Routing](../../backend/fx/configuration/auto-sync.md#chain-dates-writes-and-counters) and
+[FX Architecture](../../backend/fx/architecture/rate-reads.md#convert-bulk-window).
 
 ## 🕒 Timestamps {: #timestamps }
 

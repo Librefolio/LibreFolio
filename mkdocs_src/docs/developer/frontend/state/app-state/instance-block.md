@@ -1,7 +1,7 @@
 # 🔒 Instance block {: #instance-block }
 
 The instance block is a flag: whether the hosting provider blocked this instance (backend side:
-[Instance Block](../../../architecture/security.md#instance-block)). The first `423` `instance_blocked` from the API
+[Instance Block](../../../architecture/security/instance-block.md#instance-block)). The first `423` `instance_blocked` from the API
 turns it on, and the `(app)` layout then shows the block page instead of the app. Paths are relative to
 `frontend/src/`.
 
@@ -63,7 +63,7 @@ instanceBlock.blocked; // true, in the same tick: the (app) layout shows Instanc
 
 The backend answers `423` only to a signed-in user. Anyone else gets the `401` of `get_current_user()`, which the
 interceptor turns into the login as usual, except on `/` (the login already) and on the anonymous pages of a link,
-which handle the `401` themselves ([A 401 on a Link Page](../../components/features/auth.md#link-page-401)).
+which handle the `401` themselves ([A 401 on a Link Page](../../components/features/auth/link-pages.md#link-page-401)).
 
 ---
 
@@ -98,7 +98,7 @@ When the answer's `backup_available` is `true`, and only then, a second `<sectio
   delete, no restore.
 
 The server decides who gets it (the administrators: see
-[Instance Block](../../../architecture/security.md#instance-block)); the page never guesses it from the role, so a
+[Instance Block](../../../architecture/security/instance-block.md#instance-block)); the page never guesses it from the role, so a
 `false`, a missing field, a pending or a failed request mean no section, for an administrator too.
 
 The section stays outside the `role="alert"` one, so a screen reader announces the block, not the card and its

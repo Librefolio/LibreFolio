@@ -65,7 +65,7 @@ A renderer that shows money, holdings, or rates follows the privacy masking cont
 - rates and percentages explicitly `public`;
 - `—` for a missing value.
 
-See [Contract for Tool renderers](../../../frontend/state/app-state.md#tool-renderer-privacy-contract).
+See [Contract for Tool renderers](../../../frontend/state/app-state/privacy-masking.md#tool-renderer-privacy-contract).
 
 ## 🏷️ Version labels
 

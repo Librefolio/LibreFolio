@@ -87,7 +87,7 @@ graph TD
 | Role | Path |
 |------|------|
 | Primary mkdocs | `mkdocs_src/docs/developer/frontend/styling.md` |
-| i18n mkdocs | `mkdocs_src/docs/developer/frontend/i18n.md` |
+| i18n mkdocs | `mkdocs_src/docs/developer/frontend/i18n/index.md` |
 | Settings mkdocs | `mkdocs_src/docs/developer/architecture/settings/index.md` |
 | App layout | `frontend/src/routes/(app)/+layout.svelte` |
 | Header | `frontend/src/lib/components/layout/Header.svelte` |

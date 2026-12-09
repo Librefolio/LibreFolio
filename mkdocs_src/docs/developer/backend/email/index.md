@@ -101,6 +101,6 @@ flowchart LR
   these emails carry
 * ⚡ **[Asynchronous Architecture](../../architecture/patterns/async.md)** — the Event Loop Blocking Rule
 * ⚙️ **[Settings System](../../architecture/settings/index.md)** — the `backend/app/config/` package and `.env.example`
-* 🌍 **[Internationalization](../../frontend/i18n.md#sources)** — the i18n sources, the `email` subsystem among them
+* 🌍 **[Internationalization](../../frontend/i18n/catalogue.md#sources)** — the i18n sources, the `email` subsystem among them
 * 🗂️ **[Tab registry](../../frontend/components/features/settings/tab-registry.md#tab-registry)** — `SETTINGS_TABS`, the tabs of
   the Settings page

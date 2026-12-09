@@ -61,7 +61,7 @@ Every frontend category runs Playwright specs and the Vitest unit files next to 
 | `front-transaction` | Bulk and form modals, transactions table, split and promote, WAC, import wizard + payload and commit helpers |
 | `front-portfolio` | Dashboard charts, data-quality banners, page cache, privacy masking, risk analysis + portfolio and risk stores |
 | `front-ai-export` | AI Export panel, catalog, session memory, public contracts + AI Export and signal units |
-| `front-designer-lab` | The debug-only [Designer Lab](../frontend/designer-lab.md): live preview in another tab, element picker, neutrality of the idle client + Lab units |
+| `front-designer-lab` | The debug-only [Designer Lab](../frontend/designer-lab/index.md): live preview in another tab, element picker, neutrality of the idle client + Lab units |
 
 The frontend categories shared by several pages are introduced in the [Frontend Tests Overview](front-overview.md).
 

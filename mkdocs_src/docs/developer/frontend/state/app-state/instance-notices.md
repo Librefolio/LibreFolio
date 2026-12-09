@@ -45,8 +45,8 @@ instanceNotices.hide('assets.disallowedProviders');
 
 The feature that registers a notice decides who sees it (it knows the user and their role) and hides it when the
 condition is gone. Two features register one: the catch-up of the prices
-([Updating prices…](../../components/features/live-ticker.md#price-refresh)) and the
-[open-registration warning](../../components/features/auth.md#open-registration-notice) (`accounts.openRegistration`,
+([Updating prices…](../../components/features/live-ticker/price-refresh.md#price-refresh)) and the
+[open-registration warning](../../components/features/auth/after-login.md#open-registration-notice) (`accounts.openRegistration`,
 for administrators).
 
 ---

@@ -83,7 +83,7 @@ Which keys a plugin may hold, how to add them and the gate that keeps them there
 A subsystem and the plugins can share a namespace. `pluginSettings` holds the texts of the **Plugins** tab of
 Settings and of **Configure** (`pluginSettings.tab.*`, `pluginSettings.secret.*`, `pluginSettings.refusals.*`…).
 The labels, descriptions and options of each plugin's own `settings_fields` live in that plugin's fragment
-([Labels and Translations](../../architecture/patterns/plugin_settings.md#translations)):
+([Labels and Translations](../../architecture/patterns/plugin_settings/declaring.md#translations)):
 
 | Branch | Plugins with settings |
 |---|---|

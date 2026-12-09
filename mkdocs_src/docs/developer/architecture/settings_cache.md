@@ -47,7 +47,7 @@ the admin views, and `close_all_caches()`, called at application shutdown to sto
 **Clears from the code.** The FX service calls `clear_cache(name)` itself, because its writes make cached portfolio
 results stale. Every rate write — a provider sync that changed points, a manual upsert, a deletion that removed rows —
 clears `portfolio_layer2` and `portfolio_blob` (see
-[FX Architecture](../backend/fx/architecture.md#portfolio-cache-invalidation)).
+[FX Architecture](../backend/fx/architecture/storage.md#portfolio-cache-invalidation)).
 
 ### 🗂️ The registered caches
 

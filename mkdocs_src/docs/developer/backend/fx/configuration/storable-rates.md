@@ -23,7 +23,7 @@ the conversions skip as unusable ([Loading only the usable rate window](../archi
 `99999999999999.99` stays the double `99999999999999.98` and is kept.
 
 `storable_fx_rate()` counts the digits without a decimal context and never raises: `1E+1000000` and `1E-2000000` are
-refused, never an overflow or a zero (see [Decimal Columns](../../../architecture/database/index.md#decimal-columns)).
+refused, never an overflow or a zero (see [Decimal Columns](../../../architecture/database/column_types.md#decimal-columns)).
 A negative rate is its callers' to refuse.
 
 ## ⏭️ A provider's rate the column cannot keep is skipped {: #provider-rates-skipped }

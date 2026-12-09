@@ -48,7 +48,7 @@ steps the component did not reach. A step a clean import never shows — `import
 *Pending* after a first import.
 
 The Import guide's wiring, including its hand-off to the bulk editor for `import.bulk`, is documented with the wizard
-in [Onboarding: the contextual import guide](../components/features/import-wizard.md#import-guide-wiring).
+in [Onboarding: the contextual import guide](../components/features/import-wizard/onboarding-guide.md#import-guide-wiring).
 
 ## 🎯 Anchors and stalls {: #anchors }
 
@@ -109,7 +109,7 @@ body, the transaction form) is used as that container.
 (`onboarding-coachmark-panel`) carries `data-subdued`.
 
 Full rules, and the page-author rule for tabs and collapsed panels:
-[Anchor presence and stalls](../components/features/import-wizard.md#guide-anchor-stall).
+[Anchor presence and stalls](../components/features/import-wizard/onboarding-guide.md#guide-anchor-stall).
 
 ## 📱 Desktop and mobile {: #mobile }
 

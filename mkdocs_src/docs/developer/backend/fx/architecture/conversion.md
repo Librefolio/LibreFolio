@@ -39,7 +39,7 @@ infinite amount.
 
     A database may hold rows the column cannot keep: an infinite rate, 0, or 20 digits before the decimal point.
     The conversions skip them as above. Read through the model, a stored inf still gives `Decimal('Infinity')` (see
-    [Decimal Columns](../../../architecture/database/index.md#decimal-columns)); the FX writers never write one.
+    [Decimal Columns](../../../architecture/database/column_types.md#decimal-columns)); the FX writers never write one.
 
 ### 🔗 No triangulation
 

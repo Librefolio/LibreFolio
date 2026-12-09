@@ -73,7 +73,7 @@ on that path is therefore either:
 - loaded with `import()` where it is used, as the
   [price-refresh notice](../../frontend/components/features/live-ticker/price-refresh.md#price-refresh-notice) is;
 - or keeps its state in a plain module behind a reactive face, as the
-  [instance block](../../frontend/state/app-state.md#instance-block) does.
+  [instance block](../../frontend/state/app-state/instance-block.md#instance-block) does.
 
 ## 🧰 Probe Types
 

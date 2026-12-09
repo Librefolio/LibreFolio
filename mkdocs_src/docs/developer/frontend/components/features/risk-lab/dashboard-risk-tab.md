@@ -168,7 +168,7 @@ The catalogue offers `rate_shock` on one asset only, so the Dashboard and Broker
 ## 🚩 Notices and Refresh {: #dashboard-notices }
 
 - **Header.** `levels/RiskPanelHeader.svelte` draws the title and subtitle, the period line, **Sync** (not on one
-  asset) and the guide's icon. Under it come the load error and the [DataQualityBanner](../../../data-quality-banner.md)
+  asset) and the guide's icon. Under it come the load error and the [DataQualityBanner](../../../data-quality-banner/index.md)
   in `grouped` mode over the controller's merged issues.
 - Its `handleQualityAction()` goes through the lab's `labQualityAction()`
   ([Notices and Frames](lab-sections.md#notices)): any `sync_*` opens the header's own `PageSyncModal`, `navigate_asset`

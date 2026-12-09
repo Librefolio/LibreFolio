@@ -106,10 +106,10 @@ New components use **Runes**. A minority of older components use none, so Svelte
 | [Styling](styling.md) | Tailwind CSS, colour roles and fonts |
 | [Designer Lab](designer-lab/index.md) | Debug-build tool to restyle the app live and export the changes |
 | [Components](components/index.md) | Reusable UI components |
-| [DataTable](components/core-ui/data-table.md) | Table with sorting, filtering, pagination |
+| [DataTable](components/core-ui/data-table/index.md) | Table with sorting, filtering, pagination |
 | [Toolbar & Responsive Layout](components/core-ui/toolbar.md) | `PageToolbar` shell, threshold-driven tiers, per-page tuning |
-| [Authentication](components/features/auth.md) | LoginCard, RegisterCard, ForgotPasswordCard |
-| [Settings](components/features/settings.md) | User preferences, profile, and global settings |
+| [Authentication](components/features/auth/index.md) | LoginCard, RegisterCard, ForgotPasswordCard |
+| [Settings](components/features/settings/index.md) | User preferences, profile, and global settings |
 | [File Upload](components/core-ui/file-upload.md) | File uploader, image crop, asset picker |
 | [Internationalization](i18n/index.md) | Languages, the key catalogue and number formats |
 | [PWA & Mobile](pwa.md) | Installable app, icons and mobile CSS |
