@@ -342,6 +342,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Le manuel correspond de nouveau à l'application** : chaque page pour les utilisateurs, les administrateurs et de théorie financière a été vérifiée sur le code de cette version, et quelque 450 affirmations qui n'étaient plus vraies (libellés, valeurs par défaut, limites, formules) ont été corrigées.
 - **L'accueil de la documentation affiche les téléchargements** : l'encadré *Rester informé ?* lit les téléchargements de l'image Docker (total, 30 derniers jours, un petit graphique quotidien) et les compteurs Watch et Star quand GitHub répond ; sans réponse, l'encadré reste comme avant, sans chiffres.
 - **Pages du guide plus courtes** : les pages utilisateur les plus longues (positions, création des actifs, PAC allocator, reliaison, espace de travail en masse, Danske Bank, Crédit Agricole) sont divisées en sous-pages, sans changer d'adresse ; le manuel développeur est réécrit en pages courtes, chacune vérifiée sur le code.
+- **Un manuel du développeur en pages courtes** : ses longues pages (sécurité, architecture, plugins, frontend, cœur du backend, FX, API et tests) sont désormais des dossiers de pages courtes, un sujet chacune, avec tous les liens mis à jour.
 
 ### 🐛 Corrections
 

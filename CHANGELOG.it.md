@@ -342,6 +342,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Il manuale torna a dire quello che fa l'app**: ogni pagina per utenti, amministratori e di teoria finanziaria è stata verificata sul codice di questa release, e circa 450 affermazioni non più vere (etichette, valori predefiniti, limiti, formule) sono state corrette.
 - **La home della documentazione mostra i numeri dei download**: il riquadro *Rimani aggiornato?* legge i download dell'immagine Docker (totale, ultimi 30 giorni, un piccolo grafico giornaliero) e i contatori Watch e Star quando GitHub risponde; senza risposta il riquadro resta com'era, senza numeri.
 - **Pagine della guida più brevi**: le pagine utente più lunghe (posizioni, creazione degli asset, PAC allocator, ricollegamento, area di lavoro in blocco, Danske Bank, Crédit Agricole) sono divise in sotto-pagine, senza cambiare indirizzo; il manuale sviluppatori è riscritto in pagine brevi, ciascuna controllata sul codice.
+- **Un manuale per sviluppatori a pagine brevi**: le sue pagine lunghe (sicurezza, architettura, plugin, frontend, nucleo del backend, FX, API e test) ora sono cartelle di pagine brevi, un argomento ciascuna, con tutti i link aggiornati.
 
 ### 🐛 Corretto
 
