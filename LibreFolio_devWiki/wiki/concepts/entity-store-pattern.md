@@ -40,6 +40,10 @@ createEntityStore<T, Id>({
     isLoaded(): boolean,
 }
 ```
+> 2026-12-04 (PERF-2, `25f6ef567`): `load()` is `ensureLoaded()` that rejects on failure; `markStale()` keeps the rows,
+> the next load asks again, and an answer that left before it is dropped; `refreshAll()` makes callers already waiting
+> wait for the new answer, not an empty list. `assetStore` calls `markStale()` from a bus listener that ignores prices,
+> events and FX ([[concepts/frontend-session-cache-map]]).
 
 ## Where It Applies
 

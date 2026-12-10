@@ -28,6 +28,11 @@ A chip's remove button (×) inside a chip-wide tooltip does the same, so removin
 When wrapping an **action** in `Tooltip`, decide whether a click should pin the hint. For a button that opens a modal
 or a menu, it should not: stop propagation in its handler.
 
+Since 85 BTN-0 (1.4) an action button is the standard `Button`, whose name and help come from `pressable` and the
+Tooltip's external-target mode: there is no wrapper to pin, and a click closes the name. The `stopPropagation` trick is
+needed only for a `Tooltip interactiveChild` wrapper that is still around an action. See
+[[decisions/standard-button-tap-acts-long-press-names]].
+
 ## Impact
 Found while writing the feature (F-3b V1), before any review. No user impact.
 

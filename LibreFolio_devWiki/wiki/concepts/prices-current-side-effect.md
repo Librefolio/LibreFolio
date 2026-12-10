@@ -78,6 +78,10 @@ in-memory chart series:
 > the chart reaches today, paused while the tab is hidden or idle, no poller for a manual asset). It still calls
 > `/current` only, never `/sync`.
 
+> 2026-12-10: the backend side effect is unchanged, but the frontend bus now counts an answer as a write only when a
+> quote changed (value or `as_of_date`) since the last one seen for that asset; `db:*` fallbacks, errors and
+> `RATE_LIMITED` never count (`currentPriceChange.ts`, `fe94bbb19`). See [[problems/live-price-poll-aged-every-cache]].
+
 **Manual "Sync" button** — call `/sync` only. Its `changed_points` delta
 is authoritative *only* when the request is not preceded, in the same
 flow, by a `/current` call for the same asset.
@@ -117,6 +121,9 @@ mirato post-sync"** (post-mortem v3 → v4), 2026-04-24. An earlier version
 of the asset-detail live poll tried a "silent sync" detour to capture a
 fresh delta after each `/current` call; it always produced an empty
 `changed_points` and was removed in v4.
+1.4 (project 76): providers that support it are read in bulk per provider group; assets read but not asked go to the
+cache only, never to today's row; a quote dated before today never replaces a past close —
+[[decisions/live-prices-read-in-bulk-per-provider]].
 
 ## Source files
 

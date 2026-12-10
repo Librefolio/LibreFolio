@@ -64,6 +64,9 @@ graph TD
   *2026-11-07 lint: the average purchase cost (WAC, the PMC/PRU of the UI) is now computed and shown everywhere by one
   function, `backend/app/services/financial_math/average_cost.py` ([[decisions/financial-math-single-average-cost]]);
   what stays deferred is the user's choice of a fiscal sale method, [[F-081]] (`planned`).*
+  *2026-12-10 (1.4 ingest): the lots analysis matches in FIFO and in LIFO in one request and the panel switches
+  between them ([[decisions/lots-fifo-and-lifo-one-request]]); F-081 is `documented`, a saved preference and SelectID
+  stay backlog.*
 - [[decisions/financial-math-one-home]] — one home for every financial calculation, moved by renames first and a cut second, guarded by an AST test (2026-10-12).
 - [[decisions/native-cash-daily-revaluation]] — foreign cash revalued every day; its exchange result is a return, never capital (2026-10-12).
 - [[decisions/pac-scip-searches-exact-replay-certifies]] and [[decisions/pac-lexicographic-fixed-l2-objective]] — the
@@ -84,7 +87,7 @@ workstream J lot CP-6 (2026-10-16).*
 
 ## What comes next
 
-- [[F-081]] Fiscal Sale Method — allow users to choose FIFO / LIFO / PMC / SelectID per fiscal jurisdiction. This will be an additive change to F-056, not a rewrite.
+- [[F-081]] Fiscal Sale Method — allow users to choose FIFO / LIFO / PMC / SelectID per fiscal jurisdiction. This will be an additive change to F-056, not a rewrite. *1.4: FIFO and LIFO shipped (project 69); a saved preference and SelectID remain.*
 - [[F-091]] Multi-Worker Cache Server — if the deployment model moves to multiple hosts, the in-process cache (currently `theine` per-process) would need a Redis backend. The abstraction in `utils/runtime/cache.py` (`cache_utils.py` until 2026-10-12) makes this a provider-swap change.
 
 ## Source files

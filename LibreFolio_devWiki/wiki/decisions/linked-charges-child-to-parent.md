@@ -4,7 +4,7 @@ category: decision
 date: 2026-12-03
 status: resolved
 tags: [transactions, fee, tax, linked-charges, lots, brim, issue-25]
-related: [decisions/tx-link-uuid-semantics, decisions/cash-transfer-split-promote, decisions/batch-only-split-promote]
+related: [decisions/tx-link-uuid-semantics, decisions/cash-transfer-split-promote, decisions/batch-only-split-promote, decisions/linked-charge-lots-step-zero, decisions/linked-charge-import-linking, decisions/linked-row-change-asks-in-one-window, concepts/bulk-queue-matches-the-grid, sources/project66-linked-charges-2026-11]
 ---
 
 # Decision: a linked charge points at its parent
@@ -44,6 +44,7 @@ alone. Consequences:
   bank gives only the total (Danske Bank), the plugin splits it when quantity × price explains it, and otherwise
   leaves the total and asks;
 - the charge stays **out of the cost basis** of the purchase (D3): it is a cost of the lot, listed among its charges.
+  Where it lands instead: [[decisions/linked-charge-lots-step-zero]].
 
 ### 4. The service is the one guard
 
@@ -51,6 +52,8 @@ The rules live in one place, `services/transactions/charges.py`, and are checked
 (rule 7), so unlinking and relinking in one batch is fine. Every refusal has its code (`chargeBrokerMismatch`,
 `chargeAssetMismatch`, `chargeParentTypeNotAllowed`, `chargesDeleteIncomplete`, …). The interface prevents what it
 can (a window that asks, a control off with its reason), but never replaces the check.
+Two reads use the column without going through it, and copy no rule: the promote suggestions (`promotion.py`, which
+skip a row with charges) and `LotsAnalysisService._load_linked_parents` (the parents' facts for the lots).
 
 ### 5. No magic on saved rows
 
@@ -58,12 +61,15 @@ Changing a saved parent never changes its charges, and a saved row never breaks 
 window asks first (Cancel, Unlink; Delete only when the other end is new and so nothing is lost). Before saving, an
 **all-new** group keeps broker and asset in step both ways. To change type, asset or broker of a linked saved row,
 **Clone** it. The six principles and the matrix of starting states are in the developer manual.
+Why each choice, and what it replaced: [[decisions/linked-row-change-asks-in-one-window]].
 
 ### 6. Reimport never links saved rows
 
 The link is not part of the duplicate key. A charge whose parent is skipped as a duplicate, or not chosen, arrives
 as a row of its own. Where the trade's amount changes with the split (Danske Bank), the old trades are no longer
 recognised: the user deletes them once and imports again (the changelog and the issue comment say so).
+
+The import rules in full: [[decisions/linked-charge-import-linking]].
 
 ## Rejected
 

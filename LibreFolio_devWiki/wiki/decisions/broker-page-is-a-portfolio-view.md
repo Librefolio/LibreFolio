@@ -35,6 +35,8 @@ its own cache, so the same broker could show different figures on the two pages,
   no longer wraps onto a second line.
 - A test of "the broker page" is now a test of `PortfolioView` with a broker scope: prefer `data-testid` on the shared
   component over page-specific selectors.
+- 1.4: the Dashboard's Risk now follows the applied broker filter at the owner's share —
+  [[decisions/dashboard-risk-follows-applied-broker-filter]].
 
 ## Source files
 | Role | Path |

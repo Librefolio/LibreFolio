@@ -33,6 +33,8 @@ lives in `fx/sync.py`):
 
 - 3 backend tests with MockFX providers (`test_fx_fallback_primary_fails`, `test_fx_fallback_all_fail`, `test_fx_direct_mockfx`) verify the fallback behavior
 - Original error from failed primary route preserved in `errors[]` response field for diagnostics
+Follow-up (1.4): the fallback over routes fetched every route's providers at once into a dict keyed without the
+provider, so a route could store another route's rate: [[problems/fx-route-stored-another-providers-rate]].
 
 ## Impact
 

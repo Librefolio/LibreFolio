@@ -42,6 +42,10 @@ swallowed every Escape turns them red. `ReportSetCard.escape.test.ts` pins the w
 Escape that closes a `SimpleSelect` inside the panel closes the panel too (after 1.2, by the developer's decision;
 the menu is mounted only in page toolbars, never in a modal).
 
+**A pinned help is a layer too** (85 BTN-9b, 1.4, `746c4aeb9`): a help pinned by its own trigger (click, tap, Enter)
+inside a dialog takes the first Escape, the dialog the second; a help opened by a rest or a focus is not a layer
+(`ModalBase.escapeLayers.test.ts`).
+
 ## 2. The backdrop stopped short of the viewport bottom
 
 **Symptom.** In Settings → About, under the social-share dialog (`aria-modal`), the last ~32 px of the page stayed

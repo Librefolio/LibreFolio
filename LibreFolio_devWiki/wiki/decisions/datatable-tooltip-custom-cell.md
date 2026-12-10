@@ -55,6 +55,9 @@ Early cells in the TransactionsTable used `title="..."` HTML attributes for tool
 
 - [[problems/tooltip-click-pins-over-modal]] — a button inside a `Tooltip` that opens a modal pinned its hint over the
   modal
+- [[decisions/labels-explain-themselves-no-info-icon]] — since 1.4 a column's help sits on its title (`pressable`),
+  and a label explains itself (`ExplainLabel`) instead of an ⓘ beside it; a help is the element's
+  `aria-describedby`, not a `title`
 
 ## Affected Files
 

@@ -24,6 +24,12 @@ related:
   - domains/brokers
   - features/F-010
   - concepts/ai-export-catalog-granularity-and-composition
+  - decisions/ai-export-prompts-answer-first
+  - decisions/ai-export-owned-brokers-scope
+  - decisions/ai-export-protection-and-market-regime
+  - concepts/ai-export-prompt-trials-with-agents
+  - decisions/lots-at-the-owners-share
+  - problems/ai-export-two-volatility-definitions
 ---
 
 # AI Export Runtime Service and Snapshot Platform
@@ -45,10 +51,10 @@ notes and clipboard transport.
 
 | Interface | Responsibility |
 |---|---|
-| `AiExportSnapshotService.get_catalog()` (static) | Returns the cached static public catalog: 8 datasets and 11 analyses. |
+| `AiExportSnapshotService.get_catalog()` (static) | Returns the cached static public catalog: 8 public datasets and 13 analyses (1.4). |
 | `AiExportSnapshotService.build_snapshot()` | Validates selection/scope and composes a Snapshot V1 through the component registries. |
 | `Composer.compose_dataset()` / `Composer.compose_analysis()` (`composer.py`) | Builds each component once per request and enforces required/optional failure behavior. |
-| Component/Dataset/Analysis registries | Define the finite 67/40/11 composition graph. |
+| Component/Dataset/Analysis registries | Define the finite 72/42/13 composition graph (1.4; 67/40/11 at V1). |
 | `GET /api/v1/ai-export/catalog` | HTTP catalog adapter. |
 | `POST /api/v1/ai-export/snapshot` | Authenticated read-only HTTP snapshot adapter with typed problems. |
 
@@ -69,8 +75,9 @@ Strict request
   → Clipboard API
 ```
 
-- The final registry has 67 `ComponentSpec`, 40 `DatasetSpec`, and 11 public
-  `AnalysisSpec` entries. Only eight datasets are directly selectable.
+- The final registry has 72 `ComponentSpec`, 42 `DatasetSpec` (8 public, 34 internal), and 13 public
+  `AnalysisSpec` entries (counts asserted in `test_ai_export_dataset_analysis_catalogs.py`, 1.4; 67/40/11 at V1).
+  Only eight datasets are directly selectable.
 - A request-scoped `BuildContext` memoizes components and typed resources so
   analyses reuse facts without duplicate I/O or signal calculation.
 - Required datasets fail closed. Optional components degrade only with explicit
@@ -132,6 +139,10 @@ The service does not return prompt text, labels, translations, or user notes. `f
 - The final UI intentionally separates remembered draft state from effective export state: response language is refreshed from locale, web research is false, and Snapshot notes are absent even when the raw draft remains stored.
 - The panel is portalized to `document.body` with `z-index: 9000`; owned portalized select events, Escape behavior, outside-click closing, repositioning, and trigger-focus restoration are handled by the menu component rather than by the four routes.
 - News-driver analysis keeps the evidence of a movement apart from its cause: [[decisions/ai-export-news-driver-analysis]].
+- Since 1.4 a request without `broker_ids` reads the owned brokers, and an empty scope never means every accessible
+  broker: [[decisions/ai-export-owned-brokers-scope]]. Prompt shapes: [[decisions/ai-export-prompts-answer-first]]; risk
+  analyses: [[decisions/ai-export-protection-and-market-regime]]; lots at the owner's share:
+  [[decisions/lots-at-the-owners-share]].
 
 ## History
 
@@ -150,6 +161,7 @@ The service does not return prompt text, labels, translations, or user notes. `f
 | 2026-10-12 | Release 1.2 cycle: nine components moved one version over `v1.1.0` (provenances, FIFO summaries and lots, `asset.lot_detail`, reconciliations), each in `COMPACT_COMPONENT_VERSIONS`; the developer's rule allows one step per component until the release ships, and none for a change of values only — [[decisions/ai-export-version-bump-once-per-release]]. C-53: `reconciled` true below `CONVERSION_DUST` — [[problems/ai-export-reconciled-false-on-rounding-dust]]. |
 | 2026-10-12 | C-55: the real-prompt probe accepts an empty broker's `null` HHI when the largest weight is `null` too, and counts it (`hhi_unavailable`); the payload contract and the prompts are unchanged — [[problems/ai-export-probe-rejected-unavailable-hhi]]. |
 | 2026-11-07 | Lint: class names realigned with the code — the service class is `AiExportSnapshotService` (in `runtime_service.py`) and the composer is `Composer` with `compose_dataset()`/`compose_analysis()`; neither `AiExportRuntimeService` nor `ComponentComposer` exists in the history (`git log -S`). Catalog counts re-checked: 8 public datasets, 11 analyses, 67 components. |
+| 2026-12-04 | Release 1.4, project 78: the answer-first prompt shape on 8 of 13 analyses; Protection Strategies and Market Regime (internal datasets `portfolio.risk_evidence`, `portfolio.volatility_evidence`; acceptance notice); owned-broker scope and `no_owned_brokers`; Compact publishes 10/20 asset and 7/12 FX signals; lots at the owner's share; one sample volatility; a refused copy stays ready. 72 components / 42 datasets / 13 analyses. |
 
 ## Source files
 
@@ -180,3 +192,6 @@ The service does not return prompt text, labels, translations, or user notes. `f
 | Browser E2E | `frontend/e2e/ai-export/` |
 | Developer architecture | `mkdocs_src/docs/developer/architecture/patterns/ai_export_snapshot.md` |
 | Composition architecture | `mkdocs_src/docs/developer/architecture/patterns/ai_export_composition/index.md` |
+| Broker scope guard | `backend/app/services/ai_export/components/broker_scope.py` |
+| Risk evidence, recent volatility | `backend/app/services/ai_export/components/risk_evidence.py`, `backend/app/services/ai_export/components/recent_volatility.py` |
+| Tool guides («Calculate it in LibreFolio») | `frontend/src/lib/features/ai-export/templates/toolGuides.ts` |

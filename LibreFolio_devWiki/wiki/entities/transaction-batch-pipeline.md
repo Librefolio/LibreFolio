@@ -26,11 +26,11 @@ end-of-day balance replay, and builds the response. Since 2026-09-11 (SP16) `Tra
 `check_decimal_limits` → `check_dates` → `check_cost_basis_sign` →
 `preload_and_authorize` (EDITOR access; it, a decimal past its column or a date outside its bounds ends the batch
 early) → `apply_deletes` → `apply_splits` → `apply_updates` → `validate_updated_pairs` → `warn_inverted_updated_pairs`
-→ `apply_creates` → `apply_promotes` → `resolve_create_links` → `compute_wac_and_fx_issues` → `validate_cost_basis` →
+→ `apply_creates` → `apply_promotes` → `resolve_create_links` → `link_charges` → `compute_wac_and_fx_issues` → `validate_cost_basis` →
 `validate_balances` → `finalize_response`.
 
 The docstring states it in one line: *parse → decimal limits → dates → cost basis sign → access → delete → split →
-update → create → promote → link → WAC → cost basis → balance replay → response*. (2026-11-07 lint: the three checks
+update → create → promote → link → charge links → WAC → cost basis → balance replay → response*. (2026-11-07 lint: the three checks
 before the access — W-B58 decimal limits, N74 dates, J-60 cost-basis sign — and `warn_inverted_updated_pairs` were added
 in 1.3 after this page was written; a negative cost basis does not stop the batch.)
 
@@ -48,10 +48,18 @@ in 1.3 after this page was written; a negative cost basis does not stop the batc
 - Since lot 42 (train 34) `apply_promotes` validates the two rows in their promoted state with the business rules of
   creates and updates (`_promoted_state_issues`) — [[decisions/promote-respects-asset-event-link]] — and `_validate_linked_pair`
   checks a TRANSFER pair's asset and quantities — [[decisions/transfer-pair-same-asset-opposite-quantity]].
+- Since 1.4 (project 66, R1–R5, 17/11/2026) `link_charges` (`services/transactions/charges.py`) resolves the
+  `parent_ref` of creates and updates and writes `parent_transaction_id` once every row exists, judging each link on
+  the batch's final state (rule 7). It runs after the pair links because updates run before creates. It refuses a
+  deleted parent that keeps charges (`chargesDeleteIncomplete`) and a saved row promoted into a pair that keeps charges
+  (`chargesBlockParentType`); `/validate` never returns new ids, so refusals name rows by index and `ref`. R0
+  (`9fb24b3a2`): `_validate_linked_pair` refuses a `link_uuid` group of two rows of the same non-pair type
+  (`pairTypeNotLinkable`) — [[decisions/linked-charges-child-to-parent]], [[sources/project66-linked-charges-2026-11]].
 
 ## History
 - 2026-04-29: unified validate/commit pipeline ([[decisions/unified-batch-pipeline]]).
 - 2026-09-11 (`fa1a2db04`): SP16 decomposition — [[sources/phase00-transaction-batch-refactor-2026-09]].
+- 2026-11-17 (`dd3aca6d2`, `32c94b4ee`): the `link_charges` stage, project 66.
 
 ## Source files
 
@@ -64,3 +72,4 @@ in 1.3 after this page was written; a negative cost basis does not stop the batc
 | Validate API tests | `backend/test_scripts/test_api/test_transactions_validate.py` |
 | Developer doc (service) | `mkdocs_src/docs/developer/backend/transactions/service/index.md` |
 | Developer doc (balance validation) | `mkdocs_src/docs/developer/backend/transactions/balance_validation.md` |
+| Linked charges stage | `backend/app/services/transactions/charges.py` |

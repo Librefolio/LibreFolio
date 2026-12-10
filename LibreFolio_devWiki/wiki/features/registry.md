@@ -2,7 +2,7 @@
 
 > Authoritative list of all LibreFolio features with permanent codes.
 > Codes are assigned at first mention and **never change** even if the feature is renamed/split/superseded.
-> Updated: 2026-04-24 (bootstrap from codebase analysis, phases 0–7 in progress); 2026-10-09 (Release 2 archive: F-100–F-104 added, F-052/F-053/F-055/F-088/F-095 statuses corrected against the code); 2026-10-12 (lint: F-050/F-089/F-092 documented, F-075 superseded, verified on the code and in git); 2026-10-12 (step B5: F-105 guided onboarding; step B6a: F-106 Tool platform; step B6b: F-107 PAC allocator, F-108 Rebalancer planned; step C: F-078 implemented); 2026-10-12 (step B8: F-109 in-app changelog, localized by chapter); 2026-10-12 (folder 02, step R0: F-110–F-113 Risk); 2026-10-12 (C-64, status check: F-048 documented; the planned and idea rows checked against the code, unchanged); 2026-10-13 (the pages checked against the 1.2.0 CHANGELOG: F-114 Benchmark assets added); 2026-11-07 (1.3 closing ingest: F-073 documented, the restore and the space limit); 2026-11-07 (lint against the code: 29 `implemented` rows with a current user, admin or theory page → `documented`; F-087 and F-094 shipped; F-037–F-041 `fullstack` since the backend signal plugins; F-046 `backend`; mkdocs paths of F-005, F-056, F-071 fixed); 2026-12-04 (F-108 Portfolio Rebalancer `documented`, project 67)
+> Updated: 2026-04-24 (bootstrap from codebase analysis, phases 0–7 in progress); 2026-10-09 (Release 2 archive: F-100–F-104 added, F-052/F-053/F-055/F-088/F-095 statuses corrected against the code); 2026-10-12 (lint: F-050/F-089/F-092 documented, F-075 superseded, verified on the code and in git); 2026-10-12 (step B5: F-105 guided onboarding; step B6a: F-106 Tool platform; step B6b: F-107 PAC allocator, F-108 Rebalancer planned; step C: F-078 implemented); 2026-10-12 (step B8: F-109 in-app changelog, localized by chapter); 2026-10-12 (folder 02, step R0: F-110–F-113 Risk); 2026-10-12 (C-64, status check: F-048 documented; the planned and idea rows checked against the code, unchanged); 2026-10-13 (the pages checked against the 1.2.0 CHANGELOG: F-114 Benchmark assets added); 2026-11-07 (1.3 closing ingest: F-073 documented, the restore and the space limit); 2026-11-07 (lint against the code: 29 `implemented` rows with a current user, admin or theory page → `documented`; F-087 and F-094 shipped; F-037–F-041 `fullstack` since the backend signal plugins; F-046 `backend`; mkdocs paths of F-005, F-056, F-071 fixed); 2026-12-04 (F-108 Portfolio Rebalancer `documented`, project 67); 2026-12-10 (1.4 ingest: F-081 `documented`, FIFO and LIFO in the lots panel, project 69)
 >
 > **Macro-level navigation**: for product-level domain narratives (what each domain does, how features cluster, data-flow diagrams), see [`wiki/domains/`](../domains/) — 11 domain pages covering all features.
 
@@ -194,7 +194,7 @@
 | [[F-078]] | User Filter in Files Page (an uploader column filter, for every user) | fullstack | `implemented` | — |
 | [[F-079]] | GDPR Broker Access Compliance | fullstack | `planned` | — |
 | [[F-080]] | Candlestick Chart / Volume Bars | frontend | `documented` | `user/assets/detail/chart.en.md` |
-| [[F-081]] | Fiscal Sale Method (FIFO/LIFO/PMC/SelectID) | fullstack | `planned` | — |
+| [[F-081]] | Fiscal Sale Method (FIFO/LIFO/PMC/SelectID) | fullstack | `documented` | `financial-theory/fundamentals/taxation.en.md` |
 | [[F-082]] | Cash Split Transactions | fullstack | `planned` | — |
 | [[F-083]] | Multi-File Multi-Broker Import | fullstack | `documented` | [`dev/fe/import-wizard.md`](developer/frontend/components/features/import-wizard.md) |
 | [[F-084]] | Transaction Gain Chart | frontend | `planned` | — |
@@ -232,7 +232,9 @@
 > `54996bf07` (2026-10-16): eight `planned` rows remain. The other `planned` and `idea` rows were checked against the
 > code and stay (F-084 is partly covered by the Lots Analysis, F-082 by the import split; see their pages).
 > *2026-12-04 (F-108 filing, project 67)*: F-108 shipped in 1.4 as «Invest only» and has its user page: `documented`;
-> seven `planned` rows remain.
+> seven `planned` rows remain. *2026-12-10 (1.4 ingest)*: F-081 shipped as FIFO and LIFO side by side in the lots
+> panel (project 69), named by the taxation theory page: `documented`; its saved preference and SelectID stay backlog
+> on its page. Six `planned` rows remain.
 
 | Domain | Total | implemented/documented | in-progress | planned | idea | superseded |
 |--------|-------|----------------------|-------------|---------|------|------------|
@@ -247,8 +249,8 @@
 | DASHBOARD | 6 | 6 | 0 | 0 | 0 | 0 |
 | CALCULATIONS | 5 | 5 | 0 | 0 | 0 | 0 |
 | INFRASTRUCTURE | 17 | 17 | 0 | 0 | 0 | 0 |
-| PLANNED/IDEA (first registered) | 26 | 15 | 0 | 7 | 3 | 1 |
-| **TOTAL** | **114** | **103** | **0** | **7** | **3** | **1** |
+| PLANNED/IDEA (first registered) | 26 | 16 | 0 | 6 | 3 | 1 |
+| **TOTAL** | **114** | **104** | **0** | **6** | **3** | **1** |
 
 ## Key source files
 

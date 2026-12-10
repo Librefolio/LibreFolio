@@ -324,6 +324,9 @@ S    = broker_ids selected by the dashboard filter (S ⊆ V(u))
 - ~~**Pre-frame has no daily states**: you cannot extract chart points for dates before t0 from a single run.~~ *2026-11-07 lint:* the pre-frame was removed on 2026-10-17 (`2ad9a43b2`); states are still emitted only from `date_from`.
 - **`position_states_end` is the date-aware holdings snapshot**: computed by the engine exactly at `date_to`. `PortfolioService.get_summary()` reads this directly (see [[concepts/holdings-performance-panel]]) — the older "get_summary() wiring incomplete" gap is resolved as of commit `35c2740c4` (2026-07-06).
 - **No reconciliation with [[entities/fifo-lot-engine]]'s per-lot fee/tax/income figures**: as of the FIFO v4 FEE/TAX work (2026-07-22), asset-linked costs/income are allocated per-lot inside the FIFO engine, while this engine still computes its own independent fee/tax/income accumulators for portfolio-level (assetless, `asset_id = null`) amounts. Cross-engine runtime reconciliation and new pre-share absolute accumulators were **deliberately deferred**, not implemented — this file has two existing accumulator paths and share-application logic scattered across multiple call sites, judged too risky to touch in the same release. No displayed value changes as a result, but the two engines' totals are not currently cross-checked against each other. See [[decisions/fifo-v4-validation-and-scope]]. *Update 2026-10-11: the engine's own income/fee accumulators are gone (B13, lot 41 F) and the share rule has one copy (`effective_share()`); period income and costs now come from the native cash's flows. The cross-check with the FIFO engine's per-lot figures is still not done.*
+- **Day order (2026-11-24, STK1-1):** `daily_state.py` replays a day's cash income first, then additions, reductions
+  and the other rows. The lot engine has its own, different order (`_EVENT_PHASES`). See
+  [[problems/same-day-income-counted-as-new-capital]].
 
 ## History
 

@@ -66,6 +66,10 @@ round's only stamp (`user/brokers/index`) had ported everything.
   several identifiers the model had translated — but not prose.
 - Run the stamp audit after each translation round. Making it a `translate-validate` option is backlog item M-3.
   2026-11-07 lint: M-3 is still open; on 04/11 the developer moved it to release 1.4 (lot M6-1).
+- **Audit of 10/12/2026**: all 579 stamped pairs (of 723) went through three checks: `translate-validate` with
+  equivalence, a paragraph count, and paragraphs of 25+ words shorter than 60 % of the language's mean ratio. One small
+  gap was found (a missing French paragraph), ported by hand. A stamped page found behind is retranslated with
+  `translate --force --file <page>.en.md`. See [[decisions/doc-translations-light-now-aphra-at-release-end]].
 
 ## Related: the cache bug fixed in the same round
 

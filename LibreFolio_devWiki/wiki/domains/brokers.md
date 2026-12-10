@@ -67,10 +67,11 @@ graph TD
 
 ## Key decisions that shaped this domain
 
-- [[decisions/brim-fake-asset-id]] — BRIM plugins emit **negative integer fake asset IDs** during parsing; the frontend maps these to real assets via the matching wizard before committing. This two-phase approach decouples parsing from the asset catalog, allowing import of transactions for assets that haven't been created yet.
+- [[decisions/brim-fake-asset-id]] — BRIM plugins emit **positive high fake asset IDs** (from `FAKE_ASSET_ID_BASE`, counting down) during parsing; the frontend maps these to real assets via the matching wizard before committing. This two-phase approach decouples parsing from the asset catalog, allowing import of transactions for assets that haven't been created yet.
 - [[decisions/brim-broker-scoped]] — BRIM file uploads were moved to broker scope (from a global uploads endpoint) to enforce access control correctly: only users with at least Editor role on a broker can upload files for it.
 - [[decisions/broker-list-visibility-non-members]] — opt-in broker discovery (`include_inaccessible`) + read-only sharing visibility for EDITOR/VIEWER/non-members, without a request-access flow.
 - [[decisions/broker-card-aggregation-no-n-plus-one]] — per-card quota%/NAV/Gain/cash-multivaluta on the broker list sourced from `GET /brokers` + one breakdown-enabled `/portfolio/report` call, never per-broker `/summary` calls.
+- [[decisions/brim-tax-refund-is-interest]], [[decisions/brim-file-time-zone-unknown]], [[decisions/brim-maturity-labels-by-data-origin]], [[decisions/broker-new-export-same-plugin]] and [[concepts/brim-unknown-rows-listed-not-guessed]] — the import rules release 1.4 settled (tax refunds, dates, labels, new formats, unknown rows).
 
 ## Known problems / limitations
 

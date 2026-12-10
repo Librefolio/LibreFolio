@@ -20,6 +20,13 @@ The asset detail page is the richest view in LibreFolio: a full price history ch
 
 > 2026-11-07 lint: the event-transaction link shipped — [[F-051]] is `implemented` (Phase 7 Part 3, 2026-04-25; «Relink events» via `GET /transactions/event-reconciliation` in 1.3). A fifth provider, Borsa Italiana (`backend/app/services/asset_source_providers/borsa_italiana/`), now sits beside the four named above.
 
+> 2026-12-10 ingest (release 1.4): an asset's description, countries and sectors left the asset for its **profile**
+> ([[entities/asset-profile-enrichers]]). The search no longer fills a sector, and «Ask Provider» gives the type,
+> currency, name and identifiers only ([[decisions/profile-replaces-classification-params]]). A second plugin family,
+> the **enrichers** (justETF, Borsa Italiana, Yahoo Finance, ESMA, CoinGecko), reads the profile weekly and on Realign.
+> CoinGecko is also a new price provider. `PATCH /assets` is all or nothing with `POST /assets/validate`, and the Assets
+> table edits several assets at once ([[decisions/asset-patch-all-or-nothing-with-validate]]).
+
 ## Feature cluster
 
 | Code | Feature | Layer | Role in domain | Status |
@@ -75,6 +82,11 @@ graph TD
 - [[decisions/price-currency-hard-reject]] — Phase 7 Part 3: hard-400 on any price-currency mismatch in `upsert_prices_bulk`; HTTP 409 on `Asset.currency` PATCH while price/event history exists.
 - [[decisions/policy-d-currency-wipe]] — when the user accepts the 409, currency change is destructive: prices + events wiped symmetrically, transactions preserved with `asset_event_id = NULL`. Pre-confirm snapshots via [[entities/backup-router]] (`/api/v1/backup/asset/{id}/{prices,events}`).
 - [[decisions/asset-event-saves-all-or-nothing]] — release 1.3, decisions 20–23. An events save is one transaction that refuses whole and says where. «+ New event» never overwrites (409 `EVENT_EXISTS`). The `DELETE` names its asset, and the editor's deletions travel inside its save. An unknown type is refused, and the stored ones are repaired by a post-migration fix.
+- [[decisions/profile-replaces-classification-params]] — description, countries and sectors are profile voices (1.4).
+- [[decisions/profile-row-rules-one-datum-per-day]] — a profile row only for a change, one datum per day per source.
+- [[decisions/enricher-reads-realign-sync-and-join]] — the read paths, the one-hour cache and joined reads.
+- [[decisions/enricher-recognition-seeded-by-price-source]] — use the data you have, then search, then let the user edit.
+- [[decisions/asset-patch-all-or-nothing-with-validate]] — bulk asset edit saves whole or nothing, with a dry run.
 
 ## Known problems / limitations
 
@@ -84,6 +96,8 @@ graph TD
 - [[problems/assets-wipe-error-attr-mismatch]] — Policy D wipe handlers used non-existent `e.code` attribute; fixed in G-batch6 (one residual occurrence flagged).
 - [[problems/babel-currency-symbol-echo]] — `normalize_currency` echoed unknown garbage via babel; fixed via strict pycountry lookup in G-batch7.
 - [[problems/provider-event-dated-today-not-synced]] — a sync reads the history up to yesterday, and today's point (the current value) carries no events: a provider event dated today arrives with the first sync of a later day. Open.
+- [[problems/read-join-green-by-chance-across-workers]] — tests assumed two requests meet in one server process; the
+  read cache and join are per uvicorn worker. Resolved (87 B5c).
 
 ## What comes next
 
@@ -116,3 +130,7 @@ graph TD
 | DB models (Asset, PriceHistory, AssetEvent) | `backend/app/db/models.py` |
 | Asset pages | `frontend/src/routes/(app)/assets/` |
 | Asset components | `frontend/src/lib/features/assets/` |
+| Enricher plugins | `backend/app/services/enricher_providers/` |
+| Enricher core | `backend/app/services/enrichers/` |
+| Profile catalogue, store, freshness | `backend/app/services/assets/profile/` |
+| Type family, INDEX rule | `backend/app/services/assets/type_rules.py` |

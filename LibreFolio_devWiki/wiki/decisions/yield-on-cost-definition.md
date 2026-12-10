@@ -60,6 +60,10 @@ YOC(asset, broker, T) =  Σ gross income per eligible unit, over [T − 364, T]
 - It is cached with the report: `compute_yield_on_cost_dependency_identity()` hashes what the value depends on.
 - Theory page in English only (IT/FR/ES translation debt, backlog I-08). *Translated since: `yield-on-cost.{it,fr,es}.md`
   exist, and I-08 was closed on 2026-10-12 after M's translation rounds (lint 2026-10-12).*
+- 1.4: a REWARD's value counts as income. A reward with nothing held the day before (an airdrop) is the purchase of the
+  position: it stays out of the numerator and its value stays in the average cost (Q-H). The Dashboard's Global view
+  does not reopen the rejected «one asset-wide value»: it weights each broker's own YOC by that broker's cost
+  ([[decisions/dashboard-global-view-sum-of-brokers]]).
 
 ## Links
 
