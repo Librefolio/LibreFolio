@@ -51,7 +51,7 @@ Qualsiasi altro tipo viene saltato con un avviso.
   leggibile viene saltata con un avviso.
 - **Commissioni di conversione dei prelievi.** Una commissione non nulla diventa una **Commissione**
   separata, accanto alla **Withdraw Request** completa. Confronta entrambe con il tuo estratto conto:
-  se la commissione era già stata detratta dal denaro prelevato, deselezionala in [Review](how-to.md#review).
+  se la commissione era già stata detratta dal denaro prelevato, deselezionala in [Review](how-to/review.md).
 - **I CFD** diventano normali acquisti e vendite dello strumento, come vere azioni. Le loro
   **commissioni overnight** vengono importate come transazioni separate di tipo **Commissione**, senza asset:
   controlla quelle posizioni e i relativi costi rispetto al tuo estratto conto.

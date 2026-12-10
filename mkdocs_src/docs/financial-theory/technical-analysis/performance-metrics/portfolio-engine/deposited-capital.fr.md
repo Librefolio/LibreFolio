@@ -76,7 +76,7 @@ Un ADJUSTMENT lié à un fractionnement est l'exception (tableau ci-dessus) : il
 
 ## 🔀 Transferts internes dans les lignes par courtier {: #internal-transfers-broker-lines }
 
-Avec deux courtiers ou plus dans le périmètre, le [graphique P&L](../../../../user/dashboard/charts.md#pnl-line) trace une ligne par courtier. Chaque courtier $b \in S$ a sa propre NAV, son propre capital et son propre P&L :
+Avec deux courtiers ou plus dans le périmètre, le [graphique P&L](../../../../user/dashboard/charts/pnl.md#pnl-line) trace une ligne par courtier. Chaque courtier $b \in S$ a sa propre NAV, son propre capital et son propre P&L :
 
 $$
 \mathrm{PnL}_b(t) = \mathrm{NAV}_b(t) - C_b(t)

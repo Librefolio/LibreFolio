@@ -31,7 +31,7 @@ article table:first-of-type td:nth-child(-n + 2) {
 
 !!! tip "Line shape of the charts"
 
-    **Preferences** also holds the **Line shape** of every chart — segments, steps or a smooth curve. It is kept with your account and applies once you **Save** it, like the other fields. Until you pick one it follows the administrator's default (a **Global** badge shows beside it); **↺** goes back to that default once saved. How the shapes look: **[Dashboard charts](../dashboard/charts.md#line-shape)**.
+    **Preferences** also holds the **Line shape** of every chart — segments, steps or a smooth curve. It is kept with your account and applies once you **Save** it, like the other fields. Until you pick one it follows the administrator's default (a **Global** badge shows beside it); **↺** goes back to that default once saved. How the shapes look: **[Dashboard charts](../dashboard/charts/growth.md#line-shape)**.
 
 Pick a category in the sidebar — on a phone, in the **Category** menu — to show only its settings;
 **All Settings** shows everything.

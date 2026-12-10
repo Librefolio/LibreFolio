@@ -33,7 +33,7 @@ Rien n'est enregistré avant **Tout enregistrer** : d'ici là, vous pouvez ajout
 **Importer** ouvre l'espace de travail en même temps que l'**Assistant d'importation** (BRIM, le module d'importation des rapports de courtier). L'assistant lit les fichiers exportés par votre courtier, vous permet de vérifier chaque ligne et transmet le résultat à l'espace de travail : rien n'est écrit avant **Tout enregistrer**.
 
 - 📥 **[Importer depuis un courtier](../transactions/import/index.md)** — courtiers et formats pris en charge.
-- 🧙 **[Comment importer des transactions](../transactions/import/how-to.md)** — l'assistant, étape par étape.
+- 🧙 **[Comment importer des transactions](../transactions/import/how-to/index.md)** — l'assistant, étape par étape.
 
 Le même assistant s'ouvre depuis **Importer** sur la page [Transactions](../transactions/index.md).
 

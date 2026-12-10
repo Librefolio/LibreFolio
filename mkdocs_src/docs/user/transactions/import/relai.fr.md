@@ -6,7 +6,7 @@
 
 ## 📥 Comment Exporter
 
-Exportez l'historique de vos transactions au format **CSV** depuis Relai et importez-le dans LibreFolio. Pour la procédure pas à pas, consultez le **[Guide d'Importation](how-to.md)**.
+Exportez l'historique de vos transactions au format **CSV** depuis Relai et importez-le dans LibreFolio. Pour la procédure pas à pas, consultez le **[Guide d'Importation](how-to/index.md)**.
 
 ## 📝 Notes
 

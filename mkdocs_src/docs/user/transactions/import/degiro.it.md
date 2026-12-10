@@ -41,7 +41,7 @@ Gli importi vengono importati così come DEGIRO li riporta, ciascuno nella valut
 
 ### 💱 Conversioni di valuta
 
-DEGIRO registra una conversione come due righe: il denaro che esce da una valuta e il denaro che arriva nell'altra. LibreFolio le importa come un'unica coppia collegata: nel [Riepilogo](how-to.md#review) della procedura guidata è una singola riga che mostra **Da**, **A** e il tasso di cambio che i due importi implicano, selezionata e importata per intero. Conta come due transazioni in **Importa N transazioni**. Il costo AutoFX di DEGIRO è già incluso nell'importo addebitato, quindi non viene aggiunta alcuna commissione separata.
+DEGIRO registra una conversione come due righe: il denaro che esce da una valuta e il denaro che arriva nell'altra. LibreFolio le importa come un'unica coppia collegata: nel [Riepilogo](how-to/review.md) della procedura guidata è una singola riga che mostra **Da**, **A** e il tasso di cambio che i due importi implicano, selezionata e importata per intero. Conta come due transazioni in **Importa N transazioni**. Il costo AutoFX di DEGIRO è già incluso nell'importo addebitato, quindi non viene aggiunta alcuna commissione separata.
 
 ## 🚫 Cosa non viene importato
 

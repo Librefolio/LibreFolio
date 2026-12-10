@@ -109,6 +109,7 @@ plugins:
             Strategy and Calculation: Strategia e calcolo
             Reading the Result: Leggere il risultato
             Portfolio rebalancer: Ribilanciatore
+            Scenario, Cash, Brokers and Positions: Scenario, liquidità, broker e posizioni
             "🏦 Brokers": "🏦 Broker"
             Broker Sharing: Condivisione Broker
             Broker Transactions: Transazioni del broker
@@ -216,6 +217,11 @@ plugins:
             "🪙 Crypto": "🪙 Crypto"
             "🧩 Other & Generic": "🧩 Altri & Generico"
             How to Import: Come Importare
+            "Step 1: Upload": "Passaggio 1: Carica"
+            "Step 2: Select Files": "Passaggio 2: Seleziona file"
+            "Step 3: Parse": "Passaggio 3: Analizza"
+            "Steps Only When Needed": "Passaggi solo quando servono"
+            "Step 4: Review and Save": "Passaggio 4: Revisione e salvataggio"
             Interactive Brokers (IBKR): Interactive Brokers (IBKR)
             Degiro: Degiro
             eToro: eToro
@@ -230,6 +236,10 @@ plugins:
             Generic CSV: CSV Generico
             "📊 Dashboard": "📊 Dashboard"
             Positions & Analysis: Posizioni & Analisi
+            Growth Chart: Grafico della crescita
+            Data Quality Banner: "Banner di qualità dei dati"
+            P&L View: Vista P&L
+            Allocation Panel: "Pannello di allocazione"
             Holdings: Posizioni detenute
             Return of the Positions: Rendimento delle posizioni
             Period: Periodo
@@ -239,6 +249,9 @@ plugins:
             Risk: Rischio
             "⚙️ Settings": "⚙️ Impostazioni"
             Profile: Profilo
+            Enrichers: Arricchitori
+            Realign: Riallinea
+            Correct and Look Back: Correggi e guarda indietro
             User Preferences: Preferenze Utente
             Plugins: Plugin
             About: Informazioni
@@ -443,6 +456,7 @@ plugins:
             Strategy and Calculation: Stratégie et calcul
             Reading the Result: Lire le résultat
             Portfolio rebalancer: Rééquilibreur de portefeuille
+            Scenario, Cash, Brokers and Positions: Scénario, liquidités, courtiers et positions
             "🏦 Brokers": "🏦 Courtiers"
             Broker Sharing: Partage de Courtier
             Broker Transactions: Transactions du broker
@@ -549,6 +563,11 @@ plugins:
             "🪙 Crypto": "🪙 Crypto"
             "🧩 Other & Generic": "🧩 Autres & Générique"
             How to Import: Comment Importer
+            "Step 1: Upload": "Étape 1 : Téléverser"
+            "Step 2: Select Files": "Étape 2 : Sélectionner les fichiers"
+            "Step 3: Parse": "Étape 3 : Analyser"
+            "Steps Only When Needed": "Étapes au besoin"
+            "Step 4: Review and Save": "Étape 4 : Vérifier et enregistrer"
             Interactive Brokers (IBKR): Interactive Brokers (IBKR)
             Degiro: Degiro
             eToro: eToro
@@ -563,6 +582,10 @@ plugins:
             Generic CSV: CSV Générique
             "📊 Dashboard": "📊 Tableau de Bord"
             Positions & Analysis: Positions & Analyse
+            Growth Chart: Graphique de croissance
+            Data Quality Banner: "Bannière de qualité des données"
+            P&L View: Vue P&L
+            Allocation Panel: "Panneau de l'allocation"
             Holdings: Détentions
             Return of the Positions: Rendement des positions
             Period: Période
@@ -572,6 +595,9 @@ plugins:
             Risk: Risque
             "⚙️ Settings": "⚙️ Paramètres"
             Profile: Profil
+            Enrichers: Enrichisseurs
+            Realign: Réaligner
+            Correct and Look Back: Corriger et revenir en arrière
             User Preferences: Préférences Utilisateur
             Plugins: Plugins
             About: À propos
@@ -777,6 +803,7 @@ plugins:
             Strategy and Calculation: Estrategia y cálculo
             Reading the Result: Leer el resultado
             Portfolio rebalancer: Reequilibrador de cartera
+            Scenario, Cash, Brokers and Positions: Escenario, liquidez, brókeres y posiciones
             "🏦 Brokers": "🏦 Brókeres"
             Broker Sharing: Compartir Broker
             Broker Transactions: Transacciones del bróker
@@ -883,6 +910,11 @@ plugins:
             "🪙 Crypto": "🪙 Cripto"
             "🧩 Other & Generic": "🧩 Otros & Genérico"
             How to Import: Cómo Importar
+            "Step 1: Upload": "Paso 1: Subir"
+            "Step 2: Select Files": "Paso 2: Seleccionar archivos"
+            "Step 3: Parse": "Paso 3: Procesar"
+            "Steps Only When Needed": "Pasos solo cuando se necesitan"
+            "Step 4: Review and Save": "Paso 4: Revisar y guardar"
             Interactive Brokers (IBKR): Interactive Brokers (IBKR)
             Degiro: Degiro
             eToro: eToro
@@ -897,6 +929,10 @@ plugins:
             Generic CSV: CSV Genérico
             "📊 Dashboard": "📊 Panel"
             Positions & Analysis: Posiciones y Análisis
+            Growth Chart: Gráfico de crecimiento
+            Data Quality Banner: "Banner de calidad de datos"
+            P&L View: Vista P&L
+            Allocation Panel: "Panel de asignación"
             Holdings: Posiciones en cartera
             Return of the Positions: Rentabilidad de las posiciones
             Period: Periodo
@@ -906,6 +942,9 @@ plugins:
             Risk: Riesgo
             "⚙️ Settings": "⚙️ Configuración"
             Profile: Perfil
+            Enrichers: Enriquecedores
+            Realign: Realinear
+            Correct and Look Back: Corregir y mirar atrás
             User Preferences: Preferencias de Usuario
             Plugins: Plugins
             About: Acerca de
@@ -1121,7 +1160,12 @@ nav:
       - 📊 Dashboard:
           - Overview: user/dashboard/index.md
           - KPI Cards: user/dashboard/kpi-cards.md
-          - Charts: user/dashboard/charts.md
+          - Charts:
+              - Overview: user/dashboard/charts/index.md
+              - Growth Chart: user/dashboard/charts/growth.md
+              - P&L View: user/dashboard/charts/pnl.md
+              - Allocation Panel: user/dashboard/charts/allocation-panel.md
+          - Data Quality Banner: user/dashboard/data-quality.md
           - Positions & Analysis:
               - Overview: user/dashboard/positions/index.md
               - Holdings: user/dashboard/positions/holdings.md
@@ -1148,7 +1192,13 @@ nav:
           - Relink Events: user/transactions/relink-events.md
           - 📥 Import from Broker:
               - Overview: user/transactions/import/index.md
-              - How to Import: user/transactions/import/how-to.md
+              - How to Import:
+                  - Overview: user/transactions/import/how-to/index.md
+                  - "Step 1: Upload": user/transactions/import/how-to/upload.md
+                  - "Step 2: Select Files": user/transactions/import/how-to/select-files.md
+                  - "Step 3: Parse": user/transactions/import/how-to/parse.md
+                  - Steps Only When Needed: user/transactions/import/how-to/extra-steps.md
+                  - "Step 4: Review and Save": user/transactions/import/how-to/review.md
               - 📈 Stocks & ETFs:
                   - Interactive Brokers (IBKR): user/transactions/import/ibkr.md
                   - Degiro: user/transactions/import/degiro.md
@@ -1199,7 +1249,12 @@ nav:
               - FX: user/tools/pac-allocator/fx.md
               - Strategy and Calculation: user/tools/pac-allocator/strategy.md
               - Reading the Result: user/tools/pac-allocator/result.md
-          - Portfolio rebalancer: user/tools/portfolio-rebalancer/index.md
+          - Portfolio rebalancer:
+              - Overview: user/tools/portfolio-rebalancer/index.md
+              - Scenario, Cash, Brokers and Positions: user/tools/portfolio-rebalancer/scenario.md
+              - Routing and Targets: user/tools/portfolio-rebalancer/routing-targets.md
+              - Strategy and Calculation: user/tools/portfolio-rebalancer/strategy.md
+              - Reading the Result: user/tools/portfolio-rebalancer/result.md
       - 📈 Assets:
           - Overview: user/assets/index.md
           - Create & Edit:
@@ -1215,7 +1270,11 @@ nav:
               - Signals: user/assets/detail/signals.md
               - Measures: user/assets/detail/measures.md
               - Classification: user/assets/detail/classification.md
-              - Profile: user/assets/detail/profile.md
+              - Profile:
+                  - Overview: user/assets/detail/profile/index.md
+                  - Enrichers: user/assets/detail/profile/enrichers.md
+                  - Realign: user/assets/detail/profile/realign.md
+                  - Correct and Look Back: user/assets/detail/profile/changes.md
               - Data Editor: user/assets/detail/data-editor.md
               - Events: user/assets/detail/events.md
           - 🔌 Providers:

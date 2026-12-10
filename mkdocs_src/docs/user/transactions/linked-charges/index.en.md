@@ -4,7 +4,9 @@ A **linked charge** is a **Fee** or a **Tax** that says which transaction it was
 purchase, the tax withheld on a dividend. It stays a transaction of its own, with its own date, amount and currency;
 the link only says what it belongs to.
 
-<!-- [Screenshot Placeholder: transactions/linked-charges-list — a Buy in the Transactions list with its charges open under it, the «2 charges» badge and the ↳ marks] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="transactions" data-name="list-charges-open" alt="The Transactions list with a Buy's charges open under it: the 2 charges badge after its type, and the Fee and the Tax below, each marked ↳" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 
@@ -56,7 +58,7 @@ A transaction can have any number of charges, of both types. A charge belongs to
 
 Most importers link each fee and tax to its trade, dividend or interest by themselves. In the import review a charge
 shows **↳** before its type, and its transaction shows **N charges**
-([How to import](../import/how-to.md)).
+([How to import](../import/how-to/index.md)).
 
 When the broker's file does not say which transaction a charge belongs to, the charge arrives on its own. Link it
 from the list ([In the list and the workspace](list.md#link)). Each broker's page says what its importer links.

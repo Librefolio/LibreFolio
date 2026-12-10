@@ -28,7 +28,7 @@ In the list, click **Esportazione transazioni** (*Transaction export*, «CSV exp
 ### Step 4 — Pick the period and create the file
 
 Set **Inizio periodo** (*start*) and **Fine periodo** (*end*), then click **Crea** (*Create*). Trade Republic downloads
-the CSV file: import it into LibreFolio as it is, following the **[Import Guide](how-to.md)**.
+the CSV file: import it into LibreFolio as it is, following the **[Import Guide](how-to/index.md)**.
 
 ![Trade Republic — Esportazione transazioni dialog, the start and end of the period and the Crea button marked](../../../static/broker-guides/traderepublic/TradeRepublic_4.png){ style="max-height: 360px; width: auto; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.15);" }
 

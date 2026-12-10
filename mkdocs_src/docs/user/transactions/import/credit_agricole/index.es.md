@@ -92,11 +92,11 @@ Una comprobación que **no coincide** nunca se corrige automáticamente: si toda
 
 ## ⚠️ Conviene saber
 
-- **Algunas filas piden tu ayuda** en el paso **Correcciones** del asistente ([cómo funciona](../how-to.md#only-when-needed)):
+- **Algunas filas piden tu ayuda** en el paso **Correcciones** del asistente ([cómo funciona](../how-to/extra-steps.md)):
     - operaciones sin cantidad y reembolsos de fondos: elige el tipo, el valor y la cantidad;
     - operaciones cuyo importe puede incluir intereses devengados y comisiones: añádelos en **¿Separar el precio de los gastos?**, a partir de tu nota de contrato (*nota informativa*);
     - gastos que no nombran ningún valor: asígnalos o déjalos en la cuenta.
-- **Los valores se emparejan por nombre.** La exportación de valores no da ISIN. Una pareja toma el ISIN de su fila de cupón en la lista de la cuenta, cuando la hay; empareja los demás valores en el panel **Resolver activos** de [Revisión](../how-to.md#review).
+- **Los valores se emparejan por nombre.** La exportación de valores no da ISIN. Una pareja toma el ISIN de su fila de cupón en la lista de la cuenta, cuando la hay; empareja los demás valores en el panel **Resolver activos** de [Revisión](../how-to/review.md).
 - **Importes tal como están escritos**, en la moneda de cada fila, sin conversión. Las fechas son las fechas de operación.
 - **Mensajes en italiano.** La mayoría de los avisos del importador sobre estos archivos están en italiano, igual que el informe.
 

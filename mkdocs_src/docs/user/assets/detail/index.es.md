@@ -6,7 +6,7 @@ Haz clic en un activo de la [página de Activos](../index.md) para abrir su prop
     <img class="gallery-img" data-category="assets" data-name="detail-chart" alt="Página de detalle del activo" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-La página tiene tres pestañas: **Resumen**, descrito a continuación, **[Perfil](profile.md)** y **[Riesgo y escenarios](#risk-scenarios)**.
+La página tiene tres pestañas: **Resumen**, descrito a continuación, **[Perfil](profile/index.md)** y **[Riesgo y escenarios](#risk-scenarios)**.
 
 ---
 
@@ -34,7 +34,7 @@ Haz clic en dos puntos del gráfico para leer la variación entre ellos.
 
 El desglose por sector y país, en la parte superior de la pestaña **Perfil**, con la descripción del activo, las cifras clave y los detalles.
 
-### 👤 [Perfil](profile.md)
+### 👤 [Perfil](profile/index.md)
 
 La pestaña **Perfil** en conjunto: qué es el activo, los enriquecedores que lo leen una vez a la semana, **Realinear**, **Editar datos**, los últimos cambios y el historial de cada elemento.
 

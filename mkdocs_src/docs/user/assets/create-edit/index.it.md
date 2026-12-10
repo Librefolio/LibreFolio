@@ -141,6 +141,6 @@ Riunire un asset doppio in quello che tieni: [Unire asset duplicati](edit.md#uni
 ## 🔗 Correlati
 
 - 📊 **[Pagina di dettaglio dell'asset](../detail/index.md)** — Visualizza e analizza i dati dell'asset
-- 👤 **[Profile](../detail/profile.md)** — Il profilo dell'asset e i suoi arricchitori
+- 👤 **[Profile](../detail/profile/index.md)** — Il profilo dell'asset e i suoi arricchitori
 - 🔌 **[Providers](../providers/index.md)** — Provider di prezzi disponibili
 - 🧬 **[Asset Identity](../../../developer/frontend/components/features/asset-identity.md)** — Per gli sviluppatori: come funzionano identificatori, confronti con i provider e fusioni

@@ -92,11 +92,11 @@ Una verifica che **non corrisponde** non viene mai corretta automaticamente: se 
 
 ## ⚠️ Da sapere
 
-- **Alcune righe richiedono il tuo aiuto** nel passaggio **Correzioni** della procedura guidata ([come funziona](../how-to.md#only-when-needed)):
+- **Alcune righe richiedono il tuo aiuto** nel passaggio **Correzioni** della procedura guidata ([come funziona](../how-to/extra-steps.md)):
     - operazioni senza quantità e rimborsi di fondi: scegli il tipo, il titolo e la quantità;
     - operazioni il cui importo può includere interessi maturati e commissioni: aggiungili sotto **Separare il prezzo dagli oneri?**, dalla tua nota di contratto (*nota informativa*);
     - oneri che non indicano alcun titolo: assegnali a un titolo, oppure lasciali sul conto.
-- **I titoli vengono abbinati per nome.** L'esportazione dei titoli non fornisce l'ISIN. Una coppia prende l'ISIN della sua riga cedola nell'elenco del conto, quando c'è; abbina gli altri titoli nel pannello **Risolvi asset** di [Revisione](../how-to.md#review).
+- **I titoli vengono abbinati per nome.** L'esportazione dei titoli non fornisce l'ISIN. Una coppia prende l'ISIN della sua riga cedola nell'elenco del conto, quando c'è; abbina gli altri titoli nel pannello **Risolvi asset** di [Revisione](../how-to/review.md).
 - **Importi così come scritti**, nella valuta di ciascuna riga, senza conversione. Le date sono le date operazione.
 - **Messaggi in italiano.** La maggior parte degli avvisi dell'importatore relativi a questi file è in italiano, come il report.
 

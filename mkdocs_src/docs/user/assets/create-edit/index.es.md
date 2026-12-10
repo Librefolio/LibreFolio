@@ -143,6 +143,6 @@ Fundir un activo duplicado en el que conservas: [Fusionar activos duplicados](ed
 ## 🔗 Relacionado
 
 - 📊 **[Página de detalle del activo](../detail/index.md)** — Consulta y analiza los datos del activo
-- 👤 **[Perfil](../detail/profile.md)** — El perfil del activo y sus enriquecedores
+- 👤 **[Perfil](../detail/profile/index.md)** — El perfil del activo y sus enriquecedores
 - 🔌 **[Proveedores](../providers/index.md)** — Proveedores de precios disponibles
 - 🧬 **[Identidad del activo](../../../developer/frontend/components/features/asset-identity.md)** — Para desarrolladores: cómo funcionan los identificadores, las comparaciones con proveedores y las fusiones

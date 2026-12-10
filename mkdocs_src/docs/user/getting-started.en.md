@@ -262,11 +262,11 @@ or assets first: the Import Wizard creates them as it goes.
     - **Align with the bank** — after **Review**, for a report set such as Danske Bank, when the
       bank's figures differ from LibreFolio's.
 
-    See **[Steps that appear only when needed](transactions/import/how-to.md#only-when-needed)**.
+    See **[Steps that appear only when needed](transactions/import/how-to/extra-steps.md)**.
 
 The first time you open the wizard, a guide walks you through the steps your files need; it never
-clicks or saves for you (see **[Guided First Import](transactions/import/how-to.md#guided-first-import)**).
-For the full walkthrough see **[How to Import Transactions](transactions/import/how-to.md)**; for the
+clicks or saves for you (see **[Guided First Import](transactions/import/how-to/index.md#guided-first-import)**).
+For the full walkthrough see **[How to Import Transactions](transactions/import/how-to/index.md)**; for the
 supported brokers and file formats see **[Import from Broker](transactions/import/index.md)**.
 
 ---

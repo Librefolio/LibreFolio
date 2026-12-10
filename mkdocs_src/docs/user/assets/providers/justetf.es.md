@@ -2,7 +2,7 @@
 
 justETF proporciona los precios de los ETF europeos por su ISIN, en euros, dólares estadounidenses, francos suizos o libras esterlinas.
 La descripción de un fondo y sus desgloses por país y sector provienen de sus
-[datos de perfil](../detail/profile.md), que lee el enriquecedor de justETF.
+[datos de perfil](../detail/profile/index.md), que lee el enriquecedor de justETF.
 
 ## 🔍 Qué ofrece
 

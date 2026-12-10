@@ -65,7 +65,9 @@ import {
     writeSavingsStatement,
 } from './fixtures/galleryReportSets';
 import {continueToReview, type ParseResponse, parseSelectedFile, selectBrokerFile} from './fixtures/import-wizard';
-import {canEdit, listBrokers, readTransactions, seededRow, type TxRow} from './fixtures/owned-pair';
+import {canEdit, listBrokers, readTransactions, seededAssetId, seededRow, type TxRow} from './fixtures/owned-pair';
+import {readByIds} from './fixtures/linked-charges';
+import {deleteRelinkData, seedGalleryBuyAndFreeFee, seedGalleryLinkedBuy, seedRelinkWorld} from './fixtures/galleryCharges';
 import {appears, optionsClosed} from './fixtures/probe';
 import {samplePath} from './fixtures/brimSamples';
 import {
@@ -3976,6 +3978,423 @@ test.describe('Gallery Screenshots', () => {
                     await expect(bulkModal).not.toBeVisible({timeout: 5_000});
                 }
             }
+        });
+
+        /** A number as the language writes it, for the amount field: the form reads it through the locale's parser. */
+        const UNIT_PRICE_TYPED: Record<Language, string> = {en: '83.40', it: '83,40', fr: '83,40', es: '83,40'};
+
+        /**
+         * The Add form of a Buy on the admin's seeded Interactive Brokers and Apple — read through the API, picked by id (the
+         * options' test ids are ids, never names). The form opens on a Buy with an empty quantity (emptyDraft): what the two
+         * form shots of the guide (`transactions/form`) start from.
+         */
+        async function openAddFormOnSeededTrade(page: Page, lang: Language, theme: Theme, trade: {brokerId: number; assetId: number}): Promise<Locator> {
+            await navigateTo(page, '/transactions');
+            await setLanguage(page, lang);
+            await setTheme(page, theme);
+            await waitForSettled(page.getByTestId('transactions-page'), 20_000);
+            await page.getByTestId('tx-add-button').click();
+            await expect(page.getByTestId('tx-bulk-modal')).toBeVisible({timeout: 8_000});
+            const form = page.getByTestId('tx-form-modal');
+            await expect(form, '«Add transaction» auto-opens the form').toBeVisible({timeout: 8_000});
+
+            const brokerSelect = form.getByTestId('tx-form-broker-wrap').getByRole('combobox');
+            await expect(brokerSelect).toBeVisible({timeout: 5_000});
+            await brokerSelect.click();
+            await page.getByTestId(`search-select-option-${trade.brokerId}`).click();
+            await optionsClosed(page);
+            await expect(form.getByTestId('tx-form-asset-trigger')).toBeVisible({timeout: 5_000});
+            await form.getByTestId('tx-form-asset-trigger').click();
+            const assetSearch = page.getByTestId('tx-form-asset-search');
+            await expect(assetSearch).toBeVisible({timeout: 5_000});
+            await assetSearch.fill('Apple');
+            const assetOption = page.getByTestId(`search-select-option-${trade.assetId}`);
+            await expect(assetOption).toBeVisible({timeout: 8_000});
+            await assetOption.click();
+            await optionsClosed(page);
+            // A Buy, the default: the reading of the amount (Total / Unit price) is offered only to a trade.
+            await expect(form.getByTestId('tx-form-entry-mode-amount'), 'the form opens on a Buy, its amount read as the total').toHaveAttribute('aria-checked', 'true', {timeout: 5_000});
+            return form;
+        }
+
+        /** Cancel the typed form — it asks to discard it, which is accepted — then close the editor, which holds nothing. */
+        async function discardAddForm(page: Page): Promise<void> {
+            const discard = page.getByTestId('confirm-modal-confirm');
+            await page.getByTestId('tx-form-cancel').click();
+            await expect(discard, 'the form holds a typed trade: cancelling it asks to discard it').toBeVisible({timeout: 5_000});
+            await discard.click();
+            await expect(page.getByTestId('tx-form-modal')).toBeHidden({timeout: 5_000});
+            await page.getByTestId('tx-bulk-close').click();
+            await expect(page.getByTestId('tx-bulk-modal'), 'the editor holds nothing: one click on close closes it').toBeHidden({timeout: 5_000});
+        }
+
+        /** The admin's seeded Interactive Brokers (editable) and Apple, by id. */
+        async function seededTrade(page: Page): Promise<{brokerId: number; assetId: number}> {
+            const broker = (await listBrokers(page)).find((candidate) => candidate.name === 'Interactive Brokers');
+            expect(canEdit(broker), `premise: the admin edits the seeded Interactive Brokers (${JSON.stringify(broker ?? null)}) — check populate_mock_data.py`).toBe(true);
+            return {brokerId: (broker as {id: number}).id, assetId: await seededAssetId(page, 'AAPL')};
+        }
+
+        test('transaction form unit price - all languages and themes', async ({page}, testInfo) => {
+            // The amount read as a unit price: 12 units at 83.40 give «= 1,000.80 in total» under the field. Nothing is applied.
+            test.setTimeout(300_000);
+            const viewport = getViewport(testInfo);
+            const trade = await seededTrade(page);
+
+            for (const lang of SUPPORTED_LANGUAGES) {
+                await setBrowserLocale(page, lang);
+                for (const theme of THEMES) {
+                    const form = await openAddFormOnSeededTrade(page, lang, theme, trade);
+                    const quantity = form.getByTestId('tx-form-quantity');
+                    await quantity.fill('12');
+                    await quantity.blur();
+                    await expect(quantity).not.toHaveValue('');
+                    const unitPrice = form.getByTestId('tx-form-entry-mode-unit-price');
+                    await unitPrice.click();
+                    await expect(unitPrice).toHaveAttribute('aria-checked', 'true');
+                    const amount = form.getByTestId('tx-form-cash-amount');
+                    await expect(amount).toBeVisible({timeout: 5_000});
+                    await amount.fill(UNIT_PRICE_TYPED[lang]);
+                    await amount.blur();
+                    await expect(amount).not.toBeFocused();
+                    // The line under the field, read by its value, never its words: 12 × 83.40.
+                    const derived = form.getByTestId('tx-form-cash-derived');
+                    await expect(derived).toHaveAttribute('data-mode', 'total', {timeout: 5_000});
+                    await expect(derived).toHaveAttribute('data-value', '1000.8');
+                    await expect(derived).toBeInViewport();
+                    await waitForSettled(form.getByTestId('tx-form-modal-root'));
+                    await freezeAnimations(page);
+                    await screenshot(page, viewport, lang, theme, 'transactions', 'form-unit-price');
+                    await discardAddForm(page);
+                }
+            }
+        });
+
+        test('transaction form validate now - all languages and themes', async ({page}, testInfo) => {
+            // «⚡ Validate now» on a Buy with no quantity and a date the picker cannot read: the two cells marked red and the
+            // counter beside the button. The form answers alone (txFormChecks.ts): no server call. Nothing is applied.
+            test.setTimeout(300_000);
+            const viewport = getViewport(testInfo);
+            const trade = await seededTrade(page);
+
+            for (const lang of SUPPORTED_LANGUAGES) {
+                await setBrowserLocale(page, lang);
+                for (const theme of THEMES) {
+                    const form = await openAddFormOnSeededTrade(page, lang, theme, trade);
+                    // The amount is there, the quantity is left empty.
+                    const amount = form.getByTestId('tx-form-cash-amount');
+                    await expect(amount).toBeVisible({timeout: 5_000});
+                    await amount.fill('1000');
+                    await amount.blur();
+                    await expect(amount).not.toBeFocused();
+                    await expect(form.getByTestId('tx-form-quantity')).toHaveValue('');
+                    // A date the picker refuses: typed and left, it stays on screen.
+                    const dateRoot = form.getByTestId('tx-form-date-wrap').getByTestId('single-date-picker-root');
+                    const dateInput = dateRoot.locator('input[type="text"]');
+                    await dateInput.click();
+                    await dateInput.fill('abc');
+                    await dateInput.press('Tab');
+                    await expect(dateInput).not.toBeFocused();
+                    await expect(dateRoot, 'premise: the picker refuses «abc»').toHaveAttribute('data-invalid', 'true');
+                    await expect(dateInput).toHaveValue('abc');
+
+                    await form.getByTestId('tx-form-validate-now').click();
+                    // The counter, by its count, and the two cells it counts.
+                    await expect(form.getByTestId('tx-form-check-summary')).toHaveAttribute('data-check-count', '2', {timeout: 5_000});
+                    const marked = form.getByTestId('tx-form-body').locator('[data-cell][data-cell-invalid]');
+                    await expect(marked).toHaveCount(2);
+                    await expect(form.locator('[data-cell="date"][data-cell-invalid]')).toBeVisible();
+                    await expect(form.locator('[data-cell="quantity"][data-cell-invalid]')).toBeVisible();
+                    // Validate leads to the first marked cell, the date, whose focus opens its calendar over the form. A click
+                    // outside the picker puts the calendar away and keeps the refused text (SingleDatePicker: Escape would
+                    // abandon the edit and bring the stored date back); the form's title is plain text, so the click does nothing
+                    // else. The marks and the counter stay.
+                    await expect(dateRoot).toHaveAttribute('data-open', 'true');
+                    await form.getByTestId('tx-form-title').click();
+                    await expect(dateRoot).toHaveAttribute('data-open', 'false');
+                    await expect(dateInput).toHaveValue('abc');
+                    await expect(dateRoot).toHaveAttribute('data-invalid', 'true');
+                    await expect(form.getByTestId('tx-form-check-summary')).toHaveAttribute('data-check-count', '2');
+                    await expect(marked).toHaveCount(2);
+                    await freezeAnimations(page);
+                    await screenshot(page, viewport, lang, theme, 'transactions', 'form-validate-now');
+                    await discardAddForm(page);
+                }
+            }
+        });
+    });
+
+    /**
+     * Linked charges and relinked events (user guide: `transactions/linked-charges/*`, `transactions/relink-events`).
+     *
+     * Every test works on a disposable gallery account with one broker of its own (`registerGalleryAccount`,
+     * `createGalleryBroker`: named with the gallery's mark, hidden from every other session), seeded once through the API
+     * (galleryCharges.ts), then photographed in each language and theme: no other shot — the dashboard's figures, the `list`
+     * shot of the seeded users — ever sees these rows. Every dialog is cancelled, nothing is committed by a shot, and the end
+     * of each test reads the rows back to prove it. The afterEach deletes the relink asset (when there is one), the broker
+     * with its rows and the account.
+     */
+    test.describe('Transactions — linked charges and relinked events', () => {
+        let account: GalleryAccount | undefined;
+        /** The assets this test created (the relink world's): deleted before the account goes. */
+        let assetIds: number[] = [];
+
+        test.beforeEach(() => {
+            account = undefined;
+            assetIds = [];
+        });
+
+        // afterEach, not `finally`: a cleanup that throws from `finally` would replace the error it follows. A failed test
+        // first logs what its page was still waiting for and attaches the page. The asset goes before the account, after its
+        // broker (whose rows point at it); the account's cleanup runs whatever happened before it.
+        test.afterEach(async ({page, request}, testInfo) => {
+            logApiOnFailure(page, testInfo);
+            await attachPageSnapshotOnFailure(page, testInfo);
+            if (!account) return;
+            try {
+                if (assetIds.length > 0) {
+                    await leaveGalleryPage(page, `the cleanup of ${account.user.username}'s relink asset`);
+                    await deleteRelinkData(page, account.brokerIds, assetIds);
+                }
+            } finally {
+                await cleanupGalleryAccount(page, request, account);
+            }
+        });
+
+        /** A disposable account through the welcome, with every guide skipped, and its broker; returns the broker's id. */
+        async function startAccount(page: Page, request: APIRequestContext, testInfo: TestInfo): Promise<GalleryAccount & {brokerId: number}> {
+            account = await registerGalleryAccount(request, testInfo);
+            await onboardGalleryAccount(page, account);
+            const brokerId = await createGalleryBroker(page.request, account, 'Example Broker');
+            return {...account, brokerId};
+        }
+
+        /** One language and one theme, on the account's Transactions page (narrowed by `query`), settled. */
+        async function onTransactions(page: Page, lang: Language, theme: Theme, query = ''): Promise<void> {
+            await navigateTo(page, `/transactions${query}`);
+            await setLanguage(page, lang);
+            await setTheme(page, theme);
+            await expect(page.getByTestId('tx-table')).toBeVisible({timeout: 15_000});
+            await waitForSettled(page.getByTestId('transactions-page'), 20_000);
+        }
+
+        /** The table row of transaction `id`. */
+        function txRow(page: Page, id: number): Locator {
+            return page.getByTestId('tx-table').locator(`tbody tr[data-row-id="tx-${id}"]`);
+        }
+
+        /** Bring the row checkbox of transaction `id` to `checked`, whatever state it starts in. */
+        async function ensureChecked(page: Page, id: number): Promise<void> {
+            const checkbox = page.getByTestId('tx-table').getByTestId(`dt-row-checkbox-tx-${id}`);
+            await expect(checkbox, `transaction #${id} is in the table`).toBeVisible({timeout: 8_000});
+            if ((await checkbox.getAttribute('data-state')) !== 'checked') await checkbox.click();
+            await expect(checkbox).toHaveAttribute('data-state', 'checked', {timeout: 5_000});
+        }
+
+        test('transaction charges list open - all languages and themes', async ({page, request}, testInfo) => {
+            // The Buy with its charges unfolded under it: the «2 charges» badge, ↳ Fee and ↳ Tax, the funding Deposit.
+            test.setTimeout(300_000);
+            const viewport = getViewport(testInfo);
+            const {brokerId} = await startAccount(page, request, testInfo);
+            const s = await seedGalleryLinkedBuy(page, brokerId);
+
+            for (const lang of SUPPORTED_LANGUAGES) {
+                await setBrowserLocale(page, lang);
+                for (const theme of THEMES) {
+                    await onTransactions(page, lang, theme);
+                    await expect(txRow(page, s.depositId), 'the funding Deposit is in the table').toBeVisible({timeout: 8_000});
+                    const badge = txRow(page, s.buyId).getByTestId(`tx-charges-badge-${s.buyId}`);
+                    await expect(badge, 'the Buy carries its charges badge').toBeVisible({timeout: 8_000});
+                    // A toggle: read before it is clicked, its end state asserted.
+                    if ((await badge.getAttribute('data-expanded')) !== 'true') await badge.click();
+                    await expect(badge).toHaveAttribute('data-expanded', 'true');
+                    for (const id of [s.feeId, s.taxId]) await expect(txRow(page, id).getByTestId(`tx-charge-arrow-${id}`), `charge #${id} is unfolded under the Buy`).toBeVisible({timeout: 5_000});
+                    await expect(page.getByTestId('tooltip-content'), 'no tooltip covers the rows').toHaveCount(0);
+                    await freezeAnimations(page);
+                    await screenshot(page, viewport, lang, theme, 'transactions', 'list-charges-open');
+                }
+            }
+        });
+
+        test('transaction charges form modal - all languages and themes', async ({page, request}, testInfo) => {
+            // The Buy edited from the table (one selected row, «Edit»): the form the editor hosts, whose «Linked charges»
+            // section is editable (+ Fee, + Tax) and lists the Fee, the Tax and «Total charged». Nothing is applied.
+            test.setTimeout(300_000);
+            const viewport = getViewport(testInfo);
+            const {brokerId} = await startAccount(page, request, testInfo);
+            const s = await seedGalleryLinkedBuy(page, brokerId);
+
+            for (const lang of SUPPORTED_LANGUAGES) {
+                await setBrowserLocale(page, lang);
+                for (const theme of THEMES) {
+                    await onTransactions(page, lang, theme, `?id_min=${s.buyId}&id_max=${s.buyId}`);
+                    await expect(txRow(page, s.buyId).getByTestId(`tx-charges-badge-${s.buyId}`), 'the page sees the Buy as a parent with charges').toBeVisible({timeout: 8_000});
+                    await ensureChecked(page, s.buyId);
+                    await expect(page.getByTestId('selection-toolbar')).toHaveAttribute('data-selected-count', '1', {timeout: 5_000});
+                    const edit = page.getByTestId('toolbar-action-edit');
+                    await expect(edit).toBeEnabled({timeout: 5_000});
+                    await edit.click();
+                    const bulk = page.getByTestId('tx-bulk-modal');
+                    await expect(bulk).toBeVisible({timeout: 8_000});
+                    const form = page.getByTestId('tx-form-modal');
+                    await expect(form, 'one selected row auto-opens its form').toBeVisible({timeout: 8_000});
+
+                    const section = form.getByTestId('tx-form-charges');
+                    await expect(section).toHaveAttribute('data-state', 'ready', {timeout: 8_000});
+                    await expect(section.locator(`[data-testid="tx-form-charge-row"][data-charge-id="${s.feeId}"]`)).toHaveAttribute('data-charge-type', 'FEE', {timeout: 8_000});
+                    await expect(section.locator(`[data-testid="tx-form-charge-row"][data-charge-id="${s.taxId}"]`)).toHaveAttribute('data-charge-type', 'TAX');
+                    await expect(section.getByTestId('tx-form-charges-total')).toBeVisible();
+                    await expect(section.getByTestId('tx-form-charges-add-FEE'), 'the section is editable in the form the editor hosts').toBeVisible();
+                    await expect(section.getByTestId('tx-form-charges-add-TAX')).toBeVisible();
+                    await waitForSettled(form.getByTestId('tx-form-modal-root'));
+                    await freezeAnimations(page);
+                    // DESKTOP — the tall-screen rule (galleryTallShots.ts): the section sits at the end of the form's body. On a
+                    // phone the body is scrolled to it.
+                    if (viewport === 'desktop') {
+                        await fitScreenToDialog(page, form, `desktop/${lang}/${theme}/transactions/form-modal-charges`, {body: form.getByTestId('tx-form-body')});
+                    } else {
+                        await section.getByTestId('tx-form-charges-total').scrollIntoViewIfNeeded();
+                    }
+                    await expect(section.getByTestId('tx-form-charges-total')).toBeInViewport();
+                    await screenshot(page, viewport, lang, theme, 'transactions', 'form-modal-charges');
+                    await restoreTallScreen(page);
+
+                    // Closed untouched: the form, then the editor, neither asks anything.
+                    await form.getByTestId('tx-form-cancel').click();
+                    await expect(form).toBeHidden({timeout: 5_000});
+                    await page.getByTestId('tx-bulk-close').click();
+                    await expect(bulk).toBeHidden({timeout: 5_000});
+                }
+            }
+            const back = await readByIds(page, [s.feeId, s.taxId]);
+            expect([back.get(s.feeId)?.parent_transaction_id, back.get(s.taxId)?.parent_transaction_id], 'nothing was saved: the charges are still linked to the Buy').toEqual([s.buyId, s.buyId]);
+        });
+
+        test('transaction charges link modal - all languages and themes', async ({page, request}, testInfo) => {
+            // The Buy and a free Fee ticked, «Link» in the selection bar: the panel with the group before and after. Cancelled.
+            test.setTimeout(300_000);
+            const viewport = getViewport(testInfo);
+            const {brokerId} = await startAccount(page, request, testInfo);
+            const s = await seedGalleryBuyAndFreeFee(page, brokerId);
+
+            for (const lang of SUPPORTED_LANGUAGES) {
+                await setBrowserLocale(page, lang);
+                for (const theme of THEMES) {
+                    await onTransactions(page, lang, theme);
+                    for (const id of [s.buyId, s.feeId]) await ensureChecked(page, id);
+                    const bar = page.getByTestId('selection-toolbar');
+                    await expect(bar, 'the selection is the Buy and the Fee, and only them').toHaveAttribute('data-selected-count', '2', {timeout: 5_000});
+                    const link = bar.getByTestId('toolbar-action-link-charges');
+                    await expect(link, 'the selection bar offers «Link» for a Buy and a Fee').toBeVisible({timeout: 5_000});
+                    await expect(link).not.toHaveAttribute('aria-disabled', 'true');
+                    const tooltip = page.getByTestId('tooltip-content');
+                    await expect(tooltip, 'no tooltip is on screen before «Link» is clicked').toHaveCount(0);
+                    await link.click();
+
+                    const modal = page.getByTestId('tx-charges-modal');
+                    await expect(modal).toBeVisible({timeout: 8_000});
+                    const before = modal.locator('[data-testid="tx-group-tree"][data-part="before"]');
+                    const after = modal.locator('[data-testid="tx-group-tree"][data-part="after"]');
+                    await expect(before).toBeVisible({timeout: 5_000});
+                    await expect(after.locator(`[data-testid="tx-group-row"][data-tx-id="${s.buyId}"]`), '«After»: the Buy heads the group').toHaveAttribute('data-role', 'parent');
+                    await expect(after.locator(`[data-testid="tx-group-row"][data-tx-id="${s.feeId}"]`), '«After»: the Fee under it').toBeVisible();
+                    await expect(modal.getByTestId('tx-charges-modal-confirm')).toBeEnabled({timeout: 5_000});
+                    await expect(tooltip, 'the floating bar pins no tooltip on a click').toHaveCount(0);
+                    await freezeAnimations(page);
+                    await screenshot(page, viewport, lang, theme, 'transactions', 'charges-link-modal');
+                    await modal.getByTestId('tx-charges-modal-cancel').click();
+                    await expect(modal).toBeHidden({timeout: 5_000});
+                }
+            }
+            const back = await readByIds(page, [s.feeId]);
+            expect(back.get(s.feeId)?.parent_transaction_id ?? null, 'nothing was linked: the Fee is still free').toBeNull();
+        });
+
+        test('transaction charges delete modal - all languages and themes', async ({page, request}, testInfo) => {
+            // The Buy with charges deleted from its row, the charges not selected: «Keep the charges» or «Delete all (3)». Cancelled.
+            test.setTimeout(300_000);
+            const viewport = getViewport(testInfo);
+            const {brokerId} = await startAccount(page, request, testInfo);
+            const s = await seedGalleryLinkedBuy(page, brokerId);
+
+            for (const lang of SUPPORTED_LANGUAGES) {
+                await setBrowserLocale(page, lang);
+                for (const theme of THEMES) {
+                    await onTransactions(page, lang, theme);
+                    const row = txRow(page, s.buyId);
+                    await expect(row).toBeVisible({timeout: 8_000});
+                    await row.hover();
+                    const kebab = row.getByTestId(`row-actions-tx-${s.buyId}`);
+                    await expect(kebab).toBeVisible({timeout: 5_000});
+                    await kebab.click();
+                    await page.getByTestId('context-menu-action-delete').click();
+
+                    const modal = page.getByTestId('tx-charges-modal');
+                    await expect(modal, 'deleting a Buy with charges asks what to do with them').toBeVisible({timeout: 8_000});
+                    const tree = modal.getByTestId('tx-group-tree');
+                    await expect(tree.locator(`[data-testid="tx-group-row"][data-tx-id="${s.buyId}"]`), 'the Buy is «this row»').toHaveAttribute('data-current', 'true', {timeout: 5_000});
+                    for (const id of [s.feeId, s.taxId]) await expect(tree.locator(`[data-testid="tx-group-row"][data-tx-id="${id}"]`)).toBeVisible();
+                    await expect(modal.getByTestId('tx-charges-modal-keep')).toBeVisible();
+                    // «Delete all (3)»: the number, never the words.
+                    await expect(modal.getByTestId('tx-charges-modal-all')).toContainText(/\b3\b/);
+                    await freezeAnimations(page);
+                    await screenshot(page, viewport, lang, theme, 'transactions', 'charges-delete-modal');
+                    await modal.getByTestId('tx-charges-modal-cancel').click();
+                    await expect(modal).toBeHidden({timeout: 5_000});
+                    await expect(page.getByTestId('tx-bulk-modal'), 'cancelled: no editor opens').toHaveCount(0);
+                }
+            }
+            const back = await readByIds(page, [s.buyId, s.feeId, s.taxId]);
+            expect(
+                [...back.keys()].sort((a, b) => a - b),
+                'nothing was deleted',
+            ).toEqual([s.buyId, s.feeId, s.taxId].sort((a, b) => a - b));
+        });
+
+        test('transaction relink events modal - all languages and themes', async ({page, request}, testInfo) => {
+            // «Relink events» on the Transactions page: the three groups — one event, without an event, several events. Closed.
+            test.setTimeout(300_000);
+            const viewport = getViewport(testInfo);
+            const {brokerId, token} = await startAccount(page, request, testInfo);
+            const world = await seedRelinkWorld(page, brokerId, token, assetIds);
+
+            for (const lang of SUPPORTED_LANGUAGES) {
+                await setBrowserLocale(page, lang);
+                for (const theme of THEMES) {
+                    await onTransactions(page, lang, theme);
+                    const open = page.getByTestId('tx-reconcile-events-button');
+                    await expect(open).toBeVisible({timeout: 8_000});
+                    await open.click();
+                    const modal = page.getByTestId('event-reconciliation-modal');
+                    await expect(modal).toBeVisible({timeout: 8_000});
+                    await expect(page.getByTestId('event-reconciliation-loading')).toHaveCount(0, {timeout: 15_000});
+                    // Presence, by verdict and by group count: the list is this account's own.
+                    for (const id of world.unique) await expect(page.getByTestId(`event-reconciliation-row-${id}`)).toHaveAttribute('data-status', 'unique', {timeout: 10_000});
+                    await expect(page.getByTestId(`event-reconciliation-row-${world.none}`)).toHaveAttribute('data-status', 'none');
+                    await expect(page.getByTestId(`event-reconciliation-row-${world.several}`)).toHaveAttribute('data-status', 'several');
+                    await expect(page.getByTestId('event-reconciliation-group-unique')).toHaveAttribute('data-count', '2');
+                    await expect(page.getByTestId('event-reconciliation-group-none')).toHaveAttribute('data-count', '1');
+                    await expect(page.getByTestId('event-reconciliation-group-several')).toHaveAttribute('data-count', '1');
+                    await expect(page.getByTestId('event-reconciliation-error')).toHaveCount(0);
+                    await freezeAnimations(page);
+                    // DESKTOP — the tall-screen rule (galleryTallShots.ts): three tables in a body that scrolls at 720 px.
+                    if (viewport === 'desktop') await fitScreenToDialog(page, modal, `desktop/${lang}/${theme}/transactions/relink-events-modal`, {body: page.getByTestId('event-reconciliation-body')});
+                    await screenshot(page, viewport, lang, theme, 'transactions', 'relink-events-modal');
+                    await restoreTallScreen(page);
+                    await page.getByTestId('event-reconciliation-close').click();
+                    await expect(modal).toBeHidden({timeout: 5_000});
+                }
+            }
+            // The API leaves out an `asset_event_id` that is null: four rows back, none with an event.
+            const ids = [...world.unique, world.none, world.several];
+            const rows = (await (await page.request.get(`/api/v1/transactions?${ids.map((id) => `ids=${id}`).join('&')}`)).json()) as Array<{id: number; asset_event_id?: number | null}>;
+            expect(
+                ids.map((id) => {
+                    const row = rows.find((candidate) => candidate.id === id);
+                    return row ? (row.asset_event_id ?? null) : 'missing';
+                }),
+                'nothing was linked',
+            ).toEqual([null, null, null, null]);
         });
     });
 

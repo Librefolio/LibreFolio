@@ -68,7 +68,7 @@ Prepara muchos cambios en una cuadrícula de filas borrador y guárdalos juntos:
 
 ## 🧭 Guías contextuales
 
-La página Transacciones, el formulario **Añadir transacción**, el espacio de trabajo masivo y el [Asistente de importación](import/how-to.md#guided-first-import) tienen cada uno una guía breve. Una guía solo se inicia cuando su pantalla está lista y nunca edita un borrador ni pulsa un botón por ti; en el espacio de trabajo muestra un aviso a la vez, que se cierra con **Entendido**.
+La página Transacciones, el formulario **Añadir transacción**, el espacio de trabajo masivo y el [Asistente de importación](import/how-to/index.md#guided-first-import) tienen cada uno una guía breve. Una guía solo se inicia cuando su pantalla está lista y nunca edita un borrador ni pulsa un botón por ti; en el espacio de trabajo muestra un aviso a la vez, que se cierra con **Entendido**.
 
 Puedes repetir cualquier guía desde [Configuración → Preferencias → Introducción y guías](../settings/preferences.md#onboarding-and-guides).
 

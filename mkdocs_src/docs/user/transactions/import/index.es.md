@@ -2,7 +2,7 @@
 
 **BRIM** (Broker Report Import Module) importa tus transacciones desde los archivos que tu bróker te permite
 descargar, para que no tengas que escribirlas. Para realizar una importación, sigue la
-**[guía de cómo importar](how-to.md)**.
+**[guía de cómo importar](how-to/index.md)**.
 
 ---
 
@@ -268,7 +268,7 @@ Los importadores sin etiqueta se basan en exportaciones reales de usuarios y cub
 
 ## 🗂️ Asignación de activos {: #asset-mapping }
 
-Cada valor en tu informe debe asignarse a un activo de tu biblioteca. LibreFolio lo hace por sí solo cuando exactamente un activo coincide; para los demás, tú eliges el activo — o lo creas, rellenado desde el informe — en el panel **Resolver activos** del paso [Revisar](how-to.md#review). Hasta entonces, la fila muestra **✗ Sin resolver** y la importación espera.
+Cada valor en tu informe debe asignarse a un activo de tu biblioteca. LibreFolio lo hace por sí solo cuando exactamente un activo coincide; para los demás, tú eliges el activo — o lo creas, rellenado desde el informe — en el panel **Resolver activos** del paso [Revisar](how-to/review.md). Hasta entonces, la fila muestra **✗ Sin resolver** y la importación espera.
 
 ---
 
@@ -279,19 +279,19 @@ LibreFolio compara cada fila con las transacciones ya guardadas para el mismo br
 - Si la descripción también coincide, la fila es **⚠ Probable dup** y llega sin marcar.
 - Si la descripción difiere, es **ℹ Posible dup** y permanece marcada para que la revises.
 
-Las copias entre los archivos que importas juntos se manejan de la misma manera, y el paso [Duplicados](how-to.md#only-when-needed) te permite elegir qué copia conservar. Siempre puedes marcar o desmarcar una fila tú mismo.
+Las copias entre los archivos que importas juntos se manejan de la misma manera, y el paso [Duplicados](how-to/extra-steps.md) te permite elegir qué copia conservar. Siempre puedes marcar o desmarcar una fila tú mismo.
 
 ---
 
 ## ⛔ Antes de la fecha de apertura del bróker {: #before-opening }
 
-Si un bróker tiene una **fecha de apertura**, las filas con fecha anterior no se pueden importar; el propio día de apertura sí es válido. Si la fecha es incorrecta, corrígela desde el paso [Revisar](how-to.md#opening-date) y las filas se comprueban de nuevo. Sea cual sea la fecha de apertura, las fechas de las transacciones pueden remontarse hasta el año 1 y llegar hasta mañana: una fila fechada antes de 1900 pide una confirmación (suele ser un error de escritura), una fila fechada después de mañana se rechaza al guardar las filas importadas, con un mensaje como *Fecha: No posterior al 2026-10-18*, si hoy es 17 de octubre de 2026.
+Si un bróker tiene una **fecha de apertura**, las filas con fecha anterior no se pueden importar; el propio día de apertura sí es válido. Si la fecha es incorrecta, corrígela desde el paso [Revisar](how-to/review.md#opening-date) y las filas se comprueban de nuevo. Sea cual sea la fecha de apertura, las fechas de las transacciones pueden remontarse hasta el año 1 y llegar hasta mañana: una fila fechada antes de 1900 pide una confirmación (suele ser un error de escritura), una fila fechada después de mañana se rechaza al guardar las filas importadas, con un mensaje como *Fecha: No posterior al 2026-10-18*, si hoy es 17 de octubre de 2026.
 
 ---
 
 ## 🔗 Relacionado
 
-- 🧙 **[Cómo importar](how-to.md)** — el asistente, paso a paso
+- 🧙 **[Cómo importar](how-to/index.md)** — el asistente, paso a paso
 - 📋 **[Transacciones](../index.md)** — visualiza y gestiona las transacciones importadas
 - 🏦 **[Brókeres](../../brokers/index.md)** — configura primero tus cuentas de bróker
 - 🗂️ **[Archivos](../../files/index.md)** — tus informes de bróker subidos

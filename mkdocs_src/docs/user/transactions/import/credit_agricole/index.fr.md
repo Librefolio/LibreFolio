@@ -92,11 +92,11 @@ Un contrôle qui **ne concorde pas** n'est jamais corrigé automatiquement : si 
 
 ## ⚠️ Bon à savoir
 
-- **Certaines lignes nécessitent votre intervention** à l'étape **Corrections** de l'assistant d'importation ([comment cela fonctionne](../how-to.md#only-when-needed)) :
+- **Certaines lignes nécessitent votre intervention** à l'étape **Corrections** de l'assistant d'importation ([comment cela fonctionne](../how-to/extra-steps.md)) :
     - les transactions sans quantité et les rachats de fonds : choisissez le type, le titre et la quantité ;
     - les transactions dont le montant peut inclure des intérêts courus et des commissions : ajoutez-les sous **Séparer le prix des frais ?**, d'après votre note d'information (*nota informativa*) ;
     - les frais qui ne désignent aucun titre : affectez-les, ou conservez-les sur le compte.
-- **Les titres sont mis en correspondance par leur nom.** L'export des titres ne fournit pas d'ISIN. Une paire reprend l'ISIN de sa ligne de coupon dans la liste du compte, quand il y en a une ; associez les autres titres dans le panneau **Résoudre les actifs** de [Vérification](../how-to.md#review).
+- **Les titres sont mis en correspondance par leur nom.** L'export des titres ne fournit pas d'ISIN. Une paire reprend l'ISIN de sa ligne de coupon dans la liste du compte, quand il y en a une ; associez les autres titres dans le panneau **Résoudre les actifs** de [Vérification](../how-to/review.md).
 - **Montants tels qu'écrits**, dans la devise de chaque ligne, sans conversion. Les dates sont celles des opérations.
 - **Messages en italien.** La plupart des notifications de l'importateur concernant ces fichiers sont en italien, comme le rapport.
 
