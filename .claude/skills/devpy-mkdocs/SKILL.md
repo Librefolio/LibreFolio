@@ -95,6 +95,17 @@ Failed tests:
 ./dev.py mkdocs translate-inspect --critique --file directa   # Filter artifacts (--analysis/--critique/--diff, --file, --lang)
 ```
 
+### Workers: as many as the jobs that can run at once (developer decision, 10/12/2026)
+
+Set `--workers` to the largest number of jobs the run can have in flight, never a small fixed number:
+
+- **pages**: pages × languages (e.g. 60 pages into IT, FR, ES → `--workers 180`);
+- **CHANGELOG**: its pieces, which the dry-run prints («52 piece(s)» → `--workers 52`).
+
+Why: every job is an asynchronous call that waits on the provider's queue. A worker spends its time waiting, not
+computing, so few workers only make the jobs queue behind each other locally. The run lasts about as long as its
+slowest job, not the sum of the jobs. A 429 from the provider is handled by the runner (it waits 90 s and retries).
+
 ### Debt triage before translating (standard flow)
 
 Before the user launches the pipeline, triage the debt so the LLM only pays for real
