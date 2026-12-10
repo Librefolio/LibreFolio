@@ -3,13 +3,13 @@
 Une **sauvegarde scellée** est fermée avec une clé, pas avec un mot de passe.
 Elle est destinée à un serveur qui effectue ses sauvegardes tout seul, par exemple chaque nuit, sans mot de passe à saisir et sans en conserver un sur le disque.
 
-Le reste du guide commence à la page [Sauvegarde, restauration et déplacement de votre instance](backup_restore.md).
+Le reste du guide commence à la page [Sauvegarde, restauration et déplacement de votre instance](backup_restore/index.md).
 
 ---
 
 ## 🔏 Sauvegardes scellées : une clé plutôt qu'un mot de passe {: #sealed }
 
-LibreFolio effectue une [sauvegarde sécurisée](backup_restore.md#secure) avec un mot de passe aléatoire qui lui est propre, la chiffre avec [age](https://age-encryption.org/) pour la clé publique que vous lui fournissez, puis l'oublie : seule la clé privée correspondante l'ouvre, jamais le serveur qui a fait la sauvegarde.
+LibreFolio effectue une [sauvegarde sécurisée](backup_restore/secure.md#secure) avec un mot de passe aléatoire qui lui est propre, la chiffre avec [age](https://age-encryption.org/) pour la clé publique que vous lui fournissez, puis l'oublie : seule la clé privée correspondante l'ouvre, jamais le serveur qui a fait la sauvegarde.
 
 Trois endroits, trois étapes :
 
@@ -47,11 +47,11 @@ Un seul fichier, `librefolio-backup-<date>-<time>.tar`, avec la date et l'heure 
 | --- | --- | --- |
 | 1 | `manifest.json` | Description en clair : format (`lfbk-tar`, version `1`), clés publiques pour lesquelles le mot de passe est chiffré (`recipients`), taille et SHA-256 de `backup.lfbk` (`lfbk_size`, `lfbk_sha256`), date de création (`created_at`, UTC), version de LibreFolio et révision de la base de données. Aucune donnée personnelle |
 | 2 | `password.age` | Le mot de passe de cette sauvegarde, chiffré avec age pour chaque clé de `recipients`, sous la forme binaire d'age. Une fois ouvert, c'est une ligne de 43 caractères parmi des lettres, des chiffres, `-` et `_`, sans retour à la ligne |
-| 3 | `backup.lfbk` | Une [sauvegarde sécurisée](backup_restore.md#secure), la même enveloppe que Paramètres › Administration › Sauvegarde, chiffrée avec ce mot de passe |
+| 3 | `backup.lfbk` | Une [sauvegarde sécurisée](backup_restore/secure.md#secure), la même enveloppe que Paramètres › Administration › Sauvegarde, chiffrée avec ce mot de passe |
 
 - 🎲 **Un nouveau mot de passe à chaque fois** : 32 octets aléatoires par sauvegarde, jamais dans un fichier, un journal ou l'état de la tâche de sauvegarde.
 - 🚪 **Le serveur ne peut pas ouvrir sa propre sauvegarde** : une fois `password.age` écrit, il ne conserve que la clé publique, qui chiffre mais n'ouvre rien. Quiconque possède le serveur, son disque ou le dossier des sauvegardes ne lit rien.
-- 🗝️ **La clé d'instance n'est jamais incluse**, même si LibreFolio l'a générée. Celui qui restaure sur une autre installation lui donne l'ancienne clé (`LIBREFOLIO_INSTANCE_KEY`, voir [Ce qui suit](backup_restore.md#what-follows)) ou saisit à nouveau les clés des fournisseurs de données. Conservez une copie de `secrets/` comme pour une archive en clair.
+- 🗝️ **La clé d'instance n'est jamais incluse**, même si LibreFolio l'a générée. Celui qui restaure sur une autre installation lui donne l'ancienne clé (`LIBREFOLIO_INSTANCE_KEY`, voir [Ce qui suit](backup_restore/index.md#what-follows)) ou saisit à nouveau les clés des fournisseurs de données. Conservez une copie de `secrets/` comme pour une archive en clair.
 - 👀 **Pour qui est-elle scellée ?** `tar xOf librefolio-backup-<date>-<time>.tar manifest.json` affiche le manifeste ; la liste `recipients` contient les clés `age1…`. Comparez-les avec la ligne `# public key:` de votre fichier de clé.
 - 🧱 **Conservez le fichier tel quel.** Un tar reconstruit à la main, par exemple avec `tar cf`, est refusé (`sealed_tar_invalid`). Copiez et déplacez uniquement l'original.
 
@@ -223,14 +223,14 @@ pipenv run ./dev.py backup restore librefolio-backup-<date>-<time>.tar --identit
 pipenv run ./dev.py backup decrypt librefolio-backup-<date>-<time>.tar --identity-file ~/librefolio-backup-key.txt -o backup.zip
 ```
 
-Chaque commande affiche `🔏 Sealed backup <path>: its password opened with <key file>`, puis poursuit comme pour une [sauvegarde sécurisée](backup_restore.md#check).
+Chaque commande affiche `🔏 Sealed backup <path>: its password opened with <key file>`, puis poursuit comme pour une [sauvegarde sécurisée](backup_restore/check.md#check).
 
 - 🔎 Une sauvegarde scellée est reconnue par son contenu, quel que soit son nom.
 - 💽 `backup.lfbk` est d'abord copié dans un dossier privé du dossier temporaire du système, supprimé à la fin : il faut y prévoir environ la taille du `.tar`.
 - 🐳 Avec Docker, le fichier de clé est lu avant que la commande ne passe à l'utilisateur du serveur, comme un fichier de mot de passe : un secret Docker fonctionne. Toutefois, une restauration sur le serveur y place la clé privée pendant un moment : retirez-la une fois la restauration confirmée, ou ouvrez la sauvegarde à la main sur votre ordinateur et n'envoyez que `backup.lfbk` et son mot de passe.
 - ❌ Sans `--identity-file`, un `.tar` est refusé avec `sealed_backup_needs_key` ; avec `--identity-file`, toute autre archive est refusée. Les autres refus : [Ouvrir une sauvegarde scellée](backup_moving.md#sealed-problems).
 
-**Dans Paramètres › Administration › Sauvegarde.** La carte de restauration accepte un `.lfbk` et son mot de passe, pas le `.tar` (refusé avec `sealed_backup_needs_key`). Déballez le `.tar` et ouvrez le mot de passe sur votre ordinateur (étapes 1 et 2 de [Ouvrir une sauvegarde à la main](#sealed-by-hand)), puis choisissez `backup.lfbk` dans **Restaurer une archive** et collez le mot de passe lorsque la carte le demande ([Restaurer depuis Paramètres › Administration › Sauvegarde](backup_restore.md#restore-settings)).
+**Dans Paramètres › Administration › Sauvegarde.** La carte de restauration accepte un `.lfbk` et son mot de passe, pas le `.tar` (refusé avec `sealed_backup_needs_key`). Déballez le `.tar` et ouvrez le mot de passe sur votre ordinateur (étapes 1 et 2 de [Ouvrir une sauvegarde à la main](#sealed-by-hand)), puis choisissez `backup.lfbk` dans **Restaurer une archive** et collez le mot de passe lorsque la carte le demande ([Restaurer depuis Paramètres › Administration › Sauvegarde](backup_restore/restore_app.md#restore-settings)).
 
 #### 🧰 Ouvrir une sauvegarde à la main {: #sealed-by-hand }
 
@@ -260,7 +260,7 @@ Sans LibreFolio, par exemple sur un nouvel ordinateur après la disparition de l
 
     Avec Docker, copiez `backup.lfbk` dans `LibreFolio-data/backups/` et lancez `docker compose exec librefolio python dev.py backup restore /app/backend/data/prod-docker/backups/backup.lfbk` : la commande demande le mot de passe dans le terminal, sans l'afficher.
 
-À partir de là, `backup.lfbk` est une sauvegarde sécurisée ordinaire : [Vérifier une sauvegarde](backup_restore.md#check) et [Restaurer sur cette installation](backup_restore.md#restore) s'appliquent.
+À partir de là, `backup.lfbk` est une sauvegarde sécurisée ordinaire : [Vérifier une sauvegarde](backup_restore/check.md#check) et [Restaurer sur cette installation](backup_restore/index.md#restore) s'appliquent.
 
 ### ⏰ Chaque nuit avec cron {: #sealed-cron }
 
@@ -278,15 +278,15 @@ Une fois la variable définie, `backup create --sealed` produit une sauvegarde s
 
 La commande se termine par `🔏 Sealed for 1 key: only the matching private key opens its password, and this server cannot.`
 
-- ✅ Elle se termine avec le code `1` lorsque l'archive ne se trouve pas là où vous l'avez demandé, comme dans [Conserver des copies hors du serveur](backup_restore.md#keep-copies) : ses remarques sur `--output`, `PATH` et les anciennes archives s'appliquent ici aussi.
+- ✅ Elle se termine avec le code `1` lorsque l'archive ne se trouve pas là où vous l'avez demandé, comme dans [Conserver des copies hors du serveur](backup_restore/off_server.md#keep-copies) : ses remarques sur `--output`, `PATH` et les anciennes archives s'appliquent ici aussi.
 - ❌ `--sealed` ne s'utilise pas avec `--encrypt`, `--password-file`, `--password-stdin` ni `--recipient` : la commande s'arrête avant d'écrire quoi que ce soit. Une variable non définie ou inutilisable l'arrête aussi, avec le motif.
 - 🧪 De temps en temps, ouvrez une sauvegarde récente avec la clé privée ([Ouvrir une sauvegarde scellée](#sealed-open)) : un sceau que personne n'a ouvert est un sceau que personne n'a testé.
 
-**Avec restic ou Backrest.** Cela corrige le point faible de [Sauvegardes avec restic ou Backrest](backup_restore.md#restic) : restic a son mot de passe sur le serveur, mais un dépôt de fichiers `.tar` scellés ne lui donne rien à ouvrir. Utilisez la recette de cette section avec `backup create --sealed --output /var/backups/librefolio/` à la place de `backup create --output …` ; le chiffrement de restic reste comme seconde couche. Deux nuits se présentent différemment pour restic : prévoyez l'espace du dépôt pour les copies que vous conservez. Pour restaurer, `restic restore latest --target /tmp/librefolio-check`, puis [ouvrez le `.tar`](#sealed-open) là où se trouve la clé privée.
+**Avec restic ou Backrest.** Cela corrige le point faible de [Sauvegardes avec restic ou Backrest](backup_restore/off_server.md#restic) : restic a son mot de passe sur le serveur, mais un dépôt de fichiers `.tar` scellés ne lui donne rien à ouvrir. Utilisez la recette de cette section avec `backup create --sealed --output /var/backups/librefolio/` à la place de `backup create --output …` ; le chiffrement de restic reste comme seconde couche. Deux nuits se présentent différemment pour restic : prévoyez l'espace du dépôt pour les copies que vous conservez. Pour restaurer, `restic restore latest --target /tmp/librefolio-check`, puis [ouvrez le `.tar`](#sealed-open) là où se trouve la clé privée.
 
 ---
 
 ## 🔗 Voir aussi
 
-- 📄 **[Sauvegarde, restauration et déplacement de votre instance](backup_restore.md)** — Ce que contient une sauvegarde, faire une sauvegarde, sauvegardes sécurisées, …
+- 📄 **[Sauvegarde, restauration et déplacement de votre instance](backup_restore/index.md)** — Ce que contient une sauvegarde, faire une sauvegarde, sauvegardes sécurisées, …
 - 📄 **[Sauvegardes : déplacement et dépannage](backup_moving.md)** — Ramener votre LibreFolio chez vous, quand quelque chose ne va pas

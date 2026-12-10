@@ -14,13 +14,25 @@
 
     var MOVED_ANCHORS = {
     "backup_restore": {
+        "a-restore-waiting": "backup_restore/restore_app",
         "after-restore": "backup_moving",
+        "backup-cleanup": "backup_restore/kept",
         "bring-home": "backup_moving",
         "by-hand": "backup_moving",
+        "check": "backup_restore/check",
         "check-refused": "backup_moving",
+        "command-line": "backup_restore/create_cli",
+        "how-it-went": "backup_restore/restore_app",
+        "keep-copies": "backup_restore/off_server",
+        "kept-backups": "backup_restore/kept",
         "never-backwards": "backup_moving",
+        "next-start": "backup_restore/next_start",
         "restart-problems": "backup_moving",
+        "restic": "backup_restore/off_server",
+        "restore-command": "backup_restore/restore_cli",
+        "restore-settings": "backup_restore/restore_app",
         "restore-settings-problems": "backup_moving",
+        "restore-upload-limit": "backup_restore/restore_limits",
         "sealed": "backup_sealed",
         "sealed-by-hand": "backup_sealed",
         "sealed-contents": "backup_sealed",
@@ -30,8 +42,13 @@
         "sealed-problems": "backup_moving",
         "sealed-recipients": "backup_sealed",
         "sealed-rotation": "backup_sealed",
+        "secure": "backup_restore/secure",
         "secure-problems": "backup_moving",
-        "troubleshooting": "backup_moving"
+        "settings-backup": "backup_restore/create_app",
+        "space-used": "backup_restore/space",
+        "supervisors": "backup_restore/next_start",
+        "troubleshooting": "backup_moving",
+        "what-the-report-says": "backup_restore/restore_app"
     },
     "cli_tools": {
         "backup": "cli_backup",

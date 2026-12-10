@@ -414,7 +414,7 @@ docker compose exec librefolio python dev.py backup create
 ```
 
 Result: a consistent copy of the database, uploaded files, broker reports and stress scenarios in one archive, in its own folder of `LibreFolio-data/backups/`, with the server running ([Back Up with Docker](cli_backup.md#backup-docker)).
-A clear archive leaves out `secrets/`, which holds the instance key: back that folder up as [What to Back Up](filesystem.md#what-to-back-up) explains. A [secure archive](backup_restore.md#secure), with `--encrypt`, contains the key, encrypted with your password.
+A clear archive leaves out `secrets/`, which holds the instance key: back that folder up as [What to Back Up](filesystem.md#what-to-back-up) explains. A [secure archive](backup_restore/secure.md#secure), with `--encrypt`, contains the key, encrypted with your password.
 
 Full list of what is worth backing up (uploaded files, original broker reports): [Filesystem Layout](filesystem.md).
 
