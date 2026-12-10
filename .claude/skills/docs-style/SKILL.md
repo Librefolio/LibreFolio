@@ -78,6 +78,22 @@ The numbers are a signal, not the goal: the goal is a page that is clear and qui
 read well have blocks of 24–30 words on average and at most 2–6 blocks over 60 words; the pages that read badly have
 38–53 words per block and 10–26 blocks over 60.
 
+**Split by subjects, not by length** (developer review of the admin guide, 10/12/2026). What makes a page hard to
+search is the number of subjects it holds, not its size:
+
+- A long page about **one** subject is fine. `admin/backup_moving` is long because it holds full tables of errors and
+  what each means: one subject, well located.
+- A page with **many subjects** (many `##` that a reader looks for on their own) is split, even when each chapter
+  reads well: one sub-page per subject gives each its own address in the search and a link that lands on it.
+  Example: `admin/backup_restore` (from the app, from the command line, the instance key) → three sub-pages.
+- **A command line and a screen are two subjects**: a page that mixes what the admin clicks and what they type
+  (`admin/users`) becomes a GUI page with screenshots and a CLI page with commands.
+- **A reference of commands** (`admin/cli_backup`, `admin/cli_tools`): one sub-page per command or per family of
+  commands, never one page that condenses them all.
+- **A page of flows** (`admin/email_flows`): one sub-page per macro flow, each with its diagram.
+- **Every subject has a heading.** Options listed as bold lines or table rows without a `##`/`###` are invisible to
+  the search index: a reader cannot land on them. If a list of settings needs one heading each, it is a sub-page.
+
 **When an edit would go past the budget, split the page** instead of appending:
 
 1. Make a folder named after the subject: `user/transactions/linked-charges/`.
@@ -298,6 +314,29 @@ Prefer a table to a list when each item has the same two or three properties.
 Always with a language tag (`bash`, `yaml`, `ini`, `json`, `python`…). A command block says, in the sentence before
 it, **where** it runs (host terminal, inside the container, `.env`).
 
+### Show it: screenshots and charts carry the idea (rule 10)
+
+A page about something the user sees **shows it**. The gallery holds about 190 shots per language and theme
+(`mkdocs_src/docs/gallery/<viewport>/<lang>/<theme>/<category>/`): before writing a page about a screen, a dialog or a chart, look for its shots
+(`ls mkdocs_src/docs/gallery/desktop/en/light/<category>/`) and put the main one under the first heading. A user or
+admin page about a screen with no image at all is a page to fix. Models: `user/fx/detail/` (one shot per sub-page),
+`user/dashboard/charts`, `admin/email_flows` (one diagram per flow).
+
+**An image replaces text, it does not illustrate it.** The text tells the **idea** and leans on the image to show it;
+it never describes, cell by cell, what the image already shows.
+
+- ❌ *«The table has the columns Date, Type, Amount and Broker. The Type column shows an icon and the name of the
+  type. The last column has a menu.»* (the screenshot already says all of it)
+- ✅ *«Each row is one movement of money or of shares; the ⋮ menu at its end holds what you can do with it.»* + the
+  screenshot.
+- ❌ under a flow diagram: *«First the user clicks Send, then the server checks the token, then it writes the
+  email…»* (the diagram, read aloud)
+- ✅ under the same diagram: *«The token is checked before anything is written: a stale link changes nothing.»* (why
+  the flow is shaped that way)
+
+The same holds for Mermaid diagrams and for charts drawn from data: the text says what to notice and why, the picture
+shows the shape. If the text and the picture say the same thing, cut the text.
+
 ### Gallery images
 
 Never invent a screenshot: the gallery is generated (`./dev.py mkdocs gallery`). Reference an existing shot through
@@ -331,6 +370,8 @@ then the public site's.
 - [ ] No history words, no dates of change, no internal codes (rules 1–2):
       `grep -nE "no longer|now (shows|has|is)|used to|earlier version|(since|from|before) 1\.[0-9]|\blot [A-Z0-9]" <page>`.
 - [ ] Within budget; otherwise split (rule 3). No block over 60 words (rule 4).
+- [ ] One subject per page; a page with many subjects, or GUI and CLI mixed, is split (rule 3).
+- [ ] A page about a screen shows it; text under an image or diagram tells the idea, never repeats it (rule 10).
 - [ ] Each section opens with what the reader does (rule 5).
 - [ ] Nothing the reader never notices (rule 6); each fact once (rule 7).
 - [ ] An example with invented numbers for each non-obvious idea (rule 8).
