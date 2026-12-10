@@ -8,9 +8,11 @@ al riavvio e all'accesso con la password verificata».
 1. A populated instance (the B3 round trip's ``populate_mock_data --force`` in a child), served, its administrator
    (``e2e_test_admin``, whose password populate writes) signed in, makes two backups through ``POST /backup/instance``: a
    clear one, and a secure one with a password that meets ``GET /backup/instance/options``. A hosting panel's backup,
-   sealed for the L3 test recipient (``POST /backup/panel/jobs`` with a signed ``backup`` ticket), is made too. The
-   three are listed by ``GET /backup/instance/jobs``, found by their ``job_id``. Then the instance moves on: the
-   administrator changes the password, and creates a broker. The backups hold neither.
+   sealed for the L3 test recipient (``POST /backup/panel/jobs`` with a signed ``backup`` ticket), is made too: since
+   lot 90 B2 a job of the panel, never listed; the test then moves its folder into ``backups/`` under its kept name, as
+   a release before 1.4 kept it, so a sealed backup is kept on the server (one of the command line's ``--sealed`` is
+   kept the same way). The three are listed by ``GET /backup/instance/jobs``, found by their ``job_id``. Then the
+   instance moves on: the administrator changes the password, and creates a broker. The backups hold neither.
 2. The clear backup: ``POST /backup/restore/upload/from-backup`` answers an upload of kind ``zip``, the size of the kept
    archive: a hard link (the archive's link count goes from 1 to 2), never a copy, never a move. The check
    (``POST /backup/restore/stage``, polled) reports it restorable, ``e2e_test_admin`` among its administrators, the size
@@ -55,12 +57,13 @@ import time
 from collections.abc import Iterator, Mapping
 from contextlib import closing
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY
+from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY, job_dir, kept_dir, kept_folder_name
 from backend.test_scripts.test_e2e import test_backup_roundtrip as b3
 from backend.test_scripts.test_e2e import test_backup_roundtrip_l3 as l3
 from backend.test_scripts.test_e2e import test_backup_roundtrip_owner as owner
@@ -261,6 +264,12 @@ def kept(tmp_path_factory, socket_dir) -> Kept:
         assert started.status_code == 202, f"the panel starts a backup: {owner.shown(started)}"
         sealed = found.poll_job(f"{PANEL_JOBS}/{started.json()['job_id']}", "the panel's backup", panel=True)
         assert (sealed["status"], sealed["sealed"]) == ("done", True), f"precondition: a sealed backup: {sealed}"
+        # Lot 90 B2: the panel's backup is a job of the panel, in backups/.jobs/<id>/, never in the administrators' list.
+        before = found.call("GET", BACKUP_JOBS, cookie=cookie)
+        assert before.status_code == 200 and sealed["job_id"] not in {item["job_id"] for item in before.json()["items"]}, f"a hosting panel's backup is not listed: {owner.shown(before)}"
+        # A sealed backup kept on the server, as a release before 1.4 kept the panel's: its folder under its kept name.
+        created = datetime.fromisoformat(sealed["created_at"])
+        os.rename(job_dir(root, sealed["job_id"]), kept_dir(root, kept_folder_name(created, "panel", sealed["job_id"])))
 
         listed = found.call("GET", BACKUP_JOBS, cookie=cookie)
         assert listed.status_code == 200, f"the kept backups: {owner.shown(listed)}"

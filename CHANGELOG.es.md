@@ -348,6 +348,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **La portada de la documentación muestra las descargas**: el recuadro *¿Mantenerte actualizado?* lee las descargas de la imagen Docker (total, últimos 30 días, un pequeño gráfico diario) y los contadores Watch y Star cuando GitHub responde; sin respuesta, el recuadro queda como antes, sin cifras.
 - **Páginas de la guía más cortas**: las páginas de usuario más largas (posiciones, creación de activos, PAC allocator, revinculación, área de trabajo masiva, Danske Bank, Crédit Agricole) se dividen en subpáginas, sin cambiar de dirección; el manual para desarrolladores se reescribe en páginas cortas, cada una comprobada con el código.
 - **Un manual para desarrolladores en páginas cortas**: sus páginas largas (seguridad, arquitectura, plugins, frontend, núcleo del backend, FX, API y tests) ahora son carpetas de páginas cortas, un tema cada una, con todos los enlaces actualizados.
+- Una copia de seguridad pedida por el panel de alojamiento ya no se guarda entre las copias del servidor: el panel la descarga y la borra, y la que no borró se elimina más o menos una hora después de terminar. Nunca aparece en la lista de copias del servidor ni hace salir tus propias copias en la limpieza automática; mientras existe, cuenta en el espacio usado. Las copias del panel guardadas por una versión anterior se quedan hasta que las borres o las quite la limpieza.
 
 ### 🐛 Corregido
 

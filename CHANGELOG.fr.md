@@ -348,6 +348,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **L'accueil de la documentation affiche les téléchargements** : l'encadré *Rester informé ?* lit les téléchargements de l'image Docker (total, 30 derniers jours, un petit graphique quotidien) et les compteurs Watch et Star quand GitHub répond ; sans réponse, l'encadré reste comme avant, sans chiffres.
 - **Pages du guide plus courtes** : les pages utilisateur les plus longues (positions, création des actifs, PAC allocator, reliaison, espace de travail en masse, Danske Bank, Crédit Agricole) sont divisées en sous-pages, sans changer d'adresse ; le manuel développeur est réécrit en pages courtes, chacune vérifiée sur le code.
 - **Un manuel du développeur en pages courtes** : ses longues pages (sécurité, architecture, plugins, frontend, cœur du backend, FX, API et tests) sont désormais des dossiers de pages courtes, un sujet chacune, avec tous les liens mis à jour.
+- Une sauvegarde demandée par le panneau d'hébergement n'est plus gardée parmi les sauvegardes du serveur : le panneau la télécharge puis la supprime, et celle qu'il n'a pas supprimée disparaît environ une heure après sa fin. Elle n'apparaît jamais dans la liste des sauvegardes du serveur et ne fait jamais partir vos propres sauvegardes au nettoyage automatique ; tant qu'elle existe, elle compte dans l'espace utilisé. Les sauvegardes du panneau gardées par une version précédente restent jusqu'à ce que vous les supprimiez ou que le nettoyage les retire.
 
 ### 🐛 Corrections
 
