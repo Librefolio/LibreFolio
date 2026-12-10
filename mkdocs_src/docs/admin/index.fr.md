@@ -20,7 +20,7 @@ Pour les personnes qui installent et exploitent LibreFolio. Presque tout se fait
     - 🛡️ **[Configuration : vérifications et protections](configuration_security/index.md)** : les vérifications au démarrage, la Content-Security-Policy, la protection contre l'encadrement et la façon dont le serveur s'arrête.
     - 👥 **[Configuration : comptes et recherche d'actifs](configuration_accounts.md)** : qui peut s'inscrire, les limites de comptes et de connexions échouées, l'administrateur initial, l'ordre des fournisseurs de prix.
 - 📧 **[E-mail](email.md)** : SMTP facultatif : les variables, des exemples pour les serveurs les plus courants, l'onglet **E-mail** de Paramètres › Administration et l'e-mail de test.
-    - 📬 **[E-mail : liens et messages](email_flows.md)** : invitations et réinitialisations de mot de passe, mots de passe oubliés et leurs limites, vérification de l'adresse e-mail, avis de changement d'adresse e-mail.
+    - 📬 **[E-mail : liens et messages](email_flows/index.md)** : invitations et réinitialisations de mot de passe, mots de passe oubliés et leurs limites, vérification de l'adresse e-mail, avis de changement d'adresse e-mail.
     - 🛠️ **[E-mail : quand cela ne fonctionne pas](email_troubleshooting.md)** : les erreurs, ce que dit le journal, notes de sécurité SMTP.
 - ⚙️ **[Paramètres globaux](settings.md)** : les paramètres d'exécution (TTL de session, limites de téléversement, intervalles de synchronisation des données de marché), les onglets **Administration** et les vérifications de **Sécurité** de l'instance.
 - 👥 **[Utilisateurs et invitations](users/index.md)** : l'onglet **Utilisateurs** de l'application : invitations, liens de réinitialisation du mot de passe, droits d'administrateur, désactivation et suppression.

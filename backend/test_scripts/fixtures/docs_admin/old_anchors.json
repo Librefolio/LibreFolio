@@ -240,6 +240,20 @@
    "related",
    "secret-files",
    "secrets"
+  ],
+  "email_flows": [
+   "activation-limits",
+   "admin-links",
+   "email-change-notice",
+   "email-change-verified",
+   "email-links-and-messages",
+   "forgot-password",
+   "public-url",
+   "related",
+   "verification",
+   "verification-limits",
+   "verification-switch",
+   "verification-waiting"
   ]
  }
 }

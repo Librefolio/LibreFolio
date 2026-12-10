@@ -33,7 +33,7 @@ Quel que soit le résultat, sauf une adresse qui n'en est pas une, vous pouvez c
 
 ## 📧 Envoyer par e-mail {: #send-by-email }
 
-Condition : e-mail **Prêt** et `LIBREFOLIO_PUBLIC_URL` défini sur une adresse que LibreFolio peut utiliser ([E-mails avec un lien](../email_flows.md#public-url)). Alors les deux boîtes de dialogue de lien proposent **Envoyer par e-mail** sous le lien. Sans e-mail, le bouton n'est pas là : copiez le lien.
+Condition : e-mail **Prêt** et `LIBREFOLIO_PUBLIC_URL` défini sur une adresse que LibreFolio peut utiliser ([E-mails avec un lien](../email_flows/public_url.md#public-url)). Alors les deux boîtes de dialogue de lien proposent **Envoyer par e-mail** sous le lien. Sans e-mail, le bouton n'est pas là : copiez le lien.
 
 | | Invitation | Lien de réinitialisation du mot de passe |
 |---|---|---|
@@ -43,4 +43,4 @@ Condition : e-mail **Prêt** et `LIBREFOLIO_PUBLIC_URL` défini sur une adresse 
 - 🌐 **Le lien dans l'e-mail commence par `LIBREFOLIO_PUBLIC_URL`**, quel que soit le contenu de l'**Adresse du serveur** ci-dessus : la boîte de dialogue le précise.
 - 📨 **Le résultat** s'affiche dans la boîte de dialogue : *Envoyé à …* avec l'adresse et la langue de l'e-mail, et un rappel que le destinataire doit aussi vérifier le dossier de spam s'il n'arrive pas ; ou la raison pour laquelle l'e-mail n'est pas parti ([Erreurs d'envoi](../email_troubleshooting.md#sending-errors)).
 
-Règles et limites : [Liens envoyés par un administrateur](../email_flows.md#admin-links).
+Règles et limites : [Liens envoyés par un administrateur](../email_flows/admin_links.md#admin-links).

@@ -20,7 +20,7 @@ For the people who install and run LibreFolio. Almost everything is done in one 
     - 🛡️ **[Configuration: Checks and Protections](configuration_security/index.md)**: the checks at startup, the Content-Security-Policy, the frame protection and how the server stops.
     - 👥 **[Configuration: Accounts and Asset Search](configuration_accounts.md)**: who can sign up, limits on accounts and failed sign-ins, the initial administrator, the order of the price providers.
 - 📧 **[Email](email.md)**: optional SMTP: the variables, examples for the most common servers, the **Email** tab of Settings › Administration and the test email.
-    - 📬 **[Email: Links and Messages](email_flows.md)**: invitations and password resets, forgotten passwords and their limits, email verification, the notice of an email change.
+    - 📬 **[Email: Links and Messages](email_flows/index.md)**: invitations and password resets, forgotten passwords and their limits, email verification, the notice of an email change.
     - 🛠️ **[Email: When It Does Not Work](email_troubleshooting.md)**: the errors, what the log says, SMTP security notes.
 - ⚙️ **[Global Settings](settings.md)**: the runtime settings (session TTL, upload limits, market data sync intervals), the **Administration** tabs and the **Security** checks of the instance.
 - 👥 **[Users & Invitations](users/index.md)**: the app's **Users** tab: invitations, password-reset links, administrator rights, deactivation and deletion.

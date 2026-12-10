@@ -100,7 +100,7 @@ visitante, todos comparten la del proxy y un único recuento:
 - **Proxy en una dirección pública**: 50 inicios de sesión fallidos a través del proxy, de cualquiera, harían rechazar
   todo intento de inicio de sesión por ese camino, incluso con la contraseña correcta, durante hasta 15 minutos.
 - **Proxy en una dirección local**, como un contenedor de proxy delante de la imagen de Docker: LibreFolio, en cambio,
-  deja esos inicios de sesión fuera del recuento por dirección y los cuenta solo por nombre de usuario o dirección de correo
+  deja esos inicios de sesión fuera del recuento por dirección y los cuenta solo por nombre de usuario o dirección de correo, un único recuento para todos los que están detrás del proxy
   ([más abajo](#untrusted-proxy)).
 
 Haz que LibreFolio averigüe la dirección de cada visitante **en el `.env` de LibreFolio** (o en el
@@ -108,7 +108,7 @@ entorno del contenedor), con una de estas dos variables:
 
 | Variable | Cuándo | Valor |
 | --- | --- | --- |
-| `FORWARDED_ALLOW_IPS` | El proxy reenvía la dirección del visitante en `X-Forwarded-For`: uvicorn, el servidor web de LibreFolio, solo la lee de las conexiones que proceden de una dirección que figure aquí (`127.0.0.1` si no se establece). | La dirección del proxy **tal como la ve LibreFolio**, o su red. Con Docker: la dirección del contenedor del proxy o de su red de Docker, como `172.18.0.0/16` (`docker network inspect`, con el nombre de la red, muestra ambas). Guía: [Contraseñas olvidadas](email_flows.md#forgot-password). |
+| `FORWARDED_ALLOW_IPS` | El proxy reenvía la dirección del visitante en `X-Forwarded-For`: uvicorn, el servidor web de LibreFolio, solo la lee de las conexiones que proceden de una dirección que figure aquí (`127.0.0.1` si no se establece). | La dirección del proxy **tal como la ve LibreFolio**, o su red. Con Docker: la dirección del contenedor del proxy o de su red de Docker, como `172.18.0.0/16` (`docker network inspect`, con el nombre de la red, muestra ambas). Guía: [Contraseñas olvidadas](email_flows/forgot_password.md#forgot-password). |
 | `LIBREFOLIO_CLIENT_IP_HEADER` | El proxy escribe la dirección del visitante en una cabecera propia. | El nombre de esa cabecera: `Fly-Client-IP` (Fly.io), `X-Real-IP` (Nginx). |
 
 Tras cada cambio en `.env`, reinicia LibreFolio. Con Docker Compose, ejecuta `docker compose up -d`.

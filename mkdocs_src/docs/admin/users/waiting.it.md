@@ -10,7 +10,7 @@ Con **Richiedi verifica email** attivo ([Impostazioni globali](../settings.md)),
 - 🗑️ **Elimina** lo rimuove, come qualsiasi account;
 - ⛔ la scheda non offre **Disattiva** per un account che non è attivo. Sul server, `user deactivate`, oppure l'API amministratore (`PATCH /api/v1/users/{id}` con `is_active: false`), lo mantiene ma termina l'attesa: i suoi link smettono di funzionare, il suo posto è libero, la riga mostra di nuovo **Disattivato** e può accedere solo dopo essere stato riattivato.
 
-Come funziona la verifica e quali sono i suoi limiti: [Verifica email](../email_flows.md#verification).
+Come funziona la verifica e quali sono i suoi limiti: [Verifica email](../email_flows/verification.md#verification).
 
 ---
 

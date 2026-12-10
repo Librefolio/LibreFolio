@@ -16,7 +16,7 @@ With **Require Email Verification** on ([Global Settings](../settings.md)), a ne
 - 🗑️ **Delete** removes it, as any account;
 - ⛔ the tab offers no **Deactivate** for an account that is not active. On the server, `user deactivate` keeps it but ends the wait: its links stop working, its place is free, the row shows **Deactivated** again, and it can sign in only once reactivated.
 
-How the verification works, and its limits: [Email Verification](../email_flows.md#verification).
+How the verification works, and its limits: [Email Verification](../email_flows/verification.md#verification).
 
 ---
 
