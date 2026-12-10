@@ -348,6 +348,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **La home della documentazione mostra i numeri dei download**: il riquadro *Rimani aggiornato?* legge i download dell'immagine Docker (totale, ultimi 30 giorni, un piccolo grafico giornaliero) e i contatori Watch e Star quando GitHub risponde; senza risposta il riquadro resta com'era, senza numeri.
 - **Pagine della guida più brevi**: le pagine utente più lunghe (posizioni, creazione degli asset, PAC allocator, ricollegamento, area di lavoro in blocco, Danske Bank, Crédit Agricole) sono divise in sotto-pagine, senza cambiare indirizzo; il manuale sviluppatori è riscritto in pagine brevi, ciascuna controllata sul codice.
 - **Un manuale per sviluppatori a pagine brevi**: le sue pagine lunghe (sicurezza, architettura, plugin, frontend, nucleo del backend, FX, API e test) ora sono cartelle di pagine brevi, un argomento ciascuna, con tutti i link aggiornati.
+- Un backup chiesto dal pannello di hosting non resta più tra i backup sul server: il pannello lo scarica e lo cancella, e uno che non ha cancellato viene tolto circa un'ora dopo la fine. Non compare mai nell'elenco dei backup sul server e non fa mai togliere i tuoi backup dalla pulizia automatica; finché c'è, conta nello spazio usato. I backup del pannello tenuti da una versione precedente restano finché non li cancelli o non li toglie la pulizia.
 
 ### 🐛 Corretto
 

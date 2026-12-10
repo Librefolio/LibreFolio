@@ -37,6 +37,7 @@ import structlog
 
 from backend.app.config import get_data_dir
 from backend.app.config.platform import instance_blocked, scheduler_disabled
+from backend.app.services.platform.instance_backup import jobs as backup_jobs
 from backend.app.services.platform.instance_backup import retention
 from backend.app.services.platform.scheduler.jobs import run_current_price_refresh, run_history_sync, run_profile_read
 from backend.app.services.platform.scheduler.leader import am_i_leader
@@ -596,6 +597,19 @@ async def _clean_up_kept_backups() -> None:
         logger.warning("The clean-up of the kept backups failed in the scheduler's run", exc_info=exc)
 
 
+async def _remove_expired_backup_jobs() -> None:
+    """Remove the backup jobs of ``backups/.jobs/`` past ``JOB_RETENTION``, at every run, on a worker thread (lot 90 B2):
+    a hosting panel's backup whose deletion never came goes at most a tick after its hour, while the instance is awake.
+    Housekeeping, as the clean-up above: in no ``RunReport``; an error is logged and goes no further."""
+    try:
+        removed = await asyncio.to_thread(backup_jobs.remove_expired_jobs, get_data_dir())
+    except Exception as exc:  # noqa: BLE001 — isolation boundary: housekeeping never stops the scheduler's run
+        logger.warning("The removal of the expired backup jobs failed in the scheduler's run", exc_info=exc)
+        return
+    if removed:
+        logger.info("Expired backup jobs removed", removed=removed)
+
+
 async def run_due_jobs(reason: RunReason) -> RunReport:
     """Run the jobs that are due, one run at a time in this process and for the data directory, and report how each ended.
 
@@ -615,6 +629,7 @@ async def run_due_jobs(reason: RunReason) -> RunReport:
                 await settle_clock()
             result = await _run_within_deadline(reason)
             await _clean_up_kept_backups()
+            await _remove_expired_backup_jobs()
     finally:
         if catch_up:
             PRICE_REFRESH.run_finished()

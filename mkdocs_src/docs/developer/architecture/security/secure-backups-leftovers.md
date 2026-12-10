@@ -56,10 +56,11 @@ process (`_end_interrupted()`):
 
 A state that cannot be read is left to the expiry.
 
-**`remove_expired_jobs()`**, as at the start of every backup, removes the jobs that ended more than `JOB_RETENTION`
-(one hour) ago, and a folder whose state cannot be read once it is that old. An interrupted job's state stays for that
-hour, like any finished job's. Both job functions act only while `backups/` and `backups/.jobs/` are plain folders:
-with `backups` a link, `.jobs` in its target would look plain.
+**`remove_expired_jobs()`**, as at the start of every backup and in every scheduler run, removes the jobs that ended
+more than `JOB_RETENTION` (one hour) ago, and a folder whose state cannot be read once it is that old. An interrupted
+job's state stays for that hour, like any finished job's. A folder another process or a read removes meanwhile is
+skipped. Both job functions act only while `backups/` and `backups/.jobs/` are plain folders: with `backups` a link,
+`.jobs` in its target would look plain.
 
 **A read of a job ends a dead run too.** `get_job()` (the Backup tab and the hosting panel following their jobs, the
 downloads) ends it the same way, its work files included, without waiting for a restart.
