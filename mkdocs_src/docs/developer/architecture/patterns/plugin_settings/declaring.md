@@ -187,16 +187,18 @@ for nobody in particular, so they never depend on one user's values:
 | BRIM `parse()` (`POST /api/v1/brokers/import/files/{file_id}/parse`), only for a plugin that declares a field | The instance's values | The values of the user who imports |
 | Tool `compute()` (`POST /api/v1/tools/compute`), only for a Tool that declares a field | The instance's values | The values of the user who asks |
 
-**So give a required `user` field a default.** Without one, every call made for nobody, prices and
-scheduled jobs included, finds the field empty and answers [`NOT_CONFIGURED`](runtime.md#not-configured).
-Meanwhile the catalogue of a user who saved a value says `configured: true`: the catalogue judges the
-caller's own values.
+**So a `user` field is never `required`.** `validate_declaration()` refuses it (`a personal field cannot
+be required`, `plugin_settings/fields.py`): every call made for nobody, prices and scheduled jobs
+included, would find the field empty and answer [`NOT_CONFIGURED`](runtime.md#not-configured) for
+ever, while the catalogue of a user who saved a value says `configured: true`, because the catalogue
+judges the caller's own values. A personal value is optional, with a default that works for nobody.
 
-!!! example "A required personal field without a default"
+!!! example "Why a personal field cannot be required"
 
-    An asset provider declares a required `user` field `account_id` with no default. Anna saves
-    `A-100`. Her search works and her catalogue shows **Configured**, but the nightly price refresh of
-    the provider's assets runs for nobody, finds `account_id` empty and answers `NOT_CONFIGURED`.
+    An asset provider wants a personal `account_id`. Declared required, Anna's search would work and
+    her catalogue would show **Configured**, but the nightly price refresh of the provider's assets
+    runs for nobody and would always find it empty. The registry refuses the declaration, so the field
+    is declared optional, and the provider prices without it.
 
 ---
 
