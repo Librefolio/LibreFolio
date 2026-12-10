@@ -152,11 +152,11 @@ rivela quali account esistono.
   password: non c'è nulla da limitare lì;
 - **una password errata in Invia di nuovo il link**: nella pagina di accesso, un account in attesa della verifica
   email riceve **Invia di nuovo il link**, che controlla il nome utente o indirizzo email e la password come fa un
-  accesso ([Verifica email](email_flows.md#verification)). Conta come un accesso fallito con ciò
+  accesso ([Verifica email](email_flows/verification.md#verification)). Conta come un accesso fallito con ciò
   che è stato digitato, dallo stesso indirizzo; oltre il limite, viene rifiutato prima che la password sia controllata, e la
   pagina indica tra quanti minuti riprovare. La password corretta cancella i fallimenti di ciò che è stato digitato, come fa un
   accesso riuscito. Si applicano comunque i suoi limiti
-  ([Limiti delle email di verifica](email_flows.md#verification-limits)).
+  ([Limiti delle email di verifica](email_flows/verification_limits.md#verification-limits)).
 
 **Cosa non conta**:
 
@@ -167,7 +167,7 @@ rivela quali account esistono.
 - i link di invito e di reimpostazione della password: i loro token sono lunghi valori casuali che nessuno può indovinare, e un limite
   per indirizzo potrebbe rifiutarli a ogni utente dietro lo stesso router.
   **Password dimenticata?** non chiede alcuna password e ha limiti propri: vedi
-  [Password dimenticate](email_flows.md#forgot-password).
+  [Password dimenticate](email_flows/forgot_password.md#forgot-password).
 
 **Come vengono contati**:
 

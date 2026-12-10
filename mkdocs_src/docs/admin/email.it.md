@@ -9,23 +9,23 @@ Cosa invia LibreFolio:
 - **Un'email di prova**, che un amministratore invia al proprio indirizzo da
   **Impostazioni › Amministrazione › Email**.
 - **I link di invito e di reimpostazione della password creati da un amministratore**, con **Invia via email** nei
-  rispettivi dialoghi: [Link inviati da un amministratore](email_flows.md#admin-links).
+  rispettivi dialoghi: [Link inviati da un amministratore](email_flows/admin_links.md#admin-links).
 - **Un link di reimpostazione per una password dimenticata**, a chi ne richiede uno dalla pagina di accesso:
-  [Password dimenticate](email_flows.md#forgot-password).
+  [Password dimenticate](email_flows/forgot_password.md#forgot-password).
 - **Il link di configurazione dell'amministratore iniziale**, una volta, quando LibreFolio crea quell'amministratore
   da `LIBREFOLIO_ADMIN_EMAIL` e genera il link da solo: [L'amministratore iniziale](configuration_accounts.md#initial-admin).
 - **Un link per confermare l'indirizzo email di un nuovo account**, quando **Richiedi verifica email** è
-  attivo: [Verifica dell'email](email_flows.md#verification).
+  attivo: [Verifica dell'email](email_flows/verification.md#verification).
 - **Un avviso al vecchio indirizzo e una conferma al nuovo** quando qualcuno cambia l'indirizzo email del proprio account:
-  [Cambi di indirizzo email](email_flows.md#email-change-notice).
+  [Cambi di indirizzo email](email_flows/email_change.md#email-change-notice).
 
-Le email con un link richiedono anche `LIBREFOLIO_PUBLIC_URL`: [Email con un link](email_flows.md#public-url).
+Le email con un link richiedono anche `LIBREFOLIO_PUBLIC_URL`: [Email con un link](email_flows/public_url.md#public-url).
 
 Per configurare l'email:
 
 1. **Nel `.env` di LibreFolio**, sezione `# Email`: scrivi le variabili `LIBREFOLIO_SMTP_*`, almeno il server e il
    mittente, più il login quando il server lo richiede. Copia l'[esempio](#examples) del tuo caso.
-2. **Nello stesso `.env`**, per le email con un link: `LIBREFOLIO_PUBLIC_URL` ([Email con un link](email_flows.md#public-url)).
+2. **Nello stesso `.env`**, per le email con un link: `LIBREFOLIO_PUBLIC_URL` ([Email con un link](email_flows/public_url.md#public-url)).
 3. **Da terminale**: riavvia LibreFolio. Con Docker Compose, esegui `docker compose up -d`.
 4. **In LibreFolio**, **Impostazioni › Amministrazione › Email**: lo stato indica **Pronto**. Invia a te stesso
    un'[email di prova](#test-email).
@@ -34,7 +34,7 @@ Per configurare l'email:
 
     Questa pagina configura l'email: le variabili, esempi per i server usuali, la scheda **Email** di Impostazioni e la sua email di prova. Il resto della guida:
 
-    - [Email: link e messaggi](email_flows.md): le email con un link, le password dimenticate, i loro limiti, la verifica dell'email e l'avviso di un cambio di indirizzo.
+    - [Email: link e messaggi](email_flows/index.md): le email con un link, le password dimenticate, i loro limiti, la verifica dell'email e l'avviso di un cambio di indirizzo.
     - [Email: quando non funziona](email_troubleshooting.md): gli errori, cosa dice il log e le note di sicurezza della configurazione SMTP.
 
 ---
@@ -51,7 +51,7 @@ Docker Compose (`env_file: .env`) le passano al server. La password anche in un 
   correggere; dei valori `LIBREFOLIO_SMTP_*` mostra solo il limite orario.
 - **Pubblico: solo se l'email è pronta.** `/api/v1/system/instance`, leggibile da chiunque raggiunga il server,
   dice `"available": true` quando lo stato è **Pronto** e `"links": true` quando, in più, le email possono
-  portare un link ([Email con un link](email_flows.md#public-url)). Nient'altro.
+  portare un link ([Email con un link](email_flows/public_url.md#public-url)). Nient'altro.
 - **Riavvia dopo una modifica.** Con Docker Compose, esegui `docker compose up -d`.
 
 Per disattivare l'email: **nel `.env`** rimuovi `LIBREFOLIO_SMTP_HOST` o lasciala vuota, poi riavvia. Le altre
@@ -73,7 +73,7 @@ variabili possono restare: senza un server, LibreFolio le ignora.
 | `LIBREFOLIO_SMTP_FROM` | _obbligatorio_ con un server | Il mittente: un indirizzo, con o senza nome, come `LibreFolio <noreply@example.com>` o `noreply@example.com`. |
 | `LIBREFOLIO_SMTP_REPLY_TO` | _non impostato_: le risposte vanno al mittente | L'indirizzo a cui vanno le risposte. |
 | `LIBREFOLIO_SMTP_MAX_PER_HOUR` | `50` | Quante email LibreFolio può inviare in un'ora, per processo del server: un numero intero, almeno 1. |
-| `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` | `20` | Quante email di registrazione può attivare un indirizzo client in un'ora, per processo del server: un numero intero, almeno 1. Oltre il limite, i nuovi account vengono creati e restano in attesa, ma le loro email vengono trattenute: [Limiti delle email di verifica](email_flows.md#verification-limits). Non è una variabile SMTP (il nome non inizia con `LIBREFOLIO_SMTP_`), ma viene controllata con loro e letta solo quando un server è impostato. |
+| `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` | `20` | Quante email di registrazione può attivare un indirizzo client in un'ora, per processo del server: un numero intero, almeno 1. Oltre il limite, i nuovi account vengono creati e restano in attesa, ma le loro email vengono trattenute: [Limiti delle email di verifica](email_flows/verification_limits.md#verification-limits). Non è una variabile SMTP (il nome non inizia con `LIBREFOLIO_SMTP_`), ma viene controllata con loro e letta solo quando un server è impostato. |
 
 - **Vuoto equivale a non impostato**: un valore vuoto, o di soli spazi, conta come non impostato.
 - **Il login va in coppia**: `LIBREFOLIO_SMTP_USER` insieme a una password, o nessuno dei due per un server che
@@ -309,7 +309,7 @@ vedono. L'icona del libro in alto apre questa pagina.
   locale: [Note di sicurezza](email_troubleshooting.md#security).
 - Un avviso su `LIBREFOLIO_PUBLIC_URL` compare quando non è impostata (informazione: le email funzionano, ma non
   può partire nessuna email con un link) o non può essere usata come base di un link (avviso):
-  [Email con un link](email_flows.md#public-url).
+  [Email con un link](email_flows/public_url.md#public-url).
 
 ### 🧭 L'indirizzo nei link inviati via email {: #links-check }
 
@@ -362,7 +362,7 @@ risponde impiega un po' prima di fallire.
 
 ## 🔗 Voci correlate
 
-- 📄 **[Email: link e messaggi](email_flows.md)** — Email con un link, Link inviati da un amministratore, Password dimenticate, …
+- 📄 **[Email: link e messaggi](email_flows/index.md)** — Email con un link, Link inviati da un amministratore, Password dimenticate, …
 - 📄 **[Email: quando non funziona](email_troubleshooting.md)** — Quando non funziona, Note di sicurezza
 - 📝 **[Configurazione](configuration/index.md)** — Il file `.env` e le sue opzioni principali, e
   `LIBREFOLIO_PUBLIC_URL`

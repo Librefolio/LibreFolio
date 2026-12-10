@@ -1,6 +1,6 @@
 # 🔑 Enlaces para restablecer contraseña {: #reset-links }
 
-Cuando alguien haya olvidado su contraseña, envíale un enlace para que elija una nueva por sí mismo. Con correo electrónico, también puede pedir uno desde la página de inicio de sesión: [Contraseñas olvidadas](../email_flows.md#forgot-password).
+Cuando alguien haya olvidado su contraseña, envíale un enlace para que elija una nueva por sí mismo. Con correo electrónico, también puede pedir uno desde la página de inicio de sesión: [Contraseñas olvidadas](../email_flows/forgot_password.md#forgot-password).
 
 **Dónde:** en la fila de la cuenta, botón **Enlace para restablecer contraseña**. En el servidor: `pipenv run ./dev.py user reset-link <username>` ([línea de comandos](command_line.md)).
 

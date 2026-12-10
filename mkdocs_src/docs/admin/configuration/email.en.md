@@ -46,7 +46,7 @@ How many emails the instance may send in an hour, per server process.
 
 ## `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` {: #librefolio-signup-emails-per-address }
 
-How many registration emails one client address may trigger in an hour, per server process: a whole number, at least 1. See [Limits on Activation and Password-Reset Emails](../email_flows.md#activation-limits).
+How many registration emails one client address may trigger in an hour, per server process: a whole number, at least 1. See [Limits on Activation and Password-Reset Emails](../email_flows/activation_limits.md#activation-limits).
 
 **Default**: `20`.
 

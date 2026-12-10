@@ -9,23 +9,23 @@ Qué envía LibreFolio:
 - **Un correo de prueba**, que un administrador envía a su propia dirección desde
   **Configuración › Administración › Correo**.
 - **Los enlaces de invitación y de restablecimiento de contraseña creados por un administrador**, con **Enviar por correo** en
-  sus diálogos: [Enlaces enviados por un administrador](email_flows.md#admin-links).
+  sus diálogos: [Enlaces enviados por un administrador](email_flows/admin_links.md#admin-links).
 - **Un enlace de restablecimiento para una contraseña olvidada**, a quien lo pida desde la página de
-  inicio de sesión: [Contraseñas olvidadas](email_flows.md#forgot-password).
+  inicio de sesión: [Contraseñas olvidadas](email_flows/forgot_password.md#forgot-password).
 - **El enlace de configuración del administrador inicial**, una sola vez, cuando LibreFolio crea ese administrador
   a partir de `LIBREFOLIO_ADMIN_EMAIL` y genera el enlace por sí mismo: [El administrador inicial](configuration_accounts.md#initial-admin).
 - **Un enlace para confirmar la dirección de correo de una cuenta nueva**, cuando **Verificación Email Requerida** está
-  activada: [Verificación de correo electrónico](email_flows.md#verification).
+  activada: [Verificación de correo electrónico](email_flows/verification.md#verification).
 - **Un aviso a la dirección anterior y una confirmación a la nueva** cuando alguien cambia la dirección de correo de su cuenta:
-  [Cambios de dirección de correo](email_flows.md#email-change-notice).
+  [Cambios de dirección de correo](email_flows/email_change.md#email-change-notice).
 
-Los correos con un enlace también necesitan `LIBREFOLIO_PUBLIC_URL`: [Correos con un enlace](email_flows.md#public-url).
+Los correos con un enlace también necesitan `LIBREFOLIO_PUBLIC_URL`: [Correos con un enlace](email_flows/public_url.md#public-url).
 
 Para configurar el correo electrónico:
 
 1. **En el `.env` de LibreFolio**, sección `# Email`: escribe las variables `LIBREFOLIO_SMTP_*`, al menos el servidor y el
    remitente, más el usuario cuando el servidor pida uno. Copia el [ejemplo](#examples) de tu caso.
-2. **En el mismo `.env`**, para los correos con un enlace: `LIBREFOLIO_PUBLIC_URL` ([Correos con un enlace](email_flows.md#public-url)).
+2. **En el mismo `.env`**, para los correos con un enlace: `LIBREFOLIO_PUBLIC_URL` ([Correos con un enlace](email_flows/public_url.md#public-url)).
 3. **Desde un terminal**: reinicia LibreFolio. Con Docker Compose, ejecuta `docker compose up -d`.
 4. **En LibreFolio**, **Configuración › Administración › Correo**: el estado indica **Listo**. Envíate
    un [correo de prueba](#test-email).
@@ -34,7 +34,7 @@ Para configurar el correo electrónico:
 
     Esta página explica cómo configurar el correo electrónico: las variables, ejemplos para los servidores habituales, la pestaña **Correo** de Configuración y su correo de prueba. El resto de la guía:
 
-    - [Correo electrónico: enlaces y mensajes](email_flows.md): los correos con un enlace, las contraseñas olvidadas, sus límites, la verificación de correo electrónico y el aviso de cambio de dirección.
+    - [Correo electrónico: enlaces y mensajes](email_flows/index.md): los correos con un enlace, las contraseñas olvidadas, sus límites, la verificación de correo electrónico y el aviso de cambio de dirección.
     - [Correo electrónico: cuando no funciona](email_troubleshooting.md): los errores, lo que dice el registro y las notas de seguridad de la configuración SMTP.
 
 ---
@@ -51,7 +51,7 @@ Docker Compose (`env_file: .env`) se las pasan al servidor. La contraseña tambi
   hay que corregir; de los valores `LIBREFOLIO_SMTP_*`, solo muestra el límite por hora.
 - **Público: solo si el correo electrónico está listo.** `/api/v1/system/instance`, que puede leer cualquiera que acceda al servidor,
   indica `"available": true` cuando el estado es **Listo** y `"links": true` cuando, además, los correos pueden
-  llevar un enlace ([Correos con un enlace](email_flows.md#public-url)). Nada más.
+  llevar un enlace ([Correos con un enlace](email_flows/public_url.md#public-url)). Nada más.
 - **Reinicia después de un cambio.** Con Docker Compose, ejecuta `docker compose up -d`.
 
 Para desactivar el correo electrónico: **en `.env`** elimina `LIBREFOLIO_SMTP_HOST` o déjala vacía y, después, reinicia. Las demás
@@ -73,7 +73,7 @@ variables pueden quedarse: sin un servidor, LibreFolio las ignora.
 | `LIBREFOLIO_SMTP_FROM` | _obligatorio_ con un servidor | El remitente: una dirección, con un nombre o sin él, como `LibreFolio <noreply@example.com>` o `noreply@example.com`. |
 | `LIBREFOLIO_SMTP_REPLY_TO` | _sin establecer_: las respuestas van al remitente | La dirección a la que van las respuestas. |
 | `LIBREFOLIO_SMTP_MAX_PER_HOUR` | `50` | Cuántos correos puede enviar LibreFolio en una hora, por proceso del servidor: un número entero, como mínimo 1. |
-| `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` | `20` | Cuántos correos de registro puede activar una dirección de cliente en una hora, por proceso del servidor: un número entero, como mínimo 1. Superado el límite, las cuentas nuevas se crean y esperan, pero sus correos quedan retenidos: [Límites de los correos de verificación](email_flows.md#verification-limits). No es una variable SMTP (su nombre no empieza por `LIBREFOLIO_SMTP_`), pero se comprueba junto con ellas y solo se lee cuando hay un servidor establecido. |
+| `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` | `20` | Cuántos correos de registro puede activar una dirección de cliente en una hora, por proceso del servidor: un número entero, como mínimo 1. Superado el límite, las cuentas nuevas se crean y esperan, pero sus correos quedan retenidos: [Límites de los correos de verificación](email_flows/verification_limits.md#verification-limits). No es una variable SMTP (su nombre no empieza por `LIBREFOLIO_SMTP_`), pero se comprueba junto con ellas y solo se lee cuando hay un servidor establecido. |
 
 - **Vacío es lo mismo que sin establecer**: un valor vacío, o que solo contiene espacios, cuenta como no establecido.
 - **El inicio de sesión va en pareja**: `LIBREFOLIO_SMTP_USER` junto con una contraseña, o ninguno de los dos para un servidor que
@@ -309,7 +309,7 @@ la ven. El icono de libro de la parte superior abre esta página.
   local: [Notas de seguridad](email_troubleshooting.md#security).
 - Aparece un aviso sobre `LIBREFOLIO_PUBLIC_URL` cuando no está establecida (información: los correos funcionan, pero ningún
   correo con un enlace puede salir) o no se puede usar como inicio de un enlace (advertencia):
-  [Correos con un enlace](email_flows.md#public-url).
+  [Correos con un enlace](email_flows/public_url.md#public-url).
 
 ### 🧭 La dirección de los enlaces enviados por correo {: #links-check }
 
@@ -362,7 +362,7 @@ responde tarda un poco en fallar.
 
 ## 🔗 Relacionado
 
-- 📄 **[Correo electrónico: enlaces y mensajes](email_flows.md)** — Correos con un enlace, enlaces enviados por un administrador, contraseñas olvidadas, …
+- 📄 **[Correo electrónico: enlaces y mensajes](email_flows/index.md)** — Correos con un enlace, enlaces enviados por un administrador, contraseñas olvidadas, …
 - 📄 **[Correo electrónico: cuando no funciona](email_troubleshooting.md)** — Cuando no funciona, notas de seguridad
 - 📝 **[Configuración](configuration/index.md)** — El archivo `.env` y sus opciones principales, y
   `LIBREFOLIO_PUBLIC_URL`

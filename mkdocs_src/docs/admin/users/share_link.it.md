@@ -33,7 +33,7 @@ Qualunque sia il risultato, tranne per un indirizzo che non è tale, puoi copiar
 
 ## 📧 Invia via email {: #send-by-email }
 
-Condizione: email **Pronta** e `LIBREFOLIO_PUBLIC_URL` impostato su un indirizzo che LibreFolio può usare ([Email con un link](../email_flows.md#public-url)). Allora entrambe le finestre di dialogo dei link hanno **Invia via email** sotto il link. Senza email il pulsante non c'è: copia il link.
+Condizione: email **Pronta** e `LIBREFOLIO_PUBLIC_URL` impostato su un indirizzo che LibreFolio può usare ([Email con un link](../email_flows/public_url.md#public-url)). Allora entrambe le finestre di dialogo dei link hanno **Invia via email** sotto il link. Senza email il pulsante non c'è: copia il link.
 
 | | Invito | Link di reimpostazione password |
 |---|---|---|
@@ -43,4 +43,4 @@ Condizione: email **Pronta** e `LIBREFOLIO_PUBLIC_URL` impostato su un indirizzo
 - 🌐 **Il link nell'email inizia con `LIBREFOLIO_PUBLIC_URL`**, qualunque cosa mostri l'**Indirizzo del server** sopra: la finestra di dialogo lo dice.
 - 📨 **Il risultato** è nella finestra di dialogo: *Inviato a …* con l'indirizzo e la lingua dell'email, e un promemoria che il destinatario dovrebbe controllare anche la cartella spam se non arriva; oppure il motivo per cui l'email non è partita ([Errori di invio](../email_troubleshooting.md#sending-errors)).
 
-Regole e limiti: [Link inviati da un amministratore](../email_flows.md#admin-links).
+Regole e limiti: [Link inviati da un amministratore](../email_flows/admin_links.md#admin-links).

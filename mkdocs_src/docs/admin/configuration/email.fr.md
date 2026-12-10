@@ -46,7 +46,7 @@ Combien d'e-mails l'instance peut envoyer par heure, par processus serveur.
 
 ## `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` {: #librefolio-signup-emails-per-address }
 
-Combien d'e-mails d'inscription une adresse cliente peut déclencher par heure, par processus serveur : un nombre entier, au moins 1. Voir [Limites sur les e-mails d'activation et de réinitialisation du mot de passe](../email_flows.md#activation-limits).
+Combien d'e-mails d'inscription une adresse cliente peut déclencher par heure, par processus serveur : un nombre entier, au moins 1. Voir [Limites sur les e-mails d'activation et de réinitialisation du mot de passe](../email_flows/activation_limits.md#activation-limits).
 
 **Valeur par défaut**: `20`.
 

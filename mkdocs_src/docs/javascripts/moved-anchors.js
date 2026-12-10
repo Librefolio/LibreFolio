@@ -147,20 +147,32 @@
         "untrusted-proxy": "connection_proxy"
     },
     "email": {
-        "activation-limits": "email_flows",
-        "admin-links": "email_flows",
+        "activation-limits": "email_flows/activation_limits",
+        "admin-links": "email_flows/admin_links",
         "configuration-problems": "email_troubleshooting",
-        "email-change-notice": "email_flows",
-        "forgot-password": "email_flows",
+        "email-change-notice": "email_flows/email_change",
+        "forgot-password": "email_flows/forgot_password",
         "logs": "email_troubleshooting",
-        "public-url": "email_flows",
+        "public-url": "email_flows/public_url",
         "security": "email_troubleshooting",
         "sending-errors": "email_troubleshooting",
         "troubleshooting": "email_troubleshooting",
-        "verification": "email_flows",
-        "verification-limits": "email_flows",
-        "verification-switch": "email_flows",
-        "verification-waiting": "email_flows"
+        "verification": "email_flows/verification",
+        "verification-limits": "email_flows/verification_limits",
+        "verification-switch": "email_flows/verification",
+        "verification-waiting": "email_flows/verification_waiting"
+    },
+    "email_flows": {
+        "activation-limits": "email_flows/activation_limits",
+        "admin-links": "email_flows/admin_links",
+        "email-change-notice": "email_flows/email_change",
+        "email-change-verified": "email_flows/email_change",
+        "forgot-password": "email_flows/forgot_password",
+        "public-url": "email_flows/public_url",
+        "verification": "email_flows/verification",
+        "verification-limits": "email_flows/verification_limits",
+        "verification-switch": "email_flows/verification",
+        "verification-waiting": "email_flows/verification_waiting"
     },
     "service_exposure": {
         "3-startup-and-approval": "service_exposure_funnel",

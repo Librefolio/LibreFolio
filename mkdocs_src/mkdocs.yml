@@ -283,6 +283,14 @@ plugins:
             "Secrets and Plugins": "Segreti e plugin"
             "Checks and Protections": "Controlli e protezioni"
             "Accounts and Asset Search": "Account e ricerca asset"
+            # 89 ADMIN-CFG: the pages of Links and Messages
+            "Emails with a Link": "Email con un link"
+            "Links Sent by an Administrator": "Link inviati da un amministratore"
+            "Forgotten Passwords": "Password dimenticate"
+            "Limits on Activation and Password-Reset Emails": "Limiti sulle email di attivazione e reimpostazione password"
+            "Email Verification": "Verifica email"
+            "Limits of the Verification Emails": "Limiti delle email di verifica"
+            "Changing an Email Address": "Cambio dell'indirizzo email"
             # 89 ADMIN-CFG: the pages of Environment Variables
             "Main Options": "Opzioni principali"
             "Server, Data and Logs": "Server, dati e log"
@@ -686,6 +694,14 @@ plugins:
             "Secrets and Plugins": "Secrets et plugins"
             "Checks and Protections": "Contrôles et protections"
             "Accounts and Asset Search": "Comptes et recherche d'actifs"
+            # 89 ADMIN-CFG: the pages of Links and Messages
+            "Emails with a Link": "E-mails avec un lien"
+            "Links Sent by an Administrator": "Liens envoyés par un administrateur"
+            "Forgotten Passwords": "Mots de passe oubliés"
+            "Limits on Activation and Password-Reset Emails": "Limites sur les e-mails d'activation et de réinitialisation de mot de passe"
+            "Email Verification": "Vérification de l'e-mail"
+            "Limits of the Verification Emails": "Limites des e-mails de vérification"
+            "Changing an Email Address": "Changement d'adresse e-mail"
             # 89 ADMIN-CFG: the pages of Environment Variables
             "Main Options": "Options principales"
             "Server, Data and Logs": "Serveur, données et journaux"
@@ -1089,6 +1105,14 @@ plugins:
             "Secrets and Plugins": "Secretos y plugins"
             "Checks and Protections": "Comprobaciones y protecciones"
             "Accounts and Asset Search": "Cuentas y búsqueda de activos"
+            # 89 ADMIN-CFG: the pages of Links and Messages
+            "Emails with a Link": "Correos electrónicos con un enlace"
+            "Links Sent by an Administrator": "Enlaces enviados por un administrador"
+            "Forgotten Passwords": "Contraseñas olvidadas"
+            "Limits on Activation and Password-Reset Emails": "Límites en los correos de activación y restablecimiento de contraseña"
+            "Email Verification": "Verificación de correo electrónico"
+            "Limits of the Verification Emails": "Límites de los correos de verificación"
+            "Changing an Email Address": "Cambio de dirección de email"
             # 89 ADMIN-CFG: the pages of Environment Variables
             "Main Options": "Opciones principales"
             "Server, Data and Logs": "Servidor, datos y registros"
@@ -1547,7 +1571,16 @@ nav:
               - Accounts and Asset Search: admin/configuration_accounts.md
           - Email:
               - Setup: admin/email.md
-              - Links and Messages: admin/email_flows.md
+              - Links and Messages:
+                  - Overview: admin/email_flows/index.md
+                  - Emails with a Link: admin/email_flows/public_url.md
+                  - Links Sent by an Administrator: admin/email_flows/admin_links.md
+                  - Forgotten Passwords: admin/email_flows/forgot_password.md
+                  - Limits on Activation and Password-Reset Emails: admin/email_flows/activation_limits.md
+                  - Email Verification: admin/email_flows/verification.md
+                  - Waiting Accounts: admin/email_flows/verification_waiting.md
+                  - Limits of the Verification Emails: admin/email_flows/verification_limits.md
+                  - Changing an Email Address: admin/email_flows/email_change.md
               - Troubleshooting: admin/email_troubleshooting.md
           - Global Settings: admin/settings.md
           - Users & Invitations:
