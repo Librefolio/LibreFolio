@@ -33,7 +33,7 @@ Con l'interruttore attivo:
 
 È il controllo `platform.frame_protection` dei [controlli all'avvio](startup_checks.md#startup-checks). Passa sempre, e il log non ne
 dice nulla; **Impostazioni › Amministrazione › Sicurezza** lo elenca tra i
-[controlli superati](../settings.md#security-passed):
+[controlli superati](../settings/security_tab.md#security-passed):
 
 | Interruttore | La scheda dice |
 | --- | --- |

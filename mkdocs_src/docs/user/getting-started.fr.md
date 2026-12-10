@@ -34,7 +34,7 @@ Remplissez vos informations :
 
 !!! info "Premier utilisateur = administrateur"
 
-    Le tout premier compte inscrit devient **administrateur** : il gère les **[paramètres globaux](../admin/settings.md)** de l'instance
+    Le tout premier compte inscrit devient **administrateur** : il gère les **[paramètres globaux](../admin/settings/index.md)** de l'instance
     et toutes les fonctionnalités d'administration.
 
 ### ✉️ Si vous avez reçu un lien d'invitation {: #invitation-link }
@@ -287,6 +287,6 @@ Maintenant que votre portefeuille est rempli, vous pouvez :
 
 - 🤝 **[Partager votre courtier](brokers/sharing.md)** — Donnez accès à des membres de votre famille ou à des conseillers.
 - 💱 **[Configurer les taux de change](fx/index.md)** — Configurez la conversion de devise pour les portefeuilles multidevises.
-- ⚙️ **[Personnaliser vos préférences](settings/preferences.md)** — Ajustez votre langue, votre devise par défaut et votre thème. Les administrateurs gèrent aussi les **[paramètres globaux](../admin/settings.md)** à l'échelle du système.
+- ⚙️ **[Personnaliser vos préférences](settings/preferences.md)** — Ajustez votre langue, votre devise par défaut et votre thème. Les administrateurs gèrent aussi les **[paramètres globaux](../admin/settings/index.md)** à l'échelle du système.
 - 🧭 **[Relancer la configuration d'accueil ou les visites guidées](settings/preferences.md#onboarding-and-guides)** — Revenez à l'écran de bienvenue, à la visite rapide ou au guide d'importation à tout moment depuis Paramètres → Préférences.
 - 📱 **[Installer LibreFolio comme application](pwa.md)** — Placez-la sur l'écran d'accueil de votre téléphone ou dans sa propre fenêtre de bureau.

@@ -4,7 +4,7 @@ Las opciones de arranque de LibreFolio están en un archivo `.env`: puertos, la 
 
 **Dónde va**: en el archivo `.env` de la carpeta de LibreFolio (la raíz del proyecto; con Docker, la carpeta de `docker-compose.yml`). Con Docker, las mismas variables también funcionan en el bloque `environment:` de `docker-compose.yml`, que prevalece sobre `.env`. LibreFolio lee `.env` al arrancar.
 
-Las opciones que cambias desde dentro de la aplicación son, en cambio, la [Configuración Global](../settings.md).
+Las opciones que cambias desde dentro de la aplicación son, en cambio, la [Configuración Global](../settings/index.md).
 
 !!! info "📚 Esta guía se reparte en varias páginas"
 
@@ -38,7 +38,7 @@ Las opciones que cambias desde dentro de la aplicación son, en cambio, la [Conf
 
 Un valor del tipo incorrecto o fuera de rango detiene el servidor al arrancar con un error. Las excepciones se indican bajo cada opción, con lo que aparece en el registro.
 
-Una línea `PORTFOLIO_BASE_CURRENCY` en el archivo `.env` se ignora: los usuarios nuevos parten de la **Divisa predeterminada** de la [Configuración Global](../settings.md).
+Una línea `PORTFOLIO_BASE_CURRENCY` en el archivo `.env` se ignora: los usuarios nuevos parten de la **Divisa predeterminada** de la [Configuración Global](../settings/index.md).
 
 ---
 
@@ -77,7 +77,7 @@ Una variable con un valor incorrecto sigue prevaleciendo y deja el plugin sin co
 - 📄 **[Configuración: secretos y configuración de plugins](../configuration_secrets/index.md)** — Secretos, configuración de plugins
 - 📄 **[Configuración: comprobaciones y protecciones](../configuration_security/index.md)** — Comprobaciones de arranque, protecciones del navegador, detención del servidor
 - 📄 **[Configuración: cuentas y búsqueda de activos](../configuration_accounts.md)** — Cuentas y altas, el orden de los proveedores de precios en la búsqueda, opcional: búsqueda web de nuevos activos
-- ⚙️ **[Configuración Global](../settings.md)** — Opciones que se cambian desde dentro de la aplicación
+- ⚙️ **[Configuración Global](../settings/index.md)** — Opciones que se cambian desde dentro de la aplicación
 - 🐳 **[Docker avanzado](../docker_advanced.md)** — Archivo Compose, volúmenes, ID de usuario y de grupo
 - 🧑‍💻 Para desarrolladores: **[Sistema de configuración](../../developer/architecture/settings/index.md)** — Cómo se cargan estos valores
 - 🔒 Para desarrolladores: **[Arquitectura de seguridad](../../developer/architecture/security/index.md)** — Secretos, la clave de instancia, las comprobaciones de arranque y el límite de inicios de sesión fallidos

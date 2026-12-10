@@ -22,7 +22,7 @@ flowchart LR
 - It lists the [configuration checks](../../../../architecture/security/configuration-checks.md#configuration-checks) that
   [`GET /api/v1/security/checks`](../../../../architecture/security/configuration-checks.md#security-checks-endpoint) evaluates, and the
   checks that only the browser can make, most severe first.
-- Administrator side: «Security» in [Global Settings](../../../../../admin/settings.md).
+- Administrator side: «Security» in [Global Settings](../../../../../admin/settings/index.md).
 
 | File | Role |
 |---|---|

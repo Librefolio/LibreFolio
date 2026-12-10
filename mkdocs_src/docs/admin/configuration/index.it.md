@@ -4,7 +4,7 @@ Le opzioni di avvio di LibreFolio stanno in un file `.env`: porte, cartella dei 
 
 **Dove si scrive**: nel file `.env` nella cartella di LibreFolio (la radice del progetto; con Docker, la cartella di `docker-compose.yml`). Con Docker, le stesse variabili valgono anche nel blocco `environment:` di `docker-compose.yml`, che prevale su `.env`. LibreFolio legge `.env` all'avvio.
 
-Le opzioni che modifichi dall'interno dell'app sono invece le [Impostazioni globali](../settings.md).
+Le opzioni che modifichi dall'interno dell'app sono invece le [Impostazioni globali](../settings/index.md).
 
 !!! info "📚 Questa guida è in più pagine"
 
@@ -38,7 +38,7 @@ Le opzioni che modifichi dall'interno dell'app sono invece le [Impostazioni glob
 
 Un valore del tipo sbagliato o fuori intervallo arresta il server all'avvio con un errore. Le eccezioni sono scritte sotto ogni opzione, con ciò che compare nel log.
 
-Una riga `PORTFOLIO_BASE_CURRENCY` nel file `.env` viene ignorata: i nuovi utenti partono dalla **Valuta predefinita** in [Impostazioni globali](../settings.md).
+Una riga `PORTFOLIO_BASE_CURRENCY` nel file `.env` viene ignorata: i nuovi utenti partono dalla **Valuta predefinita** in [Impostazioni globali](../settings/index.md).
 
 ---
 
@@ -77,7 +77,7 @@ Una variabile con un valore errato prevale comunque e lascia il plugin non confi
 - 📄 **[Configurazione: Segreti e impostazioni dei plugin](../configuration_secrets/index.md)** — Segreti, impostazioni dei plugin
 - 📄 **[Configurazione: Controlli e protezioni](../configuration_security/index.md)** — Controlli all'avvio, Protezioni del browser, Arresto del server
 - 📄 **[Configurazione: Account e ricerca degli asset](../configuration_accounts.md)** — Account e registrazioni, L'ordine dei provider di prezzi nella ricerca, Opzionale: ricerca web per nuovi asset
-- ⚙️ **[Impostazioni globali](../settings.md)** — Opzioni modificate dall'interno dell'app
+- ⚙️ **[Impostazioni globali](../settings/index.md)** — Opzioni modificate dall'interno dell'app
 - 🐳 **[Docker avanzato](../docker_advanced.md)** — File Compose, volumi, ID utente e gruppo
 - 🧑‍💻 Per gli sviluppatori: **[Sistema delle impostazioni](../../developer/architecture/settings/index.md)** — Come vengono caricati questi valori
 - 🔒 Per gli sviluppatori: **[Architettura della sicurezza](../../developer/architecture/security/index.md)** — Segreti, la chiave dell'istanza, i controlli all'avvio e il limite sugli accessi non riusciti

@@ -39,4 +39,4 @@ The two switches are read at startup: after a change, restart LibreFolio. With D
 - 📄 **[Configuration](../configuration/index.md)** — Create the `.env` File, Main Options, Parameters Set by the Tools, …
 - 📄 **[Configuration: Secrets and Plugin Settings](../configuration_secrets/index.md)** — Secrets, Plugin Settings
 - 📄 **[Configuration: Accounts and Asset Search](../configuration_accounts.md)** — Accounts and Sign-ups, The Order of the Price Providers in the Search, Optional: Web Search for New Assets
-- 📄 **[Global Settings](../settings.md#security-tab)** — The Security Tab
+- 📄 **[Global Settings](../settings/security_tab.md#security-tab)** — The Security Tab

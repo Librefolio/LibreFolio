@@ -46,6 +46,6 @@ each change it reloads its lists: it always shows what the server holds.
 ## 🔗 Related {: #related }
 
 - 📝 **[Environment Variables](../configuration_accounts.md#accounts)** — «Accounts and Sign-ups»: `LIBREFOLIO_MAX_USERS`, `LIBREFOLIO_REGISTRATION` and `LIBREFOLIO_PUBLIC_URL`
-- ⚙️ **[Global Settings](../settings.md)** — «Who Can Sign Up»: the **Registration** setting
+- ⚙️ **[Global Settings](../settings/index.md)** — «Who Can Sign Up»: the **Registration** setting
 - 👤 **[Profile](../../user/settings/profile.md)** — Your own account and how to delete it
 - 🧑‍💻 For developers: **[Administrator API](../../developer/architecture/access_control/admin_api.md#admin-user-api)** and **[Settings Components](../../developer/frontend/components/features/settings/users.md#userstab)**

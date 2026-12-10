@@ -45,7 +45,7 @@ Sigue la [Guía de instalación con Docker](../user/installation.md), la forma r
 2. Rellena tus datos y haz clic en **Registrarse**.
 3. Vuelves a la página de inicio de sesión: inicia sesión con tu nueva cuenta.
 
-Si la página de inicio de sesión no muestra **Regístrate aquí**, este servidor solo acepta cuentas nuevas mediante un enlace de invitación, o no acepta ninguna: pregunta al administrador. En una instancia nueva, la primera cuenta creada se convierte en administrador. Detalles: [Primeros pasos](../user/getting-started.md#invitation-link) y, para administradores, [Quién puede registrarse](../admin/settings.md#registration).
+Si la página de inicio de sesión no muestra **Regístrate aquí**, este servidor solo acepta cuentas nuevas mediante un enlace de invitación, o no acepta ninguna: pregunta al administrador. En una instancia nueva, la primera cuenta creada se convierte en administrador. Detalles: [Primeros pasos](../user/getting-started.md#invitation-link) y, para administradores, [Quién puede registrarse](../admin/settings/registration.md#registration).
 
 ### 🔑 Olvidé mi contraseña, ¿qué hago?
 
@@ -57,7 +57,7 @@ En la página de inicio de sesión, haz clic en **¿Olvidaste tu contraseña?**.
 
 Comprueba que:
 
-1. **Planificador Activado** esté encendido en la [Configuración global](../admin/settings.md#market-data-scheduler): ejecuta las actualizaciones automáticas. Solo los administradores tienen esa pestaña: si no lo eres, pide a tu administrador que lo compruebe
+1. **Planificador Activado** esté encendido en la [Configuración global](../admin/settings/scheduler.md#market-data-scheduler): ejecuta las actualizaciones automáticas. Solo los administradores tienen esa pestaña: si no lo eres, pide a tu administrador que lo compruebe
 2. Tus activos tengan ISIN o símbolos válidos reconocidos por el **proveedor de datos** configurado (p. ej., [yfinance](https://pypi.org/project/yfinance/) para acciones y ETF)
 3. El servicio del proveedor esté disponible (revisa los registros del servidor en busca de errores)
 
@@ -65,7 +65,7 @@ Comprueba que:
 
 Comprueba que:
 
-1. **Planificador Activado** esté encendido en la [Configuración global](../admin/settings.md#market-data-scheduler). Solo los administradores tienen esa pestaña: si no lo eres, pide a tu administrador que lo compruebe
+1. **Planificador Activado** esté encendido en la [Configuración global](../admin/settings/scheduler.md#market-data-scheduler). Solo los administradores tienen esa pestaña: si no lo eres, pide a tu administrador que lo compruebe
 2. El par FX tenga al menos un [proveedor de datos configurado](../user/fx/detail/provider.md)
 3. La API del proveedor sea accesible (ECB, FED, BOE, SNB)
 4. Hayas ejecutado una [sincronización](../user/fx/sync.md) para el rango de fechas deseado

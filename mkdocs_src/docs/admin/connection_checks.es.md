@@ -30,7 +30,7 @@ Necesitas una cuenta de administrador y, para las dos últimas comprobaciones, u
 2. **Busca la línea de la cookie.** Como administrador, los detalles muestran:
 
     - ese motivo y el enlace **Cómo conectarse de forma segura**;
-    - un enlace a las [comprobaciones de seguridad](settings.md#security-tab) cuando listan errores o advertencias, por ejemplo **2 avisos de seguridad**.
+    - un enlace a las [comprobaciones de seguridad](settings/security_tab.md#security-tab) cuando listan errores o advertencias, por ejemplo **2 avisos de seguridad**.
 
     Una línea más sobre la cookie de sesión significa que LibreFolio no sabe nada del HTTPS: consulta [Detrás de un proxy inverso](connection_proxy.md#reverse-proxy).
 

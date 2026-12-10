@@ -50,7 +50,7 @@ flowchart TD
 
 | Scelta della lingua | Effetto |
 | --- | --- |
-| **La lingua dell'istanza** | L'email è nella **Lingua predefinita** dell'istanza ([Impostazioni globali](../settings.md)). |
+| **La lingua dell'istanza** | L'email è nella **Lingua predefinita** dell'istanza ([Impostazioni globali](../settings/index.md)). |
 | English, Italiano, Français, Español | Per qualcuno che ne legge un'altra. |
 
 La lingua dell'email riguarda solo l'email: non diventa la lingua dell'account che l'invito crea.

@@ -40,7 +40,7 @@ pipenv run ./dev.py user list
 
 `user list` prints, for each account: ID, username, email, active, administrator.
 
-- 👑 `user create` creates an **administrator**; with `--role user`, a regular account. People can also sign up on their own: **Register here** on the login page while **Registration** is **Open** (on a new instance, also until the first account exists), or with an [invitation link](#invite) ([Who Can Sign Up](../settings.md#registration)).
+- 👑 `user create` creates an **administrator**; with `--role user`, a regular account. People can also sign up on their own: **Register here** on the login page while **Registration** is **Open** (on a new instance, also until the first account exists), or with an [invitation link](#invite) ([Who Can Sign Up](../settings/registration.md#registration)).
 - 🔒 Password: same rules as in the app and the API. At least 8 characters, with an upper-case letter, a lower-case letter, a digit and a symbol. Letters and digits of any alphabet count (`É`, `é`); a symbol is any character that is neither a letter, a number nor a space (`!`, `_`, `€`).
 - ❌ An invalid password changes nothing: the command prints `Password does not meet security requirements:` and one line per rule missed, starting with the rule's code (`digit: the password must contain a digit`), then exits with `1`.
 - 🔤 Username: 3 to 50 characters, without `@` (at sign-in, anything containing `@` is read as an email address). Spaces, accented letters, `.`, `_`, `-`, `+` are fine.

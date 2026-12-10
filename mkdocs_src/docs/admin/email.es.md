@@ -346,7 +346,7 @@ te envía un correo a ti mismo.
 - **A tu dirección**: el correo de tu cuenta, como en [Perfil](../user/settings/profile.md). No hay ningún campo
   para escribir otra.
 - **En tu idioma**: el de tus [Preferencias](../user/settings/preferences.md) o, en su defecto, el **Idioma Predeterminado** de la
-  instancia ([Configuración Global](settings.md)) o, en último caso, el inglés.
+  instancia ([Configuración Global](settings/index.md)) o, en último caso, el inglés.
 - **Qué dice**: el asunto es **LibreFolio test email** en inglés. El mensaje nombra tu instancia por la
   dirección con la que el navegador llegó a ella, no por `LIBREFOLIO_PUBLIC_URL`, y dice que, si puedes
   leerlo, LibreFolio puede enviar correos. Llega como texto sin formato con una versión HTML.
@@ -369,7 +369,7 @@ responde tarda un poco en fallar.
 - 🔐 **[Configuración: secretos y configuración de plugins](configuration_secrets/index.md)** — Secretos en archivos,
   como la contraseña SMTP
 - 🩺 **[Configuración: comprobaciones y protecciones](configuration_security/index.md)** — Las comprobaciones de arranque
-- ⚙️ **[Configuración Global](settings.md)** — El interruptor **Verificación Email Requerida**
+- ⚙️ **[Configuración Global](settings/index.md)** — El interruptor **Verificación Email Requerida**
 - 👥 **[Usuarios e invitaciones](users/index.md)** — Cuentas en espera y cómo dejar entrar a una
 - 🛠️ **[Herramientas de línea de comandos](cli_tools.md)** — Enlaces de invitación y de restablecimiento de contraseña desde la línea
   de comandos

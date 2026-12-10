@@ -26,7 +26,7 @@ Completa tus datos:
 
 !!! info "Primer usuario = Administrador"
 
-    La primera cuenta que se registra se convierte en el **administrador**: gestiona la **[Configuración global](../admin/settings.md)** de toda la instancia y todas las funciones de administración.
+    La primera cuenta que se registra se convierte en el **administrador**: gestiona la **[Configuración global](../admin/settings/index.md)** de toda la instancia y todas las funciones de administración.
 
 ### ✉️ Si has recibido un enlace de invitación {: #invitation-link }
 
@@ -216,6 +216,6 @@ Ahora que tu cartera ya tiene datos, puedes:
 
 - 🤝 **[Comparte tu bróker](brokers/sharing.md)** — Da acceso a familiares o asesores.
 - 💱 **[Configura los tipos de cambio](fx/index.md)** — Configura la conversión de divisa para carteras multidivisa.
-- ⚙️ **[Personaliza tus preferencias](settings/preferences.md)** — Ajusta tu idioma, moneda predeterminada y tema. Los administradores también gestionan la **[Configuración global](../admin/settings.md)** de todo el sistema.
+- ⚙️ **[Personaliza tus preferencias](settings/preferences.md)** — Ajusta tu idioma, moneda predeterminada y tema. Los administradores también gestionan la **[Configuración global](../admin/settings/index.md)** de todo el sistema.
 - 🧭 **[Repite la configuración de bienvenida o los recorridos guiados](settings/preferences.md#onboarding-and-guides)** — Revisa la pantalla de bienvenida, el recorrido rápido o la guía de importación en cualquier momento desde Configuración → Preferencias.
 - 📱 **[Instala LibreFolio como aplicación](pwa.md)** — Colócala en la pantalla de inicio de tu teléfono o en su propia ventana de escritorio.

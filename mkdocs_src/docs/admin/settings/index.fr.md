@@ -1,0 +1,39 @@
+# ⚙️ Paramètres globaux
+
+Les paramètres globaux s'appliquent à toute l'instance et à chaque utilisateur. Ils résident dans la base de données.
+Seuls les administrateurs disposent de l'onglet pour les voir et les modifier. Ils ne sont pas secrets : l'application les lit pour chaque utilisateur connecté (la limite de téléversement, les valeurs par défaut des [Préférences](../../user/settings/preferences.md)…) et tout utilisateur connecté peut les lire via l'API.
+
+Certains ont une variable dans le fichier `.env` qui les fixe ou qui prime : chaque paramètre l'indique dans [Ce que fait chaque paramètre](what_each_setting.md).
+
+---
+
+## 🗂️ Paramètres › Administration {: #administration }
+
+**Où :** **Paramètres** (icône d'engrenage dans la barre latérale) › **Administration**, à l'extrémité droite de la barre d'onglets sur un écran large. Seuls les administrateurs ont ce groupe.
+Cliquez sur **Administration** : cela ouvre **Paramètres globaux** et une seconde rangée d'onglets sous la première.
+
+| Onglet | À quoi il sert |
+|---|---|
+| ⚙️ **Paramètres globaux** | Les paramètres de cette page |
+| 👥 **Utilisateurs** | Les comptes, les invitations et les liens de réinitialisation du mot de passe : [Utilisateurs et invitations](../users/index.md) |
+| 💾 **Sauvegarde** | Toute l'instance dans une archive, et sa restauration : [Sauvegarde, restauration et déplacement](../backup_restore/index.md) ; pour en créer une depuis l'application, commencez par le [démarrage rapide](../backup_restore/index.md#quick-start) |
+| ✉️ **Email** | Si LibreFolio peut envoyer des emails, et un email de test : [Email](../email.md) |
+| 🛡️ **Sécurité** | Comment l'instance est configurée et ce qui demande votre attention : [Sécurité](security_tab.md#security-tab) |
+
+- 👤 Un utilisateur qui n'est pas administrateur n'a ni ce groupe ni ses onglets : ses **Paramètres** se terminent par **À propos**, et un lien vers un onglet du groupe ouvre son **Profil**.
+- 🔁 Cliquez sur **Administration** alors qu'un de ses onglets est ouvert : cet onglet reste ouvert.
+- 🔗 Chaque onglet a sa propre adresse, pour un signet ou un lien : `/settings/admin/global`, `/settings/admin/users`, `/settings/admin/backup`, `/settings/admin/email`, `/settings/admin/security` ; `/settings/admin` ouvre le premier onglet du groupe. L'adresse suit l'onglet ouvert, et **Retour** revient au précédent.
+- 🔢 Un nombre sur **Sécurité**, répété sur **Administration**, compte les erreurs et les avertissements des [contrôles de sécurité](security_tab.md#security-tab).
+- 📱 Sur un téléphone, les onglets n'affichent que leurs icônes ; le titre de la page nomme l'onglet ouvert.
+
+---
+
+## 🔗 Voir aussi {: #related }
+
+- 📝 **[Variables d'environnement](../configuration/index.md)** — Les paramètres qui résident plutôt dans le fichier `.env`
+- 👥 **[Utilisateurs et invitations](../users/index.md)** — Les comptes de l'instance, les invitations et les liens de réinitialisation du mot de passe
+- 👤 **[Préférences utilisateur](../../user/settings/preferences.md)** — Ce que chaque utilisateur peut modifier pour lui-même
+- 🧑‍💻 Pour les développeurs : **[Système de paramètres](../../developer/architecture/settings/index.md)**,
+  **[Registre des caches](../../developer/architecture/settings_cache.md)**,
+  **[Planificateur de données de marché](../../developer/backend/scheduler/index.md)** et
+  **[Contrôles de configuration](../../developer/architecture/security/configuration-checks.md#configuration-checks)**

@@ -85,7 +85,7 @@
   "browser": {
     "accounts.openRegistration": {
       "kind": "guide",
-      "path": "admin/settings/#open-registration-warning"
+      "path": "admin/settings/registration/#open-registration-warning"
     },
     "platform.blockedScript": {
       "kind": "guide",

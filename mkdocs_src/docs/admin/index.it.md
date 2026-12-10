@@ -22,7 +22,7 @@ Per chi installa e gestisce LibreFolio. Quasi tutto si fa in uno di tre posti: d
 - 📧 **[Email](email.md)**: SMTP opzionale: le variabili, esempi per i server più comuni, la scheda **Email** di Impostazioni › Amministrazione e l'email di prova.
     - 📬 **[Email: link e messaggi](email_flows/index.md)**: inviti e reimpostazioni della password, password dimenticate e relativi limiti, verifica dell'email, avviso di modifica dell'email.
     - 🛠️ **[Email: quando non funziona](email_troubleshooting.md)**: gli errori, cosa dice il log, note di sicurezza SMTP.
-- ⚙️ **[Impostazioni globali](settings.md)**: le impostazioni di runtime (TTL della sessione, limiti di caricamento, intervalli di sincronizzazione dei dati di mercato), le schede **Amministrazione** e i controlli **Sicurezza** dell'istanza.
+- ⚙️ **[Impostazioni globali](settings/index.md)**: le impostazioni di runtime (TTL della sessione, limiti di caricamento, intervalli di sincronizzazione dei dati di mercato), le schede **Amministrazione** e i controlli **Sicurezza** dell'istanza.
 - 👥 **[Utenti e inviti](users/index.md)**: la scheda **Utenti** dell'app: inviti, link di reimpostazione della password, diritti di amministratore, disattivazione ed eliminazione.
 
 ### 🧹 Manutenzione e operazioni
@@ -95,5 +95,5 @@ Per impostarla:
     Salva la chiave in un file, ad esempio un segreto Docker, e imposta `JWT_SECRET_FILE` sul suo percorso invece di `JWT_SECRET`: per esempio `JWT_SECRET_FILE=/run/secrets/jwt_secret`. Le regole e un esempio di Docker Compose sono in [Segreti](configuration_secrets/secrets.md#secrets).
 
 - I worker di un singolo `./dev.py server --workers …` condividono da soli un'unica chiave.
-- La durata di una sessione è la **Durata della sessione** in [Impostazioni globali](settings.md).
+- La durata di una sessione è la **Durata della sessione** in [Impostazioni globali](settings/index.md).
 - Dettagli per sviluppatori: [Architettura della sicurezza](../developer/architecture/security/index.md).

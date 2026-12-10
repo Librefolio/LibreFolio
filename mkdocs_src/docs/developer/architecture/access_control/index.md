@@ -43,6 +43,6 @@ flowchart LR
 - 🔗 **[The Setup Link after Creation](setup_link.md)** — the status for a hosting panel, a new link, other ways in,
   the cancellation.
 
-The administrator's side is in [Global Settings](../../../admin/settings.md), section «Who Can Sign Up»;
+The administrator's side is in [Global Settings](../../../admin/settings/index.md), section «Who Can Sign Up»;
 [Configuration](../../../admin/configuration/index.md), section «Accounts and Sign-ups»; and
 [Command-Line Tools](../../../admin/cli_tools.md), section «Manage Users».

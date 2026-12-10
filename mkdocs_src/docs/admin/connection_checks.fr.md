@@ -30,7 +30,7 @@ Vous avez besoin d'un compte administrateur et, pour les deux dernières vérifi
 2. **Cherchez la ligne relative au cookie.** En tant qu'administrateur, les détails affichent :
 
     - cette raison et le lien **Comment se connecter en toute sécurité** ;
-    - un lien vers les [contrôles de sécurité](settings.md#security-tab) lorsqu'ils signalent des erreurs ou des avertissements, par exemple **2 avertissements de sécurité**.
+    - un lien vers les [contrôles de sécurité](settings/security_tab.md#security-tab) lorsqu'ils signalent des erreurs ou des avertissements, par exemple **2 avertissements de sécurité**.
 
     Une ligne supplémentaire concernant le cookie de session signifie que LibreFolio ne sait pas que la connexion est en HTTPS : voir [Derrière un proxy inverse](connection_proxy.md#reverse-proxy).
 

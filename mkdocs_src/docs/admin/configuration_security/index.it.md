@@ -33,4 +33,4 @@ I due interruttori sono letti all'avvio: dopo una modifica riavvia LibreFolio. C
 - 📄 **[Configurazione](../configuration/index.md)** — Crea il file `.env`, Opzioni principali, Parametri impostati dagli strumenti, …
 - 📄 **[Configurazione: secret e impostazioni dei plugin](../configuration_secrets/index.md)** — Secret, Impostazioni dei plugin
 - 📄 **[Configurazione: account e ricerca di asset](../configuration_accounts.md)** — Account e registrazioni, L'ordine dei provider dei prezzi nella ricerca, Opzionale: ricerca web per nuovi asset
-- 📄 **[Impostazioni globali](../settings.md#security-tab)** — La scheda Sicurezza
+- 📄 **[Impostazioni globali](../settings/security_tab.md#security-tab)** — La scheda Sicurezza

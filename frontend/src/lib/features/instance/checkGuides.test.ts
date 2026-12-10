@@ -149,7 +149,7 @@ const EXPECTED_HELP: Readonly<Record<string, Help>> = {
     // Not `platform.instance_key`: that id is the key file's own check, mapped above to `#instance-key` (ID COLLISION, see test_instance_key_check.py).
     'platform.instance_key_check': {kind: 'guide', path: 'admin/configuration_secrets/instance_key/#instance-key-check'},
     // The browser's half: the open-registration warning, `OPEN_REGISTRATION_NOTICE_ID`
-    'accounts.openRegistration': {kind: 'guide', path: 'admin/settings/#open-registration-warning'},
+    'accounts.openRegistration': {kind: 'guide', path: 'admin/settings/registration/#open-registration-warning'},
     // H-55 v2: a script the enforced policy blocked and this instance did not send (`cspNotice.ts`)
     'platform.blockedScript': {kind: 'guide', path: 'admin/configuration_security/csp/#csp'},
 };

@@ -3,13 +3,13 @@
 Qui peut **s’inscrire** à votre LibreFolio, combien de comptes il peut contenir, la limite sur les connexions échouées et l’**administrateur initial** ; puis deux options de la recherche d’actifs : l’ordre des fournisseurs de cours dans les résultats et la recherche web facultative.
 
 - **Où l’écrire** : dans le fichier `.env` de LibreFolio ([Configuration](configuration/index.md), la première page du guide, explique le fichier et ses autres options). Redémarrez ensuite LibreFolio. Avec Docker Compose, exécutez `docker compose up -d`.
-- **Depuis l’application** : les choix correspondants se trouvent dans les [Paramètres globaux](settings.md) (**Paramètres › Administration**). Une variable définie l’emporte : chaque ligne ci-dessous indique comment.
+- **Depuis l’application** : les choix correspondants se trouvent dans les [Paramètres globaux](settings/index.md) (**Paramètres › Administration**). Une variable définie l’emporte : chaque ligne ci-dessous indique comment.
 
 ---
 
 ## 👥 Comptes et inscriptions {: #accounts }
 
-**Où** : dans le fichier `.env` de LibreFolio, section **Accounts** de `.env.example` : décommentez une ligne pour la définir. Toutes sont facultatives ; une valeur vide équivaut à une variable non définie. Sans elles, ce sont les [Paramètres globaux](settings.md) qui décident ; trois autres variables, pour les installations réalisées avec un script et Docker Compose, créent l’[administrateur initial](#initial-admin) d’une nouvelle instance.
+**Où** : dans le fichier `.env` de LibreFolio, section **Accounts** de `.env.example` : décommentez une ligne pour la définir. Toutes sont facultatives ; une valeur vide équivaut à une variable non définie. Sans elles, ce sont les [Paramètres globaux](settings/index.md) qui décident ; trois autres variables, pour les installations réalisées avec un script et Docker Compose, créent l’[administrateur initial](#initial-admin) d’une nouvelle instance.
 
 | Variable | Valeur par défaut | Ce qu’elle fait |
 | --- | --- | --- |
@@ -17,13 +17,13 @@ Qui peut **s’inscrire** à votre LibreFolio, combien de comptes il peut conten
 | `LIBREFOLIO_MAX_USERS` | _non définie_ (aucune limite) | Le nombre maximal de comptes que l’instance peut contenir : un nombre entier, au moins `1` ; toute autre valeur (`0`, `abc`, `-3`, `1.5`) empêche le serveur de démarrer. Voir [Quand l’instance est pleine](#user-limit). |
 | `LIBREFOLIO_DEFAULT_LANGUAGE` | _non définie_ | La langue des comptes qui n’en ont pas choisi, et des e-mails destinés aux personnes qui n’ont pas encore de compte : `en`, `it`, `fr` ou `es`. Non définie : le paramètre **Langue par défaut** décide ; sur une nouvelle instance, l’anglais. |
 | `LIBREFOLIO_DEFAULT_CURRENCY` | _non définie_ | La devise avec laquelle les nouveaux comptes démarrent : un code ISO 4217 que LibreFolio connaît, tel que `EUR`, `USD` ou `CHF`. Non définie : le paramètre **Devise par défaut** décide ; sur une nouvelle instance, `EUR`. |
-| `LIBREFOLIO_DEFAULT_TIMEZONE` | _non définie_ | Le fuseau horaire de l’application, celui dans lequel sont lues les heures du [planificateur de données de marché](settings.md#market-data-scheduler) : un nom IANA tel que `Europe/Rome` ou `America/New_York`. Non définie : le paramètre **Fuseau horaire** décide ; sur une nouvelle instance, `UTC`. |
+| `LIBREFOLIO_DEFAULT_TIMEZONE` | _non définie_ | Le fuseau horaire de l’application, celui dans lequel sont lues les heures du [planificateur de données de marché](settings/scheduler.md#market-data-scheduler) : un nom IANA tel que `Europe/Rome` ou `America/New_York`. Non définie : le paramètre **Fuseau horaire** décide ; sur une nouvelle instance, `UTC`. |
 | `LIBREFOLIO_PUBLIC_URL` | _non définie_ | L’adresse à laquelle vos utilisateurs ouvrent LibreFolio, avec `http://` ou `https://`, par exemple `https://librefolio.example.com` : le préfixe des liens d’invitation et de réinitialisation du mot de passe, et des liens contenus dans les e-mails. |
 | `LIBREFOLIO_LOGIN_LIMIT` | `on` | La limitation des connexions échouées : `on` ou `off`, quelle que soit la casse, espaces autour de la valeur compris. `off` uniquement pour une instance de test. Toute autre valeur, `true`, `1` et `yes` compris, empêche le serveur de démarrer. Voir [Connexions échouées](#login-limit). |
 
-- **`LIBREFOLIO_REGISTRATION`** — dans l’application : **Inscription**, dans les Paramètres globaux. Non définie : sur une nouvelle instance, le mode est **Sur invitation**, sauf si un administrateur l’a modifié. Définie : cette valeur l’emporte, et le paramètre global ne peut pas être modifié depuis l’application. La casse et les espaces autour de la valeur n’ont pas d’importance. Quelle que soit la valeur, le premier compte d’une nouvelle instance peut être créé depuis la page de connexion, avec **S’inscrire ici**, et devient l’administrateur ([Qui peut s’inscrire](settings.md)) ; avec `LIBREFOLIO_ADMIN_EMAIL`, LibreFolio crée directement cet administrateur à la place ([L’administrateur initial](#initial-admin)). `open` affiche également aux administrateurs qui ouvrent l’application depuis une adresse hors du réseau local un avertissement qui nomme cette variable ([L’avertissement lié à l’inscription ouverte](settings.md)).
+- **`LIBREFOLIO_REGISTRATION`** — dans l’application : **Inscription**, dans les Paramètres globaux. Non définie : sur une nouvelle instance, le mode est **Sur invitation**, sauf si un administrateur l’a modifié. Définie : cette valeur l’emporte, et le paramètre global ne peut pas être modifié depuis l’application. La casse et les espaces autour de la valeur n’ont pas d’importance. Quelle que soit la valeur, le premier compte d’une nouvelle instance peut être créé depuis la page de connexion, avec **S’inscrire ici**, et devient l’administrateur ([Qui peut s’inscrire](settings/index.md)) ; avec `LIBREFOLIO_ADMIN_EMAIL`, LibreFolio crée directement cet administrateur à la place ([L’administrateur initial](#initial-admin)). `open` affiche également aux administrateurs qui ouvrent l’application depuis une adresse hors du réseau local un avertissement qui nomme cette variable ([L’avertissement lié à l’inscription ouverte](settings/index.md)).
 - **`LIBREFOLIO_MAX_USERS`** — les comptes actifs comptent, tout comme chaque invitation jusqu’à son utilisation, sa révocation ou son expiration, chaque compte en attente de la vérification de son e-mail tant que son lien est valide, et l’[administrateur initial](#initial-admin) tant qu’il attend son initialisation ; les comptes désactivés ne comptent pas.
-- **`LIBREFOLIO_DEFAULT_LANGUAGE`, `LIBREFOLIO_DEFAULT_CURRENCY`, `LIBREFOLIO_DEFAULT_TIMEZONE`** — dans l’application : **Langue par défaut** et **Devise par défaut** des [Paramètres globaux](settings.md), **Fuseau horaire** de la configuration du planificateur. La variable s’applique jusqu’à ce qu’un administrateur enregistre ce paramètre pour la première fois ; à partir de ce premier enregistrement, la valeur de l’administrateur l’emporte, même si elle revient à la valeur par défaut (anglais, `EUR`, `UTC`). La langue et la devise, quelle que soit la casse. Le serveur lui-même fonctionne toujours en UTC.
+- **`LIBREFOLIO_DEFAULT_LANGUAGE`, `LIBREFOLIO_DEFAULT_CURRENCY`, `LIBREFOLIO_DEFAULT_TIMEZONE`** — dans l’application : **Langue par défaut** et **Devise par défaut** des [Paramètres globaux](settings/index.md), **Fuseau horaire** de la configuration du planificateur. La variable s’applique jusqu’à ce qu’un administrateur enregistre ce paramètre pour la première fois ; à partir de ce premier enregistrement, la valeur de l’administrateur l’emporte, même si elle revient à la valeur par défaut (anglais, `EUR`, `UTC`). La langue et la devise, quelle que soit la casse. Le serveur lui-même fonctionne toujours en UTC.
 - **`LIBREFOLIO_PUBLIC_URL`** — qui l’utilise :
     - l’onglet [Utilisateurs](users/index.md) de Paramètres › Administration : les boîtes de dialogue d’invitation et de réinitialisation du mot de passe préremplissent leur champ **Adresse du serveur** avec cette valeur ; sans elle, avec l’adresse utilisée par le navigateur de l’administrateur. L’administrateur peut la modifier, et le navigateur vérifie ensuite que ce LibreFolio répond à cette adresse ;
     - la [ligne de commande](users/command_line.md) : elle la place devant les liens d’invitation et de réinitialisation du mot de passe qu’elle affiche ; sans elle, elle n’affiche que le chemin (`/invite#token=…`) et vous ajoutez l’adresse vous-même ;
@@ -48,7 +48,7 @@ Corrigez la valeur, puis redémarrez LibreFolio. Avec Docker Compose, exécutez 
 
 Lorsque les comptes actifs, les invitations en attente, les comptes en attente de la vérification de leur e-mail et un [administrateur initial](#initial-admin) en attente de son initialisation atteignent `LIBREFOLIO_MAX_USERS` :
 
-- personne ne peut s’inscrire sans invitation, quel que soit le mode d’[Inscription](settings.md) ;
+- personne ne peut s’inscrire sans invitation, quel que soit le mode d’[Inscription](settings/index.md) ;
 - un lien d’invitation déjà envoyé fonctionne toujours : sa place a été comptée lors de sa création ;
 - les administrateurs ne peuvent pas créer d’invitations ni réactiver de comptes, sauf depuis la [ligne de commande](users/command_line.md) : `user create`, `user invite` et `user activate` affichent un avertissement, puis continuent. `user activate` n’en affiche aucun pour un compte qui occupe déjà sa place : un compte en attente de la vérification de son e-mail tant que son lien est valide, ou l’administrateur initial en attente de son initialisation.
 
@@ -120,13 +120,13 @@ Lorsque les connexions continuent d’échouer, LibreFolio cesse de vérifier le
 
 2. Redémarrez LibreFolio. Avec Docker Compose, exécutez `docker compose up -d`.
 
-    Plus rien n’est compté et plus rien n’est refusé. Chaque démarrage journalise un [avertissement](configuration_security/startup_checks.md#startup-checks), avec `accounts.login_limit` dans `check` : `LIBREFOLIO_LOGIN_LIMIT=off: failed sign-ins are not limited; turn it back on unless this is a test instance`. La même vérification, à la demande, se trouve dans l’onglet **Sécurité** de **Paramètres › Administration** : un avertissement, compté dans le nombre affiché sur l’onglet, jusqu’à ce que la limitation soit réactivée («Sécurité» dans les [Paramètres globaux](settings.md)).
+    Plus rien n’est compté et plus rien n’est refusé. Chaque démarrage journalise un [avertissement](configuration_security/startup_checks.md#startup-checks), avec `accounts.login_limit` dans `check` : `LIBREFOLIO_LOGIN_LIMIT=off: failed sign-ins are not limited; turn it back on unless this is a test instance`. La même vérification, à la demande, se trouve dans l’onglet **Sécurité** de **Paramètres › Administration** : un avertissement, compté dans le nombre affiché sur l’onglet, jusqu’à ce que la limitation soit réactivée («Sécurité» dans les [Paramètres globaux](settings/index.md)).
 
 3. Pour réactiver la limitation, supprimez la variable ou définissez-la à `on`, puis redémarrez : elle s’applique dès le démarrage suivant. Toute autre valeur empêche le serveur de démarrer ([Comptes et inscriptions](#accounts)).
 
 ### 👑 L’administrateur initial {: #initial-admin }
 
-LibreFolio peut créer lui-même l’administrateur d’une nouvelle instance, à son premier démarrage, pour l’adresse que vous lui indiquez : personne ne peut s’inscrire en premier et prendre sa place. Cette fonction est destinée aux installations réalisées avec un script ou Docker Compose. Sans ces variables, rien ne change, et le premier compte inscrit devient l’administrateur ([Qui peut s’inscrire](settings.md)).
+LibreFolio peut créer lui-même l’administrateur d’une nouvelle instance, à son premier démarrage, pour l’adresse que vous lui indiquez : personne ne peut s’inscrire en premier et prendre sa place. Cette fonction est destinée aux installations réalisées avec un script ou Docker Compose. Sans ces variables, rien ne change, et le premier compte inscrit devient l’administrateur ([Qui peut s’inscrire](settings/index.md)).
 
 | Variable | Valeur par défaut | Ce qu’elle fait |
 | --- | --- | --- |
@@ -149,7 +149,7 @@ Une valeur vide équivaut à une variable non définie. Les espaces autour de l�
 2. Démarrez LibreFolio. Au premier démarrage d’une instance **sans aucun compte**, LibreFolio :
 
     1. crée l’administrateur, pas encore actif, avec un mot de passe aléatoire que personne ne connaît : personne ne peut encore se connecter avec celui-ci ;
-    2. définit le [paramètre global](settings.md) **Inscription** sur **Sur invitation** ; `LIBREFOLIO_REGISTRATION`, lorsqu’elle est définie, décide toujours ;
+    2. définit le [paramètre global](settings/index.md) **Inscription** sur **Sur invitation** ; `LIBREFOLIO_REGISTRATION`, lorsqu’elle est définie, décide toujours ;
     3. émet un **lien d’initialisation**, `/setup#token=…`, utilisable une seule fois, pendant 72 heures.
 
 3. Remettez le lien à l’administrateur. Qui le remet dépend du jeton :

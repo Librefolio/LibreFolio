@@ -78,7 +78,7 @@ call then meets: on its own row of `plugin_call_counters`, or on the shared grou
 
 Each process keeps its own pauses, in memory, on by default. Two variables tune them,
 `LIBREFOLIO_PROVIDER_COOLDOWN_BASE_SECONDS` and `LIBREFOLIO_PROVIDER_COOLDOWN_MAX_SECONDS` (admin guide:
-[Provider Pauses](../../../../admin/settings.md); `.env.example`, section «Sleep and Wake»). With the pauses off, nothing
+[Provider Pauses](../../../../admin/settings/index.md); `.env.example`, section «Sleep and Wake»). With the pauses off, nothing
 is skipped, and a refusal still reaches the caller as `RATE_LIMITED`, with the provider's own `Retry-After` or none. The
 FX boundary, `call_fx_provider()`, does the same for rate providers
 ([Paused Providers](../../fx/configuration/paused-providers.md#paused-providers)).

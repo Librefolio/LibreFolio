@@ -25,14 +25,14 @@ The header counts the places: **3 / 10 accounts** with a user limit, **3 account
 | Why | What the tab says | What you can do |
 |---|---|---|
 | 🚫 The instance is full | A banner: *The instance is full: no new invitation until you deactivate or delete an account, or revoke an invitation.* Not even a deactivated account can be reactivated, unless it is [waiting for its email](waiting.md#waiting) with a live link | Deactivate or delete an account, or revoke an invitation |
-| 🔒 The **Registration** global setting is **Closed** | It tells you to change it in [Global Settings](../settings.md), «Who Can Sign Up» | Change it there, or in [Who Can Sign Up](#registration) below |
+| 🔒 The **Registration** global setting is **Closed** | It tells you to change it in [Global Settings](../settings/index.md), «Who Can Sign Up» | Change it there, or in [Who Can Sign Up](#registration) below |
 | 🔒 The server closes registration with `LIBREFOLIO_REGISTRATION` | It names the variable | Only the server's configuration can open it again |
 
 ---
 
 ## 🚪 Who Can Sign Up {: #registration }
 
-**Where:** the **Who can sign up** selector, next to **Invite**. It is the **Registration** global setting, the same as in [Global Settings](../settings.md) («Who Can Sign Up»).
+**Where:** the **Who can sign up** selector, next to **Invite**. It is the **Registration** global setting, the same as in [Global Settings](../settings/index.md) («Who Can Sign Up»).
 
 1. Choose **Open**, **By invitation** or **Closed**.
 

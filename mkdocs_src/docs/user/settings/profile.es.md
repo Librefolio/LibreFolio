@@ -4,7 +4,7 @@
     <img class="gallery-img" data-category="settings" data-name="profile" alt="Perfil">
 </div>
 
-La pestaña **Perfil** gestiona tu **identidad** en LibreFolio: quién eres y cómo inicias sesión. Las opciones de visualización (idioma, moneda, tema) están en **[Preferencias](preferences.md)**; las opciones de toda la instancia están en **[Configuración › Administración › Configuración global](../../admin/settings.md)**.
+La pestaña **Perfil** gestiona tu **identidad** en LibreFolio: quién eres y cómo inicias sesión. Las opciones de visualización (idioma, moneda, tema) están en **[Preferencias](preferences.md)**; las opciones de toda la instancia están en **[Configuración › Administración › Configuración global](../../admin/settings/index.md)**.
 
 ## 🔒 Bloqueo de edición
 
@@ -114,4 +114,4 @@ Si el diálogo no puede cargar esa lista, no te permite eliminar: ciérralo e in
 - 🎛️ **[Preferencias de usuario](preferences.md)** — Idioma, moneda base y tema
 - ⚙️ **[Resumen de configuración](index.md)** — Resumen de la configuración general
 - ℹ️ **[Acerca de](about.md)** — Información de versión, plugins y registro de cambios
-- 🛡️ **[Configuración global](../../admin/settings.md)** — Opciones de toda la instancia (administrador)
+- 🛡️ **[Configuración global](../../admin/settings/index.md)** — Opciones de toda la instancia (administrador)
