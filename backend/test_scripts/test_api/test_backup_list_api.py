@@ -11,13 +11,15 @@ Contract (``B6r-fb24-backend-interface.md`` §2, §5):
 
 - LIST-001, who: without a session 401, an ordinary user 403, an administrator 200 ``{"items": [...]}``. The hosting
   panel gets no list: ``GET /backup/panel/jobs`` is still no route (404 or 405), whatever the token.
-- LIST-002, the entries: a backup of each origin the app can start (``ui``, ``panel``, a secure ``ui`` one with a
-  password) shows in the list under its ``job_id`` with the fields of ``InstanceBackupJob`` (equal to what the job's
-  own ``GET`` says) and ``origin``; ``file_sha256`` is 64 lowercase hex digits and the SHA-256 of the bytes the download
-  serves; ``encrypted`` is true for the secure backup only; the newest backup of those three comes first.
-- LIST-003, kept means a folder: a finished backup moves from ``backups/.jobs/<id>/`` to
+- LIST-002, the entries: a backup the Backup tab starts (``ui``, and a secure ``ui`` one with a password) shows in the
+  list under its ``job_id`` with the fields of ``InstanceBackupJob`` (equal to what the job's own ``GET`` says) and
+  ``origin``; ``file_sha256`` is 64 lowercase hex digits and the SHA-256 of the bytes the download serves;
+  ``encrypted`` is true for the secure backup only; the newer comes first. A hosting panel's backup, made between them,
+  is never listed (lot 90 B2): it is a temporary job of the panel, clear or sealed (LIST-002b).
+- LIST-003, kept means a folder: a finished backup of the Backup tab moves from ``backups/.jobs/<id>/`` to
   ``backups/librefolio-backup-YYYYMMDD-HHMMSS-<origin>-<first 8 of the id>/`` with its ``state.json`` and its archive
-  (the archive keeps today's name); the job id does not change.
+  (the archive keeps today's name); the job id does not change. A hosting panel's backup stays in ``.jobs/<id>/`` (lot
+  90 B2), where it expires an hour after its end unless the panel deletes it first.
 - LIST-004, what is never listed: a running job, a failed one, a done one that never left ``.jobs/``, a failed state or
   a state with no archive in a kept-looking folder, a loose archive of the old layout. A real kept backup is listed
   beside them (the barrier: an empty list is not an answer).
@@ -291,10 +293,10 @@ async def test_the_list_is_for_administrators_only(instance):
 
 @pytest.mark.asyncio
 async def test_the_list_shows_each_kept_backup_with_its_origin_hash_and_flags(instance):
-    """LIST-002: a ui backup, a panel one (token) and a secure ui one (password), each started and finished in turn: each
-    is in the list under its job id with the fields of its own job view plus ``origin``; ``file_sha256`` is the SHA-256 of
-    the downloaded bytes; ``encrypted`` is true for the secure one only; the newest of the three comes first. Red today:
-    the list route does not exist."""
+    """LIST-002: a ui backup, a panel one (token) and a secure ui one (password), each started and finished in turn: the
+    two of the Backup tab are in the list under their job id with the fields of their own job view plus ``origin``;
+    ``file_sha256`` is the SHA-256 of the downloaded bytes; ``encrypted`` is true for the secure one only; the newer comes
+    first. The panel's backup is not listed (lot 90 B2)."""
     print_section("LIST-002: the kept backups, their origin, hash and flags")
     ui_id = await start(instance, "ui")
     panel_id = await start(instance, "panel")
@@ -302,7 +304,8 @@ async def test_the_list_shows_each_kept_backup_with_its_origin_hash_and_flags(in
 
     entries = await listed()
 
-    wanted = {ui_id: ("ui", False), panel_id: ("panel", False), secure_id: ("ui", True)}
+    wanted = {ui_id: ("ui", False), secure_id: ("ui", True)}
+    assert panel_id not in entries, f"a hosting panel's backup is never listed (lot 90 B2): {entries.get(panel_id)}"
     missing = sorted(set(wanted) - set(entries))
     assert missing == [], f"every finished backup is listed; missing {missing} (listed ids: {sorted(entries)})"
     for job_id, (origin, encrypted) in wanted.items():
@@ -320,39 +323,48 @@ async def test_the_list_shows_each_kept_backup_with_its_origin_hash_and_flags(in
         assert download.status_code == 200 and len(download.content) == entry["file_size"], f"{job_id}: the download is the listed file: {shown(download)[:200]}"
         assert hashlib.sha256(download.content).hexdigest() == entry["file_sha256"], f"{job_id}: file_sha256 is the SHA-256 of the bytes the download serves"
     order = [job_id for job_id in entries if job_id in wanted]
-    assert order == [secure_id, panel_id, ui_id], f"newest first among the three backups made one after the other: {order}"
-    print_success("ui, panel and secure entries: origin, SHA-256, encrypted, newest first")
+    assert order == [secure_id, ui_id], f"newest first among the backups made one after the other: {order}"
+    print_success("ui and secure entries: origin, SHA-256, encrypted, newest first; the panel's not listed")
 
 
 @pytest.mark.asyncio
-async def test_a_sealed_panel_backup_is_listed_sealed(instance, monkeypatch):
-    """LIST-002b: with ``LIBREFOLIO_BACKUP_RECIPIENTS`` set the panel's backup is a sealed ``.tar``; its entry reads
-    ``origin`` panel, ``sealed`` true, ``sealed_recipients`` the recipient, ``encrypted`` true. Red today: no list."""
-    print_section("LIST-002b: a sealed panel backup in the list")
+async def test_a_sealed_panel_backup_is_a_job_of_the_panel_never_listed(instance, monkeypatch):
+    """LIST-002b (lot 90 B2): with ``LIBREFOLIO_BACKUP_RECIPIENTS`` set the panel's backup is a sealed ``.tar``, which
+    the panel reads by its id (``sealed`` true, ``sealed_recipients`` the recipient, ``encrypted`` true) from its job
+    folder ``backups/.jobs/<id>/``; it is never in the administrators' list."""
+    print_section("LIST-002b: a sealed panel backup, a job of the panel")
     recipient = a_recipient()
     monkeypatch.setenv(RECIPIENTS_VARIABLE, recipient)
     job_id = await start(instance, "panel")
 
     entries = await listed()
+    job = (await call("GET", f"{PANEL}/{job_id}", headers=instance.bearer)).json()
 
-    assert job_id in entries, f"the sealed backup is listed; listed ids: {sorted(entries)}"
-    entry = entries[job_id]
-    assert (entry["origin"], entry["sealed"], entry["sealed_recipients"], entry["encrypted"]) == ("panel", True, [recipient], True), f"a sealed panel backup: {entry}"
-    assert entry["file_name"].endswith(".tar"), f"a sealed backup is a .tar: {entry['file_name']}"
-    print_success(f"{entry['file_name']}: sealed for 1 recipient")
+    assert job_id not in entries, f"the panel's backup is not listed; listed ids: {sorted(entries)}"
+    assert (job["status"], job["sealed"], job["sealed_recipients"], job["encrypted"]) == ("done", True, [recipient], True), f"a sealed panel backup: {job}"
+    assert job["file_name"].endswith(".tar"), f"a sealed backup is a .tar: {job['file_name']}"
+    assert (paths.job_dir(instance.data, job_id) / job["file_name"]).is_file(), "its archive is in its job folder of .jobs/"
+    assert kept_folders(instance.data, job_id) == [], "and in no kept folder"
+    print_success(f"{job['file_name']}: sealed for 1 recipient, in .jobs/, not listed")
 
 
 @pytest.mark.asyncio
 async def test_a_finished_backup_moves_into_backups_under_its_kept_name(instance):
-    """LIST-003: once done, the backup is not in ``backups/.jobs/`` any more: it is in
+    """LIST-003: once done, the Backup tab's backup is not in ``backups/.jobs/`` any more: it is in
     ``backups/librefolio-backup-YYYYMMDD-HHMMSS-<origin>-<first 8 of the id>/`` with its ``state.json`` (the same job id)
     and its archive under the name it always had. The folder name carries the creation time (UTC) of the job and its
-    origin. Red today: the folder stays in ``.jobs/``."""
+    origin. A hosting panel's backup stays in ``backups/.jobs/<id>/``, state and archive, in no kept folder (lot 90 B2)."""
     print_section("LIST-003: the move into backups/")
     ui_id = await start(instance, "ui")
     panel_id = await start(instance, "panel")
 
-    for job_id, origin in ((ui_id, "ui"), (panel_id, "panel")):
+    panel_job = (await call("GET", f"{PANEL}/{panel_id}", headers=instance.bearer)).json()
+    panel_folder = paths.job_dir(instance.data, panel_id)
+    assert panel_job["status"] == "done" and (panel_folder / panel_job["file_name"]).is_file(), f"panel: done, its archive in .jobs/<id>: {panel_job}"
+    assert (panel_folder / paths.STATE_FILE).is_file(), "panel: its state beside it"
+    assert kept_folders(instance.data, panel_id) == [], "panel: no kept folder"
+
+    for job_id, origin in ((ui_id, "ui"),):
         job = (await call("GET", f"{JOBS}/{job_id}")).json()
         folders = kept_folders(instance.data, job_id)
         assert len(folders) == 1, f"{origin}: one kept folder named librefolio-backup-<date>-<origin>-<id[:8]> under backups/: {sorted(p.name for p in paths.backups_dir(instance.data).iterdir())}"
@@ -365,7 +377,7 @@ async def test_a_finished_backup_moves_into_backups_under_its_kept_name(instance
         state = jobs.BackupJob.from_json((folder / paths.STATE_FILE).read_text(encoding="utf-8"))
         assert (state.job_id, state.status, state.origin) == (job_id, "done", origin), f"{origin}: the state inside is the same job: {state}"
         assert not paths.job_dir(instance.data, job_id).exists(), f"{origin}: nothing of the job is left in backups/.jobs/"
-    print_success("ui and panel backups: backups/<kept name>/state.json + archive; .jobs/<id> gone")
+    print_success("ui backup: backups/<kept name>/state.json + archive, .jobs/<id> gone; panel backup: stays in .jobs/<id>")
 
 
 @pytest.mark.asyncio

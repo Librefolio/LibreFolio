@@ -96,6 +96,20 @@ hold no path and no secret.
 `job_views.start_job()` serves `POST /backup/instance` and the hosting panel's `POST /backup/panel/jobs` alike.
 `jobs.start_backup()` creates the job's folder and its first state before the thread runs.
 
+**A hosting panel's backup is temporary.** A backup that ends `done` is kept, moved to `backups/<kept name>/` among the
+owner's backups, except two: the command line's with `--output` (`keep=False`) and every backup of an origin of
+`jobs.TEMPORARY_ORIGINS`, the hosting panel's. Such a job stays in `backups/.jobs/<id>/`:
+
+- the panel follows, downloads and deletes it by its id as before (`DELETE` answers `204`, or `404`
+  `backup_job_not_found` once it is gone);
+- it is never in `GET /backup/instance/jobs` and never counts in the clean-up of the kept backups, so it neither stays
+  as «the latest backup» nor pushes the owner's backups out;
+- it counts in the space used (`storage_usage.py` counts `.jobs/`, and so does `LIBREFOLIO_STORAGE_LIMIT_MB`);
+- `JOB_RETENTION` (one hour) after its end it expires, and the first of these removes it: a read of the job, the next
+  start of a backup, the startup sweep, or the scheduler's run, which calls `jobs.remove_expired_jobs()` every
+  `TICK_SECONDS` (60 s). While the instance is awake a panel's job nobody deleted is gone about a minute after its hour;
+  an instance that sleeps removes it at its first run after waking up.
+
 | Case | Answer |
 |------|--------|
 | A full disk or quota while the folder or state is created (`jobs.out_of_space()`) | `507` `backup_no_space`, `Not enough free space to start the backup`; a warning in the log, `Instance backup could not start: not enough free space` |
