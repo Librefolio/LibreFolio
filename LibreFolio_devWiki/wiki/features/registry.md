@@ -82,12 +82,12 @@
 |------|-------|-------|--------|--------|
 | [[F-024]] | Asset CRUD | fullstack | `documented` | `user/assets/index.en.md` |
 | [[F-025]] | Asset Provider Registry (yfinance, JustETF, CSS Scraper, Scheduled Investment) | backend | `documented` | `user/assets/providers/` |
-| [[F-026]] | Asset Provider Assignment (dynamic params form) | fullstack | `implemented` | [`dev/be/assets/architecture.md`](developer/backend/assets/architecture.md) |
-| [[F-027]] | Asset Data Sync (price fetch from providers) | fullstack | `implemented` | [`dev/be/assets/architecture.md`](developer/backend/assets/architecture.md) |
+| [[F-026]] | Asset Provider Assignment (dynamic params form) | fullstack | `implemented` | [`dev/be/assets/architecture.md`](developer/backend/assets/architecture/index.md) |
+| [[F-027]] | Asset Data Sync (price fetch from providers) | fullstack | `implemented` | [`dev/be/assets/architecture.md`](developer/backend/assets/architecture/index.md) |
 | [[F-028]] | Asset Search Autocomplete (multi-provider parallel) | frontend | `documented` | `user/assets/create-edit.en.md` |
 | [[F-029]] | Asset Metadata Refresh | fullstack | `documented` | `user/assets/create-edit.en.md` |
 | [[F-030]] | Asset Price History (OHLCV store/query) | backend | `implemented` | [`dev/arch/database/assets_pricing.md`](developer/architecture/database/assets_pricing.md) |
-| [[F-031]] | Asset Events (DIVIDEND, SPLIT, INTEREST, etc.) | fullstack | `implemented` | [`dev/be/assets/events.md`](developer/backend/assets/events.md) |
+| [[F-031]] | Asset Events (DIVIDEND, SPLIT, INTEREST, etc.) | fullstack | `implemented` | [`dev/be/assets/events.md`](developer/backend/assets/events/index.md) |
 | [[F-032]] | Asset List View (dual view: card + table) | frontend | `documented` | `user/assets/index.en.md` |
 | [[F-033]] | Asset Detail Page (chart, signals, editor) | frontend | `documented` | `user/assets/detail/index.en.md` |
 | [[F-034]] | Scheduled Investment Provider (synthetic yield) | backend | `documented` | `user/assets/providers/scheduled-investment.en.md` |
@@ -210,7 +210,7 @@
 | [[F-094]] | Sync Date Range Dialog | frontend | `documented` | `user/fx/sync.en.md` |
 | [[F-095]] | Asset Delete — Transaction Count Link | fullstack | `documented` | `user/assets/index.en.md` |
 | [[F-096]] | Scheduled Investment — Decoupled Frequencies + Anchor Day | backend | `idea` | — |
-| [[F-097]] | WAC — Weighted Average Cost (cross-currency, auto-calc on TRANSFER) | fullstack | `documented` | [`dev/be/transactions/wac.md`](developer/backend/transactions/wac.md) |
+| [[F-097]] | WAC — Weighted Average Cost (cross-currency, auto-calc on TRANSFER) | fullstack | `documented` | [`dev/be/transactions/wac.md`](developer/backend/transactions/wac/index.md) |
 | [[F-098]] | Progressive Web App (PWA) | frontend | `documented` | `user/pwa.en.md` |
 | [[F-099]] | Borsa Italiana Asset Provider | fullstack | `documented` | `user/assets/providers/borsa-italiana.en.md` |
 | [[F-108]] | Portfolio Rebalancer (the planner engine with held positions; «Invest only», buy-only in 1.4) | fullstack | `documented` | `user/tools/portfolio-rebalancer/index.en.md` |

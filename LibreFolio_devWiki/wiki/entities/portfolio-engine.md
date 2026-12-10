@@ -370,7 +370,7 @@ S    = broker_ids selected by the dashboard filter (S ⊆ V(u))
 | Internal transfers in the broker lines | `backend/test_scripts/test_services/test_financial/test_portfolio_engine/test_broker_internal_flows.py` |
 | Foreign cash revaluation scenarios | `backend/test_scripts/test_services/test_financial/test_portfolio_engine/test_foreign_cash_revaluation.py` |
 | Report-currency guard | `backend/test_scripts/test_services/test_financial/test_native_cash_guard.py` |
-| Developer docs (engine section) | `mkdocs_src/docs/developer/backend/transactions/wac.md` |
+| Developer docs (engine section) | `mkdocs_src/docs/developer/backend/transactions/wac/index.md` |
 | Developer docs (the layer, the engine step by step) | `mkdocs_src/docs/developer/backend/financial_math/index.md` |
 | Math spec | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/portfolio_engine_architecture_v2.md` |
 | Architecture state | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/ARCHITECTURE_CURRENT_STATE.md` |

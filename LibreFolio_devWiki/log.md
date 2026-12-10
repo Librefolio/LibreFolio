@@ -2217,7 +2217,7 @@ timeline in the report currency), [[entities/portfolio-engine]] (new "Average Co
 gotcha on the test construction outside the engine selectors, history row, dead source paths remapped),
 [[entities/portfolio-service]] (facade, realized P&L and boundary costs from the engine, breakdown rows; known issue 3
 closed), [[entities/lots-analysis-service]] (WAC lines on the function, gaps → `DEGRADED`; FIFO lot fallback recorded as
-a known limit), [[features/F-097]] (implemented → documented, mkdocs `developer/backend/transactions/wac.md`, stale
+a known limit), [[features/F-097]] (implemented → documented, mkdocs `developer/backend/transactions/wac/index.md`, stale
 names annotated, three dead source paths remapped) and its row in [[features/registry]] (`in-progress` → `documented`),
 [[decisions/wac-target-currency-last-acquisition]] (scope note: the rule now governs only the facade's callers — preview
 / automatic cost basis and `POST /portfolio/wac`; the PAC passes the report currency; Dashboard, engine and lots use the

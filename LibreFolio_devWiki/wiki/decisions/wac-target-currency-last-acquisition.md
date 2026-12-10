@@ -90,7 +90,7 @@ split or an acquisition of unknown cost — or there is no addition at all — i
 | PAC planner (passes T as override) | `backend/app/services/pac_allocator/source/wac.py` |
 | Frontend chip selector | `frontend/src/lib/features/transactions/wac/WacPreviewSection.svelte` |
 | Target-currency unit tests (`TestTargetCurrency`) | `backend/test_scripts/test_services/test_financial_math/test_average_cost.py` |
-| Developer docs (the WAC facade, "Two target-currency rules") | `mkdocs_src/docs/developer/backend/transactions/wac.md` |
+| Developer docs (the WAC facade, "Two target-currency rules") | `mkdocs_src/docs/developer/backend/transactions/wac/index.md` |
 | Plan | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/Bugfix-SPD/plan-R3-SP-D-WacCurrency.prompt.md` |
 
 > Until 2026-10-07 the first row cited `backend/app/services/wac_service.py`. The function actually lived in

@@ -3,7 +3,7 @@ title: "Domain: ASSETS"
 category: domain
 features: [F-024, F-025, F-026, F-027, F-028, F-029, F-030, F-031, F-032, F-033, F-034, F-035, F-036, F-095, F-114]
 status: stable
-mkdocs: "developer/backend/assets/architecture.md"
+mkdocs: "developer/backend/assets/architecture/index.md"
 ---
 
 # Domain: ASSETS
@@ -105,8 +105,8 @@ graph TD
 
 | Role | Path |
 |------|------|
-| Primary mkdocs | `mkdocs_src/docs/developer/backend/assets/architecture.md` |
-| Asset events mkdocs | `mkdocs_src/docs/developer/backend/assets/events.md` |
+| Primary mkdocs | `mkdocs_src/docs/developer/backend/assets/architecture/index.md` |
+| Asset events mkdocs | `mkdocs_src/docs/developer/backend/assets/events/index.md` |
 | Database pricing mkdocs | `mkdocs_src/docs/developer/architecture/database/assets_pricing.md` |
 | User assets docs | `mkdocs_src/docs/user/assets/` |
 | Scheduled investment docs | `mkdocs_src/docs/developer/backend/assets/provider_scheduled_investment.md` |
