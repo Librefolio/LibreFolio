@@ -1,4 +1,4 @@
-# 🔍 Verificare un archivio
+# 🔍 Verificare un archivio {: #check-an-archive }
 
 **Dove: qualsiasi installazione**, con il server in esecuzione o fermo; non serve una directory dei dati, tranne che per un archivio sicuro (sotto). Docker: [all'interno del container](docker.md#backup-docker), con il percorso del container.
 
@@ -22,7 +22,7 @@ Risultato: il report dell'archivio, e `✅ Every entry matches the manifest` una
 - 🔐 Un archivio sicuro, riconosciuto dai suoi primi byte qualunque sia il suo nome, chiede prima la password, una volta. Viene decifrato (`🔓 Decrypting <path>`) in una cartella privata `.decrypt-…` dentro la `backups/` della directory dei dati, rimossa alla fine anche se il comando fallisce: serve quella directory, e spazio per l'archivio decifrato, circa la dimensione del `.lfbk`. Una cartella lasciata da un `inspect` interrotto bruscamente (interruzione di corrente, `kill -9`) viene rimossa dal successivo `inspect`, o dal successivo avvio di LibreFolio, una volta che ha un'ora: una più giovane potrebbe essere di un altro `inspect`, ancora in esecuzione. Il report aggiunge `Secure backup: decrypted with its password`. Password errata: `❌ The password does not open this backup (wrong_password)`; `password_required`, `envelope_damaged` e `envelope_unsupported` sono tra i rifiuti di [Provare un ripristino su una copia](dry_run.md#backup-restore-dry-run).
 - ❌ Esce con `1` quando mancano voci, differiscono dal manifest o non sono in esso (le prime cinque di ciascun tipo), e quando il file non è un archivio leggibile: il messaggio termina con un codice, come `archive_unreadable` (non è uno zip, o è troncato), `manifest_missing`, `manifest_unknown_format` (non è un backup di LibreFolio) o `manifest_newer_format` (creato da un LibreFolio più recente: verificalo con quella versione o una più recente).
 
-## 🗂️ Cosa contiene l'archivio
+## 🗂️ Cosa contiene l'archivio {: #what-the-archive-holds }
 
 L'archivio ha la struttura della directory dei dati e contiene solo:
 

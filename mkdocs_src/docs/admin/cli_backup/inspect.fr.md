@@ -1,4 +1,4 @@
-# 🔍 Vérifier une archive
+# 🔍 Vérifier une archive {: #check-an-archive }
 
 **Où : n’importe quelle installation**, serveur en cours d’exécution ou arrêté ; elle n’a pas besoin de répertoire de données, sauf pour une archive sécurisée (ci-dessous). Docker : [dans le conteneur](docker.md#backup-docker), avec le chemin du conteneur.
 
@@ -22,7 +22,7 @@ Résultat : le rapport de l’archive, et `✅ Every entry matches the manifest`
 - 🔐 Une archive sécurisée, reconnue à ses premiers octets quel que soit son nom, demande d’abord le mot de passe, une fois. Elle est déchiffrée (`🔓 Decrypting <path>`) dans un dossier privé `.decrypt-…` à l’intérieur du `backups/` du répertoire de données, supprimé à la fin même si la commande échoue : ce répertoire est nécessaire, ainsi que la place pour l’archive déchiffrée, environ la taille du `.lfbk`. Un dossier laissé par un `inspect` interrompu brutalement (coupure de courant, `kill -9`) est supprimé par l’exécution suivante de `inspect`, ou par le démarrage suivant de LibreFolio, une fois qu’il a une heure : un dossier plus récent peut appartenir à un autre `inspect` encore en cours. Le rapport ajoute `Secure backup: decrypted with its password`. Mauvais mot de passe : `❌ The password does not open this backup (wrong_password)` ; `password_required`, `envelope_damaged` et `envelope_unsupported` font partie des refus de [Essayer une restauration sur une copie](dry_run.md#backup-restore-dry-run).
 - ❌ Elle sort avec `1` lorsque des entrées manquent, diffèrent du manifeste ou n’y figurent pas (les cinq premières de chaque type), et lorsque le fichier n’est pas une archive lisible : le message se termine par un code, comme `archive_unreadable` (pas un zip, ou tronqué), `manifest_missing`, `manifest_unknown_format` (pas une sauvegarde LibreFolio) ou `manifest_newer_format` (créée par une version plus récente de LibreFolio : vérifiez-la avec cette version ou une plus récente).
 
-## 🗂️ Ce que contient l’archive
+## 🗂️ Ce que contient l’archive {: #what-the-archive-holds }
 
 L’archive reprend l’arborescence du répertoire de données et ne contient que :
 

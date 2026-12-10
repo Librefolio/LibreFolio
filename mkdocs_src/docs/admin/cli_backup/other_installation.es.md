@@ -1,4 +1,4 @@
-# 🚚 Usar una copia de seguridad en otra instalación
+# 🚚 Usar una copia de seguridad en otra instalación {: #use-an-archive-on-another-installation }
 
 [`backup restore`](restore.md#backup-restore) restaura una copia de seguridad en la instalación donde lo ejecutas, con el `secrets/` de esa instalación. Para iniciar a mano otra instalación con los datos de una copia de seguridad, con el `secrets/` de la instalación que la hizo, por ejemplo cuando trasladas LibreFolio:
 
