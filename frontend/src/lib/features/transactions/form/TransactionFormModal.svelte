@@ -419,6 +419,8 @@
      *  read at opening, and the one picked here, read at the pick and valid only while it is the one picked. Read only in
      *  the Bulk's form of a new row (`groupReads`), the only one whose windows draw the group. */
     type ParentGroup = {parentId: number | null; state: 'none' | 'loading' | 'ready' | 'error'; rows: TXReadItem[]};
+    /** 66 PARENT-PICK: a row of the Bulk the parent picker offers: a new one has its key, its name and its group. */
+    type BulkPickedRow = TXReadItem & {_bulkKey?: string; _rowRef?: string; _bulkHanded?: HandedNewParent};
     const NO_GROUP: ParentGroup = {parentId: null, state: 'none', rows: []};
     let savedGroup = $state.raw<ParentGroup>(NO_GROUP);
     let pickedGroup = $state.raw<ParentGroup>(NO_GROUP);
@@ -773,7 +775,7 @@
             chargesKey(charges) +
             (parentUnlinked ? '|parent-unlinked' : '') +
             (parentDelete ? '|parent-delete' : '') +
-            (parentPending ? `|parent-link:${parentPending.id}` : '') +
+            (parentPending ? `|parent-link:${pickedKey ?? parentPending.id}` : '') +
             (siblingUnlink.length > 0 ? `|sibling-unlink:${siblingUnlink.join(',')}` : '')
         );
     }
@@ -907,11 +909,24 @@
         const types = TX_TYPES.filter((type) => getTypeRule(type).chargeRole === 'parent');
         try {
             const rows = (await zodiosApi.query_transactions_api_v1_transactions_get({queries: {broker_id: draft.broker_id, types}} as never)) as TXReadItem[];
-            pickerRows = (rows ?? []).filter((row) => sameAsset(row) && row.related_transaction_id == null);
+            // 66 PARENT-PICK: inside the Bulk its own rows join, read on its state, as in the charges picker (TL-2): a row
+            // in both sources is the Bulk's, a row the Bulk marked «del», paired or changed is dropped, its new parents come.
+            const host = bulkCandidates?.('parent', {broker_id: draft.broker_id, asset_id: draft.asset_id ?? null, type: draft.type}) ?? null;
+            const hostIds = new Set((host?.rows ?? []).map((row) => row.id));
+            const dropped = new Set(host?.exclude ?? []);
+            const merged = [...(rows ?? []).filter((row) => !dropped.has(row.id) && !hostIds.has(row.id)), ...(host?.rows ?? [])];
+            pickerRows = merged.filter((row) => sameAsset(row) && row.related_transaction_id == null);
             pickerMode = 'parent';
         } catch {
             notify({name: 'tx.form.parent.candidates.failed', detail: {brokerId: draft.broker_id}, toast: {variant: 'error', message: $t('transactions.form.candidatesFailed')}});
         }
+    }
+
+    /** The parent picked here goes (F4 «Undo», or a window's «Unlink»): the saved charges its group would have left go
+     *  back with it (66 TL-16, `_sibling_unlink`). */
+    function dropPick() {
+        parentPending = null;
+        siblingUnlink = [];
     }
 
     function handlePicked(rows: TXReadItem[]) {
@@ -921,7 +936,13 @@
             pickedKeys = new Set([...pickedKeys, ...picked.map((charge) => charge.key).filter((key) => bulkRowOf(key) !== null)]);
         } else if (pickerMode === 'parent' && rows.length === 1) {
             parentPending = rows[0];
-            startGroupLoad('picked', rows[0].id, mainRow?.id ?? null);
+            siblingUnlink = [];
+            // 66 PARENT-PICK: a new row of the Bulk has no id to read: its group comes with it (`_bulkHanded`).
+            const handed = (rows[0] as BulkPickedRow)._bulkHanded;
+            if (handed) {
+                ++pickedGroupRequest;
+                pickedGroup = {parentId: rows[0].id, state: 'ready', rows: (handed.charges ?? []).map((charge) => charge.row)};
+            } else startGroupLoad('picked', rows[0].id, mainRow?.id ?? null);
         }
         pickerMode = null;
     }
@@ -1277,6 +1298,13 @@
     let parentGroup = $derived<ParentGroup>(parentPending ? (pickedGroup.parentId === parentPending.id ? pickedGroup : NO_GROUP) : hasSavedParent ? savedGroup : NO_GROUP);
     /** 66 TL-11: the charge's parent, when it is a new row of the Bulk (handed with the row). */
     let newParent = $derived((mainRow as unknown as {_newParent?: HandedNewParent | null} | null)?._newParent ?? null);
+    /** 66 PARENT-PICK: the parent picked here when it is a new row of the Bulk — its key, and its group as the Bulk hands
+     *  it; from then on it is this charge's new parent, as one handed with the row. */
+    let pickedKey = $derived((parentPending as BulkPickedRow | null)?._bulkKey ?? null);
+    let pickedNewParent = $derived((parentPending as BulkPickedRow | null)?._bulkHanded ?? null);
+    /** 66 PARENT-PICK: this new charge and the new parent picked here, with no saved charge beside it, are an all-new
+     *  group, which moves together: the line the Bulk shows for one (`groupSync`) shows from the pick on. */
+    let pickedGroupSync = $derived(pickedNewParent !== null && rule.chargeRole === 'charge' && chargesEditable && mode === 'create' && (pickedNewParent.savedSiblings ?? []).length === 0);
     /** The charge's «Linked to»: with a saved parent always; without one only where it can be linked (F4). */
     let showParent = $derived(!pairLayout && rule.chargeRole === 'charge' && (hasSavedParent || newParent !== null || chargesEditable));
     let showCharges = $derived(!pairLayout && rule.chargeRole === 'parent' && (chargesEditable || chargesLoad !== 'ready' || linkedCharges(charges).length > 0));
@@ -1708,7 +1736,11 @@
                 // 66 TL-15: so do the choices of the role-break window (`linkChoices`).
                 Object.assign(payload, linkChoices());
                 // F4: the parent picked for a charge that has none; the Bulk saves it (lot F7).
-                if (chargesEditable && showParent && parentPending) (payload as any)._parent_link = parentPending.id;
+                // 66 PARENT-PICK: a new row of the Bulk by its key (`op-<tempId>`), a saved one by its id.
+                if (chargesEditable && showParent && parentPending) {
+                    if (pickedKey !== null) (payload as any)._parent_link_key = pickedKey;
+                    else (payload as any)._parent_link = parentPending.id;
+                }
                 onPushDraft?.(payload);
             }
             onClose();
@@ -1760,7 +1792,8 @@
         if (assetUnderNoAssetParent(current, next, apply)) return;
         if (siblingsCannotFollow(current, next, apply, typeChange)) return;
         const savedParentId = hasSavedParent && !parentUnlinked ? (mainRow?.parent_transaction_id ?? null) : null;
-        const parentId = parentPending?.id ?? savedParentId;
+        // 66 PARENT-PICK: a new row of the Bulk picked here is not saved: its group follows the change (TL-16 above).
+        const parentId = pickedKey !== null ? null : (parentPending?.id ?? savedParentId);
         const broken = pairLayout ? {charges: [], parent: null} : brokenSavedLinks(current, {...current, ...next}, showCharges ? charges : [], showParent ? parentId : null);
         if (broken.charges.length === 0 && broken.parent === null) {
             apply();
@@ -1785,10 +1818,12 @@
         return {change: typeChange ? {kind: 'type', ...typeChange} : {kind: 'field', type: draft.type, field, from, to}, from, to};
     }
 
-    /** The new parent of the Bulk this NEW charge is still linked under, and only that (a parent picked here is a saved
-     *  one; a saved charge cannot change broker or asset, #58). */
+    /** The new parent of the Bulk this NEW charge is still linked under, handed with the row or picked here (66
+     *  PARENT-PICK), and only that (a saved parent picked here is not one; a saved charge cannot change broker or asset,
+     *  #58). */
     function linkedNewParent(): HandedNewParent | null {
-        return newParent !== null && !parentUnlinked && !parentPending && rule.chargeRole === 'charge' && chargesEditable && mode === 'create' ? newParent : null;
+        const parent = parentPending ? pickedNewParent : parentUnlinked ? null : newParent;
+        return parent !== null && rule.chargeRole === 'charge' && chargesEditable && mode === 'create' ? parent : null;
     }
 
     /** 66 TL-16 (point 1, row 4 of TL-12): this new charge's broker or asset changes while saved charges sit beside it under
@@ -1812,7 +1847,8 @@
         const parent = linkedNewParent();
         if (!parent || next.asset_id == null || next.asset_id === current.asset_id) return false;
         if (getTypeRule(parent.row.type as TransactionTypeCode).assetField !== 'forbidden') return false;
-        const found: RoleBreak = {case: 'charge', charges: [], canDelete: (parent.otherCharges ?? 0) === 0};
+        // A parent picked here is not this charge's to delete: «Unlink» only drops the pick.
+        const found: RoleBreak = {case: 'charge', charges: [], canDelete: !parentPending && (parent.otherCharges ?? 0) === 0};
         openRoleBreak(found, {apply, reason: 'no-asset', change: describeChange(current, {asset_id: next.asset_id}).change, deleteType: null});
         return true;
     }
@@ -1825,7 +1861,7 @@
         charges = charges.filter((charge) => !change.chargeKeys.includes(charge.key));
         if (change.siblings.length > 0) siblingUnlink = [...siblingUnlink, ...change.siblings];
         if (change.parent) {
-            if (parentPending) parentPending = null;
+            if (parentPending) dropPick();
             else parentUnlinked = true;
         }
         change.apply();
@@ -1952,9 +1988,11 @@
      *  when the read failed) joined with the host's say (`bulkSavedGroup`: the Bulk shows what will be saved — its
      *  charges «del» or unlinked go, the new ones linked to it come, its drafts' values show). DLG-5 draws it too. */
     function roleBreakParentGroup(): {parent: GroupRowSource; others: GroupRowSource[]; saved: boolean; failed: boolean} {
-        if (newParent !== null && !parentPending) {
-            const others = (newParent.charges ?? []).map((charge) => ({tx: charge.row, ref: charge.ref, rowKey: charge.key}));
-            return {parent: {tx: newParent.row, ref: newParent.ref, rowKey: newParent.key}, others, saved: false, failed: false};
+        // 66 PARENT-PICK: a new row of the Bulk picked here hands its group too.
+        const handed = parentPending ? pickedNewParent : newParent;
+        if (handed !== null) {
+            const others = (handed.charges ?? []).map((charge) => ({tx: charge.row, ref: charge.ref, rowKey: charge.key}));
+            return {parent: {tx: handed.row, ref: handed.ref, rowKey: handed.key}, others, saved: false, failed: false};
         }
         const shown = parentPending ?? parentRow;
         const id = parentPending?.id ?? mainRow?.parent_transaction_id ?? 0;
@@ -1970,7 +2008,7 @@
         pendingRoleBreak = null;
         if (!pending) return;
         if (pending.found.case === 'charge') {
-            if (parentPending) parentPending = null;
+            if (parentPending) dropPick();
             else parentUnlinked = true;
         } else {
             const leaving = new Set(pending.found.charges.map((charge) => charge.key));
@@ -2349,7 +2387,7 @@
                     {autocompleteNonce}
                     {brokerIdValue}
                     {rowSaved}
-                    groupSync={groupSync && !isReadonly}
+                    groupSync={(groupSync || pickedGroupSync) && !isReadonly}
                     {revertSeq}
                     {brokerImmutable}
                     {brokers}
@@ -2451,7 +2489,7 @@
                     onUnlink={chargesEditable && !parentUnlinked ? () => (parentUnlinked = true) : null}
                     pending={parentPending}
                     onLink={chargesEditable && !hasSavedParent && newParent === null && mainRow?.related_transaction_id == null ? openParentPicker : null}
-                    onUndo={() => (parentPending = null)}
+                    onUndo={dropPick}
                     groupState={parentGroup.state}
                     groupCount={parentGroup.rows.length}
                 />

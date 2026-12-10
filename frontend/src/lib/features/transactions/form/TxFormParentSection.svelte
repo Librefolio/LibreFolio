@@ -3,7 +3,8 @@
 
   One line for the parent (its type, its id, its date and its amount) with «Open», which shows it in the same window,
   and «Unlink» where the charges can be edited. The form owns the state; this component draws it. A parent that is a new
-  row of the Bulk (`handed`, 66 TL-11) has no id: it is named by its row, and nothing is read.
+  row of the Bulk (`handed`, 66 TL-11) has no id: it is named by its row, and nothing is read. So is a new row of the Bulk
+  picked here (`pending` with `_bulkKey`, 66 PARENT-PICK).
 -->
 <script lang="ts">
     import {Eye, Link2Off} from 'lucide-svelte';
@@ -23,8 +24,9 @@
         handed?: HandedNewParent | null;
         /** 66 TL-11: open that new row in the same window, by its key; `null` hides «Open» on it. */
         onOpenHanded?: ((key: string) => void) | null;
-        /** F4: the transaction picked in this form, to be linked when saved. */
-        pending?: TXReadItem | null;
+        /** F4: the transaction picked in this form, to be linked when saved. 66 PARENT-PICK: a new row of the Bulk comes
+         *  with its key (`_bulkKey`) and its name (`_rowRef`), and no id of its own. */
+        pending?: (TXReadItem & {_bulkKey?: string; _rowRef?: string}) | null;
         /** F4: «Link to a transaction…»; `null` hides it. */
         onLink?: (() => void) | null;
         /** F4: drop the picked transaction. */
@@ -43,18 +45,20 @@
     let {parentId, parent, loadState, unlinked, onOpen, onUnlink, handed = null, onOpenHanded = null, pending = null, onLink = null, onUndo = null, groupState = 'none', groupCount = 0}: Props = $props();
 
     const state = $derived(pending ? 'pending' : parentId === null && !handed ? 'empty' : unlinked ? 'unlinked' : handed ? 'ready' : loadState);
-    const shownId = $derived(pending?.id ?? parentId);
+    const pendingKey = $derived(pending?._bulkKey ?? null);
+    const shownId = $derived(pending ? (pendingKey ? null : pending.id) : parentId);
+    const shownKey = $derived(pending ? (pendingKey ?? undefined) : handed?.key);
     const shown = $derived(handed ? handed.row : parent);
     const open = $derived(handed ? (onOpenHanded ? () => onOpenHanded(handed.key) : null) : onOpen && parentId !== null ? () => onOpen(parentId) : null);
 </script>
 
-<section class="border border-lf-subtle rounded-lg px-4 py-3 text-sm text-lf-primary" data-testid="tx-form-parent" data-parent-id={shownId ?? ''} data-parent-key={handed?.key} data-state={state} data-group-state={groupState} data-group-count={groupCount}>
+<section class="border border-lf-subtle rounded-lg px-4 py-3 text-sm text-lf-primary" data-testid="tx-form-parent" data-parent-id={shownId ?? ''} data-parent-key={shownKey} data-state={state} data-group-state={groupState} data-group-count={groupCount}>
     <h3 class="text-xs font-semibold uppercase tracking-wide text-lf-muted">{$t('transactions.form.parent.title')}</h3>
     {#if pending}
         <div class="mt-2 flex flex-wrap items-center gap-2">
             <span class="grow min-w-0" data-testid="tx-form-parent-summary">
                 <span class="font-medium">{$t(`transactions.types.${pending.type}`)}</span>
-                <span class="text-lf-muted">#{pending.id}</span>
+                <span class="text-lf-muted">{pendingKey ? (pending._rowRef ?? '') : `#${pending.id}`}</span>
                 <span class="text-lf-secondary">· {pending.date}</span>
                 {#if pending.cash}
                     <span class="text-lf-secondary">· {formatCurrencyAmountPlain(Number(pending.cash.amount), pending.cash.code, {sensitivity: 'personal'})}</span>
