@@ -28,8 +28,8 @@ L'onglet Vue d'ensemble est la page d'accueil par défaut. Il est structuré en 
 |---------|-------------|
 | **[Cartes KPI](kpi-cards.md)** | Synthèse de la valeur nette, du P&L période et des indicateurs de taux de rendement. |
 | **Soldes de trésorerie** | Soldes liquides regroupés par devise dans le périmètre de courtiers actif. |
-| **[Graphique de croissance](charts.md#portfolio-growth-chart)** | Valeur du portefeuille dans le temps, en trois vues : valeurs absolues (Abs), taux de rendement (%) et argent réellement gagné (P&L). |
-| **[Panneau d'allocation](charts.md#allocation-panel)** | Graphiques en anneau et graphiques historiques empilés, regroupés par type, secteur, zone ou actif. |
+| **[Graphique de croissance](charts/growth.md)** | Valeur du portefeuille dans le temps, en trois vues : valeurs absolues (Abs), taux de rendement (%) et argent réellement gagné (P&L). |
+| **[Panneau d'allocation](charts/allocation-panel.md)** | Graphiques en anneau et graphiques historiques empilés, regroupés par type, secteur, zone ou actif. |
 
 ### 🪙 Soldes de trésorerie
 
@@ -83,42 +83,15 @@ Si un recalcul échoue, les chiffres déjà à l'écran restent et un message vo
 
 ## 🌡️ Bannière de qualité des données {: #data-quality-banner }
 
-Si des prix ou des taux de change manquent à la date de fin, une bannière apparaît en haut pour expliquer quels actifs n'ont pas pu être valorisés.
-<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="dashboard" data-name="data-quality-banner" alt="Bannière de qualité des données du tableau de bord avec des liens par actif">
-</div>
- Les actifs sans fournisseur de prix (saisis manuellement, comme les projets de crowdfunding immobilier) sont valorisés au prix de leur dernier achat ou de leur dernière vente, sauf si vous saisissez vous-même un prix plus récent — c'est intentionnel et cela ne génère aucun avertissement. Un actif qui a bien un fournisseur de prix mais n'a toujours pas de prix de marché à la date de fin, plus de deux semaines après votre premier achat, est valorisé entre-temps au prix de son dernier achat ou de sa dernière vente lui aussi, et la bannière le liste : une obligation achetée à l'émission, avant sa première cotation, par exemple.
-
-Un ajustement enregistre ce que les unités ont coûté, jamais un prix. Un transfert d'actif aussi, à une exception près : pour un actif qui n'a encore rien d'autre — pas de prix de marché, pas d'achat ni de vente, pas d'ajustement, pas de sortie antérieure — le coût que vous avez indiqué pour un transfert d'actif entrant compte comme son prix, une estimation, jusqu'à ce qu'un vrai prix ou une vraie opération le remplace. Un tel actif est valorisé à ce coût converti au taux de change de chaque jour, de sorte que sa valeur évolue avec le taux, et la bannière le traite comme un actif valorisé à son dernier achat ou à sa dernière vente : pour un actif doté d'un fournisseur de prix, il est listé plus de deux semaines après l'arrivée du transfert d'actif, s'il n'a toujours pas de prix de marché. Un actif coté déplacé entre vos courtiers conserve son prix de marché. Un actif que vous détenez sans aucun prix — pas de prix de marché, pas d'achat ni de vente et pas de tel transfert d'actif, comme celui que vous avez reçu via un ajustement — est valorisé à ce qu'il vous a coûté, quand ce coût est connu, sans plus-value ni moins-value latente. Pour un actif manuel, c'est intentionnel et cela ne génère aucun avertissement ; pour un actif doté d'un fournisseur de prix, à partir de plus de deux semaines après sa première acquisition, la bannière le liste comme *valorisé au coût* jusqu'à ce qu'il obtienne un prix.
-
-La bannière vous avertit également lorsqu'un actif que vous détenez a un fournisseur de prix mais que son dernier prix date de **plus d'une semaine** à la date de fin : cliquez sur **Synchroniser les prix** pour récupérer les prix manquants, et l'avertissement disparaît une fois qu'ils sont à jour. Les actifs manuels ne sont jamais signalés de cette façon, puisqu'il n'y a rien à synchroniser.
-
-Il en va de même pour les **taux de change obsolètes**. Lorsque le portefeuille est valorisé à la date de fin avec un taux de change dont le dernier taux stocké date de **plus d'une semaine**, une ligne d'avertissement liste les paires de devises concernées, avec un seul bouton **Synchroniser les taux** pour toutes. Si la synchronisation réussit mais que le fournisseur n'a pas encore de taux plus récent, une alerte le signale — *Le fournisseur n'a pas encore de taux plus récents pour USD → EUR : réessayez plus tard* — au lieu d'un simple message de succès ; réessayez plus tard, et la ligne disparaît dès qu'un taux plus récent est stocké.
-
-Elle liste aussi les actifs dont le **coût d'achat est manquant** : un transfert d'actif ou un ajustement qui a apporté des unités sans coût de base. LibreFolio ne peut pas savoir ce que ces unités ont coûté, il les compte donc pour zéro dans votre coût d'achat et affiche le coût moyen et le P&L latent de cette position comme indisponibles (`—`). Pour corriger cela, retrouvez ce transfert d'actif ou cet ajustement parmi vos [transactions](../transactions/index.md) et renseignez son coût de base.
-
-Elle vous avertit également à propos des **codes de devise qui ne sont pas des codes ISO** : un nombre ou un nom, comme `978` ou `EURO`, enregistré tel que saisi par une version antérieure de LibreFolio. LibreFolio n'enregistre que des codes comme `EUR`, donc les montants exprimés dans une telle valeur ne peuvent pas être convertis, et une ligne qui la contient ne peut plus être enregistrée après une modification tant que son code n'est pas corrigé. L'avertissement nomme la valeur et le code qu'elle représente (`978` est `EUR`), et ne liste aucun taux de change à ajouter pour elle, puisque aucun ne serait utile. Lorsque la valeur est votre propre devise par défaut, il vous invite à la choisir à nouveau dans **Paramètres › Préférences**. Votre administrateur peut lister toutes ces valeurs avec `./dev.py db currencies` ([Outils d'administration en CLI](../../admin/cli_tools.md), « Codes de devise qui ne sont pas des codes ISO »).
-
-Elle signale aussi, sans vous demander de corriger quoi que ce soit, les **transferts d'actifs entre courtiers que vous détenez à des parts différentes** : chaque côté est compté à la part de son propre courtier, donc ce qui quitte un courtier et ce qui arrive à l'autre diffèrent, et LibreFolio compte cette différence comme une plus-value ou une moins-value.
-
-Les taux de change sont vérifiés pour chaque transaction jusqu'à la date de fin — chaque achat, chaque vente et chaque mouvement de liquidités est converti au taux de sa propre date — et, pour valoriser ce que vous détenez, à chaque jour de la période affichée : vos titres, et aussi les liquidités que vous gardez dans une autre devise, valorisées chaque jour au taux de ce jour. Lorsqu'une paire FX configurée avec un fournisseur n'a **aucun taux** pour certaines de ces dates, la bannière la liste avec l'étendue des dates manquantes. LibreFolio convertit un montant avec le dernier taux à sa date ou antérieur, aussi ancien soit-il, donc ces dates se situent *avant* le premier taux stocké de la paire — souvent bien avant la période affichée, car chaque transaction passée compte dans des totaux comme votre P&L total et votre coût d'achat. Cliquez sur **Synchroniser les taux** pour les remplir :
-
-- LibreFolio télécharge cette étendue de dates avec **une semaine supplémentaire de chaque côté** (jamais au-delà d'aujourd'hui), quelle que soit la période affichée par le tableau de bord. La semaine supplémentaire couvre les week-ends et les jours fériés, où les fournisseurs ne publient rien : un tel jour au bord de l'étendue prend alors le taux du jour ouvré précédent.
-- Une fois le téléchargement terminé, le tableau de bord s'actualise et un message rapporte le résultat pour chaque paire.
-- Si le téléchargement aboutit mais que les mêmes paires sont encore signalées, le fournisseur n'a pas de taux pour les dates toujours manquantes — typiquement parce qu'elles précèdent le début de son historique. Le message devient alors un avertissement qui le dit : saisissez ces taux à la main dans l'[éditeur de données](../fx/detail/data-editor.md) de la paire.
-
-Les paires à taux manuels uniquement (sans fournisseur) reçoivent un avertissement qui leur est propre : le bouton **Voir FX** de cet avertissement ouvre la page de la première paire qu'il liste, où vous ajoutez les taux vous-même.
-
-!!! tip "Remplir tout l'historique d'une paire d'un coup"
-
-    Ouvrez la [page FX](../fx/index.md), choisissez la plage **All** et cliquez sur [Tout synchroniser](../fx/sync.md) : LibreFolio télécharge tout ce que les fournisseurs publient pour vos paires, jusqu'à aujourd'hui. Une paire que vous ajoutez avec un fournisseur le fait d'elle-même — voir [Ajouter une paire de devises](../fx/add-pair.md).
+Quand un prix ou un taux de change manque ou est ancien à la date de fin, une bannière au-dessus des cartes KPI indique quels actifs ou quelles paires sont concernés, et comment y remédier : [Bannière de qualité des données](data-quality.md).
 
 ---
 
 ## 🔗 Dans cette section
 
 - 💰 **[Cartes KPI](kpi-cards.md)** — La valeur nette, le P&L période et les rendements expliqués
-- 📊 **[Graphiques](charts.md)** — Le graphique de croissance et le panneau d'allocation expliqués
+- 📊 **[Graphiques](charts/index.md)** — Le graphique de croissance et le panneau d'allocation expliqués
+- 🌡️ **[Bannière de qualité des données](data-quality.md)** — prix et taux manquants ou anciens, et que faire
 - 🔍 **[Positions et analyse](positions/index.md)** — Positions ouvertes, vues tableau vs carte, et analyse détaillée des lots fiscaux FIFO.
 - 🥧 **[Allocation](allocation.md)** — Filtrez votre portefeuille et voyez où cette partie est exposée, par secteur, zone, type ou actif.
 

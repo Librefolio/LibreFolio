@@ -33,7 +33,7 @@ No se guarda nada antes de **Guardar todo**: hasta entonces puedes añadir más 
 **Importar** abre el espacio de trabajo junto con el **Asistente de importación** (BRIM, el módulo de importación de informes del bróker). El asistente lee los archivos exportados por tu bróker, te permite comprobar cada fila y entrega el resultado al espacio de trabajo: no se guarda nada hasta **Guardar todo**.
 
 - 📥 **[Importar desde el bróker](../transactions/import/index.md)** — brókers y formatos compatibles.
-- 🧙 **[Cómo importar transacciones](../transactions/import/how-to.md)** — el asistente, paso a paso.
+- 🧙 **[Cómo importar transacciones](../transactions/import/how-to/index.md)** — el asistente, paso a paso.
 
 El mismo asistente se abre desde **Importar** en la página [Transacciones](../transactions/index.md).
 

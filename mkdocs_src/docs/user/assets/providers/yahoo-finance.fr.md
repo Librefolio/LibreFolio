@@ -8,7 +8,7 @@ Yahoo Finance couvre les actions, ETF, fonds, indices et cryptomonnaies des bour
 - **Historique** : ouverture, plus haut, plus bas, clôture et volume quotidiens, aussi loin que remonte Yahoo. Les clôtures sont enregistrées telles que la bourse les fournit, sans l'ajustement pour les dividendes versés depuis (une division est déjà intégrée dans les clôtures de Yahoo et est enregistrée comme un événement).
 - **Dividendes et divisions** : enregistrés comme événements de l'actif. Pour une ligne londonienne cotée en pence, le dividende est enregistré en livres (1,95 pence correspond à 0,0195 GBP).
 - **Recherche** : par nom ou par ticker.
-- **Détails** : type, devise, ticker et, lorsque Yahoo le fournit, l'ISIN. La description, le secteur et la répartition sectorielle d'un fonds constituent les [données de profil](../detail/profile.md) de l'actif, que l'enrichisseur Yahoo lit.
+- **Détails** : type, devise, ticker et, lorsque Yahoo le fournit, l'ISIN. La description, le secteur et la répartition sectorielle d'un fonds constituent les [données de profil](../detail/profile/index.md) de l'actif, que l'enrichisseur Yahoo lit.
 
 ## ✏️ Configuration
 

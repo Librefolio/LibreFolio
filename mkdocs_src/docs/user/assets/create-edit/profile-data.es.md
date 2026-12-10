@@ -3,7 +3,7 @@
 La descripción y los desgloses sectoriales y geográficos forman parte del **perfil** del activo. Los
 enriquecedores del activo los rellenan cuando pueden; para otros activos, configúralos tú mismo. Los desgloses
 alimentan los gráficos de asignación del panel y la exportación IA. Para elegir los enriquecedores (el botón
-**Enriquecedores** junto a **Preguntar al proveedor**) y para el resto del perfil, consulta [Perfil](../detail/profile.md).
+**Enriquecedores** junto a **Preguntar al proveedor**) y para el resto del perfil, consulta [Perfil](../detail/profile/index.md).
 
 - **La descripción** es el campo **Descripción** del formulario del activo. Lo que escribes ahí se guarda con el
   activo, como un cambio en su perfil.

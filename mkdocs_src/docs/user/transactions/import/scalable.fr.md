@@ -82,7 +82,7 @@ Le premier export lit tout l'historique ; les suivants démarrent à partir du d
 
 ## 📥 Import {: #import }
 
-Importez chaque fichier dans son propre courtier, lors du même import ou à des moments différents : dans l'[Assistant d'importation](how-to.md), déposez les fichiers CSV et assignez chacun à son courtier. N'importez jamais le même fichier dans deux courtiers : ses transactions compteraient deux fois.
+Importez chaque fichier dans son propre courtier, lors du même import ou à des moments différents : dans l'[Assistant d'importation](how-to/index.md), déposez les fichiers CSV et assignez chacun à son courtier. N'importez jamais le même fichier dans deux courtiers : ses transactions compteraient deux fois.
 
 Seuls les ordres **exécutés** sont importés. Les ordres en attente, annulés, expirés ou rejetés sont laissés de côté en silence, sans note : un ordre exécuté plus tard arrive avec l'export suivant. L'exception est un ordre en attente exécuté en partie : il n'est pas encore importé, et un avertissement compte ces ordres, en précisant qu'ils arrivent exécutés avec un export ultérieur. Une ligne dont le statut est inconnu de LibreFolio est listée dans un avertissement ambre, avec un lien pour ouvrir une issue sur GitHub.
 

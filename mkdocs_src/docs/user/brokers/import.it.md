@@ -33,7 +33,7 @@ Nulla viene salvato prima di **Salva tutto**: fino ad allora puoi aggiungere alt
 **Importa** apre il workspace insieme alla **Procedura guidata di importazione** (BRIM, il modulo di importazione dei report del broker). La procedura guidata legge i file esportati dal tuo broker, ti consente di controllare ogni riga e passa il risultato al workspace: non viene scritto nulla fino a **Salva tutto**.
 
 - 📥 **[Importa dal broker](../transactions/import/index.md)** — broker e formati supportati.
-- 🧙 **[Come importare le transazioni](../transactions/import/how-to.md)** — la procedura guidata, passo dopo passo.
+- 🧙 **[Come importare le transazioni](../transactions/import/how-to/index.md)** — la procedura guidata, passo dopo passo.
 
 La stessa procedura guidata si apre da **Importa** nella pagina [Transazioni](../transactions/index.md).
 

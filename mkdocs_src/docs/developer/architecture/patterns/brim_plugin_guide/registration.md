@@ -171,7 +171,7 @@ Then, reusing `<slug>` everywhere:
    `📥 Import from Broker` subgroup, and add any new group/leaf title to the `nav_translations` of each non-English
    locale.
 4. **Validate**: `./dev.py mkdocs build` must report **no** `unrecognized relative link` / `no such anchor`. Internal
-   links use the `.md` form (`how-to.md`, `../../../community/contribute.md`), never trailing-slash paths.
+   links use the `.md` form (`how-to/index.md`, `../../../community/contribute.md`), never trailing-slash paths.
 5. **Developer providers overview**: add one row for the broker to
    [Providers List](../../../backend/brim/providers_list.md) (favicon, code, formats, status, notes), so the
    developer-side catalogue stays in sync.

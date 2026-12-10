@@ -71,7 +71,7 @@ W_k = \sum_{i \,:\, c(\tau_i) = k} w_i
 $$
 
 où $\tau_i$ est le type de la position $i$ et $w_i$ son poids dans le portefeuille. La même somme prise sur l’application de famille au lieu de $c$ — chaque sous-type d’ETF vers `ETF`, `CROWDFUND_REAL_ESTATE` vers `CROWDFUND`, tout autre type vers lui-même — donne le poids de chaque famille, l’équivalent de la vue conteneur.
-Le badge de type suit la famille, non le contenu : un badge *ETF actions* a le bleu de la famille ETF, et un petit point y indique ce que le fonds contient. La manière dont le tableau de bord présente l’allocation par type est décrite dans le [panneau Allocation](../../../user/dashboard/charts.md#allocation-panel).
+Le badge de type suit la famille, non le contenu : un badge *ETF actions* a le bleu de la famille ETF, et un petit point y indique ce que le fonds contient. La manière dont le tableau de bord présente l’allocation par type est décrite dans le [panneau Allocation](../../../user/dashboard/charts/allocation-panel.md).
 
 Deux exceptions méritent chacune une phrase :
 

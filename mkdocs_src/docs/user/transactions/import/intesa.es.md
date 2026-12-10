@@ -28,7 +28,7 @@ LibreFolio lee dos exportaciones de Intesa Sanpaolo, en **CSV** o **Excel (XLSX)
        fecha de cotización del informe.
     2. Establece la **Fecha de Apertura de Cuenta** del bróker a ese día. Los movimientos anteriores ya están contabilizados
        en la instantánea: el asistente los marca como **Antes de la apertura** y los omite
-       ([cómo funciona](how-to.md#opening-date)).
+       ([cómo funciona](how-to/review.md#opening-date)).
     3. A partir de entonces, importa la **lista de movimientos** para los nuevos cupones, dividendos, comisiones e impuestos.
 
 ## 📥 Cómo exportar
@@ -74,7 +74,7 @@ y un **Depósito** por el saldo de efectivo cuando no es cero, todos en la fecha
   período aparece en la advertencia de filas no reconocidas.
 - **El mismo valor, dos nombres.** La lista de movimientos menciona un valor solo en texto libre, mientras que
   la instantánea proporciona su ISIN. Vincula ambos al mismo activo en el panel **Resolver Activos** de
-  [Revisión](how-to.md#review).
+  [Revisión](how-to/review.md).
 - **Importes tal como están escritos.** Los movimientos conservan la divisa de su columna **Valuta**, y la instantánea
   está en euros: nada se convierte.
 - **Mensajes.** Las dos advertencias de las filas que se dejan fuera están en tu idioma. Los demás mensajes están en

@@ -41,7 +41,7 @@ Amounts are imported as DEGIRO reports them, each in the currency of its own row
 
 ### 💱 Currency Conversions
 
-DEGIRO books a conversion as two rows: the money leaving one currency and the money arriving in the other. LibreFolio imports them as one linked pair: in the wizard's [Review](how-to.md#review) it is a single row showing **From**, **To** and the rate the two amounts imply, selected and imported whole. It counts as two transactions in **Import N transactions**. DEGIRO's AutoFX cost is already inside the debited amount, so no separate fee is added.
+DEGIRO books a conversion as two rows: the money leaving one currency and the money arriving in the other. LibreFolio imports them as one linked pair: in the wizard's [Review](how-to/review.md) it is a single row showing **From**, **To** and the rate the two amounts imply, selected and imported whole. It counts as two transactions in **Import N transactions**. DEGIRO's AutoFX cost is already inside the debited amount, so no separate fee is added.
 
 ## 🚫 What Is Not Imported
 

@@ -4,7 +4,9 @@ The [transaction form](../form.md) shows the links of a transaction and of a cha
 [bulk workspace](../bulk-workspace.md); **Save All** writes them with the rest. A transaction opened from the list
 is read-only: you see its links and move between them.
 
-<!-- [Screenshot Placeholder: transactions/form-modal-charges — the form of a Buy with a Fee and a Tax in «Linked charges» and the «Total charged» line] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="transactions" data-name="form-modal-charges" alt="The form of a Buy with its Fee and Tax listed under Linked charges, and the Total charged line that adds them to the amount" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 

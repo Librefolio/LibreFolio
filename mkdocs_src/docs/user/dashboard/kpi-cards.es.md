@@ -133,7 +133,7 @@ Ese capital es cada depósito menos cada retiro, más el coste de compra de los 
 ## 🔗 Relacionado
 
 - 🔍 **[Posiciones y análisis](positions/index.md)** — los mismos resultados, posición por posición
-- 📊 **[Gráficos](charts.md)** — la vista **P&L** del gráfico de Crecimiento sigue tu P&L total a lo largo del tiempo
+- 📊 **[Gráficos](charts/index.md)** — la vista **P&L** del gráfico de Crecimiento sigue tu P&L total a lo largo del tiempo
 - 📐 **[Resumen de métricas de rendimiento](../../financial-theory/technical-analysis/performance-metrics/index.md)** — cada métrica de estas tarjetas, con su fórmula
 - 🛠️ **[Detalles técnicos](../../developer/frontend/pages/index.md#dashboard)** — para desarrolladores: de dónde salen las cifras de las tarjetas
 

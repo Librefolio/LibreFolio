@@ -82,7 +82,7 @@ The first export reads the whole history; the next ones start from the last expo
 
 ## 📥 Import {: #import }
 
-Import each file into its own broker, in the same import or at different times: in the [Import Wizard](how-to.md), drop the CSV files and assign each one to its broker. Never import the same file into two brokers: its transactions would count twice.
+Import each file into its own broker, in the same import or at different times: in the [Import Wizard](how-to/index.md), drop the CSV files and assign each one to its broker. Never import the same file into two brokers: its transactions would count twice.
 
 Only **executed** orders are imported. Orders that are pending, cancelled, expired or rejected are left out quietly, without a note: an order executed later comes with the next export. The one exception is a pending order that is filled in part: it is not imported yet, and a warning counts these orders, saying they come executed with a later export. A row with a status LibreFolio does not know is listed in an amber warning, with a link to open an issue on GitHub.
 

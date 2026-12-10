@@ -6,7 +6,7 @@
 
 ## 📥 Comment exporter
 
-Exportez votre historique de transactions au format **CSV** depuis Swissquote, puis importez-le dans LibreFolio. Pour le déroulement pas à pas de l'import, consultez le **[Guide d'importation](how-to.md)**.
+Exportez votre historique de transactions au format **CSV** depuis Swissquote, puis importez-le dans LibreFolio. Pour le déroulement pas à pas de l'import, consultez le **[Guide d'importation](how-to/index.md)**.
 
 ## 🔄 Ce qui est importé
 

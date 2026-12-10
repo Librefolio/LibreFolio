@@ -28,7 +28,7 @@ LibreFolio lit deux exports Intesa Sanpaolo, au format **CSV** ou **Excel (XLSX)
        l'instantané : la date de cotation la plus récente du rapport.
     2. Réglez la **Date d'Ouverture du Compte** du courtier à la date de l'instantané. Les mouvements plus anciens
        sont déjà comptés dans l'instantané : l'assistant d'importation les marque **Avant l'ouverture** et les
-       laisse de côté ([comment ça marche](how-to.md#opening-date)).
+       laisse de côté ([comment ça marche](how-to/review.md#opening-date)).
     3. À partir de là, importez la **liste des mouvements** pour les nouveaux coupons, dividendes,
        frais et impôts.
 
@@ -72,7 +72,7 @@ Depuis l'**instantané de portefeuille** : un **Ajustement** par position (sa qu
   période apparaît dans l'avertissement des lignes non reconnues.
 - **Le même titre, deux noms.** La liste des mouvements ne nomme un titre qu'en texte libre, tandis
   que l'instantané donne son ISIN. Associez les deux au même actif dans le panneau **Résoudre les actifs**
-  de [Review](how-to.md#review).
+  de [Review](how-to/review.md).
 - **Montants tels quels.** Les mouvements conservent la devise de leur colonne **Valuta**, et
   l'instantané est en euros : rien n'est converti.
 - **Messages.** Les deux avertissements pour les lignes laissées de côté sont dans votre langue. Les autres messages sont en

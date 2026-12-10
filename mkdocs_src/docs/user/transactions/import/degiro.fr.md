@@ -41,7 +41,7 @@ Les montants sont importés tels que DEGIRO les rapporte, chacun dans la devise 
 
 ### 💱 Conversions de devise
 
-DEGIRO enregistre une conversion en deux lignes : l'argent quittant une devise et l'argent arrivant dans l'autre. LibreFolio les importe comme une paire liée : dans l'assistant d'importation, à l'étape [Récapitulatif](how-to.md#review), il s'agit d'une seule ligne affichant **De**, **Vers** et le taux que les deux montants impliquent, sélectionnée et importée en entier. Elle compte comme deux transactions dans **Importer N transactions**. Le coût AutoFX de DEGIRO est déjà inclus dans le montant débité, donc aucun frais séparé n'est ajouté.
+DEGIRO enregistre une conversion en deux lignes : l'argent quittant une devise et l'argent arrivant dans l'autre. LibreFolio les importe comme une paire liée : dans l'assistant d'importation, à l'étape [Récapitulatif](how-to/review.md), il s'agit d'une seule ligne affichant **De**, **Vers** et le taux que les deux montants impliquent, sélectionnée et importée en entier. Elle compte comme deux transactions dans **Importer N transactions**. Le coût AutoFX de DEGIRO est déjà inclus dans le montant débité, donc aucun frais séparé n'est ajouté.
 
 ## 🚫 Ce qui n'est pas importé
 

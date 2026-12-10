@@ -261,11 +261,11 @@ o asset prima: la Procedura guidata di importazione li crea man mano.
     - **Allinea con la banca** — dopo **Rivedi**, per un set di report come Danske Bank, quando le
       cifre della banca differiscono da quelle di LibreFolio.
 
-    Vedi **[Passaggi che compaiono solo quando necessario](transactions/import/how-to.md#only-when-needed)**.
+    Vedi **[Passaggi che compaiono solo quando necessario](transactions/import/how-to/extra-steps.md)**.
 
 La prima volta che apri la procedura guidata, una guida ti accompagna attraverso i passaggi necessari per i tuoi file; non
-fa mai clic né salva al posto tuo (vedi **[Prima importazione guidata](transactions/import/how-to.md#guided-first-import)**).
-Per la procedura completa vedi **[Come importare le transazioni](transactions/import/how-to.md)**; per i
+fa mai clic né salva al posto tuo (vedi **[Prima importazione guidata](transactions/import/how-to/index.md#guided-first-import)**).
+Per la procedura completa vedi **[Come importare le transazioni](transactions/import/how-to/index.md)**; per i
 broker e i formati di file supportati vedi **[Importa da broker](transactions/import/index.md)**.
 
 ---

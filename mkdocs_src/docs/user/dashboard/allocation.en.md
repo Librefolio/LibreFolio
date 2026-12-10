@@ -9,7 +9,7 @@ The **Allocation** tab of the [Dashboard](index.md) answers one question: **wher
 - 🧩 **[The Class × dimension matrix](#matrix)** — where the selection sits in the whole portfolio
 - 📌 **[Good to know](#good-to-know)** — scope, privacy, what is remembered
 
-For the quick look at your allocation on the Overview tab, see the [Allocation Panel](charts.md#allocation-panel): its **Analyze** badge opens this tab. The allocation card of the [Positions](positions/index.md) tab has the same badge, and opens this tab on the **Asset** dimension.
+For the quick look at your allocation on the Overview tab, see the [Allocation Panel](charts/allocation-panel.md): its **Analyze** badge opens this tab. The allocation card of the [Positions](positions/index.md) tab has the same badge, and opens this tab on the **Asset** dimension.
 
 <div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
     <img class="gallery-img" data-category="dashboard" data-name="allocation-tab" alt="The Allocation tab: the three boxes on top (Base of the 100%, Outside the filter, Excluded from the 100%), the filters beside the chart, the donut chart with the base in its middle, and the table of slices below" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
@@ -157,6 +157,6 @@ The matrix is shown under the table in both **Now** and **History**.
 ## 🔗 Related {: #related }
 
 - 📊 **[Dashboard](index.md)** — the other tabs, the date range, the currency and the broker filter
-- 🥧 **[Charts](charts.md#allocation-panel)** — the Allocation Panel of the Overview, with its **Analyze** badge
+- 🥧 **[Charts](charts/allocation-panel.md)** — the Allocation Panel of the Overview, with its **Analyze** badge
 - 🔍 **[Positions & Analysis](positions/index.md)** — the holdings behind the slices
 - 🏦 **[Brokers](../brokers/index.md)** — each broker's page, with its own Allocation tab

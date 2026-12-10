@@ -68,7 +68,7 @@ Prepara molte modifiche in una griglia di righe bozza e salvale insieme: [Il wor
 
 ## 🧭 Guide contestuali
 
-La pagina Transazioni, il modulo **Aggiungi transazione**, il workspace bulk e la [Procedura guidata di importazione](import/how-to.md#guided-first-import) hanno ciascuno una breve guida. Una guida parte solo quando la sua schermata è pronta e non modifica mai una bozza né preme un pulsante al posto tuo; nel workspace bulk mostra un avviso alla volta, chiuso con **Ho capito**.
+La pagina Transazioni, il modulo **Aggiungi transazione**, il workspace bulk e la [Procedura guidata di importazione](import/how-to/index.md#guided-first-import) hanno ciascuno una breve guida. Una guida parte solo quando la sua schermata è pronta e non modifica mai una bozza né preme un pulsante al posto tuo; nel workspace bulk mostra un avviso alla volta, chiuso con **Ho capito**.
 
 Puoi ripetere qualsiasi guida da [Impostazioni → Preferenze → Primo utilizzo e guide](../settings/preferences.md#onboarding-and-guides).
 

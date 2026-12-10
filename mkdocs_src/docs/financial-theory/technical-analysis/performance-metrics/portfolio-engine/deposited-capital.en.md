@@ -76,7 +76,7 @@ A split-linked ADJUSTMENT is the exception (table above): it only rescales the q
 
 ## 🔀 Internal Transfers in the Broker Lines {: #internal-transfers-broker-lines }
 
-With two or more brokers in scope, the [P&L chart](../../../../user/dashboard/charts.md#pnl-line) draws one line per broker. Each broker $b \in S$ has its own NAV, capital and PnL:
+With two or more brokers in scope, the [P&L chart](../../../../user/dashboard/charts/pnl.md#pnl-line) draws one line per broker. Each broker $b \in S$ has its own NAV, capital and PnL:
 
 $$
 \mathrm{PnL}_b(t) = \mathrm{NAV}_b(t) - C_b(t)

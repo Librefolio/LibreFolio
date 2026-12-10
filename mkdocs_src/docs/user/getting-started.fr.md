@@ -261,11 +261,11 @@ ou des actifs : l'assistant d'importation les crée au fur et à mesure.
     - **Aligner avec la banque** — après l'étape **Vérifiez et importez**, pour un lot de rapports tel que Danske Bank, lorsque les
       chiffres de la banque diffèrent de ceux de LibreFolio.
 
-    Voir **[Étapes qui n'apparaissent qu'en cas de besoin](transactions/import/how-to.md#only-when-needed)**.
+    Voir **[Étapes qui n'apparaissent qu'en cas de besoin](transactions/import/how-to/extra-steps.md)**.
 
 La première fois que vous ouvrez l'assistant, un guide vous accompagne à travers les étapes dont vos fichiers ont besoin ; il ne
-clique jamais et n'enregistre jamais à votre place (voir **[Premier import guidé](transactions/import/how-to.md#guided-first-import)**).
-Pour le déroulé complet, voir **[Comment importer des transactions](transactions/import/how-to.md)** ; pour les
+clique jamais et n'enregistre jamais à votre place (voir **[Premier import guidé](transactions/import/how-to/index.md#guided-first-import)**).
+Pour le déroulé complet, voir **[Comment importer des transactions](transactions/import/how-to/index.md)** ; pour les
 courtiers et formats de fichiers pris en charge, voir **[Importer depuis un courtier](transactions/import/index.md)**.
 
 ---

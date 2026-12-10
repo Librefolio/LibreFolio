@@ -101,8 +101,8 @@ La **Panoramica** risponde alla domanda "come sta andando questo conto?" con gli
 
 - **Schede KPI** — **P&L periodo**, **Rendimenti** e **Patrimonio netto** ([Schede KPI](../dashboard/kpi-cards.md)).
 - **Saldi di cassa** — la liquidità detenuta qui alla fine del periodo, per valuta.
-- **Grafico di crescita** — le viste **Abs**, **%** e **P&L**, con il P&L come **Linea**, **Candele** o **Reddito** ([Grafico di crescita del portafoglio](../dashboard/charts.md#portfolio-growth-chart), [Modalità P&L](../dashboard/charts.md#pnl-mode)). La vista che scegli è condivisa con la Dashboard.
-- **Allocazione** — per tipo, settore e area geografica ([Pannello Allocazione](../dashboard/charts.md#allocation-panel)); **Analizza** apre la [scheda Allocazione](../dashboard/allocation.md) del broker, dove puoi mantenere solo alcune classi ed escludere degli asset dal 100%.
+- **Grafico di crescita** — le viste **Abs**, **%** e **P&L**, con il P&L come **Linea**, **Candele** o **Reddito** ([Grafico di crescita del portafoglio](../dashboard/charts/growth.md), [Modalità P&L](../dashboard/charts/pnl.md)). La vista che scegli è condivisa con la Dashboard.
+- **Allocazione** — per tipo, settore e area geografica ([Pannello Allocazione](../dashboard/charts/allocation-panel.md)); **Analizza** apre la [scheda Allocazione](../dashboard/allocation.md) del broker, dove puoi mantenere solo alcune classi ed escludere degli asset dal 100%.
 
 Tornando su un broker che hai già aperto, vedi subito i suoi ultimi dati, aggiornati in background se qualcosa è cambiato ([Tornare e aggiornare](../dashboard/index.md#coming-back-and-refreshing)). **Aggiorna** ricalcola su richiesta anche la scheda **Rischio** e il pannello dei lotti.
 

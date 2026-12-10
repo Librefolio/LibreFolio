@@ -28,8 +28,8 @@ La pestaña Resumen es la página de inicio predeterminada. Se estructura en las
 |---------|-------------|
 | **[Tarjetas KPI](kpi-cards.md)** | Resumen del patrimonio neto, P&L período y las métricas de rentabilidad. |
 | **Saldos de efectivo** | Saldos líquidos agrupados por divisa en el ámbito de brókeres activo. |
-| **[Gráfico de crecimiento](charts.md#portfolio-growth-chart)** | Valor de la cartera a lo largo del tiempo en tres vistas: valores absolutos (Abs), tasas de rentabilidad (%) y el dinero realmente ganado (P&L). |
-| **[Panel de asignación](charts.md#allocation-panel)** | Gráficos de anillo y apilados históricos agrupados por tipo, sector, área o activo. |
+| **[Gráfico de crecimiento](charts/growth.md)** | Valor de la cartera a lo largo del tiempo en tres vistas: valores absolutos (Abs), tasas de rentabilidad (%) y el dinero realmente ganado (P&L). |
+| **[Panel de asignación](charts/allocation-panel.md)** | Gráficos de anillo y apilados históricos agrupados por tipo, sector, área o activo. |
 
 ### 🪙 Saldos de efectivo
 
@@ -83,42 +83,15 @@ Si falla un recálculo, las cifras que ya están en pantalla permanecen y un men
 
 ## 🌡️ Banner de calidad de datos {: #data-quality-banner }
 
-Si faltan precios o tipos de cambio FX en la fecha final, aparece un banner en la parte superior que explica qué activos no se pudieron valorar.
-<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="dashboard" data-name="data-quality-banner" alt="Banner de calidad de datos del Panel con enlaces por activo">
-</div>
- Los activos sin proveedor de precios (introducidos manualmente, como proyectos de crowdfunding inmobiliario) se valoran al precio de su última compra o venta, a menos que introduzcas tú mismo un precio más reciente; esto es intencional y no genera un aviso. Un activo que sí tiene proveedor de precios pero sigue sin precio de mercado en la fecha final, más de dos semanas después de que lo compraras por primera vez, también se valora mientras tanto al precio de su última compra o venta, y el banner lo incluye en la lista: por ejemplo, un bono comprado en la emisión, antes de su primera cotización.
-
-Un ajuste registra cuánto costaron las unidades, nunca un precio. Una transferencia también, con una excepción: para un activo que aún no tiene nada más —ni precio de mercado, ni compra o venta, ni ajuste, ni salida anterior—, el coste que asignaste a una transferencia entrante cuenta como su precio, una estimación, hasta que un precio real o una operación lo sustituyan. Ese activo se valora a ese coste convertido al tipo de cambio de cada día, por lo que su valor se mueve con el tipo, y el banner lo trata como un activo valorado a su última compra o venta: para un activo con proveedor de precios, se incluye en la lista más de dos semanas después de que llegara la transferencia, si sigue sin precio de mercado. Un activo cotizado trasladado entre tus brókeres conserva su precio de mercado. Un activo que tienes sin ningún precio —sin precio de mercado, sin compra o venta y sin una transferencia de ese tipo, como uno que recibiste mediante un ajuste— se valora en lo que te costó, cuando se conoce ese coste, sin ganancia o pérdida no realizada. Para un activo manual esto es intencional y no genera ningún aviso; para un activo con proveedor de precios, a partir de más de dos semanas después de que lo adquirieras por primera vez, el banner lo incluye como *valorado a coste* hasta que obtenga un precio.
-
-El banner también te avisa cuando un activo que tienes tiene proveedor de precios pero su último precio tiene **más de una semana de antigüedad** en la fecha final: haz clic en **Sincronizar precios** para obtener los precios que faltan, y el aviso desaparece en cuanto estén actualizados. Los activos manuales nunca se marcan de esta forma, ya que no hay nada que sincronizar.
-
-Lo mismo ocurre con los **tipos de cambio antiguos**. Cuando la cartera se valora en la fecha final con un tipo de cambio cuyo último tipo almacenado tiene **más de una semana de antigüedad**, una fila de aviso enumera los pares de divisas afectados, con un único botón **Sincronizar tipos** para todos ellos. Si la sincronización se realiza correctamente pero el proveedor aún no tiene un tipo más reciente, una alerta lo indica —*El proveedor aún no tiene tipos más recientes para USD → EUR: inténtalo de nuevo más tarde*— en lugar de un mensaje de éxito simple; inténtalo de nuevo más tarde, y la fila desaparece en cuanto se almacena un tipo más reciente.
-
-También enumera los activos con un **coste de compra faltante**: una transferencia o un ajuste que incorporó unidades sin un coste base. LibreFolio no puede saber cuánto costaron esas unidades, así que las cuenta como cero en tu coste de compra y muestra el coste medio y el P&L no realizado de esa posición como no disponibles (`—`). Para corregirlo, busca esa transferencia o ajuste entre tus [transacciones](../transactions/index.md) y asígnale su coste base.
-
-También te avisa sobre **códigos de divisa que no son códigos ISO**: un número o un nombre, como `978` o `EURO`, guardado tal como se escribió en una versión anterior de LibreFolio. LibreFolio solo guarda códigos como `EUR`, por lo que las cantidades con un valor así no se pueden convertir, y una fila que lo contenga no se podrá volver a guardar tras una edición hasta que se corrija su código. El aviso indica el valor y el código que representa (`978` es `EUR`), y no enumera ningún tipo de cambio que añadir para él, ya que ninguno ayudaría. Cuando el valor es tu propia divisa predeterminada, te indica que la vuelvas a elegir en **Configuración › Preferencias**. Tu administrador puede enumerar todos esos valores con `./dev.py db currencies` ([Herramientas de administración CLI](../../admin/cli_tools.md), «Códigos de divisa que no son códigos ISO»).
-
-También señala, sin pedirte que corrijas nada, las **transferencias entre brókeres de los que eres propietario con participaciones diferentes**: cada lado cuenta según la participación de su propio bróker, por lo que lo que sale de un bróker y lo que llega al otro difieren, y LibreFolio cuenta esa diferencia como una ganancia o una pérdida.
-
-Los tipos de cambio se comprueban para cada transacción hasta la fecha final —cada compra, venta y movimiento de efectivo se convierte al tipo de su propia fecha— y, para valorar lo que tienes, en cada día del período que se muestra: tus valores y también el efectivo que mantienes en otra divisa, valorado cada día al tipo de ese día. Cuando un par FX configurado con proveedor no tiene **ningún tipo** para algunas de esas fechas, el banner lo enumera con el intervalo de las fechas faltantes. LibreFolio convierte una cantidad con el tipo más reciente en su fecha o anterior, por antiguo que sea, por lo que estas fechas son *anteriores* al primer tipo almacenado del par —a menudo bastante antes del período que se muestra, porque cada transacción pasada cuenta para totales como tu P&L total y tu coste de compra—. Haz clic en **Sincronizar tipos** para completarlas:
-
-- LibreFolio descarga ese intervalo de fechas con **una semana adicional a cada lado** (nunca más allá de hoy), sea cual sea el período que muestre el Panel. La semana adicional cubre los fines de semana y los días festivos, cuando los proveedores no publican nada: un día así en el borde del intervalo toma entonces el tipo del día hábil anterior.
-- Cuando termina la descarga, el Panel se actualiza y un mensaje informa del resultado para cada par.
-- Si la descarga se completa pero los mismos pares siguen marcados, el proveedor no tiene tipos para las fechas que aún faltan —normalmente porque son anteriores al inicio de su historial—. El mensaje se convierte entonces en un aviso que lo indica: introduce esos tipos a mano en el [Editor de datos](../fx/detail/data-editor.md) del par.
-
-Los pares solo con tipos manuales (sin proveedor) reciben un aviso propio: su botón **Ver FX** abre la página del primer par que enumera, donde añades los tipos tú mismo.
-
-!!! tip "Rellena todo el historial de un par de una vez"
-
-    Abre la [página FX](../fx/index.md), elige el rango **Todo** y haz clic en [Sincronizar todo](../fx/sync.md): LibreFolio descarga todo lo que los proveedores publican para tus pares, hasta hoy. Un par que añadas con proveedor hace esto por sí solo; consulta [Añadir un par de divisas](../fx/add-pair.md).
+Cuando falta un precio o un tipo de cambio, o es antiguo, en la fecha final, un banner encima de las tarjetas KPI indica a qué activos o pares afecta y cómo solucionarlo: [Banner de calidad de datos](data-quality.md).
 
 ---
 
 ## 🔗 En esta sección
 
 - 💰 **[Tarjetas KPI](kpi-cards.md)** — Patrimonio neto, P&L período y rentabilidades explicados
-- 📊 **[Gráficos](charts.md)** — Gráfico de crecimiento y panel de asignación explicados
+- 📊 **[Gráficos](charts/index.md)** — Gráfico de crecimiento y panel de asignación explicados
+- 🌡️ **[Banner de calidad de datos](data-quality.md)** — precios y tipos que faltan o son antiguos, y qué hacer
 - 🔍 **[Posiciones y análisis](positions/index.md)** — Posiciones abiertas, vistas de tabla frente a mapa y análisis detallado de lotes fiscales FIFO.
 - 🥧 **[Asignación](allocation.md)** — Filtra tu cartera y comprueba dónde está expuesta esa parte, por sector, área, tipo o activo.
 

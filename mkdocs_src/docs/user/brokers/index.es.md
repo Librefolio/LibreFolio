@@ -101,8 +101,8 @@ La pestaña **Resumen** responde a «¿cómo va esta cuenta?» con los mismos bl
 
 - **Tarjetas de KPI** — **P&L período**, **Rentabilidades** y **Patrimonio neto** ([Tarjetas de KPI](../dashboard/kpi-cards.md)).
 - **Saldos de efectivo** — el efectivo mantenido aquí al final del periodo, por divisa.
-- **Gráfico de crecimiento** — las vistas **Abs**, **%** y **P&L**, con P&L como **Línea**, **Velas** o **Ingresos** ([Gráfico de crecimiento de la cartera](../dashboard/charts.md#portfolio-growth-chart), [Modo P&L](../dashboard/charts.md#pnl-mode)). La vista que elijas se comparte con el Panel.
-- **Asignación** — por tipo, sector y geografía ([Panel de asignación](../dashboard/charts.md#allocation-panel)); **Analizar** abre la [pestaña Asignación](../dashboard/allocation.md) del bróker, donde puedes conservar solo algunas clases y dejar activos fuera del 100 %.
+- **Gráfico de crecimiento** — las vistas **Abs**, **%** y **P&L**, con P&L como **Línea**, **Velas** o **Ingresos** ([Gráfico de crecimiento de la cartera](../dashboard/charts/growth.md), [Modo P&L](../dashboard/charts/pnl.md)). La vista que elijas se comparte con el Panel.
+- **Asignación** — por tipo, sector y geografía ([Panel de asignación](../dashboard/charts/allocation-panel.md)); **Analizar** abre la [pestaña Asignación](../dashboard/allocation.md) del bróker, donde puedes conservar solo algunas clases y dejar activos fuera del 100 %.
 
 Al volver a un bróker que ya abriste, se muestran sus últimas cifras de inmediato, actualizadas en segundo plano si algo cambió ([Volver y actualizar](../dashboard/index.md#coming-back-and-refreshing)). **Actualizar** recalcula a petición, incluidos la pestaña **Riesgo** y el panel de lotes.
 
