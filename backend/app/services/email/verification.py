@@ -415,9 +415,9 @@ async def resend_verification(session: AsyncSession, *, identifier: str, passwor
     password»), only looked at: a full one refuses before the password is checked, with the longest wait of the address
     and the instance counters, and a try costs it nothing. It is spent by ``_issue_and_send`` when the email is about to
     leave, so wrong passwords never use it up (they have their own limit), then the sign-in's limit on failed passwords (``login_throttle``, F15: the same two counts as
-    ``POST /auth/login``, by the identifier as typed and by the address), then the password as the login checks it (a
+    ``POST /auth/login``, by the identifier as typed from this address and by the address), then the password as the login checks it (a
     dummy hash for an unknown account, the same refusal for both): a wrong one counts, the right one forgets the
-    identifier's failures. Then: ``EmailVerificationNotNeededError`` for an active account, ``VerificationAccountDisabledError``
+    identifier's failures from this address. Then: ``EmailVerificationNotNeededError`` for an active account, ``VerificationAccountDisabledError``
     for one that does not wait; the configuration, the per-account limits (``EmailRateLimitedError``), and a place
     again when the old link expired (``VerificationUserLimitError``). Returns the email's language; raises what
     ``send_email`` raises.
@@ -443,7 +443,7 @@ async def resend_verification(session: AsyncSession, *, identifier: str, passwor
         # Logged as the login logs its failures, without the identifier: monitoring that watches them sees these too.
         logger.warning("Verification resend refused: wrong credentials")
         raise VerificationCredentialsError()
-    login_throttle.record_success(identifier)
+    login_throttle.record_success(identifier, address)
     if user.is_active:
         raise EmailVerificationNotNeededError()
     if not await awaiting_verification(session, user):

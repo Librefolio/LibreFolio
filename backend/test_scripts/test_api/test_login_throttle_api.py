@@ -1,24 +1,27 @@
 """
 Login limit API — release 1.3, workstream A, lot A8a (plan phase01Accounts §4.8, A8a C1–C4): F15, a limit on failed
 sign-ins, and ``GET /api/v1/security/checks``, the administrator's list of the «Security» checks; then decision N70:
-the limit per address behind a local reverse proxy LibreFolio does not trust.
+the limit per address behind a local reverse proxy LibreFolio does not trust; then A-63 (f), option 1 of 10/12: the
+identifier counts per client address.
 
 The contract, over HTTP:
 
-1. ``POST /auth/login``, the limit on. Ten wrong passwords for one identifier: the next attempt — the right password
-   included — answers 429, ``detail.error_code`` ``TOO_MANY_ATTEMPTS`` (the code is the contract, never the wording),
-   one ``Retry-After`` of a positive whole number of seconds, no session cookie. An identifier no account matches gets
-   the same answer (no enumeration). The identifier counts with A–Z folded (``Alice`` and ``alice`` are one), from any
-   address; another identifier, from the same address or another, still signs in. Nine wrong and one right reset the
-   identifier. A refused attempt runs no password check — the 429 comes before bcrypt — and does not count, and
+1. ``POST /auth/login``, the limit on. Ten wrong passwords for one identifier from one address: the next attempt from
+   that address — the right password included — answers 429, ``detail.error_code`` ``TOO_MANY_ATTEMPTS`` (the code is
+   the contract, never the wording), one ``Retry-After`` of a positive whole number of seconds, no session cookie. An
+   identifier no account matches gets the same answer (no enumeration). The identifier counts with A–Z folded
+   (``Alice`` and ``alice`` are one), per address: from another address the same identifier still signs in, and its
+   sign-in there leaves the first address's lock in place; another identifier, from the same address or another, still
+   signs in. Nine wrong and one right from one address reset the identifier there. A refused attempt runs no password check — the 429 comes before bcrypt — and does not count, and
    ``Retry-After`` is the wait: that many seconds later the right password signs in, one second earlier it does not.
    The right password of an inactive account (403 ``ACCOUNT_DISABLED``) is not a failure: it neither counts nor resets
    the count (plan C1: only a 200 resets the identifier).
 2. Per address: fifty failures from one address over different identifiers → the next attempt from that address, any
    identifier, is 429; another address is not affected.
-3. ``POST /auth/change-password``: a wrong current password counts on the account's own identifier — its username,
-   A–Z folded: the login's bucket, both ways — and on the address; at the limit, 429 even with the right current
-   password, and the password stays; a successful change resets the account's count.
+3. ``POST /auth/change-password``: a wrong current password counts on the account's own identifier from the request's
+   address — its username, A–Z folded: the login's bucket from that address, both ways — and on the address; at the
+   limit, 429 even with the right current password, and the password stays; a successful change resets the account's
+   count there. From another address the account's sign-in is not refused.
 4. ``PUT /auth/profile`` with a real email change, the one change that asks for ``current_password``: a wrong current
    password counts the same way; at the limit, 429 and the address stays.
 5. ``LIBREFOLIO_LOGIN_LIMIT``: unset is ``on``; ``off`` turns the limit off — sixty wrong passwords, sixty 401s.
@@ -31,8 +34,9 @@ The contract, over HTTP:
    check's i18n key and parameters, never its summary (F04, as ``GET /email/status``).
 7. ``POST /email/verification/resend``, workstream E's «resend», checks the sign-in's credentials, so it is under the
    sign-in's limit, in its two buckets and both ways: the identifier as typed, stripped, A–Z folded — not the username
-   of the account it finds —, and the address. A wrong password at the resend, or an identifier no account matches, is
-   a failure in both: ten for an identifier, and the sign-in typed so is 429 ``TOO_MANY_ATTEMPTS``; forty-nine failed
+   of the account it finds —, from the address, and the address. A wrong password at the resend, or an identifier no
+   account matches, is a failure in both: ten for an identifier from one address, and the sign-in typed so from there
+   is 429 ``TOO_MANY_ATTEMPTS``, from another address it is not; forty-nine failed
    sign-ins from an address and one wrong resend from it lock that address. An attempt the limit refuses — ten failures
    for the identifier, or fifty from the address — is refused before the password: 429 ``detail.error_code``
    ``EMAIL_RATE_LIMITED``, the resend's answer to all its limits, with ``detail.retry_after`` and ``Retry-After`` the
@@ -47,11 +51,13 @@ The contract, over HTTP:
    workstream H's ``rate_limit_address(request)`` (H-36): ``None`` for a request whose peer is local — ``classify_ip``
    of ``utils/runtime/network.py`` says ``lan``, ``loopback`` or ``vpn``, the CGNAT range included — and which carries
    a forwarding header nothing applied (``X-Forwarded-For``, ``Forwarded``, ``X-Real-IP``); ``client_address(request)``
-   otherwise. ``None`` counts and refuses under the identifier alone. So: fifty wrong passwords through such a proxy,
+   otherwise. ``None`` counts and refuses under the identifier alone, one count for every request without an address,
+   apart from the identifier's pairs with an address. So: fifty wrong passwords through such a proxy,
    over fifty identifiers, lock nobody else out; a wrong password through it, at any of the three places, counts on its
    identifier and on no address; an address its own failures locked refuses its direct requests and lets through what
    the proxy forwards — decided per request —; ten wrong passwords for one identifier through the proxy still lock
-   that identifier. A public peer is the client whatever it forwards: its failures lock it, and the header it forwards
+   that identifier through it, and not from an address of its own, nor the other way round. A public peer is the
+   client whatever it forwards: its failures lock it, and the header it forwards
    is not the key either. A local peer forwarding nothing is a client like any other. The resend behind a proxy is
    workstream E's (its lot E-13), and the once-per-process warning H's: neither is pinned here.
 
@@ -73,8 +79,8 @@ The harness:
   limiter: they sign in with the limit off for that one request.
 - In the resend cases E's ``delivery.ADDRESS_BUDGET`` — every resend hits it first — is replaced too, by a fresh
   limiter of its shipped size (its limit and window, never its counts) on the same fake clock: the process's own is
-  neither counted nor consulted. No address sends more than two resends — a case that needs ten sends each from a
-  documentation address of its own —, so E's limit never answers in place of A's.
+  neither counted nor consulted. A resend with a wrong password only looks at E's counter, which counts the emails that
+  go: ten wrong resends from one address spend nothing of it, so E's limit never answers in place of A's.
 - Addresses: each request comes from a client of its own whose ASGI ``client`` is a documentation address
   (``httpx.ASGITransport(client=…)``). No request carries the header ``LIBREFOLIO_CLIENT_IP_HEADER`` may name, so H's
   ``client_address(request)`` is the connection's whatever this process configured.
@@ -557,18 +563,20 @@ class TestLoginLimit:
 
     # red until A8a
     @pytest.mark.asyncio
-    async def test_the_lock_is_the_identifiers_from_any_address_and_no_one_elses(self, private: _Private, throttle: _Throttle) -> None:
-        """LT-API-04: Alice locked by ten wrong passwords from address A → Alice from address B is 429 too (the identifier counts, wherever it comes from); Bob from address A — ten failures there, far from fifty — and Carol from address B sign in (200)."""
-        print_section("LT-API-04: the lock is the identifier's, from any address")
+    async def test_the_lock_is_the_identifiers_from_that_address_and_no_one_elses(self, private: _Private, throttle: _Throttle) -> None:
+        """LT-API-04 — the regression of A-63 (f): Alice locked by ten wrong passwords from address A → her right password from address B signs in (200): whoever knows her identifier cannot lock her out from elsewhere. From A she is still 429 after that sign-in — a success from B forgets nothing of A's failures. Bob from address A — ten failures there, far from fifty — and Carol from address B sign in (200)."""
+        print_section("LT-API-04: the lock is the identifier's, from that address only")
         for username in (ALICE, BOB, CAROL):
             await _add_user(private.engine, username)
         await _fail_logins(private, [ALICE] * IDENTIFIER_LIMIT, address=ADDRESS_A)
 
         alice_elsewhere = await _login(private, ALICE, PASSWORD, address=ADDRESS_B)
+        alice_same_address = await _login(private, ALICE, PASSWORD, address=ADDRESS_A)
         bob_same_address = await _login(private, BOB, PASSWORD, address=ADDRESS_A)
         carol_elsewhere = await _login(private, CAROL, PASSWORD, address=ADDRESS_B)
 
-        _assert_too_many_attempts(alice_elsewhere, f"POST /auth/login as {ALICE!r} from another address after {IDENTIFIER_LIMIT} wrong passwords")
+        assert alice_elsewhere.status_code == 200, f"POST /auth/login as {ALICE!r}, her right password, from another address after {IDENTIFIER_LIMIT} wrong passwords from {ADDRESS_A[0]}: expected 200 — the identifier counts per address —, got {alice_elsewhere.status_code} {alice_elsewhere.text}"
+        _assert_too_many_attempts(alice_same_address, f"POST /auth/login as {ALICE!r} from {ADDRESS_A[0]}, where her {IDENTIFIER_LIMIT} wrong passwords came from, after her sign-in from {ADDRESS_B[0]}")
         assert bob_same_address.status_code == 200, f"another identifier from the same address signs in: {bob_same_address.status_code} {bob_same_address.text}"
         assert carol_elsewhere.status_code == 200, f"another identifier from another address signs in: {carol_elsewhere.status_code} {carol_elsewhere.text}"
 
@@ -681,31 +689,36 @@ class TestChangePassword:
     # red until A8a
     @pytest.mark.asyncio
     async def test_wrong_current_passwords_lock_the_change_and_the_login(self, private: _Private, throttle: _Throttle) -> None:
-        """LT-API-10: Alice signed in; ten wrong current passwords → ten 400s; then her right current password → 429 ``TOO_MANY_ATTEMPTS`` with ``Retry-After``, and her password stays. The failures counted on her own identifier, the login's: POST /auth/login with her right password, from another address, is 429 too."""
-        print_section("LT-API-10: wrong current passwords lock the change and the login")
-        alice = await _signed_in(private, ALICE)
+        """LT-API-10: Alice signed in from address A; ten wrong current passwords → ten 400s; then her right current password → 429 ``TOO_MANY_ATTEMPTS`` with ``Retry-After``, and her password stays. The failures counted on her own identifier from A, the login's: POST /auth/login with her right password from A is 429 too, and from address B it signs in (200)."""
+        print_section("LT-API-10: wrong current passwords lock the change and the login from that address")
+        alice = await _signed_in(private, ALICE, address=ADDRESS_A)
         wrong = [await _change_password(private, alice, WRONG_PASSWORD, NEW_PASSWORD) for _ in range(IDENTIFIER_LIMIT)]
         refused = await _change_password(private, alice, PASSWORD, NEW_PASSWORD)
         password_kept = await _password_is(private.engine, alice.user_id, PASSWORD)
+        login_same_address = await _login(private, ALICE, PASSWORD, address=ADDRESS_A)
         login_elsewhere = await _login(private, ALICE, PASSWORD, address=ADDRESS_B)
 
         statuses = [response.status_code for response in wrong]
         assert statuses == [400] * IDENTIFIER_LIMIT, f"a wrong current password is a 400, ten of them still allowed: {statuses}"
         _assert_too_many_attempts(refused, f"POST /auth/change-password with the right current password after {IDENTIFIER_LIMIT} wrong ones")
         assert password_kept, "a refused change must leave the password as it was"
-        _assert_too_many_attempts(login_elsewhere, f"POST /auth/login as {ALICE!r} from another address after {IDENTIFIER_LIMIT} wrong current passwords: one bucket, her username A–Z folded")
+        _assert_too_many_attempts(login_same_address, f"POST /auth/login as {ALICE!r} from {ADDRESS_A[0]} after {IDENTIFIER_LIMIT} wrong current passwords from there: one bucket, her username A–Z folded from that address")
+        assert login_elsewhere.status_code == 200, f"POST /auth/login as {ALICE!r} from another address after {IDENTIFIER_LIMIT} wrong current passwords from {ADDRESS_A[0]}: expected 200, got {login_elsewhere.status_code} {login_elsewhere.text}"
 
     # red until A8a
     @pytest.mark.asyncio
     async def test_failed_logins_lock_the_change_of_password(self, private: _Private, throttle: _Throttle) -> None:
-        """LT-API-11: Alice signed in; then ten wrong passwords at the login typed ``ALICE`` — no account is named so, but A–Z folded it is her username — from another address → her change of password, with the right current password, is 429: the login and the change count in one bucket, the other way round."""
-        print_section("LT-API-11: failed logins lock the change of password")
-        alice = await _signed_in(private, ALICE)
+        """LT-API-11: Alice signed in from address A; ten wrong passwords at the login typed ``ALICE`` — no account is named so, but A–Z folded it is her username — from address B leave her change of password from A alone (200, her password changed); ten more from A → her next change from A, with the right current password, is 429: the login and the change count in one bucket per address, the other way round."""
+        print_section("LT-API-11: failed logins lock the change of password from their address")
+        alice = await _signed_in(private, ALICE, address=ADDRESS_A)
         await _fail_logins(private, [ALICE_IN_CAPITALS] * IDENTIFIER_LIMIT, address=ADDRESS_B)
+        changed = await _change_password(private, alice, PASSWORD, NEW_PASSWORD)
+        await _fail_logins(private, [ALICE_IN_CAPITALS] * IDENTIFIER_LIMIT, address=ADDRESS_A)
 
-        refused = await _change_password(private, alice, PASSWORD, NEW_PASSWORD)
+        refused = await _change_password(private, alice, NEW_PASSWORD, NEWER_PASSWORD)
 
-        _assert_too_many_attempts(refused, f"POST /auth/change-password with the right current password after {IDENTIFIER_LIMIT} failed logins as {ALICE_IN_CAPITALS!r}")
+        assert changed.status_code == 200, f"POST /auth/change-password from {ADDRESS_A[0]} after {IDENTIFIER_LIMIT} failed logins as {ALICE_IN_CAPITALS!r} from {ADDRESS_B[0]}: expected 200, got {changed.status_code} {changed.text}"
+        _assert_too_many_attempts(refused, f"POST /auth/change-password from {ADDRESS_A[0]} with the right current password after {IDENTIFIER_LIMIT} failed logins as {ALICE_IN_CAPITALS!r} from there")
 
     # red until A8a
     @pytest.mark.asyncio
@@ -752,19 +765,21 @@ class TestProfile:
     # red until A8a
     @pytest.mark.asyncio
     async def test_wrong_current_passwords_lock_the_email_change(self, private: _Private, throttle: _Throttle) -> None:
-        """LT-API-14: Alice signed in; ``PUT /auth/profile`` changing her address — a real change, so the current password is asked — with a wrong current password ten times → ten 400 ``CURRENT_PASSWORD_INVALID``; then with her right current password → 429 ``TOO_MANY_ATTEMPTS``, and her address stays. Counted on her username A–Z folded: POST /auth/login with her right password, from another address, is 429 too."""
-        print_section("LT-API-14: wrong current passwords lock the email change")
-        alice = await _signed_in(private, ALICE)
+        """LT-API-14: Alice signed in from address A; ``PUT /auth/profile`` changing her address — a real change, so the current password is asked — with a wrong current password ten times → ten 400 ``CURRENT_PASSWORD_INVALID``; then with her right current password → 429 ``TOO_MANY_ATTEMPTS``, and her address stays. Counted on her username A–Z folded from A: POST /auth/login with her right password from A is 429 too, and from address B it signs in (200)."""
+        print_section("LT-API-14: wrong current passwords lock the email change from that address")
+        alice = await _signed_in(private, ALICE, address=ADDRESS_A)
         wrong = [await _change_email(private, alice, WRONG_PASSWORD) for _ in range(IDENTIFIER_LIMIT)]
         refused = await _change_email(private, alice, PASSWORD)
         email_now = await _email_of(private.engine, alice.user_id)
+        login_same_address = await _login(private, ALICE, PASSWORD, address=ADDRESS_A)
         login_elsewhere = await _login(private, ALICE, PASSWORD, address=ADDRESS_B)
 
         answers = [(response.status_code, _error_code(response)) for response in wrong]
         assert answers == [(400, "CURRENT_PASSWORD_INVALID")] * IDENTIFIER_LIMIT, f"a wrong current password on an email change is 400 CURRENT_PASSWORD_INVALID, ten of them still allowed: {answers}"
         _assert_too_many_attempts(refused, f"PUT /auth/profile, an email change with the right current password after {IDENTIFIER_LIMIT} wrong ones")
         assert email_now == alice.email, f"a refused change must leave the address as it was: {email_now!r}"
-        _assert_too_many_attempts(login_elsewhere, f"POST /auth/login as {ALICE!r} from another address after {IDENTIFIER_LIMIT} wrong current passwords on an email change")
+        _assert_too_many_attempts(login_same_address, f"POST /auth/login as {ALICE!r} from {ADDRESS_A[0]} after {IDENTIFIER_LIMIT} wrong current passwords on an email change from there")
+        assert login_elsewhere.status_code == 200, f"POST /auth/login as {ALICE!r} from another address after {IDENTIFIER_LIMIT} wrong current passwords on an email change from {ADDRESS_A[0]}: expected 200, got {login_elsewhere.status_code} {login_elsewhere.text}"
 
 
 # ============================================================================
@@ -991,11 +1006,6 @@ async def _resend(private: _Private, identifier: str, password: str, *, address:
     return await _request(private, "POST", RESEND, address=address, json={"username": identifier, "password": password})
 
 
-def _resend_addresses(count: int) -> list[tuple[str, int]]:
-    """``count`` documentation addresses (192.0.2.101 onwards), each different and none another constant names: one resend from each keeps E's limit per address out of the way."""
-    return [(f"192.0.2.{101 + number}", 42101 + number) for number in range(count)]
-
-
 async def _fail_resends(private: _Private, identifier: str, addresses: Iterable[tuple[str, int]]) -> None:
     """A wrong password at the resend for ``identifier``, once from each of ``addresses``, in order. It ends on its promise: each one answered 401, a failure the limits still allowed."""
     for number, address in enumerate(addresses, start=1):
@@ -1003,9 +1013,10 @@ async def _fail_resends(private: _Private, identifier: str, addresses: Iterable[
         assert response.status_code == 401, f"wrong password at the resend #{number} ({identifier!r} from {address[0]}): expected 401, a failure still allowed — got {response.status_code} {response.text}"
 
 
-def _counted(throttle: _Throttle, identifier: str, address: tuple[str, int]) -> tuple[int, int]:
-    """The failures the sign-in's two limiters hold now for ``identifier`` — under its key, ``login_throttle.identifier_key`` — and for ``address`` — an IPv4 address is its own key."""
-    return throttle.by_identifier.count(_login_throttle().identifier_key(identifier)), throttle.by_address.count(address[0])
+def _counted(throttle: _Throttle, identifier: str, address: tuple[str, int], *, identifier_address: Optional[str] = "") -> tuple[int, int]:
+    """The failures the sign-in's two limiters hold now for ``identifier`` — under its key, ``login_throttle.failure_key`` of the identifier and the address the throttle saw: ``address`` unless ``identifier_address`` names another, ``None`` for a request through a proxy nobody trusts — and for ``address`` — an IPv4 address is its own key."""
+    seen = address[0] if identifier_address == "" else identifier_address
+    return throttle.by_identifier.count(_login_throttle().failure_key(identifier, seen)), throttle.by_address.count(address[0])
 
 
 def _assert_resend_refused(response: httpx.Response, request: str, wait: int) -> None:
@@ -1023,23 +1034,25 @@ class TestResend:
 
     # red until A8a (resend)
     @pytest.mark.asyncio
-    @pytest.mark.parametrize(("typed", "signs_in_as"), [(ALICE, ALICE), (NOBODY, NOBODY), (ALICE_EMAIL_IN_CAPITALS, ALICE_EMAIL)], ids=["an-account", "no-account", "its-address-in-capitals"])
-    async def test_wrong_passwords_at_the_resend_lock_the_sign_in(self, private_api: _Private, throttle: _Throttle, resend_limit: SlidingWindowLimiter, typed: str, signs_in_as: str) -> None:
-        """LT-API-16: ten wrong passwords at the resend typed ``typed``, each from an address of its own → the sign-in typed ``signs_in_as`` with Alice's right password, from an address none of them came from, → 429 ``TOO_MANY_ATTEMPTS``: the resend's failures count on the sign-in's identifier. ``alice``, her username; ``nobody_here``, which no account matches — the same failure, or the resend would tell which accounts exist: its eleventh attempt, a sign-in, is refused alike —; ``ALICE@EXAMPLE.COM``, her address in capitals — an account matches it — and then the sign-in typed ``alice@example.com``: the identifier as typed, A–Z folded, not the username of the account it finds."""
-        print_section(f"LT-API-16: wrong passwords at the resend lock the sign-in ({typed!r})")
+    @pytest.mark.parametrize(("typed", "signs_in_as", "elsewhere"), [(ALICE, ALICE, 200), (NOBODY, NOBODY, 401), (ALICE_EMAIL_IN_CAPITALS, ALICE_EMAIL, 200)], ids=["an-account", "no-account", "its-address-in-capitals"])
+    async def test_wrong_passwords_at_the_resend_lock_the_sign_in(self, private_api: _Private, throttle: _Throttle, resend_limit: SlidingWindowLimiter, typed: str, signs_in_as: str, elsewhere: int) -> None:
+        """LT-API-16: ten wrong passwords at the resend typed ``typed``, all from address A → the sign-in typed ``signs_in_as`` with Alice's right password from A → 429 ``TOO_MANY_ATTEMPTS``: the resend's failures count on the sign-in's identifier from that address. From address B the same sign-in is not refused: 200, or the 401 of an identifier no account matches. ``alice``, her username; ``nobody_here``, which no account matches — the same failure, or the resend would tell which accounts exist: its eleventh attempt, a sign-in, is refused alike —; ``ALICE@EXAMPLE.COM``, her address in capitals — an account matches it — and then the sign-in typed ``alice@example.com``: the identifier as typed, A–Z folded, not the username of the account it finds."""
+        print_section(f"LT-API-16: wrong passwords at the resend lock the sign-in from their address ({typed!r})")
         await _add_user(private_api.engine, ALICE)
-        await _fail_resends(private_api, typed, _resend_addresses(IDENTIFIER_LIMIT))
+        await _fail_resends(private_api, typed, [ADDRESS_A] * IDENTIFIER_LIMIT)
 
         refused = await _login(private_api, signs_in_as, PASSWORD, address=ADDRESS_A)
+        from_elsewhere = await _login(private_api, signs_in_as, PASSWORD, address=ADDRESS_B)
 
-        _assert_too_many_attempts(refused, f"POST /auth/login as {signs_in_as!r} with Alice's right password, after {IDENTIFIER_LIMIT} wrong passwords at the resend as {typed!r}")
-        print_success("the resend's failures lock the sign-in")
+        _assert_too_many_attempts(refused, f"POST /auth/login as {signs_in_as!r} with Alice's right password from {ADDRESS_A[0]}, after {IDENTIFIER_LIMIT} wrong passwords at the resend as {typed!r} from there")
+        assert from_elsewhere.status_code == elsewhere, f"POST /auth/login as {signs_in_as!r} with Alice's right password from {ADDRESS_B[0]}, where nothing failed: expected {elsewhere}, got {from_elsewhere.status_code} {from_elsewhere.text}"
+        print_success("the resend's failures lock the sign-in from their address")
 
     # red until A8a (resend)
     @pytest.mark.asyncio
-    @pytest.mark.parametrize(("lock", "failed_sign_ins", "resend_from"), [("identifier", [ALICE] * IDENTIFIER_LIMIT, ADDRESS_B), ("address", _strangers(ADDRESS_LIMIT), ADDRESS_A)], ids=["identifier", "address"])
+    @pytest.mark.parametrize(("lock", "failed_sign_ins", "resend_from"), [("identifier", [ALICE] * IDENTIFIER_LIMIT, ADDRESS_A), ("address", _strangers(ADDRESS_LIMIT), ADDRESS_A)], ids=["identifier", "address"])
     async def test_a_locked_sign_in_refuses_the_resend_before_the_password(self, private_api: _Private, throttle: _Throttle, resend_limit: SlidingWindowLimiter, checkpw_calls: list[bytes], lock: str, failed_sign_ins: list[str], resend_from: tuple[str, int]) -> None:
-        """LT-API-17: wrong passwords at the sign-in from address A at START lock Alice — ten for her (``identifier``: her resend then comes from address B, where nothing failed), or fifty for fifty other identifiers (``address``: her resend comes from A) —; 600 seconds later her resend, with her right password and with a wrong one, → 429 ``EMAIL_RATE_LIMITED`` both, one body, ``detail.retry_after`` and ``Retry-After`` the wait — 300 s on the fake clock —, and not one ``bcrypt.checkpw``: refused before the password, the answer cannot tell the right one. The two refusals counted nothing, for her identifier or for the address they came from — barrier: the limiters ``login_throttle`` holds, read before and after —; once the wait is over, her right password signs in from there (200)."""
+        """LT-API-17: wrong passwords at the sign-in from address A at START lock Alice there — ten for her (``identifier``), or fifty for fifty other identifiers (``address``) —; her resend comes from A; 600 seconds later her resend, with her right password and with a wrong one, → 429 ``EMAIL_RATE_LIMITED`` both, one body, ``detail.retry_after`` and ``Retry-After`` the wait — 300 s on the fake clock —, and not one ``bcrypt.checkpw``: refused before the password, the answer cannot tell the right one. The two refusals counted nothing, for her identifier or for the address they came from — barrier: the limiters ``login_throttle`` holds, read before and after —; once the wait is over, her right password signs in from there (200)."""
         print_section(f"LT-API-17: a locked sign-in refuses the resend before the password (by the {lock})")
         await _add_user(private_api.engine, ALICE)
         await _fail_logins(private_api, failed_sign_ins, address=ADDRESS_A)
@@ -1237,7 +1250,7 @@ class TestUntrustedLocalProxy:
     @pytest.mark.asyncio
     @pytest.mark.parametrize(("proxy", "forwarded"), THROUGH_A_LOCAL_PROXY)
     async def test_the_identifier_limit_holds_through_the_proxy(self, private: _Private, throttle: _Throttle, untrusted_proxy: None, proxy: tuple[str, int], forwarded: Header) -> None:
-        """LT-API-21: ten wrong passwords for Alice through the local proxy → her eleventh attempt through it, her right password, → 429 ``TOO_MANY_ATTEMPTS`` with ``Retry-After``, no session cookie; Bob's right password through it → 200: the lock is Alice's, not the proxy's."""
+        """LT-API-21: ten wrong passwords for Alice through the local proxy → her eleventh attempt through it, her right password, → 429 ``TOO_MANY_ATTEMPTS`` with ``Retry-After``, no session cookie; Bob's right password through it → 200: the lock is Alice's, not the proxy's. Without an address there is nothing to pair with: every request through the proxy counts on her identifier alone."""
         print_section(f"LT-API-21: the identifier's limit through {proxy[0]}, forwarding {forwarded[0]}")
         await _add_user(private.engine, ALICE)
         await _add_user(private.engine, BOB)
@@ -1297,7 +1310,7 @@ class TestUntrustedLocalProxy:
 
         assert _answer(wrong) == place.wrong, f"{place.name}, a wrong password through the proxy: expected {place.wrong}, the place's answer to a wrong password — got {wrong.status_code} {wrong.text}"
         assert carol.status_code == 200, f"POST /auth/login as {CAROL!r}, right password, from {LOCAL_PROXY[0]} forwarding nothing, after {ADDRESS_LIMIT - 1} failures there and one through the proxy at {place.name}: expected 200, got {carol.status_code} {carol.text}"
-        counted = (*_counted(throttle, ALICE, LOCAL_PROXY), len(throttle.by_address))
+        counted = (*_counted(throttle, ALICE, LOCAL_PROXY, identifier_address=None), len(throttle.by_address))
         assert counted == (1, ADDRESS_LIMIT - 1, 1), f"the failure through the proxy counts on Alice's identifier and on no address: (Alice, the proxy's address, address keys) {counted}"
         print_success("counted on Alice only")
 
@@ -1316,3 +1329,24 @@ class TestUntrustedLocalProxy:
         _assert_too_many_attempts(direct, f"{place.name}, the right password from {LOCAL_PROXY[0]} forwarding nothing, the address holding {ADDRESS_LIMIT} failures (barrier: the place reads that address)")
         assert _answer(through_the_proxy) == place.right, f"{place.name}, the right password through the proxy, its address locked by its own failures: expected {place.right} — no limit per address for what it forwards —, got {through_the_proxy.status_code} {through_the_proxy.text}"
         print_success("refused direct, let through the proxy")
+
+    # A-63 (f)
+    @pytest.mark.asyncio
+    async def test_the_count_without_an_address_and_the_pairs_are_apart(self, private: _Private, throttle: _Throttle, untrusted_proxy: None) -> None:
+        """LT-API-26: ten wrong passwords for Alice through the local proxy lock her through it (429), not from a public address of her own (200); ten wrong passwords for Bob from a public address lock him there (429), not through the proxy (200). The count without an address is one place, apart from every pair: neither refuses the other."""
+        print_section("LT-API-26: through the proxy and from an address, two counts")
+        await _add_user(private.engine, ALICE)
+        await _add_user(private.engine, BOB)
+        await _fail_logins_from(private, [ALICE] * IDENTIFIER_LIMIT, peer=LOCAL_PROXY, forwarded=XFF)
+        await _fail_logins_from(private, [BOB] * IDENTIFIER_LIMIT, peer=PUBLIC_PEER)
+
+        alice_through = await _login_from(private, ALICE, PASSWORD, peer=LOCAL_PROXY, forwarded=XFF)
+        alice_direct = await _login_from(private, ALICE, PASSWORD, peer=OTHER_PUBLIC_PEER)
+        bob_direct = await _login_from(private, BOB, PASSWORD, peer=PUBLIC_PEER)
+        bob_through = await _login_from(private, BOB, PASSWORD, peer=LOCAL_PROXY, forwarded=XFF)
+
+        _assert_too_many_attempts(alice_through, f"POST /auth/login as {ALICE!r} through the proxy after {IDENTIFIER_LIMIT} wrong passwords through it")
+        assert alice_direct.status_code == 200, f"POST /auth/login as {ALICE!r} from the public address {OTHER_PUBLIC_PEER[0]} after {IDENTIFIER_LIMIT} wrong passwords through the proxy: expected 200, got {alice_direct.status_code} {alice_direct.text}"
+        _assert_too_many_attempts(bob_direct, f"POST /auth/login as {BOB!r} from {PUBLIC_PEER[0]} after {IDENTIFIER_LIMIT} wrong passwords from there")
+        assert bob_through.status_code == 200, f"POST /auth/login as {BOB!r} through the proxy after {IDENTIFIER_LIMIT} wrong passwords from {PUBLIC_PEER[0]}: expected 200, got {bob_through.status_code} {bob_through.text}"
+        print_success("each count refuses its own requests only")
