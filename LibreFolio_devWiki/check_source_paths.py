@@ -92,7 +92,12 @@ def cited_paths(page: Path) -> list[tuple[int, str]]:
 
 def resolve(p: str) -> bool:
     if p.startswith("LibreFolio_developer_journal"):
-        return (JOURNAL_PARENT / p).exists()
+        # Since 10/12/2026 this app's journal lives in its project folder `librefolio/` of the journal repository;
+        # pages written before cite the old root, which still names the same file one level up.
+        if (JOURNAL_PARENT / p).exists():
+            return True
+        head, _, rest = p.partition("/")
+        return bool(rest) and (JOURNAL_PARENT / head / "librefolio" / rest).exists()
     candidate = (REPO / p) if not p.startswith("LibreFolio_devWiki") else (REPO / p)
     if candidate.exists():
         return True
