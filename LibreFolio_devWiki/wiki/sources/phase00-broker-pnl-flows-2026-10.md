@@ -87,4 +87,4 @@ the engine (train 32), the broker cards read from the engine (step H, train 35) 
 | Cards, histories, contributions | `backend/app/services/portfolio/portfolio_service.py` |
 | Internal-flow tests and aggregate guard | `backend/test_scripts/test_services/test_financial/test_portfolio_engine/test_broker_internal_flows.py` |
 | Report-currency guard | `backend/test_scripts/test_services/test_financial/test_native_cash_guard.py` |
-| Theory — internal transfers in the broker lines | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.en.md` |
+| Theory — internal transfers in the broker lines | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/broker-lines.en.md` |

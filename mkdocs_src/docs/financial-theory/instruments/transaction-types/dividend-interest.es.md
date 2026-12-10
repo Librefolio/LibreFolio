@@ -83,7 +83,7 @@ El importe retenido suele registrarse como una transacción `TAX` independiente 
 
 - 💰 **[Eventos de dividendo](../asset-events/dividend.md)** — Cómo afectan los dividendos a los precios de los activos
 - 📈 **[Eventos de interés](../asset-events/interest.md)** — Mecánica del devengo y de los cupones
-- 🔬 **[Análisis de lotes FIFO](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md#income-allocation-across-lots)** — Cómo se asigna la renta de forma proporcional entre los lotes abiertos
+- 🔬 **[Análisis de lotes FIFO](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/income-allocation.md#income-allocation-across-lots)** — Cómo se asigna la renta de forma proporcional entre los lotes abiertos
 - 💰 **[Fiscalidad](../../fundamentals/taxation.md)** — Tratamiento fiscal del rendimiento
 - 🏛️ **[Bonos](../asset-types/bonds.md)** — El principal activo que devenga intereses
 - 📈 **[Acciones](../asset-types/stocks.md)** — La principal clase de activos que paga dividendos

@@ -9,7 +9,7 @@ closed since, the biggest movers first. LibreFolio computes it the first time yo
 
 - **Period P&L**, split as on the [Period P&L card](../kpi-cards.md#card-1-period-pl) into **Unrealized change**,
   **Sales**, **Income** and **Costs** →
-  [Period P&L](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md)
+  [Period P&L](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md)
 - **Annualized**: the period result as a yearly rate, over the time the position was held in the period →
   [Net Annualized Return](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/net-annualized-return.md)
 - **Δ1** / **Δ1%** for open positions and, hidden at first, **Start Value**, **End Value**, **Oldest open lot** and
@@ -48,7 +48,7 @@ What belongs to no position gets rows of its own:
 |---|---|
 | **Unallocated income** / **Unallocated costs** | Income and costs recorded without an asset |
 | **FX on cash** | What the exchange rates did to cash you hold in another currency, one row per broker whose cash they moved |
-| **Transfers at market value** | When you look at only some brokers: the gain of securities moved to or from a broker outside your selection, made before they crossed ([Transfers at market value](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md#transfers-at-market-value)) |
+| **Transfers at market value** | When you look at only some brokers: the gain of securities moved to or from a broker outside your selection, made before they crossed ([Transfers at market value](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/other-effects.md#transfers-at-market-value)) |
 | **Other / reconciliation residual** | What is left (below) |
 
 ??? info "What goes in the reconciliation residual"
@@ -59,7 +59,7 @@ What belongs to no position gets rows of its own:
     - A sale left out of **Sales** because a rate or a purchase cost is missing.
     - The purchase cost of a tiny leftover, 0.00001 units or fewer, which a sale of almost every unit can leave.
 
-    → [FX on cash](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md#fx-on-cash)
+    → [FX on cash](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/other-effects.md#fx-on-cash)
 
 ??? tip "🙈 Hide amounts — what the chart still shows"
 

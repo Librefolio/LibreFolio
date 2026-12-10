@@ -38,7 +38,7 @@ or securities between two of your brokers is neither a gain nor a loss, so no li
 
 With one broker, or on a broker's page, only the total is drawn.
 
-🔗 **Theory**: [Internal transfers in the broker lines](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md#internal-transfers-broker-lines)
+🔗 **Theory**: [Internal transfers in the broker lines](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/broker-lines.md#internal-transfers-broker-lines)
 
 ## Candles — the swing inside the period {: #pnl-candles }
 
@@ -106,7 +106,7 @@ In **Candles** and **Income**, the buttons in the top-right corner of the plot, 
 
 - 💰 **[KPI Cards](../kpi-cards.md)** — Net Worth, Period P&L, Returns
 - 💼 **[NAV / Net Worth](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)**
-- 💸 **[Deposited Capital & Total P&L](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md)**
+- 💸 **[Deposited Capital & Total P&L](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)**
 - 📈 **[TWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md)** · **[MWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)** · **[Timing Effect](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/timing-effect.md)**
 - 🛠️ **[Chart internals](../../../developer/frontend/components/charts/index.md)** — for developers: how these charts are built
 

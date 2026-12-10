@@ -61,4 +61,4 @@ La finestra parte dalla prima transazione che influisce sul lotto: BUY, SELL, AD
 
 ## ⚠️ Il difetto: diluizione dei flussi di cassa
 
-Il ROI semplice resta sensibile all'importo e alla tempistica del capitale aggiunto. Se aggiungi un apporto consistente dopo che i guadagni si sono già verificati, il rapporto può calare anche se il valore di mercato non è diminuito. Usa [P&L periodo](period-pnl.md), [TWRR](twrr.md) e [MWRR](mwrr.md) per separare il profitto assoluto, il rendimento della strategia e il rendimento dell'investitore ponderato per il denaro.
+Il ROI semplice resta sensibile all'importo e alla tempistica del capitale aggiunto. Se aggiungi un apporto consistente dopo che i guadagni si sono già verificati, il rapporto può calare anche se il valore di mercato non è diminuito. Usa [P&L periodo](period-pnl/index.md), [TWRR](twrr.md) e [MWRR](mwrr.md) per separare il profitto assoluto, il rendimento della strategia e il rendimento dell'investitore ponderato per il denaro.

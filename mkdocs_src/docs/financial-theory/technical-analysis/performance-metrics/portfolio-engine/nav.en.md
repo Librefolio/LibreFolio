@@ -32,7 +32,7 @@ with $N_{b,c}(t)$ the balance broker $b$ holds in currency $c$ on $t$, scaled by
 
 A position whose asset has no mark yet — no quote, no BUY or SELL and no [transfer cost estimate](price-resolution.md#transfer-cost-estimate) on or before $t$ — enters $\mathrm{MV}(t)$ at its cost basis $\mathrm{CB}(a,b,t)$ instead when that cost is complete, and is left out of NAV otherwise.
 
-🔗 See **[Portfolio Engine — §3 Position State](index.md#3-position-state)** and **[§5 Aggregation](index.md#5-portfolio-aggregation)** for full derivation.
+🔗 See **[Portfolio Engine — §3 Position State](position-state.md#3-position-state)** and **[§5 Aggregation](portfolio-aggregation.md#5-portfolio-aggregation)** for full derivation.
 
 ---
 
@@ -68,7 +68,7 @@ $$
 ## ⚖️ Key Distinctions
 
 - **NAV vs [Book Value](book-value.md)**: NAV = market value; Book = acquisition cost. Difference = unrealized gains.
-- **NAV vs [Period PnL](period-pnl.md)**: NAV = snapshot; Period PnL = flow-adjusted change over time.
+- **NAV vs [Period PnL](period-pnl/index.md)**: NAV = snapshot; Period PnL = flow-adjusted change over time.
 
 ---
 

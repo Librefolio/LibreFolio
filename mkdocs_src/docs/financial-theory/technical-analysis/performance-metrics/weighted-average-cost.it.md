@@ -151,7 +151,7 @@ $$
 \mathrm{CB}(a,b,t) = q(a,b,t) \times \mathrm{PMC}^{T}(a,b,t)
 $$
 
-con **nessun tasso di cambio a $t$**: è ciò che è stato pagato e non si muove quando si muovono i tassi di cambio. Per un asset quotato in un'altra valuta, l'effetto del tasso di cambio risiede quindi nella plusvalenza/minusvalenza latente — valore di mercato al tasso di cambio del giorno meno costo storico — dove la dashboard lo separa (vedi [P&L periodo](portfolio-engine/period-pnl.md#unrealized-change-by-currency)).
+con **nessun tasso di cambio a $t$**: è ciò che è stato pagato e non si muove quando si muovono i tassi di cambio. Per un asset quotato in un'altra valuta, l'effetto del tasso di cambio risiede quindi nella plusvalenza/minusvalenza latente — valore di mercato al tasso di cambio del giorno meno costo storico — dove la dashboard lo separa (vedi [P&L periodo](portfolio-engine/period-pnl/by-currency.md#unrealized-change-by-currency)).
 
 La valuta di destinazione dipende da dove viene mostrato il PMC:
 
@@ -215,7 +215,7 @@ Questo impedisce quantità temporaneamente negative e assicura che la vendita le
 
 ## 🔗 Correlati
 
-- 🔬 **[Analisi dei lotti FIFO](fifo-engine/fifo-lot-analysis.md)** — Complemento per lotto: traccia individualmente ogni lotto di acquisizione invece di fonderli in un'unica media
+- 🔬 **[Analisi dei lotti FIFO](fifo-engine/fifo-lot-analysis/index.md)** — Complemento per lotto: traccia individualmente ogni lotto di acquisizione invece di fonderli in un'unica media
 - 🔁 **[Acquisto e vendita](../../instruments/transaction-types/buy-sell.md)** — Transazioni che alimentano il pool PMC
 - 📈 **[NAV / Patrimonio netto](portfolio-engine/nav.md)** — In che modo il valore contabile basato sul PMC differisce dal NAV a prezzi di mercato
 - 📖 **[Valore contabile](portfolio-engine/book-value.md)** — Costo di carico delle posizioni aperte: la somma dei costi storici
