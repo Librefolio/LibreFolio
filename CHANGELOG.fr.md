@@ -530,6 +530,10 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - AI Export : le composant `asset.identity` passe à la version 2 et ne porte plus la classification de l'actif (pays et secteurs) ; un nouveau composant, `asset.profile`, porte les données du profil de l'actif avec la date de chaque valeur, partout où `asset.identity` est exporté. Un prompt ou un outil qui lisait la classification dans `asset.identity` la lit désormais dans `asset.profile`. Les pays et secteurs saisis en 1.3 valent depuis le premier jour de l'actif dans LibreFolio (sa création, son premier prix ou sa première transaction) : l'export d'une période passée les contient toujours.
 - AI Export API: a snapshot request without `broker_ids` reads the brokers you own (before: every broker you can access); `asset.position_scope` v2 says `OWNED_BROKERS` / `REQUESTED_BROKERS` (before `WHOLE_ACCESSIBLE_PORTFOLIO` / `SCOPED_BROKERS`); `broker.concentration_comparison` v3 says `owned_brokers_whole` and is unavailable (`broker_not_owned`) on a broker you do not own; a new 422 reason, `no_owned_brokers`.
 
+#### 🐳 Docker, sauvegardes et documentation
+
+- Sauvegardes : l'origine `pre-restore` disparaît de l'API (`origin` dans `GET /api/v1/backup/instance/jobs`, `backup_origin` dans la vérification d'une archive avant une restauration) et du filtre « Créée depuis » de la liste des sauvegardes. Aucun LibreFolio n'a jamais fait de sauvegarde de cette origine : la copie qu'une restauration garde pour revenir en arrière n'est pas une sauvegarde, et elle disparaît au premier démarrage réussi.
+
 #### 🛠️ Serveur, API et ligne de commande
 
 - Les endpoints de requête des prix, de requête des événements et de conversion ne signalent plus les taux de change manquants comme texte dans `errors` : ils arrivent dans une nouvelle liste `fx_issues` de `{code, from_currency, to_currency, first_date, last_date, count}`, dans le sens de la conversion.

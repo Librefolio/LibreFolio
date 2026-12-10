@@ -31,7 +31,7 @@ Contract (``B6r-fb24-backend-interface.md`` §2, §5):
 - LIST-007, OpenAPI. Guard (green before): the panel's and the administrators' ``GET /jobs/{id}`` answer
   ``InstanceBackupJob``, which has NO ``origin`` field. Contract (red before): ``GET /backup/instance/jobs`` answers
   ``InstanceBackupList`` whose ``items`` are ``InstanceBackupEntry``: the properties of ``InstanceBackupJob`` plus
-  ``origin``, one of ``ui``, ``cli``, ``pre-restore``, ``panel``.
+  ``origin``, one of ``ui``, ``cli``, ``panel``.
 
 Untestable here: that a kept backup never expires by age (``JOB_RETENTION`` is a constant of the service, with no seam
 the API reaches; the service suite owns it), and the cleanup's own cases (``plan_cleanup``, ``apply_cleanup``).
@@ -98,7 +98,7 @@ POLL_INTERVAL_S = 0.05
 #: The name a finished backup's folder takes in ``backups/`` (interface §1): the archive inside keeps today's name.
 KEPT_NAME = re.compile(r"librefolio-backup-\d{8}-\d{6}-(?P<origin>[a-z-]+)-(?P<short>[0-9a-f]{8})")
 SHA256 = re.compile(r"[0-9a-f]{64}")
-ORIGINS = {"ui", "cli", "pre-restore", "panel"}
+ORIGINS = {"ui", "cli", "panel"}
 #: What an entry adds to its job's view: who made it, and the space it takes once restored (A10, T-10).
 ENTRY_ONLY = {"origin", "content_bytes", "content_parts"}
 JOB_NOT_FOUND = (404, "backup_job_not_found")
@@ -537,7 +537,7 @@ def test_the_job_view_has_no_origin_and_the_panel_routes_answer_it():
 
 def test_the_list_answers_entries_that_are_a_job_plus_its_origin():
     """LIST-007b: ``GET /backup/instance/jobs`` answers ``InstanceBackupList``, whose ``items`` are ``InstanceBackupEntry``:
-    every property of ``InstanceBackupJob`` plus ``origin`` (one of ui, cli, pre-restore, panel). Red today: the route and
+    every property of ``InstanceBackupJob`` plus ``origin`` (one of ui, cli, panel). Red today: the route and
     both schemas do not exist."""
     document = backup_app().openapi()
     operation = document["paths"].get("/api/v1/backup/instance/jobs", {}).get("get")
