@@ -72,7 +72,7 @@ Haz clic en el **icono de candado** (🔒) de la cabecera.
 | 🛡️ Seguridad | **Requerir verificación por correo electrónico** | Desactivado | Las cuentas nuevas deben abrir un enlace enviado a su dirección antes de poder iniciar sesión; la primera cuenta nunca espera y las cuentas existentes no se ven afectadas. Solo se activa mientras el correo electrónico funciona y se puede usar `LIBREFOLIO_PUBLIC_URL`: hasta entonces, el interruptor está deshabilitado. Consulta *Verificación por correo electrónico* en [Correo electrónico](email.md). |
 | 🔄 Tarea de actualización | **Planificador habilitado** | Activado | Activa o desactiva las actualizaciones automáticas de precios y tipos de cambio, y la lectura semanal del perfil de los activos: [Planificador de datos de mercado](#market-data-scheduler). |
 | 🧠 Memoria | **Tamaño máximo de archivo para cargar** | 10 MB | El archivo más grande que los usuarios pueden cargar, incluidos los informes del bróker. Auméntalo si se rechaza una exportación grande. |
-| 🧠 Memoria | **Espacio total de LibreFolio (MB)** | `0`, sin límite | El máximo de megabytes que puede ocupar la instancia: es la referencia con la que se dibuja la barra de espacio de **Archivos**. `0` significa sin límite: entonces la barra muestra el disco. El mismo campo está debajo de esa barra, en **Avanzado**. `LIBREFOLIO_STORAGE_LIMIT_MB`, cuando está definida, tiene prioridad y lo bloquea: el campo es de solo lectura e indica que lo establece quien aloja la instancia ([Variables de entorno](configuration.md)). **Abrir la configuración**, ante un rechazo por el límite, abre esta pestaña con la fila resaltada; la pestaña permanece bloqueada. Consulta [La barra de espacio](backup_restore.md#space-used). |
+| 🧠 Memoria | **Espacio total de LibreFolio (MB)** | `0`, sin límite | El máximo de megabytes que puede ocupar la instancia: es la referencia con la que se dibuja la barra de espacio de **Archivos**. `0` significa sin límite: entonces la barra muestra el disco. El mismo campo está debajo de esa barra, en **Avanzado**. `LIBREFOLIO_STORAGE_LIMIT_MB`, cuando está definida, tiene prioridad y lo bloquea: el campo es de solo lectura e indica que lo establece quien aloja la instancia ([Variables de entorno](configuration/index.md)). **Abrir la configuración**, ante un rechazo por el límite, abre esta pestaña con la fila resaltada; la pestaña permanece bloqueada. Consulta [La barra de espacio](backup_restore.md#space-used). |
 | 🌍 Valores predeterminados | **Moneda predeterminada** | `EUR` | La moneda con la que los usuarios nuevos registran sus datos. Antes del primer guardado, decide `LIBREFOLIO_DEFAULT_CURRENCY` (más abajo). |
 | 🌍 Valores predeterminados | **Idioma predeterminado** | `en` | 🇬🇧 `en`, 🇮🇹 `it`, 🇫🇷 `fr` o 🇪🇸 `es`. También es el idioma de los correos electrónicos enviados a personas que aún no tienen cuenta. Antes del primer guardado, decide `LIBREFOLIO_DEFAULT_LANGUAGE` (más abajo). |
 | 🌍 Valores predeterminados | **Tema predeterminado** | `auto` | ☀️ `light`, 🌙 `dark` o 🖥️ `auto`, que sigue al dispositivo. Se aplica a cada usuario que no haya elegido un tema propio, no solo a los usuarios nuevos; un cambio les llega en su siguiente inicio de sesión. |
@@ -305,9 +305,9 @@ Cada hallazgo indica qué va mal, con un icono y un color: ❌ un **error**, ⚠
 | Cifrado del correo electrónico | ⚠️ Los correos electrónicos, sus enlaces y la contraseña SMTP viajan sin cifrar a un servidor fuera de tu red local | **Abrir la pestaña Correo electrónico** |
 | Enlaces en los correos electrónicos | ℹ️ El correo electrónico funciona, pero `LIBREFOLIO_PUBLIC_URL` no está definida. ⚠️ `LIBREFOLIO_PUBLIC_URL` no se puede usar al inicio de un enlace | **Abrir la pestaña Correo electrónico** |
 | Secretos de los plugins | ❌ Los secretos de plugins de toda la instancia no se pueden leer con la clave de la instancia | **Abrir la configuración de plugins**, en **Configuración › Plugins** |
-| Comprobación de la clave | ❌ La clave de la instancia no es aquella con la que se escribieron los datos de esta instancia: vuelve a poner la clave correcta, o acepta la nueva a propósito ([La comprobación de la clave](configuration_secrets.md#instance-key-check)) | **Abrir la configuración de plugins**, en **Configuración › Plugins** |
+| Comprobación de la clave | ❌ La clave de la instancia no es aquella con la que se escribieron los datos de esta instancia: vuelve a poner la clave correcta, o acepta la nueva a propósito ([La comprobación de la clave](configuration_secrets/instance_key.md#instance-key-check)) | **Abrir la configuración de plugins**, en **Configuración › Plugins** |
 | Registro abierto, comprobado por tu navegador | ⚠️ **Registro** está en **Abierto** y llegaste a LibreFolio en una dirección fuera de tu red local, como en [la advertencia sobre las páginas](#open-registration-warning) | **Cambiar quién puede registrarse**, en **Configuración global**. Ninguno cuando `LIBREFOLIO_REGISTRATION` establece el modo: en su lugar, el hallazgo nombra esa variable |
-| Un script bloqueado, comprobado por tu navegador | ⚠️ Un script que LibreFolio no envió, añadido por un proxy, una CDN o una extensión del navegador, fue bloqueado en esta pestaña del navegador: el hallazgo nombra sus fuentes. Desaparece cuando cierras la pestaña. No se corrige en el servidor, sino en el proxy, la CDN o la extensión: [Un script que no enviaste](configuration_security.md#csp-blocked-script) | — |
+| Un script bloqueado, comprobado por tu navegador | ⚠️ Un script que LibreFolio no envió, añadido por un proxy, una CDN o una extensión del navegador, fue bloqueado en esta pestaña del navegador: el hallazgo nombra sus fuentes. Desaparece cuando cierras la pestaña. No se corrige en el servidor, sino en el proxy, la CDN o la extensión: [Un script que no enviaste](configuration_security/csp.md#csp-blocked-script) | — |
 
 Cada fila tiene un botón de ayuda, elegido según quién puede resolver la comprobación:
 
@@ -315,7 +315,7 @@ Cada fila tiene un botón de ayuda, elegido según quién puede resolver la comp
 
 Una comprobación sin página propia y sin soporte no tiene botón.
 
-Los hallazgos sin enlace se corrigen en la configuración del servidor (**archivo `.env`**) y requieren un reinicio: qué hacer para cada uno está en la tabla de [Comprobaciones al arrancar](configuration_security.md#startup-checks), donde el log del servidor informa de las mismas comprobaciones.
+Los hallazgos sin enlace se corrigen en la configuración del servidor (**archivo `.env`**) y requieren un reinicio: qué hacer para cada uno está en la tabla de [Comprobaciones al arrancar](configuration_security/startup_checks.md#startup-checks), donde el log del servidor informa de las mismas comprobaciones.
 
 ### 🔢 El número en la pestaña {: #security-badge }
 
@@ -338,7 +338,7 @@ Sin ningún hallazgo, la pestaña dice *Nada requiere tu atención.* Debajo de l
 
 ## 🔗 Relacionado
 
-- 📝 **[Variables de entorno](configuration.md)** — La configuración que, en su lugar, está en el archivo `.env`
+- 📝 **[Variables de entorno](configuration/index.md)** — La configuración que, en su lugar, está en el archivo `.env`
 - 👥 **[Usuarios e invitaciones](users/index.md)** — Las cuentas de la instancia, las invitaciones y los enlaces de restablecimiento de contraseña
 - 👤 **[Preferencias del usuario](../user/settings/preferences.md)** — Lo que cada usuario puede cambiar por sí mismo
 - 🧑‍💻 Para desarrolladores: **[Sistema de configuración](../developer/architecture/settings/index.md)**,

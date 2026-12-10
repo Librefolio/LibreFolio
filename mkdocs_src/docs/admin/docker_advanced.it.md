@@ -427,7 +427,7 @@ File che puoi trovare accanto al database:
 
 ### 🔑 4. Variabili d'ambiente
 
-Tutta la configurazione sta **in `.env`** (copiato da `.env.example`); lascia così le variabili Docker del blocco `environment:`. Ogni variabile e il suo effetto: [Guida alla configurazione](configuration.md).
+Tutta la configurazione sta **in `.env`** (copiato da `.env.example`); lascia così le variabili Docker del blocco `environment:`. Ogni variabile e il suo effetto: [Guida alla configurazione](configuration/index.md).
 
 🔐 **Utenti connessi tra i riavvii.** In `.env`, `JWT_SECRET` a una lunga stringa casuale, per esempio l'output di `openssl rand -hex 32`:
 

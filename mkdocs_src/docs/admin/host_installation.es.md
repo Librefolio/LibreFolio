@@ -106,7 +106,7 @@ Resultado: el archivo `.env` con valores predeterminados que funcionan tal cual.
 | `LIBREFOLIO_DATA_DIR` | `./backend/data/prod` | Directorio de la base de datos, los archivos subidos y los registros (consulta [Estructura del sistema de archivos](filesystem.md)). |
 | `LOG_LEVEL` | `INFO` | Verbosidad del registro. |
 
-Las demás variables: [Guía de variables de entorno](configuration.md).
+Las demás variables: [Guía de variables de entorno](configuration/index.md).
 
 ### 🚀 5. Iniciar el servidor
 

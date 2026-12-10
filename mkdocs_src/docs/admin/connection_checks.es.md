@@ -176,7 +176,7 @@ Que además sea `Secure`, es decir, que se envíe solo por HTTPS, depende de `SE
 
 Las mayúsculas y los espacios alrededor del valor no importan.
 Cualquier otro valor detiene LibreFolio al arrancar.
-Cuándo `always` o `never` es la elección correcta: [Configuración](configuration.md#session-cookie-secure).
+Cuándo `always` o `never` es la elección correcta: [Configuración](configuration/sessions.md#session-cookie-secure).
 
 La marca se decide al iniciar sesión: una cookie que ya está en el navegador conserva la marca que recibió entonces.
 Tras arreglar el proxy o la opción, cierra sesión y vuelve a iniciarla.
@@ -212,7 +212,7 @@ La consola no puede mostrarlo: `document.cookie` omite las cookies `HttpOnly`.
 | La línea sobre la cookie de sesión, o `"cookie_secure":false` en la dirección HTTPS | El proxy no envía `X-Forwarded-Proto: https`, o `SESSION_COOKIE_SECURE` es `never` | Arregla el proxy ([Detrás de un proxy inverso](connection_proxy.md#reverse-proxy)) o vuelve a poner la opción en `auto`, y recarga |
 | `"cookie_secure":true`, pero la cookie `session` no es `Secure` | La cookie se estableció antes del arreglo | Cierra sesión y vuelve a iniciarla |
 | `{"detail":"Not authenticated"}` | No hay sesión en esta dirección | Inicia sesión en esta dirección, en el mismo navegador |
-| Cada inicio de sesión acaba otra vez en la página de inicio de sesión | La cookie es `Secure`, pero el navegador usa HTTP sin cifrar: `SESSION_COOKIE_SECURE=always`, o un proxy que envía `X-Forwarded-Proto: https` a un navegador con HTTP sin cifrar | Usa la dirección HTTPS o arregla el proxy: [Configuración](configuration.md#session-cookie-secure) |
+| Cada inicio de sesión acaba otra vez en la página de inicio de sesión | La cookie es `Secure`, pero el navegador usa HTTP sin cifrar: `SESSION_COOKIE_SECURE=always`, o un proxy que envía `X-Forwarded-Proto: https` a un navegador con HTTP sin cifrar | Usa la dirección HTTPS o arregla el proxy: [Configuración](configuration/sessions.md#session-cookie-secure) |
 | Desde fuera, la dirección HTTPS no se carga | Una dirección de Tailscale Serve es privada; un Funnel nuevo necesita aprobación y unos minutos | Enciende Tailscale en el teléfono, o usa Funnel; aprueba el Funnel y espera ([Exposición segura: acceso público con Funnel](service_exposure_funnel.md#step-2-approve-and-wait-for-propagation)) |
 | Desde fuera, se carga `http://…:6040` sin cifrar | El puerto de LibreFolio está abierto a internet: una redirección de puertos en el router, o un servidor con dirección pública | Ciérralo: quita la redirección de puertos o bloquea el puerto en el cortafuegos del servidor. Tailscale no necesita ningún puerto abierto, un proxy inverso solo el suyo |
 | `client_class` muestra `lan` o `loopback` desde datos móviles, o el HTTP sin cifrar desde internet muestra **Conexión: red local**, *Incierta* | El servidor no puede ver de dónde vienen los visitantes | Consulta [Límites](#limits); con Nginx, añade la línea `X-Forwarded-For` |
@@ -254,4 +254,4 @@ Los límites por dirección del visitante son otra cuestión: [La dirección del
 - 🔐 **[Seguridad de la conexión](../user/connection-security.md)** — La guía de usuario: los tres niveles y qué hacer en cada uno
 - 🌐 **[Exposición segura](service_exposure.md)** — Tailscale, de una VPN privada a una dirección HTTPS pública
 - 🐳 **[Docker avanzado](docker_advanced.md)** — Archivo Compose, variables de entorno, proxy inverso
-- 📝 **[Configuración](configuration.md)** — `SESSION_COOKIE_SECURE` y todas las demás opciones de `.env`
+- 📝 **[Configuración](configuration/index.md)** — `SESSION_COOKIE_SECURE` y todas las demás opciones de `.env`

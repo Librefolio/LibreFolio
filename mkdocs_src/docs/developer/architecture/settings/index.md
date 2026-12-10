@@ -46,5 +46,5 @@ before sign-in, through `GET /system/instance`.
 
 - 🧹 **[Cache Registry & Admin](../settings_cache.md)** — the named TTL caches and their endpoints under
   `/api/v1/settings/cache/*`
-- 🛠️ **[Configuration](../../../admin/configuration.md)** — the admin-facing list of the variables
+- 🛠️ **[Configuration](../../../admin/configuration/index.md)** — the admin-facing list of the variables
 - ⚙️ **[Global Settings](../../../admin/settings.md)** — the admin view of the Global Settings tab

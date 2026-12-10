@@ -46,7 +46,7 @@ Administrators see one more line in the indicator's details; the level stays **C
     On the host, restart `./dev.py server` (it reads `.env` too). Then sign out and sign in again.
 
     Use `never` only for the rare proxy that claims HTTPS while the browser is on plain HTTP.
-    Every option: [Configuration](configuration.md#session-cookie-secure).
+    Every option: [Configuration](configuration/sessions.md#session-cookie-secure).
 
 ### 🛤️ What Happens to the Visitor's Address {: #address-path }
 
@@ -356,7 +356,7 @@ counting them.
 - **In the security checks**, as a warning of `platform.client_address`.
   The check tells what the server has met since its last start: after a restart it reads `ok` until such a
   request comes again. So it never appears among the
-  [startup checks](configuration_security.md#startup-checks).
+  [startup checks](configuration_security/startup_checks.md#startup-checks).
 
 **How to fix it.** In LibreFolio's `.env`, `FORWARDED_ALLOW_IPS` if the proxy forwards `X-Forwarded-For`,
 `LIBREFOLIO_CLIENT_IP_HEADER` if it sets a header of its own and every request crosses it: values and restart in

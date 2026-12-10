@@ -106,7 +106,7 @@ Result: the `.env` file with defaults that work as they are. The main variables:
 | `LIBREFOLIO_DATA_DIR` | `./backend/data/prod` | Directory of the database, uploaded files and logs (see [Filesystem Structure](filesystem.md)). |
 | `LOG_LEVEL` | `INFO` | Logging verbosity. |
 
-The other variables: [Environment Variables Guide](configuration.md).
+The other variables: [Environment Variables Guide](configuration/index.md).
 
 ### 🚀 5. Start the Server
 

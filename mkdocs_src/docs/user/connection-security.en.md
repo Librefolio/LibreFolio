@@ -210,6 +210,6 @@ Whatever the indicator shows, the advice stays the same: use the HTTPS address.
   HTTPS address, the session cookie and the reverse proxy
 - 🐳 **[Advanced Docker](../admin/docker_advanced.md)** — Compose file, environment variables,
   reverse proxy
-- 📝 **[Configuration](../admin/configuration.md)** — Every option of the `.env` file
+- 📝 **[Configuration](../admin/configuration/index.md)** — Every option of the `.env` file
 - 📦 **[Installation with Docker](installation.md)** — Local and remote access after installing
 - 📱 **[Install as App (PWA)](pwa.md)** — Needs an HTTPS address

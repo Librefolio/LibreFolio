@@ -44,5 +44,5 @@ flowchart LR
   the cancellation.
 
 The administrator's side is in [Global Settings](../../../admin/settings.md), section «Who Can Sign Up»;
-[Configuration](../../../admin/configuration.md), section «Accounts and Sign-ups»; and
+[Configuration](../../../admin/configuration/index.md), section «Accounts and Sign-ups»; and
 [Command-Line Tools](../../../admin/cli_tools.md), section «Manage Users».

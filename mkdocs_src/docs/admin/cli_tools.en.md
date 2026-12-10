@@ -45,8 +45,8 @@ The server answers on the chosen port (`PORT` from `.env`, else 6040).
 
 - 🧮 More workers serve more requests at once: use them on any machine with more than one CPU. `auto` starts $\max(1,\ 2\,(n-1))$ workers on $n$ CPUs.
 - ⏳ At the first start, or when they are out of date, the server builds the web interface and this documentation: it takes a few minutes. If the interface does not build, the server does not start.
-- 🔑 A restart signs everybody out, unless `JWT_SECRET` is set in `.env` ([Configuration](configuration.md)).
-- ⏹️ Ctrl+C stops the server cleanly: `dev.py` gives it the [shutdown budget](configuration_security.md#shutdown) plus 2 seconds (10 seconds by default), then ends it; a second Ctrl+C ends it at once. A SIGTERM sent to `dev.py` alone, by a process supervisor for example, gets the same wait: `dev.py` passes it on to the server.
+- 🔑 A restart signs everybody out, unless `JWT_SECRET` is set in `.env` ([Configuration](configuration/index.md)).
+- ⏹️ Ctrl+C stops the server cleanly: `dev.py` gives it the [shutdown budget](configuration_security/shutdown.md#shutdown) plus 2 seconds (10 seconds by default), then ends it; a second Ctrl+C ends it at once. A SIGTERM sent to `dev.py` alone, by a process supervisor for example, gets the same wait: `dev.py` passes it on to the server.
 
 ??? note "⚙️ Other server options — rarely needed"
 

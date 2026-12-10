@@ -134,14 +134,14 @@ Presente solo quando un pannello di hosting apre la tua istanza. Non è in un [b
 
 ### 🗄️ `cache/`
 
-`pdf-fonts/`: i font cinesi, giapponesi e coreani che l'anteprima PDF scarica al primo uso quando il PDF li utilizza, vedi [La Content-Security-Policy](configuration_security.md#csp).
+`pdf-fonts/`: i font cinesi, giapponesi e coreani che l'anteprima PDF scarica al primo uso quando il PDF li utilizza, vedi [La Content-Security-Policy](configuration_security/csp.md#csp).
 Eliminarla non fa perdere nulla; non fa parte di un [backup](backup_restore.md).
 
 ### 🔐 `secrets/`
 
-- 🔑 `instance.key` è la [chiave dell'istanza](configuration_secrets.md#instance-key), da cui LibreFolio deriva le sue chiavi di crittografia. Se manca, LibreFolio la tratta come un primo utilizzo: crea una nuova chiave e ciò che era stato cifrato con quella vecchia non può più essere letto.
-- 🔒 Cartella con permessi `0700`, file con permessi `0600`, di proprietà dell'utente che esegue LibreFolio. Altrimenti il [log di avvio](configuration_security.md#startup-checks) mostra un avviso, o un errore se LibreFolio stesso non riesce ad aprirli.
-- ⛔ Non modificare, sostituire o eliminare mai l'`instance.key` in uso. Se è danneggiata, o se LibreFolio ha già sostituito una chiave persa con una nuova: ferma LibreFolio e rimetti la tua copia prima che qualcuno inserisca di nuovo un segreto di un plugin, vedi [La chiave dell'istanza](configuration_secrets.md#instance-key).
+- 🔑 `instance.key` è la [chiave dell'istanza](configuration_secrets/instance_key.md#instance-key), da cui LibreFolio deriva le sue chiavi di crittografia. Se manca, LibreFolio la tratta come un primo utilizzo: crea una nuova chiave e ciò che era stato cifrato con quella vecchia non può più essere letto.
+- 🔒 Cartella con permessi `0700`, file con permessi `0600`, di proprietà dell'utente che esegue LibreFolio. Altrimenti il [log di avvio](configuration_security/startup_checks.md#startup-checks) mostra un avviso, o un errore se LibreFolio stesso non riesce ad aprirli.
+- ⛔ Non modificare, sostituire o eliminare mai l'`instance.key` in uso. Se è danneggiata, o se LibreFolio ha già sostituito una chiave persa con una nuova: ferma LibreFolio e rimetti la tua copia prima che qualcuno inserisca di nuovo un segreto di un plugin, vedi [La chiave dell'istanza](configuration_secrets/instance_key.md#instance-key).
 - ♻️ Quando ripristini la directory dati, rimetti `secrets/` insieme ad essa prima di avviare LibreFolio. Non avviare mai LibreFolio su dati ripristinati senza il suo `secrets/`.
 - ⚙️ Con la chiave in `LIBREFOLIO_INSTANCE_KEY` o `LIBREFOLIO_INSTANCE_KEY_FILE`, LibreFolio non usa questa cartella.
 
@@ -164,7 +164,7 @@ LIBREFOLIO_TEST_DATA_DIR=/path/to/test   # test data directory
 - ./LibreFolio-data:/app/backend/data/prod-docker
 ```
 
-Le altre variabili e il file `.env`: [Configurazione](configuration.md).
+Le altre variabili e il file `.env`: [Configurazione](configuration/index.md).
 
 ---
 

@@ -208,7 +208,7 @@ Cada versión se publica con estas etiquetas:
 
 Toda la configuración de LibreFolio, como el puerto y la clave de seguridad de la sesión, se encuentra en el archivo `.env` como variables de entorno.
 
-Para conocer cada opción y cómo se resuelve su valor, consulta la [Guía de configuración del Manual del administrador](../admin/configuration.md).
+Para conocer cada opción y cómo se resuelve su valor, consulta la [Guía de configuración del Manual del administrador](../admin/configuration/index.md).
 
 ---
 

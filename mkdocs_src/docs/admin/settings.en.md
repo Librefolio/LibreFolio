@@ -72,7 +72,7 @@ Click the **lock icon** (🔒) in the header.
 | 🛡️ Security | **Require Email Verification** | Off | New accounts must open a link sent to their address before they can sign in; the first account never waits and existing accounts are not affected. It turns on only while email works and `LIBREFOLIO_PUBLIC_URL` can be used: until then the switch is disabled. See *Email Verification* in [Email](email.md). |
 | 🔄 Update Job | **Scheduler Enabled** | On | Turns the automatic price and exchange-rate updates, and the weekly asset profile read, on or off: [Market Data Scheduler](#market-data-scheduler). |
 | 🧠 Memory | **Max File Upload Size** | 10 MB | The largest file users can upload, broker reports included. Raise it if a large export is refused. |
-| 🧠 Memory | **LibreFolio total space (MB)** | `0`, no limit | The most megabytes the instance may take: it is the line the space bar of **Files** is drawn against. `0` means no limit: the bar then shows the disk. The same field is under that bar, in **Advanced**. `LIBREFOLIO_STORAGE_LIMIT_MB`, when set, wins and locks it: the field is read-only and says that whoever hosts the instance sets it ([Environment Variables](configuration.md)). **Open the settings**, on a refusal of the limit, opens this tab with the row highlighted; the tab stays locked. See [The Space Bar](backup_restore.md#space-used). |
+| 🧠 Memory | **LibreFolio total space (MB)** | `0`, no limit | The most megabytes the instance may take: it is the line the space bar of **Files** is drawn against. `0` means no limit: the bar then shows the disk. The same field is under that bar, in **Advanced**. `LIBREFOLIO_STORAGE_LIMIT_MB`, when set, wins and locks it: the field is read-only and says that whoever hosts the instance sets it ([Environment Variables](configuration/index.md)). **Open the settings**, on a refusal of the limit, opens this tab with the row highlighted; the tab stays locked. See [The Space Bar](backup_restore.md#space-used). |
 | 🌍 Defaults | **Default Currency** | `EUR` | The currency new users report in. Before the first save, `LIBREFOLIO_DEFAULT_CURRENCY` decides (below). |
 | 🌍 Defaults | **Default Language** | `en` | 🇬🇧 `en`, 🇮🇹 `it`, 🇫🇷 `fr` or 🇪🇸 `es`. It is also the language of the emails sent to people who have no account yet. Before the first save, `LIBREFOLIO_DEFAULT_LANGUAGE` decides (below). |
 | 🌍 Defaults | **Default Theme** | `auto` | ☀️ `light`, 🌙 `dark` or 🖥️ `auto`, which follows the device. Applies to every user who has not chosen a theme of their own, not only to new users; a change reaches them at their next sign-in. |
@@ -305,9 +305,9 @@ Each finding says what is wrong, with an icon and a colour: ❌ an **error**, �
 | Email encryption | ⚠️ Emails, their links and the SMTP password travel unencrypted to a server outside your local network | **Open the Email tab** |
 | Links in emails | ℹ️ Email works, but `LIBREFOLIO_PUBLIC_URL` is not set. ⚠️ `LIBREFOLIO_PUBLIC_URL` cannot be used at the start of a link | **Open the Email tab** |
 | Plugin secrets | ❌ Instance-wide plugin secrets cannot be read with the instance key | **Open the plugin settings**, in **Settings › Plugins** |
-| Key check | ❌ The instance key is not the one this instance's data was written with: put the right key back, or accept the new one on purpose ([The Key Check](configuration_secrets.md#instance-key-check)) | **Open the plugin settings**, in **Settings › Plugins** |
+| Key check | ❌ The instance key is not the one this instance's data was written with: put the right key back, or accept the new one on purpose ([The Key Check](configuration_secrets/instance_key.md#instance-key-check)) | **Open the plugin settings**, in **Settings › Plugins** |
 | Open registration, checked by your browser | ⚠️ **Registration** is **Open** and you reached LibreFolio at an address outside your local network, as for [the warning above the pages](#open-registration-warning) | **Change who can sign up**, in **Global Settings**. None when `LIBREFOLIO_REGISTRATION` sets the mode: the finding names that variable instead |
-| A blocked script, checked by your browser | ⚠️ A script that LibreFolio did not send, added by a proxy, a CDN or a browser extension, was blocked in this browser tab: the finding names its sources. It goes when you close the tab. Not fixed on the server, but in the proxy, the CDN or the extension: [A Script You Did Not Send](configuration_security.md#csp-blocked-script) | — |
+| A blocked script, checked by your browser | ⚠️ A script that LibreFolio did not send, added by a proxy, a CDN or a browser extension, was blocked in this browser tab: the finding names its sources. It goes when you close the tab. Not fixed on the server, but in the proxy, the CDN or the extension: [A Script You Did Not Send](configuration_security/csp.md#csp-blocked-script) | — |
 
 Every row has a help button, chosen by who can solve the check:
 
@@ -315,7 +315,7 @@ Every row has a help button, chosen by who can solve the check:
 
 A check without a page of its own and without support has no button.
 
-The findings without a link are fixed in the server's configuration (**`.env` file**) and need a restart: what to do for each one is in the table of [Startup Checks](configuration_security.md#startup-checks), where the server's log reports the same checks.
+The findings without a link are fixed in the server's configuration (**`.env` file**) and need a restart: what to do for each one is in the table of [Startup Checks](configuration_security/startup_checks.md#startup-checks), where the server's log reports the same checks.
 
 ### 🔢 The Number on the Tab {: #security-badge }
 
@@ -338,7 +338,7 @@ With no finding, the tab says *Nothing needs your attention.* Below the findings
 
 ## 🔗 Related
 
-- 📝 **[Environment Variables](configuration.md)** — The settings that live in the `.env` file instead
+- 📝 **[Environment Variables](configuration/index.md)** — The settings that live in the `.env` file instead
 - 👥 **[Users & Invitations](users/index.md)** — The accounts of the instance, the invitations and the password-reset links
 - 👤 **[User Preferences](../user/settings/preferences.md)** — What each user can change for themselves
 - 🧑‍💻 For developers: **[Settings System](../developer/architecture/settings/index.md)**,

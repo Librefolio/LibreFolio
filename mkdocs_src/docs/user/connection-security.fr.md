@@ -203,6 +203,6 @@ Quoi que montre l'indicateur, le conseil reste le même : utilisez l'adresse HTT
   HTTPS, le cookie de session et le proxy inverse
 - 🐳 **[Docker avancé](../admin/docker_advanced.md)** — Fichier Compose, variables d'environnement,
   proxy inverse
-- 📝 **[Configuration](../admin/configuration.md)** — Toutes les options du fichier `.env`
+- 📝 **[Configuration](../admin/configuration/index.md)** — Toutes les options du fichier `.env`
 - 📦 **[Installation avec Docker](installation.md)** — Accès local et distant après l'installation
 - 📱 **[Installer comme application (PWA)](pwa.md)** — Nécessite une adresse HTTPS

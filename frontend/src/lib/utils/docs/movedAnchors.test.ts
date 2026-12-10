@@ -167,10 +167,12 @@ describe('MOVED_ANCHORS', () => {
     });
 
     it('moves the anchor the 11 guides of the Security tab used to point at', () => {
-        expect(movedTarget('/mkdocs/admin/configuration/', '#csp', MOVED_ANCHORS)).toBe('../configuration_security/#csp');
+        expect(movedTarget('/mkdocs/admin/configuration/', '#csp', MOVED_ANCHORS)).toBe('../configuration_security/csp/#csp');
         expect(movedTarget('/mkdocs/admin/configuration/', '#login-limit', MOVED_ANCHORS)).toBe('../configuration_accounts/#login-limit');
         expect(movedTarget('/mkdocs/admin/connection_checks/', '#untrusted-proxy', MOVED_ANCHORS)).toBe('../connection_proxy/#untrusted-proxy');
-        expect(movedTarget('/mkdocs/admin/configuration/', '#secrets', MOVED_ANCHORS)).toBe('../configuration_secrets/#secrets');
+        expect(movedTarget('/mkdocs/admin/configuration/', '#secrets', MOVED_ANCHORS)).toBe('../configuration_secrets/secrets/#secrets');
+        expect(movedTarget('/mkdocs/admin/configuration_security/', '#csp', MOVED_ANCHORS)).toBe('../configuration_security/csp/#csp');
+        expect(movedTarget('/mkdocs/admin/configuration_secrets/', '#instance-key-check', MOVED_ANCHORS)).toBe('../configuration_secrets/instance_key/#instance-key-check');
     });
 
     it('a page that became a folder sends its anchors to its sub-pages, from the same address', () => {

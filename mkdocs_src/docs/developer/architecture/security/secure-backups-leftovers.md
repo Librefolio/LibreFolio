@@ -156,7 +156,7 @@ upload or the first check.
   in `CONFIG_CHECKS` right after `check_test_mode`, the last of the platform's. The accounts' `ACCOUNTS_CONFIG_CHECKS`
   and the email service's `*EMAIL_CONFIG_CHECKS` follow and close the tuple.
 - The startup audit logs their error states as errors, each with its `summary`, a line naming its variable (quoted in
-  «Startup Checks» of [Configuration](../../../admin/configuration_security.md#startup-checks)), and the start goes on.
+  «Startup Checks» of [Configuration](../../../admin/configuration_security/startup_checks.md#startup-checks)), and the start goes on.
 - The routes keep their own behaviour: `503`, and their own error line at each call.
 
 **The import.** `config_audit` imports this module to build its tuple, so `checks.py` imports `ConfigCheck` only when

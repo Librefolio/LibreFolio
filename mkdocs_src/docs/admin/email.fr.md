@@ -41,7 +41,7 @@ Pour configurer l'e-mail :
 
 ## 🔐 Où se trouve la configuration {: #where-it-lives }
 
-**Uniquement dans des variables d'environnement**, écrites dans `.env` comme les autres [options](configuration.md) : `./dev.py` et
+**Uniquement dans des variables d'environnement**, écrites dans `.env` comme les autres [options](configuration/index.md) : `./dev.py` et
 Docker Compose (`env_file: .env`) les transmettent au serveur. Le mot de passe aussi dans un fichier secret.
 
 - **Jamais stockée.** Elle n'est pas dans la base de données, et une sauvegarde de LibreFolio ne la contient pas : conservez votre propre copie de
@@ -78,7 +78,7 @@ variables peuvent rester : sans serveur, LibreFolio les ignore.
 - **Vide équivaut à non défini** : une valeur vide, ou composée uniquement d'espaces, compte comme non définie.
 - **L'identifiant de connexion va de pair avec le mot de passe** : `LIBREFOLIO_SMTP_USER` avec un mot de passe, ou ni l'un ni
   l'autre pour un serveur qui accepte le courrier sans identifiant.
-- **Le mot de passe dans un fichier** : `LIBREFOLIO_SMTP_PASSWORD_FILE` suit les règles de [Secrets dans des fichiers](configuration_secrets.md#secret-files).
+- **Le mot de passe dans un fichier** : `LIBREFOLIO_SMTP_PASSWORD_FILE` suit les règles de [Secrets dans des fichiers](configuration_secrets/secrets.md#secret-files).
   Le mot de passe est le texte du fichier tel quel, quels que soient les caractères qu'il contient, sans les sauts de ligne
   à sa fin. Définissez l'un des deux seulement : lorsque les deux sont définis, `LIBREFOLIO_SMTP_PASSWORD` l'emporte, le fichier est
   ignoré et le journal de démarrage contient un avertissement. Contrairement à `JWT_SECRET_FILE`, un fichier de mot de passe
@@ -128,7 +128,7 @@ Remplacez `smtp.example.com`, les adresses et le mot de passe par les vôtres, p
         ([Docker avancé](docker_advanced.md)).
 
     3. **Dans `docker-compose.yml`** : ajoutez les lignes marquées et conservez le reste du service tel quel. Si le
-       fichier contient déjà des listes `secrets:`, comme l'exemple `JWT_SECRET_FILE` de [Secrets](configuration_secrets.md#secrets),
+       fichier contient déjà des listes `secrets:`, comme l'exemple `JWT_SECRET_FILE` de [Secrets](configuration_secrets/secrets.md#secrets),
        ajoutez-y les nouvelles lignes :
 
         ```yaml
@@ -364,11 +364,11 @@ répond pas met du temps à échouer.
 
 - 📄 **[E-mail : liens et messages](email_flows.md)** — E-mails contenant un lien, liens envoyés par un administrateur, mots de passe oubliés, …
 - 📄 **[E-mail : quand cela ne fonctionne pas](email_troubleshooting.md)** — Quand cela ne fonctionne pas, notes de sécurité
-- 📝 **[Configuration](configuration.md)** — Le fichier `.env` et ses principales options, ainsi que
+- 📝 **[Configuration](configuration/index.md)** — Le fichier `.env` et ses principales options, ainsi que
   `LIBREFOLIO_PUBLIC_URL`
-- 🔐 **[Configuration : secrets et paramètres des plugins](configuration_secrets.md)** — Secrets dans des fichiers,
+- 🔐 **[Configuration : secrets et paramètres des plugins](configuration_secrets/index.md)** — Secrets dans des fichiers,
   comme le mot de passe SMTP
-- 🩺 **[Configuration : contrôles et protections](configuration_security.md)** — Les contrôles au démarrage
+- 🩺 **[Configuration : contrôles et protections](configuration_security/index.md)** — Les contrôles au démarrage
 - ⚙️ **[Paramètres globaux](settings.md)** — L'interrupteur **Vérification Email Requise**
 - 👥 **[Utilisateurs et invitations](users/index.md)** — Comptes en attente et comment en laisser entrer un
 - 🛠️ **[Outils en ligne de commande](cli_tools.md)** — Liens d'invitation et de réinitialisation de mot de passe depuis la ligne

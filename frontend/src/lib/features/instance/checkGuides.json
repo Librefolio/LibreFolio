@@ -2,15 +2,15 @@
   "server": {
     "platform.jwt_secret": {
       "kind": "guide",
-      "path": "admin/configuration_secrets/#secrets"
+      "path": "admin/configuration_secrets/secrets/#secrets"
     },
     "platform.secrets_set_twice": {
       "kind": "guide",
-      "path": "admin/configuration_secrets/#secret-files"
+      "path": "admin/configuration_secrets/secrets/#secret-files"
     },
     "platform.instance_key": {
       "kind": "guide",
-      "path": "admin/configuration_secrets/#instance-key"
+      "path": "admin/configuration_secrets/instance_key/#instance-key"
     },
     "platform.session_cookie": {
       "kind": "guide",
@@ -22,22 +22,22 @@
     },
     "platform.frame_protection": {
       "kind": "guide",
-      "path": "admin/configuration_security/#frame-protection"
+      "path": "admin/configuration_security/frame_protection/#frame-protection"
     },
     "platform.csp_report_only": {
       "kind": "guide",
-      "path": "admin/configuration_security/#csp-report-only"
+      "path": "admin/configuration_security/report_only/#csp-report-only"
     },
     "platform.log_level": {
       "kind": "guide",
-      "path": "admin/configuration_security/#startup-checks"
+      "path": "admin/configuration_security/startup_checks/#startup-checks"
     },
     "platform.hosting_panel": {
       "kind": "support"
     },
     "platform.test_mode": {
       "kind": "guide",
-      "path": "admin/configuration_security/#startup-checks"
+      "path": "admin/configuration_security/startup_checks/#startup-checks"
     },
     "backup.panel_token": {
       "kind": "support"
@@ -75,11 +75,11 @@
     },
     "platform.plugin_secrets": {
       "kind": "guide",
-      "path": "admin/configuration_secrets/#plugin-secrets"
+      "path": "admin/configuration_secrets/plugin_settings/#plugin-secrets"
     },
     "platform.instance_key_check": {
       "kind": "guide",
-      "path": "admin/configuration_secrets/#instance-key-check"
+      "path": "admin/configuration_secrets/instance_key/#instance-key-check"
     }
   },
   "browser": {
@@ -89,7 +89,7 @@
     },
     "platform.blockedScript": {
       "kind": "guide",
-      "path": "admin/configuration_security/#csp"
+      "path": "admin/configuration_security/csp/#csp"
     }
   }
 }

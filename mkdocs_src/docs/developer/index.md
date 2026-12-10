@@ -39,7 +39,7 @@ Set up the environment, then learn the daily commands:
     - 🗄️ [Database Migrations](architecture/patterns/alembic.md): Alembic workflow, one migration per release, SQLite
       batch mode
     - ⚙️ [Configuration](architecture/settings/index.md): `.env` loading, Pydantic `BaseSettings`, global settings (the admin
-      options: [Configuration](../admin/configuration.md))
+      options: [Configuration](../admin/configuration/index.md))
 - 🔐 **Core Systems**:
     - 🛡️ [Security & Authentication](architecture/security/index.md): JWT session cookie, endpoint protection, security
       headers
