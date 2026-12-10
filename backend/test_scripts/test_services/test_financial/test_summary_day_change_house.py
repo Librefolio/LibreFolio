@@ -54,7 +54,7 @@ Runs in ``./dev.py test services roi-fifo-utils`` (the runner collects the whole
 
 Reference: backend/app/services/portfolio/portfolio_service.py (get_summary, the MARKET_PRICE branch),
 backend/app/services/financial_math/returns.py (change_ratio, price_return),
-LibreFolio_developer_journal/Release_2/Phase_1/11_financialMath/plan-phase01FinancialMath.prompt.md («MF-A12», N92).
+LibreFolio_developer_journal/librefolio/Release_2/Phase_1/11_financialMath/plan-phase01FinancialMath.prompt.md («MF-A12», N92).
 """
 
 from __future__ import annotations

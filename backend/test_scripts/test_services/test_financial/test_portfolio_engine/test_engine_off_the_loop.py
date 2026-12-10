@@ -75,7 +75,7 @@ server, no network; no wall-clock wait is an assertion (the ticker counts loop i
 
 Reference: backend/app/services/financial_math/portfolio/engine.py (calculate, step 11; _engine_executor,
 shutdown_engine_executor), backend/app/services/financial_math/portfolio/daily_state.py (DailyStateBuilder.build),
-backend/app/services/platform/app_lifespan.py (SHUTDOWN_STEPS), LibreFolio_developer_journal/Release_2/Phase_1/
+backend/app/services/platform/app_lifespan.py (SHUTDOWN_STEPS), LibreFolio_developer_journal/librefolio/Release_2/Phase_1/
 11_financialMath/plan-phase01FinancialMath.prompt.md («SEC7-1b», «J-45 = R13-SEC7-1b», «MF-J45a»).
 """
 
