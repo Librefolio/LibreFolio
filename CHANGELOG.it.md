@@ -481,6 +481,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Molti testi che restavano in inglese in ogni lingua ora sono tradotti: il piano degli interessi dell'asset, la guida CSV di prezzi ed eventi, gli esiti della verifica del provider, gli errori di sincronizzazione ed eliminazione nelle pagine degli asset, gli errori di caricamento dei file, l'elenco dei percorsi FX e l'orologio del server nello scheduler. Interruttori e icone dei broker hanno un nome nella tua lingua per i lettori di schermo, e la scheda del broker in italiano dice «Utile/Perdita».
 - I nomi dei parametri dei segnali coppia valutaria e confronto asset, la riga del volume nel tooltip a candele e le linee di anteprima dell'editor dati dell'asset e della pagina di benvenuto ora compaiono nella tua lingua.
 - La finestra di promozione e unione, una nuova coppia di transazioni, il filtro dei giorni di scarto e due messaggi di errore dell'importazione ora sono tradotti. La procedura di importazione spiega correttamente quale file vale quando due export si sovrappongono, e l'editor multiplo in italiano, francese e spagnolo indica le righe di contesto come «Sola lettura».
+- Le righe dei tag e della descrizione nella finestra delle azioni sulla transazione ora sono tradotte.
 
 #### 🗂️ File e spazio di archiviazione
 
