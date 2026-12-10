@@ -1894,12 +1894,12 @@
                 })) as unknown as TXReadItem[];
                 existing = results[0] ?? undefined;
             } catch {
-                toasts.error(`Could not load transaction #${existingId}`);
+                toasts.error($t('importWizard.dupLoadFailed', {values: {id: String(existingId)}}));
                 return;
             }
         }
         if (!existing) {
-            toasts.error(`Transaction #${existingId} not found`);
+            toasts.error($t('transactions.errors.txNotFound', {values: {id: `#${existingId}`}}));
             return;
         }
         const fileName = getSourceFileName(mt.sourceFileId);
