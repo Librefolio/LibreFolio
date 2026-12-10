@@ -116,13 +116,13 @@ Le altre variabili: [Guida alle Variabili d'Ambiente](configuration/index.md).
 pipenv run ./dev.py server
 ```
 
-Risultato: LibreFolio risponde su `http://localhost:6040`. Il primo avvio genera interfaccia web e documentazione: qualche minuto. Worker, altra porta, altre opzioni: [Strumenti da Riga di Comando](cli_tools.md#start-the-server).
+Risultato: LibreFolio risponde su `http://localhost:6040`. Il primo avvio genera interfaccia web e documentazione: qualche minuto. Worker, altra porta, altre opzioni: [Strumenti da Riga di Comando](cli_tools/server.md#start-the-server).
 
 ### 👤 6. Crea il Tuo Account
 
 **Dove:** browser, `http://localhost:6040`, link **Registrati qui** sotto il modulo di accesso.
 
-Risultato: il primo account registrato diventa l'amministratore. Per gestire gli utenti dal terminale, vedi [Strumenti da Riga di Comando](cli_tools.md). Per far creare l'amministratore a LibreFolio al primo avvio, vedi [L'Amministratore Iniziale](configuration_accounts.md#initial-admin).
+Risultato: il primo account registrato diventa l'amministratore. Per gestire gli utenti dal terminale, vedi [Strumenti da Riga di Comando](cli_tools/index.md). Per far creare l'amministratore a LibreFolio al primo avvio, vedi [L'Amministratore Iniziale](configuration_accounts.md#initial-admin).
 
 ---
 

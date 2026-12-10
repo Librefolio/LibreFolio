@@ -86,7 +86,7 @@ variabili possono restare: senza un server, LibreFolio le ignora.
 - **I limiti orari contano per processo del server**, sugli ultimi 60 minuti, in memoria:
   `LIBREFOLIO_SMTP_MAX_PER_HOUR` e `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` allo stesso modo. Un riavvio
   riparte da zero. `./dev.py server --workers 4` esegue quattro processi, ciascuno con il proprio conteggio:
-  l'istanza può inviare fino a quattro volte il limite ([Avviare il server](cli_tools.md#start-the-server)).
+  l'istanza può inviare fino a quattro volte il limite ([Avviare il server](cli_tools/server.md#start-the-server)).
   L'immagine Docker esegue un solo processo.
 
 ### 🔑 Modalità di crittografia {: #encryption-modes }
@@ -371,7 +371,7 @@ risponde impiega un po' prima di fallire.
 - 🩺 **[Configurazione: controlli e protezioni](configuration_security/index.md)** — I controlli all'avvio
 - ⚙️ **[Impostazioni globali](settings/index.md)** — L'interruttore **Richiedi verifica email**
 - 👥 **[Utenti e inviti](users/index.md)** — Account in attesa e come consentirne l'accesso a uno
-- 🛠️ **[Strumenti da riga di comando](cli_tools.md)** — Link di invito e di reimpostazione della password dalla riga
+- 🛠️ **[Strumenti da riga di comando](cli_tools/index.md)** — Link di invito e di reimpostazione della password dalla riga
   di comando
 - 🐳 **[Docker avanzato](docker_advanced.md)** — Il file Compose e l'utente che esegue LibreFolio
   nel container

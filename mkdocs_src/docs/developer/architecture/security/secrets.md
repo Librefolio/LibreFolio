@@ -217,7 +217,7 @@ line only: `dev.py backup restore --instance-key-file FILE`.
 
 Tests: section (i) of `./dev.py test services backup-secure` and the instance-key cases of
 `./dev.py test utils backup-cli-restore`. The administrator's side is «The Instance Key of Another Installation» in
-[Command-Line Tools](../../../admin/cli_tools.md).
+[Command-Line Tools](../../../admin/cli_tools/index.md).
 
 ### 📁 The Generated Key File {: #instance-key-file }
 

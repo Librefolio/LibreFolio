@@ -25,7 +25,7 @@ Cliquez sur l'**icône de verrou** (🔒) dans l'en-tête.
 
 ??? tip "💻 Paramètres manquants — les recréer depuis la ligne de commande"
 
-    Chaque démarrage du serveur recrée les paramètres manquants avec leur valeur par défaut. Pour le faire sans redémarrage, **dans le terminal du serveur**, avec l'[outil en ligne de commande](../cli_tools.md) :
+    Chaque démarrage du serveur recrée les paramètres manquants avec leur valeur par défaut. Pour le faire sans redémarrage, **dans le terminal du serveur**, avec l'[outil en ligne de commande](../cli_tools/index.md) :
 
     ```bash
     pipenv run ./dev.py user init-settings

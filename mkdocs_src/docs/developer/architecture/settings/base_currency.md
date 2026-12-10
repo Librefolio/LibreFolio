@@ -30,4 +30,4 @@ global default reaches users who never chose, while an explicit user choice alwa
 
     A stored `base_currency` may hold a value that is not an ISO code, such as `978` or `XYZ`, written by an API client
     when the field checked only its length. The stored-currency check reports it: see
-    [Currency Codes That Are Not ISO Codes](../../../admin/cli_tools.md#currency-codes).
+    [Currency Codes That Are Not ISO Codes](../../../admin/cli_tools/currency_codes.md#currency-codes).

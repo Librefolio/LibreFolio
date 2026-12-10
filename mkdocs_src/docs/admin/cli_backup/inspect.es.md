@@ -35,7 +35,7 @@ La copia de seguridad tiene la estructura del directorio de datos y solo contien
 | `scenario_catalog/` | Tus propios escenarios de estrés, si has añadido alguno |
 | `secrets/instance.key` | Solo en un [archivo seguro](secure.md#backup-secure), cuando LibreFolio generó la clave de instancia: su texto, fuera de la lista de archivos del manifiesto. Una restauración lo lee para volver a cifrar los secretos guardados, y nunca lo descomprime |
 
-Todo lo demás queda fuera: `secrets/` (pero `secrets/instance.key` en un archivo seguro), `logs/`, `scheduler_state.json`, la carpeta `backups/`, el marcador `.librefolio-production-data` y los archivos de trabajo de SQLite junto a la base de datos: `app.db-wal`, `app.db-shm`, `app.db.post-migration.lock` y las copias `.bak` de las [correcciones posteriores a la migración](../cli_tools.md#post-migration-fixes). La copia de la base de datos ya contiene lo que esperaba en `app.db-wal`. Los enlaces simbólicos y los archivos especiales nunca se siguen ni se archivan.
+Todo lo demás queda fuera: `secrets/` (pero `secrets/instance.key` en un archivo seguro), `logs/`, `scheduler_state.json`, la carpeta `backups/`, el marcador `.librefolio-production-data` y los archivos de trabajo de SQLite junto a la base de datos: `app.db-wal`, `app.db-shm`, `app.db.post-migration.lock` y las copias `.bak` de las [correcciones posteriores a la migración](../cli_tools/post_migration_fixes.md#post-migration-fixes). La copia de la base de datos ya contiene lo que esperaba en `app.db-wal`. Los enlaces simbólicos y los archivos especiales nunca se siguen ni se archivan.
 
 !!! warning "🔑 La clave de instancia solo está en un archivo seguro"
 

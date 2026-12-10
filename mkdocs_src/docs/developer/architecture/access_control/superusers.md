@@ -3,7 +3,7 @@
 Besides the broker roles, every account carries one system-wide flag, `users.is_superuser`: the *administrator* of
 the admin manual. It belongs to the account, not to a broker. Whoever has a shell on the server manages accounts with
 `./dev.py user …` (`scripts/user_cli.py`); the admin commands are in
-[Command-Line Tools](../../../admin/cli_tools.md).
+[Command-Line Tools](../../../admin/cli_tools/index.md).
 
 ---
 
