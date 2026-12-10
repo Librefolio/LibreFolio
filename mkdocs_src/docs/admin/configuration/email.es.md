@@ -46,7 +46,7 @@ Cuántos correos puede enviar la instancia en una hora, por proceso del servidor
 
 ## `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` {: #librefolio-signup-emails-per-address }
 
-Cuántos correos de registro puede activar una dirección de cliente en una hora, por proceso del servidor: un número entero, como mínimo 1. Consulta [Límites de los correos de activación y restablecimiento de contraseña](../email_flows.md#activation-limits).
+Cuántos correos de registro puede activar una dirección de cliente en una hora, por proceso del servidor: un número entero, como mínimo 1. Consulta [Límites de los correos de activación y restablecimiento de contraseña](../email_flows/activation_limits.md#activation-limits).
 
 **Valor predeterminado**: `20`.
 

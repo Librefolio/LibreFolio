@@ -151,11 +151,11 @@ revela qué cuentas existen.
   contraseña: no hay nada que limitar ahí;
 - **una contraseña incorrecta en Enviar el enlace de nuevo**: en la página de inicio de sesión, una cuenta a la espera de la verificación de su correo
   tiene **Enviar el enlace de nuevo**, que comprueba el nombre de usuario o la dirección de correo y la contraseña como lo hace un
-  inicio de sesión ([Verificación por correo](email_flows.md#verification)). Cuenta como un inicio de sesión fallido con lo que
+  inicio de sesión ([Verificación por correo](email_flows/verification.md#verification)). Cuenta como un inicio de sesión fallido con lo que
   se escribió, desde la misma dirección; superado el límite, se rechaza antes de comprobar la contraseña, y
   la página indica en cuántos minutos volver a intentarlo. La contraseña correcta borra los fallos de lo que se escribió, como lo hace un
   inicio de sesión correcto. Sus propios límites siguen aplicándose
-  ([Límites de los correos de verificación](email_flows.md#verification-limits)).
+  ([Límites de los correos de verificación](email_flows/verification_limits.md#verification-limits)).
 
 **Qué no cuenta**:
 
@@ -166,7 +166,7 @@ revela qué cuentas existen.
 - los enlaces de invitación y de restablecimiento de contraseña: sus tokens son valores aleatorios largos que nadie puede adivinar, y un límite
   por dirección podría rechazarlos a todos los usuarios detrás del mismo router.
   **¿Olvidaste tu contraseña?** no pide contraseña y tiene sus propios límites: consulta
-  [Contraseñas olvidadas](email_flows.md#forgot-password).
+  [Contraseñas olvidadas](email_flows/forgot_password.md#forgot-password).
 
 **Cómo se cuentan**:
 

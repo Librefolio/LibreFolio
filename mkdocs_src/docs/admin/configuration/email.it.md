@@ -46,7 +46,7 @@ Quante email l'istanza può inviare in un'ora, per processo del server.
 
 ## `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` {: #librefolio-signup-emails-per-address }
 
-Quante email di registrazione un indirizzo client può attivare in un'ora, per processo del server: un numero intero, almeno 1. Vedi [Limiti sulle email di attivazione e reimpostazione della password](../email_flows.md#activation-limits).
+Quante email di registrazione un indirizzo client può attivare in un'ora, per processo del server: un numero intero, almeno 1. Vedi [Limiti sulle email di attivazione e reimpostazione della password](../email_flows/activation_limits.md#activation-limits).
 
 **Predefinito**: `20`.
 

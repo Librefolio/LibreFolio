@@ -33,7 +33,7 @@ Sea cual sea el resultado, excepto si la dirección no es válida, puedes copiar
 
 ## 📧 Enviar por correo electrónico {: #send-by-email }
 
-Condición: correo electrónico **Listo** y `LIBREFOLIO_PUBLIC_URL` establecida en una dirección que LibreFolio pueda usar ([Correos con un enlace](../email_flows.md#public-url)). Entonces ambos diálogos de enlace tienen **Enviar por correo electrónico** debajo del enlace. Sin correo electrónico, el botón no aparece: copia el enlace.
+Condición: correo electrónico **Listo** y `LIBREFOLIO_PUBLIC_URL` establecida en una dirección que LibreFolio pueda usar ([Correos con un enlace](../email_flows/public_url.md#public-url)). Entonces ambos diálogos de enlace tienen **Enviar por correo electrónico** debajo del enlace. Sin correo electrónico, el botón no aparece: copia el enlace.
 
 | | Invitación | Enlace para restablecer contraseña |
 |---|---|---|
@@ -43,4 +43,4 @@ Condición: correo electrónico **Listo** y `LIBREFOLIO_PUBLIC_URL` establecida 
 - 🌐 **El enlace del correo electrónico empieza por `LIBREFOLIO_PUBLIC_URL`**, sea cual sea la **Dirección del servidor** que se muestre arriba: el diálogo lo indica.
 - 📨 **El resultado** aparece en el diálogo: *Enviado a…* con la dirección y el idioma del correo electrónico, y un recordatorio de que el destinatario también debería revisar la carpeta de spam si no llega; o el motivo por el que el correo no se envió ([Errores de envío](../email_troubleshooting.md#sending-errors)).
 
-Reglas y límites: [Enlaces enviados por un administrador](../email_flows.md#admin-links).
+Reglas y límites: [Enlaces enviados por un administrador](../email_flows/admin_links.md#admin-links).

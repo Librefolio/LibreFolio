@@ -10,7 +10,7 @@ Avec **Exiger la vérification de l'e-mail** activé ([Paramètres globaux](../s
 - 🗑️ **Supprimer** le supprime, comme tout compte ;
 - ⛔ l'onglet n'offre pas de **Désactiver** pour un compte qui n'est pas actif. Sur le serveur, `user deactivate`, ou l'API administrateur (`PATCH /api/v1/users/{id}` avec `is_active: false`), le conserve mais met fin à l'attente : ses liens cessent de fonctionner, sa place est libérée, la ligne affiche de nouveau **Désactivé**, et il ne peut se connecter qu'une fois réactivé.
 
-Fonctionnement de la vérification et ses limites : [Vérification de l'e-mail](../email_flows.md#verification).
+Fonctionnement de la vérification et ses limites : [Vérification de l'e-mail](../email_flows/verification.md#verification).
 
 ---
 

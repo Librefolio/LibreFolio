@@ -99,7 +99,7 @@ pipenv run ./dev.py user activate <username>
 - 🚫 On that same waiting administrator, `deactivate` sets nothing up: it cancels the setup link, as [**Cancel setup link**](waiting.md#cancel-setup) does in the app. It prints `✅ User '<username>' deactivated`; every setup link of the account is invalidated, the one of `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` included.
     - The account keeps waiting: [`user setup-link`](#setup-link) gives it a new link, and so does a **new** `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` at the next start.
     - The same token, at a restart, does not: the instance has already seen it.
-- 💬 The app's **Forgot Password?** screen shows this command for both installations, unless the instance can email a reset link: then it shows only the email form ([Forgotten Passwords](../email_flows.md#forgot-password)).
+- 💬 The app's **Forgot Password?** screen shows this command for both installations, unless the instance can email a reset link: then it shows only the email form ([Forgotten Passwords](../email_flows/forgot_password.md#forgot-password)).
     - Docker: `docker compose exec librefolio sh -c 'exec gosu …' sh user reset …`, the line of [`docker exec`](../docker_advanced.md#docker-exec), run as the server's user, not root;
     - host: `./dev.py user reset …`, after `pipenv shell` or with `pipenv run` in front.
 
