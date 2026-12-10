@@ -14,7 +14,7 @@ cercarlo per nome o per ticker.
   salvato in sterline (1,95 pence equivalgono a 0,0195 GBP).
 - **Ricerca**: per nome o per ticker.
 - **Dettagli**: tipo, valuta, ticker e, quando Yahoo lo ha, l'ISIN. La descrizione, il settore
-  e la distribuzione settoriale di un fondo sono i [dati di profilo](../detail/profile.md) dell'asset, che
+  e la distribuzione settoriale di un fondo sono i [dati di profilo](../detail/profile/index.md) dell'asset, che
   l'arricchitore Yahoo legge.
 
 ## ✏️ Come configurarlo

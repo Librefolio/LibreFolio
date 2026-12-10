@@ -133,7 +133,7 @@ Ce capital correspond à tous les dépôts moins tous les retraits, plus le coû
 ## 🔗 Voir aussi
 
 - 🔍 **[Positions et analyse](positions/index.md)** — les mêmes résultats, position par position
-- 📊 **[Graphiques](charts.md)** — la vue **P&L** du graphique Croissance suit votre P&L total dans le temps
+- 📊 **[Graphiques](charts/index.md)** — la vue **P&L** du graphique Croissance suit votre P&L total dans le temps
 - 📐 **[Vue d'ensemble des métriques de performance](../../financial-theory/technical-analysis/performance-metrics/index.md)** — chaque métrique de ces cartes, avec sa formule
 - 🛠️ **[Détails techniques](../../developer/frontend/pages/index.md#dashboard)** — pour les développeurs : d'où viennent les chiffres des cartes
 

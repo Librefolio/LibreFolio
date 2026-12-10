@@ -6,7 +6,7 @@
 
 ## 📥 Come esportare
 
-Esporta la cronologia delle tue transazioni in **CSV** da Trade Republic e caricala in LibreFolio. Per il flusso di importazione passo passo, consulta la **[Guida all'importazione](how-to.md)**.
+Esporta la cronologia delle tue transazioni in **CSV** da Trade Republic e caricala in LibreFolio. Per il flusso di importazione passo passo, consulta la **[Guida all'importazione](how-to/index.md)**.
 
 ## 📝 Note
 

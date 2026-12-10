@@ -133,7 +133,7 @@ That capital is every deposit minus every withdrawal, plus the purchase cost of 
 ## 🔗 Related
 
 - 🔍 **[Positions & Analysis](positions/index.md)** — the same results, position by position
-- 📊 **[Charts](charts.md)** — the Growth chart's **P&L** view follows your Total P&L over time
+- 📊 **[Charts](charts/index.md)** — the Growth chart's **P&L** view follows your Total P&L over time
 - 📐 **[Performance Metrics overview](../../financial-theory/technical-analysis/performance-metrics/index.md)** — every metric on these cards, with its formula
 - 🛠️ **[Technical details](../../developer/frontend/pages/index.md#dashboard)** — for developers: where the cards' figures come from
 

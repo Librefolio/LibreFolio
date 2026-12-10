@@ -3,7 +3,7 @@
 La descrizione e le distribuzioni settoriali e geografiche fanno parte del **profilo** dell'asset. Gli
 arricchitori dell'asset le compilano quando possono; per gli altri asset, impostale tu stesso. Le distribuzioni alimentano
 i grafici di allocazione della dashboard e l'AI Export. Per scegliere gli arricchitori (il pulsante **Enrichers**
-accanto a **Ask Provider**) e per il resto del profilo, vedi [Profile](../detail/profile.md).
+accanto a **Ask Provider**) e per il resto del profilo, vedi [Profile](../detail/profile/index.md).
 
 - **La descrizione** è il campo **Description** del modulo dell'asset. Ciò che digiti lì viene
   salvato con l'asset, come modifica al suo profilo.

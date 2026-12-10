@@ -82,12 +82,19 @@ ask for confirmation, then save at once, without the workspace.
   or a **Cash Transfer** (two brokers, same currency and amount).
 - **Unlink**: **Split pair** on a linked row turns it back into two single rows.
 
-When you link two rows with a different description or different tags, you choose what to keep; each row keeps its
-own date. A description holds at most 500 characters: the dialog counts them and keeps **Confirm promotion** disabled
-until it fits.
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="transactions" data-name="promote-merge-modal" alt="The Promote to Cash Transfer dialog: the descriptions of the two rows side by side, the combined text below with its count out of 500, and the All left, combine and All right buttons" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
-An **Asset Transfer** you split becomes two **Adjustments**. The receiving one keeps its cost. The sending one takes
-the units out without a value, so their cost counts as a realized loss on its broker (see
+Where the two rows differ, the dialog asks what to keep; each row keeps its own date. **Confirm promotion** waits
+until the description fits in 500 characters.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="transactions" data-name="action-modal" alt="The Unlink this pair? dialog: the Asset Transfer pair before, and the two Adjustments it becomes after, with their dates, quantities, brokers, tags and descriptions" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+The two halves of a split **Asset Transfer** do not weigh the same. The receiving **Adjustment** keeps its cost; the
+sending one takes the units out without a value, so their cost counts as a realized loss on its broker (see
 [Outgoing Adjustments](../../financial-theory/instruments/transaction-types/adjustment.md#outgoing-adjustments)).
 
 ---
@@ -118,7 +125,7 @@ Prepare many changes in a grid of draft rows and save them together: [The bulk w
 ## 🧭 Contextual guides
 
 The Transactions page, the **Add Transaction** form, the bulk workspace and the
-[Import Wizard](import/how-to.md#guided-first-import) each have a short guide. A guide starts only when its screen is
+[Import Wizard](import/how-to/index.md#guided-first-import) each have a short guide. A guide starts only when its screen is
 ready, and never edits a draft or presses a button for you. In the workspace it shows one notice at a time, closed
 with **Got it**.
 

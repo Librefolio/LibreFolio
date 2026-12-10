@@ -1,6 +1,6 @@
 # 📥 Importer depuis un courtier (BRIM)
 
-**BRIM** (Broker Report Import Module) importe vos transactions depuis les fichiers que votre courtier vous permet de télécharger, afin que vous n'ayez pas à les saisir. Pour lancer un import, suivez le **[guide Comment importer](how-to.md)**.
+**BRIM** (Broker Report Import Module) importe vos transactions depuis les fichiers que votre courtier vous permet de télécharger, afin que vous n'ayez pas à les saisir. Pour lancer un import, suivez le **[guide Comment importer](how-to/index.md)**.
 
 ---
 
@@ -262,7 +262,7 @@ Les importateurs sans étiquette sont construits sur de vrais exports d'utilisat
 
 ## 🗂️ Mappage des actifs {: #asset-mapping }
 
-Chaque titre de votre rapport doit être associé à un actif de votre bibliothèque. LibreFolio le fait automatiquement lorsqu'un seul actif correspond ; pour les autres, vous choisissez l'actif — ou le créez, prérempli à partir du rapport — dans le panneau **Résoudre les actifs** de l'étape [Vérification](how-to.md#review). Jusque-là, la ligne affiche **✗ Non résolu** et l'import attend.
+Chaque titre de votre rapport doit être associé à un actif de votre bibliothèque. LibreFolio le fait automatiquement lorsqu'un seul actif correspond ; pour les autres, vous choisissez l'actif — ou le créez, prérempli à partir du rapport — dans le panneau **Résoudre les actifs** de l'étape [Vérification](how-to/review.md). Jusque-là, la ligne affiche **✗ Non résolu** et l'import attend.
 
 ---
 
@@ -273,19 +273,19 @@ LibreFolio compare chaque ligne avec les transactions déjà enregistrées pour 
 - Si la description correspond aussi, la ligne est un **⚠ Doublon probable** et arrive décochée.
 - Si la description diffère, c'est un **ℹ Doublon possible** et elle reste cochée pour que vous puissiez vérifier.
 
-Les copies entre les fichiers que vous importez ensemble sont traitées de la même manière, et l'étape [Doublons](how-to.md#only-when-needed) vous permet de choisir quelle copie conserver. Vous pouvez toujours cocher ou décocher une ligne vous-même.
+Les copies entre les fichiers que vous importez ensemble sont traitées de la même manière, et l'étape [Doublons](how-to/extra-steps.md) vous permet de choisir quelle copie conserver. Vous pouvez toujours cocher ou décocher une ligne vous-même.
 
 ---
 
 ## ⛔ Avant la date d'ouverture du courtier {: #before-opening }
 
-Si un courtier a une **date d'ouverture**, les lignes antérieures ne peuvent pas être importées ; le jour d'ouverture lui-même est accepté. Si la date est erronée, corrigez-la à l'étape [Vérification](how-to.md#opening-date) et les lignes sont vérifiées à nouveau. Quelle que soit la date d'ouverture, les dates des transactions peuvent remonter jusqu'à l'an 1 et aller jusqu'à demain : une ligne datée avant 1900 demande une confirmation (c'est le plus souvent une faute de frappe), une ligne datée après demain est refusée quand vous enregistrez les lignes importées, avec un message tel que *Date : Pas après le 2026-10-18*, si nous sommes le 17 octobre 2026.
+Si un courtier a une **date d'ouverture**, les lignes antérieures ne peuvent pas être importées ; le jour d'ouverture lui-même est accepté. Si la date est erronée, corrigez-la à l'étape [Vérification](how-to/review.md#opening-date) et les lignes sont vérifiées à nouveau. Quelle que soit la date d'ouverture, les dates des transactions peuvent remonter jusqu'à l'an 1 et aller jusqu'à demain : une ligne datée avant 1900 demande une confirmation (c'est le plus souvent une faute de frappe), une ligne datée après demain est refusée quand vous enregistrez les lignes importées, avec un message tel que *Date : Pas après le 2026-10-18*, si nous sommes le 17 octobre 2026.
 
 ---
 
 ## 🔗 Voir aussi
 
-- 🧙 **[Comment importer](how-to.md)** — l'assistant d'importation, étape par étape
+- 🧙 **[Comment importer](how-to/index.md)** — l'assistant d'importation, étape par étape
 - 📋 **[Transactions](../index.md)** — consulter et gérer les transactions importées
 - 🏦 **[Courtiers](../../brokers/index.md)** — configurez d'abord vos comptes courtiers
 - 🗂️ **[Fichiers](../../files/index.md)** — vos rapports de courtier téléversés

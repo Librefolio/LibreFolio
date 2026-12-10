@@ -6,7 +6,7 @@ Clicca su un asset nella [pagina Asset](../index.md) per aprire la sua pagina: i
     <img class="gallery-img" data-category="assets" data-name="detail-chart" alt="Pagina di dettaglio dell'asset" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-La pagina ha tre schede: **Panoramica**, descritta di seguito, **[Profilo](profile.md)** e **[Rischio e scenari](#risk-scenarios)**.
+La pagina ha tre schede: **Panoramica**, descritta di seguito, **[Profilo](profile/index.md)** e **[Rischio e scenari](#risk-scenarios)**.
 
 ---
 
@@ -34,7 +34,7 @@ Clicca su due punti del grafico per leggere la variazione tra i due.
 
 La ripartizione per settore e paese, in cima alla scheda **Profilo**, con la descrizione dell'asset, le cifre chiave e i dettagli.
 
-### 👤 [Profilo](profile.md)
+### 👤 [Profilo](profile/index.md)
 
 La scheda **Profilo** nel suo insieme: cos'è l'asset, gli enricher che lo leggono una volta a settimana, **Riallinea**, **Modifica dati**, le ultime modifiche e la cronologia di ogni voce.
 

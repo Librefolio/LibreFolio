@@ -154,7 +154,7 @@ The scheduler updates prices, exchange rates and asset profiles on its own, even
 
 - 💰 **Current price refresh** — every few minutes, the latest price of each active asset with a price provider.
 - 📊 **History sync** — on the days and at the times you choose, the daily prices of those assets and the rates of every FX pair with a provider, over at least the **Lookback horizon**, to fill the gaps. If the last saved price or rate is older, it goes back to that day, up to a year at most; an asset with no saved price at all gets the horizon only: the scheduler never downloads a whole history. Pairs with manual rates only are skipped.
-- 🪪 **Asset profile read** — once a week, by default on Saturday at `03:00`, the [profile](../user/assets/detail/profile.md) of each active asset with at least one enricher: description, countries, sectors, costs, coupons… Profiles change rarely: once a week is enough. A source that refuses for too many requests is asked once more, after its pause.
+- 🪪 **Asset profile read** — once a week, by default on Saturday at `03:00`, the [profile](../user/assets/detail/profile/index.md) of each active asset with at least one enricher: description, countries, sectors, costs, coupons… Profiles change rarely: once a week is enough. A source that refuses for too many requests is asked once more, after its pause.
 
 Server off or asleep at the sync time: the missed sync runs as soon as the server is back, without waiting for the next time. A server off for weeks fills its whole gap. A profile read missed in the last seven days runs as soon as the server is back too.
 

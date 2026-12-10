@@ -133,7 +133,7 @@ Quel capitale è ogni deposito meno ogni prelievo, più il valore di acquisto de
 ## 🔗 Correlati
 
 - 🔍 **[Posizioni e analisi](positions/index.md)** — gli stessi risultati, posizione per posizione
-- 📊 **[Grafici](charts.md)** — la vista **P&L** del grafico Growth segue il tuo P&L totale nel tempo
+- 📊 **[Grafici](charts/index.md)** — la vista **P&L** del grafico Growth segue il tuo P&L totale nel tempo
 - 📐 **[Panoramica delle metriche di performance](../../financial-theory/technical-analysis/performance-metrics/index.md)** — ogni metrica di queste schede, con la sua formula
 - 🛠️ **[Dettagli tecnici](../../developer/frontend/pages/index.md#dashboard)** — per gli sviluppatori: da dove provengono le cifre delle schede
 

@@ -28,7 +28,7 @@ Quindi li carichi **insieme**: LibreFolio li legge come un unico **set di report
 
 ## 🧺 Carica entrambi i file insieme
 
-1. Apri la **[Procedura guidata di importazione](../how-to.md)**, trascina **entrambi** i file in **Carica**, assegnali al tuo broker Danske Bank e fai clic su **Avanti: Seleziona file**.
+1. Apri la **[Procedura guidata di importazione](../how-to/index.md)**, trascina **entrambi** i file in **Carica**, assegnali al tuo broker Danske Bank e fai clic su **Avanti: Seleziona file**.
 2. In **Seleziona file**, i due file formano **una sola scheda**, già spuntata: verifica che indichi **Completo**. Una nota sulla scheda ti dice cosa farà questa importazione.
 3. Fai clic su **Analizza**: LibreFolio unisce i due file in un unico **file combinato** e lo analizza come un'unica riga. Il suo dettaglio, **Abbinamento titoli ↔ cassa**, mostra come le operazioni sono state abbinate ai loro pagamenti e perché qualche riga è stata esclusa.
 4. Prosegui come al solito fino a **Importa N transazioni**.

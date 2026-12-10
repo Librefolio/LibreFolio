@@ -28,7 +28,7 @@ Vous les téléversez donc **ensemble** : LibreFolio les lit comme un seul **lot
 
 ## 🧺 Téléversez les deux fichiers ensemble
 
-1. Ouvrez l'**[assistant d'importation](../how-to.md)**, déposez **les deux** fichiers dans **Téléverser**, affectez-les à votre courtier Danske Bank et cliquez sur **Suivant : Sélectionner les fichiers**.
+1. Ouvrez l'**[assistant d'importation](../how-to/index.md)**, déposez **les deux** fichiers dans **Téléverser**, affectez-les à votre courtier Danske Bank et cliquez sur **Suivant : Sélectionner les fichiers**.
 2. Dans **Sélectionner les fichiers**, les deux fichiers forment **une seule carte**, déjà cochée : vérifiez qu'elle indique **Complet**. Une note sur la carte vous indique ce que fera cet import.
 3. Cliquez sur **Analyser** : LibreFolio fusionne les deux fichiers en un **fichier combiné** et l'analyse comme une seule ligne. Son détail, **Correspondance titres ↔ espèces**, montre comment les transactions ont été associées à leurs paiements, et pourquoi une ligne a été écartée.
 4. Poursuivez comme d'habitude jusqu'à **Importer N transactions**.

@@ -194,9 +194,9 @@ La forma más rápida de llenarlo es importar tu historial de transacciones. No 
     - **Duplicados** — el mismo movimiento está en dos archivos que importas juntos.
     - **Alinear con el banco** — después de **Revisión**, para un conjunto de informes como Danske Bank, cuando las cifras del banco difieren de las de LibreFolio.
 
-    Consulta **[Pasos que solo aparecen cuando son necesarios](transactions/import/how-to.md#only-when-needed)**.
+    Consulta **[Pasos que solo aparecen cuando son necesarios](transactions/import/how-to/extra-steps.md)**.
 
-La primera vez que abres el asistente, una guía te acompaña por los pasos que necesitan tus archivos; nunca hace clic ni guarda por ti (consulta **[Primera importación guiada](transactions/import/how-to.md#guided-first-import)**). Para ver el recorrido completo, consulta **[Cómo importar transacciones](transactions/import/how-to.md)**; para conocer los brókers y formatos de archivo admitidos, consulta **[Importar desde el bróker](transactions/import/index.md)**.
+La primera vez que abres el asistente, una guía te acompaña por los pasos que necesitan tus archivos; nunca hace clic ni guarda por ti (consulta **[Primera importación guiada](transactions/import/how-to/index.md#guided-first-import)**). Para ver el recorrido completo, consulta **[Cómo importar transacciones](transactions/import/how-to/index.md)**; para conocer los brókers y formatos de archivo admitidos, consulta **[Importar desde el bróker](transactions/import/index.md)**.
 
 ---
 

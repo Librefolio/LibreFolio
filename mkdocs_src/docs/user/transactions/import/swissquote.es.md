@@ -6,7 +6,7 @@
 
 ## 📥 Cómo exportar
 
-Exporta tu historial de transacciones como **CSV** desde Swissquote y súbelo a LibreFolio. Para ver el flujo de importación paso a paso, consulta la **[Guía de importación](how-to.md)**.
+Exporta tu historial de transacciones como **CSV** desde Swissquote y súbelo a LibreFolio. Para ver el flujo de importación paso a paso, consulta la **[Guía de importación](how-to/index.md)**.
 
 ## 🔄 Qué se importa
 

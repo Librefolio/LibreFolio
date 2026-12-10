@@ -15,7 +15,7 @@ e dettagli degli strumenti dal suo sito web pubblico — non servono account né
   non abbia disattivato questa opzione.
 - **Dettagli**: nome, tipo e valuta; il ticker per le azioni; l'ISIN per i fondi. La descrizione,
   il settore e il paese, nonché le cedole e la scadenza di un'obbligazione, sono i
-  [dati di profilo](../detail/profile.md) dell'asset, che l'arricchitore Borsa Italiana
+  [dati di profilo](../detail/profile/index.md) dell'asset, che l'arricchitore Borsa Italiana
   legge dalle stesse pagine.
 
 Copre ciò che Borsa Italiana quota — azioni italiane, ETF ed ETC (ETFplus), obbligazioni (MOT,

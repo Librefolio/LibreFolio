@@ -2,7 +2,7 @@
 
 justETF fournit les cours des ETF européens d'après leur ISIN, en euros, en dollars américains, en francs suisses ou en livres sterling.
 La description d'un fonds et sa distribution géographique et sectorielle proviennent de ses
-[données de profil](../detail/profile.md), que l'enrichisseur justETF lit.
+[données de profil](../detail/profile/index.md), que l'enrichisseur justETF lit.
 
 ## 🔍 Ce qu'il propose
 

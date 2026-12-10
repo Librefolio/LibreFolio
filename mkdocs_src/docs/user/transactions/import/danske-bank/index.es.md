@@ -28,7 +28,7 @@ Por eso los subes **juntos**: LibreFolio los lee como un único **conjunto de in
 
 ## 🧺 Sube ambos archivos juntos
 
-1. Abre el **[Asistente de importación](../how-to.md)**, arrastra **ambos** archivos a **Subir**, asígnalos a tu bróker Danske Bank y haz clic en **Siguiente: Seleccionar archivos**.
+1. Abre el **[Asistente de importación](../how-to/index.md)**, arrastra **ambos** archivos a **Subir**, asígnalos a tu bróker Danske Bank y haz clic en **Siguiente: Seleccionar archivos**.
 2. En **Seleccionar archivos**, los dos archivos forman **una tarjeta**, ya marcada: comprueba que diga **Completo**. Una nota en la tarjeta te indica qué hará esta importación.
 3. Haz clic en **Analizar**: LibreFolio combina los dos archivos en un **archivo combinado** y lo analiza como una sola fila. Su detalle, **Emparejamiento de valores ↔ efectivo**, muestra cómo se emparejaron las operaciones con sus pagos y por qué se dejó fuera alguna fila.
 4. Continúa como de costumbre hasta **Importar N transacciones**.
