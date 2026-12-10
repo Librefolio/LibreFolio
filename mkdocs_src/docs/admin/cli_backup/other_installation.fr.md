@@ -1,4 +1,4 @@
-# 🚚 Utiliser une archive sur une autre installation
+# 🚚 Utiliser une archive sur une autre installation {: #use-an-archive-on-another-installation }
 
 [`backup restore`](restore.md#backup-restore) restaure une archive sur l’installation où vous l’exécutez, avec les `secrets/` de cette installation. Pour démarrer à la main une autre installation sur les données d’une archive, avec les `secrets/` de l’installation qui l’a créée, par exemple lorsque vous déplacez LibreFolio :
 

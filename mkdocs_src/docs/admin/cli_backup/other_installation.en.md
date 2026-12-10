@@ -1,4 +1,4 @@
-# 🚚 Use an Archive on Another Installation
+# 🚚 Use an Archive on Another Installation {: #use-an-archive-on-another-installation }
 
 [`backup restore`](restore.md#backup-restore) restores an archive on the installation where you run it, with that installation's `secrets/`. To start another installation by hand on the data of an archive instead, with the `secrets/` of the installation that made it, for example when you move LibreFolio:
 
