@@ -3,7 +3,7 @@ title: "Phase 0 / 43 — one home for financial math (T-1), D-P7 on utils/, C-53
 category: source
 source_type: plan
 date_ingested: 2026-10-12
-original_path: LibreFolio_developer_journal/Release_2/Phase_0/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_0/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md
 tags: [phase0, release2, workstream-t, financial-math, refactor, layering, utils, ai-export, versioning, devwiki]
 related:
   - decisions/financial-math-one-home
@@ -93,9 +93,9 @@ was deleted. Pages: [[features/F-109]] (registered in step B8) and [[decisions/c
 
 | Role | Path |
 |------|------|
-| The plan (§0, §1, §3, §4, §8, §10, D-P7) | `LibreFolio_developer_journal/Release_2/Phase_0/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |
-| Backlog section T (T-W1, T-R1, T-BU1+BU2) | `LibreFolio_developer_journal/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
-| Backlog C-53 | `LibreFolio_developer_journal/Release_2/Phase_0/38_postReleaseBacklog/README.md` |
+| The plan (§0, §1, §3, §4, §8, §10, D-P7) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |
+| Backlog section T (T-W1, T-R1, T-BU1+BU2) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
+| Backlog C-53 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/38_postReleaseBacklog/README.md` |
 | The layer | `backend/app/services/financial_math/__init__.py` |
 | The guard | `backend/test_scripts/test_services/test_financial_math/test_layer_boundaries.py` |
 | Rules (D-11) and the map | `.github/instructions/financial-math.instructions.md`, `.github/instructions/backend.instructions.md` |

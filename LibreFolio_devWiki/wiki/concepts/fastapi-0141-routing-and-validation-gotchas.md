@@ -72,4 +72,4 @@ assert len(contexts) >= 150  # the barrier: a FastAPI change that hides routes m
 | The 422 without the input | `backend/app/api/validation_errors.py` |
 | The route class that drops the input of a 422 | `backend/app/api/no_echo.py` |
 | `endpoint_path` and `scope["endpoint"]` in a handler | `backend/app/api/response_validation.py` |
-| The measurements (lots H-32 and H-33) | `LibreFolio_developer_journal/Release_2/Phase_1/01_platform/plan-phase01Platform.prompt.md` |
+| The measurements (lots H-32 and H-33) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/01_platform/plan-phase01Platform.prompt.md` |

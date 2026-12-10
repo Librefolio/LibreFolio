@@ -80,4 +80,4 @@ certified by the exact replay. The cost is trust, if a user calculates twice and
 | `deterministic` flag | `backend/app/schemas/tools.py`, `backend/app/services/tool_plugins/pac_allocator/plugin.py` |
 | Proof text | `frontend/src/lib/features/tools/portfolio-rebalancer/i18n/en.json` (`proof.sameData`), `frontend/src/lib/features/tools/pac-allocator/planner/result/ProofPanel.svelte` |
 | User page | `mkdocs_src/docs/user/tools/pac-allocator/index.en.md` |
-| Measurement | `LibreFolio_developer_journal/Release_2/Phase_2/67_rebalancer/plan-phase02Step8Slip.prompt.md` («Misura (a)») |
+| Measurement | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/plan-phase02Step8Slip.prompt.md` («Misura (a)») |

@@ -132,4 +132,4 @@ Two side notes found on the way:
 | The bundle imports a jsdom test replaces (the seam) | `frontend/src/lib/features/changelog/changelogSources.ts` |
 | Vitest: one window, bound to the shared state | `frontend/src/lib/components/layout/Sidebar.changelog.test.ts` |
 | E2E E1, E2 | `frontend/e2e/layout/changelog-locale.spec.ts` |
-| The plan (analysis, lot, slot) | `LibreFolio_developer_journal/Release_2/Phase_1/02_accounts/plan-phase01Accounts.prompt.md` |
+| The plan (analysis, lot, slot) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/02_accounts/plan-phase01Accounts.prompt.md` |

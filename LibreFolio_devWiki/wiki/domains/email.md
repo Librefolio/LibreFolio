@@ -366,6 +366,6 @@ those pages: expected.
 | Guard on the generated client's texts (E-5) | `backend/test_scripts/test_schemas/test_openapi_client_text.py` |
 | E2E | `frontend/e2e/settings/email-tab.spec.ts`, `frontend/e2e/settings/email-send-link.spec.ts`, `frontend/e2e/auth-email-verification.spec.ts`, `frontend/e2e/auth-forgot-password-email.spec.ts` |
 | Test-lane environment, C-96 (H's file) | `scripts/cli_base.py` |
-| Journal plan of workstream E | `LibreFolio_developer_journal/Release_2/Phase_1/08_email/plan-phase01Email.prompt.md` |
-| Backlog, section «E · Email (fase 01)» | `LibreFolio_developer_journal/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
-| Developer decisions 44 and 45 | `LibreFolio_developer_journal/Release_2/Phase_1/decisioni-analisi-20261014.md` |
+| Journal plan of workstream E | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/08_email/plan-phase01Email.prompt.md` |
+| Backlog, section «E · Email (fase 01)» | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
+| Developer decisions 44 and 45 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/decisioni-analisi-20261014.md` |

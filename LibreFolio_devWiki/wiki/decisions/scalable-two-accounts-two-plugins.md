@@ -105,5 +105,5 @@ The developer's decisions of 2026-10-09 (plan 37, §1):
 | User guide | `mkdocs_src/docs/user/transactions/import/scalable.en.md` |
 | Developer page (what is imported) | `mkdocs_src/docs/developer/backend/brim/scalable.md` |
 | Providers list | `mkdocs_src/docs/developer/backend/brim/providers_list.md` |
-| Plan 37 | `LibreFolio_developer_journal/Release_2/Phase_0/37_brimScalable/plan-phase00BrimScalable.prompt.md` |
-| The exporter's recap | `LibreFolio_developer_journal/Release_2/Phase_0/37_brimScalable/recap-phase00ScalableExporter.md` |
+| Plan 37 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/37_brimScalable/plan-phase00BrimScalable.prompt.md` |
+| The exporter's recap | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/37_brimScalable/recap-phase00ScalableExporter.md` |

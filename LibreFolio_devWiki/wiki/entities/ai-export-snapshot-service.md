@@ -155,8 +155,8 @@ The service does not return prompt text, labels, translations, or user notes. `f
 
 | Role | Path |
 |------|------|
-| Completed chain index | `LibreFolio_developer_journal/Release_2/phases/01_signalMigration/02_aiExport/README.md` |
-| Final audit and closure | `LibreFolio_developer_journal/Release_2/phases/01_signalMigration/02_aiExport/report-phase00AiExportFinalAuditAndClosureV1.md` |
+| Completed chain index | `LibreFolio_developer_journal/librefolio/Release_2/phases/01_signalMigration/02_aiExport/README.md` |
+| Final audit and closure | `LibreFolio_developer_journal/librefolio/Release_2/phases/01_signalMigration/02_aiExport/report-phase00AiExportFinalAuditAndClosureV1.md` |
 | Runtime orchestration | `backend/app/services/ai_export/runtime_service.py` |
 | Runtime schemas | `backend/app/schemas/ai_export_runtime.py` |
 | Dataset/analysis composition | `backend/app/services/ai_export/datasets/`, `backend/app/services/ai_export/analyses/` |

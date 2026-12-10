@@ -78,5 +78,5 @@ context can paint over it. The regression is covered by `frontend/e2e/assets/ass
 | The E2E that met it (test 3) | `frontend/e2e/assets/asset-event-editor-save.spec.ts` |
 | The portal action (H6-1) | `frontend/src/lib/actions/portal.ts` |
 | The E2E of the fix (H6-1) | `frontend/e2e/assets/asset-select-portal.spec.ts` |
-| Backlog W-B26 | `LibreFolio_developer_journal/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
-| Plan 04, section E1, step 3 | `LibreFolio_developer_journal/Release_2/Phase_1/04_importTransactions/plan-phase01ImportTransactions.prompt.md` |
+| Backlog W-B26 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
+| Plan 04, section E1, step 3 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/04_importTransactions/plan-phase01ImportTransactions.prompt.md` |

@@ -186,7 +186,7 @@ Does **not** apply to:
 | FX helpers | `frontend/e2e/fx/fx-helpers.ts` |
 | Asset helpers | `frontend/e2e/assets/assets-helpers.ts` |
 | Playwright config | `frontend/playwright.config.ts` |
-| Source KB file | `LibreFolio_developer_journal/knowledge_base/07_testing_frontend.md` |
+| Source KB file | `LibreFolio_developer_journal/librefolio/knowledge_base/07_testing_frontend.md` |
 
 ## See also
 

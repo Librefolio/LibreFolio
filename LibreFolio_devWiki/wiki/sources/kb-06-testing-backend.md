@@ -3,7 +3,7 @@ title: "Knowledge Base: Backend Testing"
 category: source
 source_type: knowledge_base
 date_ingested: 2026-04-24
-original_path: LibreFolio_developer_journal/knowledge_base/06_testing_backend.md
+original_path: LibreFolio_developer_journal/librefolio/knowledge_base/06_testing_backend.md
 tags: [testing, backend, pytest, api, coverage, providers]
 related_features: [F-068]
 ---
@@ -32,7 +32,7 @@ Comprehensive backend test architecture guide covering: test structure (7 catego
 
 | Role | Path |
 |------|------|
-| Source KB file | `LibreFolio_developer_journal/knowledge_base/06_testing_backend.md` |
+| Source KB file | `LibreFolio_developer_journal/librefolio/knowledge_base/06_testing_backend.md` |
 | Test server manager | `backend/test_scripts/test_server_helper.py` |
 | Test utilities | `backend/test_scripts/test_utils.py` |
 | Mock data | `backend/test_scripts/test_db/populate_mock_data.py` |

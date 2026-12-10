@@ -93,4 +93,4 @@ e vincoli, ma in produzione oracolo non deve MAI essere usato e si assume che la
 | Replay rejection → `execution_failed` | `backend/app/services/pac_allocator/planner.py` |
 | Test-only oracle | `backend/test_scripts/test_services/_pac_exhaustive_oracle.py` |
 | Oracle agreement and the import guard | `backend/test_scripts/test_services/test_pac_planner_solver.py`, `backend/test_scripts/test_services/test_pac_planner_planner.py` |
-| Round 5 plan (§2, D-X1; Passo F) | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacRound5PostMerge.prompt.md` |
+| Round 5 plan (§2, D-X1; Passo F) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacRound5PostMerge.prompt.md` |

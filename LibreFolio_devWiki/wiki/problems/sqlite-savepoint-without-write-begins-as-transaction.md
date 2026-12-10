@@ -96,4 +96,4 @@ wrote in the session goes into the commit.
 | W-B20: the commit when `errors` is empty | `backend/app/api/v1/brokers.py` |
 | W-B20: regression tests BR-U-081…085 | `backend/test_scripts/test_services/test_broker_service.py` |
 | W-B20: account deletion all or nothing (the mutation guard) | `backend/test_scripts/test_services/test_user_profile.py` |
-| Backlog W-B20 | `LibreFolio_developer_journal/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
+| Backlog W-B20 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |

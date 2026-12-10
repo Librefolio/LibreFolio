@@ -50,4 +50,4 @@ The plan records the in-process reproduction, before and after: from never finis
 |------|------|
 | Dedup and cap at the time | `backend/app/services/assets/price_query.py` (`get_prices_bulk`) |
 | Cap today (`MAX_CONVERSION_ERRORS = 10`, `_capped`), since `004bce169` (2026-10-23) | `backend/app/services/assets/observed_prices.py` |
-| Plan (E1 detour) | `LibreFolio_developer_journal/Release_2/phases/06_betaTestingReportAndFixing/plan-phase00EngineAccountingAndSignals.prompt.md` |
+| Plan (E1 detour) | `LibreFolio_developer_journal/librefolio/Release_2/phases/06_betaTestingReportAndFixing/plan-phase00EngineAccountingAndSignals.prompt.md` |

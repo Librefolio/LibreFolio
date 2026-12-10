@@ -49,7 +49,7 @@ Phase 6 Step 3 Round 12 identified a critical circular dependency in the origina
 
 ## Links
 - [[entities/db-models]]
-- Source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-06-subplan/Bugfix-Step3/plan-phase06Step3Round12-AssetEventAndScheduleRedesign.prompt.md`
+- Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-06-subplan/Bugfix-Step3/plan-phase06Step3Round12-AssetEventAndScheduleRedesign.prompt.md`
 - Source: `backend/app/services/asset_source_providers/scheduled_investment/plugin.py`
 
 ## Source files
@@ -59,7 +59,7 @@ Phase 6 Step 3 Round 12 identified a critical circular dependency in the origina
 | ScheduledInvestment provider | `backend/app/services/asset_source_providers/scheduled_investment/plugin.py` |
 | Day count and simple interest (U10) | `backend/app/services/financial_math/interest.py` |
 | Accrual golden (every number pinned) | `backend/test_scripts/fixtures/scheduled_investment/accrual_golden.json` |
-| Phase 6 Round 12 plan | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-06-subplan/Bugfix-Step3/plan-phase06Step3Round12-AssetEventAndScheduleRedesign.prompt.md` |
-| Maturation engine plan | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-06-subplan/Bugfix-Step3/plan-phase06Step3Round12Finale-MaturationEngine.prompt.md` |
+| Phase 6 Round 12 plan | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-06-subplan/Bugfix-Step3/plan-phase06Step3Round12-AssetEventAndScheduleRedesign.prompt.md` |
+| Maturation engine plan | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-06-subplan/Bugfix-Step3/plan-phase06Step3Round12Finale-MaturationEngine.prompt.md` |
 | DB models | `backend/app/db/models.py` |
 | ScheduledInvestment editor | `frontend/src/lib/features/assets/ScheduledInvestmentEditor.svelte` |

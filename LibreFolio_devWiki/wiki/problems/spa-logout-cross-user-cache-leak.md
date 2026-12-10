@@ -41,4 +41,4 @@ user.
 |------|------|
 | `ClientSessionState` | `frontend/src/lib/stores/app/clientSession.ts` |
 | Tests | `frontend/src/lib/stores/app/clientSession.test.ts` |
-| Journal | `LibreFolio_developer_journal/Release_2/phases/01_signalMigration/plan-phase00SignalsBackendMigrationImplementation.prompt.md` |
+| Journal | `LibreFolio_developer_journal/librefolio/Release_2/phases/01_signalMigration/plan-phase00SignalsBackendMigrationImplementation.prompt.md` |

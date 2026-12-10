@@ -31,5 +31,5 @@ The original quantity/custody-only tracking described above was extended (not re
 ## Source files
 | File |
 |------|
-| `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/plan_ui_broker_holdings.md` |
+| `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/plan_ui_broker_holdings.md` |
 | `backend/app/services/financial_math/fifo/engine.py` |

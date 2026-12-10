@@ -72,8 +72,8 @@ Phase 5 loaded `Noto Color Emoji` from Google Fonts and applied it through `.emo
 with Noto first; `963b83d9a` reordered it Apple-first for iOS. Both are superseded by the solution above.
 
 ## Source
-`LibreFolio_developer_journal/knowledge_base/05_project_conventions.md` — "Emoji Bandiera (Windows Fix)" section;
-`LibreFolio_developer_journal/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep12ReviewFollowups.prompt.md`.
+`LibreFolio_developer_journal/librefolio/knowledge_base/05_project_conventions.md` — "Emoji Bandiera (Windows Fix)" section;
+`LibreFolio_developer_journal/librefolio/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep12ReviewFollowups.prompt.md`.
 
 ## Source files
 

@@ -3,7 +3,7 @@ title: "Phase 06 Step 4 Plan C (Currency Conversion, Multi-FX Comparison, Provid
 category: source
 source_type: plan
 date_ingested: 2026-05-24
-original_path: LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-06-subplan/Bugfix-Step4/PlanC/
+original_path: LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-06-subplan/Bugfix-Step4/PlanC/
 related: [features/F-020, features/F-042, features/F-060, features/F-061]
 type: source
 group: phase06-step4-planc

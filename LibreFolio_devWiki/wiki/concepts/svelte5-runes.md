@@ -59,7 +59,7 @@ Tailwind CSS 4 config lives in `app.css` via `@theme {}` — **not** `tailwind.c
 ```
 
 ## Source
-`LibreFolio_developer_journal/knowledge_base/05_project_conventions.md` — "Svelte 5 Runes" section
+`LibreFolio_developer_journal/librefolio/knowledge_base/05_project_conventions.md` — "Svelte 5 Runes" section
 
 ## Source files
 

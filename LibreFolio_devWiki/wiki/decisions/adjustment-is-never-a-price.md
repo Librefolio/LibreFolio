@@ -88,5 +88,5 @@ The hierarchy is MARKET_PRICE > LAST_TRADE_PRICE > ESTIMATED_AT_COST > MISSING. 
 ## Links
 - [[decisions/financial-math-one-home]]
 - [[entities/portfolio-engine]]
-- Source: `LibreFolio_developer_journal/Release_2/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md`,
+- Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md`,
   §10 «J-17», «CP-7b — codice»; backlog J-17, J-28, J-29, J-33, J-35.

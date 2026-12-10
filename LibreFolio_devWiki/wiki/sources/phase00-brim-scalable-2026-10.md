@@ -3,7 +3,7 @@ title: "Phase 0 / 37 — the Scalable Capital importers (workstream S), the expo
 category: source
 source_type: plan
 date_ingested: 2026-10-12
-original_path: LibreFolio_developer_journal/Release_2/Phase_0/37_brimScalable/plan-phase00BrimScalable.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_0/37_brimScalable/plan-phase00BrimScalable.prompt.md
 tags: [phase0, release2, workstream-s, brim, scalable, import-wizard, bulk-editor, icons, i18n, exporter]
 related:
   - decisions/scalable-two-accounts-two-plugins
@@ -82,9 +82,9 @@ Outside the monorepo: the exporter 1.0.1 (`6672084`, tag `v1.0.1`), committed an
 
 | Role | Path |
 |------|------|
-| Plan 37 | `LibreFolio_developer_journal/Release_2/Phase_0/37_brimScalable/plan-phase00BrimScalable.prompt.md` |
-| The exporter's recap | `LibreFolio_developer_journal/Release_2/Phase_0/37_brimScalable/recap-phase00ScalableExporter.md` |
-| M's journal, §12 (batch 21) | `LibreFolio_developer_journal/Release_2/Phase_0/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |
+| Plan 37 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/37_brimScalable/plan-phase00BrimScalable.prompt.md` |
+| The exporter's recap | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/37_brimScalable/recap-phase00ScalableExporter.md` |
+| M's journal, §12 (batch 21) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |
 | The plugins | `backend/app/services/brim_providers/` |
 | User guide | `mkdocs_src/docs/user/transactions/import/scalable.en.md` |
 | Developer page | `mkdocs_src/docs/developer/backend/brim/scalable.md` |

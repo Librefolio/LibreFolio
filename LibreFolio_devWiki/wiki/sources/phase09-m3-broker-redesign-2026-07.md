@@ -3,7 +3,7 @@ title: "Phase 09 Milestone 3 — Broker UI v2 Redesign, Archival (2026-07-15)"
 category: source
 source_type: plan
 date_ingested: 2026-07-15
-original_path: LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/
+original_path: LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/
 tags: [phase09, archive, broker, dashboard, chart-resolution, semantic-zoom, discovery, sharing, fifo-ui]
 related:
   - domains/brokers
@@ -26,8 +26,8 @@ related:
 Milestone 3 of Phase 9 redesigns the Broker pages (global list + per-broker detail with 3 tabs: Panoramica,
 Posizioni, Transazioni) to reuse the widgets and the unified `/portfolio/report` engine entrypoint built in
 Milestones 1/2, rather than the pre-Portfolio-Engine designs written earlier. It was archived via `git mv`
-from `LibreFolio_developer_journal/RoadmapV4_UI/phase-09-subplan/` into
-`LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/` on 2026-07-15, joining the
+from `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phase-09-subplan/` into
+`LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/` on 2026-07-15, joining the
 already-archived M1/M2. All 3 fasi (Overview/Discovery/Sharing, Holdings + FIFO lots panel, Transactions)
 show ✅ design · ✅ implementation plan · ✅ implemented. A separate cross-cutting workstream —
 **dynamic chart resolution / semantic zoom** (`chart_resolution/`, 7 implementation plans + 1 feasibility
@@ -96,7 +96,7 @@ overlay types, a shared `ResolutionBadge` + i18n keys, and the **static** compac
 
 | Role | Path |
 |------|------|
-| Archived M3 index | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/README.md` |
+| Archived M3 index | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/README.md` |
 | Fase 1 design + impl | `.../Milestone_3/plan_ui_broker_overview.md`, `.../impl_plan_broker_overview.md` |
 | Fase 2 design + impl | `.../Milestone_3/plan_ui_broker_holdings.md`, `.../impl_plan_broker_holdings.md` |
 | Fase 3 design | `.../Milestone_3/plan_ui_broker_transactions.md` |

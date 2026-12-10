@@ -79,4 +79,4 @@ reports partial portfolio results while a filtered asset is stale.
 | Pure test (CTA) | `backend/test_scripts/test_services/test_financial/test_portfolio_engine/test_data_quality_report.py` |
 | E2E | `frontend/e2e/portfolio/stale-price-banner.spec.ts` |
 | Doc (K-24 debt) | `mkdocs_src/docs/developer/frontend/data-quality-banner/index.md` |
-| Plan (step 13, item 9) | `LibreFolio_developer_journal/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep13DevNotesFixes.prompt.md` |
+| Plan (step 13, item 9) | `LibreFolio_developer_journal/librefolio/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep13DevNotesFixes.prompt.md` |

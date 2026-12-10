@@ -63,4 +63,4 @@ longest label is not in the same language for every column.
 | The two table styles | `mkdocs_src/docs/static/extra.css` |
 | Scalable import page (accounts table) | `mkdocs_src/docs/user/transactions/import/scalable.en.md` |
 | Connection-security guide (pros-and-cons tables) | `mkdocs_src/docs/user/connection-security.en.md` |
-| Journal (§14.5, §14.8) | `LibreFolio_developer_journal/Release_2/Phase_0/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |
+| Journal (§14.5, §14.8) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |

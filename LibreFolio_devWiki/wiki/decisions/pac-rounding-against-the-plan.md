@@ -141,5 +141,5 @@ percentage already computed — [[features/F-107]].
 | Rate band tests | `backend/test_scripts/test_services/test_pac_planner_normalize.py` |
 | Planning-rate and posting tests | `backend/test_scripts/test_services/test_pac_planner_exact.py` |
 | User doc (rounding, "Not invested") | `mkdocs_src/docs/user/tools/pac-allocator/index.en.md` |
-| Plan (§0–§2, decisions and rejected options) | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacRoundingDirectionFix.prompt.md` |
-| MathCore plan (§7.3) | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/plan-phase00PacRebalancerMathematicalCore.prompt.md` |
+| Plan (§0–§2, decisions and rejected options) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacRoundingDirectionFix.prompt.md` |
+| MathCore plan (§7.3) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/plan-phase00PacRebalancerMathematicalCore.prompt.md` |

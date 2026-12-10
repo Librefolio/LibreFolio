@@ -89,4 +89,4 @@ initial ones, which is a trap for the next Tool ([[features/F-106]], implementat
 | Clamp to the platform | `backend/app/services/tools/catalog.py` |
 | Lifecycle tests | `backend/test_scripts/test_services/test_tools_executor.py` |
 | Developer doc («Isolated execution») | `mkdocs_src/docs/developer/architecture/patterns/tool_plugins/index.md` |
-| Capacity round | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00Step1Round1-ToolPlatformCapacity.prompt.md` |
+| Capacity round | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00Step1Round1-ToolPlatformCapacity.prompt.md` |

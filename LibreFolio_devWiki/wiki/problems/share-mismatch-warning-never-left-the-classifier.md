@@ -66,4 +66,4 @@ Two defects, one on top of the other:
 | Issue code | `backend/app/schemas/portfolio.py` |
 | Message (4 languages) | `frontend/src/lib/i18n/dataQuality/en.json` |
 | Developer docs | `mkdocs_src/docs/developer/frontend/data-quality-banner/index.md` |
-| Plan | `LibreFolio_developer_journal/Release_2/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md` |

@@ -95,4 +95,4 @@ at 300 on 3 April, the receiving side on 5 April:
 | Developer doc | `mkdocs_src/docs/developer/backend/transactions/wac/index.md` |
 | Data model doc | `mkdocs_src/docs/developer/architecture/database/brokers_transactions.md` |
 | Theory | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/weighted-average-cost.en.md` |
-| Plan 40 | `LibreFolio_developer_journal/Release_2/phases/40_transferCostBasis/plan-phase00TransferCostBasis.prompt.md` |
+| Plan 40 | `LibreFolio_developer_journal/librefolio/Release_2/phases/40_transferCostBasis/plan-phase00TransferCostBasis.prompt.md` |

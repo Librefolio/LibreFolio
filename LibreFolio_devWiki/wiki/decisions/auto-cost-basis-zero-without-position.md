@@ -98,5 +98,5 @@ incoming rows, so the default path produces it. Checked at `111c2c8f3`:
 | Bulk default for new rows (Auto) | `frontend/src/lib/features/transactions/bulk/TransactionBulkModal.svelte` |
 | Test pinning the decision (since `3b6bc8e2d` it pins the refusal) | `backend/test_scripts/test_api/test_wac_inline.py` |
 | The refusal (`NothingToAverageError`, `_nothing_to_average`) | `backend/app/services/transactions/auto_cost.py` |
-| Backlog J-41 / J-57 / J-58, N88 | `LibreFolio_developer_journal/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
-| Analysis and decision (§1, §2, §10) | `LibreFolio_developer_journal/Release_2/phases/39_autoCostNoPosition/plan-phase00AutoCostNoPosition.prompt.md` |
+| Backlog J-41 / J-57 / J-58, N88 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
+| Analysis and decision (§1, §2, §10) | `LibreFolio_developer_journal/librefolio/Release_2/phases/39_autoCostNoPosition/plan-phase00AutoCostNoPosition.prompt.md` |

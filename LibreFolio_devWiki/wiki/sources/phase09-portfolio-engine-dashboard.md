@@ -3,7 +3,7 @@ title: "Phase 09 — Portfolio Engine & Dashboard (Milestone 2)"
 category: source
 source_type: plan
 date_ingested: 2026-06-30
-original_path: LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/ARCHITECTURE_CURRENT_STATE.md
+original_path: LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/ARCHITECTURE_CURRENT_STATE.md
 tags: [phase09, portfolio, dashboard, engine, kpi, twrr, mwrr, pnl, 3-pool, fifo, wac, echarts, scope-aware]
 related:
   - entities/portfolio-engine
@@ -55,11 +55,11 @@ Phase 09 Milestone 2 delivers the production-grade portfolio calculation engine 
 
 | Role | Path |
 |------|------|
-| Architecture state report | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/ARCHITECTURE_CURRENT_STATE.md` |
-| Mathematical model | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/portfolio_engine_architecture_v2.md` |
-| MWRR fix analysis | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/mwrr_analysis_report.md` |
-| P&L breakdown analysis | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/pnl_breakdown_analysis.md` |
-| Dashboard UI plan | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/plan_ui_dashboard.md` |
+| Architecture state report | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/ARCHITECTURE_CURRENT_STATE.md` |
+| Mathematical model | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/portfolio_engine_architecture_v2.md` |
+| MWRR fix analysis | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/mwrr_analysis_report.md` |
+| P&L breakdown analysis | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/pnl_breakdown_analysis.md` |
+| Dashboard UI plan | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/plan_ui_dashboard.md` |
 | Engine | `backend/app/services/financial_math/portfolio/engine.py` |
 | Service | `backend/app/services/portfolio_service.py` |
 | API | `backend/app/api/v1/portfolio_api.py` |

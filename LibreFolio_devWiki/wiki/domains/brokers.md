@@ -111,4 +111,4 @@ Broker List/Detail UI v2 (Phase 9 Milestone 3) is done — see
 | DB models (Broker, BrokerUserAccess) | `backend/app/db/models.py` |
 | Broker sharing/discovery UI (v2) | `frontend/src/lib/features/brokers/BrokerSharingModal.svelte`, `BrokerSharingPanel.svelte`, `BrokerDiscoveryCard.svelte` |
 | Broker page = Dashboard view for one broker | `frontend/src/lib/features/portfolio-view/PortfolioView.svelte`, `frontend/src/lib/features/portfolio-view/portfolioData.ts` |
-| Broker v2 redesign plans (archived) | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/` |
+| Broker v2 redesign plans (archived) | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/` |

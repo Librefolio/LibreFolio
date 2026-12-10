@@ -3,7 +3,7 @@ title: "Phase 0 / 47 — the day on the x-axis of line charts, and the stale P&L
 category: source
 source_type: plan
 date_ingested: 2026-10-12
-original_path: LibreFolio_developer_journal/Release_2/Phase_0/47_chartAxisDayLabels/plan-phase00ChartAxisDayLabels.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_0/47_chartAxisDayLabels/plan-phase00ChartAxisDayLabels.prompt.md
 tags: [phase0, release2, workstream-i, charts, echarts, x-axis, i18n, growth-chart, release-1.2]
 related:
   - problems/line-chart-axes-lost-the-day
@@ -61,7 +61,7 @@ Pages updated: [[concepts/echarts-chart-gotchas]], [[features/F-055]].
 
 | Role | Path |
 |------|------|
-| Plan | `LibreFolio_developer_journal/Release_2/Phase_0/47_chartAxisDayLabels/plan-phase00ChartAxisDayLabels.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/47_chartAxisDayLabels/plan-phase00ChartAxisDayLabels.prompt.md` |
 | Axis policy | `frontend/src/lib/components/charts/responsiveXAxis.ts` |
 | Growth chart | `frontend/src/lib/features/dashboard/GrowthChart.svelte` |
 | Runner (`growth-chart-memo`) | `scripts/test_runner/_frontend_asset.py` |

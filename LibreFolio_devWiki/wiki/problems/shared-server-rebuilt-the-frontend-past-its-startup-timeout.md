@@ -50,4 +50,4 @@ the startup. The `mkdocs gallery` command runs the same step. The ordering rule 
 |------|------|
 | The server and its frontend rebuild (`--build-only`) | `dev.py` |
 | The foreground build before the startup timeout (`build_server_prerequisites`, `STARTUP_TIMEOUT`) | `scripts/test_runner/_server.py` |
-| Plan 45 (§10, U-3, the detour of 22:48) | `LibreFolio_developer_journal/Release_2/Phase_0/45_pluginModules/plan-phase00PluginModules.prompt.md` |
+| Plan 45 (§10, U-3, the detour of 22:48) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/45_pluginModules/plan-phase00PluginModules.prompt.md` |

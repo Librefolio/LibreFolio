@@ -3,7 +3,7 @@ title: "Phase 0 / 20 — performance charts (rolling return, broker P&L, candles
 category: source
 source_type: plan
 date_ingested: 2026-10-09
-original_path: LibreFolio_developer_journal/Release_2/phases/20_performanceCharts/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/20_performanceCharts/
 tags: [phase0, release2, charts, dashboard, asset-detail, echarts, pnl, asset-events, privacy, i18n, workstream-i]
 related:
   - decisions/portfolio-pnl-series-contracts
@@ -68,13 +68,13 @@ I-11 limits of the events CSV round-trip · I-12 event delete not scoped to the 
 
 | Role | Path |
 |------|------|
-| Folder README (sub-plans, residuals) | `LibreFolio_developer_journal/Release_2/phases/20_performanceCharts/README.md` |
-| Main contract (G3, G1a, G1b, G1c) | `LibreFolio_developer_journal/Release_2/phases/20_performanceCharts/plan-phase00PerformanceCharts.prompt.md` |
-| Round 4 (D1–D28) | `LibreFolio_developer_journal/Release_2/phases/20_performanceCharts/plan-phase00PerformanceChartsRound4-PostMergeReview.prompt.md` |
-| Events on cache hit | `LibreFolio_developer_journal/Release_2/phases/20_performanceCharts/plan-phase00PerformanceChartsBugfix-EventsOnCacheHit.prompt.md` |
-| Asset events editor | `LibreFolio_developer_journal/Release_2/phases/20_performanceCharts/plan-phase00PerformanceChartsBugfix-AssetEvents.prompt.md` |
-| Income colours, axis labels | `LibreFolio_developer_journal/Release_2/phases/20_performanceCharts/plan-phase00PerformanceChartsIncomeColorsAxisLabels.prompt.md` |
-| Tooltip i18n escape | `LibreFolio_developer_journal/Release_2/phases/20_performanceCharts/plan-phase00PerformanceChartsBugfix-TooltipI18nEscape.prompt.md` |
+| Folder README (sub-plans, residuals) | `LibreFolio_developer_journal/librefolio/Release_2/phases/20_performanceCharts/README.md` |
+| Main contract (G3, G1a, G1b, G1c) | `LibreFolio_developer_journal/librefolio/Release_2/phases/20_performanceCharts/plan-phase00PerformanceCharts.prompt.md` |
+| Round 4 (D1–D28) | `LibreFolio_developer_journal/librefolio/Release_2/phases/20_performanceCharts/plan-phase00PerformanceChartsRound4-PostMergeReview.prompt.md` |
+| Events on cache hit | `LibreFolio_developer_journal/librefolio/Release_2/phases/20_performanceCharts/plan-phase00PerformanceChartsBugfix-EventsOnCacheHit.prompt.md` |
+| Asset events editor | `LibreFolio_developer_journal/librefolio/Release_2/phases/20_performanceCharts/plan-phase00PerformanceChartsBugfix-AssetEvents.prompt.md` |
+| Income colours, axis labels | `LibreFolio_developer_journal/librefolio/Release_2/phases/20_performanceCharts/plan-phase00PerformanceChartsIncomeColorsAxisLabels.prompt.md` |
+| Tooltip i18n escape | `LibreFolio_developer_journal/librefolio/Release_2/phases/20_performanceCharts/plan-phase00PerformanceChartsBugfix-TooltipI18nEscape.prompt.md` |
 | Engine series | `backend/app/services/financial_math/portfolio/daily_state.py`, `backend/app/services/financial_math/portfolio/derived_views.py` |
 | Rolling return plugin | `backend/app/services/signal_plugins/calendar_rolling_return/plugin.py` |
 | Growth chart | `frontend/src/lib/features/dashboard/GrowthChart.svelte` |

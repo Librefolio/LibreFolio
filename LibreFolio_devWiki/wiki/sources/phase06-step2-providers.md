@@ -3,7 +3,7 @@ title: "Phase 06 Bugfix Step 2 — Asset Providers (CSS & Scheduled)"
 category: source
 source_type: plan
 date_ingested: 2026-04-24
-original_path: LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-06-subplan/Bugfix-Step2/
+original_path: LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-06-subplan/Bugfix-Step2/
 tags: [phase06, providers, assets, css-scraper, scheduled-investment]
 related_features: [F-034, F-035, F-025]
 related_decisions: [decisions/scheduled-investment-redesign]
@@ -152,7 +152,7 @@ Comprehensive checklist for CSS Scraper and Scheduled Investment asset providers
 
 | Role | Path |
 |------|------|
-| Source checklist | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-06-subplan/Bugfix-Step2/checklist-AssetProviders-CSSandScheduled.md` |
+| Source checklist | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-06-subplan/Bugfix-Step2/checklist-AssetProviders-CSSandScheduled.md` |
 | CSS Scraper provider | `backend/app/services/asset_source_providers/css_scraper/plugin.py` |
 | Scheduled Investment provider | `backend/app/services/asset_source_providers/scheduled_investment/plugin.py` |
 | Provider base class | `backend/app/services/assets/base.py` |

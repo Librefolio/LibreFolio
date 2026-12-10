@@ -61,7 +61,7 @@ Option 2.
 ## Links
 - [[domains/auth]]
 - [[features/F-001]]
-- Source: `LibreFolio_developer_journal/Release_2/Phase_1/02_accounts/plan-phase01Accounts.prompt.md`, sections
+- Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/02_accounts/plan-phase01Accounts.prompt.md`, sections
   «A5b.3» and «A5b.1».
 
 ## Source files

@@ -55,4 +55,4 @@ fixed same day.
 |------|------|
 | Endpoint (restored; removed again in `a711d39f7`) | `backend/app/api/v1/portfolio_api.py` |
 | The per-asset WAC and market series since `a711d39f7` (lots analysis) | `backend/app/schemas/portfolio.py` |
-| Gap analysis that found it | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/README.md` |
+| Gap analysis that found it | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/README.md` |

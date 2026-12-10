@@ -64,4 +64,4 @@ Docker users could not reset a password or run any maintenance command from the 
 | Test | `backend/test_scripts/test_utilities/test_dev_cli_image.py` |
 | Runner registration (`utils dev-cli-image`) | `scripts/test_runner/_backend_utils.py` |
 | Admin doc (container commands) | `mkdocs_src/docs/admin/docker_advanced.en.md` |
-| Plan | `LibreFolio_developer_journal/Release_2/phases/35_devCliImage/plan-phase00DevCliImage.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/35_devCliImage/plan-phase00DevCliImage.prompt.md` |

@@ -36,4 +36,4 @@ Proved with a probe that slows the APIs down: red on the base, green with the cu
 | Role | Path |
 |------|------|
 | The spec | `frontend/e2e/brokers/brokers-detail.spec.ts` |
-| Plan 50 | `LibreFolio_developer_journal/Release_2/Phase_0/50_brokerDetailBudget/plan-phase00BrokerDetailBudget.prompt.md` |
+| Plan 50 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/50_brokerDetailBudget/plan-phase00BrokerDetailBudget.prompt.md` |

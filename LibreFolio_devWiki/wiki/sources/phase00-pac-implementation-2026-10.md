@@ -3,7 +3,7 @@ title: "Phase 0 / 13 â€” the PAC implementation bundle (workstream D): Steps 1â€
 category: source
 source_type: plan
 date_ingested: 2026-10-12
-original_path: LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/implementation/README.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/implementation/README.md
 tags: [phase0, release2, workstream-d, pac, scip, exact-arithmetic, contract, review, testing]
 related:
   - features/F-107
@@ -101,9 +101,9 @@ Updated: [[features/registry]], [[domains/calculations]], [[features/F-106]], [[
 
 | Role | Path |
 |------|------|
-| Bundle index and restart note | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/implementation/README.md` |
-| Round 5 and the review rounds | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacRound5PostMerge.prompt.md` |
-| Solver robustness | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacSolverRobustness.prompt.md` |
+| Bundle index and restart note | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/implementation/README.md` |
+| Round 5 and the review rounds | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacRound5PostMerge.prompt.md` |
+| Solver robustness | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacSolverRobustness.prompt.md` |
 | Plugin | `backend/app/services/tool_plugins/pac_allocator/plugin.py` |
 | Solver (the PySCIPOpt traps in its docstring) | `backend/app/services/pac_allocator/solver.py` |
 | Planner frontend | `frontend/src/lib/features/tools/pac-allocator/planner/PacPlannerTool.svelte` |

@@ -67,4 +67,4 @@ Three E2E reruns, about 45 slot-minutes, and two backlog items, Y-21 and Y-22, b
 | The block budget, `L4_OFFER_DEADLINE_MS`, `hoverUntilHelpOpens` | `frontend/e2e/portfolio/risk-analysis.spec.ts` |
 | The Tooltip's pending delay and `handlePointerLeave` | `frontend/src/lib/components/ui/feedback/Tooltip.svelte` |
 | The test timeout and the trace setting | `frontend/playwright.config.ts` |
-| History (Y-21, Y-22) | `LibreFolio_developer_journal/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
+| History (Y-21, Y-22) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |

@@ -72,7 +72,7 @@ fee/income share.
 
 | Role | Path |
 |------|------|
-| Final architecture | `LibreFolio_developer_journal/RoadmapV4_UI/fifo-engine/v4-fee_tax_integration/hig-level-analysis-v5.md` §2.3-§5, §7.2, §10.2, §20-§21 |
+| Final architecture | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/fifo-engine/v4-fee_tax_integration/hig-level-analysis-v5.md` §2.3-§5, §7.2, §10.2, §20-§21 |
 | Currency-model pivot (Option B) | `.../v4-fee_tax_integration/feasibility-analysis-v4.1.md` §1.2-§1.3, §2.1-§2.3 |
 | Rejected Option C critique | `.../v4-fee_tax_integration/feasibility-analysis-v4-review.md` §10 |
 | Rejected flat-audit critique | `.../v4-fee_tax_integration/feasibility-analysis-v4-review.md` C1/§9 |

@@ -3,7 +3,7 @@ title: "Phase 0 / 42 — the checks of promoted pairs (workstream P), with C-46�
 category: source
 source_type: plan
 date_ingested: 2026-10-12
-original_path: LibreFolio_developer_journal/Release_2/Phase_0/42_promotePairChecks/plan-phase00PromotePairChecks.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_0/42_promotePairChecks/plan-phase00PromotePairChecks.prompt.md
 tags: [phase0, release2, workstream-p, promote, transfer, pairs, bulk-editor, i18n, testing]
 related:
   - decisions/transfer-pair-same-asset-opposite-quantity
@@ -70,8 +70,8 @@ P then finished, and its chat was archived on 2026-10-11.
 
 | Role | Path |
 |------|------|
-| Plan 42 | `LibreFolio_developer_journal/Release_2/Phase_0/42_promotePairChecks/plan-phase00PromotePairChecks.prompt.md` |
-| Post-1.2 backlog, section P (P-12…P-15) | `LibreFolio_developer_journal/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
+| Plan 42 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/42_promotePairChecks/plan-phase00PromotePairChecks.prompt.md` |
+| Post-1.2 backlog, section P (P-12…P-15) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
 | The pair and promote rules | `backend/app/services/transactions/transaction_service.py`, `backend/app/services/transactions/transaction_batch_stages.py` |
 | The editor's rule | `frontend/src/lib/features/transactions/transactionTypeStore.ts` |
 | The suggest endpoint (`tolerance_days`) | `backend/app/api/v1/transactions.py` |

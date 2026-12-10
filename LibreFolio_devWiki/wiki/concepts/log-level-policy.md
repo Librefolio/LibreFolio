@@ -48,4 +48,4 @@ TRACE registration requires three patches, applied at module import time (module
 | Role | Path |
 |------|------|
 | Policy + TRACE registration | `backend/app/logging_config.py` |
-| Source plan | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-10-subplan/plan-independent-BackendLogAudit.prompt.md` |
+| Source plan | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-10-subplan/plan-independent-BackendLogAudit.prompt.md` |

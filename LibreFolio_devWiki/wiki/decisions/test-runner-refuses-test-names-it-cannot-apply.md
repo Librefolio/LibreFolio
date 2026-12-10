@@ -74,4 +74,4 @@ and `_snapshot_log_dir_db()`. `--list` is refused too. After `all` the message s
 | The rule over every action of the live registry, the entries, `dev.main()`, the H-30 snapshot | `backend/test_scripts/test_utilities/test_test_runner_cli.py` |
 | How names are given, and when they are refused | `mkdocs_src/docs/developer/test-walkthrough/index.md` |
 | `test_names=False` when adding an action | `mkdocs_src/docs/developer/test-walkthrough/runner_architecture/registry.md` |
-| The lots H-25, H-26 and H-30 | `LibreFolio_developer_journal/Release_2/Phase_1/01_platform/plan-phase01Platform.prompt.md` |
+| The lots H-25, H-26 and H-30 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/01_platform/plan-phase01Platform.prompt.md` |

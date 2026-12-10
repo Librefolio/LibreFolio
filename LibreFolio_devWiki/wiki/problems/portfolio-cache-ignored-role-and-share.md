@@ -72,4 +72,4 @@ Same lesson, a third input: the key held the data rows and the reader, not the d
 | Share rule | `backend/app/services/financial_math/native_cash.py` (`effective_share`) |
 | Regression test | `backend/test_scripts/test_services/test_financial/test_portfolio_service.py` (`TestAccessFingerprintCacheBust`) |
 | Regression test, asset fingerprint | `backend/test_scripts/test_services/test_financial/test_portfolio_l2_asset_edit.py` |
-| Feedback classification | `LibreFolio_developer_journal/Release_2/phases/06_betaTestingReportAndFixing/03_feedback_utenti_F1-F17_classificazione_e_fix.md` |
+| Feedback classification | `LibreFolio_developer_journal/librefolio/Release_2/phases/06_betaTestingReportAndFixing/03_feedback_utenti_F1-F17_classificazione_e_fix.md` |

@@ -170,4 +170,4 @@ the engine (coordinator, 2026-10-12; [[decisions/ai-export-version-bump-once-per
 | Theory — «FX on cash» in the period P&L | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.en.md` |
 | Theory — example D, dollars held while the rate moves | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.en.md` |
 | Developer docs — the native-cash function | `mkdocs_src/docs/developer/backend/transactions/wac/index.md` |
-| Plan (§0, §15 F-0…F-C3, §17) | `LibreFolio_developer_journal/Release_2/Phase_0/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md` |
+| Plan (§0, §15 F-0…F-C3, §17) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md` |

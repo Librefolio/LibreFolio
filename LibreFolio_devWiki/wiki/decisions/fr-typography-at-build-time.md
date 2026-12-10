@@ -98,4 +98,4 @@ run of the translation pipeline writes plain spaces, so fixing the sources would
 | 191 tests (`./dev.py test utils docs-fr-typography`) | `backend/test_scripts/test_utilities/test_docs_fr_typography.py` |
 | The runner action | `scripts/test_runner/_backend_utils.py` |
 | Section «French Typography» | `mkdocs_src/docs/developer/docs/translation-pipeline/french-typography.md` |
-| Journal (part B, batch 15) | `LibreFolio_developer_journal/Release_2/Phase_0/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |
+| Journal (part B, batch 15) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |

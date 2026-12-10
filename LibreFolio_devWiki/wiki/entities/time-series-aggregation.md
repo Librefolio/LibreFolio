@@ -58,4 +58,4 @@ prerequisite conceptual document before the consumer plans.
 |------|------|
 | Module | `frontend/src/lib/components/charts/timeSeriesAggregation.ts` |
 | Tests | `frontend/src/lib/components/charts/__tests__/timeSeriesAggregation.test.ts` |
-| Foundational design doc | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/chart_resolution/impl_plan_chart_resolution_00_foundation.md` |
+| Foundational design doc | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/chart_resolution/impl_plan_chart_resolution_00_foundation.md` |

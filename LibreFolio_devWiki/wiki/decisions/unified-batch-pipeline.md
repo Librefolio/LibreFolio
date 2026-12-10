@@ -53,5 +53,5 @@ Internal pipeline: `_parse_lenient()` does per-row `Model.model_validate(raw)` i
 | Shared batch context | `backend/app/services/transactions/transaction_batch_context.py` |
 | Endpoint definitions | `backend/app/api/v1/transactions.py` |
 | Schema definitions | `backend/app/schemas/transactions/batch.py` |
-| Source plan | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round4-5/plan-phase07-transaction-Part4_Round4_UnifiedBatchPipeline.prompt.md` |
+| Source plan | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round4-5/plan-phase07-transaction-Part4_Round4_UnifiedBatchPipeline.prompt.md` |
 

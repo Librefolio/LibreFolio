@@ -141,6 +141,6 @@ new section and in the legacy one. No wrong number reached the screen — a wron
 | Which requests count as portfolio mutations | `frontend/src/lib/stores/portfolio/portfolioMutation.ts` |
 | Unit tests — stale discard, first-identity order | `frontend/src/lib/features/risk/riskStore.test.ts` |
 | Unit tests — re-ask, discard vs empty | `frontend/src/lib/features/risk/riskPanelController.test.ts` |
-| Diagnosis (reperto R2) and repair (passo 1c) | `LibreFolio_developer_journal/Release_2/Phase_0/02_riskfolioIntegration/implementation_2/progress/S5-esecuzione.md` |
-| The 23/09 reading of the same race (F-2) | `LibreFolio_developer_journal/Release_2/Phase_0/02_riskfolioIntegration/implementation_2/progress/F-laboratorio-postmerge.md` |
-| Registry — R2-62, R2-66, R2-93, R2-95, R2-101 | `LibreFolio_developer_journal/Release_2/Phase_0/02_riskfolioIntegration/implementation_2/REGISTRO.md` |
+| Diagnosis (reperto R2) and repair (passo 1c) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/implementation_2/progress/S5-esecuzione.md` |
+| The 23/09 reading of the same race (F-2) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/implementation_2/progress/F-laboratorio-postmerge.md` |
+| Registry — R2-62, R2-66, R2-93, R2-95, R2-101 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/implementation_2/REGISTRO.md` |

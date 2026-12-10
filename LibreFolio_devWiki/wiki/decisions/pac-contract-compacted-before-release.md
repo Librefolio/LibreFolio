@@ -82,4 +82,4 @@ floor is zero; a BUY route without a fee schedule pays no commission — the nor
 | Request builder (compact form) | `frontend/src/lib/features/tools/pac-allocator/planner/request.ts` |
 | Schema tests | `backend/test_scripts/test_schemas/test_pac_planner_schemas.py` |
 | Wire fixture | `backend/test_scripts/fixtures/pac_allocator/pac_plan_request.compact.2-0-0.json` |
-| Compaction plan | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacContractCompaction.prompt.md` |
+| Compaction plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacContractCompaction.prompt.md` |
