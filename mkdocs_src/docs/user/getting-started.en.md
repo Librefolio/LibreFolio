@@ -112,9 +112,9 @@ of your instance.
 
 !!! note "Too many login attempts"
 
-    After 10 wrong passwords in 15 minutes for the same username or email address, or 50 from the
-    same IP address, the login page says *Too many login attempts: wait a few minutes and try
-    again.* Until the wait is over, even the right password is refused: wait up to 15 minutes, then
+    After 10 wrong passwords in 15 minutes for the same username or email address from one IP
+    address, or 50 from that IP address, the login page there says *Too many login attempts: wait a
+    few minutes and try again.* Until the wait is over, even the right password is refused: wait up to 15 minutes, then
     log in. Your administrator can also let you in at once, by restarting LibreFolio.
 
 ### 📧 If You Forgot Your Password {: #forgot-password }
