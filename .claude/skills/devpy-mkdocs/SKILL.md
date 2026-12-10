@@ -154,8 +154,9 @@ language with the English page: `translate-validate --file <page>.en.md --lang i
 Besides headings, links, fences and inline code, it checks the Mermaid skeleton (ids, arrows, `style`/`classDef`),
 content tabs (count, proper names, 4-space body), table rows and cells, the sets of variables / `dev.py` commands /
 paths, code that differs by more than comments, nested admonitions and `{: #id }` anchors
-(`mkdocs_src/aphra-pipeline/page_equivalence.py`; developer docs: *Equivalence checks* in the translation pipeline
-page). English equal to Italian and French and Spanish equal to English make the four languages equivalent. Then
+(`mkdocs_src/aphra-pipeline/page_equivalence.py`; developer docs: *Equivalence checks* in
+`mkdocs_src/docs/developer/docs/translation-pipeline/validation.md#equivalence-checks`). English equal to Italian and
+French and Spanish equal to English make the four languages equivalent. Then
 `translate-stamp` the `.en.md`: the translations are real, not debt.
 
 ### Translation Architecture

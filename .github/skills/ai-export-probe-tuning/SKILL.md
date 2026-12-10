@@ -12,7 +12,9 @@ description: "Use this skill when changing AI Export components, datasets, analy
 Read these pages before choosing commands, files, or runtime identities:
 
 - [AI Export runtime](../../../mkdocs_src/docs/developer/architecture/patterns/ai_export_snapshot.md)
-- [Composition and prompt](../../../mkdocs_src/docs/developer/architecture/patterns/ai_export_composition/index.md)
+- [Composition and prompt](../../../mkdocs_src/docs/developer/architecture/patterns/ai_export_composition/index.md), and its
+  sub-pages `prompt_order.md` (the exact prompt order), `snapshot_tables.md` (how each component prints),
+  `validation.md` (the density probe, validation errors)
 - [Technical sampling](../../../mkdocs_src/docs/developer/architecture/patterns/ai_export_sampling.md)
 - [Probe workflow](../../../mkdocs_src/docs/developer/architecture/patterns/ai_export_probe_workflow.md)
 
