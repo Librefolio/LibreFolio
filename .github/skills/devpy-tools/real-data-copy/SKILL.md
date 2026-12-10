@@ -165,9 +165,9 @@ pictures would change). Done on 26/10/2026 for D-P4, with the developer's OK.
 2. **Schema.** A copy stamped `005_release_1_3_0_schema` before a step was folded into 005 lacks that step (Alembic sees
    the head and runs nothing). Two repairs, for the **working copy** only, each with `--check` first, server stopped:
    - before 24/10/2026, the owner's columns:
-     `../LibreFolio_developer_journal/Release_2/phases/Phase_1/01_platform/repair_005_owner_columns.py <copy>/sqlite/app.db`;
+     `../LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/01_platform/repair_005_owner_columns.py <copy>/sqlite/app.db`;
    - before 09/11/2026, step 8 (`user_settings.theme` → `ui_preferences`; every login answers 500 without it):
-     `../LibreFolio_developer_journal/Release_2/phases/Phase_1/01_platform/repair_005_ui_preferences.py <copy>/sqlite/app.db`
+     `../LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/01_platform/repair_005_ui_preferences.py <copy>/sqlite/app.db`
      (it also accepts a copy already migrated to a later release).
 
    Then compare the copy's schema with a fresh database at the branch head (`dev.py db upgrade <empty file>`), and

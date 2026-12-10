@@ -104,10 +104,10 @@ In `async def` handlers, **every sync library doing I/O** MUST be wrapped in `aw
 
 ## Developer Journal & Plan Methodology
 
-Development history is tracked in a separate local repository, beside the main checkout: `../LibreFolio_developer_journal/`. It has no remote and is not part of the public repository, so a plan is never committed here. Every journal path in these rules is relative to the main checkout; from a worktree, reach it with:
+Development history is tracked in a separate local repository, beside the main checkout, in its project folder `../LibreFolio_developer_journal/librefolio/`: the journal repository holds one folder per project (`librefolio/` for this app, `librefolio-cloud/` for the hosted service, which commits only its own folder). It has no remote and is not part of the public repository, so a plan is never committed here. Every journal path in these rules is relative to the main checkout; from a worktree, reach it with:
 
 ```bash
-"$(git rev-parse --path-format=absolute --git-common-dir)/../../LibreFolio_developer_journal"
+"$(git rev-parse --path-format=absolute --git-common-dir)/../../LibreFolio_developer_journal/librefolio"
 ```
 
 The journal is one shared checkout, with no worktrees of its own: a workstream writes only its own files there and never runs Git in it; the coordinator commits them, on `main`, by explicit path. Outside coordinated work, whoever writes a plan commits it.
