@@ -178,6 +178,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - **Las etiquetas de los importadores dicen de dónde vienen sus datos**: 🔬 Alpha marca una primera versión construida con un usuario que comparte exportaciones reales, 🧪 Beta una construida con ejemplos encontrados en internet. **XTB** e **Intesa Sanpaolo** pasan a alfa, **Danske Bank** y **Revolut** ya no tienen etiqueta. La lista de movimientos de Intesa también señala las filas que el importador no reconoce o no puede leer, en tu idioma, con un enlace para abrir una incidencia.
 - Scalable Capital: un impuesto devuelto (un impuesto negativo en una venta, o una fila Taxes positiva) ahora se importa como Interés «Tax refund» en lugar de Depósito: es dinero devuelto de la ganancia de la inversión, así que cuenta en tus rendimientos. Las transacciones importadas antes conservan su tipo.
+- Las cifras de los avisos de la importación se escriben como en el resto de la app: un importe con el símbolo, la bandera y el código de su divisa, los separadores de tu idioma, un precio como precio, una cantidad sin ceros finales. «Ocultar importes» también enmascara estos importes. En el editor Bulk, un par de transferencia rechazado y una fila que podría ser un split escriben sus cantidades e importes de la misma forma.
 
 #### 🧾 Transacciones y gastos vinculados
 
@@ -258,6 +259,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 🧮 Análisis de lotes
 
 - Análisis de lotes: dentro de un mismo día, las compras y los ajustes de entrada ahora van antes que las ventas y los ajustes de salida. Una venta registrada antes de la compra del mismo día ya no hace fallar el análisis; en un bróker que permite ventas en corto, un corto abierto y cubierto en el mismo día ahora aparece como un lote largo, con la misma ganancia realizada.
+- Análisis de lotes: los avisos escriben sus cifras como el resto de la aplicación. Un ingreso o un coste sin asignar muestra «5,00 € 🇪🇺 EUR», ya no «5.000000 EUR», con su divisa nombrada una sola vez; la cantidad que una venta retira más allá de lo que tenía el bróker pierde sus ceros finales. «Ocultar importes» las oculta ambas en el sitio.
 
 #### 📉 Análisis de riesgos
 
