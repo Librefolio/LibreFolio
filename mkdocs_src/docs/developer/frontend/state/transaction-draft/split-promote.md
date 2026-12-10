@@ -107,9 +107,11 @@ two new rows, merged, split and saved as two creates.
     - `isUnderParent` reads it, so a charge never sits under a leg: after a merge the charge is a row of its own.
     - `keepUnlinkedFromUnfitParents` reads it: `resetRow` and a restore from «del» (`applyDelete`) keep a charge
       «unlink» when its parent is «del» or a leg, saved or pending.
-    - The charge Form's **Link to a transaction…** (`_parent_link` in `applyChargePayload`) reads it. Its picker reads
-      the database, where a row merged here is not a pair yet, so a link to such a leg is refused
-      (`tx.bulk.charge.link.refused.paired`, the toast of the `paired` reason) and the charge's other values apply.
+    - The charge Form's **Link to a transaction…** reads it. Its picker reads the workspace too (66 PARENT-PICK,
+      `bulkParentCandidates`), so it offers no leg, saved or new, and drops from the database's rows a saved leg
+      paired only here. A payload that names one all the same (`_parent_link`, or `_parent_link_key` for a new row)
+      is refused (`tx.bulk.charge.link.refused.paired`, the toast of the `paired` reason) and the charge's other
+      values apply.
     - `bulkLinkSelection`'s `pairIdOf` and the parent Form's `related_transaction_id` keep their own lookup: they need
       the partner's id.
 - **A half that a merge hides** leaves the grid's selection, so **Reset selected** never resets it alone.

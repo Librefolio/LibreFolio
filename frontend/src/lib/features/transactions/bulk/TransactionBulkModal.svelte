@@ -120,6 +120,7 @@
         cloneChargesUnder,
         wireClonedRows,
         bulkChargeCandidates,
+        bulkParentCandidates,
         type BulkChargeProbe,
         newGroupOf,
         syncNewGroup,
@@ -1257,20 +1258,35 @@
 
     /**
      * 66 TL-2: the Bulk's rows the charges picker of the open Form may offer, read on the Bulk's state by the selection's
-     * «Link» rule (`bulkChargeCandidates`; the parent is the row the Form edits, or none while it creates it). Each is a
-     * mirror as the panels show it, free: a saved one keeps its id, a new one gets a negative one and its key
-     * (`_bulkKey`), and both their name (`_rowRef`). The parent picker reads the database only, as before.
+     * «Link» rule (`bulkChargeCandidates`; the parent is the row the Form edits, or none while it creates it). 66
+     * PARENT-PICK: the parent picker of a charge's Form the same way (`bulkParentCandidates`; the charge is the row the
+     * Form edits, judged on the Form's values). Each is a mirror as the panels show it, free: a saved one keeps its id, a
+     * new one gets a negative one and its key (`_bulkKey`), and both their name (`_rowRef`). A new parent also carries
+     * its group (`_bulkHanded`, as `newParentOf` hands it), for the Form's windows once it is picked.
      */
     function formBulkCandidates(mode: 'charges' | 'parent', probe: BulkChargeProbe): {rows: TXReadItem[]; exclude: number[]} | null {
-        if (mode !== 'charges') return null;
-        const parent = formEditingTempId !== null ? (ops.find((d) => d.tempId === formEditingTempId) ?? null) : null;
-        const {candidates, excluded} = bulkChargeCandidates(parent, probe, ops, txStoreGet, {roleOf: (type) => getTypeRule(type).chargeRole, canEdit: (brokerId) => canEditBroker(brokerId)}, (op) => postSplitType(op, pendingSplits));
+        const editing = formEditingTempId !== null ? (ops.find((d) => d.tempId === formEditingTempId) ?? null) : null;
+        const opts = {roleOf: (type: string) => getTypeRule(type).chargeRole, canEdit: (brokerId: number) => canEditBroker(brokerId)};
+        const typeOf = (op: PendingOp) => postSplitType(op, pendingSplits);
+        const {candidates, excluded} = mode === 'charges' ? bulkChargeCandidates(editing, probe, ops, txStoreGet, opts, typeOf) : bulkParentCandidates(editing, probe, ops, txStoreGet, opts, typeOf);
         let synthetic = 0;
         const rows = candidates.map((op): TXReadItem => {
             const id = op.op === 'edit' ? op.txId : -++synthetic;
-            return {...panelItem(op), id, parent_transaction_id: null, related_transaction_id: null, _rowRef: bulkRowRef(op), ...(op.op === 'create' ? {_bulkKey: `op-${op.tempId}`} : {})} as TXReadItem;
+            const mirror: TXReadItem & {_rowRef: string; _bulkKey?: string; _bulkHanded?: HandedNewParent} = {...panelItem(op), id, parent_transaction_id: null, related_transaction_id: null, _rowRef: bulkRowRef(op)};
+            if (op.op === 'create') mirror._bulkKey = `op-${op.tempId}`;
+            if (mode === 'parent' && op.op === 'create') mirror._bulkHanded = handedGroupOf(op, editing);
+            return mirror;
         });
         return {rows, exclude: excluded};
+    }
+
+    /** A new parent of the Bulk and the charges linked under it (the row `except` left out), as a charge's Form is handed
+     *  it (66 DLG-3, TL-16; `handedNewParent`). */
+    function handedGroupOf(owner: PendingOp, except: PendingOp | null): HandedNewParent {
+        const charges: HandedGroupCharge[] = linkedChargesOf(owner, ops)
+            .filter((o) => o.tempId !== except?.tempId)
+            .map((o) => ({key: `op-${o.tempId}`, ref: bulkRowRef(o), id: opTxId(o) ?? null, row: panelItem(o)}));
+        return handedNewParent({key: `op-${owner.tempId}`, ref: bulkRowRef(owner), row: panelItem(owner)}, charges);
     }
 
     /** 66 DLG-4: the Bulk's say on the group of a SAVED parent, for the open Form's windows (coordinator's decision,
@@ -3593,10 +3609,7 @@
         // 66 DLG-3: every other charge still linked to it, one by one, for the windows that draw the group. Their count
         // (TL-15, the Form's «Delete» on a change of type) and the saved ones among them (TL-16, which keep their broker and
         // asset) follow from them (`handedNewParent`).
-        const charges: HandedGroupCharge[] = linkedChargesOf(owner, ops)
-            .filter((o) => o.tempId !== row.tempId)
-            .map((o) => ({key: `op-${o.tempId}`, ref: bulkRowRef(o), id: opTxId(o) ?? null, row: panelItem(o)}));
-        return {_newParent: handedNewParent({key: `op-${owner.tempId}`, ref: bulkRowRef(owner), row: panelItem(owner)}, charges)};
+        return {_newParent: handedGroupOf(owner, row)};
     }
 
     /** 66 TL-16: «Unlink» in the window of a charge's Form takes these saved charges out of its new parent's group
@@ -3669,14 +3682,11 @@
         if (typeof payload._parent_link === 'number') {
             const parentId = payload._parent_link;
             const owner = ops.find((d) => d.op === 'edit' && d.txId === parentId);
-            // 66 C22 (path 3): the Form's picker reads the database, where a row merged in this Bulk is not a pair yet; a leg
-            // is no parent (rule 8), so the link is refused and the charge keeps its own state. Its other values apply.
+            // 66 C22 (path 3): a leg is no parent (rule 8). The Form's picker reads the Bulk's state (66 PARENT-PICK), so it
+            // does not offer one; this guard stays for a payload that names one all the same. The link is refused and the
+            // charge keeps its own state; its other values apply.
             if (owner && isPairLeg(owner, ops)) {
-                notify({
-                    name: 'tx.bulk.charge.link.refused.paired',
-                    detail: {chargeTempId: tempId, parentTempId: owner.tempId, parentTxId: parentId},
-                    toast: {variant: 'warning', message: $t('transactions.chargesLink.reason.paired', {values: {type: $t(`transactions.types.${owner.fields.type}`) || owner.fields.type, ref: bulkRowRef(owner)}})},
-                });
+                refusePairedParent(tempId, owner, parentId);
                 return;
             }
             ops = ops.map((d) => {
@@ -3696,6 +3706,37 @@
                 return next;
             });
         }
+    }
+
+    /** A link to a leg of a pair, refused (rule 8): the charge keeps its own state; a warning names the leg. */
+    function refusePairedParent(chargeTempId: string, owner: PendingOp, parentTxId: number | null) {
+        notify({
+            name: 'tx.bulk.charge.link.refused.paired',
+            detail: {chargeTempId, parentTempId: owner.tempId, parentTxId},
+            toast: {variant: 'warning', message: $t('transactions.chargesLink.reason.paired', {values: {type: $t(`transactions.types.${owner.fields.type}`) || owner.fields.type, ref: bulkRowRef(owner)}})},
+        });
+    }
+
+    /**
+     * 66 PARENT-PICK: the parent picked in a charge's Form among the Bulk's new rows (`_parent_link_key`, `op-<tempId>`).
+     * The same act as «Link» of the selection bar (`linkInBulk`), the group open. An unknown key is ignored; a leg of a
+     * pair is refused (rule 8). Answers the parent's broker and asset at the link, from which the group then follows the
+     * charge (`syncNewGroup`, P-30), or `undefined` when nothing was linked.
+     */
+    function linkToNewParent(tempId: string, payload: Record<string, unknown>): {broker_id: number; asset_id: number | null} | undefined {
+        const key = payload._parent_link_key;
+        if (typeof key !== 'string') return undefined;
+        const ownerTempId = bulkRowOf(key);
+        const owner = ownerTempId !== null && ownerTempId !== tempId ? ops.find((d) => d.tempId === ownerTempId) : undefined;
+        const row = ops.find((d) => d.tempId === tempId);
+        if (!owner || !row) return undefined;
+        if (isPairLeg(owner, ops)) {
+            refusePairedParent(tempId, owner, null);
+            return undefined;
+        }
+        ops = linkInBulk(ops, owner, [row]);
+        openGroup(owner.tempId);
+        return {broker_id: owner.fields.broker_id, asset_id: owner.fields.asset_id ?? null};
     }
 
     type ParentBefore = {broker_id: number; asset_id: number | null; date: string};
@@ -3743,7 +3784,11 @@
         }
         // 66 TL-15: a pair carries the link choices of a change of type too (`_parent_unlink`, `_parent_delete`, `_charges`).
         if (pushedTempId != null) applyChargePayload(pushedTempId, payload, formEditingTempId != null, freedBefore);
+        const linkedFrom = pushedTempId != null ? linkToNewParent(pushedTempId, payload) : undefined;
         if (pushedTempId != null) unlinkSiblings(pushedTempId, payload);
+        // 66 PARENT-PICK: linked from its Form to a new parent, the group follows the charge as an all-new group does
+        // (TL-3b): the charge's broker and asset against the parent's at the link («Add row» has no row of its own before).
+        if (linkedFrom && pushedTempId != null) ops = syncNewGroup(ops, pushedTempId, linkedFrom, {effective: (d) => followedFields(d), assetAllowed: (type) => getTypeRule(type as TransactionTypeCode).assetField !== 'forbidden'});
         lastAppliedTempId = pushedTempId;
         // 66 TL-3b (P-30): in an all-new group, the broker or asset changed on one row moves onto the others, both ways.
         if (before && pushedTempId != null) ops = syncNewGroup(ops, pushedTempId, {broker_id: before.broker_id, asset_id: before.asset_id}, {effective: (d) => followedFields(d), assetAllowed: (type) => getTypeRule(type as TransactionTypeCode).assetField !== 'forbidden'});

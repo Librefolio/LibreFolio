@@ -124,6 +124,7 @@ The form of a Fee or a Tax shows **Linked to**: the transaction it belongs to, w
 - A transaction not saved yet is named by its row in the bulk editor, such as *row 3*.
 - **Unlink**: when you save, the charge becomes a transaction of its own.
 - **Link to a transaction…** appears on a charge with no link: pick a transaction of the same broker and asset. It shows as *Will be linked when saved*, and **Undo** drops it.
+- In the bulk editor, **Link to a transaction…** also lists the rows not saved yet, named by their row, and leaves out the transactions you marked for deletion or changed there. Once linked, the charge and that new transaction keep the same broker and asset.
 
 ### 👁️ Open
 
