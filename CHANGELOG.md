@@ -481,6 +481,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Many texts that stayed in English in every language are now translated: the asset interest schedule, the price and event CSV help, the provider check results, sync and delete errors on asset pages, file upload errors, the FX route list and the scheduler's server clock. Switches and broker icons are named in your language for screen readers, and the Italian broker card says «Utile/Perdita».
 - The parameter names of the currency pair and asset comparison signals, the volume line of the candlestick tooltip, and the preview lines of the asset data editor and the welcome page now appear in your language.
 - The promote and merge dialog, a new transaction pair, the delta days filter and two import error messages are now translated. The import wizard now explains correctly which file is used when two exports overlap, and the Italian, French and Spanish bulk editor marks context rows as read-only.
+- The tags and description rows of the transaction action dialog are now translated.
 
 #### 🗂️ Files and storage
 

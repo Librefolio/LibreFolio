@@ -481,6 +481,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - De nombreux textes restés en anglais dans toutes les langues sont désormais traduits : l'échéancier d'intérêts de l'actif, l'aide CSV des prix et des événements, les résultats de la vérification du fournisseur, les erreurs de synchronisation et de suppression sur les pages des actifs, les erreurs d'envoi de fichiers, la liste des routes FX et l'horloge du serveur dans le planificateur. Les interrupteurs et les icônes des courtiers sont nommés dans votre langue pour les lecteurs d'écran.
 - Les noms des paramètres des signaux paire de devises et comparaison d'actifs, la ligne du volume dans l'infobulle en chandeliers et les lignes d'aperçu de l'éditeur de données de l'actif et de la page d'accueil s'affichent désormais dans votre langue.
 - La fenêtre de promotion et de fusion, une nouvelle paire de transactions, le filtre des jours d'écart et deux messages d'erreur de l'import sont désormais traduits. L'assistant d'import explique correctement quel fichier est utilisé quand deux exports se chevauchent, et l'éditeur en masse en italien, français et espagnol indique les lignes de contexte en « Lecture seule ».
+- Les lignes des étiquettes et de la description dans la fenêtre des actions sur la transaction sont désormais traduites.
 
 #### 🗂️ Fichiers et stockage
 
