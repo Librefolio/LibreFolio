@@ -94,6 +94,8 @@ plugins:
             FAQ: FAQ
             "📘 User Manual": "📘 Manuale Utente"
             Overview: Panoramica
+            Align with the bank: Allinearsi con la banca
+            Export from the bank: Esportare dalla banca
             Getting Started: Per Iniziare
             Installation (Docker): Installazione (Docker)
             Install as App (PWA): Installa come App (PWA)
@@ -101,7 +103,13 @@ plugins:
             "🧠 AI Export": "🧠 AI Export"
             "🧰 Tools": "🧰 Strumenti"
             PAC allocator: Allocatore PAC
+            Scenario, Cash, Brokers and Assets: Scenario, liquidità, broker e asset
+            Routing and Targets: Route e obiettivi
+            FX: FX
+            Strategy and Calculation: Strategia e calcolo
+            Reading the Result: Leggere il risultato
             Portfolio rebalancer: Ribilanciatore
+            Scenario, Cash, Brokers and Positions: Scenario, liquidità, broker e posizioni
             "🏦 Brokers": "🏦 Broker"
             Broker Sharing: Condivisione Broker
             Broker Transactions: Transazioni del broker
@@ -120,6 +128,10 @@ plugins:
             Chart Settings: Impostazioni Grafico
             "📈 Assets": "📈 Asset"
             "Create & Edit": "Crea & Modifica"
+            Price Provider: Provider di prezzi
+            Edit an Asset: Modificare un asset
+            Description, Sectors and Countries: Descrizione, settori e paesi
+            Edit Several Assets: Modificare più asset
             "🔌 Providers": "🔌 Provider"
             Yahoo Finance: Yahoo Finance
             justETF: justETF
@@ -193,12 +205,23 @@ plugins:
             Image Crop: Ritaglio Immagine
             "💸 Transactions": "💸 Transazioni"
             Transaction Form: Modulo Transazione
+            "📎 Linked Charges": "📎 Spese collegate"
+            Bulk Workspace: Workspace bulk
+            Relink Events: Ricollegare gli eventi
+            In the Form: Nel modulo
+            In the List and Workspace: Nella lista e nel workspace
+            When a Change Breaks a Link: Quando una modifica rompe il legame
             "📥 Import from Broker": "📥 Importa da Broker"
             "📈 Stocks & ETFs": "📈 Azioni & ETF"
             "🏦 Banks & Neobrokers": "🏦 Banche & Neobroker"
             "🪙 Crypto": "🪙 Crypto"
             "🧩 Other & Generic": "🧩 Altri & Generico"
             How to Import: Come Importare
+            "Step 1: Upload": "Passaggio 1: Carica"
+            "Step 2: Select Files": "Passaggio 2: Seleziona file"
+            "Step 3: Parse": "Passaggio 3: Analizza"
+            "Steps Only When Needed": "Passaggi solo quando servono"
+            "Step 4: Review and Save": "Passaggio 4: Revisione e salvataggio"
             Interactive Brokers (IBKR): Interactive Brokers (IBKR)
             Degiro: Degiro
             eToro: eToro
@@ -213,10 +236,22 @@ plugins:
             Generic CSV: CSV Generico
             "📊 Dashboard": "📊 Dashboard"
             Positions & Analysis: Posizioni & Analisi
+            Growth Chart: Grafico della crescita
+            Data Quality Banner: "Banner di qualità dei dati"
+            P&L View: Vista P&L
+            Allocation Panel: "Pannello di allocazione"
+            Holdings: Posizioni detenute
+            Return of the Positions: Rendimento delle posizioni
+            Period: Periodo
+            Lots Analysis: Analisi lotti
+            Lots Analysis Blocks: Blocchi dell'analisi lotti
             Allocation: Allocazione
             Risk: Rischio
             "⚙️ Settings": "⚙️ Impostazioni"
             Profile: Profilo
+            Enrichers: Arricchitori
+            Realign: Riallinea
+            Correct and Look Back: Correggi e guarda indietro
             User Preferences: Preferenze Utente
             Plugins: Plugin
             About: Informazioni
@@ -224,6 +259,16 @@ plugins:
             "CLI Admin Tools": "Strumenti CLI di amministrazione"
             Global Settings: Impostazioni Globali
             "Users & Invitations": "Utenti e inviti"
+            # 89 ADMIN-CFG: the pages of Users & Invitations
+            "Places and Sign-ups": "Posti e registrazioni"
+            "Accounts": "Account"
+            "Waiting Accounts": "Account in attesa"
+            "Invitations": "Inviti"
+            "Password-Reset Links": "Link di reimpostazione password"
+            "Share a Link": "Condividere un link"
+            "Account Links": "Link degli account"
+            "Delete an Account": "Eliminare un account"
+            "From the Command Line": "Dalla riga di comando"
             Filesystem Structure: Struttura Filesystem
             Backup, Restore & Moving: Backup, ripristino e trasloco
             Advanced Docker: Docker Avanzato
@@ -238,6 +283,46 @@ plugins:
             "Secrets and Plugins": "Segreti e plugin"
             "Checks and Protections": "Controlli e protezioni"
             "Accounts and Asset Search": "Account e ricerca asset"
+            # 89 ADMIN-CFG: the pages of CLI Admin Tools
+            "Start the Server": "Avviare il server"
+            "Maintain the Database": "Mantenere il database"
+            "Two Accounts with the Same Email Address": "Due account con lo stesso indirizzo email"
+            "Post-Migration Fixes": "Correzioni post-migrazione"
+            "Currency Codes That Are Not ISO Codes": "Codici valuta che non sono codici ISO"
+            # 89 ADMIN-CFG: the pages of Global Settings
+            "Change a Setting": "Modificare un'impostazione"
+            "What Each Setting Does": "Cosa fa ogni impostazione"
+            "Who Can Sign Up": "Chi può registrarsi"
+            "Market Data Scheduler": "Scheduler dei dati di mercato"
+            "Provider Pauses": "Pause dei provider"
+            "Server Caches": "Cache del server"
+            "Security": "Sicurezza"
+            # 89 ADMIN-CFG: the pages of Links and Messages
+            "Emails with a Link": "Email con un link"
+            "Links Sent by an Administrator": "Link inviati da un amministratore"
+            "Forgotten Passwords": "Password dimenticate"
+            "Limits on Activation and Password-Reset Emails": "Limiti sulle email di attivazione e reimpostazione password"
+            "Email Verification": "Verifica email"
+            "Limits of the Verification Emails": "Limiti delle email di verifica"
+            "Changing an Email Address": "Cambio dell'indirizzo email"
+            # 89 ADMIN-CFG: the pages of Environment Variables
+            "Main Options": "Opzioni principali"
+            "Server, Data and Logs": "Server, dati e log"
+            "Login Sessions and Reverse Proxies": "Sessioni di accesso e reverse proxy"
+            "Browser Protections and API Docs": "Protezioni del browser e documentazione API"
+            "Instance Links": "Link dell'istanza"
+            "Backup and Space": "Backup e spazio"
+            "Price Providers and Broker Imports": "Provider di prezzi e importazione dai broker"
+            "Risk Engine Workers": "Worker del motore di rischio"
+            "Parameters Set by the Tools": "Parametri impostati dagli strumenti"
+            "Secrets": "Segreti"
+            "The Instance Key": "La chiave dell'istanza"
+            "Plugin Settings": "Impostazioni dei plugin"
+            "Startup Checks": "Controlli all'avvio"
+            "The Content-Security-Policy": "La Content-Security-Policy"
+            "Frame Protection": "Protezione dei frame"
+            "The Report-Only Policy": "La policy di sola segnalazione"
+            "Stopping the Server": "Arresto del server"
             "Setup": "Impostazione"
             "Links and Messages": "Link e messaggi"
             "Troubleshooting": "Risoluzione dei problemi"
@@ -247,6 +332,34 @@ plugins:
             "Backups": "Backup"
             "Sealed Backups": "Backup sigillati"
             "Moving and Troubleshooting": "Trasloco e risoluzione dei problemi"
+            # The nav labels of the cli_backup folder
+            "Create an Archive": "Creare un archivio"
+            "A Secure Archive": "Un archivio sicuro"
+            "A Sealed Archive": "Un archivio sigillato"
+            "Check an Archive": "Verificare un archivio"
+            "Try a Restore on a Copy": "Provare un ripristino su una copia"
+            "Restore an Archive": "Ripristinare un archivio"
+            "Another Installation's Key": "La chiave di un'altra installazione"
+            "Follow or Cancel a Restore": "Seguire o annullare un ripristino"
+            "Restore State for Scripts": "Lo stato del ripristino per gli script"
+            "Use an Archive Elsewhere": "Usare un archivio altrove"
+            "Back Up with Docker": "Backup con Docker"
+            # The nav labels of the backup_restore folder
+            "Make a Backup": "Fare un backup"
+            "Backup from the App": "Backup dall'app"
+            "Backup from the Command Line": "Backup da riga di comando"
+            "Secure Backups": "Backup sicuri"
+            "Keep Backups": "Conservare i backup"
+            "Backups on the Server": "Backup sul server"
+            "Space Used": "Spazio usato"
+            "Copies off the Server": "Copie fuori dal server"
+            "Check a Backup": "Controllare un backup"
+            "Restore": "Ripristinare"
+            "Restore from the App": "Ripristino dall'app"
+            "Restore from the Command Line": "Ripristino da riga di comando"
+            "Restore Size Limits": "Limiti di dimensione del ripristino"
+            "The Start After a Restore": "L'avvio dopo un ripristino"
+            "The Instance Key": "La chiave dell'istanza"
             "📚 Financial Theory": "📚 Teoria Finanziaria"
             "🏷️ Asset Types": "🏷️ Tipi di Asset"
             "🔄 Transaction Types": "🔄 Tipi di Transazione"
@@ -406,6 +519,8 @@ plugins:
             FAQ: FAQ
             "📘 User Manual": "📘 Manuel Utilisateur"
             Overview: "Vue d'ensemble"
+            Align with the bank: "S'aligner sur la banque"
+            Export from the bank: Exporter depuis la banque
             Getting Started: Premiers Pas
             Installation (Docker): Installation (Docker)
             Install as App (PWA): Installer comme App (PWA)
@@ -413,7 +528,13 @@ plugins:
             "🧠 AI Export": "🧠 Export IA"
             "🧰 Tools": "🧰 Outils"
             PAC allocator: Allocateur PAC
+            Scenario, Cash, Brokers and Assets: Scénario, liquidités, courtiers et actifs
+            Routing and Targets: Routes et cibles
+            FX: Change
+            Strategy and Calculation: Stratégie et calcul
+            Reading the Result: Lire le résultat
             Portfolio rebalancer: Rééquilibreur de portefeuille
+            Scenario, Cash, Brokers and Positions: Scénario, liquidités, courtiers et positions
             "🏦 Brokers": "🏦 Courtiers"
             Broker Sharing: Partage de Courtier
             Broker Transactions: Transactions du broker
@@ -432,6 +553,10 @@ plugins:
             Chart Settings: Paramètres du Graphique
             "📈 Assets": "📈 Actifs"
             "Create & Edit": "Créer & Modifier"
+            Price Provider: Fournisseur de prix
+            Edit an Asset: Modifier un actif
+            Description, Sectors and Countries: Description, secteurs et pays
+            Edit Several Assets: Modifier plusieurs actifs
             "🔌 Providers": "🔌 Fournisseurs"
             Yahoo Finance: Yahoo Finance
             justETF: justETF
@@ -504,12 +629,23 @@ plugins:
             Image Crop: Recadrage d'Image
             "💸 Transactions": "💸 Transactions"
             Transaction Form: Formulaire de Transaction
+            "📎 Linked Charges": "📎 Frais liés"
+            Bulk Workspace: Espace de travail groupé
+            Relink Events: Relier les événements
+            In the Form: Dans le formulaire
+            In the List and Workspace: Dans la liste et l'espace de travail
+            When a Change Breaks a Link: Quand une modification rompt le lien
             "📥 Import from Broker": "📥 Importer depuis le Courtier"
             "📈 Stocks & ETFs": "📈 Actions & ETF"
             "🏦 Banks & Neobrokers": "🏦 Banques & Néocourtiers"
             "🪙 Crypto": "🪙 Crypto"
             "🧩 Other & Generic": "🧩 Autres & Générique"
             How to Import: Comment Importer
+            "Step 1: Upload": "Étape 1 : Téléverser"
+            "Step 2: Select Files": "Étape 2 : Sélectionner les fichiers"
+            "Step 3: Parse": "Étape 3 : Analyser"
+            "Steps Only When Needed": "Étapes au besoin"
+            "Step 4: Review and Save": "Étape 4 : Vérifier et enregistrer"
             Interactive Brokers (IBKR): Interactive Brokers (IBKR)
             Degiro: Degiro
             eToro: eToro
@@ -524,10 +660,22 @@ plugins:
             Generic CSV: CSV Générique
             "📊 Dashboard": "📊 Tableau de Bord"
             Positions & Analysis: Positions & Analyse
+            Growth Chart: Graphique de croissance
+            Data Quality Banner: "Bannière de qualité des données"
+            P&L View: Vue P&L
+            Allocation Panel: "Panneau de l'allocation"
+            Holdings: Détentions
+            Return of the Positions: Rendement des positions
+            Period: Période
+            Lots Analysis: Analyse des lots
+            Lots Analysis Blocks: Blocs de l'analyse des lots
             Allocation: Allocation
             Risk: Risque
             "⚙️ Settings": "⚙️ Paramètres"
             Profile: Profil
+            Enrichers: Enrichisseurs
+            Realign: Réaligner
+            Correct and Look Back: Corriger et revenir en arrière
             User Preferences: Préférences Utilisateur
             Plugins: Plugins
             About: À propos
@@ -536,6 +684,16 @@ plugins:
             "CLI Admin Tools": "Outils CLI d'administration"
             Global Settings: Paramètres Globaux
             "Users & Invitations": "Utilisateurs et invitations"
+            # 89 ADMIN-CFG: the pages of Users & Invitations
+            "Places and Sign-ups": "Places et inscriptions"
+            "Accounts": "Comptes"
+            "Waiting Accounts": "Comptes en attente"
+            "Invitations": "Invitations"
+            "Password-Reset Links": "Liens de réinitialisation"
+            "Share a Link": "Partager un lien"
+            "Account Links": "Liens de compte"
+            "Delete an Account": "Supprimer un compte"
+            "From the Command Line": "En ligne de commande"
             Filesystem Structure: Structure du Système de Fichiers
             Backup, Restore & Moving: Sauvegarde, restauration et déménagement
             Advanced Docker: Docker Avancé
@@ -550,6 +708,46 @@ plugins:
             "Secrets and Plugins": "Secrets et plugins"
             "Checks and Protections": "Contrôles et protections"
             "Accounts and Asset Search": "Comptes et recherche d'actifs"
+            # 89 ADMIN-CFG: the pages of CLI Admin Tools
+            "Start the Server": "Démarrer le serveur"
+            "Maintain the Database": "Maintenir la base de données"
+            "Two Accounts with the Same Email Address": "Deux comptes avec la même adresse e-mail"
+            "Post-Migration Fixes": "Corrections post-migration"
+            "Currency Codes That Are Not ISO Codes": "Codes de devise qui ne sont pas des codes ISO"
+            # 89 ADMIN-CFG: the pages of Global Settings
+            "Change a Setting": "Modifier un paramètre"
+            "What Each Setting Does": "Ce que fait chaque paramètre"
+            "Who Can Sign Up": "Qui peut s'inscrire"
+            "Market Data Scheduler": "Planificateur de données de marché"
+            "Provider Pauses": "Pauses des fournisseurs"
+            "Server Caches": "Caches du serveur"
+            "Security": "Sécurité"
+            # 89 ADMIN-CFG: the pages of Links and Messages
+            "Emails with a Link": "E-mails avec un lien"
+            "Links Sent by an Administrator": "Liens envoyés par un administrateur"
+            "Forgotten Passwords": "Mots de passe oubliés"
+            "Limits on Activation and Password-Reset Emails": "Limites sur les e-mails d'activation et de réinitialisation de mot de passe"
+            "Email Verification": "Vérification de l'e-mail"
+            "Limits of the Verification Emails": "Limites des e-mails de vérification"
+            "Changing an Email Address": "Changement d'adresse e-mail"
+            # 89 ADMIN-CFG: the pages of Environment Variables
+            "Main Options": "Options principales"
+            "Server, Data and Logs": "Serveur, données et journaux"
+            "Login Sessions and Reverse Proxies": "Sessions de connexion et proxys inverses"
+            "Browser Protections and API Docs": "Protections du navigateur et documentation de l'API"
+            "Instance Links": "Liens de l'instance"
+            "Backup and Space": "Sauvegarde et espace"
+            "Price Providers and Broker Imports": "Fournisseurs de prix et imports de courtiers"
+            "Risk Engine Workers": "Workers du moteur de risque"
+            "Parameters Set by the Tools": "Paramètres définis par les outils"
+            "Secrets": "Secrets"
+            "The Instance Key": "La clé d'instance"
+            "Plugin Settings": "Paramètres des plugins"
+            "Startup Checks": "Vérifications au démarrage"
+            "The Content-Security-Policy": "La Content-Security-Policy"
+            "Frame Protection": "Protection des cadres"
+            "The Report-Only Policy": "La politique en mode rapport seul"
+            "Stopping the Server": "Arrêter le serveur"
             "Setup": "Mise en place"
             "Links and Messages": "Liens et messages"
             "Troubleshooting": "Dépannage"
@@ -559,6 +757,34 @@ plugins:
             "Backups": "Sauvegardes"
             "Sealed Backups": "Sauvegardes scellées"
             "Moving and Troubleshooting": "Déménagement et dépannage"
+            # The nav labels of the cli_backup folder
+            "Create an Archive": "Créer une archive"
+            "A Secure Archive": "Une archive sécurisée"
+            "A Sealed Archive": "Une archive scellée"
+            "Check an Archive": "Vérifier une archive"
+            "Try a Restore on a Copy": "Essayer une restauration sur une copie"
+            "Restore an Archive": "Restaurer une archive"
+            "Another Installation's Key": "La clé d'une autre installation"
+            "Follow or Cancel a Restore": "Suivre ou annuler une restauration"
+            "Restore State for Scripts": "L'état de la restauration pour les scripts"
+            "Use an Archive Elsewhere": "Utiliser une archive ailleurs"
+            "Back Up with Docker": "Sauvegarder avec Docker"
+            # The nav labels of the backup_restore folder
+            "Make a Backup": "Faire une sauvegarde"
+            "Backup from the App": "Sauvegarde depuis l'application"
+            "Backup from the Command Line": "Sauvegarde en ligne de commande"
+            "Secure Backups": "Sauvegardes sécurisées"
+            "Keep Backups": "Conserver les sauvegardes"
+            "Backups on the Server": "Sauvegardes sur le serveur"
+            "Space Used": "Espace utilisé"
+            "Copies off the Server": "Copies hors du serveur"
+            "Check a Backup": "Vérifier une sauvegarde"
+            "Restore": "Restaurer"
+            "Restore from the App": "Restauration depuis l'application"
+            "Restore from the Command Line": "Restauration en ligne de commande"
+            "Restore Size Limits": "Limites de taille de la restauration"
+            "The Start After a Restore": "Le démarrage après une restauration"
+            "The Instance Key": "La clé de l'instance"
             "📚 Financial Theory": "📚 Théorie Financière"
             "🏷️ Asset Types": "🏷️ Types d'Actifs"
             "🔄 Transaction Types": "🔄 Types de Transactions"
@@ -718,6 +944,8 @@ plugins:
             FAQ: FAQ
             "📘 User Manual": "📘 Manual de Usuario"
             Overview: Resumen
+            Align with the bank: Alinear con el banco
+            Export from the bank: Exportar desde el banco
             Getting Started: Primeros Pasos
             Installation (Docker): Instalación (Docker)
             Install as App (PWA): Instalar como App (PWA)
@@ -725,7 +953,13 @@ plugins:
             "🧠 AI Export": "🧠 Exportación IA"
             "🧰 Tools": "🧰 Herramientas"
             PAC allocator: Asignador PAC
+            Scenario, Cash, Brokers and Assets: Escenario, liquidez, brókeres y activos
+            Routing and Targets: Rutas y objetivos
+            FX: Cambio
+            Strategy and Calculation: Estrategia y cálculo
+            Reading the Result: Leer el resultado
             Portfolio rebalancer: Reequilibrador de cartera
+            Scenario, Cash, Brokers and Positions: Escenario, liquidez, brókeres y posiciones
             "🏦 Brokers": "🏦 Brókeres"
             Broker Sharing: Compartir Broker
             Broker Transactions: Transacciones del bróker
@@ -744,6 +978,10 @@ plugins:
             Chart Settings: Ajustes del Gráfico
             "📈 Assets": "📈 Activos"
             "Create & Edit": "Crear & Editar"
+            Price Provider: Proveedor de precios
+            Edit an Asset: Editar un activo
+            Description, Sectors and Countries: Descripción, sectores y países
+            Edit Several Assets: Editar varios activos
             "🔌 Providers": "🔌 Proveedores"
             Yahoo Finance: Yahoo Finance
             justETF: justETF
@@ -816,12 +1054,23 @@ plugins:
             Image Crop: Recorte de Imagen
             "💸 Transactions": "💸 Transacciones"
             Transaction Form: Formulario de Transacción
+            "📎 Linked Charges": "📎 Gastos enlazados"
+            Bulk Workspace: Espacio de trabajo masivo
+            Relink Events: Revincular eventos
+            In the Form: En el formulario
+            In the List and Workspace: En la lista y el espacio de trabajo
+            When a Change Breaks a Link: Cuando un cambio rompe el vínculo
             "📥 Import from Broker": "📥 Importar desde el Bróker"
             "📈 Stocks & ETFs": "📈 Acciones & ETF"
             "🏦 Banks & Neobrokers": "🏦 Bancos & Neobrókers"
             "🪙 Crypto": "🪙 Cripto"
             "🧩 Other & Generic": "🧩 Otros & Genérico"
             How to Import: Cómo Importar
+            "Step 1: Upload": "Paso 1: Subir"
+            "Step 2: Select Files": "Paso 2: Seleccionar archivos"
+            "Step 3: Parse": "Paso 3: Procesar"
+            "Steps Only When Needed": "Pasos solo cuando se necesitan"
+            "Step 4: Review and Save": "Paso 4: Revisar y guardar"
             Interactive Brokers (IBKR): Interactive Brokers (IBKR)
             Degiro: Degiro
             eToro: eToro
@@ -836,10 +1085,22 @@ plugins:
             Generic CSV: CSV Genérico
             "📊 Dashboard": "📊 Panel"
             Positions & Analysis: Posiciones y Análisis
+            Growth Chart: Gráfico de crecimiento
+            Data Quality Banner: "Banner de calidad de datos"
+            P&L View: Vista P&L
+            Allocation Panel: "Panel de asignación"
+            Holdings: Posiciones en cartera
+            Return of the Positions: Rentabilidad de las posiciones
+            Period: Periodo
+            Lots Analysis: Análisis de lotes
+            Lots Analysis Blocks: Bloques del análisis de lotes
             Allocation: Asignación
             Risk: Riesgo
             "⚙️ Settings": "⚙️ Configuración"
             Profile: Perfil
+            Enrichers: Enriquecedores
+            Realign: Realinear
+            Correct and Look Back: Corregir y mirar atrás
             User Preferences: Preferencias de Usuario
             Plugins: Plugins
             About: Acerca de
@@ -848,6 +1109,16 @@ plugins:
             "CLI Admin Tools": "Herramientas CLI de administración"
             Global Settings: Configuración Global
             "Users & Invitations": "Usuarios e invitaciones"
+            # 89 ADMIN-CFG: the pages of Users & Invitations
+            "Places and Sign-ups": "Plazas y registros"
+            "Accounts": "Cuentas"
+            "Waiting Accounts": "Cuentas en espera"
+            "Invitations": "Invitaciones"
+            "Password-Reset Links": "Enlaces de restablecimiento"
+            "Share a Link": "Compartir un enlace"
+            "Account Links": "Enlaces de cuenta"
+            "Delete an Account": "Eliminar una cuenta"
+            "From the Command Line": "Desde la línea de comandos"
             Filesystem Structure: Estructura del Sistema de Archivos
             Backup, Restore & Moving: Copia de seguridad, restauración y traslado
             Advanced Docker: Docker Avanzado
@@ -862,6 +1133,46 @@ plugins:
             "Secrets and Plugins": "Secretos y plugins"
             "Checks and Protections": "Comprobaciones y protecciones"
             "Accounts and Asset Search": "Cuentas y búsqueda de activos"
+            # 89 ADMIN-CFG: the pages of CLI Admin Tools
+            "Start the Server": "Iniciar el servidor"
+            "Maintain the Database": "Mantener la base de datos"
+            "Two Accounts with the Same Email Address": "Dos cuentas con la misma dirección de email"
+            "Post-Migration Fixes": "Correcciones posteriores a las migraciones"
+            "Currency Codes That Are Not ISO Codes": "Códigos de divisa que no son códigos ISO"
+            # 89 ADMIN-CFG: the pages of Global Settings
+            "Change a Setting": "Cambiar una configuración"
+            "What Each Setting Does": "Qué hace cada configuración"
+            "Who Can Sign Up": "Quién puede registrarse"
+            "Market Data Scheduler": "Planificador de datos de mercado"
+            "Provider Pauses": "Pausas de los proveedores"
+            "Server Caches": "Cachés del servidor"
+            "Security": "Seguridad"
+            # 89 ADMIN-CFG: the pages of Links and Messages
+            "Emails with a Link": "Correos electrónicos con un enlace"
+            "Links Sent by an Administrator": "Enlaces enviados por un administrador"
+            "Forgotten Passwords": "Contraseñas olvidadas"
+            "Limits on Activation and Password-Reset Emails": "Límites en los correos de activación y restablecimiento de contraseña"
+            "Email Verification": "Verificación de correo electrónico"
+            "Limits of the Verification Emails": "Límites de los correos de verificación"
+            "Changing an Email Address": "Cambio de dirección de email"
+            # 89 ADMIN-CFG: the pages of Environment Variables
+            "Main Options": "Opciones principales"
+            "Server, Data and Logs": "Servidor, datos y registros"
+            "Login Sessions and Reverse Proxies": "Sesiones de inicio de sesión y proxies inversos"
+            "Browser Protections and API Docs": "Protecciones del navegador y documentación de la API"
+            "Instance Links": "Enlaces de la instancia"
+            "Backup and Space": "Copias de seguridad y espacio"
+            "Price Providers and Broker Imports": "Proveedores de precios e importaciones de brókeres"
+            "Risk Engine Workers": "Workers del motor de riesgo"
+            "Parameters Set by the Tools": "Parámetros establecidos por las herramientas"
+            "Secrets": "Secretos"
+            "The Instance Key": "La clave de instancia"
+            "Plugin Settings": "Configuración de los plugins"
+            "Startup Checks": "Comprobaciones al arrancar"
+            "The Content-Security-Policy": "La Content-Security-Policy"
+            "Frame Protection": "Protección de marcos"
+            "The Report-Only Policy": "La política de solo informe"
+            "Stopping the Server": "Detener el servidor"
             "Setup": "Puesta en marcha"
             "Links and Messages": "Enlaces y mensajes"
             "Troubleshooting": "Solución de problemas"
@@ -871,6 +1182,34 @@ plugins:
             "Backups": "Copias de seguridad"
             "Sealed Backups": "Copias selladas"
             "Moving and Troubleshooting": "Traslado y solución de problemas"
+            # The nav labels of the cli_backup folder
+            "Create an Archive": "Crear un archivo"
+            "A Secure Archive": "Un archivo seguro"
+            "A Sealed Archive": "Un archivo sellado"
+            "Check an Archive": "Comprobar un archivo"
+            "Try a Restore on a Copy": "Probar una restauración en una copia"
+            "Restore an Archive": "Restaurar un archivo"
+            "Another Installation's Key": "La clave de otra instalación"
+            "Follow or Cancel a Restore": "Seguir o cancelar una restauración"
+            "Restore State for Scripts": "El estado de la restauración para scripts"
+            "Use an Archive Elsewhere": "Usar un archivo en otro lugar"
+            "Back Up with Docker": "Copia de seguridad con Docker"
+            # The nav labels of the backup_restore folder
+            "Make a Backup": "Hacer una copia"
+            "Backup from the App": "Copia desde la aplicación"
+            "Backup from the Command Line": "Copia desde la línea de comandos"
+            "Secure Backups": "Copias seguras"
+            "Keep Backups": "Conservar las copias"
+            "Backups on the Server": "Copias en el servidor"
+            "Space Used": "Espacio usado"
+            "Copies off the Server": "Copias fuera del servidor"
+            "Check a Backup": "Comprobar una copia"
+            "Restore": "Restaurar"
+            "Restore from the App": "Restauración desde la aplicación"
+            "Restore from the Command Line": "Restauración desde la línea de comandos"
+            "Restore Size Limits": "Límites de tamaño de la restauración"
+            "The Start After a Restore": "El arranque tras una restauración"
+            "The Instance Key": "La clave de la instancia"
             "📚 Financial Theory": "📚 Teoría Financiera"
             "🏷️ Asset Types": "🏷️ Tipos de Activos"
             "🔄 Transaction Types": "🔄 Tipos de Transacciones"
@@ -1041,6 +1380,8 @@ extra_javascript:
   - javascripts/bmc-widget.js
   # Long code in a table cell wraps
   - javascripts/table-code-wrap.js
+  # Home page «Stay updated» box: download statistics and GitHub counts, read live
+  - javascripts/home-stats.js
 
 nav:
   - Home: index.md
@@ -1053,8 +1394,19 @@ nav:
       - 📊 Dashboard:
           - Overview: user/dashboard/index.md
           - KPI Cards: user/dashboard/kpi-cards.md
-          - Charts: user/dashboard/charts.md
-          - Positions & Analysis: user/dashboard/positions.md
+          - Charts:
+              - Overview: user/dashboard/charts/index.md
+              - Growth Chart: user/dashboard/charts/growth.md
+              - P&L View: user/dashboard/charts/pnl.md
+              - Allocation Panel: user/dashboard/charts/allocation-panel.md
+          - Data Quality Banner: user/dashboard/data-quality.md
+          - Positions & Analysis:
+              - Overview: user/dashboard/positions/index.md
+              - Holdings: user/dashboard/positions/holdings.md
+              - Return of the Positions: user/dashboard/positions/return-chart.md
+              - Period: user/dashboard/positions/period.md
+              - Lots Analysis: user/dashboard/positions/lots.md
+              - Lots Analysis Blocks: user/dashboard/positions/lot-blocks.md
           - Allocation: user/dashboard/allocation.md
           - Risk: user/dashboard/risk.md
       - 🏦 Brokers:
@@ -1065,9 +1417,22 @@ nav:
       - 💸 Transactions:
           - Overview: user/transactions/index.md
           - Transaction Form: user/transactions/form.md
+          - 📎 Linked Charges:
+              - Overview: user/transactions/linked-charges/index.md
+              - In the Form: user/transactions/linked-charges/form.md
+              - In the List and Workspace: user/transactions/linked-charges/list.md
+              - When a Change Breaks a Link: user/transactions/linked-charges/changes.md
+          - Bulk Workspace: user/transactions/bulk-workspace.md
+          - Relink Events: user/transactions/relink-events.md
           - 📥 Import from Broker:
               - Overview: user/transactions/import/index.md
-              - How to Import: user/transactions/import/how-to.md
+              - How to Import:
+                  - Overview: user/transactions/import/how-to/index.md
+                  - "Step 1: Upload": user/transactions/import/how-to/upload.md
+                  - "Step 2: Select Files": user/transactions/import/how-to/select-files.md
+                  - "Step 3: Parse": user/transactions/import/how-to/parse.md
+                  - Steps Only When Needed: user/transactions/import/how-to/extra-steps.md
+                  - "Step 4: Review and Save": user/transactions/import/how-to/review.md
               - 📈 Stocks & ETFs:
                   - Interactive Brokers (IBKR): user/transactions/import/ibkr.md
                   - Degiro: user/transactions/import/degiro.md
@@ -1089,8 +1454,12 @@ nav:
                   - Revolut: user/transactions/import/revolut.md
                   - Fineco: user/transactions/import/fineco.md
                   - Intesa Sanpaolo: user/transactions/import/intesa.md
-                  - Crédit Agricole: user/transactions/import/credit_agricole.md
-                  - Danske Bank: user/transactions/import/danske-bank.md
+                  - Crédit Agricole:
+                      - Overview: user/transactions/import/credit_agricole/index.md
+                      - Export from the bank: user/transactions/import/credit_agricole/export-from-the-bank.md
+                  - Danske Bank:
+                      - Overview: user/transactions/import/danske-bank/index.md
+                      - Align with the bank: user/transactions/import/danske-bank/align-with-the-bank.md
                   - BUX: user/transactions/import/bux.md
                   - Rabobank: user/transactions/import/rabobank.md
               - 🪙 Crypto:
@@ -1107,11 +1476,27 @@ nav:
                   - Generic CSV: user/transactions/import/generic-csv.md
       - 🧰 Tools:
           - Overview: user/tools/index.md
-          - PAC allocator: user/tools/pac-allocator/index.md
-          - Portfolio rebalancer: user/tools/portfolio-rebalancer/index.md
+          - PAC allocator:
+              - Overview: user/tools/pac-allocator/index.md
+              - Scenario, Cash, Brokers and Assets: user/tools/pac-allocator/scenario.md
+              - Routing and Targets: user/tools/pac-allocator/routing-targets.md
+              - FX: user/tools/pac-allocator/fx.md
+              - Strategy and Calculation: user/tools/pac-allocator/strategy.md
+              - Reading the Result: user/tools/pac-allocator/result.md
+          - Portfolio rebalancer:
+              - Overview: user/tools/portfolio-rebalancer/index.md
+              - Scenario, Cash, Brokers and Positions: user/tools/portfolio-rebalancer/scenario.md
+              - Routing and Targets: user/tools/portfolio-rebalancer/routing-targets.md
+              - Strategy and Calculation: user/tools/portfolio-rebalancer/strategy.md
+              - Reading the Result: user/tools/portfolio-rebalancer/result.md
       - 📈 Assets:
           - Overview: user/assets/index.md
-          - Create & Edit: user/assets/create-edit.md
+          - Create & Edit:
+              - Overview: user/assets/create-edit/index.md
+              - Price Provider: user/assets/create-edit/provider.md
+              - Edit an Asset: user/assets/create-edit/edit.md
+              - Description, Sectors and Countries: user/assets/create-edit/profile-data.md
+              - Edit Several Assets: user/assets/create-edit/bulk-edit.md
           - Correlation: user/assets/correlation.md
           - 🔎 Asset Detail:
               - Overview: user/assets/detail/index.md
@@ -1119,7 +1504,11 @@ nav:
               - Signals: user/assets/detail/signals.md
               - Measures: user/assets/detail/measures.md
               - Classification: user/assets/detail/classification.md
-              - Profile: user/assets/detail/profile.md
+              - Profile:
+                  - Overview: user/assets/detail/profile/index.md
+                  - Enrichers: user/assets/detail/profile/enrichers.md
+                  - Realign: user/assets/detail/profile/realign.md
+                  - Correct and Look Back: user/assets/detail/profile/changes.md
               - Data Editor: user/assets/detail/data-editor.md
               - Events: user/assets/detail/events.md
           - 🔌 Providers:
@@ -1198,23 +1587,102 @@ nav:
               - Reverse Proxy: admin/connection_proxy.md
       - ⚙️ System Configuration:
           - Environment Variables:
-              - Overview: admin/configuration.md
-              - Secrets and Plugins: admin/configuration_secrets.md
-              - Checks and Protections: admin/configuration_security.md
+              - Overview: admin/configuration/index.md
+              - Main Options:
+                  - Server, Data and Logs: admin/configuration/server.md
+                  - Login Sessions and Reverse Proxies: admin/configuration/sessions.md
+                  - Browser Protections and API Docs: admin/configuration/protections.md
+                  - Instance Links: admin/configuration/instance_links.md
+                  - Backup and Space: admin/configuration/backup_space.md
+                  - Price Providers and Broker Imports: admin/configuration/providers.md
+                  - Email: admin/configuration/email.md
+                  - Risk Engine Workers: admin/configuration/risk_workers.md
+                  - Parameters Set by the Tools: admin/configuration/tool_parameters.md
+              - Secrets and Plugins:
+                  - Overview: admin/configuration_secrets/index.md
+                  - Secrets: admin/configuration_secrets/secrets.md
+                  - The Instance Key: admin/configuration_secrets/instance_key.md
+                  - Plugin Settings: admin/configuration_secrets/plugin_settings.md
+              - Checks and Protections:
+                  - Overview: admin/configuration_security/index.md
+                  - Startup Checks: admin/configuration_security/startup_checks.md
+                  - The Content-Security-Policy: admin/configuration_security/csp.md
+                  - Frame Protection: admin/configuration_security/frame_protection.md
+                  - The Report-Only Policy: admin/configuration_security/report_only.md
+                  - Stopping the Server: admin/configuration_security/shutdown.md
               - Accounts and Asset Search: admin/configuration_accounts.md
           - Email:
               - Setup: admin/email.md
-              - Links and Messages: admin/email_flows.md
+              - Links and Messages:
+                  - Overview: admin/email_flows/index.md
+                  - Emails with a Link: admin/email_flows/public_url.md
+                  - Links Sent by an Administrator: admin/email_flows/admin_links.md
+                  - Forgotten Passwords: admin/email_flows/forgot_password.md
+                  - Limits on Activation and Password-Reset Emails: admin/email_flows/activation_limits.md
+                  - Email Verification: admin/email_flows/verification.md
+                  - Waiting Accounts: admin/email_flows/verification_waiting.md
+                  - Limits of the Verification Emails: admin/email_flows/verification_limits.md
+                  - Changing an Email Address: admin/email_flows/email_change.md
               - Troubleshooting: admin/email_troubleshooting.md
-          - Global Settings: admin/settings.md
-          - Users & Invitations: admin/users.md
+          - Global Settings:
+              - Overview: admin/settings/index.md
+              - Change a Setting: admin/settings/change.md
+              - What Each Setting Does: admin/settings/what_each_setting.md
+              - Who Can Sign Up: admin/settings/registration.md
+              - Market Data Scheduler: admin/settings/scheduler.md
+              - Provider Pauses: admin/settings/provider_pauses.md
+              - Server Caches: admin/settings/server_caches.md
+              - Security: admin/settings/security_tab.md
+          - Users & Invitations:
+              - Overview: admin/users/index.md
+              - Places and Sign-ups: admin/users/places.md
+              - Accounts: admin/users/accounts.md
+              - Waiting Accounts: admin/users/waiting.md
+              - Invitations: admin/users/invitations.md
+              - Password-Reset Links: admin/users/reset_links.md
+              - Share a Link: admin/users/share_link.md
+              - Account Links: admin/users/account_links.md
+              - Delete an Account: admin/users/delete.md
+              - From the Command Line: admin/users/command_line.md
       - 🧹 Maintenance & Operations:
           - CLI Admin Tools:
-              - Overview: admin/cli_tools.md
-              - Backups: admin/cli_backup.md
+              - Overview: admin/cli_tools/index.md
+              - Start the Server: admin/cli_tools/server.md
+              - Maintain the Database: admin/cli_tools/database.md
+              - Two Accounts with the Same Email Address: admin/cli_tools/email_case_conflict.md
+              - Post-Migration Fixes: admin/cli_tools/post_migration_fixes.md
+              - Currency Codes That Are Not ISO Codes: admin/cli_tools/currency_codes.md
+              - Backups:
+                  - Overview: admin/cli_backup/index.md
+                  - Create an Archive: admin/cli_backup/create.md
+                  - A Secure Archive: admin/cli_backup/secure.md
+                  - A Sealed Archive: admin/cli_backup/sealed.md
+                  - Check an Archive: admin/cli_backup/inspect.md
+                  - Try a Restore on a Copy: admin/cli_backup/dry_run.md
+                  - Restore an Archive: admin/cli_backup/restore.md
+                  - "Another Installation's Key": admin/cli_backup/instance_key.md
+                  - Follow or Cancel a Restore: admin/cli_backup/pending.md
+                  - Restore State for Scripts: admin/cli_backup/pending_scripts.md
+                  - Use an Archive Elsewhere: admin/cli_backup/other_installation.md
+                  - Back Up with Docker: admin/cli_backup/docker.md
           - Backup, Restore & Moving:
-              - Overview: admin/backup_restore.md
-              - Sealed Backups: admin/backup_sealed.md
+              - Overview: admin/backup_restore/index.md
+              - Make a Backup:
+                  - Backup from the App: admin/backup_restore/create_app.md
+                  - Backup from the Command Line: admin/backup_restore/create_cli.md
+                  - Secure Backups: admin/backup_restore/secure.md
+                  - Sealed Backups: admin/backup_sealed.md
+              - Keep Backups:
+                  - Backups on the Server: admin/backup_restore/kept.md
+                  - Space Used: admin/backup_restore/space.md
+                  - Copies off the Server: admin/backup_restore/off_server.md
+              - Check a Backup: admin/backup_restore/check.md
+              - Restore:
+                  - Restore from the App: admin/backup_restore/restore_app.md
+                  - Restore from the Command Line: admin/backup_restore/restore_cli.md
+                  - Restore Size Limits: admin/backup_restore/restore_limits.md
+                  - The Start After a Restore: admin/backup_restore/next_start.md
+              - The Instance Key: admin/backup_restore/instance_key.md
               - Moving and Troubleshooting: admin/backup_moving.md
           - Filesystem Structure: admin/filesystem.md
   - 📚 Financial Theory:
@@ -1350,59 +1818,215 @@ nav:
       - Developer Workflow: developer/dev_workflow.md
       - Lint Gates & Code Policy: developer/lint_gates.md
       - 🏛️ Architecture:
-          - System Overview: developer/architecture/overview.md
+          - 🗺️ System Overview:
+              - Overview: developer/architecture/overview/index.md
+              - Server Startup & Shutdown: developer/architecture/overview/startup.md
+              - Static Site & Browser Caching: developer/architecture/overview/static_site.md
+              - Docker Image: developer/architecture/overview/docker.md
           - 🧩 Technologies & Patterns:
               - Async Architecture: developer/architecture/patterns/async.md
               - 🔌 Registry & Plugin System:
                   - Overview: developer/architecture/patterns/registry_pattern.md
-                  - BRIM Plugin Guide: developer/architecture/patterns/brim_plugin_guide.md
-                  - Asset Plugin Guide: developer/architecture/patterns/asset_plugin_guide.md
+                  - BRIM Plugin Guide:
+                      - Overview: developer/architecture/patterns/brim_plugin_guide/index.md
+                      - Import Rules: developer/architecture/patterns/brim_plugin_guide/import_rules.md
+                      - Plugin Contract: developer/architecture/patterns/brim_plugin_guide/contract.md
+                      - Refusals & Parse Failures: developer/architecture/patterns/brim_plugin_guide/refusals.md
+                      - Signs & Pairs: developer/architecture/patterns/brim_plugin_guide/signs_and_pairs.md
+                      - Talking to the Import Wizard: developer/architecture/patterns/brim_plugin_guide/wizard.md
+                      - Report Sets: developer/architecture/patterns/brim_plugin_guide/report_sets.md
+                      - "Report Sets: Zones & Truth Points": developer/architecture/patterns/brim_plugin_guide/report_set_zones.md
+                      - Registration: developer/architecture/patterns/brim_plugin_guide/registration.md
+                  - Asset Plugin Guide:
+                      - Overview: developer/architecture/patterns/asset_plugin_guide/index.md
+                      - Plugin Contract: developer/architecture/patterns/asset_plugin_guide/contract.md
+                      - Asset Search: developer/architecture/patterns/asset_plugin_guide/search.md
+                      - Bulk Calls & Too Many Requests: developer/architecture/patterns/asset_plugin_guide/calls.md
                   - FX Plugin Guide: developer/architecture/patterns/fx_plugin_guide.md
-                  - Enricher Plugin Guide: developer/architecture/patterns/enricher_plugin_guide.md
-                  - Plugin Settings: developer/architecture/patterns/plugin_settings.md
-                  - Signal Plugin Guide: developer/architecture/patterns/signal_plugin_guide.md
-                  - Tool Plugin Guide: developer/architecture/patterns/tool_plugins.md
+                  - Enricher Plugin Guide:
+                      - Overview: developer/architecture/patterns/enricher_plugin_guide/index.md
+                      - Plugin Contract: developer/architecture/patterns/enricher_plugin_guide/contract.md
+                      - Reading: developer/architecture/patterns/enricher_plugin_guide/reading.md
+                      - What the Core Does: developer/architecture/patterns/enricher_plugin_guide/core.md
+                  - Plugin Settings:
+                      - Overview: developer/architecture/patterns/plugin_settings/index.md
+                      - Declaring Settings: developer/architecture/patterns/plugin_settings/declaring.md
+                      - Environment & Secrets: developer/architecture/patterns/plugin_settings/secrets.md
+                      - Readiness, Caching & Limits: developer/architecture/patterns/plugin_settings/runtime.md
+                      - API & Interface: developer/architecture/patterns/plugin_settings/interface.md
+                      - Tests: developer/architecture/patterns/plugin_settings/tests.md
+                  - Signal Plugin Guide:
+                      - Overview: developer/architecture/patterns/signal_plugin_guide/index.md
+                      - Plugin Contract: developer/architecture/patterns/signal_plugin_guide/contract.md
+                      - Building a Plugin: developer/architecture/patterns/signal_plugin_guide/building.md
+                  - Tool Plugin Guide:
+                      - Overview: developer/architecture/patterns/tool_plugins/index.md
+                      - Plugin Contract: developer/architecture/patterns/tool_plugins/contract.md
+                      - API & Result Contract: developer/architecture/patterns/tool_plugins/api.md
+                      - Isolated Execution: developer/architecture/patterns/tool_plugins/isolated_execution.md
+                      - Frontend & Documentation: developer/architecture/patterns/tool_plugins/frontend.md
               - 🧠 AI Export:
                   - Overview: developer/architecture/patterns/ai_export_snapshot.md
-                  - Composition & Prompt: developer/architecture/patterns/ai_export_composition.md
+                  - Composition & Prompt:
+                      - Overview: developer/architecture/patterns/ai_export_composition/index.md
+                      - Technical Projections: developer/architecture/patterns/ai_export_composition/technical_projections.md
+                      - Drawdown & Risk Evidence: developer/architecture/patterns/ai_export_composition/risk_evidence.md
+                      - Exact Prompt Order: developer/architecture/patterns/ai_export_composition/prompt_order.md
+                      - Snapshot Data Tables: developer/architecture/patterns/ai_export_composition/snapshot_tables.md
+                      - Validation & Failures: developer/architecture/patterns/ai_export_composition/validation.md
                   - Technical Sampling: developer/architecture/patterns/ai_export_sampling.md
                   - Probe Workflow & Review: developer/architecture/patterns/ai_export_probe_workflow.md
               - Database Migrations (Alembic): developer/architecture/patterns/alembic.md
           - ⚙️ Core Systems:
-              - Security & Authentication: developer/architecture/security.md
+              - Security & Authentication:
+                  - Overview: developer/architecture/security/index.md
+                  - Sign-in and the Session Cookie: developer/architecture/security/sign-in.md
+                  - Sessions and the Email Address: developer/architecture/security/sessions.md
+                  - Passwords and the Sign-in Limit: developer/architecture/security/passwords.md
+                  - Single-use Account Tokens: developer/architecture/security/account-tokens.md
+                  - Links That Carry a Token: developer/architecture/security/account-token-links.md
+                  - Secrets and the Instance Key: developer/architecture/security/secrets.md
+                  - Configuration Checks: developer/architecture/security/configuration-checks.md
+                  - Endpoint Protection: developer/architecture/security/endpoints.md
+                  - Requests and Validation: developer/architecture/security/requests-and-errors.md
+                  - Error Answers: developer/architecture/security/error-answers.md
+                  - Instance Block and Restore Gates: developer/architecture/security/instance-block.md
+                  - Secure Backups (.lfbk): developer/architecture/security/secure-backups.md
+                  - Backup Leftovers and Checks: developer/architecture/security/secure-backups-leftovers.md
+                  - Sealed Backups (.tar): developer/architecture/security/sealed-backups.md
+                  - What a Restore Refuses: developer/architecture/security/restore-check.md
+                  - Restoring a Backup: developer/architecture/security/backup-restore.md
+                  - Applying a Restore: developer/architecture/security/backup-restore-apply.md
+                  - Address Probe: developer/architecture/security/address-probe.md
+                  - Logs and Output: developer/architecture/security/logs-and-output.md
+                  - Response Headers: developer/architecture/security/response-headers.md
+                  - Third-Party Files: developer/architecture/security/response-headers-third-party.md
+                  - HTTPS and Deployment: developer/architecture/security/deployment.md
               - Users & Roles: developer/architecture/users_and_brokers.md
-              - Access Control (RBAC): developer/architecture/access_control.md
-              - Settings System: developer/architecture/settings.md
+              - 🔐 Access Control & User Admin:
+                  - Overview: developer/architecture/access_control/index.md
+                  - Broker Roles & Rules: developer/architecture/access_control/broker_roles.md
+                  - Superusers & User CLI: developer/architecture/access_control/superusers.md
+                  - Registration & User Limit: developer/architecture/access_control/registration.md
+                  - Administrator API: developer/architecture/access_control/admin_api.md
+                  - Deleting an Account: developer/architecture/access_control/account_deletion.md
+                  - Password-Reset Links: developer/architecture/access_control/reset_links.md
+                  - Initial Administrator: developer/architecture/access_control/initial_admin.md
+                  - Setup Link after Creation: developer/architecture/access_control/setup_link.md
+              - ⚙️ Settings System:
+                  - Overview: developer/architecture/settings/index.md
+                  - Process Configuration: developer/architecture/settings/process_config.md
+                  - Profile Defaults: developer/architecture/settings/profile_defaults.md
+                  - Storage Models: developer/architecture/settings/storage_models.md
+                  - SETTINGS_REGISTRY: developer/architecture/settings/registry.md
+                  - Base Currency: developer/architecture/settings/base_currency.md
+                  - Public Instance Configuration: developer/architecture/settings/public_instance.md
               - Cache Registry & Admin: developer/architecture/settings_cache.md
           - 🗄️ Database Schema:
               - Overview: developer/architecture/database/index.md
               - Users & Access: developer/architecture/database/users_access.md
+              - Account Tokens: developer/architecture/database/account_tokens.md
+              - Plugin Tables: developer/architecture/database/plugin_tables.md
+              - Onboarding Progress: developer/architecture/database/onboarding_tables.md
               - Brokers & Transactions: developer/architecture/database/brokers_transactions.md
               - Assets & Pricing: developer/architecture/database/assets_pricing.md
               - FX Rates & Routes: developer/architecture/database/fx_rates.md
+              - Column Types: developer/architecture/database/column_types.md
+              - Migrations: developer/architecture/database/migrations.md
+              - Post-migration Fixes: developer/architecture/database/post_migration.md
+              - Data Directory: developer/architecture/database/data_directory.md
       - 📡 API & Communication:
           - Overview: developer/api/overview.md
           - Reference: developer/api/index.md
           - cURL Testing: developer/api/curl-testing.md
       - 🐍 Backend Development:
           - "💸 Transactions (User Data)":
-              - Service Architecture: developer/backend/transactions/service.md
-              - "Linked Charges": developer/backend/transactions/linked_charges.md
-              - "WAC & Cost Basis": developer/backend/transactions/wac.md
-              - "FIFO Lot Engine": developer/backend/transactions/fifo_lot_engine.md
-              - "Lots Analysis Service": developer/backend/transactions/lots_analysis_service.md
+              - "Service Architecture":
+                  - Overview: developer/backend/transactions/service/index.md
+                  - Batch Pipeline: developer/backend/transactions/service/batch.md
+                  - Per-type Rules: developer/backend/transactions/service/type_rules.md
+                  - Limits, Signs and Dates: developer/backend/transactions/service/input_limits.md
+                  - Linked Pairs: developer/backend/transactions/service/pairs.md
+                  - Linked Charges: developer/backend/transactions/service/charges.md
+                  - Event Reconciliation: developer/backend/transactions/service/event_reconciliation.md
+                  - Broker Deletion: developer/backend/transactions/service/broker_deletion.md
+                  - Balance Queries: developer/backend/transactions/service/balances.md
+              - "Linked Charges":
+                  - Overview: developer/backend/transactions/linked_charges/index.md
+                  - The Link: developer/backend/transactions/linked_charges/link.md
+                  - Rules and Refusals: developer/backend/transactions/linked_charges/rules.md
+                  - Changing a Linked Row: developer/backend/transactions/linked_charges/changes.md
+                  - "The Form's Windows": developer/backend/transactions/linked_charges/windows.md
+                  - The Group: developer/backend/transactions/linked_charges/group.md
+                  - The Selection Bar: developer/backend/transactions/linked_charges/selection_bar.md
+                  - Clone and the Reward: developer/backend/transactions/linked_charges/clone.md
+              - "WAC & Cost Basis":
+                  - Overview: developer/backend/transactions/wac/index.md
+                  - Average-Cost Function: developer/backend/transactions/wac/average_cost.md
+                  - Native-Cash Function: developer/backend/transactions/wac/native_cash.md
+                  - Average-Cost Callers: developer/backend/transactions/wac/callers.md
+                  - WAC Facade: developer/backend/transactions/wac/facade.md
+                  - Persisted Cost Basis: developer/backend/transactions/wac/persisted_cost_basis.md
+                  - Inline Batch Auto Modes: developer/backend/transactions/wac/auto_modes.md
+              - "FIFO Lot Engine":
+                  - Overview: developer/backend/transactions/fifo_lot_engine/index.md
+                  - Architecture: developer/backend/transactions/fifo_lot_engine/architecture.md
+                  - Core Data Structures: developer/backend/transactions/fifo_lot_engine/data-structures.md
+                  - Event Handling: developer/backend/transactions/fifo_lot_engine/events.md
+                  - "Matching: FIFO or LIFO": developer/backend/transactions/fifo_lot_engine/matching.md
+                  - Splits and Transfers: developer/backend/transactions/fifo_lot_engine/splits-and-transfers.md
+                  - Economic Allocation: developer/backend/transactions/fifo_lot_engine/economic-allocation.md
+              - "Lots Analysis Service":
+                  - Overview: developer/backend/transactions/lots_analysis_service/index.md
+                  - API Contract: developer/backend/transactions/lots_analysis_service/api.md
+                  - Processing Pipeline: developer/backend/transactions/lots_analysis_service/pipeline.md
+                  - Transfers: developer/backend/transactions/lots_analysis_service/transfers.md
+                  - FX Conversion: developer/backend/transactions/lots_analysis_service/fx-conversion.md
+                  - Unified Price Resolver: developer/backend/transactions/lots_analysis_service/prices.md
+                  - Estimated-at-Cost Fallback: developer/backend/transactions/lots_analysis_service/estimated-at-cost.md
+                  - Economic Stage: developer/backend/transactions/lots_analysis_service/economics.md
+                  - History Builders: developer/backend/transactions/lots_analysis_service/histories.md
+                  - Change Days: developer/backend/transactions/lots_analysis_service/change-days.md
               - "Price Resolver": developer/backend/transactions/price_resolver.md
               - "Split & Promote": developer/backend/transactions/split_promote.md
               - Balance Validation: developer/backend/transactions/balance_validation.md
               - 📥 Import (BRIM):
-                  - Architecture: developer/backend/brim/architecture.md
+                  - Architecture:
+                      - Overview: developer/backend/brim/architecture/index.md
+                      - Workflow: developer/backend/brim/architecture/workflow.md
+                      - Files: developer/backend/brim/architecture/files.md
+                      - Concurrency: developer/backend/brim/architecture/concurrency.md
+                      - Parse Contract: developer/backend/brim/architecture/parse_contract.md
+                      - Settings: developer/backend/brim/architecture/settings.md
+                      - Plugin Notes: developer/backend/brim/architecture/plugin_notes.md
+                      - Fineco: developer/backend/brim/architecture/fineco.md
                   - Generic CSV Provider: developer/backend/brim/generic_csv.md
-                  - Danske Bank Importer: developer/backend/brim/danske_bank.md
-                  - Crédit Agricole Importer: developer/backend/brim/credit_agricole.md
+                  - Danske Bank Importer:
+                      - Overview: developer/backend/brim/danske_bank/index.md
+                      - Detection and Rows: developer/backend/brim/danske_bank/detection_and_rows.md
+                      - Pairing and Zones: developer/backend/brim/danske_bank/pairing_and_zones.md
+                      - Truth Points: developer/backend/brim/danske_bank/truth_points.md
+                      - Charges and Notices: developer/backend/brim/danske_bank/charges_and_notices.md
+                  - Crédit Agricole Importer:
+                      - Overview: developer/backend/brim/credit_agricole/index.md
+                      - Detection and Rows: developer/backend/brim/credit_agricole/detection.md
+                      - Pairing and Balances: developer/backend/brim/credit_agricole/pairing_and_balances.md
+                      - What the Parse Writes: developer/backend/brim/credit_agricole/parse.md
+                      - Account Rows: developer/backend/brim/credit_agricole/account_rows.md
                   - Scalable Capital Importers: developer/backend/brim/scalable.md
                   - Providers List: developer/backend/brim/providers_list.md
           - "📈 Assets (Pricing)":
-              - Architecture: developer/backend/assets/architecture.md
+              - Architecture:
+                  - Overview: developer/backend/assets/architecture/index.md
+                  - Sync Pipeline: developer/backend/assets/architecture/sync.md
+                  - Price Writes: developer/backend/assets/architecture/price-writes.md
+                  - Price Query: developer/backend/assets/architecture/price-query.md
+                  - Sampled Price Series: developer/backend/assets/architecture/sampling.md
+                  - Fixed-Period Changes: developer/backend/assets/architecture/period-changes.md
+                  - Current Quotes: developer/backend/assets/architecture/current-quotes.md
+                  - Provider Calls: developer/backend/assets/architecture/provider-calls.md
+                  - Asset Patch: developer/backend/assets/architecture/asset-patch.md
+                  - API Endpoints: developer/backend/assets/architecture/endpoints.md
               - Search & Link-Finder: developer/backend/assets/search_link_finder.md
               - 🔌 Providers:
                   - Overview Providers: developer/backend/assets/system_providers.md
@@ -1412,10 +2036,30 @@ nav:
                   - Scheduled Investment Tech: developer/backend/assets/provider_scheduled_investment.md
                   - Borsa Italiana Tech: developer/backend/assets/provider_borsa_italiana.md
                   - CoinGecko Tech: developer/backend/assets/provider_coingecko.md
-              - Events: developer/backend/assets/events.md
+              - Events:
+                  - Overview: developer/backend/assets/events/index.md
+                  - Storing Events: developer/backend/assets/events/storage.md
+                  - Manual Events: developer/backend/assets/events/manual.md
+                  - Currency Change: developer/backend/assets/events/currency_change.md
+                  - Provider Change and Removal: developer/backend/assets/events/provider_change.md
+                  - Generated Events: developer/backend/assets/events/generated.md
           - "💱 FX (Currency)":
-              - Architecture: developer/backend/fx/architecture.md
-              - Configuration & Routing: developer/backend/fx/configuration.md
+              - Architecture:
+                  - Overview: developer/backend/fx/architecture/index.md
+                  - Storing Rates: developer/backend/fx/architecture/storage.md
+                  - Syncing Rates: developer/backend/fx/architecture/sync.md
+                  - Conversion: developer/backend/fx/architecture/conversion.md
+                  - Sampled Conversions: developer/backend/fx/architecture/sampling.md
+                  - Reading Rates in Bulk: developer/backend/fx/architecture/rate-reads.md
+                  - Converting per Stretch: developer/backend/fx/architecture/stretch-conversion.md
+                  - Fixed-Period Changes: developer/backend/fx/architecture/period-changes.md
+              - Configuration & Routing:
+                  - Overview: developer/backend/fx/configuration/index.md
+                  - Route Schema: developer/backend/fx/configuration/schema.md
+                  - Route Endpoints: developer/backend/fx/configuration/routes-api.md
+                  - Auto-Sync: developer/backend/fx/configuration/auto-sync.md
+                  - What the Rate Column Keeps: developer/backend/fx/configuration/storable-rates.md
+                  - Paused Providers: developer/backend/fx/configuration/paused-providers.md
               - 🔌 Providers:
                   - Overview Providers: developer/backend/fx/providers/index.md
                   - ECB Tech: developer/backend/fx/providers/ecb.md
@@ -1442,20 +2086,76 @@ nav:
                   - BOK Tech: developer/backend/fx/providers/bok.md
                   - BDI Tech: developer/backend/fx/providers/bdi.md
                   - BCB Tech: developer/backend/fx/providers/bcb.md
-          - "🕐 Scheduler (Daemon)": developer/backend/scheduler.md
-          - "📧 Email (SMTP)": developer/backend/email.md
-          - "🧮 Financial Math Layer": developer/backend/financial_math.md
-          - "📉 Risk Engine": developer/backend/risk/architecture.md
-          - "🧮 Planner Engine (PAC allocator and Portfolio rebalancer)": developer/backend/pac_allocator.md
+          - "🕐 Scheduler (Daemon)":
+              - Overview: developer/backend/scheduler/index.md
+              - Run Loop: developer/backend/scheduler/run_loop.md
+              - Provider Pauses and Failures: developer/backend/scheduler/pauses_and_failures.md
+              - Catch-up Progress: developer/backend/scheduler/catch_up_progress.md
+              - Several Workers: developer/backend/scheduler/workers.md
+              - Jobs and Logs: developer/backend/scheduler/jobs.md
+          - "📧 Email (SMTP)":
+              - Overview: developer/backend/email/index.md
+              - Configuration & Checks: developer/backend/email/configuration.md
+              - Transport & Delivery: developer/backend/email/delivery.md
+              - Messages: developer/backend/email/messages.md
+              - Links & Flows: developer/backend/email/flows.md
+              - Email Change: developer/backend/email/email-change.md
+              - Email Verification: developer/backend/email/verification.md
+              - Verification Links: developer/backend/email/verification-links.md
+              - API: developer/backend/email/api.md
+              - Frontend: developer/backend/email/frontend.md
+              - Verification Frontend: developer/backend/email/verification-frontend.md
+              - Rate Limits: developer/backend/email/limits.md
+              - Testing: developer/backend/email/testing.md
+          - "🧮 Financial Math Layer":
+              - Overview: developer/backend/financial_math/index.md
+              - Package Map: developer/backend/financial_math/package_map.md
+              - Layer Rules: developer/backend/financial_math/layer_rules.md
+              - Returns and Price Changes: developer/backend/financial_math/returns.md
+              - Portfolio Engine: developer/backend/financial_math/portfolio_engine.md
+              - Recomputed Days: developer/backend/financial_math/recomputed_days.md
+              - Engine Outputs: developer/backend/financial_math/portfolio_outputs.md
+              - Cash and Ledger Checks: developer/backend/financial_math/ledger_totals.md
+              - Guards and Tests: developer/backend/financial_math/guards_and_tests.md
+          - "📉 Risk Engine":
+              - Overview: developer/backend/risk/architecture/index.md
+              - Source Map: developer/backend/risk/architecture/source_map.md
+              - Request Flow: developer/backend/risk/architecture/request_flow.md
+              - Plugin Contract: developer/backend/risk/architecture/plugin_contract.md
+              - Data Quality: developer/backend/risk/architecture/data_quality.md
+              - Simulation and Optimization: developer/backend/risk/architecture/quant_workers.md
+              - API and Localization: developer/backend/risk/architecture/api.md
+              - Frontend Contract: developer/backend/risk/architecture/frontend.md
+              - Adding an Analytic: developer/backend/risk/architecture/adding_an_analytic.md
+          - "🧮 Planner Engine (PAC allocator and Portfolio rebalancer)":
+              - Overview: developer/backend/pac_allocator/index.md
+              - Tool Envelope: developer/backend/pac_allocator/tool_envelope.md
+              - Pipeline: developer/backend/pac_allocator/pipeline.md
+              - Solving and Proof: developer/backend/pac_allocator/solving.md
+              - Inputs and Outputs: developer/backend/pac_allocator/contract.md
+              - Edge Cases and Tests: developer/backend/pac_allocator/edge_cases_and_tests.md
       - 🎨 Frontend Development:
           - Overview: developer/frontend/index.md
           - "🧠 Core Architecture & State":
               - 🗃️ Store Client System:
                   - Overview: developer/frontend/state/index.md
-                  - App & UI State: developer/frontend/state/app-state.md
+                  - App & UI State:
+                      - Overview: developer/frontend/state/app-state.md
+                      - Instance Configuration: developer/frontend/state/app-state/instance-config.md
+                      - Instance Notices: developer/frontend/state/app-state/instance-notices.md
+                      - Instance Block: developer/frontend/state/app-state/instance-block.md
+                      - Privacy Masking: developer/frontend/state/app-state/privacy-masking.md
+                      - Page Busy: developer/frontend/state/app-state/page-busy.md
                   - Reference State: developer/frontend/state/reference-state.md
                   - Domain State: developer/frontend/state/domain-state.md
-                  - Transaction Staging: developer/frontend/state/transaction-draft.md
+                  - Transaction Staging:
+                      - Overview: developer/frontend/state/transaction-draft.md
+                      - Pending Operations: developer/frontend/state/transaction-draft/pending-ops.md
+                      - Opening the Workspace: developer/frontend/state/transaction-draft/workspace-intent.md
+                      - Split & Promote: developer/frontend/state/transaction-draft/split-promote.md
+                      - Validation & Commit: developer/frontend/state/transaction-draft/validation-commit.md
+                      - Linked Charges: developer/frontend/state/transaction-draft/charges.md
+                      - Charge Actions: developer/frontend/state/transaction-draft/charge-actions.md
                   - Registries & Caches: developer/frontend/state/registries.md
                   - Core Infrastructure: developer/frontend/state/core-infrastructure.md
               - FX Chain Algorithm: developer/frontend/fx-chain-algorithm.md
@@ -1463,44 +2163,169 @@ nav:
               - Pages: developer/frontend/pages/index.md
           - "🎨 Design System & UI":
               - Styling: developer/frontend/styling.md
-              - Designer Lab: developer/frontend/designer-lab.md
+              - Designer Lab:
+                  - Overview: developer/frontend/designer-lab/index.md
+                  - Availability: developer/frontend/designer-lab/availability.md
+                  - Live Preview Engines: developer/frontend/designer-lab/engines.md
+                  - Chart Categories: developer/frontend/designer-lab/chart-categories.md
+                  - Change Layers & Limits: developer/frontend/designer-lab/layers-and-limits.md
+                  - Colour Catalogue: developer/frontend/designer-lab/catalogue.md
+                  - Lab Page: developer/frontend/designer-lab/lab-page.md
+                  - Element Picker: developer/frontend/designer-lab/element-picker.md
+                  - Element Tab: developer/frontend/designer-lab/element-tab.md
+                  - Export for Agents: developer/frontend/designer-lab/export.md
+                  - Developer Notes: developer/frontend/designer-lab/developer-notes.md
               - 🧩 Components:
                   - Overview: developer/frontend/components/index.md
                   - 🏗️ Core UI:
                       - Overview: developer/frontend/components/core-ui/index.md
-                      - Buttons: developer/frontend/components/core-ui/buttons.md
+                      - 🔘 Buttons:
+                          - Overview: developer/frontend/components/core-ui/buttons/index.md
+                          - Behaviour: developer/frontend/components/core-ui/buttons/behaviour.md
+                          - Kinds: developer/frontend/components/core-ui/buttons/kinds.md
+                          - Look: developer/frontend/components/core-ui/buttons/look.md
+                          - Hand-written Buttons: developer/frontend/components/core-ui/buttons/hand-written.md
+                          - Tests & Gate: developer/frontend/components/core-ui/buttons/tests-and-gate.md
                       - Modals: developer/frontend/components/core-ui/modals.md
                       - Feedback: developer/frontend/components/core-ui/feedback.md
                       - Date Pickers: developer/frontend/components/core-ui/datePickers.md
                       - Toolbar & Responsive Layout: developer/frontend/components/core-ui/toolbar.md
                       - Atoms: developer/frontend/components/core-ui/atoms.md
                       - Datapoint Editor: developer/frontend/components/core-ui/data-editor.md
-                      - DataTable: developer/frontend/components/core-ui/data-table.md
+                      - 📋 DataTable:
+                          - Overview: developer/frontend/components/core-ui/data-table/index.md
+                          - Props & Methods: developer/frontend/components/core-ui/data-table/props.md
+                          - Columns & Filters: developer/frontend/components/core-ui/data-table/columns.md
+                          - Selection & Row Menu: developer/frontend/components/core-ui/data-table/selection.md
+                          - Layout: developer/frontend/components/core-ui/data-table/layout.md
+                          - Pagination & Persistence: developer/frontend/components/core-ui/data-table/pagination.md
                       - File Upload & Media: developer/frontend/components/core-ui/file-upload.md
-                      - Select & Dropdowns: developer/frontend/components/core-ui/select.md
+                      - 🔽 Select & Dropdowns:
+                          - Overview: developer/frontend/components/core-ui/select/index.md
+                          - SimpleSelect & SearchSelect: developer/frontend/components/core-ui/select/search-select.md
+                          - TreeSelect: developer/frontend/components/core-ui/select/tree-select.md
+                          - Domain Selects: developer/frontend/components/core-ui/select/domain-selects.md
+                          - AssetPickerPanel: developer/frontend/components/core-ui/select/asset-picker-panel.md
                   - Transaction Form: developer/frontend/components/features/transaction-form.md
-                  - Import Wizard: developer/frontend/components/features/import-wizard.md
+                  - 📥 Import Wizard:
+                      - Overview: developer/frontend/components/features/import-wizard.md
+                      - Broker Mismatch: developer/frontend/components/features/import-wizard/broker-mismatch.md
+                      - Step Components: developer/frontend/components/features/import-wizard/step-components.md
+                      - Report Sets: developer/frontend/components/features/import-wizard/report-sets.md
+                      - Report Set Card: developer/frontend/components/features/import-wizard/report-set-card.md
+                      - How a Set Is Read: developer/frontend/components/features/import-wizard/set-reading.md
+                      - Gap Fix: developer/frontend/components/features/import-wizard/gap-fix.md
+                      - Duplicates: developer/frontend/components/features/import-wizard/duplicates.md
+                      - Parse Stats: developer/frontend/components/features/import-wizard/parse-stats.md
+                      - Onboarding Guide: developer/frontend/components/features/import-wizard/onboarding-guide.md
                   - Asset Identity: developer/frontend/components/features/asset-identity.md
-                  - Authentication: developer/frontend/components/features/auth.md
-                  - Settings: developer/frontend/components/features/settings.md
-                  - Live Prices: developer/frontend/components/features/live-ticker.md
-                  - Lots Analysis: developer/frontend/components/features/lots-analysis.md
-                  - Risk UI: developer/frontend/components/features/risk-lab.md
-                  - Charts & Animations: developer/frontend/components/charts.md
+                  - 🔐 Authentication:
+                      - Overview: developer/frontend/components/features/auth/index.md
+                      - Sign-in Cards: developer/frontend/components/features/auth/sign-in-cards.md
+                      - Account Link Pages: developer/frontend/components/features/auth/link-pages.md
+                      - Link Page Cards: developer/frontend/components/features/auth/link-cards.md
+                      - Helper Modules: developer/frontend/components/features/auth/modules.md
+                      - Password Fields: developer/frontend/components/features/auth/passwords.md
+                      - After the Login: developer/frontend/components/features/auth/after-login.md
+                  - ⚙️ Settings:
+                      - Overview: developer/frontend/components/features/settings/index.md
+                      - Tab Registry: developer/frontend/components/features/settings/tab-registry.md
+                      - Layout & Fields: developer/frontend/components/features/settings/layout-and-fields.md
+                      - Preferences: developer/frontend/components/features/settings/preferences.md
+                      - Profile: developer/frontend/components/features/settings/profile.md
+                      - Global Settings: developer/frontend/components/features/settings/global-settings.md
+                      - Users: developer/frontend/components/features/settings/users.md
+                      - Account Links: developer/frontend/components/features/settings/account-links.md
+                      - Account Deletion: developer/frontend/components/features/settings/account-deletion.md
+                      - Users Tests: developer/frontend/components/features/settings/users-tests.md
+                      - Security Tab: developer/frontend/components/features/settings/security.md
+                      - Security Dot: developer/frontend/components/features/settings/security-dot.md
+                      - About & Legal: developer/frontend/components/features/settings/about.md
+                  - 📡 Live Prices:
+                      - Overview: developer/frontend/components/features/live-ticker.md
+                      - Where Prices Are Polled: developer/frontend/components/features/live-ticker/polling.md
+                      - Asset Detail: developer/frontend/components/features/live-ticker/asset-detail.md
+                      - Pause & Backoff: developer/frontend/components/features/live-ticker/active-polling.md
+                      - Updating Prices: developer/frontend/components/features/live-ticker/price-refresh.md
+                      - Reload After Catch-up: developer/frontend/components/features/live-ticker/price-refresh-reload.md
+                      - Testing: developer/frontend/components/features/live-ticker/testing.md
+                      - Backend: developer/frontend/components/features/live-ticker/backend.md
+                  - 🔬 Lots Analysis:
+                      - Overview: developer/frontend/components/features/lots-analysis/index.md
+                      - Data Flow: developer/frontend/components/features/lots-analysis/data-flow.md
+                      - The Panel: developer/frontend/components/features/lots-analysis/panel.md
+                      - Charts: developer/frontend/components/features/lots-analysis/charts.md
+                      - Table & Modal: developer/frontend/components/features/lots-analysis/table-and-modal.md
+                      - Test IDs: developer/frontend/components/features/lots-analysis/test-ids.md
+                  - 🛡️ Risk UI:
+                      - Overview: developer/frontend/components/features/risk-lab/index.md
+                      - Lab Selection: developer/frontend/components/features/risk-lab/lab-selection.md
+                      - Lab Sections: developer/frontend/components/features/risk-lab/lab-sections.md
+                      - Dashboard Risk Tab: developer/frontend/components/features/risk-lab/dashboard-risk-tab.md
+                  - 📈 Charts & Animations:
+                      - Overview: developer/frontend/components/charts/index.md
+                      - Animation Basics: developer/frontend/components/charts/animation.md
+                      - Dashboard Charts: developer/frontend/components/charts/dashboard-charts.md
+                      - P&L Submodes & Ladder: developer/frontend/components/charts/pnl-ladder.md
+                      - Detail Page Charts: developer/frontend/components/charts/detail-charts.md
+                      - Measure Mode: developer/frontend/components/charts/measure-mode.md
+                      - Chart Settings & Axes: developer/frontend/components/charts/chart-settings.md
+                      - Signals & Comparison Series: developer/frontend/components/charts/signal-rendering.md
+                      - Responsive Date Axis: developer/frontend/components/charts/date-axis.md
+                      - Chart Text & Tooltips: developer/frontend/components/charts/text-and-tooltips.md
+                      - Pie Charts & World Map: developer/frontend/components/charts/pie-and-map.md
                   - 🏦 Brokers:
                       - Overview: developer/frontend/components/features/brokers/index.md
                       - Cards: developer/frontend/components/features/brokers/cards.md
                       - Forms: developer/frontend/components/features/brokers/forms.md
                       - Modals: developer/frontend/components/features/brokers/modals.md
           - "⚙️ App Configuration":
-              - Internationalization: developer/frontend/i18n.md
+              - Internationalization:
+                  - Overview: developer/frontend/i18n/index.md
+                  - Catalogue & Sources: developer/frontend/i18n/catalogue.md
+                  - Usage in Components: developer/frontend/i18n/usage.md
+                  - Numbers, Amounts & Dates: developer/frontend/i18n/numbers-and-dates.md
+                  - CLI: developer/frontend/i18n/cli.md
+                  - Audit & Gates: developer/frontend/i18n/audit.md
               - PWA & Mobile: developer/frontend/pwa.md
-          - "🛡️ Data Quality Banner": developer/frontend/data-quality-banner.md
-          - "🧭 Onboarding Guides": developer/frontend/onboarding.md
+          - "🛡️ Data Quality Banner":
+              - Overview: developer/frontend/data-quality-banner/index.md
+              - Modes & Severity: developer/frontend/data-quality-banner/component.md
+              - CTA System: developer/frontend/data-quality-banner/cta.md
+              - Issue Codes: developer/frontend/data-quality-banner/issue-codes.md
+              - Portfolio Rules: developer/frontend/data-quality-banner/rules.md
+              - Manual Testing: developer/frontend/data-quality-banner/manual-testing.md
+              - Tests: developer/frontend/data-quality-banner/tests.md
+          - "🧭 Onboarding Guides":
+              - Overview: developer/frontend/onboarding/index.md
+              - From Login to the First Guide: developer/frontend/onboarding/login-to-first-guide.md
+              - Contextual Guides: developer/frontend/onboarding/contextual-guides.md
+              - Progress & Positions: developer/frontend/onboarding/progress.md
+              - Deferred Popups: developer/frontend/onboarding/deferred-popups.md
+              - Backend: developer/frontend/onboarding/backend.md
+              - Adding a Guide: developer/frontend/onboarding/add-a-guide.md
       - 🧪 Test Walkthrough:
           - Overview: developer/test-walkthrough/index.md
-          - Runner Architecture: developer/test-walkthrough/runner_architecture.md
-          - Coverage Model: developer/test-walkthrough/coverage-model.md
+          - Run Options: developer/test-walkthrough/running.md
+          - Runtime Lanes: developer/test-walkthrough/lanes.md
+          - Runner Architecture:
+              - Overview: developer/test-walkthrough/runner_architecture/index.md
+              - Inventory and Isolation: developer/test-walkthrough/runner_architecture/inventory.md
+              - Shared State: developer/test-walkthrough/runner_architecture/shared-state.md
+              - Scheduler and Workers: developer/test-walkthrough/runner_architecture/scheduler-executor.md
+              - Consolidated Passes: developer/test-walkthrough/runner_architecture/consolidation.md
+              - Shared Test Backend: developer/test-walkthrough/runner_architecture/shared-backend.md
+              - Registry and New Actions: developer/test-walkthrough/runner_architecture/registry.md
+              - Coverage Swap: developer/test-walkthrough/runner_architecture/coverage-swap.md
+              - Module Map: developer/test-walkthrough/runner_architecture/modules.md
+          - Coverage Model:
+              - Overview: developer/test-walkthrough/coverage-model/index.md
+              - Python Data: developer/test-walkthrough/coverage-model/python-data.md
+              - Python Child Processes: developer/test-walkthrough/coverage-model/python-processes.md
+              - JS Collection: developer/test-walkthrough/coverage-model/js-collection.md
+              - Playwright Fixture: developer/test-walkthrough/coverage-model/playwright-fixture.md
+              - Quotable Run: developer/test-walkthrough/coverage-model/quotable-run.md
+              - Reading the Reports: developer/test-walkthrough/coverage-model/reading.md
           - 🐍 Backend Tests:
               - External: developer/test-walkthrough/external.md
               - Database: developer/test-walkthrough/db.md
@@ -1515,8 +2340,26 @@ nav:
               - Front-User: developer/test-walkthrough/front-user.md
               - Front-FX: developer/test-walkthrough/front-fx.md
       - 📝 Documentation:
-          - Translation Pipeline: developer/docs/translation-pipeline.md
-          - Release Pipeline: developer/docs/release-pipeline.md
+          - Translation Pipeline:
+              - Overview: developer/docs/translation-pipeline/index.md
+              - Workflow and Model Roles: developer/docs/translation-pipeline/workflow.md
+              - Aphra Customisations: developer/docs/translation-pipeline/aphra-customisations.md
+              - Configuration and Usage: developer/docs/translation-pipeline/configuration.md
+              - Translation Cache: developer/docs/translation-pipeline/cache.md
+              - The CHANGELOG: developer/docs/translation-pipeline/changelog.md
+              - Validation Checks: developer/docs/translation-pipeline/validation.md
+              - French Typography: developer/docs/translation-pipeline/french-typography.md
+              - Search by Language: developer/docs/translation-pipeline/search-by-language.md
+              - Developer Manual Built Once: developer/docs/translation-pipeline/developer-english-only.md
+              - Prettier Compatibility: developer/docs/translation-pipeline/prettier.md
+          - Release Pipeline:
+              - Overview: developer/docs/release-pipeline/index.md
+              - Release Tags: developer/docs/release-pipeline/release-tags.md
+              - Runner and Setup: developer/docs/release-pipeline/setup.md
+              - Docs Checks and Gallery: developer/docs/release-pipeline/docs-and-gallery.md
+              - Version Stamps: developer/docs/release-pipeline/version-stamps.md
+              - Docker Images: developer/docs/release-pipeline/docker-images.md
+              - Deploy and Release Notes: developer/docs/release-pipeline/publish.md
 
   - 🖼️ Gallery:
       - Overview: gallery/index.md
@@ -1529,6 +2372,7 @@ nav:
 
 hooks:
   - hooks/lf_theme_tokens.py
+  - hooks/lf_flags_font.py
   - hooks/absolute_hreflang.py
   - hooks/jsonld.py
   - hooks/fr_typography.py
@@ -1539,5 +2383,6 @@ hooks:
 
 extra_css:
   - stylesheets/lf-tokens.css  # generated by hooks/lf_theme_tokens.py from the app's tokens.css
+  - stylesheets/lf-flags.css  # generated by hooks/lf_flags_font.py from the app's lf-flags.css ('LF Flags' face)
   - static/extra.css
   - stylesheets/home-custom.css

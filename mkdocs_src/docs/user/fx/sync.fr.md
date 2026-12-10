@@ -56,7 +56,7 @@ Il en va de même entre les onglets du navigateur et entre les utilisateurs : le
 
 ## 🕐 Synchronisation automatique
 
-Lorsque votre administrateur active le planificateur en arrière-plan, LibreFolio actualise de lui-même les taux récents de chaque paire associée à un fournisseur, aux moments choisis par votre administrateur : voir [Planificateur de données de marché](../../admin/settings.md#market-data-scheduler).
+Lorsque votre administrateur active le planificateur en arrière-plan, LibreFolio actualise de lui-même les taux récents de chaque paire associée à un fournisseur, aux moments choisis par votre administrateur : voir [Planificateur de données de marché](../../admin/settings/scheduler.md#market-data-scheduler).
 
 ---
 
@@ -65,4 +65,4 @@ Lorsque votre administrateur active le planificateur en arrière-plan, LibreFoli
 - ➕ **[Ajouter une paire](add-pair.md)** — Routes directes et chaînées
 - 🔌 **[Fournisseurs FX](providers/index.md)** — Les banques centrales auprès desquelles LibreFolio lit les taux
 - ⚙️ **[Configuration du fournisseur](detail/provider.md)** — Routes, priorités et fallbacks d'une paire
-- 🧑‍💻 Pour les développeurs : **[Configuration et routage FX](../../developer/backend/fx/configuration.md)**
+- 🧑‍💻 Pour les développeurs : **[Configuration et routage FX](../../developer/backend/fx/configuration/index.md)**

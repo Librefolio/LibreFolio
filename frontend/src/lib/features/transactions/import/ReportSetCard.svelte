@@ -48,6 +48,7 @@
     } from '$lib/features/transactions/import/importReportSets';
     import type {BrimSetPreview} from '$lib/types';
     import {brimPluginName} from '$lib/utils/brim/pluginText';
+    import {brimNoticeValues} from '$lib/features/transactions/resolveBrimNotice';
     import {STATUS_TONES} from '$lib/theme/toneClasses';
 
     interface Props {
@@ -279,10 +280,11 @@
         return `LibreFolio\n${period(history.start, history.end)}\n${$t('importWizard.reportSet.timeline.historyCount', {values: {n: history.count}})}`;
     }
 
-    /** Notice context, with role codes named and ISO dates shown in the user's format. */
+    /** Notice context, its figures written by the shared notice rule (`brimNoticeValues`), role codes named and ISO dates
+     *  shown in the user's format. */
     function noticeValues(context: Record<string, unknown> | null | undefined): Record<string, unknown> {
         const values: Record<string, unknown> = {};
-        for (const [key, value] of Object.entries(context ?? {})) {
+        for (const [key, value] of Object.entries(brimNoticeValues(context))) {
             if ((key === 'role' || key === 'covered_role') && typeof value === 'string')
                 values[key] = roleName(
                     roles.find((role) => role.code === value),

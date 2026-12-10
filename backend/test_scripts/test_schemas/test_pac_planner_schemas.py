@@ -4679,11 +4679,40 @@ def test_only_the_fixed_order_may_be_not_applied() -> None:
     _reject_because(REBALANCER_PLAN_OUTPUT_ADAPTER, payload, "Only the fixed order can be not applied")
 
 
-@pytest.mark.parametrize("status", ["rejected", "unfinished"])
-def test_a_fixed_order_is_not_applied_only_after_every_named_tie_break_closed(status: str) -> None:
-    payload = _optimal_with_open_tie_break(status)
+def test_a_fixed_order_is_not_applied_only_after_every_named_tie_break_closed() -> None:
+    """A named tie-break cut by a limit leaves the face open: the fixed order cannot be «not applied» after it."""
+    payload = _optimal_with_open_tie_break("unfinished")
     _find(payload["primary_solution"]["score"]["tie_breaks"], "objective_code", "canonical")["status"] = "not_applied"
-    _reject_because(REBALANCER_PLAN_OUTPUT_ADAPTER, payload, "The fixed order is not applied only after every other tie-break closed")
+    _reject_because(REBALANCER_PLAN_OUTPUT_ADAPTER, payload, "The fixed order is not applied only after every other tie-break closed or was rejected")
+
+
+def test_a_fixed_order_is_not_applied_only_after_a_named_tie_break() -> None:
+    """REB-MEASURE point 1 (a) widens the rule to a rejected named tie-break, not further: with no named tie-break at all
+    the fixed order still cannot be «not applied», as before."""
+    payload = _rebalancer_incumbent_result()
+    named = {"operation_count", "route_priority"}
+    solution = payload["primary_solution"]
+    solution["objectives"]["stages"] = [stage for stage in solution["objectives"]["stages"] if stage["objective_code"] not in named]
+    solution["score"]["tie_breaks"] = [stage for stage in solution["score"]["tie_breaks"] if stage["objective_code"] not in named]
+    _find(solution["score"]["tie_breaks"], "objective_code", "canonical")["status"] = "not_applied"
+    payload["solver_evidence"]["stages"] = [stage for stage in payload["solver_evidence"]["stages"] if stage["objective_code"] not in named]
+    payload["proof"] = _optimal_proven_proof(["plan_score"], "Rebalancer")
+    payload["stop_reason"] = "completed"
+    _reject_because(REBALANCER_PLAN_OUTPUT_ADAPTER, payload, "The fixed order is not applied only after every other tie-break closed or was rejected")
+
+
+def test_a_fixed_order_may_be_not_applied_after_a_rejected_named_tie_break() -> None:
+    """REB-MEASURE point 1 of project 67, option (a) (the developer, 09/12/2026): a named tie-break that SCIP closed and the
+    exact comparison rejected (D4) counts as closed for the fixed order. The wire is the one SLIP-P already had: the named
+    stage ``rejected``, the fixed order ``not_applied``, ``optimal_proven`` on the score, the stop «completed». Before, the
+    cascade raised an anomaly on this face and the request read as a «time limit»; this rule refused the payload too."""
+    payload = _optimal_with_open_tie_break("rejected")
+    _find(payload["primary_solution"]["score"]["tie_breaks"], "objective_code", "canonical")["status"] = "not_applied"
+    assert payload["stop_reason"] == "completed"
+    model, _emitted = _strict_roundtrip(REBALANCER_PLAN_OUTPUT_ADAPTER, payload)
+    wire = REBALANCER_PLAN_OUTPUT_ADAPTER.dump_python(model, mode="json")
+    statuses = {stage["objective_code"]: stage["status"] for stage in wire["primary_solution"]["score"]["tie_breaks"]}
+    assert (statuses["route_priority"], statuses["canonical"], wire["proof"]["kind"], wire["stop_reason"]) == ("rejected", "not_applied", "optimal_proven", "completed")
 
 
 # B4 (project 67, decisioni-REB §11.6): what each service serves is ``plan`` and ``preview``, one request model and one output

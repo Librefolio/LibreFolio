@@ -22,7 +22,7 @@ export class FxPairSignal extends ChartSignal {
     static override paramDescriptors: SignalParamDescriptor[] = [
         {
             key: 'pairSlug',
-            label: 'Currency Pair', // i18n: 'chartSettings.params.currencyPair'
+            label: 'chartSettings.params.currencyPair',
             type: 'select',
             default: '',
             dynamicOptionsKey: 'configuredFxPairs', // resolved at runtime by the modal

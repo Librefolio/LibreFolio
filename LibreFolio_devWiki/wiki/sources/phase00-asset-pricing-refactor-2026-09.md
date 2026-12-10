@@ -3,7 +3,7 @@ title: "Phase 0 / 22 — SP08: asset pricing split into responsibility modules"
 category: source
 source_type: plan
 date_ingested: 2026-10-09
-original_path: LibreFolio_developer_journal/Release_2/phases/22_assetPricingRefactor/plan-phase00AssetPricingRefactor.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/22_assetPricingRefactor/plan-phase00AssetPricingRefactor.prompt.md
 tags: [phase0, release2, refactor, assets, pricing, providers, architecture]
 related:
   - entities/asset-sources-package
@@ -40,7 +40,7 @@ without changing any contract; it closed backlog items P4-1, P4-4 and S6 6.4.
 
 | Role | Path |
 |------|------|
-| Plan | `LibreFolio_developer_journal/Release_2/phases/22_assetPricingRefactor/plan-phase00AssetPricingRefactor.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/22_assetPricingRefactor/plan-phase00AssetPricingRefactor.prompt.md` |
 | Facade (removed in 1.3: names imported from their modules) | `backend/app/services/assets/` |
 | Package | `backend/app/services/assets/core.py` |
-| Developer doc | `mkdocs_src/docs/developer/backend/assets/architecture.md` |
+| Developer doc | `mkdocs_src/docs/developer/backend/assets/architecture/index.md` |

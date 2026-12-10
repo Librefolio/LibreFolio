@@ -31,7 +31,7 @@ article table:first-of-type td:nth-child(-n + 2) {
 
 !!! tip "Line shape of the charts"
 
-    **Preferences** also holds the **Line shape** of every chart — segments, steps or a smooth curve. It is kept with your account and applies once you **Save** it, like the other fields. Until you pick one it follows the administrator's default (a **Global** badge shows beside it); **↺** goes back to that default once saved. How the shapes look: **[Dashboard charts](../dashboard/charts.md#line-shape)**.
+    **Preferences** also holds the **Line shape** of every chart — segments, steps or a smooth curve. It is kept with your account and applies once you **Save** it, like the other fields. Until you pick one it follows the administrator's default (a **Global** badge shows beside it); **↺** goes back to that default once saved. How the shapes look: **[Dashboard charts](../dashboard/charts/growth.md#line-shape)**.
 
 Pick a category in the sidebar — on a phone, in the **Category** menu — to show only its settings;
 **All Settings** shows everything.
@@ -47,7 +47,7 @@ Each field keeps its own state:
 - Change a field and it shows **Save** and **Undo**; the header offers **Save All** and **Undo All**
   for every changed field.
 - When a saved value differs from the **instance default** (set by your administrator in
-  [Global Settings](../../admin/settings.md)), an orange **Reset to Default** button appears: it
+  [Global Settings](../../admin/settings/index.md)), an orange **Reset to Default** button appears: it
   puts the default back in the field, ready to save. **Reset All to Defaults** does it for every
   field.
 
@@ -140,13 +140,13 @@ never gives away the order of magnitude. It covers:
 
 - **Dashboard**, **Brokers** and the **risk panels** — their amounts: the KPI cards, Cash Balances,
   the Allocation tooltips, the broker cards and the broker detail page.
-- **[Positions](../dashboard/positions.md)** and
-  **[FIFO Lots Analysis](../dashboard/positions.md#fifo-lots-analysis)** — every amount except the
+- **[Positions](../dashboard/positions/index.md)** and
+  **[FIFO Lots Analysis](../dashboard/positions/lots.md)** — every amount except the
   prices per unit, in the tables, the Lot Detail modal and the charts, and the quantities you hold
   (the Holdings **Qty** column, the lot quantities). A partly closed lot shows its open share, for
   example `••• (60%)`.
 - **Transactions** — the cash amount of every transaction.
-- **[PAC allocator](../tools/pac-allocator/index.md#reading-the-result)** — every amount and
+- **[PAC allocator](../tools/pac-allocator/result.md)** — every amount and
   quantity of the result, and the purchase limits of a route.
 
 ### 👀 What stays visible
@@ -192,5 +192,5 @@ be looking at.
 - 👤 **[Profile](profile.md)** — Username, email, avatar, password, delete account
 - ⚙️ **[Settings Overview](index.md)** — General settings summary
 - ℹ️ **[About](about.md)** — Version info, plugins, and changelog
-- 🛡️ **[Global Settings](../../admin/settings.md)** — Administrator options and scheduler
-- 🛠️ **[Settings components](../../developer/frontend/components/features/settings.md)** — How this tab and its Onboarding list are built (for developers)
+- 🛡️ **[Global Settings](../../admin/settings/index.md)** — Administrator options and scheduler
+- 🛠️ **[Settings components](../../developer/frontend/components/features/settings/index.md)** — How this tab and its Onboarding list are built (for developers)

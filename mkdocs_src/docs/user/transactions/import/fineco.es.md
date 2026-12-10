@@ -62,7 +62,7 @@ LibreFolio solo lee archivos CSV, así que abre `Lista Titoli.xlsx` en Excel o L
 | *Stacco Cedole* | **Interés** (cupón de bono) |
 | *Rimborso* | **Venta** (amortización o vencimiento), con el importe tal como figura |
 | *Aumento capitale* | **Ajuste** de la cantidad, sin efectivo |
-| Columnas de comisión, cuando el informe las tiene | Una **Comisión** separada por fila, del mismo título, en euros. Las columnas de comisión de la fila se suman, no una **Comisión** por cada tipo |
+| Columnas de comisión, cuando el informe las tiene | Una **Comisión** separada por fila, del mismo título, en euros, vinculada a la operación de su fila. Las columnas de comisión de la fila se suman, no una **Comisión** por cada tipo |
 
 Cualquier otra operación se omite con un aviso.
 
@@ -79,6 +79,11 @@ Dos ejemplos, con cifras inventadas:
 
 Las filas sin comisión, los dividendos (ya netos de impuestos, tal como los imprime Fineco) y las demás
 operaciones no cambian. Tampoco cambian los informes sin las columnas de comisión.
+
+**Cada comisión está [vinculada](../form.md) a la operación de su propia fila**: la
+**Comisión** de una compra queda bajo esa **Compra**, la de una venta bajo esa **Venta**, y lo mismo
+para un *Rimborso*, un dividendo o un cupón. Solo la comisión de un *Aumento capitale* sigue siendo una
+**Comisión** propia, porque un **Ajuste** no puede tener cargos.
 
 **Bonos amortizados por encima de la par.** Cuando un bono se amortiza por encima de la par (100) — un *premio fedeltà* o una
 revalorización por inflación — la venta se registra a la par y el importe por encima como un **Interés**
@@ -101,16 +106,8 @@ su nombre (BTP, BOT, CCT…). Los bonos amortizados a la par o por debajo de ell
   aún no se ha liquidado: normalmente, una operación de los últimos uno o dos días laborables. No se importa esta
   vez, comisión incluida, y una nota azul indica cuántas. No hay nada que hacer: llegará con tu
   siguiente exportación, una vez liquidada, aún en el día en que la hiciste.
-- **Fechas en archivos importados con LibreFolio 1.2 o anterior.** Esas versiones registraban cada operación en su
-  fecha valor. Si se importan de nuevo, las mismas operaciones llegan ahora con el día en que las hiciste, un día o
-  dos antes, así que LibreFolio no las reconoce como [duplicados](index.md#duplicate-detection)
-  y se contarían dos veces. Por ello, una sola vez: elimina las transacciones de Fineco creadas por esos archivos e
-  importa los archivos de nuevo, o importa solo las operaciones posteriores al último día que ya importaste.
-  A partir de entonces, al importar de nuevo un período se detectan sus duplicados como siempre.
-- **Comisiones en archivos importados con LibreFolio 1.2 o anterior.** Esas versiones contaban la comisión dos veces
-  (el **Controvalore** más una **Comisión** separada), así que el efectivo de esas operaciones está desfasado por la
-  comisión: las compras quedan demasiado bajas y las ventas demasiado altas. Los datos ya importados se quedan como están. Para corregirlo,
-  elimina las transacciones de Fineco creadas a partir de ese archivo e importa el archivo de nuevo.
+- **Comisiones guardadas sin vínculo.** [Cargos de una importación](../linked-charges/index.md#import) explica cómo
+  vincularlas.
 - **Filas con un número que falta.** Si una fila no tiene cantidad o no tiene importe, LibreFolio la lee tal
   cual: un importe que falta cuenta como 0, y una operación que necesita una cantidad no se puede
   importar sin ella. Una nota azul enumera estas filas y te pide que las revises. Si el archivo te parece
@@ -118,6 +115,19 @@ su nombre (BTP, BOT, CCT…). Los bonos amortizados a la par o por debajo de ell
 - **Filas que LibreFolio no puede leer o no conoce.** Una fila con muy pocas columnas, sin fecha legible
   o con una descripción vacía, o una cuya operación LibreFolio no reconoce, se queda fuera de la
   importación. Un aviso ámbar enumera estas filas y tiene un enlace para abrir una incidencia en GitHub.
+
+??? info "Datos de una versión anterior"
+
+    - **Fechas en archivos importados con LibreFolio 1.2 o anterior.** Sus operaciones están fechadas en la
+      fecha valor. Si se importan de nuevo, las mismas operaciones llegan con el día en que las hiciste, un día o
+      dos antes, así que LibreFolio no las reconoce como [duplicados](index.md#duplicate-detection)
+      y se contarían dos veces. Por ello, una sola vez: elimina las transacciones de Fineco creadas por esos archivos e
+      importa los archivos de nuevo, o importa solo las operaciones posteriores al último día que ya importaste.
+      A partir de entonces, al importar de nuevo un período se detectan sus duplicados como siempre.
+    - **Comisiones en archivos importados con LibreFolio 1.2 o anterior.** Su comisión cuenta dos veces
+      (el **Controvalore** más una **Comisión** separada), así que el efectivo de esas operaciones está desfasado por la
+      comisión: las compras quedan demasiado bajas y las ventas demasiado altas. Nada lo cambia por sí solo. Para corregirlo,
+      elimina las transacciones de Fineco creadas a partir de ese archivo e importa el archivo de nuevo.
 
 ## 🚧 Limitaciones conocidas
 
@@ -132,10 +142,14 @@ su nombre (BTP, BOT, CCT…). Los bonos amortizados a la par o por debajo de ell
   real, así que revísalos en la vista previa de importación.
 - **Otros nombres de columna.** Si tu informe tiene columnas de comisión con nombres diferentes, LibreFolio
   suma las columnas de comisión que encuentra, así que comprueba la **Comisión** de algunas operaciones con tu informe.
+- **Una comisión en una fila que no es una operación de compraventa.** En un *Rimborso*, un dividendo o un cupón, la
+  comisión está vinculada a su fila, pero la fila conserva el importe que imprime el informe: solo una
+  *Compravendita titoli* se registra sin su comisión. Si Fineco ya imprime un importe así
+  neto de la comisión, la comisión cuenta dos veces.
 - **¿Algo va mal?** Por favor, [abre una incidencia](https://github.com/Librefolio/LibreFolio/issues) o
   escribe en la [discusión #49](https://github.com/Librefolio/LibreFolio/discussions/49), con un
   archivo de ejemplo anonimizado.
 
 ## 🔗 Referencia para desarrolladores
 
-→ [Arquitectura de BRIM — notas sobre Fineco](../../../developer/backend/brim/architecture.md#plugin-fineco)
+→ [Arquitectura de BRIM — notas sobre Fineco](../../../developer/backend/brim/architecture/fineco.md#plugin-fineco)

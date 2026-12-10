@@ -89,7 +89,7 @@
     const historyStarts = $derived(result.history_starts ?? null);
 
     async function copyError(): Promise<void> {
-        await writeExportToClipboard(fullError, toasts, $t('common.copiedToClipboard'));
+        await writeExportToClipboard(fullError, toasts, $t('common.copiedToClipboard'), (count) => $t('common.clipboardSizeK', {values: {count}}));
     }
 
     function handleTouchStart(): void {

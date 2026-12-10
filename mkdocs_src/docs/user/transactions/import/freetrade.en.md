@@ -28,6 +28,7 @@ To export your transaction statement from Freetrade:
 
 - UK-based broker.
 - Supports equity and ETF trades, dividends, interest on cash (`INTEREST_FROM_CASH`, imported as an Interest transaction), cash deposits, and withdrawals.
+- The stamp duty column is not imported as a **Tax** of its own: the cash of a trade is the file's `Total Amount`.
 - A **free share** (`FREESHARE_ORDER`) is imported as a **Reward** transaction: the share you received, with no cash, at
   the `Price per Share in Account Currency` of the file. That value is both its purchase cost and your income. If that
   price is empty, the value is left to you: the row gets a blocking todo asking for the value of a single unit on the day

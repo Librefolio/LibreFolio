@@ -78,4 +78,4 @@ $$
 
 - 🔄 **[Sincronizzazione](sync.md)** — Scarica di nuovo i tassi in seguito
 - 🔌 **[Configurazione provider](detail/provider.md)** — Modifica i percorsi di una coppia dopo averla creata
-- 🧑‍💻 Per gli sviluppatori: **[Configurazione e routing FX](../../developer/backend/fx/configuration.md)** e **[Algoritmo della catena FX](../../developer/frontend/fx-chain-algorithm.md)**
+- 🧑‍💻 Per gli sviluppatori: **[Configurazione e routing FX](../../developer/backend/fx/configuration/index.md)** e **[Algoritmo della catena FX](../../developer/frontend/fx-chain-algorithm.md)**

@@ -180,7 +180,7 @@
             <div class="alloc-views flex shrink-0">
                 <ViewModeToggle mode={allocationView} options={viewOptions} compact groupLabel={$_('allocation.view.label')} onchange={(view) => selectView(view as AllocationView)} />
             </div>
-            <div class="alloc-docs"><DocsLink path="user/dashboard/charts/" label={$_('dashboard.docsHelp.allocation')} icon="book" size={16} testId="allocation-docs" /></div>
+            <div class="alloc-docs"><DocsLink path="user/dashboard/charts/allocation-panel/" label={$_('dashboard.docsHelp.allocation')} icon="book" size={16} testId="allocation-docs" /></div>
 
             {#if !lockedTab}
                 <!-- The names stay beside the icons while the four fit in the row the card gives them, measured (86 ICONE). -->

@@ -12,6 +12,7 @@
      * Svelte 5 runes.
      */
     import {Briefcase} from 'lucide-svelte';
+    import {_} from '$lib/i18n';
     import {ensureBrokerIconFieldsLoaded} from '$lib/stores/reference/brokerStore';
     import {createBrokerIconChain} from '$lib/utils/broker/brokerIconChain.svelte';
     import {normalizeBrokerIconField} from '$lib/utils/broker/brokerHelpers';
@@ -26,7 +27,9 @@
         size?: 'sm' | 'md' | 'lg' | number;
     }
 
-    let {brokerId = null, iconUrl = null, portalUrl = null, pluginCode = null, altText = 'Broker icon', size = 'md'}: Props = $props();
+    let {brokerId = null, iconUrl = null, portalUrl = null, pluginCode = null, altText, size = 'md'}: Props = $props();
+    // An empty altText is decorative on purpose (an icon inside a named control): only a missing one takes the default.
+    const alt = $derived(altText ?? $_('brokers.iconAlt'));
 
     // Size mappings
     const presetSizes = {
@@ -60,7 +63,7 @@
 <div class="broker-icon rounded-full bg-lf-selected flex items-center justify-center shrink-0 overflow-hidden" style="width:{sizeConfig.container}px;height:{sizeConfig.container}px">
     {#if chain.currentDisplayUrl}
         {#key chain.currentDisplayUrl}
-            <img src={chain.currentDisplayUrl} alt={altText} class="w-full h-full object-contain {chain.imageLoaded ? '' : 'opacity-0'}" onload={chain.handleLoad} onerror={chain.handleError} referrerpolicy="no-referrer" data-testid="broker-icon-img" />
+            <img src={chain.currentDisplayUrl} {alt} class="w-full h-full object-contain {chain.imageLoaded ? '' : 'opacity-0'}" onload={chain.handleLoad} onerror={chain.handleError} referrerpolicy="no-referrer" data-testid="broker-icon-img" />
         {/key}
     {/if}
 

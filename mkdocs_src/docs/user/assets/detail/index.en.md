@@ -6,7 +6,7 @@ Click an asset on the [Assets page](../index.md) to open its own page: its price
     <img class="gallery-img" data-category="assets" data-name="detail-chart" alt="Asset Detail Page" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-The page has three tabs: **Overview**, described below, **[Profile](profile.md)** and **[Risk & Scenarios](#risk-scenarios)**.
+The page has three tabs: **Overview**, described below, **[Profile](profile/index.md)** and **[Risk & Scenarios](#risk-scenarios)**.
 
 ---
 
@@ -34,7 +34,7 @@ Click two points of the chart to read the change between them.
 
 The sector and country breakdown, at the top of the **Profile** tab, with the asset's description, key figures and details.
 
-### 👤 [Profile](profile.md)
+### 👤 [Profile](profile/index.md)
 
 The **Profile** tab as a whole: what the asset is, the enrichers that read it once a week, **Realign**, **Edit data**, the latest changes and the history of each item.
 
@@ -59,7 +59,7 @@ What differs from the Dashboard:
 - **Your position**: when you own the asset, the amounts are on the value of your position today, across all your brokers, and a line above the blocks says which value. When you do not own it, the blocks show percentages only.
 - **No diversification block**: one asset has nothing to diversify.
 - **No comparison with a reference**: [Am I Being Paid for This Risk?](../../dashboard/risk.md#being-paid) is not drawn here, because one asset beside one reference is not worth a table; it stays on the Dashboard, on a broker's page and in the [asset-set laboratory](../correlation.md).
-- **Rates rising or falling**: when the asset's profile holds a modified duration (on a bond, Borsa Italiana publishes it), *What If…?* offers a **Rates** tool. Choose rates up or down, by half a point, one point or two: it says by about how much the price would move — the duration times the move, with the opposite sign — and, when you own the asset, how much that is on your position. It names the duration it used, its source and the day it was read; when that duration has not been confirmed for more than 30 days, it also says it is not up to date and when it was last confirmed, as the **Profile** tab does. It is a first-order estimate: it ignores convexity and the coupons you receive, so it is closer for small moves. On a bond whose profile has no duration, one line says so and leads to the **Profile** tab.
+- **Rates rising or falling**: when the asset's profile holds a modified duration (on a bond, Borsa Italiana publishes it), *What If…?* offers a **Rates rising or falling** tool. Choose **Rates rise** or **Rates fall**, by half a point, one point or two: it says by about how much the price would move — the duration times the move, with the opposite sign — and, when you own the asset, how much that is on your position. It names the duration it used, its source and the day it was read; when that duration has not been confirmed for more than 30 days, it also says it is not up to date and when it was last confirmed, as the **Profile** tab does. It is a first-order estimate: it ignores convexity and the coupons you receive, so it is closer for small moves. On a bond whose profile has no duration, one line says so and leads to the **Profile** tab.
 - **Prices from a plan**: on a scheduled investment and on an asset of type *Crowdfund*, *Real estate crowdfunding* or *Held asset*, a note says that the prices come from the plan, not from the market — volatility and VaR then say how regular the plan is, not how risky the asset is.
 - **The toolbar's buttons**: the tab has no **Sync** of its own — the toolbar's **Sync** and **Reload** update it too, and its **Date range** and **Convert to** set its period and currency. A notice about missing data may still offer its own **Sync**.
 
@@ -73,7 +73,7 @@ What differs from the Dashboard:
 - On a phone, ← and ‹ n/N › share the top row, the name has the next one, and the badges follow.
 - **Date range** and **Convert to** — the period and the currency of the [chart](chart.md).
 - **AI Export** — copies the asset's data for an AI assistant ([Asset AI Export](../../ai-export/asset.md)).
-- **Edit** (✏️) — opens the asset form ([Create & Edit](../create-edit.md)).
+- **Edit** (✏️) — opens the asset form ([Create & Edit](../create-edit/index.md)).
 - **Sync** (🔄) — downloads the latest prices, with those of the compared assets and the exchange rates the chart needs; it reads **Recalculate** for a Scheduled Investment. Not available for an asset without a provider or an archived one.
 - **Reload** (↻) — reloads the page's data from what LibreFolio has stored.
 
@@ -87,6 +87,6 @@ What differs from the Dashboard:
 
 ## 🔗 Related
 
-- ➕ **[Create & Edit](../create-edit.md)** — Creating and configuring assets
+- ➕ **[Create & Edit](../create-edit/index.md)** — Creating and configuring assets
 - 📋 **[Asset Overview](../index.md)** — Back to the asset list page
 

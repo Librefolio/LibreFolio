@@ -37,9 +37,11 @@ LibreFolio importa l'**Estratto conto** di DEGIRO: il CSV che registra ogni movi
 
 Gli importi vengono importati così come DEGIRO li riporta, ciascuno nella valuta della propria riga.
 
+**Spese collegate alla loro operazione.** Ogni costo di un ordine (le sue commissioni e imposte, che condividono l'`Order Id` dell'ordine) è [collegato](../form.md) all'acquisto o alla vendita di quell'ordine, mai alla conversione di valuta dell'ordine. Un'imposta su dividendo è collegata al dividendo dello stesso giorno e prodotto; quando quel giorno ce n'è più di uno, a quello registrato alla stessa ora. Un ordine eseguito in più parti, un'imposta senza un dividendo preciso, le commissioni di connessione alla borsa e gli interessi a tuo carico restano una **Commissione** o un'**Imposta** a sé. Spese già salvate senza collegamento: [Spese da un import](../linked-charges/index.md#import).
+
 ### 💱 Conversioni di valuta
 
-DEGIRO registra una conversione come due righe: il denaro che esce da una valuta e il denaro che arriva nell'altra. LibreFolio le importa come un'unica coppia collegata: nel [Riepilogo](how-to.md#review) della procedura guidata è una singola riga che mostra **Da**, **A** e il tasso di cambio che i due importi implicano, selezionata e importata per intero. Conta come due transazioni in **Importa N transazioni**. Il costo AutoFX di DEGIRO è già incluso nell'importo addebitato, quindi non viene aggiunta alcuna commissione separata.
+DEGIRO registra una conversione come due righe: il denaro che esce da una valuta e il denaro che arriva nell'altra. LibreFolio le importa come un'unica coppia collegata: nel [Riepilogo](how-to/review.md) della procedura guidata è una singola riga che mostra **Da**, **A** e il tasso di cambio che i due importi implicano, selezionata e importata per intero. Conta come due transazioni in **Importa N transazioni**. Il costo AutoFX di DEGIRO è già incluso nell'importo addebitato, quindi non viene aggiunta alcuna commissione separata.
 
 ## 🚫 Cosa non viene importato
 
@@ -56,4 +58,4 @@ Ignorate senza un avviso: le righe informative senza importo, le registrazioni i
 
 ## 🔗 Riferimento per sviluppatori
 
-→ [Architettura BRIM — note su DEGIRO](../../../developer/backend/brim/architecture.md#plugin-degiro)
+→ [Architettura BRIM — note su DEGIRO](../../../developer/backend/brim/architecture/plugin_notes.md#plugin-degiro)

@@ -3,7 +3,7 @@ title: "Phase 06 Step 6 — i18n Dedup + Polish + Coverage"
 category: source
 source_type: plan
 date_ingested: 2026-04-24
-original_path: LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-06-subplan/Bugfix-Step6/
+original_path: LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-06-subplan/Bugfix-Step6/
 tags: [phase06, i18n, translations, polish, coverage, testing]
 related_features: [F-008]
 related_decisions: [decisions/i18n-key-rationalization]
@@ -125,11 +125,11 @@ Final pass covered:
 
 | Role | Path |
 |------|------|
-| Source plans | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-06-subplan/Bugfix-Step6/` |
+| Source plans | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-06-subplan/Bugfix-Step6/` |
 | i18n dedup plan | `plan-phase06Step6-i18n-dedup.prompt.md` |
 | Polish plan | `plan-phase06Step6-Polish-Test-Docs.prompt.md` |
 | Coverage plan | `plan-phase06Step6-coverage-debt.prompt.md` |
-| i18n duplicates KB | `LibreFolio_developer_journal/knowledge_base/08_i18n_duplicates.md` (already ingested) |
+| i18n duplicates KB | `LibreFolio_developer_journal/librefolio/knowledge_base/08_i18n_duplicates.md` (already ingested) |
 | EN translations | `frontend/src/lib/i18n/base/en.json` |
 | IT translations | `frontend/src/lib/i18n/base/it.json` |
 | FR translations | `frontend/src/lib/i18n/base/fr.json` |

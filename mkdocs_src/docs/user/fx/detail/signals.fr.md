@@ -22,17 +22,18 @@ Dans le mode [Rendement glissant](chart.md#rolling-return) du graphique, le pann
 
 ---
 
-## 🧮 Indicateurs techniques — 9 pour le FX
+## 🧮 Indicateurs techniques — 10 pour le FX
 
-Neuf indicateurs s'appliquent aux taux de change. Suivez les liens ci-dessous, ou cliquez sur 📖 sur une carte, pour découvrir les mathématiques derrière chacun d'eux.
+Dix indicateurs s'appliquent aux taux de change. Suivez les liens ci-dessous, ou cliquez sur 📖 sur une carte, pour découvrir les mathématiques derrière chacun d'eux.
 
 | Famille | Indicateurs |
 |---|---|
 | 📈 **Tendance** (3) | [EMA](../../../financial-theory/technical-analysis/indicators/ema.md) · [SMA](../../../financial-theory/technical-analysis/indicators/sma.md) · [KAMA](../../../financial-theory/technical-analysis/indicators/kama.md) |
 | ⚡ **Momentum** (5) | [RSI](../../../financial-theory/technical-analysis/indicators/rsi.md) · [MACD](../../../financial-theory/technical-analysis/indicators/macd.md) · [ROC](../../../financial-theory/technical-analysis/indicators/roc.md) · [RSI stochastique](../../../financial-theory/technical-analysis/indicators/stochastic-rsi.md) · [PPO](../../../financial-theory/technical-analysis/indicators/ppo.md) |
 | 🌊 **Volatilité** (1) | [Bandes de Bollinger](../../../financial-theory/technical-analysis/indicators/bollinger-bands.md) |
+| ⚠️ **Risque** (1) | [Rendement glissant](../../../financial-theory/fundamentals/returns.md#rolling-return-calendar), la même mesure que le mode [Rendement glissant](chart.md#rolling-return) du graphique |
 
-??? info "🤔 Pourquoi seulement 9 ? — les autres indicateurs nécessitent plus qu'un taux quotidien"
+??? info "🤔 Pourquoi seulement 10 ? — les autres indicateurs nécessitent plus qu'un taux quotidien"
 
     Les taux de change ont une seule valeur par jour, sans cours haut, cours bas ni volume. Les autres indicateurs ont besoin de ces champs, ou mesurent un risque de type portefeuille ; ils ne sont donc disponibles que sur les
     [graphiques d'actifs](../../assets/detail/signals.md). La liste complète se trouve dans

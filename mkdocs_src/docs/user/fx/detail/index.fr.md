@@ -24,7 +24,7 @@ L'historique des taux, avec zoom, déplacement, une vue **Abs** / **%** et des p
 
 ### 📊 [Signaux](signals.md)
 
-Indicateurs, comparaisons et courbes des indices de référence tracés sur le graphique ; neuf indicateurs fonctionnent sur les taux FX.
+Indicateurs, comparaisons et courbes des indices de référence tracés sur le graphique ; dix indicateurs fonctionnent sur les taux FX.
 
 ### 📐 [Mesures](measures.md)
 

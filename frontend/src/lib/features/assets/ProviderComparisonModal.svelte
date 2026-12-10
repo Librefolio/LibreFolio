@@ -208,10 +208,10 @@
         });
         groups.push(...profileGroups.values());
 
-        // Fallback: any unmatched fields go into "Other"
+        // Fallback: any unmatched fields go into the «Other» group
         const remaining = items.map((item, idx) => ({item, index: idx})).filter(({index: idx}) => !used.has(idx));
         if (remaining.length > 0) {
-            groups.push({title: 'Other', sectionKey: '__other__', items: remaining});
+            groups.push({title: $t('common.other'), sectionKey: '__other__', items: remaining});
         }
 
         return groups;

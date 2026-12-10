@@ -3,11 +3,11 @@ type: source
 title: "Phase 07 — Part 3 Closure: Blocco I decisions + I-bis issues + Blocco H implementation"
 category: source
 source_type: plan
-original_path: LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte3/plan-phase07-transaction-Part3_1_Closure.md
+original_path: LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte3/plan-phase07-transaction-Part3_1_Closure.md
 date_ingested: 2026-04-24
 date_updated: 2026-04-25
 git_hash: a61b0dfa
-path: LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte3/plan-phase07-transaction-Part3_1_Closure.md
+path: LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte3/plan-phase07-transaction-Part3_1_Closure.md
 status: "✅ DONE"
 related:
   - decisions/price-currency-hard-reject

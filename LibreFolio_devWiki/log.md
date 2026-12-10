@@ -161,7 +161,7 @@ symptom.
 - **`raw/ingest-registry.md`**: the **14 sources** that lived only in
   `~/.copilot/session-state/` — outside the repository, outside git, in a directory that
   dies with the session — now point at
-  `LibreFolio_developer_journal/Release_2/Phase_0/07_coverageAndConsolidationCampaign/`
+  `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/07_coverageAndConsolidationCampaign/`
   and carry content hashes, so drift detection works for them as for everything else. The
   same re-pointing was applied to the `original_path` frontmatter and Source-files rows of
   the **8 source pages** that cited them. Its `INDEX.md` carries the warning these
@@ -397,7 +397,7 @@ Graph: semantic update merged all six pages, reclustered 1,525 nodes / 1,986 edg
 
 ## [2026-07-27] update | Phase 0 AI Export final UI closure and manual approval
 
-Source: completed `LibreFolio_developer_journal/Release_2/Phase_0/01_signalMigration/02_aiExport/README.md` chain @ git:`untracked`. Recorded the custom icon/name/description analysis select; synthetic Data Snapshot → `data_only`; real analyses → `full_prompt`; locale-owned response language; hidden web/compatibility controls; body portal; domain-aware manuals; and final desktop/mobile approval.
+Source: completed `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/01_signalMigration/02_aiExport/README.md` chain @ git:`untracked`. Recorded the custom icon/name/description analysis select; synthetic Data Snapshot → `data_only`; real analyses → `full_prompt`; locale-owned response language; hidden web/compatibility controls; body portal; domain-aware manuals; and final desktop/mobile approval.
 Created: [[decisions/ai-export-contextual-ui-memory]] for client-session-user/context-keyed Portfolio, Broker, Asset, and canonical-FX draft persistence, including the invariant that Snapshot remembers hidden notes but never exports them.
 Updated: [[sources/phase00-ai-export-backend-snapshot]], [[decisions/ai-export-versioned-snapshot-boundary]], [[decisions/ai-export-prompt-catalog]], [[entities/ai-export-snapshot-service]], [[problems/ai-export-cash-fx-valuation-basis-mismatch]], [[problems/ai-export-drawdown-selected-history-fallback]], [[problems/ai-export-clipboard-fallback-unreachable]].
 Archive: the chain is complete in `Release_2/Phase_0/01_signalMigration/02_aiExport/`; no move to `RoadmapV4_UI/phases/` is required.
@@ -412,7 +412,7 @@ Graph: ran `./dev.py graph update`, cached the five changed wiki pages, and recl
 
 ## [2026-07-26] ingest | Phase 0 AI Export backend snapshot and hard cutover
 
-Source: `LibreFolio_developer_journal/Release_2/Phase_0/01_signalMigration/02_aiExport/` plan, frozen task/profile contract, and migration equivalence report @ git:`untracked`. Recorded the 18-task × 3-detail = 54 versioned profile platform, backend-owned factual snapshot boundary, frontend-owned safe prompt/clipboard boundary, fail-closed compatibility, four-surface hard cutover, and MCP-ready service seam.
+Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/01_signalMigration/02_aiExport/` plan, frozen task/profile contract, and migration equivalence report @ git:`untracked`. Recorded the 18-task × 3-detail = 54 versioned profile platform, backend-owned factual snapshot boundary, frontend-owned safe prompt/clipboard boundary, fail-closed compatibility, four-surface hard cutover, and MCP-ready service seam.
 Created: [[sources/phase00-ai-export-backend-snapshot]], [[decisions/ai-export-versioned-snapshot-boundary]], [[entities/ai-export-snapshot-service]].
 Updated: [[decisions/ai-export-prompt-catalog]] (marked superseded by the Phase 0 architecture).
 
@@ -434,39 +434,39 @@ Recorded the Phase 0 technical-signal architecture (pure Python plugins, canonic
 
 ## [2026-07-01] ingest | Phase 09 — Portfolio Engine 3-Pool Refactor (commit 39106380)
 
-Source: `LibreFolio_developer_journal/RoadmapV4_UI/phase-09-subplan/Milestone_2/portfolio_engine/` @ HEAD:`d27902b7`.
+Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phase-09-subplan/Milestone_2/portfolio_engine/` @ HEAD:`d27902b7`.
 Major engine refactor: inline WAC single-pass (eliminates N×M `compute_wac_iterative` DB calls), 3-pool K/R/W event-driven state machine with SELL fix (read WAC before reducing pool → correct K/R split on full exit), LAST_BUY_PRICE(V(u)) as price fallback, pre-frame/frame separation (no market eval before t0), range-aware blob cache with fingerprint keys. Supporting analysis docs: architectural analysis, implementation status, P&L breakdown, asset contribution gap analysis.
 Created: [[sources/phase09-portfolio-engine-3pool-refactor]], [[concepts/inline-wac-computation]], [[concepts/pre-frame-frame-separation]].
 Updated: [[entities/portfolio-engine]] (inline WAC, fallback chain, blob cache, 3-pool, history), [[entities/portfolio-service]] (+612 lines noted, tech debt updated), [[concepts/3-pool-cash-model]] (full K/R/W event-driven semantics, SELL fix, reconciliation invariant).
 
 ## [2026-06-30] ingest | Group 1 — Phase 07 PlanD-D1D2: Split/Promote Full Stack
 
-Source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/PlanD-D1D2/README.md` @ git:`8f363d79`.
+Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/PlanD-D1D2/README.md` @ git:`8f363d79`.
 Batch ingest of sub-plan bundle (D1 backend batch pipeline, D2 frontend PromoteMergeModal, Centralize payload layer, 4 bugfix rounds). Key insights: `_PromoteCandidate` duck-typing, endpoint elimination (no standalone /split or /promote), centralized txPayloadHelpers.ts + txCommitApi.ts (9 callsites), PMC override UX.
 Created: [[sources/phase07-pland-split-promote]], [[decisions/batch-only-split-promote]], [[concepts/centralized-tx-payload]].
 
 ## [2026-06-30] ingest | Group 2 — Phase 07 Part 5: BRIM Import Wizard v5
 
-Source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte5/plan-phase07Part5-v5-ImportWizard.prompt.md` @ git:`5592f299`.
+Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte5/plan-phase07Part5-v5-ImportWizard.prompt.md` @ git:`5592f299`.
 Major paradigm shift v4→v5: single-file breadcrumb → multi-file 4-step stepper (z:70 wide modal). Schwab parser added. ImportTodo signals and WorkspaceIntent pattern documented. 4-level data pipeline captured.
 Created: [[sources/phase07-part5-import-wizard-v5]], [[entities/import-wizard-modal]], [[concepts/workspace-intent-pattern]], [[concepts/import-todo-signals]], [[decisions/import-wizard-v5-paradigm]].
 
 ## [2026-06-30] ingest | Group 3 — Phase 07 Standalone: PWA Mobile Optimizations
 
-Source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Standalone/plan-pwa-mobile-optimizations.prompt.md` @ git:`66f56432`.
+Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Standalone/plan-pwa-mobile-optimizations.prompt.md` @ git:`66f56432`.
 Archive re-anchor for PWA plan (already ingested as r2-parallel-features-pwa-borsa-fx). Two additional bugfixes captured: Svelte 5 runes reactivity fix for HelpMenu, and beforeinstallprompt race condition fix with early-capture in app.html.
 Created: [[sources/phase07-standalone-pwa]].
 Updated: [[features/F-098]] (cross-reference only, status remains implemented).
 
 ## [2026-06-30] ingest | Group 4 — Phase 08: Market Data Scheduler Backend
 
-Source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-08-subplan/plan-phase08Step1-2-backend.prompt.md` @ git:`5592f299`.
+Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-08-subplan/plan-phase08Step1-2-backend.prompt.md` @ git:`5592f299`.
 Embedded FastAPI scheduler daemon with leader election (psutil + file-lock), 2 job types (current-price + history-sync), 5 new settings, fetch_interval column removal, atomic state persistence, JSONL log. Test checkpoint covers Phase 07 Part 5 + Phase 08.
 Created: [[sources/phase08-scheduler-backend]], [[entities/market-data-scheduler]].
 
 ## [2026-06-30] ingest | Group 5 — Phase 09: Portfolio Engine + Dashboard (Milestone 2)
 
-Source: `LibreFolio_developer_journal/RoadmapV4_UI/phase-09-subplan/Milestone_2/portfolio_engine/ARCHITECTURE_CURRENT_STATE.md` @ git:`39106380`.
+Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phase-09-subplan/Milestone_2/portfolio_engine/ARCHITECTURE_CURRENT_STATE.md` @ git:`39106380`.
 Major: 4-layer portfolio architecture (Engine→Service→API→Store), 4-stage engine pipeline, 3-pool cash model, MWRR double-counting bug fix (initial_nav correction), unified /portfolio/report endpoint, L2 TTL cache, P&L breakdown analysis. 6 known issues documented.
 Created: [[sources/phase09-portfolio-engine-dashboard]], [[entities/portfolio-engine]], [[entities/portfolio-service]], [[concepts/3-pool-cash-model]], [[concepts/portfolio-report-unified]], [[decisions/mwrr-boundary-fix]].
 
@@ -479,7 +479,7 @@ Updated: [[concepts/workspace-intent-pattern]] (new page with correct categoriza
 
 ## [2026-06-30] ingest | Group 7 — Phase Final Bug Report 2026-06-25
 
-Source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-final-subplan/bug_vari_report20260625.md` @ git:`1400451d`.
+Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-final-subplan/bug_vari_report20260625.md` @ git:`1400451d`.
 Static code analysis on Docker build: 5 bug categories. Critical: broker icon race condition (3 pages), import wizard oncreated path skips identifier prompt, BulkModal toolbar clipped by overflow-y:auto after import.
 Created: [[sources/phase-final-bugs-2026-06-25]], [[problems/broker-icon-race-condition]], [[problems/import-wizard-identifier-prompt]], [[problems/bulk-modal-sticky-z-index]].
 
@@ -1438,7 +1438,7 @@ Batch ingest of 8 Phase 7 Part 4 plan files covering Round 5 Bugfix 1-3 and Roun
 **Pages updated**: 7 existing pages + index.md + ingest-registry.md.
 
 ## [2026-06-17] ingest | Phase 09 Dashboard Batch
-Source: `LibreFolio_developer_journal/RoadmapV4_UI/phase-09-subplan/` @ git:`24cdc40`.
+Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phase-09-subplan/` @ git:`24cdc40`.
 Extracted concepts regarding Dashboard KPI, TWRR, MWRR algorithms, and FIFO lot tracking implementations.
 Created: [[sources/phase09-dashboard-batch]], [[concepts/twrr-mwrr-algorithms]], [[concepts/fifo-lot-tracking]].
 Updated: [[features/F-054]].
@@ -1474,7 +1474,7 @@ False-deleted manifest paths (corpus/corpus/ double-prefix) ignored — full reb
 
 ## [2026-07-07] ingest | Phase 09 M1/M2 archive closeout (Holdings/Performance panel, verification pass)
 
-Source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/` (Milestone_1/, Milestone_2/ incl. `lowDashboard/`, `portfolio_engine/`, `Ai_consultant_engine/`, + 6 root cross-cutting docs) @ git:`1be3fc9c` (staged `git mv`, uncommitted at ingest time).
+Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/` (Milestone_1/, Milestone_2/ incl. `lowDashboard/`, `portfolio_engine/`, `Ai_consultant_engine/`, + 6 root cross-cutting docs) @ git:`1be3fc9c` (staged `git mv`, uncommitted at ingest time).
 Milestone_3 (Broker UI v2) intentionally NOT archived — still in progress at old `phase-09-subplan/Milestone_3/` path.
 
 This ingest is primarily a **closeout pass**: an exhaustive (non-sampled) verification against the current codebase found that ~20 items previously logged as "open" in `implementation_status_report.md` / `STATUS_REPORT_M2.md` / `ARCHITECTURE_CURRENT_STATE.md` (dated 2026-06-19/06-30) are now resolved by the Holdings/Performance refactor (commit `78aaa0a3`, 2026-07-06) and prior engine work (commit `39106380`, 2026-06-30): `get_summary()` wired to `PortfolioCalculationEngine`, `build_data_quality_report()` implemented, `first_position_date` present, GrowthChart stacked-area + rich tooltip, AllocationPanel Now/History toggle, DataQualityBanner unified field, TRANSACTION_IMPLIED fallback, tx double-click modal. ~7 items resolved *differently* than originally designed (architecture evolved) — recorded as [[decisions/portfolio-summary-direct-wiring]]. ~7 items remain genuinely open (low priority) — recorded in the source page and cross-linked from entity/domain pages. Per explicit user instruction, the MWRR "100x" result cap and Newton-only (non-Brent) solver choice are **deliberate design decisions, not bugs** — recorded as [[decisions/mwrr-solver-newton-cap]] with an explicit "do not record as a problem" note for future historians.
@@ -1530,7 +1530,7 @@ Filed: [[problems/pytest-exit-swallows-failures]], [[problems/resume-mode-stale-
 
 ## [2026-07-15] ingest | Phase 09 M3 archive (Broker UI v2 redesign, chart-resolution/semantic-zoom)
 
-Source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/` (+ root
+Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/` (+ root
 `implementation_plan.md` and 3 superseded pre-v2 designs) @ multiple git hashes (see `raw/ingest-registry.md`
 — `git mv` archive, staged/uncommitted at ingest time, same pattern as the 2026-07-07 M1/M2 closeout). This
 completes Phase 9 fully: all 3 Milestones now archived under `phases/phase-09-subplan/`.
@@ -1546,7 +1546,7 @@ existing `GET /portfolio/lots` engine output, no engine changes); daily→weekly
 bucketing (`timeSeriesAggregation.ts`) now shared across price/growth/allocation charts and 9 signal
 overlays, plus a static compact-card variant with no interactive resolution switching.
 
-**Explicit exclusion honored**: `LibreFolio_developer_journal/RoadmapV4_UI/fifo-engine/` (== the symlinked
+**Explicit exclusion honored**: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/fifo-engine/` (== the symlinked
 `LibreFolio_devWiki/corpus/roadmap/fifo-engine/`) was deliberately NOT read, summarized, or linked from any
 page in this pass, per user instruction — it is a separate, still-open FIFO/WAC/transfer engine-internals
 investigation ("Analisi tecnica completa... Domande aperte e raccomandazione", 2026-07-14), unrelated to this
@@ -1899,7 +1899,7 @@ Suite at filing time: 15/15 green in 46m 55s, lines 78,02 %, branch arms
 `plan-storico-undici-difetti-COMPLETO`, plus
 `plan-storico-scheduler-e-fx-COMPLETO` found in the directory but absent from the
 supplied inventory) — and four files from
-`LibreFolio_developer_journal/Release_2/Phase_0/06_betaTestingReportAndFixing/`
+`LibreFolio_developer_journal/librefolio/Release_2/Phase_0/06_betaTestingReportAndFixing/`
 (`571bcde0`, `6eac0225`), a folder never ingested before.
 
 **Created — 31 pages.**
@@ -2217,7 +2217,7 @@ timeline in the report currency), [[entities/portfolio-engine]] (new "Average Co
 gotcha on the test construction outside the engine selectors, history row, dead source paths remapped),
 [[entities/portfolio-service]] (facade, realized P&L and boundary costs from the engine, breakdown rows; known issue 3
 closed), [[entities/lots-analysis-service]] (WAC lines on the function, gaps → `DEGRADED`; FIFO lot fallback recorded as
-a known limit), [[features/F-097]] (implemented → documented, mkdocs `developer/backend/transactions/wac.md`, stale
+a known limit), [[features/F-097]] (implemented → documented, mkdocs `developer/backend/transactions/wac/index.md`, stale
 names annotated, three dead source paths remapped) and its row in [[features/registry]] (`in-progress` → `documented`),
 [[decisions/wac-target-currency-last-acquisition]] (scope note: the rule now governs only the facade's callers — preview
 / automatic cost basis and `POST /portfolio/wac`; the PAC passes the report currency; Dashboard, engine and lots use the
@@ -3948,7 +3948,7 @@ Graph: not updated (see checkpoint).
 Sources: the coordinator's files `DECISIONI-ondata8-20261106.md`, `DECISIONI-giro2-backup-20261107.md`,
 `TRIAGE-feedback-ottobre-20261107.md`, `kickoff-w8.md`, `kickoff-w9-backup.md`, `kickoff-w9-email-guida.md`,
 `kickoff-w9-ottobre.md` (outside the repository, `untracked`); the commits of `dev_release2` on 06–07/11 up to
-`0008d32df`; `LibreFolio_developer_journal/Release_2/Phase_2/ATTIVITA_INIZIO_1.4.md` @ journal `625c14f`.
+`0008d32df`; `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/ATTIVITA_INIZIO_1.4.md` @ journal `625c14f`.
 The developer's answers win over the proposals: the automatic backup always runs and the restore is refused past the
 space limit (both reversed from the proposal); the P&L day change share was first «not done» in the October kickoff and
 decided the same day. Personal figures of the triage written as generic examples.
@@ -4130,3 +4130,148 @@ developer. His answers of 04/12/2026 (project 67, D-7 and D-7b) changed the text
 plan, and the flag, `plan` is `deterministic=False`. The problem goes `open` → `accepted` with that solution and its commits;
 F-108 moves the point from «Still open» to its own section; the index row follows.
 Updated: [[problems/planner-same-request-different-plans]], [[features/F-108]].
+
+
+## [2026-12-10] ingest | Interface standards of 1.4: one button, explaining labels, one rule for row actions, moving figures
+Projects 85 (standard button, BTN-0…9, FIX-1d), 77 (selection panel, lane 70 SEL-A…M), 81 (testlist UX: U15 gate, U20),
+86 ANIM and 57, checked on `dev_release2` @ `b807ad21c`: the button ratchet baseline is empty (BTN-1 and BTN-R landed
+after the 04/12 closing), the planner's labels are `ExplainLabel`, the help is always `aria-describedby`.
+Created: [[decisions/standard-button-tap-acts-long-press-names]], [[decisions/labels-explain-themselves-no-info-icon]],
+[[decisions/bulk-and-row-actions-hidden-or-off-with-reason]], [[concepts/tweened-figures-keyed-and-bounded]],
+[[problems/tooltip-unplaced-body-holds-pointer]], [[sources/project85-77-ui-standards-2026-12]].
+Updated: [[decisions/context-menu-all-tables]] (SEL-M and U15), [[features/F-048]] (viewer-only guard), [[decisions/datatable-tooltip-custom-cell]],
+[[problems/tooltip-click-pins-over-modal]], [[problems/modal-layers-escape-and-backdrop]] (a pinned help is a layer).
+
+
+## [2026-12-10] ingest | Release 1.4 — broker imports (BRIM plugins)
+Lanes 73 (Trade Republic export), 83 (XTB workbook, signs 83-B), 82 (Revolut X, Deblock, label review) and project 66's
+import fixes (Investimental INV-1/INV-2, Directa «Rit.», Danske split, IMP-AMT), checked on `dev_release2` @ `b807ad21c`.
+Five rules settled by the release filed as decisions and a concept; two defects with root cause.
+Created: [[decisions/brim-tax-refund-is-interest]], [[decisions/brim-file-time-zone-unknown]], [[decisions/brim-maturity-labels-by-data-origin]], [[decisions/broker-new-export-same-plugin]], [[concepts/brim-unknown-rows-listed-not-guessed]], [[problems/investimental-only-last-fill-imported]], [[problems/directa-withholding-read-as-dividend]], [[sources/release14-broker-imports]].
+Updated: [[features/F-013]] (1.4 plugin notes, status row, source rows), [[decisions/scalable-two-accounts-two-plugins]] (tax refund as interest), [[concepts/brim-texts-translated-by-code]] (info notes, figures), [[domains/brokers]] (key decisions; the stale «negative fake asset IDs» corrected).
+
+
+## [2026-12-10] ingest | Documentation and its style in 1.4 (projects 84, 88, F-3, download statistics)
+The docs work of 1.4, checked on the code at `b807ad21c`. Style: the `docs-style` skill and why (pages grew one lot at a
+time), the user splits and the developer manual rewritten from 144 to 471 files, how a split keeps its addresses.
+Weight: site HTML 387 → ~55 MB through three hooks, the hreflang defect, avatars as WebP in the image. Truth: the F-3
+audit method (cheap swarm finds, strong agents fix from the code). Also the self-hosted emoji subset shared by app and
+guide, the GHCR download numbers on the docs home, and the translation policy (light now, Aphra at the end).
+Created: [[decisions/docs-style-photo-of-today-short-pages]], [[concepts/docs-page-split-keeps-addresses]], [[decisions/docs-site-html-one-menu-per-language]], [[problems/hreflang-alternates-left-the-site-folder]], [[decisions/lf-emoji-self-hosted-subset]], [[decisions/default-avatars-webp-in-image]], [[decisions/docs-home-download-stats-from-stats-branch]], [[concepts/manual-audit-cheap-swarm-strong-fixers]], [[decisions/doc-translations-light-now-aphra-at-release-end]], [[sources/project88-docs-style-site-weight-2026-12]].
+Updated: [[problems/flag-emoji-windows]], [[decisions/gallery-webp-with-png-fallback]], [[decisions/docs-home-badges-match-project-site]], [[decisions/user-docs-plain-dev-manual-technical]], [[problems/stamps-hide-stale-translations]], [[concepts/mkdocs-suffix-i18n]], [[decisions/docs-anchors-from-the-render]], [[problems/docs-claimed-what-the-code-did-not-do]].
+
+
+## [2026-12-10] ingest | Asset profile, enrichers and bulk asset edit (projects 68, 82, 87, 62, 65)
+Completes the 19/11 filing of the profile entity with 1.4's delivered rules: the classification moves into the profile
+(006 legacy copy on the asset's first day, the column dropped), a row only for a change and once per day per source,
+freshness from the last confirmation, the read paths with a one-hour cache and joined reads, recognition seeded by the
+price source, and the all-or-nothing asset PATCH with its dry run.
+Created: [[decisions/profile-replaces-classification-params]], [[decisions/profile-row-rules-one-datum-per-day]], [[decisions/enricher-reads-realign-sync-and-join]], [[decisions/enricher-recognition-seeded-by-price-source]], [[decisions/asset-patch-all-or-nothing-with-validate]], [[problems/read-join-green-by-chance-across-workers]], [[sources/projects-68-82-87-62-65-asset-profile-2026-12]].
+Updated: [[entities/asset-profile-enrichers]] (ESMA, CoinGecko, row rules, one-hour cache and joined reads, Realign, recognition, new components and paths; the user-guide path replaced by the section index), [[domains/assets]] (1.4 note, decisions, problem, paths), [[entities/db-models]] (`classification_params` gone; `AssetProfileUpdate`, `AssetEnrichers`), [[problems/asset-classification-wiped-by-partial-save]], [[problems/portfolio-cache-ignored-role-and-share]], [[features/F-024]], [[features/F-029]], [[features/F-036]], [[entities/import-wizard-modal]] (dated notes).
+
+
+## [2026-12-10] ingest | Projects 78 and 71: AI Export prompts for 1.4, the verified email change, login reuse
+Project 78 rewrote how an analysis prompt asks: answer first, the user's question last, the planners do the arithmetic,
+two risk analyses on Risk's own measures with a notice before Market Regime, the owned-broker scope, lots at the owner's
+share and one volatility definition — checked on the code, both closures of 04/12. Project 71's email change waits for a
+signed-in confirmation; E2E login reuses the worker's cookie. Coverage (block 3) was already filed on 13/11.
+Created: [[decisions/ai-export-prompts-answer-first]], [[decisions/ai-export-owned-brokers-scope]], [[decisions/ai-export-protection-and-market-regime]], [[concepts/ai-export-prompt-trials-with-agents]], [[decisions/lots-at-the-owners-share]], [[problems/ai-export-two-volatility-definitions]], [[decisions/email-change-waits-for-confirmation]], [[decisions/e2e-login-reuse-per-worker]], [[sources/project78-71-ai-export-prompts-and-open-decisions]].
+Updated: [[entities/ai-export-snapshot-service]], [[concepts/ai-export-catalog-granularity-and-composition]], [[decisions/ai-export-version-bump-once-per-release]], [[decisions/ai-export-technical-series-and-density-contract]], [[problems/ai-export-clipboard-fallback-unreachable]], [[entities/lots-analysis-service]], [[domains/email]].
+
+
+## [2026-12-10] ingest | Release 1.4 performance lanes PERF-A / PERF-B: session caches
+The PERF inventory (23 repeated reads), the PERF-5 analysis and checkpoints, and the lane notes of PERF-A, PERF-B and
+ALLOC-2/3; every cache module and commit verified on `b807ad21c`. Rule E1 now covers almost every frontend read;
+transaction rows are the one exception (ten minutes). The live-price poll stopped aging caches (`fe94bbb19`). PPO was
+fixed to EMA.
+Created: [[concepts/frontend-session-cache-map]], [[decisions/transactions-trusted-ten-minutes]], [[problems/live-price-poll-aged-every-cache]], [[problems/ppo-computed-on-simple-averages]], [[sources/perf-lanes-1-4-2026-12]].
+Updated: [[concepts/stale-while-revalidate-page-cache]], [[concepts/prices-current-side-effect]], [[concepts/entity-store-pattern]], [[problems/portfolio-cache-ignored-role-and-share]] («Seen again»: asset type in the engine key, project 80).
+
+
+## [2026-12-10] ingest | Rewards in kind, LIFO lots, the Dashboard's Global view (projects 79, 69, 74)
+Three 1.4 projects, checked on the code at `b807ad21c`. A REWARD is a dividend reinvested the same day with no cash; the
+merged view of the rewards is a view of the lots panel, never the model; the lots analysis computes FIFO and LIFO from
+one load and one engine, inflows before outflows in a day; the Global positions row is the sum of its brokers. The
+comparison REWARD vs DIVIDEND+BUY exposed the same-day income order of the cash pools, fixed in 1.4.
+Created: [[decisions/reward-income-in-kind]], [[decisions/rewards-apart-or-in-lots]], [[decisions/lots-fifo-and-lifo-one-request]], [[decisions/dashboard-global-view-sum-of-brokers]], [[problems/same-day-income-counted-as-new-capital]], [[sources/release14-rewards-lifo-global-view-2026-11]].
+Updated: [[entities/lots-analysis-service]] (paths moved by T-SG, methods, rewards), [[entities/fifo-lot-engine]] (LIFO, day phases), [[features/F-081]] (planned → documented), [[features/registry]], [[domains/calculations]], [[domains/transactions]], [[domains/dashboard]], [[concepts/3-pool-cash-model]], [[concepts/d1-income-eligibility-window]], [[decisions/yield-on-cost-definition]], [[concepts/holdings-performance-panel]], [[concepts/portfolio-report-unified]], [[concepts/import-todo-signals]], [[concepts/fifo-lot-tracking]], [[entities/portfolio-engine]].
+
+
+## [2026-12-10] ingest | Project 66: linked charges, the rest of the subsystem
+Completes the 03/12 filing of the link itself, from the project-66 folder, the lane notes and the code at `b807ad21c`:
+the lots' step 0 and its orphan cases, the import linking rules, the reasons behind the six principles and the one
+window, and the bulk editor's queue invariant; three Fixed lines with their root causes, two already in 1.3.0.
+Created: [[decisions/linked-charge-lots-step-zero]], [[decisions/linked-charge-import-linking]], [[decisions/linked-row-change-asks-in-one-window]], [[concepts/bulk-queue-matches-the-grid]], [[problems/bulk-reset-left-queued-pair-operations]], [[problems/bulk-split-half-type-lost]], [[problems/grouped-list-selection-took-only-the-page]], [[sources/project66-linked-charges-2026-11]].
+Updated: [[decisions/linked-charges-child-to-parent]], [[entities/transaction-batch-pipeline]], [[entities/lots-analysis-service]], [[entities/fifo-lot-engine]], [[concepts/deterministic-cost-matching-ladder]], [[decisions/fifo-v4-cost-allocation-ladder]], [[domains/transactions]], [[decisions/tx-link-uuid-semantics]], [[decisions/import-row-split-legs-sum-to-the-row]].
+
+
+## [2026-12-10] ingest | Projects 75 and 76 — FX central banks and price sources (1.4)
+Project 75 added 20 central-bank FX providers as self-contained plugins under common rules, repaired FED (16 currencies
+upside down) and BOE (dead address, wrong euro series), served XDR where a bank publishes it, and made the route search
+«shortest plus next length» in a Web Worker. Project 76 brought CoinGecko and the core pieces every plugin family now
+has: bulk live prices per provider, call counters with limits, shared settings groups, one readiness check, instance
+allow-lists; on the way it found a 1.3.0 defect where a route stored another route's rate.
+Created: [[sources/project75-76-fx-and-price-sources-1-4]], [[concepts/central-bank-fx-plugin-rules]], [[problems/fed-boe-fx-rates-wrong-direction-and-series]], [[problems/fx-route-stored-another-providers-rate]], [[decisions/fx-route-search-shortest-plus-next-level]], [[decisions/live-prices-read-in-bulk-per-provider]], [[decisions/plugin-call-counters-calendar-windows]], [[decisions/plugin-settings-groups-readiness-allow-lists]], [[decisions/coingecko-price-source-choices]].
+Updated: [[domains/fx]], [[features/F-015]], [[features/F-017]], [[features/F-018]], [[features/F-061]], [[problems/fx-multi-route-no-fallback]], [[problems/fx-backward-fill-unbounded-stale-rates]], [[concepts/prices-current-side-effect]], [[decisions/manual-fx-sentinel]].
+
+
+## [2026-12-10] ingest | Project 67, full: cash, rounding, limits, proof, search time, broker profile, SLIP
+The rest of `67_rebalancer/` after the F-108 filing, checked on `b807ad21c`: the Rebalancer's cash rule; continuous money
+with a reserve per posting and a wide model (the reserve's removal measured and reversed on 02/12); cash with no road
+(`trapped_loss`); limits and the removal of «Required purchase»; «Local optimum (within X)»; the false «time limit
+reached»; 30 s per search in turns by usable CPUs; the broker's operating profile; the PAC on the common engine.
+Created: [[decisions/rebalancer-cash-rule-one-balance-per-cell]], [[decisions/planner-continuous-money-reserve-and-wide-model]], [[problems/planner-cash-with-no-road-stopped-the-plan]], [[decisions/planner-limits-on-target-entries]], [[decisions/planner-proof-labels-local-optimum-margin]], [[problems/planner-proven-plan-read-as-time-limit]], [[decisions/planner-search-time-turns-by-usable-cpus]], [[decisions/pac-on-the-common-planner-engine]], [[decisions/broker-operating-profile-json-document]], [[sources/project67-rebalancer-ingest-2026-12]].
+Updated: [[sources/project67-rebalancer-2026-11]], [[problems/planner-same-request-different-plans]], [[features/F-108]], [[features/F-107]], [[decisions/pac-scip-searches-exact-replay-certifies]], [[decisions/pac-rounding-against-the-plan]], [[decisions/planner-one-score-objective]], [[entities/db-models]].
+
+
+## [2026-12-10] ingest | Risk and Allocation completed, mechanical lanes 57–64 and 72, lane 58's backup changes (1.4)
+Project 70 finished (RN-21 rate per reader, RSK-F broker filter, RN-23 list columns, RN-25 rates scenario, SIM1 period,
+RN-14 measures); project 86 reshaped the Allocation tab. Lanes 58, 63 and 64: D-UTC, CP-11 `fx_issues`, the pure-move
+reorder, H-47 secret files read on one open, FB-24 kept backups on a blocked instance. Lane 90 (backup) left out: in
+progress.
+Created: [[decisions/risk-free-rate-one-per-reader]], [[decisions/dashboard-risk-follows-applied-broker-filter]], [[decisions/asset-list-risk-columns-one-request-per-asset]], [[decisions/rates-scenario-from-profile-duration]], [[decisions/utc-datetime-column-refuses-naive]], [[decisions/fx-gap-exclude-and-warn-fx-issues]], [[decisions/code-reorder-1-4-pure-moves]], [[decisions/allocation-tab-layout-and-pointing]], [[problems/store-getter-writes-state-in-derived]], [[problems/secret-file-checked-then-reopened]], [[problems/sticky-column-painted-over-by-positioned-cells]], [[sources/project70-80-risk-allocation-mechanical-1-4]].
+Updated: [[features/F-111]], [[features/F-113]], [[features/F-110]], [[features/F-112]], [[features/F-073]], [[concepts/risk-binding-decisions]], [[problems/fx-backward-fill-unbounded-stale-rates]], [[decisions/allocation-filter-by-content-own-endpoint]], [[decisions/broker-page-is-a-portfolio-view]], [[decisions/utils-leaf-functions-only]], [[domains/signals]].
+Common to the eleven 2026-12-10 entries: `index.md` had 16 rows above their table headers (Decisions, Problems,
+Sources), left there by earlier ingests; they were moved under the headers, text unchanged.
+Graph updated (`--update` from the repository root, commit `b807ad21`): 2 638 changed files since the graph of 05/12,
+1 338 code files by AST and 1 300 documents by the semantic pass (171 of this ingest, 452 other wiki pages, 676 MkDocs
+pages; 60 chunks, every file read to its last line), 48 deleted files pruned. 47 177 → 50 003 nodes,
+128 121 → 118 133 edges, 156 → 199 hyperedges, 820 → 1 131 communities; doc↔code edges 2 573 → 3 234. Of the 44
+hand-chosen community names 22 still apply; 38 new names given to the largest communities (60 in all).
+
+## [2026-12-10] update | Graph: ten thin wiki chunks re-extracted, split admin and user pages added
+The ten wiki chunks first extracted with a lighter model (220 pages, few edges) were re-extracted with the
+default model, after a one-chunk pilot: 678 → 1 317 nodes and 840 → 3 564 edges for those pages in the graph. The same
+`--update` (commit `380a59ea`) took in what changed after `b807ad21`: 186 documents (the admin pages split into
+sub-pages, the user pages of A-63f) and 13 code files, with 10 deleted pages pruned. Graph: 50 003 → 51 157
+nodes, 118 133 → 121 261 edges, 199 → 221 hyperedges, 1 131 → 1 057 communities; doc↔code edges 3 234 → 4 194.
+Of the 60 hand-chosen community names 43 still apply; 30 names given to the largest communities (73 in all).
+`check_source_paths.py` now reports 68 missing paths: the 4 new ones are guide pages split into folders
+(`admin/backup_restore`, `admin/configuration`, `admin/users`, `user/dashboard/charts`), left to `wiki-lint`.
+
+## [2026-12-10] lint | Health check after release 1.4 (paths, guide pages, pronouns)
+Graph: 51 157 nodes, 121 261 edges, 1 057 communities (built at `380a59ea`).
+Repaired (mechanical, 230 pages and `index.md`, one line for one line; each new path checked on disk first):
+- `check_source_paths.py` 70 → 6 missing paths. 41 journal plans archived from `Release_2/Phase_0|Phase_1/` to
+  `Release_2/phases/`; 10 guide pages that became folders (`…/index.en.md`); modules that became packages
+  (`api/v1/brokers/`, `schemas/portfolio/`, `schemas/risk/`, `schemas/signals/`, `pac_allocator/constraints/`); files
+  moved (`services/portfolio/lots_analysis_service.py`, `services/portfolio/portfolio_service.py`,
+  `services/platform/provider_registry.py`, the Scalable samples and icons into their plugin folders);
+  `restoreRequest.svelte.ts`, removed by `9eb0712f2`, replaced by `RestoreKeptModal.svelte`.
+- The same moves outside the `## Source files` tables: prose, the feature registry, the `mkdocs:` and source
+  frontmatter of 26 pages, 3 rows of `index.md`; the scheduler anchor of F-053 now points at
+  `admin/settings/scheduler.en.md`, where it lives.
+- 32 he/his/him about the developer or the coordinator rewritten as they/their/them.
+Checked, nothing to fix: `[[links]]` and frontmatter `related` all resolve; every page is reached (features from the
+registry, sources from the index); no absolute path or host.
+Deferred, need a decision: the 6 remaining paths are build or data artifacts ignored by Git (`frontend/build/`,
+`mkdocs_src/site/`, `backend/data/prod/`, the generated client and `openapi.json`, the vendored `mermaid.min.js`);
+`raw/ingest-registry.md` keeps the old journal paths (75 rows, each bound to the hash of its time); entity pages for
+much-cited components (`TransactionBulkModal`, `TransactionFormModal`, `AssetModal`, `ExactRatio`); the 230 edited
+pages are now newer than the graph.
+
+## [2026-12-10] update | check_source_paths.py: paths ignored by Git are not missing
+The lint left 6 cited paths that exist only in a built or running checkout (`frontend/build/`, `mkdocs_src/site/`,
+`backend/data/prod/`, the generated client and `openapi.json`, the vendored `mermaid.min.js`). The check now asks
+`git check-ignore` about the paths it could not find in the repository and leaves the ignored ones out of the count,
+listing them on a line of their own; journal paths are not asked. Result in a clean worktree: 0 missing, 6 ignored.

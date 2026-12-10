@@ -289,6 +289,8 @@ def front_portfolio_store_unit(verbose: bool = False, ui: bool = False, headed: 
             "run",
             "src/lib/stores/portfolio/portfolioStore.test.ts",
             "src/lib/stores/portfolio/portfolioMutation.test.ts",
+            "src/lib/stores/portfolio/portfolioMutation.currentPrices.test.ts",
+            "src/lib/stores/portfolio/currentPriceChange.test.ts",
             "src/lib/features/brokers/lots/lotsAnalysisStore.test.ts",
             "src/lib/features/dashboard/dashboardViewStore.test.ts",
             "src/lib/stores/app/pageBusy.test.ts",
@@ -805,7 +807,7 @@ def populate_registry(registry: dict) -> None:
         test_names=False,
         name="Portfolio Store Unit Tests",
         desc="portfolioStore + portfolioMutation + lotsAnalysisStore + dashboardViewStore vitest units, and pageBusy (Y11, decision 48): what a page's Refresh button spins on — busy while a token is pending, labels in begin order, end by token (idempotent; an unknown, expired or pre-reset token touches nothing), unique ids, each token dropped at its own timeoutMs (default PAGE_BUSY_TIMEOUT_MS, 120 000) with one console warning naming its label, no warning once ended or reset, track resolving with the work's value and ending on a rejection or a synchronous throw with the same error, and busy re-read by an effect on begin, end, timeout and reset; called from inside an effect (begin, track, end or reset), the store does not make that effect depend on it",
-        tests="src/lib/stores/portfolio/portfolioStore.test.ts, src/lib/stores/portfolio/portfolioMutation.test.ts, src/lib/features/brokers/lots/lotsAnalysisStore.test.ts, src/lib/features/dashboard/dashboardViewStore.test.ts, src/lib/stores/app/pageBusy.test.ts",
+        tests="src/lib/stores/portfolio/portfolioStore.test.ts, src/lib/stores/portfolio/portfolioMutation.test.ts, src/lib/stores/portfolio/portfolioMutation.currentPrices.test.ts, src/lib/stores/portfolio/currentPriceChange.test.ts, src/lib/features/brokers/lots/lotsAnalysisStore.test.ts, src/lib/features/dashboard/dashboardViewStore.test.ts, src/lib/stores/app/pageBusy.test.ts",
     )
     add_test(
         cat,

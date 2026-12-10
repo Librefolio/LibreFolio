@@ -6,7 +6,7 @@ Cliquez sur un actif dans la [page Actifs](../index.md) pour ouvrir sa propre pa
     <img class="gallery-img" data-category="assets" data-name="detail-chart" alt="Page de détail d'un actif" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-La page comporte trois onglets : **Vue d'ensemble**, décrite ci-dessous, **[Profil](profile.md)** et **[Risque & Scénarios](#risk-scenarios)**.
+La page comporte trois onglets : **Vue d'ensemble**, décrite ci-dessous, **[Profil](profile/index.md)** et **[Risque & Scénarios](#risk-scenarios)**.
 
 ---
 
@@ -34,7 +34,7 @@ Cliquez sur deux points du graphique pour lire la variation entre eux.
 
 La distribution sectorielle et géographique, en haut de l'onglet **Profil**, avec la description de l'actif, les chiffres clés et les détails.
 
-### 👤 [Profil](profile.md)
+### 👤 [Profil](profile/index.md)
 
 L'onglet **Profil** dans son ensemble : ce qu'est l'actif, les enrichisseurs qui le lisent une fois par semaine, **Réaligner**, **Modifier les données**, les dernières modifications et l'historique de chaque élément.
 
@@ -59,7 +59,7 @@ Ce qui diffère du Tableau de bord :
 - **Votre position** : lorsque vous détenez l'actif, les montants portent sur la valeur de votre position aujourd'hui, tous courtiers confondus, et une ligne au-dessus des blocs indique de quelle valeur il s'agit. Lorsque vous ne le détenez pas, les blocs n'affichent que des pourcentages.
 - **Pas de bloc de diversification** : un seul actif n'a rien à diversifier.
 - **Pas de comparaison avec une référence** : [Suis-je payé pour ce risque ?](../../dashboard/risk.md#being-paid) n'apparaît pas ici, car un actif face à une référence ne mérite pas un tableau ; cela reste sur le Tableau de bord, sur la page d'un courtier et dans le [laboratoire d'ensembles d'actifs](../correlation.md).
-- **Hausse ou baisse des taux** : lorsque le profil de l'actif contient une duration modifiée (sur une obligation, Borsa Italiana la publie), *Et si… ?* propose un outil **Taux**. Choisissez une hausse ou une baisse des taux, d'un demi-point, d'un point ou de deux points : il indique de combien environ le prix bougerait — la duration multipliée par la variation, avec le signe opposé — et, lorsque vous détenez l'actif, ce que cela représente sur votre position. Il indique la duration utilisée, sa source et le jour où elle a été relevée ; lorsque cette duration n'a pas été confirmée depuis plus de 30 jours, il précise aussi qu'elle n'est pas à jour et quand elle a été confirmée pour la dernière fois, comme le fait l'onglet **Profil**. Il s'agit d'une estimation au premier ordre : elle ignore la convexité et les coupons que vous recevez, elle est donc plus précise pour de petites variations. Sur une obligation dont le profil n'a pas de duration, une ligne le signale et renvoie à l'onglet **Profil**.
+- **Hausse ou baisse des taux** : lorsque le profil de l'actif contient une duration modifiée (sur une obligation, Borsa Italiana la publie), *Et si… ?* propose un outil **Taux en hausse ou en baisse**. Choisissez **Les taux montent** ou **Les taux baissent**, d'un demi-point, d'un point ou de deux points : il indique de combien environ le prix bougerait — la duration multipliée par la variation, avec le signe opposé — et, lorsque vous détenez l'actif, ce que cela représente sur votre position. Il indique la duration utilisée, sa source et le jour où elle a été relevée ; lorsque cette duration n'a pas été confirmée depuis plus de 30 jours, il précise aussi qu'elle n'est pas à jour et quand elle a été confirmée pour la dernière fois, comme le fait l'onglet **Profil**. Il s'agit d'une estimation au premier ordre : elle ignore la convexité et les coupons que vous recevez, elle est donc plus précise pour de petites variations. Sur une obligation dont le profil n'a pas de duration, une ligne le signale et renvoie à l'onglet **Profil**.
 - **Prix issus d'un plan** : sur un investissement programmé et sur un actif de type *Financement participatif*, *Financement participatif immobilier* ou *Actif détenu*, une note indique que les prix proviennent du plan et non du marché — la volatilité et la VaR disent alors à quel point le plan est régulier, et non à quel point l'actif est risqué.
 - **Les boutons de la barre d'outils** : l'onglet n'a pas son propre bouton **Synchroniser** — les boutons **Synchroniser** et **Recharger** de la barre d'outils le mettent à jour aussi ; **Plage de dates** et **Convertir en** définissent sa période et sa devise. Un message signalant des données manquantes peut néanmoins proposer son propre bouton **Synchroniser**.
 
@@ -73,7 +73,7 @@ Ce qui diffère du Tableau de bord :
 - Sur un téléphone, ← et ‹ n/N › partagent la ligne du haut, le nom occupe la suivante et les badges suivent.
 - **Plage de dates** et **Convertir en** — la période et la devise du [graphique](chart.md).
 - **Export IA** — copie les données de l'actif pour un assistant IA ([Export IA d'un actif](../../ai-export/asset.md)).
-- **Modifier** (✏️) — ouvre le formulaire de l'actif ([Créer & Modifier](../create-edit.md)).
+- **Modifier** (✏️) — ouvre le formulaire de l'actif ([Créer & Modifier](../create-edit/index.md)).
 - **Synchroniser** (🔄) — télécharge les derniers prix, avec ceux des actifs comparés et les taux de change dont le graphique a besoin ; il affiche **Recalculer** pour un investissement programmé. Indisponible pour un actif sans fournisseur ou pour un actif archivé.
 - **Recharger** (↻) — recharge les données de la page à partir de ce que LibreFolio a stocké.
 
@@ -87,5 +87,5 @@ Ce qui diffère du Tableau de bord :
 
 ## 🔗 Voir aussi
 
-- ➕ **[Créer & Modifier](../create-edit.md)** — Créer et configurer des actifs
+- ➕ **[Créer & Modifier](../create-edit/index.md)** — Créer et configurer des actifs
 - 📋 **[Vue d'ensemble des actifs](../index.md)** — Retour à la page de la liste des actifs

@@ -21,13 +21,15 @@
     is cut), `dense` (24 px target), `expanded` (a disclosure: `aria-expanded` and a turning ▾; never with `menu`),
     `spread` (as wide as its row: the ▾ at the right edge), `leading` (a logo or a flag instead of the icon) and `children` (a rich word: `label` stays the name, always in
     `aria-label`). Inside a `ButtonGroup` the button is a segment.
+  - BTN-COL (project 67): `outline` (a toggle drawn by its edge, the legend of a chart: on the card, off the panel) and
+    `tone="ai"` (a pressed segment in the AI accent, the AI panel's choices; a segment only).
   - `class` takes size and position only (`w-full`, `ml-auto`), never a colour: the gate refuses colour roles there.
   - Every `data-*` (the `data-testid` first) lands on the `<button>` itself.
 -->
 <script lang="ts">
     import type {Component, Snippet} from 'svelte';
     import {ChevronDown, LoaderCircle} from 'lucide-svelte';
-    import {buttonClasses, ICON_PX, WORD_HIDDEN_BELOW, type ButtonDisplay, type ButtonSize, type ButtonTint, type ButtonTone, type ButtonVariant, type WordThreshold} from './buttonClasses';
+    import {buttonClasses, ICON_PX, WORD_HIDDEN_BELOW, type ButtonDisplay, type ButtonSize, type ButtonTint, type ButtonToneOption, type ButtonVariant, type WordThreshold} from './buttonClasses';
     import {insideButtonGroup} from './buttonGroup';
     import {pressable, type TipPosition} from './pressable.svelte';
 
@@ -56,8 +58,10 @@
         segment?: boolean;
         variant?: ButtonVariant;
         size?: ButtonSize;
-        /** A state's colour: `ghost` in it, the `chip` of a banner (mandatory there), the `pressed` fill. */
-        tone?: ButtonTone;
+        /** A state's colour: `ghost` in it, the `chip` of a banner (mandatory there), the `pressed` fill; `ai` on a segment only. */
+        tone?: ButtonToneOption;
+        /** A toggle drawn by its edge (a chart's legend): with `pressed` only, never with `segment` or `tone`. */
+        outline?: boolean;
         /** The button stands on a fill of that state (a toast, a banner): the fill's text, the hover a step down. */
         tint?: ButtonTint;
         /** Fully rounded. */
@@ -131,6 +135,7 @@
         size = 'md',
         tone,
         tint,
+        outline = false,
         pill = false,
         truncate = false,
         wrap = false,
@@ -189,7 +194,7 @@
     let richWord = $derived(!!children && !(busy && busyLabel));
     let hasWord = $derived(shown !== 'icon' && !(shown === 'auto' && hideWord));
     let iconOnly = $derived(shown === 'icon');
-    let classes = $derived(`${buttonClasses({variant, size, shape: iconOnly ? 'icon' : 'default', pressed, tone, tint, segment, joined, compact, pill, truncate, wrap, dense, inline, dashed, spread})} ${className}`.trim());
+    let classes = $derived(`${buttonClasses({variant, size, shape: iconOnly ? 'icon' : 'default', pressed, tone, tint, segment, joined, outline, compact, pill, truncate, wrap, dense, inline, dashed, spread})} ${className}`.trim());
     let px = $derived(ICON_PX[size]);
     /** The accessible name: given whenever the word in view is not the label, or may be hidden. */
     let ariaLabel = $derived(richWord ? label : shown === 'text' || shown === 'icon-text' ? (word === label ? undefined : label) : label);

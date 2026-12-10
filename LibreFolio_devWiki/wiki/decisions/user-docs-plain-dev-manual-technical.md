@@ -11,6 +11,7 @@ related:
   - decisions/docs-anchors-from-the-render
   - decisions/gallery-is-a-release-gate-with-real-data
   - sources/phase00-docs-english-12-2026-10
+  - decisions/docs-style-photo-of-today-short-pages
 ---
 
 # Decision: simple for the user, exact for the developer
@@ -66,6 +67,8 @@ translated.
   in the translated page, where a heading's slug differs ([[decisions/docs-anchors-from-the-render]]).
 - The eight broker-portal screenshots stay hidden placeholders after 1.2, by the developer's decision; the translation
   round ran afterwards, in M's batch 11 (train 29, `90997fa46`).
+- On 09/12/2026 the same complaint came back about the pages written since; the rules became the `docs-style` skill
+  and the developer manual was rewritten in short pages: [[decisions/docs-style-photo-of-today-short-pages]].
 
 ## Source files
 
@@ -74,8 +77,8 @@ translated.
 | Writer agent | `.github/agents/docs-writer.agent.md` |
 | Doc rules for agents | `.github/instructions/mkdocs.instructions.md` |
 | User page simplified (Tools) | `mkdocs_src/docs/user/tools/index.en.md` |
-| New developer page (risk subsystem) | `mkdocs_src/docs/developer/backend/risk/architecture.md` |
-| New developer page (Risk UI) | `mkdocs_src/docs/developer/frontend/components/features/risk-lab.md` |
-| New developer page (Danske Bank) | `mkdocs_src/docs/developer/backend/brim/danske_bank.md` |
-| New developer page (Crédit Agricole) | `mkdocs_src/docs/developer/backend/brim/credit_agricole.md` |
-| Journal | `LibreFolio_developer_journal/Release_2/Phase_0/32_docsEnglish12/plan-phase00DocsEnglish12.prompt.md` |
+| New developer page (risk subsystem) | `mkdocs_src/docs/developer/backend/risk/architecture/index.md` |
+| New developer page (Risk UI) | `mkdocs_src/docs/developer/frontend/components/features/risk-lab/index.md` |
+| New developer page (Danske Bank) | `mkdocs_src/docs/developer/backend/brim/danske_bank/index.md` |
+| New developer page (Crédit Agricole) | `mkdocs_src/docs/developer/backend/brim/credit_agricole/index.md` |
+| Journal | `LibreFolio_developer_journal/librefolio/Release_2/phases/32_docsEnglish12/plan-phase00DocsEnglish12.prompt.md` |

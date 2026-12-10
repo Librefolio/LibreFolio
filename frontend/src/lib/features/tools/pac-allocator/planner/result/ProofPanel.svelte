@@ -253,7 +253,7 @@
                         {$t(`${R}.proof.fixedOrderNotApplied`, {default: 'The fixed order could not be applied to this plan: an equally good plan may exist, and the same data may give a different one.'})}
                     {:else}
                         {$t(`${R}.proof.sameData`, {
-                            default: 'With the same data, a search that closes proves an optimal plan; if several plans have the same final score, it shows one of them, which can change from one search to the next.',
+                            default: "With the same data, no plan beats the score of a «Proven optimal» plan, within the solver's small calculation margin.",
                         })}
                     {/if}
                 </p>

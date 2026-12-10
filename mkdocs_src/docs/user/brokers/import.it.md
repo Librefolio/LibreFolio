@@ -16,7 +16,7 @@ Sopra l'elenco trovi **Report caricati**, **Visualizza in Transazioni** e il sel
 2. Scegli il **Tipo** e compila i campi obbligatori — vedi [Modulo transazione](../transactions/form.md).
 3. Fai clic su **Applica** per inserire la riga nel workspace, poi su **Salva tutto** per salvarla.
 
-Nulla viene salvato prima di **Salva tutto**: fino ad allora puoi aggiungere altre righe, modificarle o annullare (vedi [workspace bulk](../transactions/index.md#bulk-workspace)).
+Nulla viene salvato prima di **Salva tutto**: fino ad allora puoi aggiungere altre righe, modificarle o annullare (vedi [workspace bulk](../transactions/bulk-workspace.md)).
 
 ---
 
@@ -33,14 +33,14 @@ Nulla viene salvato prima di **Salva tutto**: fino ad allora puoi aggiungere alt
 **Importa** apre il workspace insieme alla **Procedura guidata di importazione** (BRIM, il modulo di importazione dei report del broker). La procedura guidata legge i file esportati dal tuo broker, ti consente di controllare ogni riga e passa il risultato al workspace: non viene scritto nulla fino a **Salva tutto**.
 
 - 📥 **[Importa dal broker](../transactions/import/index.md)** — broker e formati supportati.
-- 🧙 **[Come importare le transazioni](../transactions/import/how-to.md)** — la procedura guidata, passo dopo passo.
+- 🧙 **[Come importare le transazioni](../transactions/import/how-to/index.md)** — la procedura guidata, passo dopo passo.
 
 La stessa procedura guidata si apre da **Importa** nella pagina [Transazioni](../transactions/index.md).
 
 ??? tip "🧩 Il tuo broker non è ancora supportato — cosa puoi fare"
 
     - **Richiedi un plugin**: apri una [richiesta di plugin](https://github.com/Librefolio/LibreFolio/issues/new?template=plugin_request.yml) su GitHub e allega un campione anonimizzato dell'esportazione del broker.
-    - **Scrivi un plugin**: la [Guida ai plugin BRIM](../../developer/architecture/patterns/brim_plugin_guide.md) spiega il contratto del plugin, e [Contribuisci](../../community/contribute.md) descrive il flusso di lavoro.
+    - **Scrivi un plugin**: la [Guida ai plugin BRIM](../../developer/architecture/patterns/brim_plugin_guide/index.md) spiega il contratto del plugin, e [Contribuisci](../../community/contribute.md) descrive il flusso di lavoro.
     - Se le righe importate continuano a sembrare errate, il passaggio **Correzioni** della procedura guidata rimanda a GitHub così puoi segnalare un possibile bug dell'importatore.
 
 ---
@@ -58,4 +58,6 @@ La stessa procedura guidata si apre da **Importa** nella pagina [Transazioni](..
 
 Per caricare ed eliminare i report serve l'accesso come proprietario o editor al broker.
 
-I report che una versione precedente di LibreFolio archiviava senza un broker non sono in questo elenco: chi li ha caricati e gli amministratori li trovano nella pagina [File e caricamenti](../files/index.md#broker-reports).
+??? info "Dati da una versione precedente"
+
+    Un report che una versione precedente di LibreFolio archiviava senza un broker non è in questo elenco: chi lo ha caricato e gli amministratori lo trovano nella pagina [File e caricamenti](../files/index.md#broker-reports).

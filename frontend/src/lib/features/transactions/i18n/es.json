@@ -178,7 +178,8 @@
           "chargeSaved": "{n, plural, one {Un gasto ya está guardado} other {# gastos ya están guardados}}: desde aquí solo se puede desenlazar.",
           "chargePicked": "Un gasto es una fila del editor vinculada ahora: desde aquí solo se puede desenlazar."
         }
-      }
+      },
+      "newPair": "(nuevo par)"
     },
     "bulk": {
       "resetRow": "Restablecer fila",
@@ -247,7 +248,7 @@
       "cloneChargesReadFailed": "No se pudieron leer los gastos vinculados de {ids}: la copia se hizo sin ellos.",
       "unlinkSelected": "Desenlazar los gastos",
       "context": {
-        "status": "Solo vista",
+        "status": "Solo lectura",
         "tip": "No está en este lote: aparece porque aquí pierde gastos enlazados. No se envía nada para ella."
       },
       "lostCharges": "pierde {n, plural, one {# gasto} other {# gastos}}",
@@ -324,7 +325,8 @@
       "mergeAllLeftTooLong": "{count, plural, one {# pareja quedó} other {# parejas quedaron}} para combinar a mano: la descripción combinada superaría los {max} caracteres.",
       "chargesBlock": "{type} {ref} tiene gastos vinculados: desvincúlalos primero",
       "useSideDescription": "Usar la descripción de la transacción {label}",
-      "useSideTags": "Usar las etiquetas de la transacción {label}"
+      "useSideTags": "Usar las etiquetas de la transacción {label}",
+      "transactionLabel": "Transacción {label}"
     },
     "validate": {
       "now": "Validar ahora",
@@ -490,7 +492,6 @@
       "empty": "Cada transacción que puede tener un evento del activo lo tiene.",
       "link": "Vincular",
       "linkError": "No se vinculó nada: el servidor rechazó el cambio.",
-      "close": "Cerrar",
       "colAction": "Acción",
       "createOne": "Crear evento",
       "createTitle": "Crear los eventos que faltan",
@@ -570,6 +571,7 @@
       "failed": "No se pudieron desenlazar los gastos",
       "target": "{n, plural, one {# gasto ya no enlazado: queda como transacción propia} other {# gastos ya no enlazados: cada uno queda como transacción propia}}"
     },
+    "reloadFailed": "No se han podido actualizar las transacciones: la lista mostrada puede estar desfasada. Pulsa «Recargar desde el servidor».",
     "links": {
       "group": "El grupo",
       "thisRow": "esta fila",

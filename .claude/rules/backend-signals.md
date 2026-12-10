@@ -40,7 +40,7 @@ paths:
 ## Adding a Signal
 
 Read the skill `signal-plugin` and the guide
-`mkdocs_src/docs/developer/architecture/patterns/signal_plugin_guide.md` ("Adding a Plugin"). The registry pins
+`mkdocs_src/docs/developer/architecture/patterns/signal_plugin_guide/building.md` ("Adding a Plugin"). The registry pins
 (code sets, versions, parameter units) live in `backend/test_scripts/test_services/test_signal_plugin_matrix.py`.
 
 ## Testing

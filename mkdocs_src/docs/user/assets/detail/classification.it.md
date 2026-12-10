@@ -43,5 +43,5 @@ I dati di classificazione possono essere impostati in due modi:
 
 ## 🔗 Correlati
 
-- ➕ **[Crea e Modifica](../create-edit.md)** — Configura manualmente i dati di classificazione
+- ➕ **[Crea e Modifica](../create-edit/index.md)** — Configura manualmente i dati di classificazione
 - 🔌 **[Provider](../providers/index.md)** — Provider che recuperano i metadati di classificazione

@@ -39,7 +39,6 @@
       "deleting": "Eliminazione del backup…",
       "retention": "Il backup resta su questo server finché non lo elimini. Scaricalo e conserva una copia altrove.",
       "recheck": "Controlla di nuovo",
-      "retry": "Riprova",
       "warningsTitle": "Backup completato, con avvisi",
       "warnings": {
         "database_integrity": "Il database non ha superato il controllo d'integrità: è stato archiviato così com'è.",
@@ -93,7 +92,6 @@
       },
       "inProgress": "Un avvio di LibreFolio sta applicando il ripristino.",
       "choose": "Scegli un archivio…",
-      "retry": "Riprova",
       "limit": "Archivi fino a {limit} MB.",
       "reason": {
         "first_start_failed": "il primo avvio successivo non è andato a buon fine",
@@ -118,7 +116,6 @@
       "report": {
         "title": "Cosa farebbe questo ripristino",
         "madeBy": "Archivio creato da LibreFolio {version} il {date}.",
-        "close": "Chiudi",
         "same": "Il suo database è alla versione di questo LibreFolio: viene ripristinato così com'è.",
         "upgrade": "Il suo database è stato portato alla versione di questo LibreFolio sulla copia, con {count, plural, one {# migrazione} other {# migrazioni}}:",
         "fixes": "Correzioni applicate alla copia: {fixes}.",
@@ -242,8 +239,7 @@
       "password": {
         "intro": "Un backup sicuro: scrivi la password con cui è stato fatto.",
         "label": "Password del backup",
-        "submit": "Controlla il backup",
-        "cancel": "Annulla"
+        "submit": "Controlla il backup"
       },
       "held": {
         "until": "Un ripristino attende la tua decisione fino al {date}.",
@@ -304,8 +300,7 @@
       "inactiveBadge": "Disattivato",
       "ownerBadge": "Email del titolare",
       "empty": "Questo backup non ha utenti tra cui scegliere.",
-      "confirm": "Conferma e ripristina",
-      "cancel": "Annulla"
+      "confirm": "Conferma e ripristina"
     },
     "list": {
       "title": "Backup su questo server",
@@ -325,7 +320,6 @@
       "origin": {
         "ui": "App",
         "cli": "Riga di comando",
-        "pre-restore": "Prima di un ripristino",
         "panel": "Pannello di hosting"
       },
       "kind": {
@@ -335,8 +329,6 @@
       },
       "actions": {
         "download": "Scarica",
-        "delete": "Elimina",
-        "copySha": "Copia lo SHA-256",
         "restore": "Ripristina"
       },
       "deleteConfirm": "Eliminare questo backup dal server? Scaricalo prima se ti serve ancora.",
@@ -347,7 +339,6 @@
       "errors": {
         "load": "Non è stato possibile caricare l'elenco dei backup. Riprova."
       },
-      "retry": "Riprova",
       "refresh": "Aggiorna",
       "restored": {
         "header": "Lo spazio che i contenuti del backup occupano una volta ripristinati, non compressi: il database, i file caricati e i report dei broker.",
@@ -361,7 +352,6 @@
       "maxDays": "Conserva i backup per (giorni)",
       "hintSelfhosted": "Inserisci 0 per spegnere questa regola.",
       "hintManaged": "Inserisci almeno 1: qui questa regola non si può spegnere.",
-      "save": "Salva",
       "saved": "Salvato.",
       "latestKept": "L'ultimo backup resta sempre.",
       "errors": {

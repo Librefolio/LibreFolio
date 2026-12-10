@@ -14,7 +14,7 @@ Paste this entire page into an LLM with the central bank or API documentation an
 
 !!! tip "Suggested prompt"
 
-    ```
+    ```text
     Here is the LibreFolio FX Rate Provider specification: [paste this page]
 
     I want to add an FX provider for [SOURCE_NAME] (e.g., a central bank or FX data API).
@@ -64,12 +64,29 @@ graph TD
     style S4 fill:#f3e5f5,color:#1b1b1b,stroke:#7b1fa2
 ```
 
-**Phase 1** happens whenever the frontend asks for the provider catalogue — once per page session, on the first view that uses the currency graph (for example when a user adds a currency pair), and on each opening of the About tab. The system queries providers to discover which currencies they support. That query is `GET /fx/providers`, which reaches `get_supported_currencies()` only through `backend/app/services/fx/catalog.py`: each provider's list is cached for 24 hours (named cache `fx_provider_currencies`, see [Cache Registry](../settings_cache.md)); if the call raises or takes longer than 5 seconds, the endpoint answers with the last list that provider returned in this process and tries again 5 minutes later. Right after a restart there is no such list: the provider's own `fallback_currencies` answers instead and the next attempt comes after 30 seconds. A provider with neither is reported as `unavailable`, so the client does not read its empty list as "covers nothing". A provider may therefore fetch its list over the network, but must not rely on being called on every request.
+**Phase 1** happens whenever the frontend asks for the provider catalogue: once per page session, on the first view that uses the currency graph (for example when a user adds a currency pair), and on each opening of the About tab. The system queries providers to discover which currencies they support.
+
+That query is `GET /fx/providers`, which reaches `get_supported_currencies()` only through `backend/app/services/fx/catalog.py`:
+
+| Situation | What the endpoint answers |
+|---|---|
+| The list came back | The list, cached for 24 hours (named cache `fx_provider_currencies`, see [Cache Registry](../settings_cache.md)) |
+| The call raises or takes longer than 5 seconds | The last list that provider returned in this process; it tries again 5 minutes later |
+| Same, right after a restart (no earlier list) | The provider's own `fallback_currencies`; the next attempt comes after 30 seconds |
+| Neither list exists | The provider is reported as `unavailable`, so the client does not read its empty list as "covers nothing" |
+
+A provider may therefore fetch its list over the network, but must not rely on being called on every request.
 
 **Phase 2** happens during sync — the system requests actual rate data for specific date ranges.
 
-**Plugin responsibility**: Fetch raw rates from the provider's API. Apply multi-unit adjustment (e.g., JPY ÷ 100). Return data in the provider's native format (no inversion, no alphabetical ordering). Skip only what it cannot read: BOE, FED, SNB and ECB catch `ArithmeticError` where they read each line, point or observation, so a value that is no number (`"abc"`, `"1.2.3"`, a JSON `null` at ECB) skips its date alone, logged at debug (X-R50; ECB since X-R52, where a structural problem, a missing index or key, still loses the currency: *Unexpected ECB response format*); before, `decimal.InvalidOperation`, which is no `ValueError`, got past their handlers: BOE, FED and ECB lost that currency's answer, every date of it, and SNB, whose `_parse_json()` runs outside the `try` of `fetch_rates()`, the whole fetch.
-**Core responsibility**: Normalize for storage (alphabetical `base < quote`), skip duplicates, handle fallback chains.
+**Plugin responsibility**: fetch raw rates from the provider's API. Apply multi-unit adjustment (e.g., JPY ÷ 100). Return data in the provider's native format (no inversion, no alphabetical ordering).
+
+**Core responsibility**: normalize for storage (alphabetical `base < quote`), skip duplicates, handle fallback chains.
+
+**Skip only what you cannot read.** BOE, FED, SNB and ECB catch `ArithmeticError` where they read each line, point or observation, so a value that is no number (`"abc"`, `"1.2.3"`, a JSON `null` at ECB) skips its date alone, logged at debug.
+
+- Catch `ArithmeticError`, not `ValueError`: `decimal.InvalidOperation` is no `ValueError`. Uncaught, it loses that currency's answer, every date of it; at SNB, whose `_parse_json()` runs outside the `try` of `fetch_rates()`, the whole fetch.
+- At ECB a structural problem (a missing index or key) loses the currency: *Unexpected ECB response format*.
 
 ---
 
@@ -91,9 +108,9 @@ graph TD
 | Method | Default | Description |
 |--------|---------|-------------|
 | `icon` | `None` | Provider icon URL |
-| `base_currencies` | `[base_currency]` | List of supported bases (single-base for now) |
+| `base_currencies` | `[base_currency]` | List of supported bases (single-base) |
 | `fallback_currencies` | `[]` | The list shown while `get_supported_currencies()` cannot be fetched and none was fetched before (right after a restart). A provider that fetches its list over the network should override it with the list it returns when it answers (ECB does) |
-| `calls_external_service` | `True` | A class attribute: whether the provider reaches an external service. Each call through `call_fx_provider()` is then counted, and refused with `FXCallLimitError` when an instance limit is full (project 76). `False` for a provider that never fetches, such as `MANUAL` |
+| `calls_external_service` | `True` | A class attribute: whether the provider reaches an external service. Each call through `call_fx_provider()` is then counted, and refused with `FXCallLimitError` when an instance limit is full. `False` for a provider that never fetches, such as `MANUAL` |
 | `description` | Auto-generated | Provider description |
 | `description_i18n` | `{"en": description}` | Multilingual descriptions |
 | `warning_i18n` | `{}` | A note shown in UI on the routes that use the provider (its icon follows `warning_level`) |
@@ -103,7 +120,7 @@ graph TD
 | `multi_unit_currencies` | `set()` | Currencies quoted per 100 units (e.g., JPY, SEK). Plugin must normalize ÷100. |
 | `generate_static_url(path)` | — | Helper to build `/api/v1/uploads/plugin/fx/{path}` |
 | `settings_fields` | `()` | The values the provider needs from the instance: an API key, an account. Read with `self.settings` in `fetch_rates()` and `get_supported_currencies()`, never in `__init__`: see [Settings](#settings) |
-| `test_only` | `False` | `True` for a provider that exists for the tests: hidden from `GET /fx/providers` and from the settings catalogue and, outside test mode, not served at all ([Test-Only Plugins](plugin_settings.md#test-only)) |
+| `test_only` | `False` | `True` for a provider that exists for the tests: hidden from `GET /fx/providers` and from the settings catalogue and, outside test mode, not served at all ([Test-Only Plugins](plugin_settings/tests.md#test-only)) |
 
 ---
 
@@ -175,27 +192,31 @@ class MyCentralBankProvider(FXRateProvider):
 ### 🗂️ Plugin Folder {: #plugin-folder }
 
 A provider is a folder of `fx_providers/`. Restart the app: `FXProviderRegistry` loads its
-`plugin.py` as `backend.app.services.fx_providers.my_central_bank.plugin`. Import and patch the
-provider's names from that module — `from backend.app.services.fx_providers.manual.plugin import MANUAL_PRIORITY`,
-`patch("backend.app.services.fx_providers.ecb.plugin.httpx")`: the package
-re-exports nothing, so a patch aimed at it fails. A helper only this provider uses sits beside
-`plugin.py` as `_*.py`. Discovery, the layout and the gate that keeps it
+`plugin.py` as `backend.app.services.fx_providers.my_central_bank.plugin`. A helper only this
+provider uses sits beside `plugin.py` as `_*.py`.
+
+Import and patch the provider's names from that module —
+`from backend.app.services.fx_providers.manual.plugin import MANUAL_PRIORITY`,
+`patch("backend.app.services.fx_providers.ecb.plugin.httpx")`: the package re-exports nothing, so
+a patch aimed at it fails. Discovery, the layout and the gate that keeps it
 (`./dev.py test utils gate-plugin-layout`) are in [Plugin Folder Layout](registry_pattern.md#plugin-layout).
 
 An FX provider's own texts travel with it through the API, in every language it declares
 (`description_i18n`, `warning_i18n`): they are not catalogue keys. Its only catalogue keys are the
 texts of its [settings](#settings), under `pluginSettings.fx.<CODE>`, `<CODE>` being the code as the
-registry has it, case included (`pluginSettings.fx.ECB`). They live in an `i18n/` folder beside
-`plugin.py`, added with `./dev.py i18n add … --into fx_providers/<folder>`
-([Labels and Translations](plugin_settings.md#translations)). No shipped FX provider declares
-settings, so none has an `i18n/` folder today.
+registry has it, case included (`pluginSettings.fx.ECB`).
+
+They live in an `i18n/` folder beside `plugin.py`, added with
+`./dev.py i18n add … --into fx_providers/<folder>`
+([Labels and Translations](plugin_settings/declaring.md#translations)). No shipped FX provider declares
+settings, so none has an `i18n/` folder.
 
 ### 🖼️ Static Assets (Icons)
 
 Place provider icons in the family's `backend/app/services/fx_providers/static/mcb/`, not in the
 provider's folder:
 
-```
+```text
 fx_providers/
 ├── static/
 │   └── mcb/
@@ -220,24 +241,25 @@ them to a new instance before each use; the provider reads them in `fetch_rates(
   only, and a `user` field is refused at registration. A field may be secret.
 - **Who sets them.** An administrator saves them, or the environment sets them with
   `LIBREFOLIO_PLUGIN_FX_<CODE>_<FIELD>`, `<CODE>` being derived from `provider_code`; a set variable
-  locks the field. A secret field may also keep, in `env`, the variable the provider read its key
-  from before it declared settings.
+  locks the field. A secret field may also name, in `env`, an older variable the provider reads its
+  key from.
 - **The boundary.** The service calls a provider through `call_fx_provider()`
-  (`backend/app/services/fx/runtime.py`), on an instance from `configured_fx_provider()`: a required
-  field without a value raises `FXNotConfiguredError` before any I/O, a provider paused after «too
-  many requests» raises `FXRateLimitedError` before any I/O ([Too Many Requests](#too-many-requests)),
-  and the secrets are masked in the log lines and errors of the call, every occurrence found at once
-  and overlapping ones masked as one `***`. With no `user` fields, an FX call never hides its errors
-  whole as an asset call with a personal secret does
-  ([Secrets](plugin_settings.md#user-secret-errors)). Never return a secret, log it, or put it in a
-  URL you log or in an exception message: masking is only a safety net.
+  (`backend/app/services/fx/runtime.py`), on an instance from `configured_fx_provider()`. Before any
+  I/O, a required field without a value raises `FXNotConfiguredError`, and a provider paused after
+  «too many requests» raises `FXRateLimitedError` ([Too Many Requests](#too-many-requests)).
+- **Masking.** The secrets are masked in the log lines and errors of the call, every occurrence found
+  at once and overlapping ones masked as one `***`. With no `user` fields, an FX call never hides its
+  errors whole as an asset call with a personal secret does
+  ([Secrets](plugin_settings/secrets.md#user-secret-errors)).
+- **Never return a secret**, log it, or put it in a URL you log or in an exception message: masking
+  is only a safety net.
 - **Texts and screen.** Declare `label_key` and `description_key` on each field, and `label_key` on
   the options that need a translation, under `pluginSettings.fx.<CODE>` ([Plugin Folder](#plugin-folder)).
   The provider then appears in **Settings › Plugins**, under **Exchange rates**, where an
   administrator sets its fields and every other user reads them; **Configure** exists only for price
   providers.
 
-The full contract is in [Plugin Settings](plugin_settings.md).
+The full contract is in [Plugin Settings](plugin_settings/index.md).
 
 ---
 
@@ -245,11 +267,18 @@ The full contract is in [Plugin Settings](plugin_settings.md).
 
 When a source refuses for too many requests, the core pauses the provider: `call_fx_provider()` stops
 calling it for a while and raises `FXRateLimitedError` (`error_code = "RATE_LIMITED"`, `retry_after`
-in seconds) to every caller at once, without any I/O. By default the pause starts at 60 s and
-doubles at each refusal in a row, up to 1 h, plus up to 10 % of jitter; a `Retry-After` the source
-sent is honoured, up to 24 h. The sync counts a paused provider as a failed leg and tries the pair's
-next route ([Paused Providers](../../backend/fx/configuration.md#paused-providers)); the currency
-catalogue answers with the provider's last known list.
+in seconds) to every caller at once, without any I/O.
+
+By default the pause starts at 60 s and doubles at each refusal in a row, up to 1 h, plus up to 10 %
+of jitter; a `Retry-After` the source sent is honoured, up to 24 h.
+
+!!! example "Three refusals in a row"
+
+    Without a `Retry-After`, the pauses last about 60 s, 120 s and 240 s (each plus up to 10 %).
+
+The sync counts a paused provider as a failed leg and tries the pair's next route
+([Paused Providers](../../backend/fx/configuration/paused-providers.md#paused-providers)); the currency catalogue
+answers with the provider's last known list.
 
 The plugin's part is only to report the refusal:
 
@@ -300,15 +329,15 @@ class MyCentralBankProvider(FXRateProvider):
 `rate_limited_retry_after` as the `Retry-After` (`None` for none). Set them with
 `monkeypatch.setattr` on `MockFXProvider` (`backend/app/services/fx_providers/mockfx/plugin.py`),
 in in-process tests only: the pause that follows is real and holds for the whole process, so never
-use it on a lane's shared test backend.
+use it on a shared test backend.
 
 ---
 
 ## 🔗 Related Documentation
 
-- [FX Architecture](../../backend/fx/architecture.md) — Multi-provider design, sync process
-- [FX Configuration & Routing](../../backend/fx/configuration.md) — Chain routing algorithm, fallback
+- [FX Architecture](../../backend/fx/architecture/index.md) — Multi-provider design, sync process
+- [FX Configuration & Routing](../../backend/fx/configuration/index.md) — Chain routing algorithm, fallback
 - [FX Providers](../../backend/fx/providers/index.md) — ECB, FED, BOE, SNB technical details
 - [Registry Pattern Overview](registry_pattern.md) — How the plugin system works
-- [Plugin Settings](plugin_settings.md) — Declared settings, secrets and the provider call boundary
+- [Plugin Settings](plugin_settings/index.md) — Declared settings, secrets and the provider call boundary
 

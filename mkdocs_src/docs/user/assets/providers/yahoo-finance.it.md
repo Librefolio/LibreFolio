@@ -14,7 +14,7 @@ cercarlo per nome o per ticker.
   salvato in sterline (1,95 pence equivalgono a 0,0195 GBP).
 - **Ricerca**: per nome o per ticker.
 - **Dettagli**: tipo, valuta, ticker e, quando Yahoo lo ha, l'ISIN. La descrizione, il settore
-  e la distribuzione settoriale di un fondo sono i [dati di profilo](../detail/profile.md) dell'asset, che
+  e la distribuzione settoriale di un fondo sono i [dati di profilo](../detail/profile/index.md) dell'asset, che
   l'arricchitore Yahoo legge.
 
 ## ✏️ Come configurarlo
@@ -38,24 +38,27 @@ LibreFolio memorizza la valuta come `GBP` e i prezzi come li fornisce Yahoo, in 
 asset di questo tipo richiede che **Units per single price** sia impostato a 100, altrimenti il suo valore risulta 100 volte troppo alto. Quando
 Yahoo riporta `GBp`, selezionando la linea in **Search Online** si imposta 100, con una nota sotto il campo,
 e **Ask Provider** lo propone se il campo indica diversamente
-([Controlla i dati del provider](../create-edit.md#provider-data-comparison)).
+([Controlla i dati del provider](../create-edit/provider.md#provider-data-comparison)).
 
 ## ⚠️ Limiti
 
 - **ISIN** funziona anch'esso come **Identifier Type**, ma solo quando Yahoo riesce ad abbinarlo a un ticker: preferisci
   il ticker.
-- **I dati salvati prima di questa modifica restano come erano.** Se hai un asset Yahoo le cui chiusure sono state
-  salvate in precedenza, conservano ancora la rettifica per i dividendi del giorno in cui sono state lette, e i dividendi
-  di una linea in pence sono ancora in pence. Nulla li riscrive da solo: esegui di nuovo la **full Sync** dell'asset
-  (il dialogo avvisa prima di sovrascrivere) e lo storico viene riletto da zero. Questo non cambia il
-  comportamento sugli split descritto sotto.
 - **Limitazione nota: gli split.** Dopo uno split Yahoo riscrive le chiusure passate (e i dividendi) in base al
   nuovo numero di azioni. Per lo split 4:1 di Apple del 31 agosto 2020, la chiusura del 28 agosto 2020 è indicata come
   124,81 invece dei 499 che era realmente. Così il valore di una posizione nei giorni precedenti a uno split può risultare
   diviso per il rapporto di split (10 azioni × 124,81 = 1.248 invece di 4.990), e il rendimento salta il
-  giorno dello split. Una correzione è prevista dopo la 1.3.
+  giorno dello split. LibreFolio salva queste chiusure così come Yahoo le fornisce.
 - Yahoo può limitare la frequenza delle richieste: LibreFolio allora lo mette in pausa per un po' e continua a mostrare gli
   ultimi prezzi salvati. Alcuni ticker hanno giorni mancanti.
+
+??? info "Dati da una versione precedente"
+
+    Le chiusure di un asset Yahoo salvate da una versione precedente conservano la rettifica per i dividendi del giorno in cui
+    sono state lette, e i dividendi di una linea in pence sono in pence. Nulla li riscrive da solo: nella pagina Asset, imposta il periodo
+    su **Tutti** e clicca il pulsante ⟳ (**Sincronizza prezzi**) sulla scheda dell'asset. Un dialogo avvisa prima di sostituire i
+    prezzi salvati, poi l'intero storico viene riletto da zero. Questo non cambia il
+    comportamento sugli split descritto sopra.
 
 ## 🔗 Correlati
 

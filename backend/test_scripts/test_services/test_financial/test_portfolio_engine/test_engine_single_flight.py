@@ -92,7 +92,7 @@ Runs in ``./dev.py test services roi-fifo-utils`` (the runner collects the whole
 ``./dev.py test services roi-fifo-utils test_engine_single_flight``.
 
 Reference: backend/app/services/financial_math/portfolio/engine.py (calculate: the single-flight after step 5b;
-_compute_uncached; _LeaderGone; _IN_FLIGHT), LibreFolio_developer_journal/Release_2/Phase_1/11_financialMath/
+_compute_uncached; _LeaderGone; _IN_FLIGHT), LibreFolio_developer_journal/librefolio/Release_2/Phase_1/11_financialMath/
 plan-phase01FinancialMath.prompt.md («MF-J45b», «MF-J45d»).
 """
 

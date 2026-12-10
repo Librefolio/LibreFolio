@@ -5,8 +5,10 @@
  * regional indicators U+1F1E6–1F1FF. The face is `'LF Flags'` (`static/lf-flags.css`) and it leads
  * the app's stacks. On Apple devices it resolves to the system Apple Color Emoji through `local()`;
  * elsewhere it downloads the one self-hosted Noto subset holding the flags
- * (`/fonts/noto-color-emoji/noto-color-emoji.0.woff2`). Every other emoji stays the system's, and no
- * emoji font may come before the text font — Inter, or the monospace font — for digits, '#', '*'.
+ * (`/fonts/noto-color-emoji/noto-color-emoji.0.woff2`). Every other emoji is the second face, `'LF Emoji'`
+ * (decision of 09/12/2026), whose self-hosted file lives in its own folder (`/fonts/lf-emoji/`), so the
+ * Noto directory this spec watches still serves the flags alone. No emoji font may come before the text
+ * font — Inter, or the monospace font — for digits, '#', '*': neither face's unicode-range holds them.
  *
  * A stylesheet can say all that while the page draws something else, so this spec asks the browser.
  * The Chrome DevTools Protocol's `CSS.getPlatformFontsForNode` reports, for the text of a node, the
@@ -74,7 +76,7 @@ const FLAGS_SUBSET = `${NOTO_DIR}noto-color-emoji.0.woff2`;
 const APPLE = 'Apple Color Emoji';
 const NOTO = 'Noto Color Emoji';
 const FLAG_FACE = 'LF Flags';
-/** The stacks the contract keeps right after 'LF Flags': html / --font-sans / .emoji-flag, and --font-mono (Tailwind's). */
+/** The stacks the contract keeps right after 'LF Flags', 'LF Emoji': html / --font-sans / .emoji-flag, and --font-mono (Tailwind's). */
 const TEXT_STACK = 'Inter, system-ui, sans-serif';
 const MONO_STACK = "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace";
 const EU = '🇪🇺';

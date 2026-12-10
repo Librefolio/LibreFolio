@@ -47,7 +47,7 @@ e vincoli, ma in produzione oracolo non deve MAI essere usato e si assume che la
 
 - **SCIP's status is the proof**: `optimal` on every stage of the cascade means proven optimal; `infeasible` on the
   first stage means proven infeasible; a time or node limit publishes the best plan found as **Optimality not
-  proven**.
+  proven** (since 1.4 «Local optimum (within X)» — [[decisions/planner-proof-labels-local-optimum-margin]]).
 - **The exhaustive oracle is test-only** (`85ff3b18d`, 2026-09-28): moved to
   `backend/test_scripts/test_services/_pac_exhaustive_oracle.py` as an agreement gate on small domains
   (`test_solver_incumbent_equals_exhaustive_oracle_optimum`); `test_exhaustive_oracle_is_test_only` fails if a
@@ -93,4 +93,4 @@ e vincoli, ma in produzione oracolo non deve MAI essere usato e si assume che la
 | Replay rejection → `execution_failed` | `backend/app/services/pac_allocator/planner.py` |
 | Test-only oracle | `backend/test_scripts/test_services/_pac_exhaustive_oracle.py` |
 | Oracle agreement and the import guard | `backend/test_scripts/test_services/test_pac_planner_solver.py`, `backend/test_scripts/test_services/test_pac_planner_planner.py` |
-| Round 5 plan (§2, D-X1; Passo F) | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacRound5PostMerge.prompt.md` |
+| Round 5 plan (§2, D-X1; Passo F) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacRound5PostMerge.prompt.md` |

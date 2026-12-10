@@ -3,7 +3,7 @@
 A provider keeps an asset's prices up to date for you: today's price, its history and, for some,
 details such as the type or the sector. Each asset has at most one provider: pick a
 **Search Online** result to connect it, or set it up yourself in **Provider Assignment** — see
-[Create & Edit](../create-edit.md).
+[Create & Edit](../create-edit/index.md).
 
 <div class="grid cards" style="margin-top: 1.5rem; margin-bottom: 2rem;">
     <a href="yahoo-finance/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">

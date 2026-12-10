@@ -570,7 +570,7 @@ class Analysis:
         for hole in self.holes:
             message = f"No account export covers {hole.days.start.isoformat()} to {hole.days.end.isoformat()}: the bank's balances differ by {core.money(hole.residual)} over that period. Export the account movements for it if the bank still has them"
             corrected = hole in self.corrected_holes
-            notices.append(BRIMNotice(severity="warning", code="account_gap", message=message, context={"start": hole.days.start.isoformat(), "end": hole.days.end.isoformat(), "amount": core.money(hole.residual), "corrected": corrected}))
+            notices.append(BRIMNotice(severity="warning", code="account_gap", message=message, context={"start": hole.days.start.isoformat(), "end": hole.days.end.isoformat(), "amount": core.money(hole.residual), "currency": hole.end.currency, "corrected": corrected}))
         if self.broken or self.conflicting_days:
             first = self.broken[0].end.as_of if self.broken else self.conflicting_days[0]
             message = f"The balances stated by the account exports do not add up with their rows from {first.isoformat()}: they are only compared, never used for a correction"

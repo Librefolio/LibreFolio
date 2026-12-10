@@ -102,7 +102,7 @@ backend/app/services/financial_math/fx_rates.py (AskedDayRates), backend/app/ser
 _market_value_for, _revalue_foreign_cash), backend/app/services/financial_math/native_cash.py (_unit_windows, _rate_at,
 _step_rate_series, _foreign_value), backend/test_scripts/test_services/test_financial/test_fx_steps_service_parity.py
 (P3: both readers against convert_bulk, bit for bit),
-LibreFolio_developer_journal/Release_2/Phase_1/11_financialMath/plan-phase01FinancialMath.prompt.md
+LibreFolio_developer_journal/librefolio/Release_2/Phase_1/11_financialMath/plan-phase01FinancialMath.prompt.md
 («J-1 — riconciliazione», item 8, proposal 8a).
 """
 

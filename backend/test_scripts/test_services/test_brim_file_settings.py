@@ -1,7 +1,7 @@
 """
 Test Suite: the settings of a BRIM plugin reach the parse, and a changed setting makes the parse stale (CP12, W5-8)
 
-The wiring of the contract of «A field in a BRIM plugin» (``backend/brim/architecture.md``) for the first real field,
+The wiring of the contract of «A field in a BRIM plugin» (``backend/brim/architecture/settings.md``) for the first real field,
 ``date_order`` of ``broker_generic_csv``. The rule itself, ``settings_changed_since``, is pinned by
 ``test_brim_field_contract.py``; this module pins the code that feeds it.
 

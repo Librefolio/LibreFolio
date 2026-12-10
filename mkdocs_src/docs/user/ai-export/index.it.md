@@ -218,6 +218,8 @@ le analisi su Asset e FX mantengono una risposta più lunga in sezioni fisse.
 - *Questa selezione non è applicabile ai dati attuali.*: scegli un'altra analisi.
   **Revisione della posizione** richiede una posizione nell'asset; **Impatto dell'esposizione FX** richiede
   liquidità o una posizione collegata alla coppia.
+- *Questa esportazione leggerebbe troppi giorni di prezzi. Scegli un periodo più breve.*: accorcia il periodo
+  AI (Passo 4).
 - *Non possiedi alcun broker: questa selezione legge le tue posizioni e la tua liquidità, ma le posizioni e
   la liquidità nei broker condivisi con te non sono incluse.*: in una pagina Asset o FX, scegli
   un'esportazione che legge solo i dati di mercato, come lo storico di mercato.

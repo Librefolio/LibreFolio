@@ -57,6 +57,8 @@ migrations need no command.
 - Not every drift was in the pages: with `mkdocs serve`, MkDocs rewrote `site_url` to the local address and the gallery
   images fell back to the local server instead of the online site; `overrides/main.html` now reads the canonical URL
   (`01ed5bd04`).
+- 1.4 made the check systematic: a swarm of light agents compared every manual page with the code, and stronger
+  agents fixed the pages from the code (some 450 statements) — [[concepts/manual-audit-cheap-swarm-strong-fixers]].
 
 ## Source files
 
@@ -71,4 +73,4 @@ migrations need no command.
 | Migrations at startup | `backend/app/services/platform/database_bootstrap.py` |
 | Gallery fallback base | `mkdocs_src/overrides/main.html` |
 | Admin page (migrations need no command) | `mkdocs_src/docs/admin/docker_advanced.en.md` |
-| Journal | `LibreFolio_developer_journal/Release_2/Phase_0/32_docsEnglish12/plan-phase00DocsEnglish12.prompt.md` |
+| Journal | `LibreFolio_developer_journal/librefolio/Release_2/phases/32_docsEnglish12/plan-phase00DocsEnglish12.prompt.md` |

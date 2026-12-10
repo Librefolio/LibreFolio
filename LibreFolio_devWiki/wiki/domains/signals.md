@@ -30,7 +30,9 @@ The frontend consumes backend catalog JSON Schema to build controls and uses one
 > axis, a 1× reference line, undefined windows like the Sharpe). Both are the one home's scalar measures
 > (`risk/metrics.py`) window by window, vectorised in `signals/risk_adapters.py` with each window summed afresh, and
 > take `target_annual_return` — the parameter RN-21 fills from the user's common rate. AI Export curates no risk
-> signal, so neither declares temporal rules.
+> signal, so neither declares temporal rules. The three rate signals (`rolling_sharpe`, `rolling_omega`,
+> `rolling_downside_deviation`) declare `x-control: risk_free_rate` and read the reader's rate
+> ([[decisions/risk-free-rate-one-per-reader]]); ASSET only.
 
 ## Feature cluster
 
@@ -92,12 +94,12 @@ graph LR
 
 | Role | Path |
 |------|------|
-| Canonical contracts | `backend/app/schemas/signals.py` |
+| Canonical contracts | `backend/app/schemas/signals/` |
 | Signal service (façade) | `backend/app/services/signals/service.py` |
 | Batch plan, dedup, warm-up | `backend/app/services/signals/planning.py` |
 | Execution, availability, failure isolation | `backend/app/services/signals/execution.py` |
 | Output contract and sanitization | `backend/app/services/signals/validation.py` |
-| Plugin registry | `backend/app/services/provider_registry.py` |
+| Plugin registry | `backend/app/services/platform/provider_registry.py` |
 | Production plugins | `backend/app/services/signal_plugins/` |
 | Rolling risk helpers (RN-22 semi-deviation, Omega) | `backend/app/services/signals/risk_adapters.py` |
 | Catalog + schema mapper | `frontend/src/lib/features/signals/catalogMapper.ts`, `schemaMapper.ts` |
@@ -111,4 +113,4 @@ graph LR
 | Signals section UI | `frontend/src/lib/features/signals/components/ChartSignalsSection.svelte` |
 | Chart settings modal | `frontend/src/lib/features/signals/components/ChartSettingsModal.svelte` |
 | Signal label utility | `frontend/src/lib/components/charts/signalLabel.ts` |
-| Phase 0 execution plan | `LibreFolio_developer_journal/Release_2/phases/01_signalMigration/plan-phase00SignalsBackendMigrationImplementation.prompt.md` |
+| Phase 0 execution plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/01_signalMigration/plan-phase00SignalsBackendMigrationImplementation.prompt.md` |

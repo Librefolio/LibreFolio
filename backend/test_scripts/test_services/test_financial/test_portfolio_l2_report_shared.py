@@ -54,7 +54,7 @@ Runs in ``./dev.py test services roi-fifo-utils`` (the runner collects the whole
 ``./dev.py test services roi-fifo-utils test_portfolio_l2_report_shared``.
 
 Reference: backend/app/services/portfolio/portfolio_service.py (_portfolio_l2_cache; get_report: the L2 check, ``return cached``,
-``_portfolio_l2_cache.set``), LibreFolio_developer_journal/Release_2/Phase_1/11_financialMath/
+``_portfolio_l2_cache.set``), LibreFolio_developer_journal/librefolio/Release_2/Phase_1/11_financialMath/
 plan-phase01FinancialMath.prompt.md («MF-J45c»).
 """
 

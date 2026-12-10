@@ -57,7 +57,7 @@
 
     function getBrokerName(brokerId: number | (number | null)[] | null | undefined): string {
         const scalarBrokerId = unwrapScalar<number | null>(brokerId) ?? null;
-        if (scalarBrokerId == null) return $_('brokers.lots.modal.inTransit');
+        if (scalarBrokerId == null) return $_('brokers.lots.inTransit');
         return getBroker(scalarBrokerId)?.name ?? `#${scalarBrokerId}`;
     }
 
@@ -168,11 +168,11 @@
     function eventDescription(event: LotTimelineEventSchema): string {
         if (event.kind === 'TRANSFER_DEPART') {
             const fromName = getBrokerName(event.source_broker_id ?? event.broker_id);
-            return `${fromName} → ${$_('brokers.lots.modal.inTransit')}`;
+            return `${fromName} → ${$_('brokers.lots.inTransit')}`;
         }
         if (event.kind === 'TRANSFER_ARRIVE') {
             const toName = getBrokerName(event.destination_broker_id ?? event.broker_id);
-            return `${$_('brokers.lots.modal.inTransit')} → ${toName}`;
+            return `${$_('brokers.lots.inTransit')} → ${toName}`;
         }
         if (event.kind === 'SPLIT') {
             const ratio = unwrapScalar<string | null>(event.ratio) ?? null;
@@ -201,7 +201,7 @@
                 items.push({label: $_(closureValueLabelKey(event.kind)), value: formatSignedCurrency(proceeds), tone: proceeds >= 0 ? 'positive' : 'negative'});
             }
             if (realizedPnl != null) {
-                items.push({label: $_('brokers.lots.modal.historyDetail.realizedPnl'), value: formatSignedCurrency(realizedPnl), tone: realizedPnl >= 0 ? 'positive' : 'negative'});
+                items.push({label: $_('brokers.lots.chartMarkers.realizedPnl'), value: formatSignedCurrency(realizedPnl), tone: realizedPnl >= 0 ? 'positive' : 'negative'});
             }
             return items;
         }
@@ -214,13 +214,13 @@
         if (event.kind === 'TRANSFER_DEPART') {
             return [
                 {label: $_('brokers.lots.modal.historyDetail.sourceBroker'), value: getBrokerName(event.source_broker_id ?? event.broker_id)},
-                {label: $_('brokers.lots.modal.historyDetail.destinationBroker'), value: $_('brokers.lots.modal.inTransit')},
+                {label: $_('brokers.lots.modal.historyDetail.destinationBroker'), value: $_('brokers.lots.inTransit')},
             ];
         }
 
         if (event.kind === 'TRANSFER_ARRIVE') {
             return [
-                {label: $_('brokers.lots.modal.historyDetail.sourceBroker'), value: $_('brokers.lots.modal.inTransit')},
+                {label: $_('brokers.lots.modal.historyDetail.sourceBroker'), value: $_('brokers.lots.inTransit')},
                 {label: $_('brokers.lots.modal.historyDetail.destinationBroker'), value: getBrokerName(event.destination_broker_id ?? event.broker_id)},
             ];
         }
@@ -309,7 +309,7 @@
                 </h3>
                 <dl class="grid gap-3 sm:grid-cols-2">
                     <div class="rounded-xl bg-lf-panel px-4 py-3">
-                        <dt class="text-xs font-medium uppercase tracking-wide text-lf-muted">{$_('brokers.lots.modal.directionLabel')}</dt>
+                        <dt class="text-xs font-medium uppercase tracking-wide text-lf-muted">{$_('brokers.lots.direction')}</dt>
                         <dd class="mt-1 text-sm font-medium text-lf-primary">{directionLabel(lot.direction)}</dd>
                     </div>
                     <div class="rounded-xl bg-lf-panel px-4 py-3">
@@ -325,7 +325,7 @@
                         <dd class="mt-1 text-sm font-medium text-lf-primary">{formatUnitPrice(lot.opening_unit_price)}</dd>
                     </div>
                     <div class="rounded-xl bg-lf-panel px-4 py-3">
-                        <dt class="text-xs font-medium uppercase tracking-wide text-lf-muted">{$_('brokers.lots.modal.openingValue')}</dt>
+                        <dt class="text-xs font-medium uppercase tracking-wide text-lf-muted">{$_('brokers.lots.openingValue')}</dt>
                         <dd class="mt-1 text-sm font-medium tabular-nums text-lf-primary" data-testid="lot-custody-modal-opening-value">{formatPrice(lotOpeningValue)}</dd>
                     </div>
                     <div class="rounded-xl bg-lf-panel px-4 py-3">
@@ -383,11 +383,11 @@
                                     <span class={`font-medium ${signedToneClass(lotTotalPnl)}`}>{formatSignedCurrency(lotTotalPnl)}</span>
                                 </div>
                                 <div class="flex items-center justify-between gap-4">
-                                    <span class="text-lf-muted">− {$_('brokers.lots.modal.fees')}</span>
+                                    <span class="text-lf-muted">− {$_('brokers.lots.allocatedFees')}</span>
                                     <span class="font-medium {SIGN_TEXT.portfolio.loss}" data-testid="lot-custody-modal-allocated-fees">{formatPrice(lotAllocatedFees)}</span>
                                 </div>
                                 <div class="flex items-center justify-between gap-4">
-                                    <span class="text-lf-muted">− {$_('brokers.lots.modal.taxes')}</span>
+                                    <span class="text-lf-muted">− {$_('brokers.lots.allocatedTaxes')}</span>
                                     <span class="font-medium {SIGN_TEXT.portfolio.loss}" data-testid="lot-custody-modal-allocated-taxes">{formatPrice(lotAllocatedTaxes)}</span>
                                 </div>
                                 <div class="flex items-center justify-between gap-4 border-t border-lf-subtle pt-1">
@@ -455,7 +455,7 @@
                                             <div class="inline-flex items-center gap-2 text-sm font-medium text-lf-secondary">
                                                 <ArrowRightLeft size={16} class="text-lf-info" />
                                                 <!-- colour: closest role, to review: in-transit blue icon on info; same blue as the transfer marker -->
-                                                <span>{$_('brokers.lots.modal.inTransit')}</span>
+                                                <span>{$_('brokers.lots.inTransit')}</span>
                                             </div>
                                         {/if}
                                     </div>
@@ -478,7 +478,7 @@
                                         <div class="inline-flex items-center gap-2 text-sm font-medium text-lf-secondary">
                                             <ArrowRightLeft size={16} class="text-lf-info" />
                                             <!-- colour: closest role, to review: in-transit blue icon on info; same blue as the transfer marker -->
-                                            <span>{$_('brokers.lots.modal.inTransit')}</span>
+                                            <span>{$_('brokers.lots.inTransit')}</span>
                                         </div>
                                     {/if}
                                 </div>

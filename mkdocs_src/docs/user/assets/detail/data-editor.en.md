@@ -44,8 +44,10 @@ A save is refused, with a message that names the event at fault, when:
 
 - **an event is in another currency than the asset's**: this comes from a CSV line, which keeps the currency it was written in ([below](#import-from-csv));
 - **an event's new Type is the one another of your events has on that date**: swapping the types of two events in one save works, and so does deleting that other event in the same save;
-- **you delete an event a transaction is linked to**: the message names the event and how many transactions use it. Remove the link from those transactions first. Before LibreFolio 1.3, the rest of the save went through and that deletion was skipped with a warning;
+- **you delete an event a transaction is linked to**: the message names the event and how many transactions use it. Remove the link from those transactions first;
 - **you change the Type of a split whose linked adjustments have no purchase cost**: without the split, those units would count as bought at an unknown price. The message counts those adjustments, including any at a broker you cannot see; give them a purchase cost first, then change the Type;
+- **an Amount has too many digits**: an event keeps at most 12 digits before the decimal point, 6 decimal places and 15 significant digits;
+- **a split's ratio is not above 0**: write 2 for a 2-for-1 split, 0.5 for a 1-for-2 reverse split;
 - **a Type is not one of the five**: this too comes from a CSV line.
 
 ---
@@ -74,7 +76,7 @@ A save is refused, with a message that names the event at fault, when:
 
     `date`, `type` and `amount` are required. `type` is one of `DIVIDEND`, `INTEREST`, `SPLIT`, `PRICE_ADJUSTMENT` and `MATURITY_SETTLEMENT`: any other value is refused when you save.
 
-    `value` is accepted in place of `amount`, so an events file exported by LibreFolio (the backup offered when you [change an asset's currency](../create-edit.md#editing-an-asset)) imports back, its other columns ignored. Mind two limits:
+    `value` is accepted in place of `amount`, so an events file exported by LibreFolio (the backup offered when you [change an asset's currency](../create-edit/edit.md)) imports back, its other columns ignored. Mind two limits:
 
     - **One event per date and type**: rows sharing both a date and a type are all left out as duplicates; a dividend and a split on the same day import together.
     - **Rows marked `PROVIDER`**: when the asset has a provider, they are left out and the editor tells you how many; sync the asset to load them. When the asset has no provider, they are added as your own events.

@@ -3,13 +3,13 @@
 Una **copia de seguridad sellada** se cierra con una clave, no con una contraseña.
 Es para un servidor que hace sus copias por su cuenta, por ejemplo cada noche, sin contraseña que escribir y sin ninguna guardada en el disco.
 
-El resto de la guía comienza en [Copia de seguridad, restauración y traslado de tu instancia](backup_restore.md).
+El resto de la guía comienza en [Copia de seguridad, restauración y traslado de tu instancia](backup_restore/index.md).
 
 ---
 
 ## 🔏 Copias de seguridad selladas: una clave en lugar de una contraseña {: #sealed }
 
-LibreFolio crea una [copia de seguridad segura](backup_restore.md#secure) con una contraseña aleatoria propia, la cifra con [age](https://age-encryption.org/) para la clave pública que le indiques y la olvida: solo la clave privada correspondiente la abre, nunca el servidor que hizo la copia.
+LibreFolio crea una [copia de seguridad segura](backup_restore/secure.md#secure) con una contraseña aleatoria propia, la cifra con [age](https://age-encryption.org/) para la clave pública que le indiques y la olvida: solo la clave privada correspondiente la abre, nunca el servidor que hizo la copia.
 
 Tres lugares, tres pasos:
 
@@ -47,11 +47,11 @@ Un archivo, `librefolio-backup-<date>-<time>.tar`, con la fecha y la hora en que
 | --- | --- | --- |
 | 1 | `manifest.json` | Descripción en claro: formato (`lfbk-tar`, versión `1`), claves públicas para las que se cifra la contraseña (`recipients`), tamaño y SHA-256 de `backup.lfbk` (`lfbk_size`, `lfbk_sha256`), fecha de creación (`created_at`, UTC), versión de LibreFolio y revisión de la base de datos. Sin datos personales |
 | 2 | `password.age` | La contraseña de esta copia, cifrada con age para cada clave de `recipients`, en la forma binaria de age. Una vez abierta, es una línea de 43 caracteres entre letras, dígitos, `-` y `_`, sin saltos de línea |
-| 3 | `backup.lfbk` | Una [copia de seguridad segura](backup_restore.md#secure), el mismo sobre que Configuración › Administración › Copia de seguridad, cifrada con esa contraseña |
+| 3 | `backup.lfbk` | Una [copia de seguridad segura](backup_restore/secure.md#secure), el mismo sobre que Configuración › Administración › Copia de seguridad, cifrada con esa contraseña |
 
 - 🎲 **Una contraseña nueva cada vez**: 32 bytes aleatorios por copia, nunca en un archivo, en un registro ni en el estado de la tarea de copia.
 - 🚪 **El servidor no puede abrir su propia copia**: una vez escrito `password.age`, solo conserva la clave pública, que cifra y no abre. Quien tenga el servidor, su disco o la carpeta de copias no lee nada.
-- 🗝️ **La clave de instancia nunca se incluye**, ni siquiera una generada por LibreFolio. Quien restaure en otra instalación le da la clave antigua (`LIBREFOLIO_INSTANCE_KEY`, consulta [Lo que sigue](backup_restore.md#what-follows)) o vuelve a introducir las claves de los proveedores de datos. Conserva una copia de `secrets/` como con un archivo en claro.
+- 🗝️ **La clave de instancia nunca se incluye**, ni siquiera una generada por LibreFolio. Quien restaure en otra instalación le da la clave antigua (`LIBREFOLIO_INSTANCE_KEY`, consulta [Lo que sigue](backup_restore/index.md#what-follows)) o vuelve a introducir las claves de los proveedores de datos. Conserva una copia de `secrets/` como con un archivo en claro.
 - 👀 **¿Para quién está sellada?** `tar xOf librefolio-backup-<date>-<time>.tar manifest.json` imprime el manifiesto; la lista `recipients` contiene las claves `age1…`. Compáralas con la línea `# public key:` de tu archivo de claves.
 - 🧱 **Conserva el archivo tal como está.** Un tar reconstruido a mano, por ejemplo con `tar cf`, se rechaza (`sealed_tar_invalid`). Copia y mueve solo el original.
 
@@ -160,6 +160,7 @@ Las reglas:
 | --- | --- | --- |
 | ✅ Establecida, utilizable | *Las copias de seguridad del panel del proveedor están selladas para 1 clave: solo la clave privada abre su contraseña.* (o *2 claves*) | `backup create --sealed` funciona |
 | ✅ No establecida, tu propia instalación | *No hay destinatarios para las copias de seguridad del panel del proveedor: el panel recibe archivos zip sin cifrar.* | `backup create --sealed` se detiene con `❌ LIBREFOLIO_BACKUP_RECIPIENTS is not set: …` |
+| ❌ No establecida, instancia gestionada por un proveedor de alojamiento | *LIBREFOLIO_BACKUP_RECIPIENTS no está establecida: una instancia gestionada nunca entrega una copia de seguridad sin cifrar a su panel de alojamiento, cuyas copias responden 503 hasta que se establezca.* | El servidor arranca igualmente. `backup create --sealed` se detiene como en la fila anterior |
 | ❌ Establecida, no utilizable | *LIBREFOLIO_BACKUP_RECIPIENTS no se puede usar (…): uno o dos destinatarios age1…, separados por comas. Las copias de seguridad del panel del proveedor responden 503 hasta que se corrija.* Entre paréntesis: `BACKUP_RECIPIENTS_INVALID` (no es una clave `age1…`, o un elemento vacío entre dos comas), `BACKUP_RECIPIENTS_TOO_MANY` (más de dos) o `BACKUP_RECIPIENTS_DUPLICATE` (la misma clave dos veces) | El servidor arranca igualmente. `backup create --sealed` se detiene con el mismo motivo |
 
 Los mensajes nunca citan el valor: una clave privada pegada por error no acaba en un registro.
@@ -222,14 +223,14 @@ pipenv run ./dev.py backup restore librefolio-backup-<date>-<time>.tar --identit
 pipenv run ./dev.py backup decrypt librefolio-backup-<date>-<time>.tar --identity-file ~/librefolio-backup-key.txt -o backup.zip
 ```
 
-Cada comando imprime `🔏 Sealed backup <path>: its password opened with <key file>` y luego continúa como con una [copia de seguridad segura](backup_restore.md#check).
+Cada comando imprime `🔏 Sealed backup <path>: its password opened with <key file>` y luego continúa como con una [copia de seguridad segura](backup_restore/check.md#check).
 
 - 🔎 Una copia sellada se reconoce por su contenido, sea cual sea su nombre.
 - 💽 `backup.lfbk` se copia primero en una carpeta privada de la carpeta temporal del sistema, que se elimina al final: necesita espacio para aproximadamente el tamaño del `.tar`.
 - 🐳 Con Docker, el archivo de la clave se lee antes de que el comando cambie al usuario del servidor, como un archivo de contraseña: un secreto de Docker funciona. Sin embargo, una restauración en el servidor sí deja allí la clave privada por un momento: elimínala cuando la restauración esté confirmada, o abre la copia a mano en tu ordenador y envía solo `backup.lfbk` y su contraseña.
 - ❌ Sin `--identity-file`, un `.tar` se rechaza con `sealed_backup_needs_key`; con `--identity-file`, se rechaza cualquier otro archivo. Los demás rechazos: [Abrir una copia de seguridad sellada](backup_moving.md#sealed-problems).
 
-**En Configuración › Administración › Copia de seguridad.** La tarjeta de restauración acepta un `.lfbk` y su contraseña, no el `.tar` (rechazado con `sealed_backup_needs_key`). Desempaqueta el `.tar` y abre la contraseña en tu ordenador (pasos 1 y 2 de [Abrir una a mano](#sealed-by-hand)); luego elige `backup.lfbk` en **Restaurar un archivo** y pega la contraseña cuando la tarjeta la pida ([Restaurar desde Configuración › Administración › Copia de seguridad](backup_restore.md#restore-settings)).
+**En Configuración › Administración › Copia de seguridad.** La tarjeta de restauración acepta un `.lfbk` y su contraseña, no el `.tar` (rechazado con `sealed_backup_needs_key`). Desempaqueta el `.tar` y abre la contraseña en tu ordenador (pasos 1 y 2 de [Abrir una a mano](#sealed-by-hand)); luego elige `backup.lfbk` en **Restaurar un archivo** y pega la contraseña cuando la tarjeta la pida ([Restaurar desde Configuración › Administración › Copia de seguridad](backup_restore/restore_app.md#restore-settings)).
 
 #### 🧰 Abrir una a mano {: #sealed-by-hand }
 
@@ -259,7 +260,7 @@ Sin LibreFolio, por ejemplo en un ordenador nuevo cuando el servidor antiguo ya 
 
     Con Docker, copia `backup.lfbk` en `LibreFolio-data/backups/` y ejecuta `docker compose exec librefolio python dev.py backup restore /app/backend/data/prod-docker/backups/backup.lfbk`: el comando pide la contraseña en el terminal, sin mostrarla.
 
-A partir de aquí `backup.lfbk` es una copia de seguridad segura corriente: se aplican [Comprobar una copia de seguridad](backup_restore.md#check) y [Restaurar en esta instalación](backup_restore.md#restore).
+A partir de aquí `backup.lfbk` es una copia de seguridad segura corriente: se aplican [Comprobar una copia de seguridad](backup_restore/check.md#check) y [Restaurar en esta instalación](backup_restore/index.md#restore).
 
 ### ⏰ Cada noche con cron {: #sealed-cron }
 
@@ -277,15 +278,15 @@ Con la variable establecida, `backup create --sealed` crea una copia sellada sin
 
 El comando termina con `🔏 Sealed for 1 key: only the matching private key opens its password, and this server cannot.`
 
-- ✅ Sale con `1` cuando el archivo no está donde lo pediste, como en [Mantén copias fuera del servidor](backup_restore.md#keep-copies): sus notas sobre `--output`, `PATH` y los archivos antiguos se aplican también aquí.
+- ✅ Sale con `1` cuando el archivo no está donde lo pediste, como en [Mantén copias fuera del servidor](backup_restore/off_server.md#keep-copies): sus notas sobre `--output`, `PATH` y los archivos antiguos se aplican también aquí.
 - ❌ `--sealed` no va con `--encrypt`, `--password-file`, `--password-stdin` ni `--recipient`: el comando se detiene antes de escribir nada. Una variable no establecida o no utilizable también lo detiene, con el motivo.
 - 🧪 De vez en cuando, abre una copia reciente con la clave privada ([Abrir una copia sellada](#sealed-open)): un sello que nadie ha abierto es un sello que nadie ha probado.
 
-**Con restic o Backrest.** Corrige el punto débil de [Copias de seguridad con restic o Backrest](backup_restore.md#restic): restic tiene su contraseña en el servidor, pero un repositorio de archivos `.tar` sellados no le da nada que abrir. Usa la receta de esa sección con `backup create --sealed --output /var/backups/librefolio/` en lugar de `backup create --output …`; el cifrado de restic permanece como segunda capa. Dos noches le parecen distintas a restic: planifica el espacio del repositorio para las copias que conserves. Para restaurar, `restic restore latest --target /tmp/librefolio-check`, luego [abre el `.tar`](#sealed-open) donde está la clave privada.
+**Con restic o Backrest.** Corrige el punto débil de [Copias de seguridad con restic o Backrest](backup_restore/off_server.md#restic): restic tiene su contraseña en el servidor, pero un repositorio de archivos `.tar` sellados no le da nada que abrir. Usa la receta de esa sección con `backup create --sealed --output /var/backups/librefolio/` en lugar de `backup create --output …`; el cifrado de restic permanece como segunda capa. Dos noches le parecen distintas a restic: planifica el espacio del repositorio para las copias que conserves. Para restaurar, `restic restore latest --target /tmp/librefolio-check`, luego [abre el `.tar`](#sealed-open) donde está la clave privada.
 
 ---
 
 ## 🔗 Relacionado
 
-- 📄 **[Copia de seguridad, restauración y traslado de tu instancia](backup_restore.md)** — Qué contiene una copia de seguridad, hacer una copia de seguridad, copias de seguridad seguras, …
+- 📄 **[Copia de seguridad, restauración y traslado de tu instancia](backup_restore/index.md)** — Qué contiene una copia de seguridad, hacer una copia de seguridad, copias de seguridad seguras, …
 - 📄 **[Copias de seguridad: traslado y solución de problemas](backup_moving.md)** — Lleva tu LibreFolio a casa, cuando algo va mal

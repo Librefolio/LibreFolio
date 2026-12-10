@@ -152,4 +152,4 @@ V-32 are deferred to 1.4 (developer decision of 04/11). The status stays `open` 
 | Transaction hygiene (one worker only) | `frontend/e2e/fixtures/playwright.ts` |
 | Disposable account helpers | `frontend/e2e/fixtures/onboarding-accounts.ts` |
 | `fullyParallel: true` | `frontend/playwright.config.ts` |
-| Journal (§12.3, §12.5) | `LibreFolio_developer_journal/Release_2/Phase_0/46_dataQualityE2E/plan-phase00DataQualityE2E.prompt.md` |
+| Journal (§12.3, §12.5) | `LibreFolio_developer_journal/librefolio/Release_2/phases/46_dataQualityE2E/plan-phase00DataQualityE2E.prompt.md` |

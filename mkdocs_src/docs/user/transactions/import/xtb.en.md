@@ -83,7 +83,7 @@ desktop platform and in the app: pick your device below. Personal data is hidden
 
     ![XTB app — Report is ready, the Download report button marked by an arrow](../../../static/broker-guides/xtb/xtb_mobile_6.png){ style="max-height: 560px; width: auto; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.15);" }
 
-Then upload the file in LibreFolio: see the **[Import Guide](how-to.md)**. Upload it as XTB saved it, without opening
+Then upload the file in LibreFolio: see the **[Import Guide](how-to/index.md)**. Upload it as XTB saved it, without opening
 and saving it again.
 
 ## 🔄 What Gets Imported
@@ -125,11 +125,14 @@ check.
   purchases and sales add up to, a blue note lists it: the report does not start early enough. Generate it again from
   the day you opened the account (in the app: **All**).
 - **Dates.** XTB writes every time in UTC; LibreFolio records each operation on that day.
-- **The older CSV export is no longer read.** Earlier versions of LibreFolio read the *Cash Operations* CSV of
-  xStation 5 (`ID;Type;Time;Symbol;Comment;Amount`). XTB no longer offers it: generate the Excel report instead, and
-  upload it as it is. The transactions you already imported from a CSV stay as they are; to avoid counting them twice,
-  generate the report from the day after the last one you imported, or delete the XTB transactions that CSV created and
-  import the whole history from the report.
+- **Only the Excel report.** LibreFolio does not read the *Cash Operations* CSV of xStation 5
+  (`ID;Type;Time;Symbol;Comment;Amount`), which XTB no longer offers: generate the Excel report, and upload it as it is.
+
+??? info "Data from an earlier version"
+
+    Transactions an earlier version imported from that CSV stay as they are. To avoid counting them twice, generate the
+    report from the day after the last one you imported, or delete the XTB transactions that CSV created and import the
+    whole history from the report.
 
 ## 🔗 Developer Reference
 

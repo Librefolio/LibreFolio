@@ -33,7 +33,7 @@
  * Lot B-51 adds, last, the notices section: the plugin's warnings and notes apart, each kind in a
  * subsection of its own (plan 04, `plan-phase01ImportTransactions.prompt.md`, section «B-51»).
  *
- * Plan: `LibreFolio_developer_journal/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep4Implementation.prompt.md`, F.0 (F1 · D2).
+ * Plan: `LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep4Implementation.prompt.md`, F.0 (F1 · D2).
  */
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 import type {Component} from 'svelte';

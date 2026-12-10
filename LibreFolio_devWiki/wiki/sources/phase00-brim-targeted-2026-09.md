@@ -3,7 +3,7 @@ title: "Phase 0 / 18 — targeted BRIM refinements: Crédit Agricole refactor, e
 category: source
 source_type: plan
 date_ingested: 2026-10-09
-original_path: LibreFolio_developer_journal/Release_2/phases/18_brimTargeted/plan-phase00BrimTargeted.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/18_brimTargeted/plan-phase00BrimTargeted.prompt.md
 tags: [phase0, release2, brim, credit-agricole, etoro, refactor, fees]
 related:
   - features/F-013
@@ -43,7 +43,7 @@ closures are gone (verified at `b0635b0cf`).
 
 | Role | Path |
 |------|------|
-| Plan | `LibreFolio_developer_journal/Release_2/phases/18_brimTargeted/plan-phase00BrimTargeted.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/18_brimTargeted/plan-phase00BrimTargeted.prompt.md` |
 | Crédit Agricole plugin | `backend/app/services/brim_providers/broker_credit_agricole/plugin.py` |
 | eToro plugin | `backend/app/services/brim_providers/broker_etoro/plugin.py` |
 | Shared helper | `backend/app/services/brim_providers/_brim_output.py` |

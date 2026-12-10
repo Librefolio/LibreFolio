@@ -134,7 +134,8 @@ provider URLs instead of treating a summary projection as complete edit data.
 
 Classification edits preserve PATCH intent:
 
-- an omitted `classification_params` field means no classification change;
+- an omitted `classification_params` field means no classification change *(2026-12-10: since 1.4 the wizard writes
+  no `classification_params`, and no file names into a new asset's description — they stay generic identifiers)*;
 - an explicit top-level `null` clears all classification;
 - inside a partial classification patch, omitted blocks remain unchanged and explicit
   `null` clears only that block;
@@ -226,7 +227,7 @@ transaction payload; the wizard never commits directly.
 | Classification PATCH diff | `frontend/src/lib/features/assets/assetPayload.ts` |
 | Asset create/edit and nested modal orchestration | `frontend/src/lib/features/assets/AssetModal.svelte` |
 | Backend classification PATCH semantics | `backend/app/services/assets/crud.py` |
-| BRIM routes and final duplicate endpoint | `backend/app/api/v1/brokers.py` |
+| BRIM routes and final duplicate endpoint | `backend/app/api/v1/brokers/` |
 | BRIM DTOs and positive fake-ID range | `backend/app/schemas/brim.py` |
 | Local candidate matching | `backend/app/services/brim/brim_provider.py` |
 | Generic CSV parser | `backend/app/services/brim_providers/broker_generic_csv/plugin.py` |

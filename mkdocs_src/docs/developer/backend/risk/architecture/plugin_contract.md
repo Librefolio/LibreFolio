@@ -1,0 +1,162 @@
+# 🧩 The Plugin Contract {: #plugin-contract }
+
+An analytic is one class, in `backend/app/services/risk_plugins/<analytic_code>/plugin.py`, that extends `RiskAnalytic`
+(`backend/app/services/risk/base.py`). It receives validated parameters and a prepared,
+**DB-free** `RiskExecutionContext`, and returns a `RiskComputation`. It does not open a database
+session or fetch prices: the service did that before calling it
+([Request Flow](request_flow.md#request-flow)). The recipe: [Adding a Risk Analytic](adding_an_analytic.md#adding-an-analytic).
+
+## 🏷️ Class Attributes {: #class-attributes }
+
+| Attribute | Meaning |
+|---|---|
+| `analytic_code` | Stable id matching `^[a-z][a-z0-9_]*$`: the registry key and the `analytic_code` of requests and results. |
+| `algorithm_version` | Non-empty string copied into every result's `metadata.algorithm_version`; the simulation and optimization caches key on it. Bump it when the numbers change. |
+| `name_i18n_key`, `description_i18n_key` | Frontend catalogue keys published by `GET /catalog` (by convention `risk.analytics.<name>.name` and `.description`); their texts live in the analytic's `i18n/` fragment. |
+| `output_kind` | The `RiskOutputKind` of the output model it returns. |
+| `supported_scopes`, `supported_modes` | Non-empty, unique tuples of `RiskScopeKind` and `RiskMode`; the service refuses any other combination before running. |
+| `params_model` | A Pydantic model with `ConfigDict(extra="forbid")`; its JSON Schema is published as `parameters_schema`. |
+| `min_observations` | Positive integer, the observation gate's floor. Statistical analytics use `RISK_MIN_OBSERVATIONS`. |
+| `series_inputs` | Which series it reads ([The Primary Series](request_flow.md#primary-series)); defaults to `SCOPE_ASSETS`. |
+
+## ⚙️ Compute or Execute {: #compute-or-execute }
+
+- Implement `compute(params, context) -> RiskComputation` for anything light. The default
+  `execute()` runs it with `asyncio.to_thread`, so it never blocks the event loop.
+- Override `async execute(params, context)` for work that must leave the process, as `simulation`
+  and `portfolio_optimization` do.
+
+To refuse, raise `RiskUnavailableError(message, code=RiskErrorCode..., details={...})`. The message
+stays in English for the payload and the logs; the client words the result from `error.code`.
+
+`RiskComputation` carries:
+
+- the `output`, one member of the `RiskAnalyticOutput` union, discriminated on `kind`;
+- a free-form `method` label, copied to `metadata.method`;
+- the plugin's own `warnings` and `excluded_assets`;
+- optional metadata fields: `analyzed_range`, `n_observations`, `calendar_days`,
+  `annualization_factor`, `coverage`, `return_basis`, `comparison_asset_id`, `risk_free`, the
+  simulation's sampling fields, `historical_replay_audit`. The first six fall back to the
+  context's values when left at `None`.
+
+## 🔌 Registration and Discovery {: #registry }
+
+`RiskAnalyticRegistry` (`backend/app/services/risk/registry.py`) specializes the shared plugin
+registry described in [Registry Pattern](../../../architecture/patterns/registry_pattern.md):
+
+- **Discovery** loads every analytic folder's `plugin.py`, as
+  `backend.app.services.risk_plugins.<analytic_code>.plugin`, once, on first use, under the
+  registry's lock; names starting with `_` and the name `base` are skipped.
+- **Registration** is the `@register_plugin(RiskAnalyticRegistry)` decorator. It runs
+  `validate_definition()`, so an incomplete declaration fails when the module is imported.
+- **What it checks:** every attribute present, a canonical lowercase code, non-empty version and
+  i18n keys, enum-typed kind, scopes and modes, `extra="forbid"` parameters, a positive integer
+  floor, `compute()` or `execute()` implemented, a class instantiable without arguments.
+- **Strict.** A duplicate `analytic_code` raises `DuplicatePluginCodeError`, and a plugin module
+  that fails to import makes the registry raise `PluginDiscoveryError` instead of serving a partial
+  catalogue.
+- **Lookup** strips and lower-cases the code. `list_definitions()` returns the catalogue sorted by
+  code; that list is `GET /api/v1/risk/catalog`.
+
+## 📚 The Analytics {: #analytics }
+
+| `analytic_code` | Output kind | Scopes | Modes | Floor | Reads |
+|---|---|---|---|---|---|
+| `historical_kpi` | `kpi` | asset, portfolio | historical, current_composition | 20 | primary |
+| `historical_var` | `var_cvar` | asset, portfolio | historical, current_composition | 20 | primary |
+| `drawdown_summary` | `drawdown` | asset, portfolio | historical | 2 | primary |
+| `correlation` | `matrix` | asset_set, portfolio | historical, current_composition | per pair, 20 by default | scope assets |
+| `risk_contribution` | `contribution` | portfolio | current_composition | 20 | scope assets |
+| `asset_risk_return` | `risk_return` | asset, portfolio | current_composition | 20 | scope assets |
+| `comparison` | `comparison` | asset, portfolio | historical, current_composition | 20 | primary + benchmark |
+| `stress` | `stress` | asset, asset_set, portfolio | current_composition | 1 | scope assets |
+| `simulation` | `simulation` | asset, portfolio | current_composition | 30 | scope assets |
+| `portfolio_optimization` | `optimization` | asset_set, portfolio | historical | 30 | scope assets |
+| `asset_set_kpi` | `kpi_set` | asset_set | historical | 20 | scope assets |
+| `asset_set_var` | `var_cvar_set` | asset_set | historical | 20 | scope assets |
+| `asset_set_drawdown` | `drawdown_set` | asset_set | historical | 2 | scope assets |
+| `asset_set_risk_return` | `risk_return_set` | asset_set | historical | 20 | scope assets |
+| `asset_set_comparison` | `comparison_set` | asset_set | historical | 20 | scope assets |
+| `rate_shock` | `rate_shock` | asset | current_composition | 1, never gated (no series read) | the profile's modified duration |
+
+"20" is `RISK_MIN_OBSERVATIONS`. `stress` covers two methods: `hypothetical` (bucket shocks along
+one dimension) and `historical_replay` (a crisis window, with proxies and exclusions). The five
+`*_set` output kinds are lists of per-asset rows with no set-level figure: a selection has no
+weights, so there is nothing to aggregate.
+
+### 📈 The Rates Scenario
+
+`rate_shock` is the rates scenario of an asset. For each parallel move of the yield it is asked
+(`yield_changes`, decimal ratios, up and down alike, within two points), it gives the price change
+−modified duration × Δy (`duration_price_change()` in `financial_math/bond_duration.py`): a
+first-order estimate with no convexity.
+
+- **The duration** is the asset profile's `modified_duration`, read by
+  `load_asset_classifications()` with the day its value was read and its source: the step holding
+  the analysis day, or the first reading when the day comes before it.
+- **The profile** is loaded by the scope as for the hypothetical stress (`reads_asset_profile()`
+  in `risk/plan.py`). No return series is read, so no observation gate applies
+  (`available_observations()` answers `None`).
+- **Without a duration** the answer is `data_unavailable` with
+  `details.reason = "no_modified_duration"`, never a zero.
+
+### 📉 The Drawdown Episode {: #drawdown-episode }
+
+`drawdown_summary` (`RiskDrawdownOutput`) and `asset_set_drawdown` (one `RiskAssetSetDrawdownItem`
+per asset) publish the same episode, built by `drawdown_episodes()` in
+`backend/app/services/risk/metrics.py`: the current drawdown with its running peak and duration,
+and the maximum drawdown with its dates, recovery status (`no_drawdown`, `recovered` or `open`),
+duration and recovered fraction.
+
+Two of its fields are the gain back to the peak, `-d / (1 + d)` for a drawdown `d` ≤ 0 (−20 %
+needs +25 %, −50 % needs +100 %), from `required_recovery_return()` in
+`backend/app/services/financial_math/returns.py` ([Financial Math Layer](../../financial_math/index.md)).
+Both are `ge=0` and `null` for a total loss (a drawdown of −100 %):
+
+- `remaining_to_peak_ratio` — from the **current** value to the running peak. Required but
+  nullable; `0` when the current drawdown is within `ZERO_TOLERANCE` of zero.
+- `maximum_drawdown_trough_to_peak_ratio` — from the **maximum** drawdown's trough to the peak
+  before it, open or recovered alike: the depth of the fall, not its recovery. Optional (default
+  `null`); `0` with `no_drawdown`, where the episode validator rejects a positive value.
+
+A `null` ratio is an undefined value, not a failure ([Result Statuses](request_flow.md#statuses)).
+The result also carries one `total_loss_no_recovery` warning (key
+`risk.warnings.total_loss_no_recovery`, in the shared vocabulary:
+[Warnings, Errors and Localization](api.md#localization)).
+
+- It sets `degrades_result=False`: the drawdown is exact, so on its own it leaves the result `ok`.
+- `asset_set_drawdown` emits one warning for the whole set,
+  `risk.warnings.total_loss_no_recovery_assets`, listing the assets in `details.asset_ids`; the
+  service turns them into the sentence's `count` and `names`.
+- AI Export's drawdown sections carry the `null` and the warning instead of failing
+  ([AI Export Composition](../../../architecture/patterns/ai_export_composition/risk_evidence.md#drawdown-risk-context)).
+
+---
+
+## 🔢 By Level {: #by-level }
+
+The frontend asks the four questions of the Dashboard and Broker Detail as levels L1–L4, and the
+lab on the Assets page as its own sections. On one asset, the Asset Detail asks L1 and L4 only:
+one asset has nothing to diversify (no L2) and draws no benchmark level (no L3).
+
+Which component renders which result is presentation and may move; the request side is the
+contract: `buildBaseAnalytics()` in `frontend/src/lib/features/risk/riskAnalysisHelpers.ts` (the
+base waves) and `LEVEL_ON_DEMAND_ANALYSES` in `riskPanelController.svelte.ts` (L3: `comparison`;
+L4: `stress`, `replay`, `simulation`).
+
+| Surface | Level | Analytics | How it is asked |
+|---|---|---|---|
+| Dashboard, Broker Detail (`portfolio`) | L1 *How much can it hurt?* | `historical_var` (1-day and 30-day instances), `drawdown_summary`, `historical_kpi` | Historical base wave |
+| | *How does it move?* (the positive twins) | L1's own answers: the KPI's positive fields, the 30-day `historical_var`'s `best_horizon`, `drawdown_summary`'s largest rally and average drawdown; the daily instance's `gain_threshold` and `gain_bin_edge` colour L1's histogram | Nothing of its own: L1's historical base wave |
+| | L2 *Am I as diversified as I think?* | `risk_contribution`, `correlation` | Current-composition and historical base waves |
+| | L3 *Am I being paid for this risk?* | `historical_kpi` and `asset_risk_return` on the current composition; `comparison` against the shared benchmark | Base wave; comparison on demand |
+| | L4 *What if…?* | `stress` (historical replay and hypothetical shock), `simulation` | On demand |
+| Assets, **Correlation** tab (`asset_set`) | Correlation | `correlation` | Historical base wave |
+| | L1° *How much did each of these hurt?* | `asset_set_var` (1-day and 30-day), `asset_set_drawdown` | Historical base wave, never with the benchmark |
+| | *How did each one move?* | `asset_set_kpi` under instance `base-historical-asset_set_kpi-move`; it also reads the 30-day `asset_set_var`'s `best_horizon` and `asset_set_drawdown`'s `largest_rally*` and `average_drawdown` fields | L1°'s historical base wave (same request), never with the benchmark |
+| | L3° *What did each of these pay for its risk?* | `asset_set_kpi`, `asset_set_risk_return`, and `asset_set_comparison` when a benchmark is chosen | Historical base wave |
+| | L4° *What if…?* | `stress`, historical replay only | On demand |
+| Asset Detail (`asset`) | L1 *How much can it hurt?* | As on the Dashboard | Historical base wave |
+| | *How does it move?* | As on the Dashboard | Nothing of its own |
+| | L4 *What if…?* | `stress` (historical replay; hypothetical shock by sector or region, never by asset type), `simulation`; `rate_shock`, the rates scenario (`levels/l4/L4Rates.svelte`) | `stress` and `simulation` on demand; `rate_shock` in the current-composition base wave |
+| None | — | `portfolio_optimization` | API only: no panel requests it |

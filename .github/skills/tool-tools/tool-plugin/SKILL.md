@@ -13,7 +13,7 @@ Use when adding or changing a Tool plugin, not an Asset/FX/BRIM provider.
 - `backend/app/schemas/tools.py`
 - `backend/app/services/tools/registry.py`
 - `backend/app/services/tools/schema.py`
-- `mkdocs_src/docs/developer/architecture/patterns/tool_plugins.en.md`
+- `mkdocs_src/docs/developer/architecture/patterns/tool_plugins/` (`index.md`, `contract.md`, `api.md`, `isolated_execution.md`, `frontend.md`)
 
 Code is authoritative. Never turn an old plan or a successful test-only fixture into
 a claim that the real Tool is integrated.
@@ -127,7 +127,9 @@ Pass the context's function down to a pure engine as an optional callable; never
   renderer (a key composed at run time is one the i18n audit cannot prove; see `BusyPanel.svelte`).
 
 The planner's phases (`validate`, `model`, `search`, `verify`, `report`) are in
-`backend/app/services/pac_allocator/progress.py`. Details: the developer page, «Progress phases».
+`backend/app/services/pac_allocator/progress.py`. Details: the developer page
+`tool_plugins/api.md`, «Progress phases»; the planner's own:
+`mkdocs_src/docs/developer/backend/pac_allocator/tool_envelope.md`, «Progress phases».
 
 ## Limits by usable CPUs
 
@@ -137,8 +139,8 @@ going up, where a row may change **only the time fields** of the operations (oth
 service with `invalid_operation_policy`). The platform counts the usable CPUs once (`services/tools/cpus.py`: affinity
 and cgroup quota) and picks the last row the machine reaches (`catalog.operations_for`), for the catalogue and for
 every job. Empty: the declared `operations` hold on every machine. The planner's table: `turns_for` and
-`_PLANNER_OPERATIONS_BY_CPUS` in `tool_plugins/pac_allocator/plugin.py`. Details: the developer page, «Rows by usable
-CPUs».
+`_PLANNER_OPERATIONS_BY_CPUS` in `tool_plugins/pac_allocator/plugin.py`. Details: the developer page
+`tool_plugins/isolated_execution.md`, «Rows by usable CPUs».
 
 `deterministic` on an operation policy is a declaration only: the catalogue publishes it, nothing branches on it. It
 enables no cache and no shared execution.
@@ -148,7 +150,8 @@ enables no cache and no shared execution.
 Lines logged in `compute()` (`get_logger(__name__)`) reach the server's log through the
 worker's pipe, at the server's level, with `execution_id` and `request_id`: at most 200
 per job, secrets masked. Log identifiers, counts, timings and states; never the parameters
-or personal data. Details: the developer page, «Log lines from the worker».
+or personal data. Details: the developer page
+`tool_plugins/isolated_execution.md`, «Log lines from the worker».
 
 ## Typed client and custom UI
 
@@ -185,7 +188,7 @@ A tool may declare `settings_fields` (family `tool`, CP12): personal (`user`) or
 The values are keyed by the **tool code** of each service. The parent resolves them for the user who asks
 (`services/tools/settings.py`) and the job carries them to the worker; `compute()` reads `self.settings.get("key")` and still
 touches no database. A required field without a value makes that item `service_unavailable` before any worker starts. Details and
-a worked example: `mkdocs_src/docs/developer/architecture/patterns/plugin_settings.md#tool-field`.
+a worked example: `mkdocs_src/docs/developer/architecture/patterns/plugin_settings/index.md#tool-field`.
 
 ## Completion evidence
 

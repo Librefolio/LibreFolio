@@ -79,7 +79,7 @@ model's docstring; ``GET /path`` is the route's docstring or ``description=``, `
 Never patch ``generated.ts`` by hand: the next ``api sync`` writes it again.
 
 When OCT-001 is red, the generator or its options changed: verify the rule again (journal plan
-``LibreFolio_developer_journal/Release_2/Phase_1/08_email/plan-phase01Email.prompt.md``, «E-5.0», and its matrices)
+``LibreFolio_developer_journal/librefolio/Release_2/Phase_1/08_email/plan-phase01Email.prompt.md``, «E-5.0», and its matrices)
 before moving ``VERIFIED_VERSION`` or ``VERIFIED_OPTIONS``.
 
 OCT-001 pins the generator; OCT-010…018 run the model on small hand-written documents, each case stating the
@@ -111,7 +111,7 @@ from backend.test_scripts.test_utils import print_info, print_section, print_suc
 REPO_ROOT = Path(__file__).resolve().parents[3]
 PACKAGE_JSON = REPO_ROOT / "frontend" / "package.json"
 PACKAGE_LOCK = REPO_ROOT / "frontend" / "package-lock.json"
-PLAN = "LibreFolio_developer_journal/Release_2/Phase_1/08_email/plan-phase01Email.prompt.md"
+PLAN = "LibreFolio_developer_journal/librefolio/Release_2/Phase_1/08_email/plan-phase01Email.prompt.md"
 
 GENERATOR = "openapi-zod-client"
 #: The generator the rule was verified on, as frontend/package-lock.json pins it: what `npm ci` installs.

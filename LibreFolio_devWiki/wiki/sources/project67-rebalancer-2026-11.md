@@ -3,7 +3,7 @@ title: "Project 67 — the Portfolio Rebalancer and the common planner engine (r
 category: source
 source_type: plan
 date_ingested: 2026-12-04
-original_path: LibreFolio_developer_journal/Release_2/Phase_2/67_rebalancer/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/
 tags: [pac-allocator, rebalancer, planner, scip, tools, release-1.4, project-67]
 related:
   - features/F-108
@@ -11,6 +11,7 @@ related:
   - decisions/planner-one-score-objective
   - problems/planner-same-request-different-plans
   - sources/phase00-pac-rebalancer-design-2026-09
+  - sources/project67-rebalancer-ingest-2026-12
 ---
 
 # Source: project 67, the Portfolio Rebalancer
@@ -22,7 +23,8 @@ the developer (`decisioni-REB.md`, M1–M34 and their follow-ups), and eight blo
 objective, sales and taxes, the broker profile, the interface, tests and docs, the search time (three searches in turns
 by usable CPUs), and SLIP — the PAC moved onto the common engine. «Invest only» was delivered; the block on sales and
 taxes (approved 12/11/2026, «tappa 2») is not delivered at 04/12/2026: the app shows «Invest and sell» as coming soon.
-This page is a short filing made with F-108 (04/12/2026), not a full ingest of the folder.
+This page was a short filing made with F-108 (04/12/2026); the full ingest of the folder is
+[[sources/project67-rebalancer-ingest-2026-12]] (10/12/2026).
 
 ## Key Takeaways
 - Both planner Tools minimise one score, `plan_score = λ·D/R + C`, with a target fidelity chosen by the user —
@@ -49,10 +51,10 @@ This page is a short filing made with F-108 (04/12/2026), not a full ingest of t
 
 | Role | Path |
 |------|------|
-| General plan | `LibreFolio_developer_journal/Release_2/Phase_2/67_rebalancer/plan-phase02Rebalancer.prompt.md` |
-| Decisions | `LibreFolio_developer_journal/Release_2/Phase_2/67_rebalancer/decisioni-REB.md` |
-| Specification | `LibreFolio_developer_journal/Release_2/Phase_2/67_rebalancer/specifica-REB.md` |
-| Contract | `LibreFolio_developer_journal/Release_2/Phase_2/67_rebalancer/contratto-REB.md` |
-| Single objective | `LibreFolio_developer_journal/Release_2/Phase_2/67_rebalancer/plan-phase02Step2SingleObjective.prompt.md` |
-| Search time | `LibreFolio_developer_journal/Release_2/Phase_2/67_rebalancer/plan-phase02Step7SearchTime.prompt.md` |
-| SLIP | `LibreFolio_developer_journal/Release_2/Phase_2/67_rebalancer/plan-phase02Step8Slip.prompt.md` |
+| General plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/plan-phase02Rebalancer.prompt.md` |
+| Decisions | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/decisioni-REB.md` |
+| Specification | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/specifica-REB.md` |
+| Contract | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/contratto-REB.md` |
+| Single objective | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/plan-phase02Step2SingleObjective.prompt.md` |
+| Search time | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/plan-phase02Step7SearchTime.prompt.md` |
+| SLIP | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/plan-phase02Step8Slip.prompt.md` |

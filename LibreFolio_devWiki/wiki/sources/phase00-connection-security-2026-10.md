@@ -3,7 +3,7 @@ title: "Phase 0 / 36 — connection security indicator and login without account
 category: source
 source_type: plan
 date_ingested: 2026-10-09
-original_path: LibreFolio_developer_journal/Release_2/phases/36_connectionSecurity/plan-phase00ConnectionSecurity.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/36_connectionSecurity/plan-phase00ConnectionSecurity.prompt.md
 tags: [phase0, release2, security, auth, https, enumeration, sidebar]
 related:
   - decisions/connection-security-server-never-upgrades
@@ -43,7 +43,7 @@ client address — and, on the way, closed an account-enumeration leak in the lo
 
 | Role | Path |
 |------|------|
-| Plan | `LibreFolio_developer_journal/Release_2/phases/36_connectionSecurity/plan-phase00ConnectionSecurity.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/36_connectionSecurity/plan-phase00ConnectionSecurity.prompt.md` |
 | Verdict | `frontend/src/lib/utils/security/connectionSecurity.ts` |
 | Indicator | `frontend/src/lib/components/layout/ConnectionSecurityIndicator.svelte` |
 | Endpoint | `backend/app/api/v1/system/connection.py` |

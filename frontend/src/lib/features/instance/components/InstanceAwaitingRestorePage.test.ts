@@ -12,7 +12,7 @@
  *     `role="alert"` anywhere) with an `h1` reading `instance.awaitingRestore.title` and the paragraph
  *     `instance-awaiting-restore-message` reading `instance.awaitingRestore.message`; the root also holds the note
  *     `instance-awaiting-restore-auto` (`instance.awaitingRestore.autoReload`) and the button
- *     `instance-awaiting-restore-retry` named `instance.awaitingRestore.retry`;
+ *     `instance-awaiting-restore-retry` named `common.tryAgain`;
  *   - nothing else to act on: no logout button (the retry is the only button), no link, no form, no field;
  *   - the four keys have a string in all four shipped catalogues (`$lib/i18n/{en,it,fr,es}.json`);
  *   - the background is the login page's own `AnimatedBackground` (`$lib/components/ui/AnimatedBackground.svelte`,
@@ -64,7 +64,7 @@ const KEYS = {
     title: 'instance.awaitingRestore.title',
     message: 'instance.awaitingRestore.message',
     autoReload: 'instance.awaitingRestore.autoReload',
-    retry: 'instance.awaitingRestore.retry',
+    retry: 'common.tryAgain',
 } as const;
 
 /** The default interval of the contract: 30 s. */

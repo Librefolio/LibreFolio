@@ -3,7 +3,7 @@ title: "R3-SP-D Plan Chain — FormModal Props + Event Picker + WAC FX Feedback 
 category: source
 source_type: plan
 date_ingested: 2026-06-04
-original_path: LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/plan-R3-SP-D-FormModalEventPickerWacFx.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/plan-R3-SP-D-FormModalEventPickerWacFx.prompt.md
 tags: [transactions, form-modal, wac, fx, asset-events, frontend, backend]
 related:
   - sources/r2-sp-c-bugfix-chain
@@ -20,7 +20,7 @@ related:
 
 > **Ingested**: 2026-06-04 @ `ac37afe7e`
 > **Status**: ✅ ALL DONE (2026-06-01 → 2026-06-04)
-> **Origin**: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/`
+> **Origin**: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/`
 > **Previous in the chain**: [[sources/r2-sp-c-bugfix-chain]] · **Master plan**: [[sources/r2-walktest-feedback-master]]
 
 ---
@@ -126,13 +126,13 @@ related:
 
 | Role | Path |
 |------|------|
-| Root plan (SP-D) | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/plan-R3-SP-D-FormModalEventPickerWacFx.prompt.md` |
-| BugfixRound1 | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/Bugfix-SPD/plan-R3-SP-D-BugfixRound1.prompt.md` |
-| BugfixRound2 | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/Bugfix-SPD/plan-R3-SP-D-BugfixRound2.prompt.md` |
-| WacCurrency | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/Bugfix-SPD/plan-R3-SP-D-WacCurrency.prompt.md` |
-| WacCurrencyFix | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/Bugfix-SPD/plan-R3-SP-D-WacCurrencyFix.prompt.md` |
-| WacFxEnrich | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/Bugfix-SPD/plan-R3-SP-D-WacFxEnrich.prompt.md` |
-| WAC service (wac_service.py was git-mv'd into the portfolio service on 2026-06-10) | `backend/app/services/portfolio_service.py` |
+| Root plan (SP-D) | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/plan-R3-SP-D-FormModalEventPickerWacFx.prompt.md` |
+| BugfixRound1 | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/Bugfix-SPD/plan-R3-SP-D-BugfixRound1.prompt.md` |
+| BugfixRound2 | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/Bugfix-SPD/plan-R3-SP-D-BugfixRound2.prompt.md` |
+| WacCurrency | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/Bugfix-SPD/plan-R3-SP-D-WacCurrency.prompt.md` |
+| WacCurrencyFix | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/Bugfix-SPD/plan-R3-SP-D-WacCurrencyFix.prompt.md` |
+| WacFxEnrich | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/Bugfix-SPD/plan-R3-SP-D-WacFxEnrich.prompt.md` |
+| WAC service (wac_service.py was git-mv'd into the portfolio service on 2026-06-10) | `backend/app/services/portfolio/portfolio_service.py` |
 | Financial utils (financial_utils.py → wac_utils.py on 2026-06-10 → the average-cost function on 2026-10-07) | `backend/app/services/financial_math/average_cost.py` |
 | Transaction service | `backend/app/services/transactions/transaction_service.py` |
 | FormModal | `frontend/src/lib/features/transactions/form/TransactionFormModal.svelte` |

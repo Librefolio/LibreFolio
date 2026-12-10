@@ -16,7 +16,7 @@ Au-dessus de la liste, vous trouverez **Rapports téléversés**, **Voir dans Tr
 2. Choisissez le **Type** et remplissez les champs obligatoires — voir [Formulaire de transaction](../transactions/form.md).
 3. Cliquez sur **Appliquer** pour placer la ligne dans l'espace de travail, puis sur **Tout enregistrer** pour l'enregistrer.
 
-Rien n'est enregistré avant **Tout enregistrer** : d'ici là, vous pouvez ajouter d'autres lignes, les modifier ou annuler (voir [L'espace de travail groupé](../transactions/index.md#bulk-workspace)).
+Rien n'est enregistré avant **Tout enregistrer** : d'ici là, vous pouvez ajouter d'autres lignes, les modifier ou annuler (voir [L'espace de travail groupé](../transactions/bulk-workspace.md)).
 
 ---
 
@@ -33,14 +33,14 @@ Rien n'est enregistré avant **Tout enregistrer** : d'ici là, vous pouvez ajout
 **Importer** ouvre l'espace de travail en même temps que l'**Assistant d'importation** (BRIM, le module d'importation des rapports de courtier). L'assistant lit les fichiers exportés par votre courtier, vous permet de vérifier chaque ligne et transmet le résultat à l'espace de travail : rien n'est écrit avant **Tout enregistrer**.
 
 - 📥 **[Importer depuis un courtier](../transactions/import/index.md)** — courtiers et formats pris en charge.
-- 🧙 **[Comment importer des transactions](../transactions/import/how-to.md)** — l'assistant, étape par étape.
+- 🧙 **[Comment importer des transactions](../transactions/import/how-to/index.md)** — l'assistant, étape par étape.
 
 Le même assistant s'ouvre depuis **Importer** sur la page [Transactions](../transactions/index.md).
 
 ??? tip "🧩 Votre courtier n'est pas encore pris en charge — ce que vous pouvez faire"
 
     - **Demander un plugin** : ouvrez une [demande de plugin](https://github.com/Librefolio/LibreFolio/issues/new?template=plugin_request.yml) sur GitHub et joignez un échantillon anonymisé de l'export du courtier.
-    - **Écrire un plugin** : le [Guide des plugins BRIM](../../developer/architecture/patterns/brim_plugin_guide.md) explique le contrat du plugin, et [Contribuer](../../community/contribute.md) présente le flux de travail.
+    - **Écrire un plugin** : le [Guide des plugins BRIM](../../developer/architecture/patterns/brim_plugin_guide/index.md) explique le contrat du plugin, et [Contribuer](../../community/contribute.md) présente le flux de travail.
     - Si des lignes importées continuent d'apparaître incorrectes, l'étape **Corrections** de l'assistant renvoie vers GitHub afin que vous puissiez signaler un éventuel bogue de l'importateur.
 
 ---
@@ -58,4 +58,6 @@ Le bouton **Rapports téléversés** ouvre la liste des fichiers de rapports sto
 
 Le téléversement et la suppression de rapports nécessitent les droits Propriétaire ou Éditeur sur le courtier.
 
-Les rapports qu'une ancienne version de LibreFolio a stockés sans courtier ne figurent pas dans cette liste : la personne qui les a téléversés et les administrateurs les trouvent sur la page [Fichiers et téléversements](../files/index.md#broker-reports).
+??? info "Données d'une version précédente"
+
+    Un rapport qu'une version antérieure de LibreFolio a stocké sans courtier ne figure pas dans cette liste : la personne qui l'a téléversé et les administrateurs le trouvent sur la page [Fichiers et téléversements](../files/index.md#broker-reports).

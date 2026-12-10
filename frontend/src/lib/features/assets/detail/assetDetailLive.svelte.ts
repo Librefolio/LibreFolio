@@ -81,8 +81,8 @@ export class AssetDetailLive {
             const rangeStart = input.rangeStart;
             // The change belonged to the context that just changed (asset, currency, range): unknown until the next poll.
             this.rangeDelta = null;
-            // Without a provider `POST /assets/prices/current` only echoes the stored price, and every answer counts as
-            // a portfolio mutation: no poller for a manual asset, nor before the assignment has loaded (Z-8).
+            // Without a provider `POST /assets/prices/current` only echoes the stored price (`db:*`, never a signal on
+            // the portfolio bus since ALLOC-2): no poller for a manual asset, nor before the assignment has loaded (Z-8).
             if (!input.isHeadToday || !id || !hasProvider) {
                 this.currentPrice = null;
                 this.conversionFailed = false;

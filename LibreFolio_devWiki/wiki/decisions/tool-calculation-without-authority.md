@@ -78,7 +78,7 @@ The review dossier of the platform (workstream C, 2026-09-11, §3.3) lists these
 | Plugin base and execution context | `backend/app/services/tools/base.py` |
 | Authenticated routes | `backend/app/api/v1/tools.py` |
 | The PAC planner's domain-copy endpoint | `backend/app/api/v1/portfolio_api.py` |
-| Developer doc («Scope and authority») | `mkdocs_src/docs/developer/architecture/patterns/tool_plugins.en.md` |
+| Developer doc («Scope and authority») | `mkdocs_src/docs/developer/architecture/patterns/tool_plugins/index.md` |
 | User doc («Good to know») | `mkdocs_src/docs/user/tools/index.en.md` |
-| Platform plan (§1, the developer's decisions) | `LibreFolio_developer_journal/Release_2/Phase_0/16_toolPlatform/plan-phase00ToolPlatform.prompt.md` |
-| Review dossier (§3.3) | `LibreFolio_developer_journal/Release_2/Phase_0/16_toolPlatform/dossier-piattaforma-tool.md` |
+| Platform plan (§1, the developer's decisions) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/16_toolPlatform/plan-phase00ToolPlatform.prompt.md` |
+| Review dossier (§3.3) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/16_toolPlatform/dossier-piattaforma-tool.md` |

@@ -112,7 +112,7 @@
         {/if}
 
         <div class="flex flex-wrap items-center gap-3">
-            <Button label={$_('backup.cleanup.save')} variant="primary" disabled={!canSave} busy={panelState === 'saving'} onclick={() => void save()} data-testid="backup-cleanup-save" />
+            <Button label={$_('common.save')} variant="primary" disabled={!canSave} busy={panelState === 'saving'} onclick={() => void save()} data-testid="backup-cleanup-save" />
         </div>
     </FoldPanel>
 </div>

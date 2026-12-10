@@ -82,9 +82,21 @@ La prima esportazione legge l'intera cronologia; le successive partono dall'ulti
 
 ## 📥 Importazione {: #import }
 
-Importa ciascun file nel proprio broker, nella stessa importazione o in momenti diversi: nella [Procedura guidata di importazione](how-to.md), trascina i file CSV e assegna ciascuno al suo broker. Non importare mai lo stesso file in due broker: le sue transazioni verrebbero contate due volte.
+Importa ciascun file nel proprio broker, nella stessa importazione o in momenti diversi: nella [Procedura guidata di importazione](how-to/index.md), trascina i file CSV e assegna ciascuno al suo broker. Non importare mai lo stesso file in due broker: le sue transazioni verrebbero contate due volte.
 
-Vengono importati solo gli ordini **eseguiti**. Gli ordini in sospeso, annullati, scaduti o rifiutati vengono lasciati fuori in silenzio, senza alcuna nota: un ordine eseguito più tardi arriva con l'esportazione successiva. Una riga con uno stato che LibreFolio non conosce è elencata in un avviso ambra, con un link per aprire una issue su GitHub.
+Vengono importati solo gli ordini **eseguiti**. Gli ordini in sospeso, annullati, scaduti o rifiutati vengono lasciati fuori in silenzio, senza alcuna nota: un ordine eseguito più tardi arriva con l'esportazione successiva. Fa eccezione un ordine in sospeso eseguito in parte: non viene ancora importato, e un avviso conta questi ordini, dicendo che arrivano eseguiti con un'esportazione successiva. Una riga con uno stato che LibreFolio non conosce è elencata in un avviso ambra, con un link per aprire una issue su GitHub.
+
+Un'**imposta restituita** — un'imposta negativa su una vendita, o una riga *Taxes* positiva — viene importata come **Interesse**, con la descrizione *Tax refund*: è denaro restituito dal guadagno del tuo investimento, quindi conta nei tuoi rendimenti. Una nota blu elenca queste righe durante l'importazione.
+
+**Commissioni e imposte** arrivano come **Commissione** e **Imposta** a sé, [collegate](../form.md) all'operazione della loro riga: la commissione dell'ordine e l'imposta di un'operazione a quell'**Acquisto** o **Vendita**, l'imposta trattenuta su un dividendo o su un interesse a quel **Dividendo** o **Interesse**, anche sul conto deposito. Una commissione o un'imposta che è una riga a sé nel file, come l'abbonamento PRIME+ o una riga *Taxes*, resta una **Commissione** o un'**Imposta** a sé. Addebiti già salvati senza collegamento: [Spese da un'importazione](../linked-charges/index.md#import).
+
+??? info "🚫 Righe che non vengono importate"
+
+    Ognuno dei casi seguenti è elencato in un avviso ambra durante l'importazione:
+
+    - **Trasferimenti di titoli, operazioni societarie, righe con importo zero** e tipi che LibreFolio non legge ancora: aggiungili a mano se muovono azioni o liquidità.
+    - **Storni** (file dell'esportatore di LibreFolio): una riga che storna una transazione già registrata. Controlla quella transazione e correggila a mano.
+    - **Righe senza dettaglio di commissioni e imposte** (file dell'esportatore di LibreFolio) vengono importate con l'importo mostrato da Scalable, senza una **Commissione** o un'**Imposta** separata. Esporta di nuovo con l'opzione per includere commissioni e imposte per averle.
 
 !!! note "💡 Un file nel broker sbagliato"
 
@@ -96,7 +108,7 @@ Il denaro che sposti tra il conto broker e il conto deposito compare in entrambi
 
 1. il conto da cui esce il denaro registra un **Prelievo**;
 2. il conto in cui arriva registra un **Deposito**, nello stesso giorno e per lo stesso importo;
-3. unisci i due in un unico **Giroconto**: dopo l'importazione, mentre le [nuove righe](../index.md#bulk-workspace) aspettano **Salva tutto**, LibreFolio ti suggerisce le coppie, e prima di salvare ti chiede conferma se non le hai esaminate.
+3. unisci i due in un unico **Giroconto**: dopo l'importazione, mentre le [nuove righe](../bulk-workspace.md) aspettano **Salva tutto**, LibreFolio ti suggerisce le coppie, e prima di salvare ti chiede conferma se non le hai esaminate.
 
 ??? info "🔍 Come vengono trovate le coppie, e come correggerle"
 
@@ -109,4 +121,4 @@ Il denaro che sposti tra il conto broker e il conto deposito compare in entrambi
 
 - [Importatori Scalable Capital](../../../developer/backend/brim/scalable.md)
 - [Elenco dei provider BRIM](../../../developer/backend/brim/providers_list.md)
-- [Dire il perché con un codice](../../../developer/architecture/patterns/brim_plugin_guide.md#cannot-parse-detail): i rifiuti dei due importatori
+- [Dire il perché con un codice](../../../developer/architecture/patterns/brim_plugin_guide/refusals.md#cannot-parse-detail): i rifiuti dei due importatori

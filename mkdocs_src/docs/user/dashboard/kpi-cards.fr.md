@@ -36,7 +36,7 @@ Combien d'argent vos investissements ont-ils gagné sur la période sélectionn�
 **Comment la lire**
 
 - **Le vert est un gain, le rouge une perte** — et un dépôt ou un retrait n'est ni l'un ni l'autre.
-- **Les quatre lignes expliquent le grand chiffre.** Ce qu'elles ne peuvent pas voir figure dans la [vue Période](positions.md#performance) : l'effet des taux de change sur les liquidités que vous détenez dans une autre devise y apparaît comme **Effet de change sur les liquidités**, une ligne pour chaque courtier dont les liquidités ont été affectées par les taux. Lorsque vous ne regardez qu'une partie de vos courtiers, les titres transférés vers ou depuis un courtier hors de votre sélection comptent à leur valeur de marché du jour : le gain qu'ils ont réalisé chez l'autre courtier apparaît comme **Transferts à la valeur de marché**, une ligne pour chaque courtier concerné ([comment ça marche](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md#transfers-at-market-value)). Le reste — comme des actifs passant d'un de vos courtiers à un autre le premier ou le dernier jour — constitue le **Résidu autre / de réconciliation**.
+- **Les quatre lignes expliquent le grand chiffre.** Ce qu'elles ne peuvent pas voir figure dans la [vue Période](positions/period.md) : l'effet des taux de change sur les liquidités que vous détenez dans une autre devise y apparaît comme **Effet de change sur les liquidités**, une ligne pour chaque courtier dont les liquidités ont été affectées par les taux. Lorsque vous ne regardez qu'une partie de vos courtiers, les titres transférés vers ou depuis un courtier hors de votre sélection comptent à leur valeur de marché du jour : le gain qu'ils ont réalisé chez l'autre courtier apparaît comme **Transferts à la valeur de marché**, une ligne pour chaque courtier concerné ([comment ça marche](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md#transfers-at-market-value)). Le reste — comme des actifs passant d'un de vos courtiers à un autre le premier ou le dernier jour — constitue le **Résidu autre / de réconciliation**.
 - **La barre la plus longue** correspond à la ligne qui a le plus influé sur votre résultat.
 
 ??? info "📏 La ligne sous le grand chiffre — comment elle est calculée"
@@ -132,8 +132,8 @@ Ce capital correspond à tous les dépôts moins tous les retraits, plus le coû
 
 ## 🔗 Voir aussi
 
-- 🔍 **[Positions et analyse](positions.md)** — les mêmes résultats, position par position
-- 📊 **[Graphiques](charts.md)** — la vue **P&L** du graphique Croissance suit votre P&L total dans le temps
+- 🔍 **[Positions et analyse](positions/index.md)** — les mêmes résultats, position par position
+- 📊 **[Graphiques](charts/index.md)** — la vue **P&L** du graphique Croissance suit votre P&L total dans le temps
 - 📐 **[Vue d'ensemble des métriques de performance](../../financial-theory/technical-analysis/performance-metrics/index.md)** — chaque métrique de ces cartes, avec sa formule
 - 🛠️ **[Détails techniques](../../developer/frontend/pages/index.md#dashboard)** — pour les développeurs : d'où viennent les chiffres des cartes
 

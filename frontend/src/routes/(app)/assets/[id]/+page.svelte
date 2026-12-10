@@ -2322,7 +2322,7 @@
             }
         } else if (!silent) {
             const reason = assetOutcome.reason;
-            toasts.error('Sync failed: ' + (reason instanceof Error ? reason.message : String(reason ?? 'unknown')));
+            toasts.error($t('assets.sync.failedReason', {values: {error: reason instanceof Error ? reason.message : String(reason ?? $t('common.unknownError'))}}));
         }
 
         let fxSyncAccepted = false;
@@ -2343,7 +2343,7 @@
                     try {
                         await ensureFxRangeLoaded(slug, requestedCacheRange.start, requestedCacheRange.end);
                     } catch (error: any) {
-                        if (current() && !silent) toasts.error(`FX sync failed: ${error?.message || 'unknown'}`);
+                        if (current() && !silent) toasts.error($t('assets.sync.fxFailed', {values: {error: error?.message || $t('common.unknownError')}}));
                     }
                     if (!current()) return;
                 }
@@ -2353,7 +2353,7 @@
             // One sync per pair at a time (81 U35): a pair already syncing is said as that, not as a failure.
             const busy = asFxSyncBusy(reason);
             if (busy) toasts.warning(fxSyncBusyText(tr, busy));
-            else toasts.error(`FX sync failed: ${reason instanceof Error ? reason.message : String(reason ?? 'unknown')}`);
+            else toasts.error($t('assets.sync.fxFailed', {values: {error: reason instanceof Error ? reason.message : String(reason ?? $t('common.unknownError'))}}));
         }
 
         if (!current() || (!assetSyncAccepted && !fxSyncAccepted)) return;
@@ -2435,7 +2435,7 @@
             try {
                 await ensureFxRangeLoaded(slug, requestedCacheStart, requestedEnd);
             } catch (error: any) {
-                if (current()) toasts.error('FX sync failed: ' + (error?.message || 'unknown'));
+                if (current()) toasts.error($t('assets.sync.fxFailed', {values: {error: error?.message || $t('common.unknownError')}}));
             }
             if (!current()) return;
             overlayDataVersion++;
@@ -2456,7 +2456,7 @@
             // One sync per pair at a time (81 U35): a pair already syncing is said as that, not as a failure.
             if (current()) {
                 if (busy) toasts.warning(fxSyncBusyText(get(t), busy));
-                else toasts.error('FX sync failed: ' + (e?.message || 'unknown'));
+                else toasts.error($t('assets.sync.fxFailed', {values: {error: e?.message || $t('common.unknownError')}}));
             }
         } finally {
             if (requestGeneration === activeFxSyncRequests.get(slug)) {

@@ -63,6 +63,6 @@ BRIMProviderRegistry.shutdown_all_providers()
 
 | Role | Path |
 |------|------|
-| Provider registry | `backend/app/services/provider_registry.py` |
+| Provider registry | `backend/app/services/platform/provider_registry.py` |
 | Asset service (thread isolation) | `backend/app/services/assets/core.py` |
 | FastAPI app lifecycle | `backend/app/services/platform/app_lifespan.py` |

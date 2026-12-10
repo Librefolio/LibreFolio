@@ -30,7 +30,7 @@ You need an administrator account and, for the last two checks, a phone with mob
 2. **Look for the cookie line.** As an administrator, the details show:
 
     - that reason and the **How to connect securely** link;
-    - a link to the [security checks](settings.md#security-tab) when they list errors or warnings, for example **2 security warnings**.
+    - a link to the [security checks](settings/security_tab.md#security-tab) when they list errors or warnings, for example **2 security warnings**.
 
     One more line about the session cookie means that LibreFolio does not know about the HTTPS: see [Behind a reverse proxy](connection_proxy.md#reverse-proxy).
 
@@ -176,7 +176,7 @@ Whether it is also `Secure`, that is, sent over HTTPS only, depends on `SESSION_
 
 Case and spaces around the value do not matter.
 Any other value stops LibreFolio at startup.
-When `always` or `never` is the right choice: [Configuration](configuration.md#session-cookie-secure).
+When `always` or `never` is the right choice: [Configuration](configuration/sessions.md#session-cookie-secure).
 
 The flag is decided at sign-in: a cookie already in the browser keeps the flag it got then.
 After fixing the proxy or the option, sign out and sign in again.
@@ -212,7 +212,7 @@ The console cannot show it: `document.cookie` leaves out `HttpOnly` cookies.
 | The line about the session cookie, or `"cookie_secure":false` on the HTTPS address | The proxy does not send `X-Forwarded-Proto: https`, or `SESSION_COOKIE_SECURE` is `never` | Fix the proxy ([Behind a reverse proxy](connection_proxy.md#reverse-proxy)) or set the option back to `auto`, then reload |
 | `"cookie_secure":true`, but the `session` cookie is not `Secure` | The cookie was set before the fix | Sign out and sign in again |
 | `{"detail":"Not authenticated"}` | No session at this address | Sign in at this address, in the same browser |
-| Every sign-in ends on the login page again | The cookie is `Secure`, but the browser uses plain HTTP: `SESSION_COOKIE_SECURE=always`, or a proxy that sends `X-Forwarded-Proto: https` to a plain-HTTP browser | Use the HTTPS address or fix the proxy: [Configuration](configuration.md#session-cookie-secure) |
+| Every sign-in ends on the login page again | The cookie is `Secure`, but the browser uses plain HTTP: `SESSION_COOKIE_SECURE=always`, or a proxy that sends `X-Forwarded-Proto: https` to a plain-HTTP browser | Use the HTTPS address or fix the proxy: [Configuration](configuration/sessions.md#session-cookie-secure) |
 | From outside, the HTTPS address does not load | A Tailscale Serve address is private; a new Funnel needs approval and a few minutes | Switch Tailscale on on the phone, or use Funnel; approve the Funnel and wait ([Exposing Securely: Public Access with Funnel](service_exposure_funnel.md#step-2-approve-and-wait-for-propagation)) |
 | From outside, plain `http://…:6040` loads | LibreFolio's port is open to the internet: a port forward on the router, or a server with a public address | Close it: remove the port forward or block the port in the server's firewall. Tailscale needs no open port, a reverse proxy only its own |
 | `client_class` shows `lan` or `loopback` from mobile data, or plain HTTP from the internet shows **Connection: local network**, *Unclear* | The server cannot see where visitors come from | See [Limits](#limits); with Nginx, add the `X-Forwarded-For` line |
@@ -254,4 +254,4 @@ The limits per visitor's address are another matter: [The Visitor's Address](con
 - 🔐 **[Connection Security](../user/connection-security.md)** — The user guide: the three levels and what to do at each
 - 🌐 **[Exposing Securely](service_exposure.md)** — Tailscale, from a private VPN to a public HTTPS address
 - 🐳 **[Advanced Docker](docker_advanced.md)** — Compose file, environment variables, reverse proxy
-- 📝 **[Configuration](configuration.md)** — `SESSION_COOKIE_SECURE` and every other `.env` option
+- 📝 **[Configuration](configuration/index.md)** — `SESSION_COOKIE_SECURE` and every other `.env` option

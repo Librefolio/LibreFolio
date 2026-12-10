@@ -66,6 +66,10 @@ round's only stamp (`user/brokers/index`) had ported everything.
   several identifiers the model had translated — but not prose.
 - Run the stamp audit after each translation round. Making it a `translate-validate` option is backlog item M-3.
   2026-11-07 lint: M-3 is still open; on 04/11 the developer moved it to release 1.4 (lot M6-1).
+- **Audit of 10/12/2026**: all 579 stamped pairs (of 723) went through three checks: `translate-validate` with
+  equivalence, a paragraph count, and paragraphs of 25+ words shorter than 60 % of the language's mean ratio. One small
+  gap was found (a missing French paragraph), ported by hand. A stamped page found behind is retranslated with
+  `translate --force --file <page>.en.md`. See [[decisions/doc-translations-light-now-aphra-at-release-end]].
 
 ## Related: the cache bug fixed in the same round
 
@@ -97,4 +101,4 @@ stores the MD5 of every language) came out of the same investigation.
 | Cache tests (`utils translation-cache`) | `backend/test_scripts/test_utilities/test_translation_cache.py` |
 | Validator tests (`utils translation-validator`) | `backend/test_scripts/test_utilities/test_translation_validator.py` |
 | «Manual Edits → Stamp» | `.github/skills/devpy-tools/devpy-mkdocs/SKILL.md` |
-| Journal (batches 11 and 13) | `LibreFolio_developer_journal/Release_2/Phase_0/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |
+| Journal (batches 11 and 13) | `LibreFolio_developer_journal/librefolio/Release_2/phases/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |

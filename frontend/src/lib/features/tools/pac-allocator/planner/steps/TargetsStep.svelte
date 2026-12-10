@@ -78,7 +78,15 @@
     /** The rows whose targets the balancing reads and writes, in table order. */
     const editable = $derived(draft.targetRows.filter(targetable));
 
-    const copyDisabled = $derived(!/^[A-Z]{3}$/.test(draft.data.valuationCurrency) || !draft.data.assets.some((asset) => asset.sourceAssetId !== null));
+    /**
+     * Why «Copy current distribution» is off, or null when it is on (BTN-1 (b) of project 67): it reads today's weights from
+     * LibreFolio, so it needs the valuation currency (the words of the other copies) and at least one Asset copied from it.
+     */
+    const copyBlock = $derived.by((): {code: 'no-currency' | 'no-copied-asset'; reason: string} | null => {
+        if (!/^[A-Z]{3}$/.test(draft.data.valuationCurrency)) return {code: 'no-currency', reason: $t('tools.pacAllocator.planner.copy.needsCurrency')};
+        if (!draft.data.assets.some((asset) => asset.sourceAssetId !== null)) return {code: 'no-copied-asset', reason: $t(`${KEY}.copyNeedsCopiedAsset`)};
+        return null;
+    });
     const total = $derived(draft.targetTotal);
     const remaining = $derived(draft.targetRemaining);
     const totalState = $derived.by((): TotalState => {
@@ -276,8 +284,11 @@
     const TOTAL_HELP_ID = testId('targets-total-help', profile);
     /** The percent line of the limits note: one name per Tool for the figure (TL-3), with it once the preview has it. */
     const limitsPercent = $derived.by(() => {
-        const base = profile.text === 'rebalancer' ? R : KEY;
-        return totalText !== null ? $t(`${base}.limitsGuide.percentTotal`, {values: {total: totalText}}) : $t(`${base}.limitsGuide.percent`);
+        // Each Tool's two keys written whole, so the i18n audit sees them used (F-1).
+        if (profile.text === 'rebalancer') {
+            return totalText !== null ? $t('tools.portfolioRebalancer.planner.targets.limitsGuide.percentTotal', {values: {total: totalText}}) : $t('tools.portfolioRebalancer.planner.targets.limitsGuide.percent');
+        }
+        return totalText !== null ? $t('tools.pacAllocator.planner.targets.limitsGuide.percentTotal', {values: {total: totalText}}) : $t('tools.pacAllocator.planner.targets.limitsGuide.percent');
     });
 
     // The columns button on the shell's title row, while this step is on screen and has a table (TL-3).
@@ -448,7 +459,7 @@
                 {#if draft.data.assets.length > 0}
                     <Button label={balanceAllName} icon={Scale} display="auto" hideWordBelow="@2xl" disabled={!canBalanceAll} data-testid={testId('targets-balance-all', profile)} onclick={() => applyBalance(editable.map((_, index) => index))} />
                 {/if}
-                <Button label={copyName} help={copyHelp} icon={PieChart} display="auto" hideWordBelow="@2xl" disabled={copyDisabled} data-testid={testId('distribution-open', profile)} onclick={() => (copying = true)} />
+                <Button label={copyName} help={copyHelp} icon={PieChart} display="auto" hideWordBelow="@2xl" disabled={copyBlock !== null} reason={copyBlock?.reason} reasonCode={copyBlock?.code} data-testid={testId('distribution-open', profile)} onclick={() => (copying = true)} />
                 {#if profile.cashEntries !== 'none'}
                     <Button label={addCashName} help={addCashHelp} icon={Plus} display="auto" hideWordBelow="@2xl" data-testid={testId('cash-entry-add', profile)} onclick={() => (addingCash = true)} />
                 {/if}

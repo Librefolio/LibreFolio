@@ -66,7 +66,9 @@
       "noSearchResults": "Aucune route ne correspond à la recherche",
       "addRoute": "Ajouter une route de conversion",
       "hideRoutes": "Masquer les routes disponibles",
-      "showMore": "Afficher plus ({count} masquées)"
+      "showMore": "Afficher plus ({count} masquées)",
+      "oneStep": "1 étape",
+      "via": "via {currencies} ({providers})"
     },
     "deletePair": "Supprimer la paire",
     "deletePairTitle": "Supprimer la Paire FX",

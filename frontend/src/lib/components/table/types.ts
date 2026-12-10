@@ -188,6 +188,8 @@ export interface EditableCheckboxCell {
     type: 'editable-checkbox';
     /** Current checked state */
     value: boolean;
+    /** The switch's accessible name; defaults to a generic «Toggle». */
+    ariaLabel?: string;
     /** Disable toggling and render in a muted state. */
     disabled?: boolean;
     /** Callback when checkbox changes */

@@ -46,6 +46,7 @@ The **Brokers** page shows one card per broker, with its value (**NAV**) in the 
 ## ✏️ Edit or delete a broker
 
 - **Edit** — the pencil on the broker card, or **Edit** in the broker's toolbar. Owners and Editors can edit a broker.
+- **Operating profile** — shown only when you edit a broker, and used by the Tools. Currency by currency, the **Order type**, the **Increment**, the **Purchase fee** and the **Sale fee**; for the whole broker, the **Currency conversion** and the **Tax regime**. The fields are explained in [Brokers](../tools/pac-allocator/scenario.md#brokers) of the PAC allocator.
 - **Delete** — the bin on the broker card. Only an Owner can delete a broker. If it still holds transactions, LibreFolio says how many and offers **Go to transactions** or **Delete broker and transactions**, which deletes them as well. Assets it transferred to another broker, a shared one included, stay there as an opening position at their transfer cost, starting on the transfer date: that broker's gain then also counts what they gained before the transfer. Assets another broker transferred to it leave that broker as an adjustment that takes the units out: it has no value, so the units only leave the quantity and their cost counts as a realized loss there ([Outgoing Adjustments](../../financial-theory/instruments/transaction-types/adjustment.md#outgoing-adjustments)). Cash transfers with another broker become a deposit or a withdrawal there.
 
 ---
@@ -100,8 +101,8 @@ The **Overview** answers "how is this account doing?" with the same blocks as th
 
 - **KPI cards** — **Period P&L**, **Returns** and **Net Worth** ([KPI Cards](../dashboard/kpi-cards.md)).
 - **Cash Balances** — the cash held here at the end of the period, per currency.
-- **Growth chart** — the **Abs**, **%** and **P&L** views, with P&L as **Line**, **Candles** or **Income** ([Portfolio Growth Chart](../dashboard/charts.md#portfolio-growth-chart), [P&L mode](../dashboard/charts.md#pnl-mode)). The view you pick is shared with the Dashboard.
-- **Allocation** — by type, sector and geography ([Allocation Panel](../dashboard/charts.md#allocation-panel)); **Analyze** opens the broker's [Allocation tab](../dashboard/allocation.md), where you can keep only some classes and leave assets out of the 100%.
+- **Growth chart** — the **Abs**, **%** and **P&L** views, with P&L as **Line**, **Candles** or **Income** ([Portfolio Growth Chart](../dashboard/charts/growth.md), [P&L mode](../dashboard/charts/pnl.md)). The view you pick is shared with the Dashboard.
+- **Allocation** — by type, sector and geography ([Allocation Panel](../dashboard/charts/allocation-panel.md)); **Analyze** opens the broker's [Allocation tab](../dashboard/allocation.md), where you can keep only some classes and leave assets out of the 100%.
 
 Coming back to a broker you already opened shows its last figures at once, refreshed in the background if something changed ([Coming back and refreshing](../dashboard/index.md#coming-back-and-refreshing)). **Refresh** recalculates on demand, the **Risk** tab and the lots panel included.
 
@@ -109,7 +110,7 @@ Coming back to a broker you already opened shows its last figures at once, refre
 
 ## 🔍 Positions tab
 
-The **Positions** tab lists what you hold at this broker, in the same panel as the [Dashboard Positions](../dashboard/positions.md):
+The **Positions** tab lists what you hold at this broker, in the same panel as the [Dashboard Positions](../dashboard/positions/index.md):
 
 <div class="lf-screenshot-carousel" data-carousel="carousel-broker-positions" data-carousel-interval="6000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
   <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="brokers" data-name="positions-holdings-table" data-title="📋 Portfolio (Table)" alt="Broker Portfolio Table View">
@@ -120,7 +121,7 @@ The **Positions** tab lists what you hold at this broker, in the same panel as t
 
 - **Portfolio** shows your holdings (quantity, value, weight); **Period** shows each position's gains and losses over the selected dates. Both come as a **Table** or a **Map**.
 - The **YOC** column is each holding's [Yield on Cost](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/yield-on-cost.md) at this broker.
-- **Analyze Lots** opens the [FIFO Lots Analysis](../dashboard/positions.md#fifo-lots-analysis) panel below the list: find it in a row's **⋮** menu, or right-click the asset in the table or the map (on a phone, press and hold its row in the table).
+- **Analyze Lots** opens the [FIFO Lots Analysis](../dashboard/positions/lots.md) panel below the list: find it in a row's **⋮** menu, or right-click the asset in the table or the map (on a phone, press and hold its row in the table).
 
 ---
 

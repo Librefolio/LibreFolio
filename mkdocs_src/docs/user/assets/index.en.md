@@ -24,7 +24,7 @@ Assets are shared by everyone on this LibreFolio: your transactions decide which
 
 Open **Assets** in the sidebar, then:
 
-- **Pick a layout** — the two buttons next to **Add Asset** switch between cards with a small chart (**Grid view**) and a sortable table (**Table view**). Your choice is remembered in this browser.
+- **Pick a layout** — the two buttons next to **Add Asset** switch between cards with a small chart (**Show as cards**) and a sortable table (**Show as table**). Your choice is remembered in this browser.
 - **Pick the period** — the date range sets the period of the card charts and of the change they show. When a card's chart groups the days into weeks or months because the plot is too narrow for so many days, a small **Weekly** or **Monthly** badge at its top left says so, like on the [detail page's chart](detail/chart.md). In the table, the **Δ** columns give the change over one day and over each period, from 1W to 5Y, that fits in the range.
 - **See the risk of each asset** — in the table, the **Max drawdown** column gives each asset's deepest fall over the period, in the page's currency. **Volatility**, **Annual return**, **Sharpe**, **Sortino**, **Worst day**, **Best day** and **Largest rally** wait in the column menu. Each row is measured on its own asset alone, at your risk-free rate: the same figure as that asset's [Risk tab](detail/index.md#risk-scenarios) with the same period, currency and rate. A row still being measured shows **…**; a figure that cannot be measured shows **—**, and its tooltip says why (for example, not enough history in the period). Both sort last.
 - **Filter** — type in **Search assets...** to filter by name, and pick one or more currencies and types in the two menus; the ✕ clears the search and both menus.
@@ -64,21 +64,21 @@ In the table view each panel is a table with its own pages; resizing, moving or 
 
 ## 🔄 Keep prices up to date
 
-- **Sync All** opens a window where **Start** downloads the latest prices of every asset that has a provider and, in the same go, reads the [enrichers](detail/profile.md#refresh-all) of every asset that has some; **Reload All** reloads the list from what LibreFolio has stored. Hover over **Settings**, **Sync All** or **Reload All** for half a second to read what the button does. When the period already holds stored prices for some of the assets, the window says so before you start: the sync replaces them with the provider's values, your manual edits included. On the **[Correlation](correlation.md)** tab they become **Sync selection**, which also downloads the exchange rates that convert the selected assets, and **Reload All**, which recomputes every analysis.
+- **Sync All** opens a window where **Start** downloads the latest prices of every asset that has a provider and, in the same go, reads the [enrichers](detail/profile/realign.md#refresh-all) of every asset that has some; **Reload All** reloads the list from what LibreFolio has stored. Hover over **Settings**, **Sync All** or **Reload All** for half a second to read what the button does. When the period already holds stored prices for some of the assets, the window says so before you start: the sync replaces them with the provider's values, your manual edits included. On the **[Correlation](correlation.md)** tab they become **Sync selection**, which also downloads the exchange rates that convert the selected assets, and **Reload All**, which recomputes every analysis.
 - **Live prices** — while the date range ends today, prices refresh by themselves: every minute on this page, every 30 seconds on an asset's page. A price turns green when it went up since the previous refresh, red when it went down; when the market is closed you see the last close, uncoloured. To spare the server and the price providers, refreshing pauses while the browser tab is in the background, and after two minutes without using the page: then a small **Updates paused** label shows at the top of the page. There is nothing to click: as soon as you come back to the tab, move the mouse or press a key, prices refresh again on their own.
-- **In the background**, the server refreshes prices on a schedule your administrator sets ([Market Data Scheduler](../../admin/settings.md#market-data-scheduler)). The Dashboard shows the stored prices.
+- **In the background**, the server refreshes prices on a schedule your administrator sets ([Market Data Scheduler](../../admin/settings/scheduler.md#market-data-scheduler)). The Dashboard shows the stored prices.
 
 ## 🖱️ Act on one asset
 
 Each card has its own buttons; in the table, the **⋮** at the end of a row, or a right-click (on a phone, pressing and holding the row), opens the same actions:
 
-- **Edit** — in the table, opens the asset's editor right there, with everything the detail page's **Edit** shows, without leaving the list ([Create & Edit](create-edit.md)).
-- **Sync** — downloads the asset's prices for the selected period and, when the asset has [enrichers](detail/profile.md#refresh-all), reads them too. It needs a provider, and the table also blocks it for an archived asset.
+- **Edit** — in the table, opens the asset's editor right there, with everything the detail page's **Edit** shows, without leaving the list ([Create & Edit](create-edit/index.md)).
+- **Sync** — downloads the asset's prices for the selected period and, when the asset has [enrichers](detail/profile/realign.md#refresh-all), reads them too. It needs a provider, and the table also blocks it for an archived asset.
 - **Reload** — reloads its prices from what LibreFolio has stored.
-- **Merge with…** — folds a duplicate into another asset, which keeps everything ([Create & Edit](create-edit.md)).
+- **Merge with…** — folds a duplicate into another asset, which keeps everything ([Create & Edit](create-edit/index.md)).
 - **Delete** — removes an asset that no transaction uses, with its provider, prices and events (dividends, splits…).
 
-In the table, tick several rows to **Edit** ([several at once](create-edit.md#bulk-edit)), **Sync**, **Reload** or **Delete** them together, in the bar at the bottom of the screen. Each action shows how many assets it acts on: **Sync** takes only the assets with a provider, and does not appear when none has one; **Reload** reloads the prices of the selected assets only.
+In the table, tick several rows to **Edit** ([several at once](create-edit/bulk-edit.md)), **Sync**, **Reload** or **Delete** them together, in the bar at the bottom of the screen. Each action shows how many assets it acts on: **Sync** takes only the assets with a provider, and does not appear when none has one; **Reload** reloads the prices of the selected assets only.
 
 ??? warning "🗑️ When an asset cannot be deleted"
 
@@ -88,7 +88,7 @@ In the table, tick several rows to **Edit** ([several at once](create-edit.md#bu
 
 ## 🧭 Features
 
-### ➕ [Create & Edit](create-edit.md)
+### ➕ [Create & Edit](create-edit/index.md)
 
 Create an asset, connect it to a price provider and keep its details right.
 
@@ -102,7 +102,7 @@ The price chart with its signals, measures and events, the data editor, and the 
 
 ### 🔌 [Providers](providers/index.md)
 
-Automatic prices from Yahoo Finance, justETF, Borsa Italiana, the CSS Scraper, or the Scheduled Investment engine.
+Automatic prices from Yahoo Finance, justETF, Borsa Italiana, CoinGecko, the CSS Scraper, or the Scheduled Investment engine.
 
 ---
 

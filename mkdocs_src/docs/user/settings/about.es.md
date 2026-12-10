@@ -26,6 +26,8 @@ La tarjeta **Apoya a LibreFolio** ofrece dos formas de ayudar al proyecto:
 - Bajo **O comparte**, un botón por cada red social: **X**, **Reddit**, **Facebook**,
   **Instagram** y **TikTok**.
 
+En un servicio alojado, **Buy Me a Coffee** y **O comparte** no se muestran, ni el enlace del café en otros sitios: la tarjeta contiene solo los botones para compartir.
+
 Un botón para compartir abre un diálogo **Compartir en …** con un **Mensaje sugerido** redactado para esa
 red, en el idioma de la interfaz. Sea cual sea el idioma, todos los mensajes terminan con los
 mismos cinco hashtags: `#LibreFolio #OpenSource #SelfHosted #PortfolioTracker #PersonalFinance`.
@@ -186,4 +188,4 @@ la versión que se está ejecutando actualmente.
 - ⚙️ **[Resumen de configuración](index.md)** — Resumen de la configuración general
 - 👤 **[Perfil](profile.md)** — Nombre de usuario, correo electrónico, avatar, contraseña
 - 🎛️ **[Preferencias del usuario](preferences.md)** — Idioma, moneda base y tema
-- 🛡️ **[Configuración global](../../admin/settings.md)** — Opciones de administrador y planificador
+- 🛡️ **[Configuración global](../../admin/settings/index.md)** — Opciones de administrador y planificador

@@ -9,6 +9,7 @@
     import type {Component} from 'svelte';
     import SettingActions from './SettingActions.svelte';
     import Switch from '$lib/components/ui/input/Switch.svelte';
+    import {_} from '$lib/i18n';
 
     interface Props {
         value: boolean;
@@ -65,9 +66,9 @@
         <SettingActions {isModified} {isNonDefault} isLocked={effectiveLocked} {isSaving} {onsave} {onundo} {onreset} />
 
         <!-- Toggle switch -->
-        <Switch checked={value} disabled={effectiveLocked} label="Toggle {label}" testId="setting-toggle-switch" onchange={toggle} />
+        <Switch checked={value} disabled={effectiveLocked} {label} testId="setting-toggle-switch" onchange={toggle} />
         <span class="text-sm text-lf-secondary w-10">
-            {value ? 'ON' : 'OFF'}
+            {value ? $_('common.switchOn') : $_('common.switchOff')}
         </span>
     </div>
 </div>

@@ -3,7 +3,7 @@ title: "Phase 0 / 24 — global privacy, «hide values» (U2, SP15), rounds 1 an
 category: source
 source_type: plan
 date_ingested: 2026-10-09
-original_path: LibreFolio_developer_journal/Release_2/phases/24_privacyGlobal/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/24_privacyGlobal/
 tags: [phase0, release2, privacy, frontend, formatters, gates, workstream-j]
 related:
   - decisions/privacy-mask-at-the-formatter
@@ -49,10 +49,10 @@ source scan sees).
 
 | Role | Path |
 |------|------|
-| README | `LibreFolio_developer_journal/Release_2/phases/24_privacyGlobal/README.md` |
-| Analysis (§0 decisions, §1.8 gate) | `LibreFolio_developer_journal/Release_2/phases/24_privacyGlobal/analysis-phase00PrivacyGlobal.md` |
-| Round 1 — masking core | `LibreFolio_developer_journal/Release_2/phases/24_privacyGlobal/plan-phase00PrivacyGlobalRound1-MaskingCore.prompt.md` |
-| Round 2 — post review | `LibreFolio_developer_journal/Release_2/phases/24_privacyGlobal/plan-phase00PrivacyGlobalRound2-PostReview.prompt.md` |
+| README | `LibreFolio_developer_journal/librefolio/Release_2/phases/24_privacyGlobal/README.md` |
+| Analysis (§0 decisions, §1.8 gate) | `LibreFolio_developer_journal/librefolio/Release_2/phases/24_privacyGlobal/analysis-phase00PrivacyGlobal.md` |
+| Round 1 — masking core | `LibreFolio_developer_journal/librefolio/Release_2/phases/24_privacyGlobal/plan-phase00PrivacyGlobalRound1-MaskingCore.prompt.md` |
+| Round 2 — post review | `LibreFolio_developer_journal/librefolio/Release_2/phases/24_privacyGlobal/plan-phase00PrivacyGlobalRound2-PostReview.prompt.md` |
 | Masking primitives | `frontend/src/lib/utils/privacy/maskable.ts` |
 | Gate | `frontend/src/lib/utils/privacy/moneyRenderSites.test.ts` |
 | Risk formatter (repaired 2026-09-24) | `frontend/src/lib/features/risk/riskAnalysisHelpers.ts` |

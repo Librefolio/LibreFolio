@@ -1,6 +1,7 @@
 <script lang="ts">
     import DataImportModal from '$lib/components/ui/data-editor/DataImportModal.svelte';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
+    import {_ as t} from '$lib/i18n';
     import type {CsvColumnDef, CsvIdentityDef, ParsedRow} from '$lib/components/ui/data-editor/CsvEditor.svelte';
 
     interface Props {
@@ -25,13 +26,13 @@
             label: 'weight',
             type: 'number',
             required: true,
-            validate: (value) => (typeof value === 'number' && value >= 0 && value <= 100 ? null : 'Weight must be between 0 and 100'),
+            validate: (value) => (typeof value === 'number' && value >= 0 && value <= 100 ? null : $t('assets.distribution.weightRange')),
         },
     ];
 
     function validateRows(rows: ParsedRow[]): string | null {
         const total = rows.reduce((sum, row) => sum + Number(row.values.weight), 0);
-        return Math.abs(total - 100) < 0.005 ? null : `Weights must total 100 (current total: ${total})`;
+        return Math.abs(total - 100) < 0.005 ? null : $t('assets.distribution.weightsTotal', {values: {total}});
     }
 
     function handleImport(rows: ParsedRow[]) {

@@ -35,8 +35,8 @@ in-memory SQLite each and dispose it. The endpoint that asks a
 plugin about an uploaded file (``GET /import/files/{file_id}/plugin-check``) is tested in ``test_api/test_brim_api.py``,
 category 17; the contract of ``cannot_parse_detail`` for every plugin, in ``test_brim_providers.py``, category 4d.
 
-Plan: LibreFolio_developer_journal/Release_2/Phase_0/37_brimScalable/plan-phase00BrimScalable.prompt.md; exporter 1.0.0
-dropped: LibreFolio_developer_journal/Release_2/Phase_0/45_pluginModules/plan-phase00PluginModules.prompt.md, U-6.
+Plan: LibreFolio_developer_journal/librefolio/Release_2/Phase_0/37_brimScalable/plan-phase00BrimScalable.prompt.md; exporter 1.0.0
+dropped: LibreFolio_developer_journal/librefolio/Release_2/Phase_0/45_pluginModules/plan-phase00PluginModules.prompt.md, U-6.
 """
 
 from __future__ import annotations

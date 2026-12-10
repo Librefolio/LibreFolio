@@ -217,7 +217,7 @@ def utils_js_cache_fail_loud(verbose: bool = False, test_names: list = None) -> 
     """Test update_js_cache fail-loud contract (I1)."""
     print_section("Utils: JS Cache Fail-Loud")
     print_info("Testing: scripts/update_js_cache.py")
-    print_info("Tests: hard failure (no cache) vs soft keep (cached), partial font subsets, exit codes")
+    print_info("Tests: hard failure (no cache) vs soft keep (cached), partial font subsets, exit codes, the 'LF Emoji' subset (range, used emoji, pinned source, rebuild on change), --only")
     cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_update_js_cache.py", test_names)
     return run_command(cmd, "JS cache fail-loud tests", verbose=verbose)
 
@@ -586,6 +586,15 @@ def utils_docs_theme_tokens(verbose: bool = False, test_names: list = None) -> b
     return run_command(cmd, "Docs theme tokens tests", verbose=verbose)
 
 
+def utils_docs_flags_font(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the MkDocs hook that publishes the app's 'LF Flags' and 'LF Emoji' faces and their two fonts to the docs site."""
+    print_section("Utils: Docs Flags Font")
+    print_info("Testing: mkdocs_src/hooks/lf_flags_font.py (transform, on_pre_build) on frontend/static/lf-flags.css, and the site's font stacks")
+    print_info("Tests: both font urls made relative, both fonts copied as they are, a missing or wrong font stops the build, a second build rewrites nothing, dev.py refreshes the emoji font, mkdocs.yml/.gitignore wiring, no emoji font or Google Fonts")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_docs_flags_font.py", test_names)
+    return run_command(cmd, "Docs flags font tests", verbose=verbose)
+
+
 def utils_docs_search_split(verbose: bool = False, test_names: list = None) -> bool:
     """Test the MkDocs hook that splits the search index by language after the build (DOC-2)."""
     print_section("Utils: Docs Search Language Split")
@@ -942,7 +951,7 @@ Tests for utility modules and helper functions:
         "js-cache-fail-loud",
         utils_js_cache_fail_loud,
         name="JS Cache Fail-Loud (I1)",
-        desc="update_js_cache: undownloadable+uncached resource or partial font subsets → hard failure → exit 1; cached copy → exit 0; consumer-scoped narrowing (a docs-only asset does not fail a frontend build, an unknown attribution still does); js companions (MathJax fonts): names from the cached script, fetched beside the CDN URL even when the script is up to date, refreshed on script change, --force or a missing record; a missing file with no cached copy → hard failure; only pattern-matching stale files removed; Mermaid pinned (exact version, sha256: a body with another hash is refused, nothing replaced, hard failure of the docs build; entries without sha256 unchanged) and served locally (overrides/main.html writes the vendored copy then mermaid-early.js before Material's bundle, early script pinned to the same version, a classic script whose only dynamic import is the ELK layout, no mermaid.mjs, not in extra_javascript; the ELK layout of Mermaid vendored from the npm tarball of an exact version compatible with Mermaid 11, served only if its SRI hash is the pinned one, only the minified ESM build written, stale files removed, registered by the early script before Mermaid draws) (H6-3, M-22, E9C); the diagram zoom (diagram-zoom.js: classic script with no import, fetch or address, no word of the private repository, opens the shadow roots with mode open, four languages; overrides/main.html writes its stylesheet and script in the same mermaid condition as mermaid-early.js; neither listed in extra_javascript nor extra_css) (H6-4)",
+        desc="update_js_cache: undownloadable+uncached resource or partial font subsets → hard failure → exit 1; cached copy → exit 0; consumer-scoped narrowing (a docs-only asset does not fail a frontend build, an unknown attribution still does); js companions (MathJax fonts): names from the cached script, fetched beside the CDN URL even when the script is up to date, refreshed on script change, --force or a missing record; a missing file with no cached copy → hard failure; only pattern-matching stale files removed; Mermaid pinned (exact version, sha256: a body with another hash is refused, nothing replaced, hard failure of the docs build; entries without sha256 unchanged) and served locally (overrides/main.html writes the vendored copy then mermaid-early.js before Material's bundle, early script pinned to the same version, a classic script whose only dynamic import is the ELK layout, no mermaid.mjs, not in extra_javascript; the ELK layout of Mermaid vendored from the npm tarball of an exact version compatible with Mermaid 11, served only if its SRI hash is the pinned one, only the minified ESM build written, stale files removed, registered by the early script before Mermaid draws) (H6-3, M-22, E9C); the diagram zoom (diagram-zoom.js: classic script with no import, fetch or address, no word of the private repository, opens the shadow roots with mode open, four languages; overrides/main.html writes its stylesheet and script in the same mermaid condition as mermaid-early.js; neither listed in extra_javascript nor extra_css) (H6-4); the 'LF Emoji' subset (emoji-subset): the face's unicode-range read from lf-flags.css holds no digit, #, *, (c), (r), (tm), arrow, shape or flag; the used emoji collected from app, plugins, offline page, guide and changelogs (tests, node_modules, vendor skipped); built from the pinned source (sha256) only when the set changes, nothing downloaded otherwise; a mismatching or failed download keeps a cached file, and with none is a hard failure of the frontend; --only checks just the named resources",
         # tmp_path + monkeypatched network only: no DB, no server, no repo writes.
         isolation="pure",
     )
@@ -1212,6 +1221,16 @@ Tests for utility modules and helper functions:
         name="Docs Theme Tokens",
         desc="The lf_theme_tokens MkDocs hook publishes the app's colour roles to the docs site: the dark block keyed on Material's dark scheme, and the derived roles (--lf-link and the others that name another role) declared under that scheme too, so they follow it instead of keeping the light values computed on :root; the dark block still follows them; a token file whose derived block moved stops the build",
         # Reads frontend/src/lib/theme/tokens.css and transforms it in memory. No DB, no server, no network, no writes.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "docs-flags-font",
+        utils_docs_flags_font,
+        name="Docs Flags Font",
+        desc="The lf_flags_font MkDocs hook publishes the app's 'LF Flags' and 'LF Emoji' faces (frontend/static/lf-flags.css) and its own copies of their two fonts (the Noto flags subset, WOFF2; the emoji subset, WOFF) into the docs: each font address becomes relative (../fonts/…) with a banner first and nothing else changed, a face holding one zero or two times is refused; the fonts are copied byte for byte; a missing face, a missing font (the message names ./dev.py cache js) or a font of the wrong format stops the build and publishes nothing; a second build rewrites nothing (mkdocs serve does not loop); dev.py copy_docs_assets fills the whole cache when the flags are missing, else refreshes only lf-emoji; mkdocs.yml lists the hook and the face, .gitignore ignores the outputs; extra.css and the language selector name no emoji font and no Google Fonts, Material's stacks start with 'LF Flags', 'LF Emoji'",
+        # Hook path constants monkeypatched into tmp_path; reads the app face, mkdocs.yml, extra.css, the selector JS and
+        # git check-ignore. No DB, no server, no network, no writes outside tmp_path.
         isolation="pure",
     )
     add_test(

@@ -26,7 +26,7 @@ Completa tus datos:
 
 !!! info "Primer usuario = Administrador"
 
-    La primera cuenta que se registra se convierte en el **administrador**: gestiona la **[Configuración global](../admin/settings.md)** de toda la instancia y todas las funciones de administración.
+    La primera cuenta que se registra se convierte en el **administrador**: gestiona la **[Configuración global](../admin/settings/index.md)** de toda la instancia y todas las funciones de administración.
 
 ### ✉️ Si has recibido un enlace de invitación {: #invitation-link }
 
@@ -63,7 +63,7 @@ Algunas instancias piden a cada cuenta nueva que confirme su dirección de corre
 
 ## 🔐 2. Inicia sesión
 
-Después de registrarte, volverás a la página de inicio de sesión. Inicia sesión con tu nombre de usuario (o correo electrónico) y tu contraseña. Escribe tu nombre de usuario exactamente como lo elegiste, incluidas las mayúsculas. Si tu nombre de usuario contiene una `@`, algo que pueden tener las cuentas creadas antes de la versión 1.3, inicia sesión con tu dirección de correo electrónico en su lugar. Si LibreFolio te pidió que confirmaras tu dirección de correo electrónico, abre primero el enlace que te envió por correo: consulta [Si LibreFolio te pide que confirmes tu correo electrónico](#verify-email).
+Después de registrarte, volverás a la página de inicio de sesión. Inicia sesión con tu nombre de usuario (o correo electrónico) y tu contraseña. Escribe tu nombre de usuario exactamente como lo elegiste, incluidas las mayúsculas. Si tu nombre de usuario contiene una `@`, inicia sesión con tu dirección de correo electrónico en su lugar. Si LibreFolio te pidió que confirmaras tu dirección de correo electrónico, abre primero el enlace que te envió por correo: consulta [Si LibreFolio te pide que confirmes tu correo electrónico](#verify-email).
 
 <div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
     <img class="gallery-img" data-category="auth" data-name="01-login" alt="Página de inicio de sesión" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
@@ -73,7 +73,7 @@ Debajo de la tarjeta, como en todas las páginas de inicio de sesión, una líne
 
 !!! note "Demasiados intentos de inicio de sesión"
 
-    Tras 10 contraseñas incorrectas en 15 minutos para el mismo nombre de usuario o dirección de correo electrónico, o 50 desde la misma dirección IP, la página de inicio de sesión dice *Demasiados intentos de inicio de sesión: espera unos minutos e inténtalo de nuevo.* Hasta que termine la espera, se rechaza incluso la contraseña correcta: espera hasta 15 minutos y luego inicia sesión. Tu administrador también puede permitirte entrar de inmediato reiniciando LibreFolio.
+    Tras 10 contraseñas incorrectas en 15 minutos para el mismo nombre de usuario o dirección de correo electrónico desde una dirección IP, o 50 desde esa dirección IP, la página de inicio de sesión desde ella dice *Demasiados intentos de inicio de sesión: espera unos minutos e inténtalo de nuevo.* Hasta que termine la espera, se rechaza incluso la contraseña correcta: espera hasta 15 minutos y luego inicia sesión. Tu administrador también puede permitirte entrar de inmediato reiniciando LibreFolio.
 
 ### 📧 Si has olvidado tu contraseña {: #forgot-password }
 
@@ -194,9 +194,9 @@ La forma más rápida de llenarlo es importar tu historial de transacciones. No 
     - **Duplicados** — el mismo movimiento está en dos archivos que importas juntos.
     - **Alinear con el banco** — después de **Revisión**, para un conjunto de informes como Danske Bank, cuando las cifras del banco difieren de las de LibreFolio.
 
-    Consulta **[Pasos que solo aparecen cuando son necesarios](transactions/import/how-to.md#only-when-needed)**.
+    Consulta **[Pasos que solo aparecen cuando son necesarios](transactions/import/how-to/extra-steps.md)**.
 
-La primera vez que abres el asistente, una guía te acompaña por los pasos que necesitan tus archivos; nunca hace clic ni guarda por ti (consulta **[Primera importación guiada](transactions/import/how-to.md#guided-first-import)**). Para ver el recorrido completo, consulta **[Cómo importar transacciones](transactions/import/how-to.md)**; para conocer los brókers y formatos de archivo admitidos, consulta **[Importar desde el bróker](transactions/import/index.md)**.
+La primera vez que abres el asistente, una guía te acompaña por los pasos que necesitan tus archivos; nunca hace clic ni guarda por ti (consulta **[Primera importación guiada](transactions/import/how-to/index.md#guided-first-import)**). Para ver el recorrido completo, consulta **[Cómo importar transacciones](transactions/import/how-to/index.md)**; para conocer los brókers y formatos de archivo admitidos, consulta **[Importar desde el bróker](transactions/import/index.md)**.
 
 ---
 
@@ -216,6 +216,6 @@ Ahora que tu cartera ya tiene datos, puedes:
 
 - 🤝 **[Comparte tu bróker](brokers/sharing.md)** — Da acceso a familiares o asesores.
 - 💱 **[Configura los tipos de cambio](fx/index.md)** — Configura la conversión de divisa para carteras multidivisa.
-- ⚙️ **[Personaliza tus preferencias](settings/preferences.md)** — Ajusta tu idioma, moneda predeterminada y tema. Los administradores también gestionan la **[Configuración global](../admin/settings.md)** de todo el sistema.
+- ⚙️ **[Personaliza tus preferencias](settings/preferences.md)** — Ajusta tu idioma, moneda predeterminada y tema. Los administradores también gestionan la **[Configuración global](../admin/settings/index.md)** de todo el sistema.
 - 🧭 **[Repite la configuración de bienvenida o los recorridos guiados](settings/preferences.md#onboarding-and-guides)** — Revisa la pantalla de bienvenida, el recorrido rápido o la guía de importación en cualquier momento desde Configuración → Preferencias.
 - 📱 **[Instala LibreFolio como aplicación](pwa.md)** — Colócala en la pantalla de inicio de tu teléfono o en su propia ventana de escritorio.

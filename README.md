@@ -33,7 +33,7 @@ Your data stays on your server. No third-party cloud. No tracking.
 
 ---
 
-## Star History
+## ⭐ Stars and downloads
 
 <p align="center">
   <a href="https://www.star-history.com/?repos=librefolio%2Flibrefolio&type=date&legend=top-left">
@@ -44,6 +44,19 @@ Your data stays on your server. No third-party cloud. No tracking.
     </picture>
   </a>
 </p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Librefolio/LibreFolio/stats/svg/downloads-daily-compact-dark.svg" />
+    <img alt="Docker image downloads per day" src="https://raw.githubusercontent.com/Librefolio/LibreFolio/stats/svg/downloads-daily-compact-light.svg" width="49%" />
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Librefolio/LibreFolio/stats/svg/downloads-by-version-compact-dark.svg" />
+    <img alt="Docker image downloads by version" src="https://raw.githubusercontent.com/Librefolio/LibreFolio/stats/svg/downloads-by-version-compact-light.svg" width="49%" />
+  </picture>
+</p>
+
+<p align="center"><sub>Docker image downloads as counted by GitHub, read daily. Data and full-size charts: <a href="https://github.com/Librefolio/LibreFolio/tree/stats"><code>stats</code> branch</a>.</sub></p>
 
 ---
 

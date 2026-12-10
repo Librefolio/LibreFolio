@@ -136,7 +136,7 @@
         {#if controller.failed}
             <div class="rounded-xl border border-lf-subtle bg-lf-card p-6 text-center" data-testid="{testId}-failed">
                 <p class="text-sm text-lf-danger">{$_('allocation.failed')}</p>
-                <Button class="mt-3" compact label={$_('allocation.retry')} onclick={retry} data-testid="{testId}-retry" />
+                <Button class="mt-3" compact label={$_('common.tryAgain')} onclick={retry} data-testid="{testId}-retry" />
             </div>
         {:else}
             <!-- First load: the wheel of the other tabs (Risk, Transactions), and the sentence under it (developer, 02/12). A reload
@@ -152,7 +152,7 @@
         {#if controller.failed}
             <div class="flex items-center justify-between gap-3 rounded-lg border border-lf-danger-line bg-lf-danger-soft px-3 py-2 text-sm text-lf-danger-on-soft" role="alert" data-testid="{testId}-failed">
                 <span>{$_('allocation.failed')}</span>
-                <Button variant="chip" tone="danger" size="sm" compact label={$_('allocation.retry')} onclick={retry} data-testid="{testId}-retry" />
+                <Button variant="chip" tone="danger" size="sm" compact label={$_('common.tryAgain')} onclick={retry} data-testid="{testId}-retry" />
             </div>
         {/if}
 

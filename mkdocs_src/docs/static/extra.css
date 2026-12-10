@@ -1,9 +1,21 @@
 /* LibreFolio Documentation Theme */
-@import url('https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=swap');
 
-/* Flag emoji — Windows doesn't support country flags with Segoe UI Emoji */
+/*
+ * Flags and emoji: the app's 'LF Flags' and 'LF Emoji' faces (frontend/static/lf-flags.css, published as
+ * stylesheets/lf-flags.css by hooks/lf_flags_font.py together with the site's own copies of the two fonts) lead
+ * Material's two font stacks. Their unicode-ranges hold the flags and the emoji only, never a digit, '#', '*' or an
+ * arrow: every other character keeps Material's fonts. Windows needs both: Segoe UI Emoji has no flags (it prints the
+ * two letters) and draws the other emoji differently from the app. The rest of each stack is Material's own
+ * (mkdocs-material 9.8). Never name an emoji font here.
+ */
+body {
+    --md-text-font-family: 'LF Flags', 'LF Emoji', var(--md-text-font, _), -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif;
+    --md-code-font-family: 'LF Flags', 'LF Emoji', var(--md-code-font, _), SFMono-Regular, Consolas, Menlo, monospace;
+}
+
+/* A flag inside an element that sets its own font stack */
 .emoji-flag {
-    font-family: 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif;
+    font-family: 'LF Flags', var(--md-text-font-family);
 }
 
 /* Hide built-in mkdocs-static-i18n language selector (replaced by custom site-lang-selector.js) */
@@ -1181,4 +1193,24 @@ div.lf-screenshot-carousel-item.alloc-crop-container img.gallery-img {
     white-space: normal;
     word-break: normal;
     overflow-wrap: break-word;
+}
+
+/* --- Transaction type icons (static/icons/transactions/*.png) ---
+ * In a title or a table the icon sits in a rounded square on the panel colour, as the type does in the app's
+ * transaction form (bg-lf-panel, border-lf-subtle, rounded-lg): the same box gives the coloured icon a backdrop in both
+ * themes. The page keeps its markup; width="…" stays the icon's own size, the padding goes around it. */
+.md-typeset img[src*="icons/transactions/"] {
+    box-sizing: content-box;
+    padding: 0.15em;
+    background: var(--lf-surface-panel);
+    border: 1px solid var(--lf-border-subtle);
+    border-radius: 0.5rem;
+}
+
+/* In the dark theme the box keeps the light theme's panel and border (developer decision, 10/12/2026, on trial): the
+ * coloured icons were drawn for a light backdrop. The values are the light theme's --lf-surface-panel and
+ * --lf-border-subtle of lf-tokens.css, which the dark theme overrides. */
+[data-md-color-scheme="slate"] .md-typeset img[src*="icons/transactions/"] {
+    background: #e8ece9;
+    border-color: #d8e0dc;
 }

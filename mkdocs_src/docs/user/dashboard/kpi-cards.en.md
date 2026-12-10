@@ -36,7 +36,7 @@ How much money did your investments make in the selected period? The **Period P&
 **How to read it**
 
 - **Green is a gain, red a loss** — and a deposit or a withdrawal is neither.
-- **The four rows explain the big number.** What they cannot see goes to the [Period view](positions.md#performance): what the exchange rates did to cash you hold in another currency appears there as **FX on cash**, a row for each broker whose cash the rates moved. When you look at only some of your brokers, securities moved to or from a broker outside your selection count at their market value on the day: the gain they made at the other broker appears as **Transfers at market value**, a row for each broker involved ([how it works](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md#transfers-at-market-value)). The rest — such as assets moving between two of your brokers on the first or last day — is the **Other / reconciliation residual**.
+- **The four rows explain the big number.** What they cannot see goes to the [Period view](positions/period.md): what the exchange rates did to cash you hold in another currency appears there as **FX on cash**, a row for each broker whose cash the rates moved. When you look at only some of your brokers, securities moved to or from a broker outside your selection count at their market value on the day: the gain they made at the other broker appears as **Transfers at market value**, a row for each broker involved ([how it works](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md#transfers-at-market-value)). The rest — such as assets moving between two of your brokers on the first or last day — is the **Other / reconciliation residual**.
 - **The longest bar** is the row that moved your result the most.
 
 ??? info "📏 The line under the big number — how it is computed"
@@ -132,8 +132,8 @@ That capital is every deposit minus every withdrawal, plus the purchase cost of 
 
 ## 🔗 Related
 
-- 🔍 **[Positions & Analysis](positions.md)** — the same results, position by position
-- 📊 **[Charts](charts.md)** — the Growth chart's **P&L** view follows your Total P&L over time
+- 🔍 **[Positions & Analysis](positions/index.md)** — the same results, position by position
+- 📊 **[Charts](charts/index.md)** — the Growth chart's **P&L** view follows your Total P&L over time
 - 📐 **[Performance Metrics overview](../../financial-theory/technical-analysis/performance-metrics/index.md)** — every metric on these cards, with its formula
 - 🛠️ **[Technical details](../../developer/frontend/pages/index.md#dashboard)** — for developers: where the cards' figures come from
 

@@ -56,6 +56,8 @@ after the last period ends. A late row appears with its own **Rate %**, **Freque
 
 - During the grace days, interest keeps accruing at the last period's rate.
 - After them, the late rate applies.
+- With the late row's **Generate Coupon**, the late interest is paid out as an **Interest** event on
+  each of its **Frequency** dates.
 
 ### 📅 Asset Events
 

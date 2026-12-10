@@ -31,7 +31,7 @@ article table:first-of-type td:nth-child(-n + 2) {
 
 !!! tip "Forme des lignes des graphiques"
 
-    **Préférences** contient aussi la **forme des lignes** de chaque graphique — segments, escaliers ou courbe lissée. Elle est conservée avec votre compte et s'applique dès que vous l'**enregistrez**, comme les autres champs. Tant que vous n'en choisissez pas une, elle suit la valeur par défaut de l'administrateur (un badge **Global** s'affiche à côté) ; **↺** revient à cette valeur par défaut une fois enregistrée. À quoi ressemblent les formes : **[Graphiques du tableau de bord](../dashboard/charts.md#line-shape)**.
+    **Préférences** contient aussi la **forme des lignes** de chaque graphique — segments, escaliers ou courbe lissée. Elle est conservée avec votre compte et s'applique dès que vous l'**enregistrez**, comme les autres champs. Tant que vous n'en choisissez pas une, elle suit la valeur par défaut de l'administrateur (un badge **Global** s'affiche à côté) ; **↺** revient à cette valeur par défaut une fois enregistrée. À quoi ressemblent les formes : **[Graphiques du tableau de bord](../dashboard/charts/growth.md#line-shape)**.
 
 Choisissez une catégorie dans la barre latérale — sur un téléphone, dans le menu **Catégorie** — pour n'afficher que ses paramètres ; **Tous les paramètres** affiche tout.
 
@@ -46,7 +46,7 @@ Chaque champ conserve son propre état :
 - Modifiez un champ : il affiche **Enregistrer** et **Annuler** ; l'en-tête propose **Tout enregistrer** et **Tout annuler**
   pour tous les champs modifiés.
 - Lorsqu'une valeur enregistrée diffère de la **valeur par défaut de l'instance** (définie par votre administrateur dans les
-  [Paramètres globaux](../../admin/settings.md)), un bouton orange **Réinitialiser par défaut** apparaît : il
+  [Paramètres globaux](../../admin/settings/index.md)), un bouton orange **Réinitialiser par défaut** apparaît : il
   remet la valeur par défaut dans le champ, prête à être enregistrée. **Tout réinitialiser par défaut** le fait pour chaque
   champ.
 
@@ -139,13 +139,13 @@ ne trahit jamais l'ordre de grandeur. Cela couvre :
 
 - **Tableau de bord**, **Courtiers** et les **panneaux de risque** — leurs montants : les cartes KPI, les Soldes de trésorerie,
   les infobulles d'allocation, les cartes de courtiers et la page de détail d'un courtier.
-- **[Positions](../dashboard/positions.md)** et
-  **[Analyse des lots FIFO](../dashboard/positions.md#fifo-lots-analysis)** — tous les montants sauf les
+- **[Positions](../dashboard/positions/index.md)** et
+  **[Analyse des lots FIFO](../dashboard/positions/lots.md)** — tous les montants sauf les
   prix unitaires, dans les tableaux, la modale de détail du lot et les graphiques, ainsi que les quantités que vous détenez
   (la colonne **Qty** de la table Positions, les quantités des lots). Un lot partiellement clôturé affiche sa part ouverte, par
   exemple `••• (60%)`.
 - **Transactions** — le montant monétaire de chaque transaction.
-- **[Allocateur PAC](../tools/pac-allocator/index.md#reading-the-result)** — tous les montants et
+- **[Allocateur PAC](../tools/pac-allocator/result.md)** — tous les montants et
   quantités du résultat, ainsi que les limites d'achat d'une route.
 
 ### 👀 Ce qui reste visible
@@ -191,5 +191,5 @@ de regarder.
 - 👤 **[Profil](profile.md)** — Nom d'utilisateur, e-mail, avatar, mot de passe, suppression du compte
 - ⚙️ **[Vue d'ensemble des paramètres](index.md)** — Résumé des paramètres généraux
 - ℹ️ **[À propos](about.md)** — Informations de version, plugins et journal des modifications
-- 🛡️ **[Paramètres globaux](../../admin/settings.md)** — Options administrateur et planificateur
-- 🛠️ **[Composants des paramètres](../../developer/frontend/components/features/settings.md)** — Comment cet onglet et sa liste de prise en main sont construits (pour les développeurs)
+- 🛡️ **[Paramètres globaux](../../admin/settings/index.md)** — Options administrateur et planificateur
+- 🛠️ **[Composants des paramètres](../../developer/frontend/components/features/settings/index.md)** — Comment cet onglet et sa liste de prise en main sont construits (pour les développeurs)

@@ -36,7 +36,7 @@ Las tres tarjetas de la parte superior del panel responden a tres preguntas de u
 **Cómo leerlo**
 
 - **Verde es ganancia, rojo es pérdida** — y un depósito o un retiro no es ninguna de las dos cosas.
-- **Las cuatro filas explican la cifra grande.** Lo que no pueden ver va a la [vista Período](positions.md#performance): lo que los tipos de cambio hicieron al efectivo que mantienes en otra divisa aparece allí como **Efecto del tipo de cambio sobre el efectivo**, una fila por cada bróker cuyo efectivo movieron los tipos de cambio. Cuando miras solo algunos de tus brókeres, los valores trasladados desde o hacia un bróker fuera de tu selección cuentan a su valor de mercado del día: la ganancia que obtuvieron en el otro bróker aparece como **Traspasos a valor de mercado**, una fila por cada bróker implicado ([cómo funciona](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md#transfers-at-market-value)). El resto — como activos que se mueven entre dos de tus brókeres el primer o el último día — es el **Residual de otros / conciliación**.
+- **Las cuatro filas explican la cifra grande.** Lo que no pueden ver va a la [vista Período](positions/period.md): lo que los tipos de cambio hicieron al efectivo que mantienes en otra divisa aparece allí como **Efecto del tipo de cambio sobre el efectivo**, una fila por cada bróker cuyo efectivo movieron los tipos de cambio. Cuando miras solo algunos de tus brókeres, los valores trasladados desde o hacia un bróker fuera de tu selección cuentan a su valor de mercado del día: la ganancia que obtuvieron en el otro bróker aparece como **Traspasos a valor de mercado**, una fila por cada bróker implicado ([cómo funciona](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md#transfers-at-market-value)). El resto — como activos que se mueven entre dos de tus brókeres el primer o el último día — es el **Residual de otros / conciliación**.
 - **La barra más larga** es la fila que más movió tu resultado.
 
 ??? info "📏 La línea bajo la cifra grande — cómo se calcula"
@@ -132,8 +132,8 @@ Ese capital es cada depósito menos cada retiro, más el coste de compra de los 
 
 ## 🔗 Relacionado
 
-- 🔍 **[Posiciones y análisis](positions.md)** — los mismos resultados, posición por posición
-- 📊 **[Gráficos](charts.md)** — la vista **P&L** del gráfico de Crecimiento sigue tu P&L total a lo largo del tiempo
+- 🔍 **[Posiciones y análisis](positions/index.md)** — los mismos resultados, posición por posición
+- 📊 **[Gráficos](charts/index.md)** — la vista **P&L** del gráfico de Crecimiento sigue tu P&L total a lo largo del tiempo
 - 📐 **[Resumen de métricas de rendimiento](../../financial-theory/technical-analysis/performance-metrics/index.md)** — cada métrica de estas tarjetas, con su fórmula
 - 🛠️ **[Detalles técnicos](../../developer/frontend/pages/index.md#dashboard)** — para desarrolladores: de dónde salen las cifras de las tarjetas
 

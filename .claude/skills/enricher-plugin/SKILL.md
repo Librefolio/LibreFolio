@@ -85,12 +85,13 @@ the merge of several sources, **not** the scheduler and **not** the cache: those
 ## 📚 Where to find the technical details
 
 This skill is intentionally **high-level and durable**. For the precise, current contract — signatures, return types,
-the 30-minute cache, the «Riconosci» cascade, the weekly read, the routes and their refusals, worked examples — **always
+the one-hour read cache, the «Riconosci» cascade, the weekly read, the routes and their refusals, worked examples — **always
 read the developer guide**, which is the source of truth:
 
-- **Enricher Plugin Guide** — `mkdocs_src/docs/developer/architecture/patterns/enricher_plugin_guide.en.md`
-- **Plugin Settings** — `mkdocs_src/docs/developer/architecture/patterns/plugin_settings.md` (settings, readiness,
-  `NOT_CONFIGURED`)
+- **Enricher Plugin Guide** — `mkdocs_src/docs/developer/architecture/patterns/enricher_plugin_guide/` (`index.md` with the four rules, then
+  `contract.md`, `reading.md`, `core.md`)
+- **Plugin Settings** — `mkdocs_src/docs/developer/architecture/patterns/plugin_settings/` (settings: `declaring.md`; readiness and
+  `NOT_CONFIGURED`: `runtime.md`; secrets: `secrets.md`)
 - **Reference code** — `backend/app/services/enrichers/` (`base.py` the contract, `registry.py`, `usable.py`,
   `bindings.py`, `recognize.py`, `refresh.py`), and the plugins `mockenrich/`, `justetf/`, `yahoo_finance/`,
   `borsa_italiana/` (with its `params_schema` and `i18n/`), `esma_firds/` and `coingecko/` (one asset type, an account

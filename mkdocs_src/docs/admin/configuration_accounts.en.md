@@ -4,9 +4,9 @@ Who can **sign up** to your LibreFolio, how many accounts it may hold, the limit
 the **initial administrator**; then two options of the asset search: the order of the price providers in
 the results and the optional web search.
 
-- **Where to write it**: in LibreFolio's `.env` file ([Configuration](configuration.md), the guide's first page,
+- **Where to write it**: in LibreFolio's `.env` file ([Configuration](configuration/index.md), the guide's first page,
   explains the file and its other options). Then restart LibreFolio. With Docker Compose, run `docker compose up -d`.
-- **From inside the app**: the matching choices are in the [Global Settings](settings.md)
+- **From inside the app**: the matching choices are in the [Global Settings](settings/index.md)
   (**Settings › Administration**). A set variable wins: each line below says how.
 
 ---
@@ -14,7 +14,7 @@ the results and the optional web search.
 ## 👥 Accounts and Sign-ups {: #accounts }
 
 **Where**: in LibreFolio's `.env`, **Accounts** section of `.env.example`: uncomment a line to set it. All
-optional; an empty value counts as not set. Without them, the [Global Settings](settings.md) decide; three
+optional; an empty value counts as not set. Without them, the [Global Settings](settings/index.md) decide; three
 more variables, for installs made with a script and Docker Compose, create the
 [initial administrator](#initial-admin) of a new instance.
 
@@ -24,32 +24,33 @@ more variables, for installs made with a script and Docker Compose, create the
 | `LIBREFOLIO_MAX_USERS` | _not set_ (no limit) | The most accounts the instance may hold: a whole number, at least `1`; any other value (`0`, `abc`, `-3`, `1.5`) stops the server at startup. See [When the Instance Is Full](#user-limit). |
 | `LIBREFOLIO_DEFAULT_LANGUAGE` | _not set_ | The language of the accounts that have not chosen one, and of the emails to people who have no account yet: `en`, `it`, `fr` or `es`. Not set: the **Default Language** setting decides; on a new instance, English. |
 | `LIBREFOLIO_DEFAULT_CURRENCY` | _not set_ | The currency new accounts start with: an ISO 4217 code that LibreFolio knows, such as `EUR`, `USD` or `CHF`. Not set: the **Default Currency** setting decides; on a new instance, `EUR`. |
-| `LIBREFOLIO_DEFAULT_TIMEZONE` | _not set_ | The timezone of the app, the one the times of the [market data scheduler](settings.md#market-data-scheduler) are read in: an IANA name such as `Europe/Rome` or `America/New_York`. Not set: the **Timezone** setting decides; on a new instance, `UTC`. |
+| `LIBREFOLIO_DEFAULT_TIMEZONE` | _not set_ | The timezone of the app, the one the times of the [market data scheduler](settings/scheduler.md#market-data-scheduler) are read in: an IANA name such as `Europe/Rome` or `America/New_York`. Not set: the **Timezone** setting decides; on a new instance, `UTC`. |
 | `LIBREFOLIO_PUBLIC_URL` | _not set_ | The address your users open LibreFolio at, with `http://` or `https://`, such as `https://librefolio.example.com`: the start of the invitation and password-reset links, and of the links in the emails. |
 | `LIBREFOLIO_LOGIN_LIMIT` | `on` | The limit on failed sign-ins: `on` or `off`, in any case, spaces around the value included. `off` for a test instance only. Any other value, `true`, `1` and `yes` included, stops the server at startup. See [Failed Sign-ins](#login-limit). |
 
-- **`LIBREFOLIO_REGISTRATION`** — in the app: **Registration**, in the Global Settings. Not set: on a new
-  instance it is **By invitation**, unless an administrator changed it; an instance upgraded from an earlier
-  version keeps the mode it had. Set: this value wins, and the global setting cannot be changed from the app.
-  Case and spaces around the value do not matter. Whatever the value, the first account of a new instance can be
-  created from the login page, with **Register here**, and becomes the administrator
-  ([Who Can Sign Up](settings.md)); with `LIBREFOLIO_ADMIN_EMAIL`, LibreFolio creates that administrator
-  directly instead ([The Initial Administrator](#initial-admin)). `open` also shows the administrators who open
-  the app from an address outside the local network a warning that names this variable
-  ([The Open-Registration Warning](settings.md)).
+- **`LIBREFOLIO_REGISTRATION`** — in the app: **Registration**, in the Global Settings.
+    - Not set: on a new instance it is **By invitation**, unless an administrator changed it. Set: this value wins,
+      and the global setting cannot be changed from the app. Case and spaces around the value do not matter.
+    - Whatever the value, the first account of a new instance can be created from the login page, with
+      **Register here**, and becomes the administrator ([Who Can Sign Up](settings/index.md)); with
+      `LIBREFOLIO_ADMIN_EMAIL`, LibreFolio creates that administrator directly instead
+      ([The Initial Administrator](#initial-admin)).
+    - `open` also shows the administrators who open the app from an address outside the local network a warning
+      that names this variable ([The Open-Registration Warning](settings/index.md)).
 - **`LIBREFOLIO_MAX_USERS`** — active accounts count, and so does each invitation until it is used, revoked or
   expires, each account waiting for its email verification while its link is live, and the
   [initial administrator](#initial-admin) while it waits for its setup; deactivated accounts do not.
 - **`LIBREFOLIO_DEFAULT_LANGUAGE`, `LIBREFOLIO_DEFAULT_CURRENCY`, `LIBREFOLIO_DEFAULT_TIMEZONE`** — in the app:
-  **Default Language** and **Default Currency** of the [Global Settings](settings.md), **Timezone** of the
-  scheduler's configuration. The variable holds until an administrator saves that setting for the first time;
-  from that first save the administrator's value wins, even when it goes back to the default (English, `EUR`,
-  `UTC`). Language and currency in any case. The server itself always works in UTC.
+  **Default Language** and **Default Currency** of the [Global Settings](settings/index.md), **Timezone** of the
+  scheduler's configuration.
+    - The variable holds until an administrator saves that setting for the first time; from that first save the
+      administrator's value wins, even when it goes back to the default (English, `EUR`, `UTC`).
+    - Language and currency in any case. The server itself always works in UTC.
 - **`LIBREFOLIO_PUBLIC_URL`** — who uses it:
-    - the [Users](users.md) tab of Settings › Administration: the invitation and password-reset dialogs fill in
+    - the [Users](users/index.md) tab of Settings › Administration: the invitation and password-reset dialogs fill in
       their **Server address** field with it; without it, with the address the administrator's browser is
       using. The administrator can change it, and the browser then checks that this LibreFolio answers there;
-    - the [command line](cli_tools.md): it puts it in front of the invitation and password-reset links it
+    - the [command line](users/command_line.md): it puts it in front of the invitation and password-reset links it
       prints; without it, it prints the path only (`/invite#token=…`) and you add the address yourself;
     - the emails with a link, with no fallback to the browser's address: without it, no invitation email,
       no email with the password-reset link and no forgotten-password email
@@ -60,18 +61,21 @@ more variables, for installs made with a script and Docker Compose, create the
 **Wrong value**, two behaviours:
 
 - **`LIBREFOLIO_REGISTRATION` and `LIBREFOLIO_PUBLIC_URL` do not stop the server**, unlike the
-  [main options](configuration.md): LibreFolio stays on the safe side and writes an error to the log the first
-  time each server process needs the value: `Invalid account configuration`, with the variable and its value
-  in `problem` (an address that holds an `@` is not shown: it may carry a user name or a password) and in
-  `consequence` what it costs until you fix it:
+  [main options](configuration/index.md): LibreFolio stays on the safe side and writes an error to the log the first
+  time each server process needs the value: `Invalid account configuration`. In `problem`, the variable and its value; an
+  address that holds an `@` is not shown, as it may carry a user name or a password.
+
+    In `consequence`, what it costs until you fix it:
 
     | Wrong value | What LibreFolio does | `consequence` in the log |
     | --- | --- | --- |
     | `LIBREFOLIO_REGISTRATION` other than the three modes | Registration is closed and the global setting stays locked | `registration stays closed until it is fixed` |
-    | `LIBREFOLIO_PUBLIC_URL` without `http://` or `https://`, or with a user name or a password | Ignored, as if it were not set: the [command line](cli_tools.md) prints the path only and says why under each link; the dialogs of the [Users](users.md) tab start from the browser's address; no email with a link and, while email works, the start log has a [warning](configuration_security.md#startup-checks) too ([Email](email.md)) | `links show the bare path until it is fixed` |
+    | `LIBREFOLIO_PUBLIC_URL` without `http://` or `https://`, or with a user name or a password | Ignored, as if it were not set: the [command line](users/command_line.md) prints the path only and says why under each link; the dialogs of the [Users](users/index.md) tab start from the browser's address; no email with a link and, while email works, the start log has a [warning](configuration_security/startup_checks.md#startup-checks) too ([Email](email.md)) | `links show the bare path until it is fixed` |
 
 - **The other five stop the server at startup** with a value other than those allowed in the table above
-  (as an unusable value of the [initial administrator](#initial-admin) does). The error is in the server's
+  (as an unusable value of the [initial administrator](#initial-admin) does).
+
+    The error is in the server's
   console output (`docker compose logs librefolio` with Docker) and names the variable and the value:
   `LIBREFOLIO_LOGIN_LIMIT='yes': expected on or off`,
   `LIBREFOLIO_MAX_USERS='abc': expected a whole number of at least 1`.
@@ -83,10 +87,10 @@ Fix the value, then restart LibreFolio. With Docker Compose, run `docker compose
 When the active accounts, the pending invitations, the accounts waiting for their email verification and an
 [initial administrator](#initial-admin) waiting for its setup reach `LIBREFOLIO_MAX_USERS`:
 
-- nobody can sign up without an invitation, whatever the [Registration](settings.md) mode;
+- nobody can sign up without an invitation, whatever the [Registration](settings/index.md) mode;
 - an invitation link already sent still works: its place was counted when it was created;
 - administrators cannot create invitations or reactivate accounts, except from the
-  [command line](cli_tools.md): `user create`, `user invite` and `user activate` print a warning,
+  [command line](users/command_line.md): `user create`, `user invite` and `user activate` print a warning,
   then go ahead. `user activate` prints none for an account that already holds its place: one
   waiting for its email verification while its link is live, or the initial administrator waiting
   for its setup.
@@ -135,7 +139,7 @@ password until one works. The limit is on unless you turn it off.
 
 | Limit | Past it |
 | --- | --- |
-| 10 failed sign-ins every 15 minutes with the same username or email address, whether an account has it or not | Every sign-in with that username or email address is refused, the right password included, until the oldest failure is 15 minutes old. |
+| 10 failed sign-ins every 15 minutes with the same username or email address from the same address, whether an account has it or not | Every sign-in with that username or email address from that address is refused, the right password included, until the oldest failure is 15 minutes old. From another address it still signs in, so nobody can lock a user out just by knowing their email. |
 | 50 failed sign-ins every 15 minutes from the same address, whatever username or email address they use; an IPv6 address counts by its /64, the block one subscriber usually holds. Not counted are the sign-ins that come through a proxy LibreFolio does not trust, on a local address: see *Behind a reverse proxy* below | Every sign-in from that address is refused, for any account, until the oldest failure is 15 minutes old. |
 
 **What the user sees**: the login page says *Too many login attempts: wait a few minutes and try again.*
@@ -147,17 +151,23 @@ reveal which accounts exist.
 - a wrong password, or a username or email address that no account has;
 - **a wrong current password** in **Change Password**, or when a user changes their own email address in the
   Profile tab ([Profile](../user/settings/profile.md)): it counts as a failed sign-in with the account's
-  username, from the same address. So 10 wrong current passwords also block signing in with that username,
-  and failed sign-ins with the username block those two checks: **Change Password** and the Profile tab then
-  say *Too many wrong passwords: wait a few minutes and try again.* Deleting one's own account asks for no
-  password: nothing to limit there;
+  username, from the same address.
+
+    So 10 wrong current passwords also block signing in with that username from that address,
+    and failed sign-ins with the username from an address block those two checks from it: **Change Password**
+    and the Profile tab then say *Too many wrong passwords: wait a few minutes and try again.*
+
+    Deleting one's own account asks for no password: nothing to limit there;
 - **a wrong password in Send the link again**: on the login page, an account waiting for its email
   verification gets **Send the link again**, which checks the username or email address and the password as a
-  sign-in does ([Email Verification](email_flows.md#verification)). It counts as a failed sign-in with what
-  was typed, from the same address; past the limit, it is refused before the password is checked, and the
-  page says in how many minutes to try again. The right password clears the failures of what was typed, as a
-  successful sign-in does. Its own limits still apply
-  ([Limits of the Verification Emails](email_flows.md#verification-limits)).
+  sign-in does ([Email Verification](email_flows/verification.md#verification)).
+
+    It counts as a failed sign-in with what was typed, from the same address; past the limit, it is refused
+    before the password is checked, and the page says in how many minutes to try again.
+
+    The right password clears the failures of what was typed from that address, as a
+    successful sign-in does. Its own limits still apply
+    ([Limits of the Verification Emails](email_flows/verification_limits.md#verification-limits)).
 
 **What does not count**:
 
@@ -168,15 +178,15 @@ reveal which accounts exist.
 - the invitation and password-reset links: their tokens are long random values nobody can guess, and a limit
   per address could refuse them to every user behind the same router.
   **Forgot Password?** asks for no password and has limits of its own: see
-  [Forgotten Passwords](email_flows.md#forgot-password).
+  [Forgotten Passwords](email_flows/forgot_password.md#forgot-password).
 
 **How they are counted**:
 
-- **a successful sign-in** clears the failures of the username or email address it used, not those of the
-  address it came from;
+- **a successful sign-in** clears the failures of the username or email address it used from its own address:
+  not those of the same username from other addresses, nor those of the address;
 - **the username and the email address count apart**, even for one account: someone guessing its password
-  gets 10 tries with the username and 10 with the email address every 15 minutes, still within the 50 of
-  their own address. Capitals A to Z do not matter: `Alice` and `alice` share one count;
+  gets, from each address, 10 tries with the username and 10 with the email address every 15 minutes, still
+  within the 50 of that address. Capitals A to Z do not matter: `Alice` and `alice` share one count;
 - **kept in memory**, by each server process: a restart forgets every count, which also lets a user who
   cannot wait back in at once. With several server processes (`./dev.py server --workers N`), each keeps its
   own counts, so the limits are N times these; the Docker image runs one.
@@ -189,11 +199,19 @@ proxy is:
 
 | Proxy LibreFolio does not trust | What happens |
 | --- | --- |
-| On a **local address** (a Docker network, your own network or your VPN), such as a proxy container in front of the Docker image, the usual setup | LibreFolio leaves the sign-ins through it out of the limit per address, so that 50 failed sign-ins from anyone cannot refuse every sign-in. The limit per username or email address still counts them. The log has one warning per server process, the first time a request through such a proxy meets a limit per address: `Requests come through a reverse proxy that LibreFolio does not trust: the limits per client address skip them. List the proxy in FORWARDED_ALLOW_IPS, or name the header it sets in LIBREFOLIO_CLIENT_IP_HEADER` |
+| On a **local address** (a Docker network, your own network or your VPN), such as a proxy container in front of the Docker image, the usual setup | LibreFolio leaves the sign-ins through it out of the limit per address, so that 50 failed sign-ins from anyone cannot refuse every sign-in.<br>The limit per username or email address still counts them, as one count for everyone behind the proxy: 10 failed sign-ins through it with one username refuse that username to everyone behind it, not to whoever signs in with an address of their own. The log has a [warning](#untrusted-proxy-warning). |
 | On a **public address**, such as a CDN | Every visitor shares the proxy's address and its count: 50 failed sign-ins from anyone refuse every sign-in through the proxy, the right passwords included, for up to 15 minutes |
 
-**Turning it off**, for a test instance only, whose automated tests sign in wrongly on purpose:
-anyone can then try passwords without pause.
+#### ⚠️ The Untrusted-Proxy Warning {: #untrusted-proxy-warning }
+
+Once per server process, the first time a request through a proxy on a local address meets a limit per address:
+
+`Requests come through a reverse proxy that LibreFolio does not trust: the limits per client address skip them. List the proxy in FORWARDED_ALLOW_IPS, or name the header it sets in LIBREFOLIO_CLIENT_IP_HEADER`
+
+#### 🔓 Turning It Off {: #login-limit-off }
+
+For a test instance only, whose automated tests sign in wrongly on purpose: anyone can then try passwords without
+pause.
 
 **Where**: in LibreFolio's `.env`.
 
@@ -205,12 +223,13 @@ anyone can then try passwords without pause.
 
 2. Restart LibreFolio. With Docker Compose, run `docker compose up -d`.
 
-    Nothing is counted any more and nothing is refused. Every start logs a
-    [warning](configuration_security.md#startup-checks), with `accounts.login_limit` in `check`:
+    Nothing is counted and nothing is refused. Every start logs a
+    [warning](configuration_security/startup_checks.md#startup-checks), with `accounts.login_limit` in `check`:
     `LIBREFOLIO_LOGIN_LIMIT=off: failed sign-ins are not limited; turn it back on unless this is a test instance`.
+
     The same check, on demand, is in the **Security** tab of **Settings › Administration**: a warning,
     counted in the number on the tab, until the limit is back on («Security» in
-    [Global Settings](settings.md)).
+    [Global Settings](settings/index.md)).
 
 3. To turn the limit back on, remove the variable or set it to `on`, then restart: it holds from the next start.
    Any other value stops the server at startup ([Accounts and Sign-ups](#accounts)).
@@ -220,13 +239,13 @@ anyone can then try passwords without pause.
 LibreFolio can create the administrator of a new instance by itself, at its first start, for the address you
 give it: nobody can register first and take its place. It is meant for installs made with a script or Docker
 Compose. Without these variables nothing changes, and the first account registered becomes the administrator
-([Who Can Sign Up](settings.md)).
+([Who Can Sign Up](settings/index.md)).
 
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `LIBREFOLIO_ADMIN_EMAIL` | _not set_ | The email address of the administrator. Setting it turns the initial administrator on. |
 | `LIBREFOLIO_ADMIN_USERNAME` | `admin` | The administrator's username: 3 to 50 characters, without `@`, as at registration. |
-| `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` | _not set_ | Optional: the token of the setup link, for a script that delivers the link itself. 32 to 200 characters, only letters, digits and `-` `.` `_` `~`, since it travels in a link: the output of `openssl rand -hex 32`, for example. `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` reads it from a file instead: see [Secrets](configuration_secrets.md#secrets). Not set: LibreFolio generates the token. |
+| `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` | _not set_ | Optional: the token of the setup link, for a script that delivers the link itself. 32 to 200 characters, only letters, digits and `-` `.` `_` `~`, since it travels in a link: the output of `openssl rand -hex 32`, for example. `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` reads it from a file instead: see [Secrets](configuration_secrets/secrets.md#secrets). Not set: LibreFolio generates the token. |
 
 An empty value counts as not set. Spaces around the email and the username do not matter; the token is used
 exactly as written, so a space in it, even at the end, makes it unusable.
@@ -245,7 +264,7 @@ exactly as written, so a space in it, even at the end, makes it unusable.
 
     1. creates the administrator, not yet active, with a random password nobody knows: nobody can sign in
        with it yet;
-    2. sets the **Registration** [global setting](settings.md) to **By invitation**; `LIBREFOLIO_REGISTRATION`,
+    2. sets the **Registration** [global setting](settings/index.md) to **By invitation**; `LIBREFOLIO_REGISTRATION`,
        when set, still decides;
     3. issues a **setup link**, `/setup#token=…`, that works once, for 72 hours.
 
@@ -256,11 +275,15 @@ exactly as written, so a space in it, even at the end, makes it unusable.
     - **Without it**, LibreFolio generates the token and hands the link over itself:
         - it writes the link **once** in its log, as a warning:
           `Setup link of the initial administrator, single use: open it to choose the password`, with the link in
-          `link` (with Docker: `docker compose logs librefolio`). The link is the full address when
+          `link` (with Docker: `docker compose logs librefolio`).
+
+          The link is the full address when
           `LIBREFOLIO_PUBLIC_URL` is set; otherwise it is the path, and `note` asks you to put the address of
           your server in front of it;
         - it emails the link to `LIBREFOLIO_ADMIN_EMAIL` when email works, that is with an SMTP server set up
-          ([Email](email.md)) and `LIBREFOLIO_PUBLIC_URL` set. The email is in the instance's default language
+          ([Email](email.md)) and `LIBREFOLIO_PUBLIC_URL` set.
+
+          The email is in the instance's default language
           and goes out once the server is up, so a slow mail server never delays the start. If it cannot be
           sent, the log has
           `Setup link of the initial administrator not emailed`, with the reason, and the link in the log still works.
@@ -278,9 +301,9 @@ place of `LIBREFOLIO_MAX_USERS`. A restart issues nothing new and does not write
 | Warning in the log | When |
 | --- | --- |
 | `The initial administrator's setup link has expired: run ./dev.py user setup-link…` | The link has expired |
-| `The initial administrator's setup link was withdrawn (cancelled, or its address changed): run ./dev.py user setup-link…` | The link was [cancelled](users.md#cancel-setup) or the administrator's address changed |
+| `The initial administrator's setup link was withdrawn (cancelled, or its address changed): run ./dev.py user setup-link…` | The link was [cancelled](users/waiting.md#cancel-setup) or the administrator's address changed |
 
-That command prints a new link ([A New Setup Link](cli_tools.md)). A new value of
+That command prints a new link ([A New Setup Link](users/command_line.md#setup-link)). A new value of
 `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` also gives a new link, at the next start.
 
 **Unusable value**: **stops the server at startup**, on any instance, one that already has accounts included:
@@ -292,7 +315,7 @@ That command prints a new link ([A New Setup Link](cli_tools.md)). A new value o
 - a token shorter than 32 or longer than 200 characters, or with a character other than letters, digits and `-` `.` `_`
   `~`, a space included;
 - a `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` that cannot give the token
-  ([Secrets in Files](configuration_secrets.md#secret-files)).
+  ([Secrets in Files](configuration_secrets/secrets.md#secret-files)).
 
 The error is in the server's console output (`docker compose logs librefolio` with Docker): it names the
 variable, never the token. Fix the value, then start again.
@@ -302,7 +325,9 @@ variable, never the token. Fix the value, then start again.
 ## 🥇 The Order of the Price Providers in the Search {: #provider-order }
 
 When you create an asset, the search asks every price provider at once and lists the results provider by
-provider. Each provider declares its tier, **premium** (a source an instance vouches for, such as licensed
+provider.
+
+Each provider declares its tier, **premium** (a source an instance vouches for, such as licensed
 data) or **community** (the default), and its priority inside the tier. The results of the premium providers
 come first. None of the providers shipped with LibreFolio is premium, so without one the search keeps its order.
 
@@ -325,9 +350,10 @@ it starts, and applies them from the next search.
 
 By default every price provider, every exchange-rate provider and every enricher (a source of the asset profile)
 shipped with LibreFolio, or added to it, is active.
+
 An instance can keep only some of them: the others then do not exist for it. They are not listed, not searched, not
-offered when you assign a provider to an asset or to an exchange-rate route, and their settings are not shown. A
-provider that arrives with an update stays off until you list it.
+offered when you assign a provider to an asset or to an exchange-rate route, and their settings are not shown.
+A provider that arrives with an update stays off until you list it.
 
 **Where**: in LibreFolio's `.env`. Restart LibreFolio after a change: the server receives the variables of `.env` when
 it starts.
@@ -365,7 +391,7 @@ LibreFolio. With Docker Compose, run `docker compose up -d`.
 | `LIBREFOLIO_WEB_LINK_FINDER_DDGS_BACKEND` | `auto` | Engines that `ddgs` queries: `auto` rotates them for the widest coverage; a list such as `google,bing,duckduckgo` gives steadier results. |
 | `LIBREFOLIO_WEB_LINK_FINDER_TIMEOUT` | `6` | Time limit of one search, in seconds: at least `1`. Any other value means the default. |
 | `LIBREFOLIO_WEB_LINK_FINDER_MAX` | `5` | Most links returned by one search: a whole number, at least `1`. Any other value means the default. |
-| `LIBREFOLIO_WEB_LINK_FINDER_API_KEY` | _empty_ | Key for the `apikey` engine. `LIBREFOLIO_WEB_LINK_FINDER_API_KEY_FILE` reads it from a file instead: see [Secrets](configuration_secrets.md#secrets). |
+| `LIBREFOLIO_WEB_LINK_FINDER_API_KEY` | _empty_ | Key for the `apikey` engine. `LIBREFOLIO_WEB_LINK_FINDER_API_KEY_FILE` reads it from a file instead: see [Secrets](configuration_secrets/secrets.md#secrets). |
 
 ??? tip "🔁 Results change between attempts — when a known asset is sometimes not found"
 
@@ -377,6 +403,6 @@ LibreFolio. With Docker Compose, run `docker compose up -d`.
 
 ## 🔗 Related
 
-- 📄 **[Configuration](configuration.md)** — Create the `.env` File, Main Options, Parameters Set by the Tools, …
-- 📄 **[Configuration: Secrets and Plugin Settings](configuration_secrets.md)** — Secrets, Plugin Settings
-- 📄 **[Configuration: Checks and Protections](configuration_security.md)** — Startup Checks, Browser Protections, Stopping the Server
+- 📄 **[Configuration](configuration/index.md)** — Create the `.env` File, Main Options, Parameters Set by the Tools, …
+- 📄 **[Configuration: Secrets and Plugin Settings](configuration_secrets/index.md)** — Secrets, Plugin Settings
+- 📄 **[Configuration: Checks and Protections](configuration_security/index.md)** — Startup Checks, Browser Protections, Stopping the Server

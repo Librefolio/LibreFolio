@@ -84,14 +84,14 @@ split or an acquisition of unknown cost — or there is no addition at all — i
 | Role | Path |
 |------|------|
 | determine_target_currency | `backend/app/services/financial_math/average_cost.py` |
-| WAC facade `compute_wac_iterative()` (override, or this rule) | `backend/app/services/portfolio_service.py` |
+| WAC facade `compute_wac_iterative()` (override, or this rule) | `backend/app/services/portfolio/portfolio_service.py` |
 | Currency sentinella logic | `backend/app/services/transactions/auto_cost.py` |
 | `POST /portfolio/wac` (until `d5e467847`, 2026-11-04) | `backend/app/api/v1/portfolio_api.py` |
 | PAC planner (passes T as override) | `backend/app/services/pac_allocator/source/wac.py` |
 | Frontend chip selector | `frontend/src/lib/features/transactions/wac/WacPreviewSection.svelte` |
 | Target-currency unit tests (`TestTargetCurrency`) | `backend/test_scripts/test_services/test_financial_math/test_average_cost.py` |
-| Developer docs (the WAC facade, "Two target-currency rules") | `mkdocs_src/docs/developer/backend/transactions/wac.md` |
-| Plan | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/Bugfix-SPD/plan-R3-SP-D-WacCurrency.prompt.md` |
+| Developer docs (the WAC facade, "Two target-currency rules") | `mkdocs_src/docs/developer/backend/transactions/wac/index.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/Bugfix-SPD/plan-R3-SP-D-WacCurrency.prompt.md` |
 
 > Until 2026-10-07 the first row cited `backend/app/services/wac_service.py`. The function actually lived in
 > `backend/app/utils/financial_utils.py`, which Phase 09 M1 (commit `3e23f5f8e`) moved to

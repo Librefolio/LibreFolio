@@ -203,7 +203,7 @@ YOC aparece en la tabla compartida **Posiciones**, utilizada tanto por la pesta�
 - un guion de no disponible tiene un icono de información cuya información emergente explica el motivo específico y la procedencia disponible;
 - las opciones de mostrar/ocultar se comparten entre las vistas del panel y del bróker y persisten entre sesiones.
 
-Cada fila sigue siendo específica de un bróker. En el ámbito multi-bróker del panel, dos filas para el mismo activo pueden, por tanto, mostrar valores diferentes. Consulte [Posiciones y análisis](../../../../user/dashboard/positions.md) para ver la guía de la tabla orientada al usuario.
+Cada fila sigue siendo específica de un bróker. En el ámbito multi-bróker del panel, dos filas para el mismo activo pueden, por tanto, mostrar valores diferentes. Consulte [Posiciones y análisis](../../../../user/dashboard/positions/index.md) para ver la guía de la tabla orientada al usuario.
 
 ---
 
@@ -222,6 +222,6 @@ Cada fila sigue siendo específica de un bróker. En el ámbito multi-bróker de
 ## 🔗 Relacionados
 
 - 📊 [Precio medio de compra (PMC)](../weighted-average-cost.md) — denominador del precio medio de compra
-- 🖥️ [Posiciones del panel](../../../../user/dashboard/positions.md) — estados de las columnas, formato y preferencia compartida
+- 🖥️ [Posiciones del panel](../../../../user/dashboard/positions/index.md) — estados de las columnas, formato y preferencia compartida
 - 💰 [Transacciones de dividendos e intereses](../../../instruments/transaction-types/dividend-interest.md) — entradas válidas del libro personal
 - ⚙️ [Motor de cartera](index.md) — estado de la posición y capa de métricas

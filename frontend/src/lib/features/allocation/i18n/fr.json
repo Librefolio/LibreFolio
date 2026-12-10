@@ -4,7 +4,6 @@
     "heading": "Où suis-je exposé, en ne regardant qu'une partie ?",
     "loading": "Chargement de l'allocation…",
     "failed": "Impossible de charger l'allocation.",
-    "retry": "Réessayer",
     "empty": "Rien n'est détenu sur cette période.",
     "subtitle": {
       "all": "Tout le portefeuille",

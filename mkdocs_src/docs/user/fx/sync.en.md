@@ -74,7 +74,7 @@ The same holds across browser tabs and users: the server refuses a second sync o
 
 When your administrator turns on the background scheduler, LibreFolio refreshes the recent rates of
 every pair with a provider on its own, at the times they choose: see
-[Market Data Scheduler](../../admin/settings.md#market-data-scheduler).
+[Market Data Scheduler](../../admin/settings/scheduler.md#market-data-scheduler).
 
 ---
 
@@ -83,4 +83,4 @@ every pair with a provider on its own, at the times they choose: see
 - ➕ **[Adding a Pair](add-pair.md)** — Direct and chain routes
 - 🔌 **[FX Providers](providers/index.md)** — The central banks LibreFolio reads rates from
 - ⚙️ **[Provider Config](detail/provider.md)** — Routes, priorities and fallbacks of a pair
-- 🧑‍💻 For developers: **[FX Configuration & Routing](../../developer/backend/fx/configuration.md)**
+- 🧑‍💻 For developers: **[FX Configuration & Routing](../../developer/backend/fx/configuration/index.md)**

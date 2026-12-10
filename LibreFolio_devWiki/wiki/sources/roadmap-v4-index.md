@@ -3,7 +3,7 @@ title: "RoadMap V4 — Frontend Development Plan Index"
 category: source
 source_type: plan
 date_ingested: 2026-04-24
-original_path: LibreFolio_developer_journal/RoadmapV4_UI/phases/00-index.md
+original_path: LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/00-index.md
 date: 2026-01-09
 tags: [history, frontend, v4, roadmap, phases]
 related_features: [F-004, F-008, F-066]
@@ -11,7 +11,7 @@ related_features: [F-004, F-008, F-066]
 
 # Source: RoadMap V4 — Frontend Development Plan Index
 
-**Source file**: `LibreFolio_developer_journal/RoadmapV4_UI/phases/00-index.md`
+**Source file**: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/00-index.md`
 **Created**: 2026-01-09 — Version 4.0 (the first plan that included a complete frontend)
 
 ## What this represents
@@ -39,5 +39,5 @@ Phase 4 (Brokers) expanded significantly — originally scoped at ~15 days but g
 ## Source files
 | Role | Path |
 |------|------|
-| Source | `LibreFolio_developer_journal/RoadmapV4_UI/phases/00-index.md` |
-| Related | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-00-subplan/plan-frontendDevelopment.prompt.md` |
+| Source | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/00-index.md` |
+| Related | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-00-subplan/plan-frontendDevelopment.prompt.md` |

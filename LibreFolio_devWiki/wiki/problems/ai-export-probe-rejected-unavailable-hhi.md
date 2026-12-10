@@ -78,5 +78,5 @@ the legitimate exceptions, rather than drop them or let them fail the run.
 | HHI home (`concentration`) | `backend/app/services/financial_math/weights.py` |
 | The two components that emit the HHI | `backend/app/services/ai_export/components/broker_financial.py`, `backend/app/services/ai_export/components/broker_concentration_context.py` |
 | The renderer's `null` legend | `frontend/src/lib/features/ai-export/templates/snapshotDataRenderer.ts` |
-| C-55 analysis, decision and implementation | `LibreFolio_developer_journal/Release_2/Phase_0/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |
-| Backlog C-55 | `LibreFolio_developer_journal/Release_2/Phase_0/38_postReleaseBacklog/README.md` |
+| C-55 analysis, decision and implementation | `LibreFolio_developer_journal/librefolio/Release_2/phases/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |
+| Backlog C-55 | `LibreFolio_developer_journal/librefolio/Release_2/phases/38_postReleaseBacklog/README.md` |

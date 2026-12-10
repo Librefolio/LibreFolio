@@ -8,14 +8,14 @@
 - **Historial**: apertura, máximo, mínimo, cierre y volumen diarios. Los fondos de inversión no tienen serie histórica: cada NAV se guarda en su propia fecha, así que el historial crece desde el día en que añades el fondo.
 - **Búsqueda**: por nombre o ISIN. Cada instrumento aparece dos veces, 🇮🇹 y 🇬🇧 — o solo en tu [idioma preferido](#preferred-language): la bandera establece el idioma de su nombre y descripción. Los índices se excluyen, ya que no puedes comprarlos. ¿Sin resultados?
   LibreFolio también busca en la web una página de Borsa Italiana que coincida, a menos que tu administrador lo haya desactivado.
-- **Detalles**: nombre, tipo y moneda; el ticker para acciones; el ISIN para fondos. La descripción, el sector y el país, así como los cupones y el vencimiento de un bono, son los [datos de perfil](../detail/profile.md) del activo, que el enriquecedor de Borsa Italiana lee de las mismas páginas.
+- **Detalles**: nombre, tipo y moneda; el ticker para acciones; el ISIN para fondos. La descripción, el sector y el país, así como los cupones y el vencimiento de un bono, son los [datos de perfil](../detail/profile/index.md) del activo, que el enriquecedor de Borsa Italiana lee de las mismas páginas.
 
 Cubre lo que Borsa Italiana incluye en su listado — acciones italianas, ETF y ETC (ETFplus), bonos (MOT, ExtraMOT, EuroTLX) y fondos de inversión cerrados (MIV) — además de fondos de inversión y SICAV.
 
 ## 💱 Moneda y tipo
 
 - **La moneda** es aquella en la que Borsa Italiana cotiza los precios: EUR para ETF y ETC en ETFplus, incluso cuando el propio fondo está denominado en USD; USD para un bono negociado en dólares en EuroTLX. Si LibreFolio no puede leerla, deja tu moneda tal como está — compruébala antes de guardar.
-- **Tipo**: los ETF llegan como **ETF** simple, mientras que los ETC y ETN (la única etiqueta «ETC/ETN» del sitio) llegan como **ETF de materias primas**, una aproximación para un ETN sobre un índice o una divisa. Si sabes qué contiene el fondo, ajústalo (por ejemplo, **ETF de renta variable**): una [comprobación posterior con los datos del proveedor](../create-edit.md#provider-data-comparison) conserva tu elección.
+- **Tipo**: los ETF llegan como **ETF** simple, mientras que los ETC y ETN (la única etiqueta «ETC/ETN» del sitio) llegan como **ETF de materias primas**, una aproximación para un ETN sobre un índice o una divisa. Si sabes qué contiene el fondo, ajústalo (por ejemplo, **ETF de renta variable**): una [comprobación posterior con los datos del proveedor](../create-edit/provider.md#provider-data-comparison) conserva tu elección.
 
 ## ✏️ Configúralo
 

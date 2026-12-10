@@ -3,7 +3,7 @@ title: "Knowledge Base: Backend Reference"
 category: source
 source_type: knowledge_base
 date_ingested: 2026-04-24
-original_path: LibreFolio_developer_journal/knowledge_base/01_backend.md
+original_path: LibreFolio_developer_journal/librefolio/knowledge_base/01_backend.md
 tags: [backend, providers, database, testing, architecture]
 related_features: [F-015, F-025, F-012, F-059, F-060, F-061, F-068]
 ---
@@ -54,7 +54,7 @@ None — all major concepts already in wiki. This source consolidates references
 
 | Role | Path |
 |------|------|
-| Source KB file | `LibreFolio_developer_journal/knowledge_base/01_backend.md` |
+| Source KB file | `LibreFolio_developer_journal/librefolio/knowledge_base/01_backend.md` |
 | Models | `backend/app/db/models.py` |
 | Services | `backend/app/services/` |
 | API endpoints | `backend/app/api/v1/` |

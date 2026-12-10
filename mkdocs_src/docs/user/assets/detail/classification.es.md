@@ -43,5 +43,5 @@ Los datos de clasificación se pueden establecer de dos maneras:
 
 ## 🔗 Relacionado
 
-- ➕ **[Crear y Editar](../create-edit.md)** — Configura los datos de clasificación manualmente
+- ➕ **[Crear y Editar](../create-edit/index.md)** — Configura los datos de clasificación manualmente
 - 🔌 **[Proveedores](../providers/index.md)** — Proveedores que obtienen metadatos de clasificación

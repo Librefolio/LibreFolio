@@ -73,7 +73,7 @@
         {/if}
         <div class="flex flex-wrap items-center gap-2">
             <Button label={$_('backup.restore.password.submit')} icon={KeyRound} variant="primary" type="submit" disabled={restorePassword === ''} busy={controller.submitting} data-testid="{testIdPrefix}-password-submit" />
-            <Button label={$_('backup.restore.password.cancel')} icon={X} disabled={controller.submitting} onclick={cancelPassword} data-testid="{testIdPrefix}-password-cancel" />
+            <Button label={$_('common.cancel')} icon={X} disabled={controller.submitting} onclick={cancelPassword} data-testid="{testIdPrefix}-password-cancel" />
         </div>
     </form>
 {/if}

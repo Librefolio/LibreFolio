@@ -43,9 +43,16 @@ The table is `_PLAN_ROUNDING` in `ledger.py` (~`:50`). Every real movement (tran
 intermediate values stay exact and are rounded only for display ("≈", `wire_numbers.py`). Each posting's adjustment
 then lies in **[0, q)**: rounding never creates value. And because **Σ floor ≤ floor Σ** (Σ ceil ≥ ceil Σ),
 **splitting a movement never pays** — the solver has no reason to split, although separately booked movements still
-cannot be merged (one conversion per broker and pair, option (e), stays in the backlog).
+cannot be merged (one conversion per broker and pair, option (e), was delivered in 1.4: the engine decides FX once per Broker and
+ordered currency pair, A2 of project 67, `build_conversions` in `planner_report.py`).
 
 ### The same direction inside SCIP
+
+> *Superseded in 1.4 (project 67, `a1cb381c8`; the PAC since SLIP):* money is continuous in SCIP and each rounded
+> posting keeps one minor unit back; the integer rows below are gone (`_posted_units_term` no longer exists), and
+> `FX_CREDIT_POSITIVE` remains as a row on the continuous credit —
+> [[decisions/planner-continuous-money-reserve-and-wide-model]]. The table of directions (rule (a)) still holds in the
+> exact replay.
 
 `_posted_units_term` (`constraints.py`) receives the side: a credit is `q·u ≤ exact ≤ q·u + q`, a debit
 `q·u − q ≤ exact ≤ q·u`, with `u` integer. Posted amounts enter no objective (`explicit_cost` uses the exact fee and
@@ -92,7 +99,7 @@ incentive and the gains).
 | (b) a minimum cost per step | a hidden coefficient |
 | (c) a dust threshold | 8.7 % of the splits still gained; R4 (a debit of 10.004 posted 10.00) remained |
 | (d) no reverse conversions on the same broker | cured only the round trip |
-| (e) one conversion per broker and pair | kept in the backlog |
+| (e) one conversion per broker and pair | delivered in 1.4 (A2 of project 67) |
 | (f) HALF_UP plus "shortfall ≥ 0" | pools cover each other |
 | (a′) pessimism only in the solver | the proof and the exact replay would diverge |
 | a user-selectable rule | refused |
@@ -129,7 +136,8 @@ percentage already computed — [[features/F-107]].
 | Role | Path |
 |------|------|
 | Posting families, `_PLAN_ROUNDING`, `_validate_posting` | `backend/app/services/pac_allocator/ledger.py` |
-| SCIP rows (`_posted_units_term`, `FX_CREDIT_POSITIVE`, modelled families) | `backend/app/services/pac_allocator/constraints.py` |
+| SCIP rows (`FX_CREDIT_POSITIVE`, modelled families; a package since 1.4) | `backend/app/services/pac_allocator/constraints/cells.py`, `backend/app/services/pac_allocator/constraints/limits.py` |
+| Posting reserve (1.4) | `backend/app/services/pac_allocator/posting_reserve.py` |
 | Exact replay, `rounding_bound`, top-ups | `backend/app/services/pac_allocator/evaluation/evaluator.py`, `backend/app/services/pac_allocator/evaluation/economics.py` |
 | Rate band β, `allocation.fx_rate_inconsistent` | `backend/app/services/pac_allocator/normalize.py` |
 | `post_floor`, `post_ceiling`, `calculate_planning_fx_rate` | `backend/app/services/pac_allocator/numeric.py` |
@@ -141,5 +149,5 @@ percentage already computed — [[features/F-107]].
 | Rate band tests | `backend/test_scripts/test_services/test_pac_planner_normalize.py` |
 | Planning-rate and posting tests | `backend/test_scripts/test_services/test_pac_planner_exact.py` |
 | User doc (rounding, "Not invested") | `mkdocs_src/docs/user/tools/pac-allocator/index.en.md` |
-| Plan (§0–§2, decisions and rejected options) | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacRoundingDirectionFix.prompt.md` |
-| MathCore plan (§7.3) | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/plan-phase00PacRebalancerMathematicalCore.prompt.md` |
+| Plan (§0–§2, decisions and rejected options) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacRoundingDirectionFix.prompt.md` |
+| MathCore plan (§7.3) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/plan-phase00PacRebalancerMathematicalCore.prompt.md` |

@@ -123,8 +123,8 @@
         data-disabled={disabled}
     >
         <span class="text-lf-warning">⚡</span>
-        <span class="font-medium">Late</span>
-        <span class="text-lf-muted text-xs">(+{graceDays}d grace → ∞)</span>
+        <span class="font-medium">{$t('assets.schedule.late')}</span>
+        <span class="text-lf-muted text-xs">{$t('assets.schedule.graceSummary', {values: {days: graceDays}})}</span>
     </div>
 
     {#if showGracePopover}
@@ -145,7 +145,7 @@
                             rounded-xl shadow-xl shadow-lf-shadow p-3 space-y-3"
                     style="min-width:260px;"
                 >
-                    <div class="text-xs font-medium text-lf-muted">⚡ Late Interest — Grace Period</div>
+                    <div class="text-xs font-medium text-lf-muted">⚡ {$t('assets.schedule.gracePeriodTitle')}</div>
                     <!-- Y / M / D inputs -->
                     <div class="flex items-center gap-1.5">
                         <input
@@ -159,7 +159,7 @@
                                    bg-lf-field text-lf-primary text-center
                                    focus:outline-none focus:ring-2 focus:ring-lf-focus/50"
                         />
-                        <span class="text-xs text-lf-muted">y</span>
+                        <span class="text-xs text-lf-muted">{$t('datePicker.granularity.yearsShort')}</span>
                         <input
                             type="number"
                             use:numericArrows
@@ -171,7 +171,7 @@
                                    bg-lf-field text-lf-primary text-center
                                    focus:outline-none focus:ring-2 focus:ring-lf-focus/50"
                         />
-                        <span class="text-xs text-lf-muted">m</span>
+                        <span class="text-xs text-lf-muted">{$t('datePicker.granularity.monthsShort')}</span>
                         <input
                             type="number"
                             use:numericArrows
@@ -183,11 +183,11 @@
                                    bg-lf-field text-lf-primary text-center
                                    focus:outline-none focus:ring-2 focus:ring-lf-focus/50"
                         />
-                        <span class="text-xs text-lf-muted">d</span>
+                        <span class="text-xs text-lf-muted">{$t('datePicker.granularity.daysShort')}</span>
                     </div>
                     <!-- Total days (also editable for convenience) -->
                     <div class="flex items-center gap-2">
-                        <label for="grace-days" class="text-xs text-lf-muted whitespace-nowrap"> = Total: </label>
+                        <label for="grace-days" class="text-xs text-lf-muted whitespace-nowrap">= {$t('assets.schedule.graceTotalDays')}</label>
                         <input
                             id="grace-days"
                             type="number"

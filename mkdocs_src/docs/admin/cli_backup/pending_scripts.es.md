@@ -1,0 +1,58 @@
+# 🤖 Para scripts: --json y --recover {: #backup-pending-json }
+
+Un script, o una máquina que llega al servidor por `ssh`, lee el estado con `--json` y actúa con `--recover CHOICE`: no se pregunta nada en el terminal, y los códigos de salida son fijos.
+
+**La línea JSON.** Con `--json`, `backup pending` escribe exactamente una línea en stdout: un objeto JSON, luego un salto de línea, sin color. Todo lo demás, incluidas las líneas de registro de LibreFolio, va a stderr. Sale con `0` siempre que se imprima la línea: un estado ilegible es un estado, no un error.
+
+| Clave | Valor |
+| --- | --- |
+| `state` | `none`, `pending`, `in_progress`, `committed`, `rolled_back` o `unreadable` |
+| `reason` | El motivo de reversión de un estado `rolled_back` (`first_start_failed`, `swap_interrupted`, `swap_failed`, `stage_missing`), `owner_assignment` para un estado `committed` cuya cuenta del propietario falló, o `io`, `not_a_file`, `invalid` para uno `unreadable`; `null` en caso contrario |
+| `waiting` | Por qué un inicio no aplicó una restauración que espera: `backup_running`, `other_data_directory`, `server_running`, `instance_blocked`, o `null` |
+| `backup_created_at` | Cuándo se hizo la copia de seguridad de la restauración, como `2026-10-23T03:00:12Z` (UTC); `null` sin estado, o con uno ilegible |
+| `safety_copy` | `{"present": true, "at": "<date>Z"}` cuando los datos de antes de un intercambio están en `.restore/previous/`, si no `{"present": false, "at": null}` |
+| `choices` | Las palabras que acepta `--recover` ahora, en la tabla de abajo |
+
+Después de un `--recover`, la línea describe el estado **después** de él y añade `recover`, `{"choice": "<word>", "done": true}` o `false`, y, con un código de salida distinto de `0`, `error`, la palabra de la tabla de códigos de salida.
+
+| `state` | Significa | `choices` |
+| --- | --- | --- |
+| `none` | Ninguna restauración confirmada, o la última descartada | ninguna |
+| `pending` | Una restauración espera el siguiente inicio | `cancel` |
+| `in_progress` | Un inicio la está aplicando, o la ha aplicado y aún no ha terminado | ninguna |
+| `committed` | La última restauración está completada | ninguna, o `owner` cuando falló la asignación de la cuenta del propietario (`reason` es entonces `owner_assignment`) |
+| `rolled_back` | La última restauración se deshizo, con su `reason` | ninguna |
+| `unreadable` | El estado no se puede leer: [Un estado de restauración ilegible](pending.md#backup-pending-unreadable) | `previous` |
+
+```json
+{"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":true,"at":"2026-10-23T03:00:12Z"},"choices":["previous"]}
+{"state":"pending","reason":null,"waiting":"server_running","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"]}
+```
+
+La línea nunca contiene un nombre de usuario, un correo, una ruta ni un identificador: quién confirmó, el directorio de datos y la copia comprobada no están en ella. `safety_copy.at` es el momento en que se aplicó la restauración o, con un estado ilegible, el último cambio de `.restore/previous/`.
+
+**Los códigos de salida.** `--recover previous` devuelve los datos de antes cuando el estado no se puede leer, con LibreFolio detenido; `--recover cancel` descarta la restauración en espera, con su copia comprobada; `--recover owner`, tras una restauración completada cuya cuenta del propietario falló, borra el error y lo intenta de nuevo de inmediato cuando ningún servidor sirve el directorio de datos (si no, en el siguiente inicio), y sale con `5` si vuelve a fallar (`owner_assignment_failed`). Lo mismo con o sin `--json`:
+
+| Salida | Cuándo | `error` en la línea |
+| --- | --- | --- |
+| `0` | Hecho: los datos de antes están de vuelta, o la restauración en espera se descartó | ninguno |
+| `2` | Error de uso: `--recover` sin elección, `--recover` con `--cancel`, o `--json` con `--cancel` (usa `--recover cancel`) | ninguno: la línea no se escribe |
+| `3` | Nada que recuperar: no hay estado de restauración, o la elección ya se hizo | `nothing_to_recover` |
+| `4` | La elección no es válida en este estado, como `previous` mientras el estado se puede leer, `cancel` mientras no se puede, o una palabra que no es una elección: nada cambia | `choice_not_valid` |
+| `5` | Falló: LibreFolio está en marcha sobre este directorio de datos (`restore_in_use`), una carpeta no se puede devolver (`restore_apply_failed`), la restauración no se puede descartar (`failed`): no se declara nada hecho. Con un directorio de datos ausente, `5` también, pero sin línea: stdout vacío, stderr dice por qué | `restore_in_use`, `restore_apply_failed` o `failed` |
+
+Ejecutada de nuevo, una elección no cambia nada: el segundo `--recover previous` no encuentra ningún estado ilegible, no mueve ninguna carpeta, no añade nada a `.restore/failed/` y sale con `3`; lo mismo para un segundo `--recover cancel`. Un script puede repetir `previous` o `cancel` hasta que lea `0` o `3`.
+
+Un script que lee el estado y recupera, en un servidor donde LibreFolio está detenido:
+
+```bash
+state=$(pipenv run ./dev.py backup pending --json 2>/dev/null)
+
+if [ "$(echo "$state" | jq -r '.choices | index("previous") != null')" = "true" ]; then
+    pipenv run ./dev.py backup pending --recover previous --json 2>/dev/null
+    case $? in
+        0|3) echo "data of before is back" ;;
+        5)   echo "failed: stop LibreFolio, read the log" >&2; exit 1 ;;
+    esac
+fi
+```

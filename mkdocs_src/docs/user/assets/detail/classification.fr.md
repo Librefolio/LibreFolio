@@ -43,5 +43,5 @@ Les données de classification peuvent être définies de deux manières :
 
 ## 🔗 Liens connexes
 
-- ➕ **[Créer & Modifier](../create-edit.md)** — Configurer les données de classification manuellement
+- ➕ **[Créer & Modifier](../create-edit/index.md)** — Configurer les données de classification manuellement
 - 🔌 **[Fournisseurs](../providers/index.md)** — Fournisseurs qui récupèrent les métadonnées de classification

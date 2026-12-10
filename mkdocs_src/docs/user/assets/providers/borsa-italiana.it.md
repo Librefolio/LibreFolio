@@ -15,7 +15,7 @@ e dettagli degli strumenti dal suo sito web pubblico — non servono account né
   non abbia disattivato questa opzione.
 - **Dettagli**: nome, tipo e valuta; il ticker per le azioni; l'ISIN per i fondi. La descrizione,
   il settore e il paese, nonché le cedole e la scadenza di un'obbligazione, sono i
-  [dati di profilo](../detail/profile.md) dell'asset, che l'arricchitore Borsa Italiana
+  [dati di profilo](../detail/profile/index.md) dell'asset, che l'arricchitore Borsa Italiana
   legge dalle stesse pagine.
 
 Copre ciò che Borsa Italiana quota — azioni italiane, ETF ed ETC (ETFplus), obbligazioni (MOT,
@@ -29,7 +29,7 @@ ExtraMOT, EuroTLX) e fondi chiusi (MIV) — oltre a fondi comuni e SICAV.
 - **Tipo**: gli ETF arrivano come semplice **ETF**, mentre gli ETC e gli ETN (l'unica etichetta "ETC/ETN" del sito)
   arrivano come **Commodity ETF**, un'approssimazione per un ETN su un indice o una valuta. Se sai
   cosa detiene il fondo, affinalo (ad esempio **Equity ETF**): un successivo
-  [controllo rispetto ai dati del provider](../create-edit.md#provider-data-comparison) mantiene la tua scelta.
+  [controllo rispetto ai dati del provider](../create-edit/provider.md#provider-data-comparison) mantiene la tua scelta.
 
 ## ✏️ Configuralo
 

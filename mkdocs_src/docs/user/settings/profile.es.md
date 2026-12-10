@@ -4,7 +4,7 @@
     <img class="gallery-img" data-category="settings" data-name="profile" alt="Perfil">
 </div>
 
-La pestaña **Perfil** gestiona tu **identidad** en LibreFolio: quién eres y cómo inicias sesión. Las opciones de visualización (idioma, moneda, tema) están en **[Preferencias](preferences.md)**; las opciones de toda la instancia están en **[Configuración › Administración › Configuración global](../../admin/settings.md)**.
+La pestaña **Perfil** gestiona tu **identidad** en LibreFolio: quién eres y cómo inicias sesión. Las opciones de visualización (idioma, moneda, tema) están en **[Preferencias](preferences.md)**; las opciones de toda la instancia están en **[Configuración › Administración › Configuración global](../../admin/settings/index.md)**.
 
 ## 🔒 Bloqueo de edición
 
@@ -16,7 +16,7 @@ Mientras está desbloqueada, cada campo modificado muestra sus propios botones d
 
 Pasa el cursor sobre tu avatar (con la pestaña desbloqueada) y haz clic en la superposición de cámara 📷 para abrir el selector de imágenes: elige una imagen existente de la [Biblioteca de archivos](../files/index.md), una compartida o una tuya, o sube una nueva. Las imágenes subidas pasan por la **[herramienta de recorte de imagen](../misc/image-crop.md)** con el preajuste *avatar* (recorte cuadrado, vista previa circular).
 
-El avatar se guarda de inmediato y se usa en toda la aplicación allí donde se muestra tu identidad: la barra lateral, el uso compartido de brókers y las listas de colaboradores. Los administradores también lo ven en **[Configuración › Administración › Usuarios](../../admin/users.md#accounts)**, junto a tu nombre de usuario.
+El avatar se guarda de inmediato y se usa en toda la aplicación allí donde se muestra tu identidad: la barra lateral, el uso compartido de brókers y las listas de colaboradores. Los administradores también lo ven en **[Configuración › Administración › Usuarios](../../admin/users/accounts.md#accounts)**, junto a tu nombre de usuario.
 
 Como los demás usuarios ven tu avatar, su imagen es **compartida**: una imagen que subas aquí se guarda como compartida, y una de tus imágenes personales pasa a ser compartida cuando la eliges, con un aviso (consulta [Compartida o personal](../files/index.md#visibility)).
 
@@ -37,7 +37,7 @@ Como los demás usuarios ven tu avatar, su imagen es **compartida**: una imagen 
 En cuanto el correo del campo sea una dirección distinta de la actual, aparece un campo **Contraseña actual** justo debajo del campo de correo, con un recordatorio: *Para cambiar tu correo electrónico, introduce tu contraseña actual. Se cerrará la sesión en tus otros dispositivos.* El botón de guardar del correo, y **guardar todo**, permanecen desactivados hasta que la escribas.
 
 - **Contraseña incorrecta**: la pestaña indica *La contraseña actual es incorrecta*. Tu nuevo correo permanece en su campo y solo se vacía la contraseña: vuelve a escribirla y guarda.
-- **Contraseñas incorrectas, una y otra vez**: las contraseñas incorrectas introducidas aquí y los inicios de sesión fallidos con tu nombre de usuario se cuentan juntos. Cuando se acumulan 10 intentos fallidos en 15 minutos, el cambio se rechaza incluso con la contraseña correcta, y tampoco se permite iniciar sesión con tu nombre de usuario, durante un máximo de 15 minutos. La pestaña indica entonces *Demasiadas contraseñas incorrectas: espera unos minutos e inténtalo de nuevo.*, y conserva tanto tu nuevo correo como la contraseña que escribiste: vuelve a guardar cuando termine la espera.
+- **Contraseñas incorrectas, una y otra vez**: las contraseñas incorrectas introducidas aquí y los inicios de sesión fallidos con tu nombre de usuario desde la misma dirección se cuentan juntos. Cuando se acumulan 10 intentos fallidos en 15 minutos, el cambio se rechaza incluso con la contraseña correcta, y tampoco se permite iniciar sesión con tu nombre de usuario desde esa dirección, durante un máximo de 15 minutos. La pestaña indica entonces *Demasiadas contraseñas incorrectas: espera unos minutos e inténtalo de nuevo.*, y conserva tanto tu nuevo correo como la contraseña que escribiste: vuelve a guardar cuando termine la espera.
 - **Correo rechazado por otro motivo**, por ejemplo porque otra cuenta ya lo usa, como su correo o como su nombre de usuario, incluso con otras mayúsculas: la pestaña muestra el motivo y vuelve a aparecer tu correo actual.
 - **Correo guardado** (en una instancia que no puede enviar correos con enlaces; cuando puede, consulta [Confirmar la nueva dirección](#email-change-verified) más abajo, donde la dirección espera tu confirmación): sigues con la sesión iniciada en este dispositivo. Se cierra la sesión en todos los demás dispositivos conectados a tu cuenta, que tendrán que iniciarla de nuevo. Cualquier enlace de restablecimiento de contraseña que se te haya enviado antes del cambio deja de funcionar, incluso uno que siga esperando en tu buzón antiguo.
 - **Un correo a cada dirección**: cuando tu instancia puede enviar correos, LibreFolio escribe a la dirección que tenías antes para informarte del cambio, y a tu nueva dirección para confirmar que ahora es la de tu cuenta. El primero no muestra nada de la nueva dirección e indica qué hacer si no has hecho el cambio; el segundo no muestra nada de la antigua. Si alguno no llega, revisa también la carpeta de spam.
@@ -49,21 +49,21 @@ Cuando tu instancia puede enviar correos con enlaces, una nueva dirección **no 
 
 1. Guarda la nueva dirección con tu contraseña actual, como se describe arriba. Tu cuenta conserva su correo actual y sigues con la sesión iniciada en todos los dispositivos. Aparece un cuadro azul bajo la fila **Correo electrónico** con la dirección pendiente, **escrita por completo** (para que se vea cualquier error tipográfico), la fecha de caducidad de su enlace y dos botones: **Enviar de nuevo** y **Cancelar la solicitud**. Una notificación emergente indica a dónde se envió el enlace.
 2. LibreFolio envía por correo un enlace, válido durante **24 horas**, a la **nueva** dirección, y un aviso a la dirección que tienes ahora de que se ha solicitado un cambio. El aviso no dice nada de la nueva dirección e indica que cambies tu contraseña si no has sido tú.
-3. Abre el enlace y pulsa **Confirmar**. La dirección pasa a ser aquella a la que se envió el enlace, ya verificada. **Sigues con la sesión iniciada en el navegador donde has confirmado**: LibreFolio abre tu Perfil con un mensaje de que la dirección ha cambiado. Se cierra la sesión en todos los demás dispositivos conectados a tu cuenta, que deberán iniciarla de nuevo con la nueva dirección.
+3. Abre el enlace y pulsa **Confirmar la nueva dirección**. La dirección pasa a ser aquella a la que se envió el enlace, ya verificada. **Sigues con la sesión iniciada en el navegador donde has confirmado**: LibreFolio abre tu Perfil con un mensaje de que la dirección ha cambiado. Se cierra la sesión en todos los demás dispositivos conectados a tu cuenta, que deberán iniciarla de nuevo con la nueva dirección.
 
 **El enlace solo confirma desde dentro de tu cuenta.** En cuanto se abre, antes de cualquier clic, la página comprueba el enlace sin usarlo y muestra qué puede hacer ese navegador con él:
 
-- **Sesión iniciada con la cuenta que solicitó el cambio**: aparece el botón **Confirmar**, y basta con un clic.
+- **Sesión iniciada con la cuenta que solicitó el cambio**: aparece el botón **Confirmar la nueva dirección**, y basta con un clic.
 - **Sin sesión iniciada** (una ventana privada, otro navegador): la página te pide que inicies sesión con la cuenta que solicitó el cambio, y su botón abre el inicio de sesión. Una vez iniciada la sesión, vuelves a la página, donde un clic confirma.
 - **Otra cuenta con la sesión iniciada en ese navegador**: la página indica que el enlace pertenece a otra cuenta, sin decir nunca cuál, y que nada ha cambiado. Su botón cierra la sesión de esa cuenta y abre el inicio de sesión, para que la cuenta correcta pueda iniciar sesión y volver.
-- **Un enlace que ya no funciona** (la solicitud se canceló o se sustituyó, el enlace ya se usó o ha caducado, o está incompleto): la página lo indica de inmediato, sin botón **Confirmar** y con un enlace para volver al inicio de sesión. Nada ha cambiado: solicita el cambio de nuevo desde tu Perfil.
+- **Un enlace que ya no funciona** (la solicitud se canceló o se sustituyó, el enlace ya se usó o ha caducado, o está incompleto): la página lo indica de inmediato, sin botón **Confirmar la nueva dirección** y con un enlace para volver al inicio de sesión. Nada ha cambiado: solicita el cambio de nuevo desde tu Perfil.
 
-Alguien que reciba el enlace por error no puede hacer nada con él: sin tu cuenta no confirma nada, y el enlace sigue siendo válido para ti. Un programa de correo que abra por sí solo los enlaces de un mensaje tampoco confirma nada: solo lo hace el clic en **Confirmar**.
+Alguien que reciba el enlace por error no puede hacer nada con él: sin tu cuenta no confirma nada, y el enlace sigue siendo válido para ti. Un programa de correo que abra por sí solo los enlaces de un mensaje tampoco confirma nada: solo lo hace el clic en **Confirmar la nueva dirección**.
 
 - **Enviar de nuevo**: un nuevo enlace a la misma dirección, con una nueva caducidad; el enlace anterior deja de funcionar una vez enviado el nuevo correo. Con al menos 60 segundos de diferencia, y como máximo 5 correos de confirmación por hora.
 - **Cancelar la solicitud**: el enlace deja de funcionar y tu dirección se mantiene como está. La solicitud también se cancela al cambiar o restablecer tu contraseña, al desactivar la cuenta, al solicitar otra dirección y cuando un administrador revoca el enlace desde la pestaña Usuarios.
 - **Si no se envía**: la pestaña lo indica (*No se pudo enviar el correo*, o que la instancia no puede enviar correos ahora, o que se solicitaron demasiados) y tu dirección no cambia, sin nada pendiente. LibreFolio nunca recurre a cambiar la dirección sin la confirmación.
-- **Si la dirección se ocupó mientras tanto**: el enlace deja de funcionar, y *Este enlace ya no funciona* aparece cuando pulsas **Confirmar**.
+- **Si la dirección se ocupó mientras tanto**: el enlace deja de funcionar, y *Este enlace ya no funciona* aparece cuando pulsas **Confirmar la nueva dirección**.
 
 Cambiar solo tu nombre de usuario no pide contraseña ni cierra la sesión en ningún dispositivo. El nuevo nombre de usuario no puede contener `@`, porque al iniciar sesión LibreFolio interpreta cualquier cosa con una `@` como una dirección de correo electrónico: la pestaña indica *El nombre de usuario no puede contener @: para iniciar sesión, siempre puedes usar tu dirección de correo electrónico.*, y vuelve a aparecer tu nombre de usuario actual. Los espacios, las letras acentuadas y los signos como `.`, `_`, `-` o `+` están permitidos.
 
@@ -87,7 +87,7 @@ El botón **Cambiar contraseña** (siempre disponible, no requiere desbloquear) 
 
 La lista de comprobación se actualiza según lo que escribes, y el servidor aplica exactamente las mismas reglas. Cuentan las letras y los dígitos de cualquier alfabeto: `É` es una letra mayúscula y `é` una minúscula. Un carácter especial es cualquier cosa que no sea una letra, un número ni un espacio, como `!`, `_` o `€`. Si el servidor aun así rechaza la nueva contraseña, el modal indica *La contraseña no cumple los requisitos de seguridad*, y la lista de comprobación muestra qué reglas faltan.
 
-Las contraseñas actuales incorrectas y los inicios de sesión fallidos con tu nombre de usuario se cuentan juntos, como en [el correo electrónico](#email-change): cuando se acumulan 10 intentos fallidos en 15 minutos, el cambio se rechaza incluso con la contraseña actual correcta, y tampoco se permite iniciar sesión con tu nombre de usuario, durante un máximo de 15 minutos. El modal indica entonces *Demasiadas contraseñas incorrectas: espera unos minutos e inténtalo de nuevo.*, y conserva lo que escribiste en sus tres campos: inténtalo de nuevo cuando termine la espera.
+Las contraseñas actuales incorrectas y los inicios de sesión fallidos con tu nombre de usuario desde la misma dirección se cuentan juntos, como en [el correo electrónico](#email-change): cuando se acumulan 10 intentos fallidos en 15 minutos, el cambio se rechaza incluso con la contraseña actual correcta, y tampoco se permite iniciar sesión con tu nombre de usuario desde esa dirección, durante un máximo de 15 minutos. El modal indica entonces *Demasiadas contraseñas incorrectas: espera unos minutos e inténtalo de nuevo.*, y conserva lo que escribiste en sus tres campos: inténtalo de nuevo cuando termine la espera.
 
 Tras la confirmación, tu sesión sigue activa: no necesitas volver a iniciar sesión. Se cierra la sesión en todos los demás dispositivos conectados a tu cuenta. Cualquier enlace de restablecimiento de contraseña enviado antes del cambio deja de funcionar.
 
@@ -105,7 +105,7 @@ Si el diálogo no puede cargar esa lista, no te permite eliminar: ciérralo e in
 
 !!! warning "Irreversible"
 
-    La eliminación de tu cuenta no se puede deshacer. Si eres el **único administrador activo** de la instancia, la eliminación se rechaza: primero haz que otra cuenta sea administradora, desde la pestaña [Usuarios](../../admin/users.md).
+    La eliminación de tu cuenta no se puede deshacer. Si eres el **único administrador activo** de la instancia, la eliminación se rechaza: primero haz que otra cuenta sea administradora, desde la pestaña [Usuarios](../../admin/users/index.md).
 
 ---
 
@@ -114,4 +114,4 @@ Si el diálogo no puede cargar esa lista, no te permite eliminar: ciérralo e in
 - 🎛️ **[Preferencias de usuario](preferences.md)** — Idioma, moneda base y tema
 - ⚙️ **[Resumen de configuración](index.md)** — Resumen de la configuración general
 - ℹ️ **[Acerca de](about.md)** — Información de versión, plugins y registro de cambios
-- 🛡️ **[Configuración global](../../admin/settings.md)** — Opciones de toda la instancia (administrador)
+- 🛡️ **[Configuración global](../../admin/settings/index.md)** — Opciones de toda la instancia (administrador)

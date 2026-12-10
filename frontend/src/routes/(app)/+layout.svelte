@@ -251,7 +251,7 @@
 {#if !i18nBooted}
     <!-- Loading screen while the first translations load -->
     <div class="min-h-screen flex items-center justify-center bg-lf-app">
-        <div class="text-lf-link text-xl">Loading...</div>
+        <div class="text-lf-link text-xl">{$_('common.loading')}</div>
     </div>
 {:else if $isAuthenticated && instanceBlock.blocked}
     <!-- The hosting provider blocked this instance: the block page instead of the app, before its bootstrap -->

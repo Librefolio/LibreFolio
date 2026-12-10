@@ -72,7 +72,8 @@ zero silently** — hence the dedicated coverage test.
 - **Timestamps**: UTC via `utcnow()` helper, stored without an offset; every `datetime` field declares
   `sa_type=UtcDateTime` (`db/utc_datetime.py`): the text on disk is the plain column's, a value read back is **aware**
   UTC, and a naive datetime is refused on write (`ValueError`). Never declare a field as the plain `DateTime` (a test
-  pins it). `ensure_utc()` is for values from outside the database. See the developer docs, Database Schema «Timestamps»
+  pins it). `ensure_utc()` is for values from outside the database. See the developer docs, Database Schema,
+  `mkdocs_src/docs/developer/architecture/database/column_types.md#timestamps` «Timestamps»
 - **Daily-point policy**: one record per day for prices and FX rates
 - **Foreign keys**: enforced with `PRAGMA foreign_keys=ON`
 - **Currency validation**: via `Currency.validate_code()` from schemas

@@ -24,7 +24,7 @@ Gli asset sono condivisi da tutti su questo LibreFolio: sono le tue transazioni 
 
 Apri **Asset** nella barra laterale, poi:
 
-- **Scegli un layout** — i due pulsanti accanto a **Aggiungi asset** alternano la visualizzazione tra schede con un piccolo grafico (**Vista griglia**) e una tabella ordinabile (**Vista tabella**). La tua scelta viene memorizzata in questo browser.
+- **Scegli un layout** — i due pulsanti accanto a **Aggiungi asset** alternano la visualizzazione tra schede con un piccolo grafico (**Mostra come schede**) e una tabella ordinabile (**Mostra come tabella**). La tua scelta viene memorizzata in questo browser.
 - **Scegli il periodo** — l'intervallo di date imposta il periodo dei grafici delle schede e della variazione che mostrano. Quando il grafico di una scheda raggruppa i giorni in settimane o mesi perché il tracciato è troppo stretto per così tanti giorni, un piccolo badge **Settimanale** o **Mensile** in alto a sinistra lo indica, come sul [grafico della pagina di dettaglio](detail/chart.md). Nella tabella, le colonne **Δ** indicano la variazione su un giorno e su ciascuno dei periodi compresi nell'intervallo, da 1W a 5Y.
 - **Vedi il rischio di ciascun asset** — nella tabella, la colonna **Drawdown massimo** indica la caduta più profonda di ogni asset nel periodo, nella valuta della pagina. **Volatilità**, **Rendimento annuo**, **Sharpe**, **Sortino**, **Peggior giornata**, **Miglior giornata** e **Maggiore rialzo** sono disponibili nel menu delle colonne. Ogni riga è misurata sul solo asset a cui si riferisce, al tuo tasso privo di rischio: lo stesso valore della [scheda Rischio](detail/index.md#risk-scenarios) di quell'asset, con lo stesso periodo, la stessa valuta e lo stesso tasso. Una riga ancora in fase di misurazione mostra **…**; un valore che non può essere misurato mostra **—**, e il suo tooltip spiega perché (ad esempio, storico insufficiente nel periodo). Entrambi vengono ordinati per ultimi.
 - **Filtra** — digita in **Cerca asset...** per filtrare per nome e scegli una o più valute e tipi nei due menu; la ✕ cancella la ricerca e entrambi i menu.
@@ -64,21 +64,21 @@ Nella vista tabella ogni pannello è una tabella con le proprie pagine; ridimens
 
 ## 🔄 Tieni aggiornati i prezzi
 
-- **Sincronizza tutto** apre una finestra in cui **Avvia** scarica i prezzi più recenti di ogni asset che ha un provider e, nello stesso momento, legge gli [arricchitori](detail/profile.md#refresh-all) di ogni asset che ne ha; **Ricarica tutto** ricarica l'elenco da ciò che LibreFolio ha memorizzato. Passa il mouse sopra **Impostazioni**, **Sincronizza tutto** o **Ricarica tutto** per mezzo secondo per leggere cosa fa il pulsante. Quando il periodo contiene già prezzi memorizzati per alcuni degli asset, la finestra lo segnala prima che tu inizi: la sincronizzazione li sostituisce con i valori del provider, comprese le tue modifiche manuali. Nella scheda **[Correlazione](correlation.md)** diventano **Sincronizza selezione**, che scarica anche i tassi di cambio usati per convertire gli asset selezionati, e **Ricarica tutto**, che ricalcola ogni analisi.
+- **Sincronizza tutto** apre una finestra in cui **Avvia** scarica i prezzi più recenti di ogni asset che ha un provider e, nello stesso momento, legge gli [arricchitori](detail/profile/realign.md#refresh-all) di ogni asset che ne ha; **Ricarica tutto** ricarica l'elenco da ciò che LibreFolio ha memorizzato. Passa il mouse sopra **Impostazioni**, **Sincronizza tutto** o **Ricarica tutto** per mezzo secondo per leggere cosa fa il pulsante. Quando il periodo contiene già prezzi memorizzati per alcuni degli asset, la finestra lo segnala prima che tu inizi: la sincronizzazione li sostituisce con i valori del provider, comprese le tue modifiche manuali. Nella scheda **[Correlazione](correlation.md)** diventano **Sincronizza selezione**, che scarica anche i tassi di cambio usati per convertire gli asset selezionati, e **Ricarica tutto**, che ricalcola ogni analisi.
 - **Prezzi live** — finché l'intervallo di date termina oggi, i prezzi si aggiornano da soli: ogni minuto in questa pagina, ogni 30 secondi nella pagina di un asset. Un prezzo diventa verde quando è salito rispetto all'aggiornamento precedente, rosso quando è sceso; quando il mercato è chiuso vedi l'ultima chiusura, senza colore. Per non sovraccaricare il server e i provider di prezzi, l'aggiornamento si mette in pausa mentre la scheda del browser è in background e dopo due minuti di inutilizzo della pagina: allora in cima alla pagina compare una piccola etichetta **Aggiornamenti in pausa**. Non c'è nulla su cui fare clic: appena torni alla scheda, muovi il mouse o premi un tasto, i prezzi si aggiornano di nuovo da soli.
-- **In background**, il server aggiorna i prezzi secondo la pianificazione impostata dal tuo amministratore ([Scheduler dei dati di mercato](../../admin/settings.md#market-data-scheduler)). La Dashboard mostra i prezzi memorizzati.
+- **In background**, il server aggiorna i prezzi secondo la pianificazione impostata dal tuo amministratore ([Scheduler dei dati di mercato](../../admin/settings/scheduler.md#market-data-scheduler)). La Dashboard mostra i prezzi memorizzati.
 
 ## 🖱️ Agisci su un singolo asset
 
 Ogni scheda ha i propri pulsanti; nella tabella, il **⋮** alla fine di una riga, oppure un clic con il tasto destro (su un telefono, una pressione prolungata sulla riga), apre le stesse azioni:
 
-- **Modifica** — nella tabella, apre l'editor dell'asset direttamente lì, con tutto ciò che mostra **Modifica** nella pagina di dettaglio, senza uscire dall'elenco ([Crea e modifica](create-edit.md)).
-- **Sincronizza** — scarica i prezzi dell'asset per il periodo selezionato e, quando l'asset ha [arricchitori](detail/profile.md#refresh-all), legge anche quelli. Richiede un provider e nella tabella è bloccato anche per un asset archiviato.
+- **Modifica** — nella tabella, apre l'editor dell'asset direttamente lì, con tutto ciò che mostra **Modifica** nella pagina di dettaglio, senza uscire dall'elenco ([Crea e modifica](create-edit/index.md)).
+- **Sincronizza** — scarica i prezzi dell'asset per il periodo selezionato e, quando l'asset ha [arricchitori](detail/profile/realign.md#refresh-all), legge anche quelli. Richiede un provider e nella tabella è bloccato anche per un asset archiviato.
 - **Ricarica** — ricarica i suoi prezzi da ciò che LibreFolio ha memorizzato.
-- **Unisci con…** — incorpora un duplicato in un altro asset, che conserva tutto ([Crea e modifica](create-edit.md)).
+- **Unisci con…** — incorpora un duplicato in un altro asset, che conserva tutto ([Crea e modifica](create-edit/index.md)).
 - **Elimina** — rimuove un asset che nessuna transazione utilizza, insieme al suo provider, ai prezzi e agli eventi (dividendi, split…).
 
-Nella tabella, seleziona più righe per eseguire **Modifica** ([più asset contemporaneamente](create-edit.md#bulk-edit)), **Sincronizza**, **Ricarica** o **Elimina** insieme, nella barra in fondo allo schermo. Ogni azione mostra su quanti asset interviene: **Sincronizza** considera solo gli asset con un provider e non compare quando nessuno ne ha uno; **Ricarica** ricarica solo i prezzi degli asset selezionati.
+Nella tabella, seleziona più righe per eseguire **Modifica** ([più asset contemporaneamente](create-edit/bulk-edit.md)), **Sincronizza**, **Ricarica** o **Elimina** insieme, nella barra in fondo allo schermo. Ogni azione mostra su quanti asset interviene: **Sincronizza** considera solo gli asset con un provider e non compare quando nessuno ne ha uno; **Ricarica** ricarica solo i prezzi degli asset selezionati.
 
 ??? warning "🗑️ Quando un asset non può essere eliminato"
 
@@ -88,7 +88,7 @@ Nella tabella, seleziona più righe per eseguire **Modifica** ([più asset conte
 
 ## 🧭 Funzionalità
 
-### ➕ [Crea e modifica](create-edit.md)
+### ➕ [Crea e modifica](create-edit/index.md)
 
 Crea un asset, collegalo a un provider di prezzi e mantieni corretti i suoi dettagli.
 
@@ -102,7 +102,7 @@ Il grafico dei prezzi con i suoi segnali, misure ed eventi, l'editor dati e la c
 
 ### 🔌 [Provider](providers/index.md)
 
-Prezzi automatici da Yahoo Finance, justETF, Borsa Italiana, CSS Scraper o dal motore di investimento programmato.
+Prezzi automatici da Yahoo Finance, justETF, Borsa Italiana, CoinGecko, CSS Scraper o dal motore di investimento programmato.
 
 ---
 

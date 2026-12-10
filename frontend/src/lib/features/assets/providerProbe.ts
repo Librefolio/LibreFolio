@@ -58,18 +58,19 @@ export function isRealProbeError(op: ProbeOperation | null | undefined): boolean
     return !isSoftProbeFailure(op.error ?? undefined, op.error_code);
 }
 
-/** Generate a short, human-readable one-liner from a raw provider error detail. */
-export function summarizeProbeError(detail: string | undefined): string {
-    if (!detail) return 'Error';
+/** Generate a short, human-readable one-liner from a raw provider error detail, in the language of `tr`. A detail
+ *  of no known kind is shown as it is, cut at 60 characters. */
+export function summarizeProbeError(detail: string | undefined, tr: (key: string) => string): string {
+    if (!detail) return tr('common.error');
     const lower = detail.toLowerCase();
-    if (lower.includes('not_implemented') || lower.includes('not supported') || lower.includes('not implemented')) return 'Not supported';
-    if (lower.includes('timeout')) return 'Connection timeout';
-    if (lower.includes('not_found') && lower.includes('selector')) return 'Selector not found';
-    if (lower.includes('not_found')) return 'Element not found';
-    if (lower.includes('http_error') || lower.includes('http error')) return 'HTTP error';
-    if (lower.includes('request_error') || lower.includes('request failed')) return 'Connection failed';
-    if (lower.includes('parse_error')) return 'Parse error';
-    if (lower.includes('missing_params')) return 'Missing parameters';
+    if (lower.includes('not_implemented') || lower.includes('not supported') || lower.includes('not implemented')) return tr('assets.probe.summary.notSupported');
+    if (lower.includes('timeout')) return tr('assets.probe.summary.timeout');
+    if (lower.includes('not_found') && lower.includes('selector')) return tr('assets.probe.summary.selectorNotFound');
+    if (lower.includes('not_found')) return tr('assets.probe.summary.elementNotFound');
+    if (lower.includes('http_error') || lower.includes('http error')) return tr('assets.probe.summary.httpError');
+    if (lower.includes('request_error') || lower.includes('request failed')) return tr('assets.probe.summary.connectionFailed');
+    if (lower.includes('parse_error')) return tr('assets.probe.summary.parseError');
+    if (lower.includes('missing_params')) return tr('assets.probe.summary.missingParams');
     return detail.length > 60 ? detail.slice(0, 60) + '…' : detail;
 }
 

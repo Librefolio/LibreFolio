@@ -191,7 +191,7 @@ describe.each(HARNESSES)('$name — the shared inline-action contract', (harness
 describe('SettingToggle', () => {
     /** The switch itself, named by the label the test passed in. */
     function toggle(label = 'SettingToggle label'): HTMLElement {
-        return screen.getByRole('switch', {name: `Toggle ${label}`});
+        return screen.getByRole('switch', {name: label});
     }
 
     it('turns an off setting on and says so', async () => {
@@ -202,7 +202,7 @@ describe('SettingToggle', () => {
 
         expect(reports.change).toHaveBeenCalledExactlyOnceWith(true);
         expect(toggle()).toHaveAttribute('aria-checked', 'true');
-        expect(screen.getByText('ON')).toBeInTheDocument();
+        expect(screen.getByText('common.switchOn')).toBeInTheDocument();
     });
 
     it('turns an on setting off and says so', async () => {
@@ -211,13 +211,13 @@ describe('SettingToggle', () => {
         // starts from `false` reads the same either way.
         const reports = HARNESSES[0].mount({value: true});
         expect(toggle()).toHaveAttribute('aria-checked', 'true');
-        expect(screen.getByText('ON')).toBeInTheDocument();
+        expect(screen.getByText('common.switchOn')).toBeInTheDocument();
 
         await fireEvent.click(toggle());
 
         expect(reports.change).toHaveBeenCalledExactlyOnceWith(false);
         expect(toggle()).toHaveAttribute('aria-checked', 'false');
-        expect(screen.getByText('OFF')).toBeInTheDocument();
+        expect(screen.getByText('common.switchOff')).toBeInTheDocument();
     });
 
     it('refuses to flip while locked, in the markup and in the handler', async () => {
@@ -232,7 +232,7 @@ describe('SettingToggle', () => {
         await fireEvent.click(button);
 
         expect(reports.change).not.toHaveBeenCalled();
-        expect(screen.getByText('OFF')).toBeInTheDocument();
+        expect(screen.getByText('common.switchOff')).toBeInTheDocument();
     });
 
     it('keeps a «Coming soon» placeholder read-only even with the section unlocked', async () => {

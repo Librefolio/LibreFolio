@@ -47,8 +47,6 @@ Un fichier que vous téléversez est :
 - **personnel** lorsque vous le téléversez depuis cette page ;
 - **partagé** lorsque vous le téléversez depuis un sélecteur d'image (votre photo de profil, dans **Profil** ou sur la page de bienvenue ; une icône de courtier ; une icône d'actif), car les autres utilisateurs voient l'image là où vous l'utilisez.
 
-Les fichiers téléversés avec une ancienne version de LibreFolio sont partagés s'il s'agit d'images, personnels sinon.
-
 Vous pouvez changer la visibilité des fichiers que vous avez téléversés ; un administrateur, celle de n'importe quel fichier :
 
 - dans la liste, faites un clic droit sur le fichier (sur un téléphone, appuyez longuement dessus) : un fichier personnel propose **Partager avec tout le monde**, un fichier partagé **Rendre personnel** ;
@@ -60,6 +58,10 @@ Le filtre **Visibilité**, dans l'en-tête de colonne, ne conserve que les fichi
 
 L'onglet **Existant** d'un sélecteur d'image liste les images partagées et vos propres images personnelles, même pour un administrateur. En choisir une de vos images personnelles la rend partagée, et un message vous en informe : les autres utilisateurs peuvent alors la voir là où vous l'avez utilisée.
 
+??? info "Données d'une version précédente"
+
+    Un fichier téléversé avec une version antérieure de LibreFolio est partagé s'il s'agit d'une image, personnel sinon.
+
 ---
 
 ## 📊 Rapports de courtiers {: #broker-reports }
@@ -68,13 +70,17 @@ L'onglet **Existant** d'un sélecteur d'image liste les images partagées et vos
     <img class="gallery-img" data-category="files" data-name="brim-tab" alt="Onglet Rapports de courtiers" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-Ce sont les relevés exportés par vos courtiers, en attente d'importation ou déjà importés. Vous voyez les rapports de chaque courtier auquel vous avez accès, en tant que Propriétaire, Éditeur ou Lecteur. Les rapports qu'une ancienne version de LibreFolio a stockés sans courtier n'apparaissent ici que pour les administrateurs et pour la personne qui les a téléversés, lorsque LibreFolio a enregistré l'identité de cette personne.
+Ce sont les relevés exportés par vos courtiers, en attente d'importation ou déjà importés. Vous voyez les rapports de chaque courtier auquel vous avez accès, en tant que Propriétaire, Éditeur ou Lecteur.
 
 La colonne **Statut** vous indique où en est chaque fichier :
 
 - **Téléversé** — stocké, pas encore analysé ;
 - **Analysé** — l'assistant d'importation l'a lu avec succès ;
 - **Échec** — l'analyse a échoué ; le fichier reste ici pour que vous puissiez le vérifier ou le signaler.
+
+??? info "Données d'une version précédente"
+
+    Un rapport qu'une version antérieure de LibreFolio a stocké sans courtier n'apparaît qu'ici, pour les administrateurs et pour la personne qui l'a téléversé, lorsque LibreFolio a enregistré l'identité de cette personne.
 
 ### 📤 Téléverser un rapport de courtier
 
@@ -92,7 +98,7 @@ Faites un clic droit sur un rapport pour **Aperçu**, **Télécharger** ou **Sup
 
 ### 🧩 Lots de rapports {: #report-sets }
 
-Certaines banques répartissent un compte sur plusieurs exports : [Danske Bank](../transactions/import/danske-bank.md), par exemple, nécessite un export de titres et un relevé du compte espèces. Les exports d'une telle banque que vous téléversez **ensemble** forment un **lot de rapports**, et LibreFolio les importe comme un seul lot, via un **fichier combiné** qu'il construit à partir d'eux. La colonne **Lot de rapports** vous indique où en est chaque fichier (la même colonne apparaît dans les **Rapports téléversés** d'un courtier) :
+Certaines banques répartissent un compte sur plusieurs exports : [Danske Bank](../transactions/import/danske-bank/index.md), par exemple, nécessite un export de titres et un relevé du compte espèces. Les exports d'une telle banque que vous téléversez **ensemble** forment un **lot de rapports**, et LibreFolio les importe comme un seul lot, via un **fichier combiné** qu'il construit à partir d'eux. La colonne **Lot de rapports** vous indique où en est chaque fichier (la même colonne apparaît dans les **Rapports téléversés** d'un courtier) :
 
 | Badge | Signification |
 |:--|:--|
@@ -128,11 +134,11 @@ Seuls les administrateurs voient ce qui suit ; les autres utilisateurs ne trouve
 
 ### 📊 L'espace utilisé {: #space-used }
 
-Au-dessus des onglets, une barre montre l'espace occupé par l'instance, réparti entre la **base de données**, les **fichiers téléversés**, les **rapports de courtiers**, les **sauvegardes** et les **autres fichiers LibreFolio**. Sans limite définie, elle est tracée par rapport au disque, les autres fichiers du disque apparaissant en gris ; avec une limite, par rapport à cette limite. Sous la barre, dans le panneau **Avancé** fermé, vous définissez l'**espace total LibreFolio (Mo)**, `0` pour aucune limite ; le même champ se trouve dans les [paramètres globaux](../../admin/settings.md) d'un administrateur. Au-delà de la limite, la barre vous avertit, et LibreFolio refuse tout nouveau fichier ou rapport qui viendrait s'y ajouter, en indiquant de combien augmenter l'espace total ; rien n'est supprimé. La barre est actualisée avec le bouton **Recharger** (l'icône de flèches circulaires) dans l'en-tête de la page. Comment la lire, et ce qui fixe la limite : [La barre d'espace disque](../../admin/backup_restore.md#space-used).
+Au-dessus des onglets, une barre montre l'espace occupé par l'instance, réparti entre la **base de données**, les **fichiers téléversés**, les **rapports de courtiers**, les **sauvegardes** et les **autres fichiers LibreFolio**. Sans limite définie, elle est tracée par rapport au disque, les autres fichiers du disque apparaissant en gris ; avec une limite, par rapport à cette limite. Sous la barre, dans le panneau **Avancé** fermé, vous définissez l'**espace total LibreFolio (Mo)**, `0` pour aucune limite ; le même champ se trouve dans les [paramètres globaux](../../admin/settings/index.md) d'un administrateur. Au-delà de la limite, la barre vous avertit, et LibreFolio refuse tout nouveau fichier ou rapport qui viendrait s'y ajouter, en indiquant de combien augmenter l'espace total ; rien n'est supprimé. La barre est actualisée avec le bouton **Recharger** (l'icône de flèches circulaires) dans l'en-tête de la page. Comment la lire, et ce qui fixe la limite : [La barre d'espace disque](../../admin/backup_restore/space.md#space-used).
 
 ### 🗃️ L'onglet Sauvegardes {: #backups-tab }
 
-L'onglet **Sauvegardes** liste les sauvegardes que LibreFolio conserve sur le serveur, avec leur date, leur origine, leur type et leur taille. Pour chacune, vous pouvez utiliser **Télécharger** ou **Supprimer**. La même liste se trouve dans **Paramètres › Administration › Sauvegarde**, où vous définissez aussi le nettoyage automatique : voir [Sauvegardes conservées sur le serveur](../../admin/backup_restore.md#kept-backups).
+L'onglet **Sauvegardes** liste les sauvegardes que LibreFolio conserve sur le serveur, avec leur date, leur origine, leur type et leur taille. Pour chacune, vous pouvez utiliser **Télécharger** ou **Supprimer**. La même liste se trouve dans **Paramètres › Administration › Sauvegarde**, où vous définissez aussi le nettoyage automatique : voir [Sauvegardes conservées sur le serveur](../../admin/backup_restore/kept.md#kept-backups).
 
 ---
 
@@ -140,7 +146,7 @@ L'onglet **Sauvegardes** liste les sauvegardes que LibreFolio conserve sur le se
 
 - 🌐 **Ressources statiques** — tout utilisateur connecté peut voir celles qui sont partagées ; pour un fichier personnel, seules la personne qui l'a téléversé et les administrateurs peuvent le voir (voir [Partagé ou personnel](#visibility)). La suppression d'un fichier et la modification de sa visibilité sont réservées à la personne qui l'a téléversé et à un administrateur.
 - 🔐 **Rapports de courtiers** — seuls les utilisateurs ayant accès au courtier peuvent les voir ; le téléversement et la suppression nécessitent un accès Propriétaire ou Éditeur. Un administrateur peut voir et supprimer tous les rapports.
-- 📏 **Taille** — jusqu'à la limite fixée par l'administrateur dans les [paramètres globaux](../../admin/settings.md) : 10 Mo sauf modification.
+- 📏 **Taille** — jusqu'à la limite fixée par l'administrateur dans les [paramètres globaux](../../admin/settings/index.md) : 10 Mo sauf modification.
 - 🚫 **Types de fichiers** — les programmes et scripts (comme les fichiers `.exe`, `.sh` ou `.py`) sont refusés en tant que ressources statiques ; les rapports de courtiers doivent être des fichiers CSV ou Excel.
 
 L'emplacement des fichiers sur le serveur est décrit dans [Structure du système de fichiers](../../admin/filesystem.md).

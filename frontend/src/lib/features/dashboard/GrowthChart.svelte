@@ -1434,7 +1434,7 @@
             <Button label={$_('dashboard.pct')} size="sm" compact pressed={viewMode === 'pct'} reason={hasPctData ? undefined : $_('common.noData')} reasonCode="no-pct-data" onclick={() => hasPctData && selectMode('pct')} data-testid="growth-toggle-pct" />
             <Button label={$_('dashboard.pnl')} size="sm" compact pressed={viewMode === 'pnl'} onclick={() => selectMode('pnl')} data-testid="growth-toggle-pnl" />
         </ButtonGroup>
-        <DocsLink path="user/dashboard/charts/" label={$_('dashboard.docsHelp.growth')} icon="book" size={16} testId="growth-chart-docs" />
+        <DocsLink path="user/dashboard/charts/growth/" label={$_('dashboard.docsHelp.growth')} icon="book" size={16} testId="growth-chart-docs" />
     </div>
 
     <!-- Chart area — container always in DOM for animation persistence -->

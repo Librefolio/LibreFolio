@@ -1417,7 +1417,7 @@ def _recover_choice(data_dir: Path, choice: str) -> tuple[int, str | None]:
         print(f"❌ {choice!r} is not a choice: use {' or '.join(RECOVER_CHOICES)} (choice_not_valid)")
         return EXIT_CHOICE_NOT_VALID, "choice_not_valid"
     if snapshot["state"] == "none":
-        print("❌ Nothing to recover: the state of the restore can be read, or there is none. ./dev.py backup pending shows it (restore_nothing_to_recover)")
+        print("❌ Nothing to recover: there is no restore state. ./dev.py backup pending shows it (restore_nothing_to_recover)")
         return EXIT_NOTHING_TO_RECOVER, "nothing_to_recover"
     if choice not in snapshot["choices"]:
         offered = ", ".join(snapshot["choices"]) or "none"

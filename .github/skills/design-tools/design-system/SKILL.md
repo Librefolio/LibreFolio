@@ -32,11 +32,11 @@ themes, and every later change of the designer, with no `dark:` at all.
   focus green, a step brighter in dark, for focus, links and selected controls; amber for warnings and the donation
   link; a violet for the AI functions; four state families with explicit tints.
 - **Where they come from:** the designer's round 2, 15/10/2026
-  ([`designer-feedback/2026-10-15-round2-palette/`](../../../../../LibreFolio_developer_journal/Release_2/Phase_1/10_colorSystem/designer-feedback/2026-10-15-round2-palette/README.md)),
+  ([`designer-feedback/2026-10-15-round2-palette/`](../../../../../LibreFolio_developer_journal/librefolio/Release_2/Phase_1/10_colorSystem/designer-feedback/2026-10-15-round2-palette/README.md)),
   approved whole by the developer (D-T17), with his later corrections (D-T18, D-T23–D-T26). The English names are the
   ones of the `CHANGELOG.md`; `tokens.css` keeps the Italian ones in its comments.
 - **Round 3, 17/10/2026**
-  ([`designer-feedback/2026-10-17-round3-grafici/decisioni.md`](../../../../../LibreFolio_developer_journal/Release_2/Phase_1/10_colorSystem/designer-feedback/2026-10-17-round3-grafici/decisioni.md)),
+  ([`designer-feedback/2026-10-17-round3-grafici/decisioni.md`](../../../../../LibreFolio_developer_journal/librefolio/Release_2/Phase_1/10_colorSystem/designer-feedback/2026-10-17-round3-grafici/decisioni.md)),
   approved by the developer with the designer: the colours of the categories (the charts, and the asset types'
   badges on the roles `--lf-cat-*`), the toasts as tints, the chips inside a banner, how serious a problem is; and
   her confirmation of the state values of round 2.
@@ -331,7 +331,7 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
   | `danger` | `text-lf-danger`, hover `bg-lf-danger-soft` `text-lf-danger-on-soft` | a destructive action in a light place: a delete icon, a «Reset all» |
   | `danger-solid` | `bg-lf-danger-solid` `text-lf-on-danger-solid`, hover `bg-lf-danger-hover` | the confirmation of a destructive change (`ConfirmModal` with `danger`) |
   | `warning` | `bg-lf-warning` `text-lf-on-status`, hover `bg-lf-warning-hover` | the confirmation of a warning (`ConfirmModal` with `warning`, «Discard and close») |
-  | `ai` | `bg-lf-ai` `text-lf-on-ai`, hover `bg-lf-ai/90` (the palette has no hover step of the accent) | an action of the AI accent (Q11): AI Export's «Prepare», «Copy anyway», «Copy the ready text». A choice inside the AI panel is a standard toggle or segment, not violet |
+  | `ai` | `bg-lf-ai` `text-lf-on-ai`, hover `bg-lf-ai/90` (the palette has no hover step of the accent) | an action of the AI accent (Q11): AI Export's «Prepare», «Copy anyway», «Copy the ready text». A choice inside the AI panel is a segment with `tone="ai"` (below) |
   | `link`, `link-muted` | `text-lf-link` (underlined on hover); `text-lf-muted`, the link's colour on hover | a link written as a button; the guide's icon (`DocsLink`) |
   | `chip` | `STATUS_TONES.bannerChip[tone]`: `bg-lf-card`, an edge in the state, the text in `X-on-soft` | a control inside a banner; `tone` is mandatory |
   | `bar-ghost`, `bar-solid`, `bar-link` | the sidebar's own roles (`text-lf-bar-text`, `bg-lf-bar-logout`, `text-lf-bar-muted`) | only on the green sidebar, with the bar's focus colour |
@@ -339,6 +339,12 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
 - **`tone`** gives a state's colour: `ghost` in it (`BUTTON_TONES.ghost`), the chip of a banner, the fill of a pressed
   toggle. **`tint`** is what the button stands on: a state's fill (the ✕ of a toast or a banner: the fill's text, the
   hover a step down) or `current`, a fill of another colour whose text it inherits.
+- **`outline`** (with `pressed`): a toggle drawn by its edge, on `bg-lf-card` `border-lf-input` `text-lf-primary`, off
+  `bg-lf-panel` `border-lf-subtle` `text-lf-muted`. Use it for the legend of a chart, where each button is one of its
+  lines and the line's colour is its swatch; a filter with a swatch elsewhere stays a `pressed` toggle. Never with
+  `segment` or `tone`.
+- **`tone="ai"`** (a segment only): pressed `bg-lf-card` `text-lf-ai` with the card's shadow, on the panel's track. Use
+  it for a choice inside the AI panel (category, detail level, period); anywhere else it throws.
 - **A toggle** (`pressed`) replaces the variant: pressed `border-lf-checked bg-lf-checked text-lf-on-checked`, idle the
   secondary edge in muted text. **A segment** has no border, so the width never moves: alone `bg-lf-panel`, pressed
   `bg-lf-checked`; joined in a `ButtonGroup` `bg-lf-card` and muted, with the group's border and dividers in
@@ -348,7 +354,7 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
   from the left edge, the ▾ of `expanded` or `menu` at the right). `dashed` is the row that adds something or shows
   more, on `secondary` and `chip` only: dashed means «add», never «off».
 - **A colour that belongs to the data is content, not the button's fill**: a lot state or a series in a filter is a
-  swatch in `leading` beside the word, and the button keeps its variant (a toggle `pressed`). The official colours of an
+  swatch in `leading` beside the word, and the button keeps its variant (a toggle `pressed`, `outline` in a chart's legend). The official colours of an
   external brand (`supportLinks.ts`) are the one case no variant draws: those buttons stay hand-written, in the gate's
   `EXCEPTIONS`.
 - **Off and busy** are drawn by the base for every variant: `opacity-50` and the not-allowed cursor, the hover colours
@@ -459,15 +465,15 @@ draw. Owner: DV.
 
 The sources:
 - **T:** the decisions table of the plan
-  [`T-tokensTheme/plan-phase01TokensTheme.prompt.md`](../../../../../LibreFolio_developer_journal/Release_2/Phase_1/10_colorSystem/T-tokensTheme/plan-phase01TokensTheme.prompt.md);
+  [`T-tokensTheme/plan-phase01TokensTheme.prompt.md`](../../../../../LibreFolio_developer_journal/librefolio/Release_2/Phase_1/10_colorSystem/T-tokensTheme/plan-phase01TokensTheme.prompt.md);
 - **the designer's round 2:**
-  [`designer-feedback/2026-10-15-round2-palette/README.md`](../../../../../LibreFolio_developer_journal/Release_2/Phase_1/10_colorSystem/designer-feedback/2026-10-15-round2-palette/README.md),
+  [`designer-feedback/2026-10-15-round2-palette/README.md`](../../../../../LibreFolio_developer_journal/librefolio/Release_2/Phase_1/10_colorSystem/designer-feedback/2026-10-15-round2-palette/README.md),
   with its analysis `analisi.md`;
 - **the designer's round 3:**
-  [`designer-feedback/2026-10-17-round3-grafici/decisioni.md`](../../../../../LibreFolio_developer_journal/Release_2/Phase_1/10_colorSystem/designer-feedback/2026-10-17-round3-grafici/decisioni.md);
+  [`designer-feedback/2026-10-17-round3-grafici/decisioni.md`](../../../../../LibreFolio_developer_journal/librefolio/Release_2/Phase_1/10_colorSystem/designer-feedback/2026-10-17-round3-grafici/decisioni.md);
 - **the programme:**
-  [`plan-phase00ColorSystemThemeLab.prompt.md`](../../../../../LibreFolio_developer_journal/Release_2/Phase_1/10_colorSystem/plan-phase00ColorSystemThemeLab.prompt.md);
-- **DV:** [`DV-chartColors/plan-phase00ChartColors.prompt.md`](../../../../../LibreFolio_developer_journal/Release_2/Phase_1/10_colorSystem/DV-chartColors/plan-phase00ChartColors.prompt.md).
+  [`plan-phase00ColorSystemThemeLab.prompt.md`](../../../../../LibreFolio_developer_journal/librefolio/Release_2/Phase_1/10_colorSystem/plan-phase00ColorSystemThemeLab.prompt.md);
+- **DV:** [`DV-chartColors/plan-phase00ChartColors.prompt.md`](../../../../../LibreFolio_developer_journal/librefolio/Release_2/Phase_1/10_colorSystem/DV-chartColors/plan-phase00ChartColors.prompt.md).
 
 | Code | Decision | Source |
 |---|---|---|

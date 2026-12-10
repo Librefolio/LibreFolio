@@ -114,7 +114,9 @@
       "confirmMessage": "{stored, plural, one {# prix enregistré} many {# prix enregistrés} other {# prix enregistrés}} sur cette période {stored, plural, one {sera remplacé} many {seront remplacés} other {seront remplacés}} par les valeurs du fournisseur.",
       "confirmManual": "{manual, plural, one {# a été saisi à la main et sera remplacé} many {# ont été saisis à la main et seront remplacés} other {# ont été saisis à la main et seront remplacés}} aussi.",
       "confirmAction": "Synchroniser",
-      "overwriteManual": "{manual, plural, one {# a été saisi à la main} many {# ont été saisis à la main} other {# ont été saisis à la main}}."
+      "overwriteManual": "{manual, plural, one {# a été saisi à la main} many {# ont été saisis à la main} other {# ont été saisis à la main}}.",
+      "failedReason": "Échec de la synchronisation : {error}",
+      "fxFailed": "Échec de la synchronisation FX : {error}"
     },
     "delete": {
       "confirmQuestion": "Supprimer \"{name}\" ?",
@@ -127,7 +129,8 @@
       "bulkConfirmMessage": "Supprimer {n, plural, one {# actif} many {# actifs} other {# actifs}} ? Les assignations de fournisseurs, l'historique des prix et les événements (dividendes, divisions…) seront supprimés.",
       "resultDeleted": "supprimé",
       "resultHasTransactions": "a des transactions existantes",
-      "itemsLabel": "{count, plural, one {# actif} many {# actifs} other {# actifs}}"
+      "itemsLabel": "{count, plural, one {# actif} many {# actifs} other {# actifs}}",
+      "bulkFailed": "Échec de la suppression : {error}"
     },
     "merge": {
       "title": "Fusionner des actifs",
@@ -322,7 +325,11 @@
       "interestTypeTooltip": "Détermine le mode de calcul des intérêts. Simple : sur la valeur initiale uniquement. Composé : les intérêts s'accumulent aussi sur les intérêts.",
       "dayCountTooltip": "Convention de calcul des jours dans la période d'intérêt. ACT/365 et ACT/360 sont les plus courantes. Affecte le calcul des intérêts journaliers.",
       "mergeNotConsecutive": "Seules des périodes consécutives peuvent être fusionnées : choisissez des lignes voisines.",
-      "splitTooShort": "Une période ne se divise que si elle dure au moins 2 jours"
+      "splitTooShort": "Une période ne se divise que si elle dure au moins 2 jours",
+      "late": "Retard",
+      "graceSummary": "(+{days} j de grâce → ∞)",
+      "gracePeriodTitle": "Intérêts de retard — Délai de grâce",
+      "graceTotalDays": "Jours au total :"
     },
     "probe": {
       "history": "Historique",
@@ -330,7 +337,17 @@
       "totalTime": "Total",
       "copyErrorDetail": "Copier le détail de l'erreur",
       "points": "{count, plural, one {{n} point} many {{n} points} other {{n} points}}",
-      "scopeNote": "Le test ne lit que les derniers jours : un nouvel actif reçoit tout son historique de prix à sa création."
+      "scopeNote": "Le test ne lit que les derniers jours : un nouvel actif reçoit tout son historique de prix à sa création.",
+      "summary": {
+        "notSupported": "Non pris en charge",
+        "timeout": "Délai de connexion dépassé",
+        "selectorNotFound": "Sélecteur introuvable",
+        "elementNotFound": "Élément introuvable",
+        "httpError": "Erreur HTTP",
+        "connectionFailed": "Échec de la connexion",
+        "parseError": "Erreur de lecture des données",
+        "missingParams": "Paramètres manquants"
+      }
     },
     "identifiers": {
       "askProvider": "Demander au Fournisseur",
@@ -413,7 +430,9 @@
       "deleteConfirmMessage": "Supprimer {n} entrées de cette distribution ?",
       "weightPercent": "Poids (%)",
       "balance": "Équilibrer",
-      "askNoSource": "Aucune source ne peut encore être interrogée pour cet actif"
+      "askNoSource": "Aucune source ne peut encore être interrogée pour cet actif",
+      "weightRange": "Le poids doit être compris entre 0 et 100",
+      "weightsTotal": "Les poids doivent totaliser 100 (total actuel : {total})"
     },
     "showInactive": "Inactifs",
     "edit": {
@@ -518,7 +537,23 @@
     "docsHelp": {
       "list": "Tous les actifs que LibreFolio suit, avec la source de leurs prix, leur dernier prix et leur variation. Ouvrez-en un pour son graphique, ses événements et ses données."
     },
-    "chartView": "Vue du graphique"
+    "chartView": "Vue du graphique",
+    "csvHelp": {
+      "price": {
+        "title": "Format CSV des prix",
+        "intro": "Chaque ligne est un prix journalier. Colonnes obligatoires :",
+        "extended": "Format étendu avec colonnes facultatives :",
+        "currency": "Devise : code ISO 4217 (ex. USD, EUR)",
+        "skipOptional": "Une colonne facultative peut rester vide :"
+      },
+      "event": {
+        "title": "Format CSV des événements",
+        "intro": "Chaque ligne est un événement de l'actif. Colonnes obligatoires :",
+        "types": "Type :",
+        "amount": "Montant : un nombre (ex. dividende par action, ratio de division)",
+        "optional": "Devise et notes sont facultatives et peuvent rester vides :"
+      }
+    }
   },
   "events": {
     "deleteSuccess": "{n, plural, one {# événement supprimé} many {# événements supprimés} other {# événements supprimés}}",

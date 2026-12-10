@@ -46,4 +46,4 @@ order caught it.
 | Self-parity battery | `backend/test_scripts/test_services/test_financial/test_lots_change_days_parity.py` |
 | The shared step pinned (identity property) | `backend/test_scripts/test_services/test_financial_math/test_lot_change_days.py` |
 | The optimised code | `backend/app/services/financial_math/lots/change_days.py` |
-| Plan with the mutation table and the probes | `LibreFolio_developer_journal/Release_2/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md` |
+| Plan with the mutation table and the probes | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md` |

@@ -111,7 +111,7 @@ cancelled the first plan is unchanged.
 | Observation gate counts the prepared set for `asset_set_*` | `backend/app/services/risk/results.py` |
 | Supports ASSET_SET; consumes many series | `backend/app/services/risk_plugins/correlation/plugin.py` |
 | Supports ASSET_SET; returns no amount without weights | `backend/app/services/risk_plugins/stress/plugin.py` |
-| Scope and payload schemas; `RiskAssetSet*Output` | `backend/app/schemas/risk.py` |
+| Scope and payload schemas; `RiskAssetSet*Output` | `backend/app/schemas/risk/` |
 | Per-asset KPIs on one prepared set (21/09) | `backend/app/services/risk_plugins/asset_set_kpi/plugin.py` |
 | Per-asset VaR/CVaR | `backend/app/services/risk_plugins/asset_set_var/plugin.py` |
 | Per-asset drawdown | `backend/app/services/risk_plugins/asset_set_drawdown/plugin.py` |
@@ -121,4 +121,4 @@ cancelled the first plan is unchanged.
 | Backend tests of the family | `backend/test_scripts/test_services/test_risk_asset_set.py` |
 | One request for L1° and L3° | `frontend/src/lib/features/risk/AssetSetComparisonLevels.svelte` |
 | Row assembly, no currency parameter | `frontend/src/lib/features/risk/assetSetLevels.ts` |
-| Clause ⓪ — why the fan-out was rejected | `LibreFolio_developer_journal/Release_2/Phase_0/02_riskfolioIntegration/implementation_2/A-contratto-asset-set.md` |
+| Clause ⓪ — why the fan-out was rejected | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/implementation_2/A-contratto-asset-set.md` |

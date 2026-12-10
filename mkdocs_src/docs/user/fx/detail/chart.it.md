@@ -63,7 +63,7 @@ il cambio di quel giorno con quello registrato N giorni di calendario prima. Ese
 
 - 🗓️ **Finestra** — accanto ai due pulsanti: **1W**, **1M**, **3M**, **1Y**, oppure **Personalizzato** (un numero
   intero di settimane, mesi o anni). Finché non ne scegli una, la finestra è automatica: il preset più ampio
-  che rientra nel periodo visualizzato. La finestra può essere più lunga del periodo: LibreFolio legge i cambi
+  che rientra nel periodo visualizzato, oppure **1W** se nessuno rientra. La finestra può essere più lunga del periodo: LibreFolio legge i cambi
   più vecchi di cui ha bisogno. Il pulsante **?** apre la [stessa spiegazione](../../assets/detail/chart.md#rolling-return)
   fornita per gli asset, e l'anteprima di [Impostazioni grafico](../chart-settings.md#rolling-return-view) disegna
   anch'essa questa vista.

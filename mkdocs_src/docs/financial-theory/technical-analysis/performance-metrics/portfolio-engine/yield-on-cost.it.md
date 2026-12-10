@@ -203,7 +203,7 @@ YOC compare nella tabella **Posizioni** condivisa, usata sia dalla scheda Posizi
 - un trattino non disponibile ha un'icona info il cui tooltip spiega il motivo specifico e la provenienza disponibile;
 - le scelte mostra/nascondi sono condivise tra le viste Dashboard e broker e persistono tra le sessioni.
 
-Ogni riga resta specifica del broker. Nell'ambito multi-broker della Dashboard, due righe per lo stesso asset possono quindi mostrare valori diversi. Vedi [Posizioni e analisi](../../../../user/dashboard/positions.md) per la guida alla tabella destinata all'utente.
+Ogni riga resta specifica del broker. Nell'ambito multi-broker della Dashboard, due righe per lo stesso asset possono quindi mostrare valori diversi. Vedi [Posizioni e analisi](../../../../user/dashboard/positions/index.md) per la guida alla tabella destinata all'utente.
 
 ---
 
@@ -222,6 +222,6 @@ Ogni riga resta specifica del broker. Nell'ambito multi-broker della Dashboard, 
 ## 🔗 Correlati
 
 - 📊 [Prezzo medio di carico](../weighted-average-cost.md) — denominatore del prezzo medio di carico
-- 🖥️ [Posizioni della Dashboard](../../../../user/dashboard/positions.md) — stati delle colonne, formattazione e preferenza condivisa
+- 🖥️ [Posizioni della Dashboard](../../../../user/dashboard/positions/index.md) — stati delle colonne, formattazione e preferenza condivisa
 - 💰 [Transazioni di dividendi e interessi](../../../instruments/transaction-types/dividend-interest.md) — voci ammissibili del registro personale
 - ⚙️ [Motore di portafoglio](index.md) — stato della posizione e livello delle metriche

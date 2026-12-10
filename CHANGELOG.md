@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **In the bulk editor**: charges sit under their parent and are saved with it in the same batch; «Link» joins a selected transaction and its charges, also rows not saved yet; «Open» in a form brings the parent or the charge into the batch. Each charge under its parent has its own checkbox, as in the Transactions table, and «Unlink the charges» on the selection bar unlinks the ticked ones at once, saved with «Save all». A saved charge you unlink says «was under #id» and leads back to its parent: the parent's row says «loses N charges», or, when the parent is not in the batch, it appears as a grey row above the charge, for reading only and never saved.
   - **«Clone» keeps the structure**: cloning a transaction with linked charges also copies its charges, linked to the copy, each on its own date; cloning a charge on its own gives a free copy, not linked to anything, and its transaction is not cloned. In the bulk editor «Clone row» is back on a charge under its parent, with the same free copy. Removing the copy of a transaction from the batch also removes the copies of its charges you have not changed.
   - **The charges picker of a form sees the batch**: in the bulk editor, «Link an existing charge…» also offers the charges not saved yet and those unlinked there, by row number, and leaves out those marked for deletion or linked to another transaction there; picking one moves that row under the transaction.
+  - **The transaction picker of a charge sees the batch too**: in the bulk editor, «Link to a transaction…» in the form of a fee or a tax also offers the transactions not saved yet, by row number, and leaves out those marked for deletion, paired or changed there; once linked, the charge and that new transaction move together, as a new group does.
   - **Broker and asset move together in a new group**: in the bulk editor, while a transaction and its linked charges are all new (copies from «Clone», charges added in its form, rows typed or imported), changing the broker or the asset of one of them changes the others too; so correcting the asset of a cloned buy brings its charges along, each keeping its own date. The form of a row of a new group says so under the broker. A row already saved cannot change broker or asset, so it does not follow: when a new transaction has charges already saved linked to it, or a new charge a saved transaction, changing its broker or asset first opens a window that names the saved transactions it would unlink, says why, and how to keep them together (clone them with the new values and delete the originals); «Cancel» leaves the old value.
   - **A change of type that ends a link asks first**: in the bulk editor, when a new Fee or Tax linked to a transaction becomes a type that is not a charge, or a new transaction with linked charges becomes a type that cannot have them (a pair type included), a window names the rows at the other end. «Unlink» changes the type and leaves them as transactions of their own (a new charge keeps the broker, asset and date it had); «Delete…», offered only when everything at the other end is new, removes that transaction or those charges from the batch; «Cancel» keeps the old type. The window for a change of broker or asset proceeds with «Unlink» too.
   - **A new charge whose group cannot follow it asks first**: in the bulk editor, changing the broker or the asset of a new charge whose new transaction also has saved charges now opens the window that names them; «Unlink» takes them out of the group and the transaction and its new charges take the new value. Giving an asset to a new charge of a new Deposit or Withdrawal opens the window of a change of type, with the same answers. A new Buy that becomes a Deposit or a Withdrawal takes the asset away from its new charges too.
@@ -177,6 +178,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The importers' labels say where their data comes from**: 🔬 Alpha marks a first version built with a user who shares real exports, 🧪 Beta one built from samples found online. **XTB** and **Intesa Sanpaolo** are now alpha, **Danske Bank** and **Revolut** have no label. Intesa's movements list also lists the rows the importer does not recognise or cannot read, in your language, with a link to open an issue.
 - Scalable Capital: a tax given back (a negative tax on a sale, or a positive Taxes row) is now imported as Interest «Tax refund» instead of a Deposit: it is money returned from your investment's gain, so it counts in your returns. Transactions imported before keep their type.
+- The figures inside the import notices are written like the rest of the app: an amount with its currency's symbol, flag and code, the separators of your language, a price as a price, a quantity without trailing zeros. «Hide amounts» masks the amounts there too. In the Bulk editor, a refused transfer pair and a row that may be a stock split write their quantities and amounts the same way.
 
 #### 🧾 Transactions and linked charges
 
@@ -186,6 +188,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Transaction types** are listed in a new order everywhere: Deposit and Withdrawal first, then Buy, Sell, Dividend, Interest, **Reward**, Fee, Tax and the others.
 - **Bulk editor**, a row's form: **Open** on a linked row, with changes not applied yet, now offers **Apply and go** beside **Discard**: the changes go to the table (nothing is saved until you save the editor), then the form shows the other row. If the form still has errors it stays open on them.
 - **Bulk editor**: after **Delete…** in the window of a link that cannot stay, the rows that will leave show at once in the table behind as deleted; they leave on **Apply**, and come back if you close the form without applying.
+- **Back on Transactions without waiting**: when you come back to the page the list is there at once, instead of being downloaded at every visit. It is read again after your own changes, after «Refresh» on the Dashboard or on the broker pages, and when it was read more than ten minutes ago: the list you had stays in view, its rows are locked, and they can be used again once the new one has arrived. If the new one cannot be read, a notice above the table says so for as long as the old list is shown. «Refresh from server» always reads it again. A change made by someone else shows up then, or when you reload the page in the browser.
+- **Transactions tab of the Dashboard and of a broker's page without waiting**: coming back to the page, or to a period or a choice of brokers you have already seen, the rows are there at once instead of being downloaded again. They are read again after your own changes, after «Refresh» and when they were read more than ten minutes ago: until the new ones arrive the old rows stay in view, locked, and then change all at once. If the new ones cannot be read, a notice above the table says so. A change made by someone else shows up then, or when you reload the page in the browser.
 
 #### 🪙 Rewards in kind (staking, airdrops)
 
@@ -204,13 +208,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Allocation**: the filters panel no longer ends with the «Remembered for this page» note (the filters are still remembered), and the first load shows the loading wheel of the other Dashboard tabs.
 - **Allocation**: the dimensions carry an icon each (Type, Sector, Area, Asset), with the same names in the Allocation tab and on the Dashboard card; their names hide behind the icons only when they do not fit, and the phone uses the same buttons instead of a drop-down.
 - **Allocation tab**: when the results have room for both (a large screen, or a tablet held upright), «Now» and «History» are drawn side by side, without the buttons that chose between them.
-- **Dashboard, Allocation and broker page, buttons**: the view switches (growth chart, **Portfolio**/**Period**, table/map, «Now»/«History» and the others) are the standard button groups, the chosen one filled; in the legend of **Return of the positions** the lines switched on are filled. **Remove filters** reads as a link, the ✕ of a filter chip takes the chip's colour and «Retry» in the red notice is a button of that notice. Names and explanations also show on a long press and with the keyboard, the amount of a cell of the **Class × Area** matrix included.
+- **Dashboard, Allocation and broker page, buttons**: the view switches (growth chart, **Portfolio**/**Period**, table/map, «Now»/«History» and the others) are the standard button groups, the chosen one filled. **Remove filters** reads as a link, the ✕ of a filter chip takes the chip's colour and «Retry» in the red notice is a button of that notice. Names and explanations also show on a long press and with the keyboard, the amount of a cell of the **Class × Area** matrix included.
 - **Dashboard and broker page, positions chart**: the lines already drawn are remembered. Ticking the same positions again after coming back to the page, or going back to a period, a currency or a rolling window already seen, draws them at once and asks the server less; after a refresh they stay on screen while they are read again.
 - **Allocation tab**: an answer you have already had is shown at once, without asking the server again — going back to a dimension, a filter or «History» is immediate. After a change to your data, new prices included, or **Refresh**, the earlier figures show while the new ones arrive.
 - **Allocation tab**: while new figures are on their way the history chart stays on screen — it no longer turns into a grey placeholder, and after choosing another dimension the previous one stays until the new one arrives — then moves to them. The pie charts, here and on the Dashboard card, now glide to new figures too instead of jumping.
 - **Allocation tab, chart and table**: double-click (or double-tap) a country on the map or a slice of the pie to find its row in the table — it opens on its assets and flashes. With the mouse on a row, its country is highlighted on the map, or its slice in the pie with its details.
 - **World map** of the Dashboard, the Allocation tab, the asset page and the PAC and Rebalancer results: its data (about 1 MB) is now loaded once per visit, not every time the map appears.
 - **Class × Area** and **Class × Sector** matrix: scrolled sideways, the column of the classes now stays whole — the cells pass under it instead of showing through the gaps — with a thin line on its edge while you scroll.
+- **Dashboard and broker page, live prices**: a page left open no longer marks its figures old every minute while the prices it follows stay the same (a weekend, a closed market). Coming back to the **Allocation** tab, or to the risk and lots analyses, shows them at once without asking the server again. Your own changes, **Refresh** and a price catch-up still mark them old; the live prices do so only when a price, or its date, really changes.
 
 #### 📦 Assets: list, search and editing
 
@@ -257,6 +262,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🧮 Lots analysis
 
 - Lots analysis: within one day, purchases and incoming adjustments now come before sales and outgoing adjustments. A sale recorded before the purchase of the same day no longer makes the analysis fail; on a broker that allows short selling, a short opened and covered within one day now shows as a long lot, with the same realized gain.
+- Lots analysis: the warnings write their figures like the rest of the app. An income or a charge left unallocated shows «5.00 € 🇪🇺 EUR», no longer «5.000000 EUR», with its currency named once; the quantity a sale removes beyond what the broker held loses its trailing zeros. «Hide amounts» masks both in place.
 
 #### 📉 Risk Analysis
 
@@ -288,6 +294,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The PAC's result reads like the rebalancer's.** The cash tile is **Left in cash**, all the cash at the end of the plan, currency by currency; **Costs and fees** shows what the plan costs; the header and the **Proof** show the score, with the tie-breaks under it; the allocation table has the cash rows, the **Free cash** and the base's costs, and its shares add up to 100 %.
 - In the planners' result the part of the score once called «Distance/F» is now **Distance in money**, and the priority's help says it only decides between plans with the same score; in Italian and Spanish the cash has one name everywhere.
 - In the PAC's **Strategy** step, the table of the maximum cost says which amount its figures refer to: the base of the targets, no longer «your total».
+- **Copy current distribution**, when it is off, now says why in its tooltip: choose the valuation currency first, or first copy Assets from LibreFolio.
 
 #### 🤖 AI Export
 
@@ -332,11 +339,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### 🐳 Docker, backups and documentation
 
+- **Linked charges have their own guide**: what they are and why to link them, the form, the list and the workspace, and what happens when a change would break a link.
 - The admin guide now opens the backup chapter with a quick start for making a backup from the app, with screenshots: the command line is no longer the first thing you see.
 - **The Docker image is about 22 MB lighter**: the 30 default avatars are WebP in the image (2.6 MB instead of 24.7 MB), and so are the copies a new instance seeds into its data folder. Instances already started keep the avatars they have.
 - **The documentation site is much lighter**: its pages no longer carry the theme's indentation; the developer manual, English only, is no longer copied into Italian, French and Spanish (the old addresses lead to the English page, and the language selector says the manual is in English); each page no longer carries the whole menu, which it reads once per language from one file. The site's HTML goes from 387 MB to about 55 MB; the pages look and work the same, and the menu file is downloaded once per release.
 - The Docker image is lighter: the tools that build the guide, and two libraries no code used, are no longer in it.
 - **The manual matches the app again**: every user, administrator and financial-theory page was checked against the code of this release, and some 450 statements that no longer held (labels, defaults, limits, formulas) were corrected.
+- **The documentation home shows the download numbers**: the *Stay updated?* box reads the Docker image downloads (total, last 30 days, a small daily chart) and the Watch and Star counts when GitHub answers; without an answer the box stays as before, with no numbers.
+- **Shorter guide pages**: the longest user pages (positions, asset creation, PAC allocator, relinking, the bulk workspace, Danske Bank, Crédit Agricole) are split into sub-pages, without changing their addresses; the developer manual is rewritten in short pages, each one checked against the code.
+- **A developer manual in short pages**: its long pages (security, architecture, plugins, frontend, backend core, FX, API and tests) are now folders of short pages, one topic each, with every link updated.
+- A backup asked for by the hosting panel is no longer kept among the backups on the server: the panel downloads it and deletes it, and one it did not delete is removed about an hour after it ended. It never shows in the list of backups on the server and never pushes your own backups out in the automatic clean-up; until it is removed it counts in the space used. Hosting panel backups kept by an earlier version stay until you delete them or the clean-up removes them.
 
 ### 🐛 Fixed
 
@@ -421,9 +433,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - In the PAC result, the exposure bars draw every sector in its own colour: sectors with a space in their name (Health Care, Real Estate, Consumer Discretionary…) were drawn in the grey of «Uncategorised».
 - PAC allocator: on a busy server, a calculation that had finished could be shown as failed, «The calculation process stopped unexpectedly.». Its result is now read.
-- **Portfolio rebalancer: a plan proven optimal says so.** It reads «Proven optimal» and «Completed» instead of a false «time limit reached».
+- **Portfolio rebalancer and PAC allocator: a plan proven optimal says so.** It reads «Proven optimal» and «Completed» instead of a false «time limit reached», also when a tie-break was set aside by the exact check.
 - **Portfolio rebalancer and PAC: cash that no buy can reach no longer stops the plan.** The plan is published instead of stopping or saying the minimums exceed the base; that cash pays only its own conversion.
-- PAC allocator and Portfolio rebalancer: the proof section no longer promises the same plan for the same data. A search that closes proves an optimal plan; if several plans have the same final score, it shows one of them, which can change from one search to the next.
+- PAC allocator and Portfolio rebalancer: the proof section no longer promises the same plan for the same data: it says that no plan beats the score of a «Proven optimal» plan, within the solver's small calculation margin.
 
 #### 🤖 AI Export
 
@@ -465,6 +477,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A failed load of brokers or assets no longer writes the whole request to the browser console.
 - A tooltip no longer flashes in the top-left corner before taking its place, and a pointer passing there no longer keeps it open.
 - The tooltip of the Sine Wave benchmark's amplitude said «peak-to-peak»; it now says what the value is: how far the wave rises above and falls below its centre line.
+- The side menu no longer shows a vertical scrollbar when its pages do not fit (a strong zoom, a phone): it still scrolls with the wheel, a swipe or the keyboard.
+- Asset calendar window presets: the help shows «days» instead of a translation key; lot comparison chart: the «return not definable» note is now translated.
+- Many texts that stayed in English in every language are now translated: the asset interest schedule, the price and event CSV help, the provider check results, sync and delete errors on asset pages, file upload errors, the FX route list and the scheduler's server clock. Switches and broker icons are named in your language for screen readers, and the Italian broker card says «Utile/Perdita».
+- The parameter names of the currency pair and asset comparison signals, the volume line of the candlestick tooltip, and the preview lines of the asset data editor and the welcome page now appear in your language.
+- The promote and merge dialog, a new transaction pair, the delta days filter and two import error messages are now translated. The import wizard now explains correctly which file is used when two exports overlap, and the Italian, French and Spanish bulk editor marks context rows as read-only.
+- The tags and description rows of the transaction action dialog are now translated.
 
 #### 🗂️ Files and storage
 
@@ -481,12 +499,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Choosing several preferences quickly (for example two line shapes in a row) no longer saves an earlier choice: the preferences are saved one at a time, and the last one wins.
 - Preferences changed at the same time from two tabs or two devices — one the theme, the other the line shape — are both kept; before, the later save could drop the other one. The defect was already in 1.3.0.
 - **Settings › Plugins** no longer jumps once it has loaded: CoinGecko's card is drawn whole from the start, with its «Powered by CoinGecko» line and a one-line **Preferred currency** field, so scrolling back up no longer hides the header again.
+- Someone who knows a user's username or email can no longer lock that user out: ten failed sign-ins now block that username only from the address they came from, and the user still signs in from anywhere else. The 50 failures per address stay as they are; behind a reverse proxy LibreFolio does not trust, the block still applies to everyone behind it.
 
 #### 🐳 Docker, backups and documentation
 
 - The backup command reads `--password-file` and `--instance-key-file` with a single open: a file swapped after the check can no longer be read in its place.
 - On an instance blocked by its hosting provider, the administrator also sees the «Backups already kept» and can download them, not only make a new one.
 - Documentation site: the language alternates of each page (`hreflang`) point to the right page inside the site; before, they lost the site's folder.
+- **User guide: country flags show as flags on Windows too** (they printed two letters), drawn by the same self-hosted flag font as the app; the guide no longer loads the emoji font from Google Fonts.
+- **Emoji look the same in the app and in the user guide on Windows, Linux and Android**: LibreFolio ships its own emoji font (Noto, only the emoji it uses, about 300 KB, loaded once). Apple devices keep their own emoji.
+- `./dev.py backup pending --recover` with no restore waiting now says that there is no restore state, instead of a message that also spoke of a state it can read.
 
 ### ⚠️ Breaking changes
 
@@ -509,6 +531,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - AI Export: the `asset.identity` component moves to version 2 and no longer carries the asset's classification (countries and sectors); a new component, `asset.profile`, carries the asset's profile data with the date of each value, wherever `asset.identity` is exported. A prompt or tool that read the classification from `asset.identity` now reads it from `asset.profile`. The countries and sectors you set in 1.3 count from the asset's first day in LibreFolio (its creation, first price or first transaction), so an export of a past period still carries them.
 - AI Export API: a snapshot request without `broker_ids` reads the brokers you own (before: every broker you can access); `asset.position_scope` v2 says `OWNED_BROKERS` / `REQUESTED_BROKERS` (before `WHOLE_ACCESSIBLE_PORTFOLIO` / `SCOPED_BROKERS`); `broker.concentration_comparison` v3 says `owned_brokers_whole` and is unavailable (`broker_not_owned`) on a broker you do not own; a new 422 reason, `no_owned_brokers`.
+
+#### 🐳 Docker, backups and documentation
+
+- Backups: the origin `pre-restore` is gone from the API (`origin` in `GET /api/v1/backup/instance/jobs`, `backup_origin` in the check of an archive before a restore) and from the «Made from» filter of the backups list. No LibreFolio ever made a backup of that origin: the copy a restore keeps to go back is not a backup, and it goes at the first successful start.
 
 #### 🛠️ Server, API and command line
 

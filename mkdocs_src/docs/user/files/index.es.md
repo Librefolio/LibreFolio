@@ -47,8 +47,6 @@ Un archivo que subes es:
 - **personal** cuando lo subes desde esta página;
 - **compartido** cuando lo subes desde un selector de imágenes (tu foto de perfil, en **Perfil** o en la página de bienvenida; un icono de bróker; un icono de activo), porque los demás usuarios ven la imagen donde la usas.
 
-Los archivos subidos con una versión anterior de LibreFolio son compartidos si son imágenes, y personales en caso contrario.
-
 Puedes cambiar la visibilidad de los archivos que has subido; un administrador, la de cualquier archivo:
 
 - en la lista, haz clic derecho en el archivo (en un teléfono, mantenlo pulsado): un archivo personal ofrece **Compartir con todos**, uno compartido ofrece **Hacer personal**;
@@ -60,6 +58,10 @@ El filtro **Visibilidad**, en el encabezado de la columna, conserva solo los arc
 
 La pestaña **Existentes** de un selector de imágenes enumera las imágenes compartidas y tus propias imágenes personales, incluso para un administrador. Elegir allí una de tus imágenes personales la hace compartida, y un aviso te lo indica: los demás usuarios podrán verla donde la uses.
 
+??? info "Datos de una versión anterior"
+
+    Un archivo subido con una versión anterior de LibreFolio es compartido si es una imagen, y personal en caso contrario.
+
 ---
 
 ## 📊 Informes del bróker {: #broker-reports }
@@ -68,13 +70,17 @@ La pestaña **Existentes** de un selector de imágenes enumera las imágenes com
     <img class="gallery-img" data-category="files" data-name="brim-tab" alt="Pestaña Informes del bróker" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-Estos son los extractos exportados por tus brókeres, pendientes de importar o ya importados. Ves los informes de todos los brókeres a los que puedes acceder, como Propietario, Editor o Lector. Los informes que una versión anterior de LibreFolio almacenó sin un bróker aparecen solo aquí: para los administradores y para la persona que los subió, cuando LibreFolio registró quién lo hizo.
+Estos son los extractos exportados por tus brókeres, pendientes de importar o ya importados. Ves los informes de todos los brókeres a los que puedes acceder, como Propietario, Editor o Lector.
 
 La columna **Estado** te indica en qué situación está cada archivo:
 
 - **Subido** — almacenado, aún no analizado;
 - **Analizado** — el Asistente de importación lo leyó correctamente;
 - **Fallido** — el análisis falló; el archivo permanece aquí para que puedas revisarlo o informar de ello.
+
+??? info "Datos de una versión anterior"
+
+    Un informe que una versión anterior de LibreFolio almacenó sin un bróker aparece solo aquí: para los administradores y para la persona que lo subió, cuando LibreFolio registró quién lo hizo.
 
 ### 📤 Subir un informe del bróker
 
@@ -92,7 +98,7 @@ Haz clic derecho en un informe para **abrir la Vista previa**, **Descargar** o *
 
 ### 🧩 Conjuntos de informes {: #report-sets }
 
-Algunos bancos dividen una cuenta en varias exportaciones: [Danske Bank](../transactions/import/danske-bank.md), por ejemplo, necesita una exportación de valores y un extracto de la cuenta de efectivo. Las exportaciones de un banco de este tipo que subes **juntas** forman un **conjunto de informes**, y LibreFolio las importa como uno solo, mediante un **archivo combinado** que crea a partir de ellas. La columna **Conjunto de informes** te indica en qué situación está cada archivo (la misma columna aparece en los **Informes subidos** de un bróker):
+Algunos bancos dividen una cuenta en varias exportaciones: [Danske Bank](../transactions/import/danske-bank/index.md), por ejemplo, necesita una exportación de valores y un extracto de la cuenta de efectivo. Las exportaciones de un banco de este tipo que subes **juntas** forman un **conjunto de informes**, y LibreFolio las importa como uno solo, mediante un **archivo combinado** que crea a partir de ellas. La columna **Conjunto de informes** te indica en qué situación está cada archivo (la misma columna aparece en los **Informes subidos** de un bróker):
 
 | Insignia | Significado |
 |:--|:--|
@@ -128,11 +134,11 @@ Solo los administradores ven lo que sigue; los demás usuarios no encuentran nin
 
 ### 📊 El espacio utilizado {: #space-used }
 
-Encima de las pestañas, una barra muestra cuánto espacio ocupa la instancia, desglosado en la **base de datos**, los **archivos subidos**, los **informes del bróker**, las **copias de seguridad** y los **demás archivos de LibreFolio**. Si no se ha establecido un límite, se dibuja respecto al disco, con los demás archivos del disco en gris; si hay un límite, respecto a ese límite. Debajo de la barra, en el panel **Avanzado** cerrado, estableces **Espacio total de LibreFolio (MB)**, `0` para no tener límite; el mismo campo está en la [Configuración global](../../admin/settings.md) de un administrador. Al superar el límite, la barra te avisa y LibreFolio rechaza un nuevo archivo o informe que lo aumentaría, indicando cuánto hay que ampliar el espacio total; no se elimina nada. La barra se vuelve a cargar con el botón **Recargar** (el icono de flechas circulares) del encabezado de la página. Cómo interpretarla y qué establece el límite: [La barra de espacio](../../admin/backup_restore.md#space-used).
+Encima de las pestañas, una barra muestra cuánto espacio ocupa la instancia, desglosado en la **base de datos**, los **archivos subidos**, los **informes del bróker**, las **copias de seguridad** y los **demás archivos de LibreFolio**. Si no se ha establecido un límite, se dibuja respecto al disco, con los demás archivos del disco en gris; si hay un límite, respecto a ese límite. Debajo de la barra, en el panel **Avanzado** cerrado, estableces **Espacio total de LibreFolio (MB)**, `0` para no tener límite; el mismo campo está en la [Configuración global](../../admin/settings/index.md) de un administrador. Al superar el límite, la barra te avisa y LibreFolio rechaza un nuevo archivo o informe que lo aumentaría, indicando cuánto hay que ampliar el espacio total; no se elimina nada. La barra se vuelve a cargar con el botón **Recargar** (el icono de flechas circulares) del encabezado de la página. Cómo interpretarla y qué establece el límite: [La barra de espacio](../../admin/backup_restore/space.md#space-used).
 
 ### 🗃️ La pestaña Copias de seguridad {: #backups-tab }
 
-La pestaña **Copias de seguridad** enumera las copias de seguridad que LibreFolio guarda en el servidor, con su fecha, origen, tipo y tamaño. Para cada una puedes usar **Descargar** o **Eliminar**. La misma lista está en **Configuración › Administración › Copia de seguridad**, donde también configuras la limpieza automática: consulta [Copias de seguridad guardadas en el servidor](../../admin/backup_restore.md#kept-backups).
+La pestaña **Copias de seguridad** enumera las copias de seguridad que LibreFolio guarda en el servidor, con su fecha, origen, tipo y tamaño. Para cada una puedes usar **Descargar** o **Eliminar**. La misma lista está en **Configuración › Administración › Copia de seguridad**, donde también configuras la limpieza automática: consulta [Copias de seguridad guardadas en el servidor](../../admin/backup_restore/kept.md#kept-backups).
 
 ---
 
@@ -140,7 +146,7 @@ La pestaña **Copias de seguridad** enumera las copias de seguridad que LibreFol
 
 - 🌐 **Recursos estáticos** — todo usuario que haya iniciado sesión puede ver los compartidos; un archivo personal, solo la persona que lo subió y los administradores (consulta [Compartido o personal](#visibility)). Eliminar un archivo y cambiar su visibilidad corresponde a quien lo subió y a un administrador.
 - 🔐 **Informes del bróker** — solo los usuarios con acceso al bróker pueden verlos; subir y eliminar requiere acceso de Propietario o Editor. Un administrador puede ver y eliminar todos los informes.
-- 📏 **Tamaño** — hasta el límite que el administrador establece en la [Configuración global](../../admin/settings.md): 10 MB salvo que se cambie.
+- 📏 **Tamaño** — hasta el límite que el administrador establece en la [Configuración global](../../admin/settings/index.md): 10 MB salvo que se cambie.
 - 🚫 **Tipos de archivo** — los programas y scripts (como archivos `.exe`, `.sh` o `.py`) se rechazan como recursos estáticos; los informes del bróker deben ser archivos CSV o Excel.
 
 El lugar donde se alojan los archivos en el servidor se describe en [Estructura del sistema de archivos](../../admin/filesystem.md).

@@ -3,12 +3,12 @@ title: "Domain: FX (Foreign Exchange)"
 category: domain
 features: [F-015, F-016, F-017, F-018, F-019, F-020, F-021, F-022, F-023]
 status: stable
-mkdocs: "developer/backend/fx/architecture.md"
+mkdocs: "developer/backend/fx/architecture/index.md"
 ---
 
 # Domain: FX (Foreign Exchange)
 
-> LibreFolio's currency intelligence layer — tracks exchange rates from four central banks, handles any pair through triangulation, and exposes rate history as interactive charts.
+> LibreFolio's currency intelligence layer — tracks exchange rates from 24 central banks (four until 1.3; 20 added in 1.4, project 75), handles any pair through triangulation, and exposes rate history as interactive charts.
 
 ## What it does
 
@@ -22,7 +22,7 @@ The most architecturally significant feature of this domain is currency triangul
 
 | Code | Feature | Layer | Role in domain | Status |
 |------|---------|-------|----------------|--------|
-| [[F-015]] | FX Provider Registry (ECB, FED, BOE, SNB) | backend | core — four central bank providers auto-discovered | documented |
+| [[F-015]] | FX Provider Registry (ECB, FED, BOE, SNB + 20 banks since 1.4) | backend | core — 24 central bank providers auto-discovered (four until 1.3) | documented |
 | [[F-016]] | FX Pair CRUD | fullstack | core — create/list/edit/delete currency pairs | documented |
 | [[F-017]] | FX Rate Sync (fetch from central banks) | fullstack | core — pulls historical rates from configured providers | documented |
 | [[F-018]] | FX Multi-Provider Fallback (priority chain) | backend | core — resilient sync across multiple providers per pair | implemented |
@@ -38,15 +38,17 @@ The most architecturally significant feature of this domain is currency triangul
 graph TD
     User -->|POST /fx/providers/routes| PairDB[(FxConversionRoute<br/>FxRate DB)]
     PairDB --> Sync[F-017 Sync]
-    Sync -->|priority 1| ECB[ECB provider<br/>EUR base, XML feed]
-    Sync -->|fallback| FED[FED provider<br/>USD base, JSON]
-    Sync -->|fallback| BOE[BOE provider<br/>GBP base, JSON]
+    Sync -->|priority 1| ECB[ECB provider<br/>EUR base, SDMX JSON]
+    Sync -->|fallback| FED[FED provider<br/>USD base, FRED CSV]
+    Sync -->|fallback| BOE[BOE provider<br/>GBP base, IADB CSV]
     Sync -->|fallback| SNB[SNB provider<br/>CHF base, JSON]
+    Sync -->|fallback| MORE[20 more banks, 1.4<br/>BDI, BCB, NORGES, …]
     Sync -->|auto-insert| MANUAL[F-019 MANUAL sentinel<br/>exotic pairs]
     ECB -->|on success| RateDB[(FxRate table<br/>one record/day)]
     FED --> RateDB
     BOE --> RateDB
     SNB --> RateDB
+    MORE --> RateDB
     MANUAL -->|user enters| RateDB
     RateDB --> ConvGraph[F-020 Conversion Graph<br/>directed graph traversal]
     ConvGraph -->|triangulation| AssetPrices[F-024 Asset prices<br/>in user currency]
@@ -65,10 +67,16 @@ graph TD
 > 2026-11-07 lint: today's routes (`backend/app/api/v1/fx/`) — pairs are conversion routes under
 > `GET|POST|DELETE /fx/providers/routes`; sync, rate upsert/delete, convert, signals and period changes sit under
 > `/fx/currencies/...` (`POST /fx/currencies/sync`, `POST /fx/currencies/convert`). The diagram above uses these names.
+- [[concepts/central-bank-fx-plugin-rules]] — 1.4: 20 more central banks, self-contained plugins under common rules.
+- [[decisions/fx-route-search-shortest-plus-next-level]] — 1.4: the route window and the search in a Web Worker.
+- [[decisions/plugin-settings-groups-readiness-allow-lists]] — 1.4: `LIBREFOLIO_FX_PROVIDERS_ENABLED`, MANUAL always on.
 
 ## Known problems / limitations
 
-No open problems. The FX domain is fully implemented and stable.
+Fixed in 1.4: [[problems/fed-boe-fx-rates-wrong-direction-and-series]] and
+[[problems/fx-route-stored-another-providers-rate]] (stored rows are not rewritten: a sync over «All» repairs them).
+Accepted: [[problems/fx-backward-fill-unbounded-stale-rates]]. Open at 10/12/2026: the live checks of BANXICO and BOK
+with a real key.
 
 ## What comes next
 
@@ -83,8 +91,8 @@ No open problems. The FX domain is fully implemented and stable.
 
 | Role | Path |
 |------|------|
-| Primary mkdocs | `mkdocs_src/docs/developer/backend/fx/architecture.md` |
-| FX configuration mkdocs | `mkdocs_src/docs/developer/backend/fx/configuration.md` |
+| Primary mkdocs | `mkdocs_src/docs/developer/backend/fx/architecture/index.md` |
+| FX configuration mkdocs | `mkdocs_src/docs/developer/backend/fx/configuration/index.md` |
 | FX providers list mkdocs | `mkdocs_src/docs/developer/backend/fx/providers/index.md` |
 | FX plugin guide | `mkdocs_src/docs/developer/architecture/patterns/fx_plugin_guide.md` |
 | Conversion chain algorithm | `mkdocs_src/docs/developer/frontend/fx-chain-algorithm.md` |

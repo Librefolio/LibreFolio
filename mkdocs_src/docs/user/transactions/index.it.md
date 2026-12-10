@@ -23,7 +23,7 @@ Senza filtri né ordinamento, le due righe di una coppia collegata (un trasferim
 
 ## ➕ Aggiungere o importare transazioni
 
-- **Aggiungi transazione** apre il [workspace bulk](#bulk-workspace) su un modulo **Nuova transazione**: compilalo ([Modulo transazione](form.md)), clicca **Applica**, poi **Salva tutto**.
+- **Aggiungi transazione** apre il [workspace bulk](bulk-workspace.md) su un modulo **Nuova transazione**: compilalo ([Modulo transazione](form.md)), clicca **Applica**, poi **Salva tutto**.
 - **Importa** apre il workspace bulk con la **Procedura guidata di importazione**, che legge i file esportati dal tuo broker — vedi [Importa dal broker](import/index.md).
 
 ---
@@ -56,60 +56,19 @@ Entrambe le operazioni chiedono conferma, poi salvano subito, senza passare dal 
 
 ## 🔁 Ricollegare gli eventi {: #relink-events }
 
-Un dividendo, un pagamento di interessi o una rettifica possono essere collegati all'**evento** dell'asset (il dividendo annunciato dal provider, uno split…). Il collegamento si perde quando [cambiare la valuta di un asset](../assets/create-edit.md#changing-the-currency) elimina gli eventi a cui puntava, e un dividendo che hai registrato prima che il suo evento fosse scaricato non ne ha mai avuto uno. **Ricollega eventi**, nella barra degli strumenti sopra la tabella, trova quelle transazioni e propone l'evento da collegare.
-
-La finestra elenca i tuoi **dividendi, interessi e rettifiche** che hanno un asset e nessun evento, sui broker in cui hai almeno il ruolo di editor, dal più recente al più vecchio. Ogni riga mostra l'asset, la data, il tipo e ciò che è stato trovato:
-
-| Cosa vedi | Significato | Cosa puoi fare |
-|--------------|---------|-----------------|
-| **Un evento quel giorno** | Esattamente un evento dello stesso asset, lo stesso giorno, del tipo corrispondente | **Collega** la riga |
-| **Nessun evento quel giorno** | L'asset non ha un evento di quel tipo in quel giorno | Nulla qui: aggiungi l'evento, oppure collegane un altro nella transazione |
-| **N eventi quel giorno** | Più di un candidato | Nulla qui: LibreFolio non tira mai a indovinare. Scegli quello giusto nella transazione |
-
-**Collega ogni riga con un evento** collega in una volta tutte le righe del primo tipo, con un unico salvataggio: se una viene rifiutata, nessuna viene collegata. Nulla viene collegato finché non clicchi.
-
-!!! info "L'evento deve avere la stessa data"
-
-    Un candidato viene proposto solo se cade **lo stesso giorno** della transazione. Deve essere anche lo stesso asset e del tipo corrispondente: un dividendo con un dividendo, un pagamento di interessi con un evento di interessi, una rettifica con una rettifica prezzo o uno split.
-
-    Per esempio, hai registrato un dividendo il **12 marzo**. Un evento dello stesso asset datato **12 marzo** viene proposto. Un evento datato **10 marzo** **non** viene proposto, anche se è l'unico nelle vicinanze: la riga mostra *Nessun evento quel giorno*.
-
-    È ciò che accade quando il tuo broker ha accreditato il dividendo qualche giorno dopo l'evento. Apri la transazione e scegli tu stesso l'evento in **Evento collegato** ([Modulo transazione](form.md)).
+Trova i dividendi, gli interessi e le rettifiche che hanno perso il loro evento e ricollegali: [Ricollegare gli eventi](relink-events.md).
 
 ---
 
 ## 🧰 Il workspace bulk {: #bulk-workspace }
 
-Il workspace bulk è una griglia di righe in bozza — contrassegnate come **nuova**, **modifica** o **eliminazione** — in cui prepari le modifiche prima di scriverle:
-
-- **Aggiungi riga**, **Importa** e **Reimposta tutto** si trovano sopra la griglia. Selezionando le righe compare la barra della selezione in cima alla tabella — scende nella barra in basso quando scorri — con **Reimposta selezionate**, **Collega le spese**, **Scollega le spese**, **Elimina selezionate** e, per una coppia corrispondente, **🔗 Promuovi coppia**, ognuna col numero delle righe su cui agisce. Un'azione che non vale per le righe spuntate non compare; una che vale ma è bloccata compare spenta, e dice perché — **Promuovi coppia**, per esempio, quando una delle due ha ancora spese collegate.
-- Le righe vengono controllate mentre lavori: i problemi compaiono in alto sotto *Sono stati trovati errori di validazione*, e un clic ti porta alla riga. Con molte righe, il controllo automatico si sospende — premi **⚡ Valida ora** prima di salvare.
-- Quando due righe sembrano le due metà di un trasferimento o di un cambio, un banner verde propone di unirle con **Unisci** — due righe nuove, due righe già salvate, oppure una nuova e una già salvata. Quando propone più di una coppia, **Unisci tutto (N)** le unisce in un colpo solo. Se le due righe di una coppia hanno una descrizione diversa o tag diversi, una sola scelta vale per tutte le coppie: **Tutto a sinistra** mantiene la descrizione e i tag della prima riga, come mostrati nel banner; **Tutto a destra**, quelli della seconda riga; **Combina**, l'impostazione predefinita, mantiene entrambe le descrizioni e i tag di entrambe le righe. Una descrizione può contenere al massimo 500 caratteri, come in qualsiasi transazione: con **Combina**, una coppia le cui due descrizioni insieme supererebbero quel limite non viene unita, e un messaggio dice quante coppie sono state lasciate — uniscile una alla volta con **Unisci**, dove puoi accorciare la descrizione.
-- Quando l'altra metà è già salvata ma non è nel workspace bulk — un trasferimento il cui primo lato hai importato il mese scorso, per esempio — il pulsante 💡, sopra la griglia e nel menu della riga, propone di aggiungerla: una volta dentro, il banner propone la coppia.
-- **Salva tutto** scrive tutto in una volta. Se ci sono suggerimenti di unione che non hai esaminato — il 💡 non è mai stato aperto, il banner verde non è mai stato cliccato — chiede prima (*Suggerimenti che non hai ancora esaminato*): **Mostra i suggerimenti** apre l'elenco del 💡, oppure porta in vista il banner; **Salva comunque** prosegue. Dopo che hai esaminato, non chiede più finché non chiudi il workspace bulk. **Annulla** chiude il workspace bulk, chiedendo prima se hai modifiche non salvate.
-
-??? warning "🚦 Banner dopo un'importazione — quando compaiono"
-
-    Dopo un'importazione, i banner sopra la griglia elencano cosa controllare prima di **Salva tutto**:
-
-    - **rosso** — righe che l'importatore non ha compreso del tutto: **Salva tutto** resta disabilitato finché non le completi;
-    - **ambra** — campi derivati automaticamente da verificare: **Salva tutto** ti chiede prima di **Esaminarli** oppure di premere **Salva comunque**;
-    - **ambra, date** — righe datate prima del 1° gennaio 1900, elencate una per una (clicca una voce per andare alla riga corrispondente): **Salva tutto** chiede una volta sola per tutte (*Sì, le date sono corrette*). Una data così antica di solito è un errore di battitura; una volta confermata viene salvata come qualsiasi altra.
-    - **ambra** — righe che potrebbero essere split (importazioni Revolut e Trading212): collega a ciascuna un evento split, oppure crealo dal banner; vedi [Revolut](import/revolut.md#stock-splits).
-
-    Clicca un banner per espanderne l'elenco, poi una voce: la griglia passa alla pagina di quella riga e la evidenzia. I problemi di bilanciamento elencano le righe che li causano (*Righe del workspace: …*), e un clic apre la prima nell'ordine corrente. Se i filtri delle tue colonne nascondono la riga, un messaggio te lo segnala.
-
-<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="transactions" data-name="bulk-todo-banner" alt="Workspace bulk con il banner dei campi da verificare espanso e la riga della voce cliccata evidenziata nella griglia">
-</div>
-
-Dopo un salvataggio, oppure dopo un'operazione **Promuovi coppia** o **Dividi coppia**, la pagina Transazioni azzera la sua selezione, poiché quelle righe potrebbero essere cambiate; chiudere o annullare la mantiene. Se un'operazione **Promuovi coppia** o **Dividi coppia** viene rifiutata, nulla cambia: un messaggio di errore spiega perché, e la conferma resta aperta.
+Prepara molte modifiche in una griglia di righe bozza e salvale insieme: [Il workspace bulk](bulk-workspace.md).
 
 ---
 
 ## 🧭 Guide contestuali
 
-La pagina Transazioni, il modulo **Aggiungi transazione**, il workspace bulk e la [Procedura guidata di importazione](import/how-to.md#guided-first-import) hanno ciascuno una breve guida. Una guida parte solo quando la sua schermata è pronta e non modifica mai una bozza né preme un pulsante al posto tuo; nel workspace bulk mostra un avviso alla volta, chiuso con **Ho capito**.
+La pagina Transazioni, il modulo **Aggiungi transazione**, il workspace bulk e la [Procedura guidata di importazione](import/how-to/index.md#guided-first-import) hanno ciascuno una breve guida. Una guida parte solo quando la sua schermata è pronta e non modifica mai una bozza né preme un pulsante al posto tuo; nel workspace bulk mostra un avviso alla volta, chiuso con **Ho capito**.
 
 Puoi ripetere qualsiasi guida da [Impostazioni → Preferenze → Primo utilizzo e guide](../settings/preferences.md#onboarding-and-guides).
 

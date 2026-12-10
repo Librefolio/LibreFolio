@@ -128,4 +128,4 @@ Reference curves drawn from their parameters alone, with no market data:
 - 📚 **[Technical Indicators](../../../financial-theory/technical-analysis/indicators/index.md)** — Every indicator's formula and how to read it
 - ⚠️ **[Risk Metrics](../../../financial-theory/technical-analysis/risk-metrics/index.md)** — The metrics behind the risk signals
 - 🧠 **[Asset AI Export](../../ai-export/asset.md)** — Technical indicators computed by the same backend, exported for an AI assistant
-- 🛠️ **[Signal Plugin Guide](../../../developer/architecture/patterns/signal_plugin_guide.md)** — For developers: how indicators are computed, checked and added
+- 🛠️ **[Signal Plugin Guide](../../../developer/architecture/patterns/signal_plugin_guide/index.md)** — For developers: how indicators are computed, checked and added

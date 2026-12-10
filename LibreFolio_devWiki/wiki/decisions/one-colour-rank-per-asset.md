@@ -58,5 +58,5 @@ The developer chose A, «an edge case».
 | Rank function, dashes | `frontend/src/lib/features/dashboard/positionsSeries.ts` |
 | Positions chart | `frontend/src/lib/features/dashboard/PositionsPanel.svelte` |
 | Allocation pie | `frontend/src/lib/features/dashboard/AllocationPanel.svelte` |
-| Allocation item with icon and type | `backend/app/schemas/portfolio.py` |
-| User docs | `mkdocs_src/docs/user/dashboard/charts.en.md`, `mkdocs_src/docs/user/dashboard/positions.en.md` |
+| Allocation item with icon and type | `backend/app/schemas/portfolio/` |
+| User docs | `mkdocs_src/docs/user/dashboard/charts/index.en.md`, `mkdocs_src/docs/user/dashboard/positions/index.en.md` |

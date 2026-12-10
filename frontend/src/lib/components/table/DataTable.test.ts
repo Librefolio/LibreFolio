@@ -1054,7 +1054,8 @@ function mountEditable(key: string, cellValue: unknown, extra: Record<string, un
 
 const numberInput = () => document.querySelector('input.cell-editable-number') as HTMLInputElement;
 const textInput = () => document.querySelector('input.cell-editable-text') as HTMLInputElement;
-const toggleButton = () => document.querySelector('button[aria-label="Toggle"]') as HTMLButtonElement;
+/** The switch of an `editable-checkbox` cell with no name of its own: the generic one, read from the catalogue the test loads. */
+const toggleButton = () => document.querySelector(`button[aria-label="${enCatalogue.table.toggle}"]`) as HTMLButtonElement;
 
 // 81 U48 (issue #89) — a table sorted on a column holds its order while a field in it is being edited, and sorts again
 // when the field is left (blur or Enter): the row under the cursor does not run away from it at the first digit.

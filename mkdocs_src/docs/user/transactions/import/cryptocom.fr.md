@@ -6,9 +6,21 @@
 
 ## 📥 Comment Exporter
 
-Exportez l'historique de vos transactions au format **CSV** depuis Crypto.com et importez-le dans LibreFolio. Pour la procédure pas à pas, consultez le **[Guide d'Importation](how-to.md)**.
+Exportez l'historique de vos transactions au format **CSV** depuis Crypto.com et importez-le dans LibreFolio. Pour la procédure pas à pas, consultez le **[Guide d'Importation](how-to/index.md)**.
 
 ## 📝 Notes
 
 - Écrit à partir des fichiers d'exemple — certains cas limites peuvent ne pas encore être couverts.
+- Les **récompenses versées dans un actif crypto** (récompenses de staking, intérêts Crypto Earn, cashback de la carte) sont importées comme des transactions **Récompense** :
+  les unités que vous avez reçues, sans trésorerie, à la valeur de la colonne `Native Amount`, dans la `Native Currency`.
+  Cette valeur est à la fois leur coût d'achat et votre revenu. Une récompense versée en monnaie fiat est importée comme des intérêts.
+- Seuls les achats, les ventes et les récompenses sont importés. Toute autre ligne (swaps, transferts, lockups, recharges de la carte…) est ignorée,
+  et un avertissement la nomme.
+- Une récompense qui indique une valeur mais aucun montant de crypto à créditer n'est **pas importée** : un avertissement nomme sa ligne, sa date et sa valeur,
+  pour que vous puissiez l'ajouter à la main si vous l'avez reçue.
 - Vous avez trouvé un problème ou souhaitez documenter les étapes d'export ? [Ouvrez un rapport](../../../community/contribute.md) — les contributions sont les bienvenues !
+
+??? info "Données d'une version antérieure"
+
+    Les récompenses en crypto importées par une version antérieure sont des transactions **Ajustement**. Importer à nouveau leur fichier marque
+    chaque récompense comme doublon probable de cette ligne, et la laisse décochée : rien n'est compté deux fois.

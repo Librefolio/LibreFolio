@@ -31,7 +31,7 @@ article table:first-of-type td:nth-child(-n + 2) {
 
 !!! tip "Forma de las líneas de los gráficos"
 
-    **Preferencias** también contiene la **Forma de la línea** de todos los gráficos — segmentos, escalones o una curva suave. Se guarda con tu cuenta y se aplica en cuanto la **guardas**, como los demás campos. Hasta que elijas una, sigue el valor predeterminado del administrador (se muestra una insignia **Global** junto a ella); **↺** vuelve a ese valor predeterminado una vez guardado el cambio. Cómo se ven las formas: **[Gráficos del panel](../dashboard/charts.md#line-shape)**.
+    **Preferencias** también contiene la **Forma de la línea** de todos los gráficos — segmentos, escalones o una curva suave. Se guarda con tu cuenta y se aplica en cuanto la **guardas**, como los demás campos. Hasta que elijas una, sigue el valor predeterminado del administrador (se muestra una insignia **Global** junto a ella); **↺** vuelve a ese valor predeterminado una vez guardado el cambio. Cómo se ven las formas: **[Gráficos del panel](../dashboard/charts/growth.md#line-shape)**.
 
 Elige una categoría en la barra lateral —en un teléfono, en el menú **Categoría**— para mostrar solo su configuración;
 **Toda la configuración** muestra todo.
@@ -47,7 +47,7 @@ Cada campo mantiene su propio estado:
 - Al cambiar un campo, aparecen **Guardar** y **Deshacer**; la cabecera ofrece **Guardar todo** y **Deshacer todo**
   para todos los campos modificados.
 - Cuando un valor guardado difiere del **valor predeterminado de la instancia** (establecido por tu administrador en
-  [Configuración global](../../admin/settings.md)), aparece un botón naranja **Restablecer al valor predeterminado**: devuelve
+  [Configuración global](../../admin/settings/index.md)), aparece un botón naranja **Restablecer al valor predeterminado**: devuelve
   el valor predeterminado al campo, listo para guardar. **Restablecer todo a los valores predeterminados** lo hace para todos
   los campos.
 
@@ -140,13 +140,13 @@ nunca revela el orden de magnitud. Afecta a:
 
 - **Panel**, **Brókers** y los **paneles de riesgo** — sus importes: las tarjetas de KPI, los Saldos de efectivo,
   la información emergente de Asignación, las tarjetas de bróker y la página de detalles del bróker.
-- **[Posiciones](../dashboard/positions.md)** y
-  **[Análisis de lotes FIFO](../dashboard/positions.md#fifo-lots-analysis)** — todos los importes excepto los
+- **[Posiciones](../dashboard/positions/index.md)** y
+  **[Análisis de lotes FIFO](../dashboard/positions/lots.md)** — todos los importes excepto los
   precios por unidad, en las tablas, el modal de Detalle del lote y los gráficos, y las cantidades que posees
   (la columna **Cantidad** de Posiciones, las cantidades de los lotes). Un lote parcialmente cerrado muestra su parte abierta, por
   ejemplo `••• (60%)`.
 - **Transacciones** — el importe en efectivo de cada transacción.
-- **[Asignador PAC](../tools/pac-allocator/index.md#reading-the-result)** — todos los importes y
+- **[Asignador PAC](../tools/pac-allocator/result.md)** — todos los importes y
   cantidades del resultado, y los límites de compra de una ruta.
 
 ### 👀 Qué permanece visible
@@ -192,5 +192,5 @@ estar mirando.
 - 👤 **[Perfil](profile.md)** — Nombre de usuario, correo electrónico, avatar, contraseña, eliminar cuenta
 - ⚙️ **[Resumen de configuración](index.md)** — Resumen de la configuración general
 - ℹ️ **[Acerca de](about.md)** — Información de versión, plugins y registro de cambios
-- 🛡️ **[Configuración global](../../admin/settings.md)** — Opciones del administrador y planificador
-- 🛠️ **[Componentes de configuración](../../developer/frontend/components/features/settings.md)** — Cómo se construyen esta pestaña y su lista de Introducción (para desarrolladores)
+- 🛡️ **[Configuración global](../../admin/settings/index.md)** — Opciones del administrador y planificador
+- 🛠️ **[Componentes de configuración](../../developer/frontend/components/features/settings/index.md)** — Cómo se construyen esta pestaña y su lista de Introducción (para desarrolladores)

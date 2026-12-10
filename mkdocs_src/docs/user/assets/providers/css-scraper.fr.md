@@ -55,10 +55,12 @@ Cliquez sur **Tester la configuration** : **Prix actuel** doit afficher le nombr
 
 ## 🛠️ Dépannage
 
+**Tester la configuration** indique ce qui s'est mal passé :
+
 | Ce que vous voyez | Que faire |
 |---|---|
-| **Élément du prix introuvable** | La mise en page a peut-être changé : copiez à nouveau le sélecteur. |
-| **Échec de l'analyse du prix** | Vérifiez le **Format des nombres**. L'élément ne doit contenir que le nombre : les espaces, €, $, £, ¥ et % sont ignorés, les lettres comme `EUR` ne le sont pas. |
+| **Instrument introuvable chez le fournisseur.** | La mise en page a peut-être changé : copiez à nouveau le sélecteur. |
+| **La réponse du fournisseur n'a pas pu être analysée.** | Vérifiez le **Format des nombres**. L'élément ne doit contenir que le nombre : les espaces, €, $, £, ¥ et % sont ignorés, les lettres comme `EUR` ne le sont pas. |
 | **Erreur HTTP** ou **Échec de la requête** | Vérifiez l'URL ; augmentez le **Timeout (secondes)** pour un site lent. L'erreur 403 signifie que le site refuse les visites automatisées. |
 | **Suspendu pour trop de requêtes jusqu'à …** | Le site a refusé parce que LibreFolio l'a visité trop souvent : LibreFolio ne le sollicite plus jusqu'à cette date. Vos autres sites ne sont pas affectés. |
 | Un nombre erroné | Le sélecteur correspond à un autre élément (LibreFolio utilise la première correspondance) : rendez-le plus précis. |

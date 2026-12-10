@@ -1,0 +1,75 @@
+# 📦 Create an Archive {: #create-an-archive }
+
+**Where: terminal of the server, LibreFolio folder** (Docker: [inside the container](docker.md#backup-docker)).
+
+```bash
+# Keep an archive in its own folder of <data dir>/backups/, and print its SHA-256
+pipenv run ./dev.py backup create
+
+# Copy it into another folder instead, which must already exist
+pipenv run ./dev.py backup create -o /mnt/nas/librefolio/
+
+# Or give the archive a name of your own
+pipenv run ./dev.py backup create -o /mnt/nas/librefolio/before-update.zip
+
+# A secure archive (.lfbk): the password is asked twice
+pipenv run ./dev.py backup create --encrypt -o /mnt/nas/librefolio/
+```
+
+Result: the zip archive, in the place chosen with the options below, and its checksum printed.
+
+| Option | Effect |
+| --- | --- |
+| none | **The archive stays on the server**, in a folder of its own in `backups/`: `backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip` (moment, origin `cli`, short code). Nothing is copied or moved. It appears in **Settings › Administration › Backup** and in the automatic clean-up: [Backups Kept on the Server](../backup_restore/kept.md#kept-backups) |
+| `-o`, `--output PATH` | **The archive is copied there**, nothing stays in `backups/`. An existing folder: the archive with its default name inside. Any other path, even with a trailing `/`: the archive's file, which must not exist and is never renamed; the missing folders are created only at the move, so a failed backup leaves no empty folder behind. Checked before the backup starts: the command must be able to write there |
+| `--encrypt` | [Secure archive](secure.md#backup-secure) `.lfbk`, password asked twice |
+| `--password-file FILE`, `--password-stdin` | Secure archive with the password from a file or from the standard input, without `--encrypt` |
+| `--recipient age1…`, `--sealed` | [Sealed archive](sealed.md#backup-sealed) `.tar`, no password |
+
+Good to know:
+
+- ✅ It ends with `✅ Backup written: <path>`, the size, the time taken and `SHA-256: <checksum>`: compare that checksum with the file's once it is on another disk. Exit code `0` when the archive is where you asked, warnings included; `1` otherwise.
+- 🟢 The server keeps working, and writing: the database is copied with SQLite's `VACUUM INTO`, a consistent snapshot, then the copy passes the integrity check and the foreign-key check.
+- 🏷️ The name is the moment the backup starts, in UTC: `librefolio-backup-20261015-121500.zip` (`.lfbk` for a secure archive). A name already in an `--output` folder becomes `…-2.zip`, then `-3`: an archive never replaces a file.
+- 🚦 One backup at a time: with another one running, the command stops and asks you to try again later.
+- 🔒 Without a password the archive is not encrypted: it is written `0600`, for its owner only. Keep it, with every copy, as private as the data directory. The command reminds you: `🔒 The archive holds every user's data: keep it private.`
+
+??? info "💽 Space, and an `-o` that fails"
+
+    - **Space** is checked before writing, in the data directory's `backups/`, even with `-o`: about twice the database, plus the files, plus a small margin. Too little, or a disk or quota that fills up during the backup → `❌ Backup failed (backup_no_space): not enough free space`. With `-o` on another disk, the space there is checked once the archive is built and its size known.
+    - **An `-o` that cannot receive the finished archive** (a file with that name appeared meanwhile, folders that cannot be created, the other disk full, a write error): the archive stays in `backups/` as a loose file, outside the list of kept backups and never removed by the automatic clean-up. Exit code `1`. A move that fails half-way leaves no partial file behind.
+    - **`backups/` must be a real folder**, never a link to a NAS or another disk: every archive is built there, even with `-o`. A link, or a file, in its place → `❌ <data dir>/backups is not a plain folder (a link, or a file): …`.
+    - A secure archive ends with `🔐 Encrypted with your password: only that password opens it, and LibreFolio cannot recover a lost one.`
+
+??? note "⚠️ Warnings and errors — what the messages mean"
+
+    **Warnings**: the archive is written all the same.
+
+    - `The database failed its integrity check` or `The database has foreign-key violations`: the database is in the archive as it is; `backup inspect` shows the result of the check.
+    - `Left out (<n>): links, special files, files or folders that could not be read, or files removed during the backup`, then the entries, at most 50: they are not in the archive. Links are never followed, even when a whole folder such as `custom-uploads/` is a link to another disk.
+    - `The instance key cannot be used: the secure backup was made without it, so saved provider keys must be entered again after a restore`: a [secure archive](secure.md#backup-secure) without the key.
+
+    **Not where you asked**: the archive is written, exit code `1`.
+
+    - `⚠️ <reason>: the archive was written to <path> instead`, then the usual lines: `-o` could not receive the archive, which is in `backups/` as a loose file, outside the list of kept backups. Move it where you want it.
+    - `❌ <reason>: the archive stays in <path>. Move it within the hour: the next backup after that removes it.`: `backups/` could not receive it either. It is in the work folder, inside `backups/.jobs/`, which the first backup or the first start of LibreFolio after that hour removes: move it out before then.
+
+    **Errors**: no archive written, exit code `1`.
+
+    - `❌ No data directory at <path>` or `❌ No database at <path>: nothing to back up`: the command uses the [data directory](../filesystem.md) LibreFolio is configured with; check `LIBREFOLIO_DATA_DIR`.
+    - `❌ <path> already exists: choose another name or folder`, `❌ <path> is not a folder: choose another path` (a file stands where the path needs a folder) or `❌ cannot write into <folder>: choose another folder, or run the command as a user who can`: `-o` cannot receive the archive. The backup has not started.
+    - `❌ <data dir>/backups is not a plain folder (a link, or a file): …`: make `backups/` a real folder again. `❌ The backup could not run in <data dir>/backups: <reason>`: the work folder cannot be prepared there, for example because the data directory is not writable.
+    - `❌ Backup failed (backup_no_space): not enough free space`: not enough space at the start, or a disk or quota that filled up during the backup, even in the middle of a file. Free some space on the disk of the data directory.
+    - `❌ Backup failed (backup_failed): the cause is in the log above`: any other error, for example a file that fails while it is being copied into the archive (a read error half-way): part of a file cannot be taken out of a zip, so the whole backup stops. A file that fails before the copy is left out with the warning above instead.
+
+## 🗃️ Where the Backups Stay {: #backup-kept }
+
+Command and app leave the finished backups in `backups/`, one folder each: `librefolio-backup-<date>-<time>-<origin>-<id>`, origin `cli` for the command and `ui` for the app (`panel`: a hosting panel backup kept by a version before 1.4). `backups/.jobs/` holds a backup in progress, one that failed, and a hosting panel's backup until the panel deletes it, about an hour after its end at most.
+
+| What to do with them | Where |
+| --- | --- |
+| List, download, delete them | **Settings › Administration › Backup**, or **Files › Backups** (administrators only): [Backups Kept on the Server](../backup_restore/kept.md#kept-backups) |
+| Delete the oldest by themselves, never the latest: total size and maximum age, both optional | [Automatic Clean-up](../backup_restore/kept.md#backup-cleanup). The command applies them after each backup, as the app does |
+| Check or restore a kept archive from the command line | `backup inspect` or `backup restore`, with the path printed by `backup create` |
+
+💽 A copy on the disk of your data is not a real backup: copy the archive to another disk, or use `--output`.

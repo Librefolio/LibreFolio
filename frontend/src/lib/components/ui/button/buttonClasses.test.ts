@@ -417,3 +417,69 @@ describe('buttonClasses — spread', () => {
         expect(buttonClasses({spread: true, truncate: true})).toBe(buttonClasses({truncate: true}).replace('justify-center', 'justify-start text-left'));
     });
 });
+
+/**
+ * BTN-COL of project 67 (the developer, 09/12/2026): two looks the standard lacked, on existing roles only.
+ * - `outline`: a toggle drawn by its edge, the legend of «Positions return» as it was before BTN-R (on: the card, the
+ *   field's edge, the primary text; off: the panel, the subtle edge, the muted text). The data's colour is the swatch.
+ * - `tone="ai"`: a pressed segment on the card in the AI accent, the AI panel's choices as they were before BTN-R.
+ */
+describe('buttonClasses — outline toggle and the AI segment (BTN-COL)', () => {
+    it('outline on: the card, the field’s edge, the primary text; off: the panel, the subtle edge, the muted text, a guarded hover', () => {
+        const on = tokens(buttonClasses({pressed: true, outline: true}));
+        const off = tokens(buttonClasses({pressed: false, outline: true}));
+        expect(on).toEqual(expect.arrayContaining(['border', 'border-lf-input', 'bg-lf-card', 'text-lf-primary']));
+        expect(off).toEqual(expect.arrayContaining(['border', 'border-lf-subtle', 'bg-lf-panel', 'text-lf-muted', `${GUARD}bg-lf-neutral`, `${GUARD}text-lf-secondary`]));
+        for (const checked of ['bg-lf-checked', 'border-lf-checked', 'text-lf-on-checked']) expect(on, `no checked fill: ${checked}`).not.toContain(checked);
+    });
+
+    it('outline keeps the rules on every variant, size, shape and the shape options, on and off', () => {
+        const failures: string[] = [];
+        for (const variant of VARIANTS.filter((v) => v !== 'chip'))
+            for (const size of SIZES)
+                for (const shape of SHAPES)
+                    for (const pressed of [true, false])
+                        for (const extra of [{}, {pill: true}, {compact: true}, {truncate: true}, {dense: true}, {dashed: true}]) {
+                            const options = {variant, size, shape, pressed, outline: true, ...extra};
+                            const broken = brokenRules(options);
+                            if (broken.length > 0) failures.push(`${JSON.stringify(options)}: ${broken.join('; ')}`);
+                            // The bar variants keep their own focus (the green sidebar's); the colours are the toggle's on every variant.
+                            if (!variant.startsWith('bar-')) expect(buttonClasses(options), 'the variant does not leak through').toBe(buttonClasses({...options, variant: 'secondary'}));
+                        }
+        expect(failures.slice(0, 20), `${failures.length} combinations break a rule`).toEqual([]);
+    });
+
+    it('outline changes nothing without pressed; with a segment or a tone it throws; a tint still wins', () => {
+        for (const variant of VARIANTS.filter((v) => v !== 'chip')) expect(buttonClasses({variant, outline: true})).toBe(buttonClasses({variant}));
+        expect(() => buttonClasses({pressed: true, outline: true, segment: true})).toThrow(/outline/);
+        for (const tone of [...TONES, 'ai'] as const) expect(() => buttonClasses({pressed: true, outline: true, tone}), tone).toThrow(/outline/);
+        expect(buttonClasses({pressed: true, outline: true, tint: 'warning'})).toBe(buttonClasses({pressed: true, tint: 'warning'}));
+    });
+
+    it('tone ai on a pressed segment: the card, the AI accent, the card’s shadow; no checked fill and no border', () => {
+        const on = tokens(buttonClasses({segment: true, pressed: true, tone: 'ai'}));
+        expect(on).toEqual(expect.arrayContaining(['bg-lf-card', 'text-lf-ai', 'shadow-sm', 'shadow-lf-shadow-card']));
+        for (const literal of tokens(BUTTON_TONES.segmentPressed.ai)) expect(on).toContain(literal);
+        for (const absent of ['bg-lf-checked', 'text-lf-on-checked']) expect(on, absent).not.toContain(absent);
+        expect(on.filter((t) => t === 'border' || t.startsWith('border-'))).toEqual([]);
+        expect(buttonClasses({segment: true, pressed: false, tone: 'ai'}), 'at rest the tone changes nothing').toBe(buttonClasses({segment: true, pressed: false}));
+        expect(buttonClasses({segment: true, joined: true, pressed: false, tone: 'ai'})).toBe(buttonClasses({segment: true, joined: true, pressed: false}));
+    });
+
+    it('tone ai keeps the rules on every size, shape and segment option', () => {
+        const failures: string[] = [];
+        for (const size of SIZES)
+            for (const shape of SHAPES)
+                for (const pressed of [true, false])
+                    for (const extra of [{}, {joined: true}, {compact: true}, {pill: true}, {truncate: true}]) {
+                        const options = {size, shape, pressed, segment: true, tone: 'ai' as const, ...extra};
+                        const broken = brokenRules(options);
+                        if (broken.length > 0) failures.push(`${JSON.stringify(options)}: ${broken.join('; ')}`);
+                    }
+        expect(failures).toEqual([]);
+    });
+
+    it('tone ai anywhere but a segment throws', () => {
+        for (const variant of VARIANTS) for (const pressed of PRESSED) expect(() => buttonClasses({variant, pressed, tone: 'ai'}), `${variant} ${String(pressed)}`).toThrow(/segment/);
+    });
+});

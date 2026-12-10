@@ -46,4 +46,4 @@ v4 FEE/TAX work (see [[decisions/fifo-v4-gross-net-status-model]]), fixed in the
 |------|
 | `frontend/src/lib/components/table/DataTable.svelte` |
 | `frontend/src/lib/features/brokers/lots/UnifiedLotsTable.svelte` |
-| `LibreFolio_developer_journal/RoadmapV4_UI/fifo-engine/v4-fee_tax_integration/post-implementation-review-v5.md` §2.1-2.6 |
+| `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/fifo-engine/v4-fee_tax_integration/post-implementation-review-v5.md` §2.1-2.6 |

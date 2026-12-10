@@ -3,7 +3,7 @@ title: "Phase 0 / 32 — the English documentation aligned with 1.2 (workstream 
 category: source
 source_type: plan
 date_ingested: 2026-10-12
-original_path: LibreFolio_developer_journal/Release_2/Phase_0/32_docsEnglish12/plan-phase00DocsEnglish12.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/32_docsEnglish12/plan-phase00DocsEnglish12.prompt.md
 tags: [phase0, release2, workstream-q, docs, mkdocs, user-docs, developer-docs, docs-writer, drift, release-1.2]
 related:
   - decisions/user-docs-plain-dev-manual-technical
@@ -65,9 +65,9 @@ Pages updated: [[features/F-069]], [[decisions/docs-anchors-from-the-render]].
 
 | Role | Path |
 |------|------|
-| Plan | `LibreFolio_developer_journal/Release_2/Phase_0/32_docsEnglish12/plan-phase00DocsEnglish12.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/32_docsEnglish12/plan-phase00DocsEnglish12.prompt.md` |
 | Writer agent | `.github/agents/docs-writer.agent.md` |
 | Connection security page | `mkdocs_src/docs/user/connection-security.en.md` |
 | Risk dashboard page (user) | `mkdocs_src/docs/user/dashboard/risk.en.md` |
-| Risk subsystem (developer) | `mkdocs_src/docs/developer/backend/risk/architecture.md` |
+| Risk subsystem (developer) | `mkdocs_src/docs/developer/backend/risk/architecture/index.md` |
 | Gallery fallback base | `mkdocs_src/overrides/main.html` |

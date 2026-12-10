@@ -8,7 +8,7 @@ Deblock gives you an account with an IBAN and, beside it, a self-custody crypto 
 
 ## 📥 How to Export {: #export }
 
-LibreFolio reads Deblock's **crypto transactions** export: a **CSV** file covering one month, available once that month is closed. Download the file of each month you want and upload it in LibreFolio. For the step-by-step import flow, see the **[Import Guide](how-to.md)**.
+LibreFolio reads Deblock's **crypto transactions** export: a **CSV** file covering one month, available once that month is closed. Download the file of each month you want and upload it in LibreFolio. For the step-by-step import flow, see the **[Import Guide](how-to/index.md)**.
 
 LibreFolio recognises the file by its columns (`External ID`, `Transaction Timestamp`, `Timezone`, `Transaction Type`, `Transaction Description`, `Amount Sent`, `Currency Sent`, `Amount Received`, `Currency Received`, `Processing Fee Amount`…), not by its name.
 

@@ -148,6 +148,8 @@ Pour aller plus loin, posez l'une de ces questions de suivi dans le même chat. 
 
 - **L'export IA est grisé** : la page est encore en cours de chargement ou, dans le tableau de bord, vous ne détenez aucun courtier avec une part supérieure à 0 %.
 - *Cette sélection ne s'applique pas aux données actuelles.* : choisissez une autre analyse. **Revue de position** nécessite une position sur l'actif ; **Impact de l'exposition FX** nécessite des liquidités ou une position liée à la paire.
+- *Cette exportation lirait trop de jours de prix. Choisissez une période plus courte.* : raccourcissez la période
+  de l'IA (Étape 4).
 - *Vous ne détenez aucun courtier : cette sélection lit vos positions et vos liquidités, et celles des courtiers partagés avec vous ne sont pas incluses.* : sur une page Actif ou FX, choisissez un export qui ne lit que les données de marché, comme l'historique de marché.
 - Un message se terminant par *Actualisez et réessayez.* : rechargez la page.
 - *L'accès au presse-papiers n'est pas disponible. Vérifiez les autorisations du navigateur.* : autorisez l'accès au presse-papiers pour LibreFolio dans votre navigateur.

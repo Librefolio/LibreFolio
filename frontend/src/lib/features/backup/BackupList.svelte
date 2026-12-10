@@ -144,7 +144,7 @@
             header: () => $_('backup.list.columns.origin'),
             cell: (row) => ({type: 'badge', text: $_(`backup.list.origin.${row.origin}`), variant: 'default'}),
             type: 'enum',
-            enumOptions: (['ui', 'cli', 'pre-restore', 'panel'] as const).map((origin) => ({value: origin, label: $_(`backup.list.origin.${origin}`)})),
+            enumOptions: (['ui', 'cli', 'panel'] as const).map((origin) => ({value: origin, label: $_(`backup.list.origin.${origin}`)})),
             width: 150,
             getValue: (row) => row.origin,
         },
@@ -201,7 +201,7 @@
         // C9-9: a sealed backup opens only with its recipients' private key: it is not restored here.
         // A10: no «are you sure?» here: the modal says what a restore does, and its report asks for a typed word.
         {id: 'restore', icon: ArchiveRestore, label: () => $_('backup.list.actions.restore'), onClick: restore, visible: (row) => allowRestore && !row.sealed},
-        {id: 'delete', icon: Trash2, label: () => $_('backup.list.actions.delete'), onClick: remove, requireConfirm: true, confirmMessage: () => $_('backup.list.deleteConfirm')},
+        {id: 'delete', icon: Trash2, label: () => $_('common.delete'), onClick: remove, requireConfirm: true, confirmMessage: () => $_('backup.list.deleteConfirm')},
     ];
 
     onMount(() => {
@@ -214,7 +214,7 @@
         <div class="flex flex-wrap items-center gap-3 rounded-lg border border-lf-danger-line bg-lf-danger-soft p-3 text-sm text-lf-danger-on-soft" role="alert" data-testid="backup-list-error" data-error-code={errorCode}>
             <TriangleAlert class="shrink-0" size={16} aria-hidden="true" />
             <span class="min-w-0 flex-1">{$_('backup.list.errors.load')}</span>
-            <Button label={$_('backup.list.retry')} icon={RefreshCw} variant="chip" tone="danger" compact onclick={() => void load()} data-testid="backup-list-retry" />
+            <Button label={$_('common.tryAgain')} icon={RefreshCw} variant="chip" tone="danger" compact onclick={() => void load()} data-testid="backup-list-retry" />
         </div>
     {:else}
         <DataTable

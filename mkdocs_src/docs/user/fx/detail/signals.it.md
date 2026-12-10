@@ -23,17 +23,18 @@ Nella modalità [Rendimento rolling](chart.md#rolling-return) del grafico il pan
 
 ---
 
-## 🧮 Indicatori tecnici — 9 per FX
+## 🧮 Indicatori tecnici — 10 per FX
 
-Nove indicatori funzionano sui tassi FX. Segui i link qui sotto, oppure clicca 📖 su una scheda, per la matematica alla base di ciascuno.
+Dieci indicatori funzionano sui tassi FX. Segui i link qui sotto, oppure clicca 📖 su una scheda, per la matematica alla base di ciascuno.
 
 | Famiglia | Indicatori |
 |---|---|
 | 📈 **Trend** (3) | [EMA](../../../financial-theory/technical-analysis/indicators/ema.md) · [SMA](../../../financial-theory/technical-analysis/indicators/sma.md) · [KAMA](../../../financial-theory/technical-analysis/indicators/kama.md) |
 | ⚡ **Momentum** (5) | [RSI](../../../financial-theory/technical-analysis/indicators/rsi.md) · [MACD](../../../financial-theory/technical-analysis/indicators/macd.md) · [ROC](../../../financial-theory/technical-analysis/indicators/roc.md) · [RSI stocastico](../../../financial-theory/technical-analysis/indicators/stochastic-rsi.md) · [PPO](../../../financial-theory/technical-analysis/indicators/ppo.md) |
 | 🌊 **Volatilità** (1) | [Bande di Bollinger](../../../financial-theory/technical-analysis/indicators/bollinger-bands.md) |
+| ⚠️ **Rischio** (1) | [Rolling Return](../../../financial-theory/fundamentals/returns.md#rolling-return-calendar), la stessa misura della modalità [Rolling Return](chart.md#rolling-return) del grafico |
 
-??? info "🤔 Perché solo 9? — gli altri indicatori richiedono più di un tasso giornaliero"
+??? info "🤔 Perché solo 10? — gli altri indicatori richiedono più di un tasso giornaliero"
 
     I tassi FX hanno un solo valore al giorno, senza massimo, minimo o volume. Gli altri indicatori
     richiedono quei campi, oppure misurano un rischio di tipo portafoglio, quindi sono disponibili

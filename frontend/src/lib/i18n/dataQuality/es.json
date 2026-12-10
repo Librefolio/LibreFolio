@@ -33,8 +33,8 @@
     "transferPairMissing": "A una transferencia le falta su transacción emparejada, o el par no es válido",
     "missingFxRates": "Faltan tipos de cambio para {count} par(es) entre {date_from} y {date_to} ({dates_count} fecha(s)) — sincroniza para completar los totales",
     "missingFxRatesManual": "Faltan tipos de cambio para {count} par(es) manual(es) — añade los tipos de cambio manualmente",
-    "assetIncomeNoEligibleLots": "Ningún lote abierto elegible para {economic_type} de {target_amount} {target_currency} el {as_of_date} — ingreso sin asignar",
-    "assetCostNoEligibleLots": "Ningún lote elegible para {economic_type} de {target_amount} {target_currency} el {as_of_date} — coste sin asignar",
+    "assetIncomeNoEligibleLots": "Ningún lote abierto elegible para {economic_type} de {target_amount} el {as_of_date} — ingreso sin asignar",
+    "assetCostNoEligibleLots": "Ningún lote elegible para {economic_type} de {target_amount} el {as_of_date} — coste sin asignar",
     "missingFxRatesAfterSync": "Siguen faltando tipos de cambio para {pairs} entre {date_from} y {date_to} ({dates_count} fecha(s)): el proveedor no devolvió ninguno para esas fechas. Introdúcelos a mano en la página del par.",
     "missingCostBasis": "{count} activo(s) con una adquisición sin coste de compra — cuenta como cero hasta que lo indiques",
     "valuedAtCost": "{count} activo(s) valorado(s) al coste — sin precio disponible desde hace más de 2 semanas (a fecha {as_of_date})",
@@ -47,8 +47,8 @@
     "nonIsoReportCurrencyUnknown": "Este informe convierte a «{value}», que no es un código de divisa ISO — vuelve a elegir la «Divisa predeterminada» en Configuración › Preferencias",
     "staleFx": "{count} tipos de cambio sin actualizar, el más antiguo desde hace {days} días — sincroniza los tipos para actualizar los totales",
     "staleFxAfterSync": "El proveedor aún no tiene tipos más recientes para {pairs}: inténtalo más tarde.",
-    "assetCostLinkedParentAfterRange": "{economic_type} de {target_amount} {target_currency} del {as_of_date} está vinculada a una transacción del {parent_date}, después del final del análisis — sin asignar hasta que el análisis llegue a esa fecha",
-    "assetCostLinkedIncomeNoEligibleLots": "{economic_type} de {target_amount} {target_currency} del {as_of_date} está vinculada a un ingreso del {parent_date} que ningún lote ha devengado — sin asignar",
+    "assetCostLinkedParentAfterRange": "{economic_type} de {target_amount} del {as_of_date} está vinculada a una transacción del {parent_date}, después del final del análisis — sin asignar hasta que el análisis llegue a esa fecha",
+    "assetCostLinkedIncomeNoEligibleLots": "{economic_type} de {target_amount} del {as_of_date} está vinculada a un ingreso del {parent_date} que ningún lote ha devengado — sin asignar",
     "rewardNotMergedNoOpenLot": "Una recompensa mantuvo un lote propio, sin coste: su bróker no tenía lotes el día anterior."
   }
 }

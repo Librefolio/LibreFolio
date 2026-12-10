@@ -54,6 +54,9 @@ engine does. Two decisions:
   `17046abf4`, `606671071`, then `53079b087`, `05a4b58ad`). The sentence says «the same final score», while on G5 the
   scores differed by less than a cent: D-7 first added a clause on the solver's margin, and D-7b took it out on
   purpose, the developer calling that cent hair-splitting («lana caprina»).
+  *Update of 09/12/2026 (D-7c, `f121aacbc`):* `proof.sameData` is now one sentence, the developer's: «With the same
+  data, no plan beats the score of a «Proven optimal» plan, within the solver's small calculation margin.» The clause
+  on ties is gone; the solver's margin is back in the sentence.
 - **The Tool platform's flag**: `plan` is declared `deterministic=False`; `preview`, which runs no search, stays
   `deterministic=True` (commit `328236d77`). The engine developer page says the same.
 - **The engine's docstrings** already said it (lot X: `build_stop_reason`, `plan_pac_allocation`): the plan is unique
@@ -80,4 +83,4 @@ certified by the exact replay. The cost is trust, if a user calculates twice and
 | `deterministic` flag | `backend/app/schemas/tools.py`, `backend/app/services/tool_plugins/pac_allocator/plugin.py` |
 | Proof text | `frontend/src/lib/features/tools/portfolio-rebalancer/i18n/en.json` (`proof.sameData`), `frontend/src/lib/features/tools/pac-allocator/planner/result/ProofPanel.svelte` |
 | User page | `mkdocs_src/docs/user/tools/pac-allocator/index.en.md` |
-| Measurement | `LibreFolio_developer_journal/Release_2/Phase_2/67_rebalancer/plan-phase02Step8Slip.prompt.md` («Misura (a)») |
+| Measurement | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/plan-phase02Step8Slip.prompt.md` («Misura (a)») |

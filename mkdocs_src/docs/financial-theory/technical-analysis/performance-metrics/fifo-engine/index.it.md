@@ -119,7 +119,7 @@ Un trasferimento tra broker è modellato come un **cambio di custodia**, mai com
 
 L'identità del lotto, la data di apertura e il costo originale non cambiano mai a causa di un trasferimento — cambia solo *dove* è attualmente detenuto. Nessun profitto o perdita viene mai realizzato con un trasferimento.
 
-Questa cronologia di custodia — quale broker (o la custodia in transito) deteneva la quantità aperta di un lotto, e in che misura, in ogni momento — è esattamente ciò che alimenta la timeline **Vita e custodia del lotto** nel [pannello Analisi dei lotti FIFO](../../../../user/dashboard/positions.md#fifo-lots-analysis): ogni segmento della barra è colorato in base al broker di custodia che lo detiene, e il suo spessore riflette la quantità detenuta durante quel segmento.
+Questa cronologia di custodia — quale broker (o la custodia in transito) deteneva la quantità aperta di un lotto, e in che misura, in ogni momento — è esattamente ciò che alimenta la timeline **Vita e custodia del lotto** nel [pannello Analisi dei lotti FIFO](../../../../user/dashboard/positions/lots.md): ogni segmento della barra è colorato in base al broker di custodia che lo detiene, e il suo spessore riflette la quantità detenuta durante quel segmento.
 
 ---
 
@@ -129,7 +129,7 @@ Se la cronologia delle transazioni contiene qualcosa che il motore non riesce a 
 
 Il risultato complessivo assume uno dei tre stati: **complete**, **degraded** o **failed**. I problemi isolabili a un lotto o a un pool (ad esempio redditi o costi senza un lotto a cui essere attribuiti, un prezzo di riferimento o un tasso di cambio mancante) lasciano il risultato **degraded**: grafici e tabelle continuano a essere visualizzati normalmente per ogni lotto **non** interessato.
 
-I problemi quantitativi, invece, rendono inaffidabile l'intera ricostruzione, quindi il risultato è **failed**: un trasferimento a cui manca la gamba abbinata, una transazione di chiusura (una vendita o una rettifica in uscita) senza alcun lotto aperto da consumare, oppure un trasferimento o una rettifica che richiederebbe una posizione short. Su un risultato failed non viene mostrata alcuna cifra di lotto: il servizio non restituisce alcun lotto e risponde solo alle analisi che non dipendono dalla riproduzione. Potresti vederlo riflesso in un banner di qualità dei dati nel [pannello Analisi dei lotti FIFO](../../../../user/dashboard/positions.md#fifo-lots-analysis).
+I problemi quantitativi, invece, rendono inaffidabile l'intera ricostruzione, quindi il risultato è **failed**: un trasferimento a cui manca la gamba abbinata, una transazione di chiusura (una vendita o una rettifica in uscita) senza alcun lotto aperto da consumare, oppure un trasferimento o una rettifica che richiederebbe una posizione short. Su un risultato failed non viene mostrata alcuna cifra di lotto: il servizio non restituisce alcun lotto e risponde solo alle analisi che non dipendono dalla riproduzione. Potresti vederlo riflesso in un banner di qualità dei dati nel [pannello Analisi dei lotti FIFO](../../../../user/dashboard/positions/lots.md).
 
 ---
 
@@ -139,5 +139,5 @@ I problemi quantitativi, invece, rendono inaffidabile l'intera ricostruzione, qu
 - 🧭 **[Risoluzione dei prezzi](../portfolio-engine/price-resolution.md)** — Livelli di valutazione usati dal servizio dei lotti
 - ⚙️ **[Motore di portafoglio](../index.md)** — Il motore complementare basato su aggregati/PMC, e come si relazionano i due
 - 📊 **[Prezzo medio di carico (PMC)](../weighted-average-cost.md)** — Costo di carico ponderato a livello di posizione
-- 🧬 **[Motore dei lotti FIFO (Manuale per sviluppatori)](../../../../developer/backend/transactions/fifo_lot_engine.md)** — Approfondimento sull'implementazione: classi, dispatch degli eventi, vincoli a livello di codice
+- 🧬 **[Motore dei lotti FIFO (Manuale per sviluppatori)](../../../../developer/backend/transactions/fifo_lot_engine/index.md)** — Approfondimento sull'implementazione: classi, dispatch degli eventi, vincoli a livello di codice
 - 📈 **[Panoramica delle metriche di performance](../index.md)** — Tutte le metriche di performance a colpo d'occhio

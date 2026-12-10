@@ -188,7 +188,8 @@
         "profileReadTimesLabel": "Read times",
         "profileReadDaysLabel": "Read days",
         "profileReadTimesRemove": "Remove profile read time {slot}",
-        "profileReadDay": "Read profiles on {day}"
+        "profileReadDay": "Read profiles on {day}",
+        "serverUtc": "Server UTC:"
       },
       "lockedReason": "Unlock the settings to change this."
     },
@@ -272,7 +273,6 @@
         "resetLink": "Password-reset link",
         "signOut": "Sign out everywhere",
         "restartGuides": "Restart the guides",
-        "delete": "Delete",
         "cancelSetup": "Cancel setup link"
       },
       "reasons": {
@@ -447,7 +447,6 @@
       "allClear": "Nothing needs your attention.",
       "passed": "{count, plural, one {# check passed} other {# checks passed}}",
       "loadError": "The security checks could not be loaded.",
-      "retry": "Try again",
       "refresh": "Check again",
       "openEmail": "Open the Email tab",
       "openPlugins": "Open the plugin settings",

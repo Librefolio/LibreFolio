@@ -11,7 +11,7 @@ Nella **Dashboard**, seleziona **AI Export** nella barra degli strumenti, accant
 L'esportazione segue la [Dashboard](../dashboard/index.md):
 
 - i broker che **possiedi** con una quota superiore allo 0%, ristretti dal filtro broker quando è attivo; i broker condivisi con te come editor o visualizzatore sono esclusi. Con un filtro attivo, il prompt nomina comunque ogni broker che possiedi, inclusi quelli esclusi (vedi [Privacy](index.md#privacy));
-- **la tua quota** di ciascun broker, nelle posizioni, nella liquidità e nei lotti FIFO: su un broker di cui sei comproprietario al 50%, l'esportazione ne conta la metà. Il pannello [Analisi dei lotti FIFO](../dashboard/positions.md#fifo-lots-analysis) dell'app mostra invece gli importi complessivi del broker, quindi i suoi lotti e quelli dell'esportazione possono differire;
+- **la tua quota** di ciascun broker, nelle posizioni, nella liquidità e nei lotti FIFO: su un broker di cui sei comproprietario al 50%, l'esportazione ne conta la metà. Il pannello [Analisi dei lotti FIFO](../dashboard/positions/lots.md) dell'app mostra invece gli importi complessivi del broker, quindi i suoi lotti e quelli dell'esportazione possono differire;
 - la valuta della Dashboard, con l'ultimo giorno del suo intervallo di date come data di esportazione.
 
 Il pulsante si attiva quando la Dashboard ha caricato i tuoi broker e resta disattivato se non ne possiedi nessuno con una quota superiore allo 0%.

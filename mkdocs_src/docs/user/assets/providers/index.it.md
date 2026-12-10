@@ -1,7 +1,7 @@
 # 🔌 Provider
 
 Un provider mantiene aggiornati per te i prezzi di un asset: il prezzo di oggi, la sua cronologia e, per alcuni, dettagli come il tipo o il settore. Ogni asset ha al massimo un provider: scegli un risultato di **Ricerca online** per collegarlo, oppure impostalo tu stesso in **Assegnazione provider** — vedi
-[Crea e modifica](../create-edit.md).
+[Crea e modifica](../create-edit/index.md).
 
 <div class="grid cards" style="margin-top: 1.5rem; margin-bottom: 2rem;">
     <a href="yahoo-finance/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">

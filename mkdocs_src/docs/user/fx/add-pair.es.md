@@ -82,4 +82,4 @@ $$
 
 - 🔄 **[Sincronización](sync.md)** — Volver a descargar los tipos de cambio más tarde
 - 🔌 **[Configuración del proveedor](detail/provider.md)** — Cambiar las rutas de un par después de crearlo
-- 🧑‍💻 Para desarrolladores: **[Configuración y rutas FX](../../developer/backend/fx/configuration.md)** y **[Algoritmo de la cadena FX](../../developer/frontend/fx-chain-algorithm.md)**
+- 🧑‍💻 Para desarrolladores: **[Configuración y rutas FX](../../developer/backend/fx/configuration/index.md)** y **[Algoritmo de la cadena FX](../../developer/frontend/fx-chain-algorithm.md)**

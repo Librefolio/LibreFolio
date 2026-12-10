@@ -84,7 +84,7 @@ class InstanceBackupContentParts(BaseModel):
 class InstanceBackupEntry(InstanceBackupJob):
     """A backup the instance keeps: its job, where it came from, and the space it takes once restored."""
 
-    origin: Literal["ui", "cli", "pre-restore", "panel"]
+    origin: Literal["ui", "cli", "panel"]
     content_bytes: int | None = Field(default=None, ge=0)
     content_parts: InstanceBackupContentParts | None = None
 
@@ -297,7 +297,7 @@ class RestoreStageReport(BaseModel):
 
     backup_created_at: datetime
     backup_app_version: str
-    backup_origin: Literal["ui", "cli", "pre-restore", "panel"]
+    backup_origin: Literal["ui", "cli", "panel"]
     backup_revision: str
     app_version: str
     head_revision: str

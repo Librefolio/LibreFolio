@@ -636,7 +636,7 @@
                     {#if canAsk}
                         <Button label={$t('assets.profile.edit.askAll')} icon={Sparkles} busy={asking !== null} busyLabel={$t('assets.profile.edit.asking')} onclick={() => askKeys(null, 'all')} data-testid="profile-edit-ask-all" />
                     {/if}
-                    <Button label={$t('assets.profile.edit.addRow')} icon={Plus} onclick={() => addRow(null)} data-testid="profile-edit-add-row" />
+                    <Button label={$t('common.addRow')} icon={Plus} onclick={() => addRow(null)} data-testid="profile-edit-add-row" />
                 </div>
             </div>
 

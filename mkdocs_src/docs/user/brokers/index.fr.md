@@ -46,6 +46,7 @@ Le **Gain/Perte** correspond à la NAV moins le capital investi dans le courtier
 ## ✏️ Modifier ou supprimer un courtier
 
 - **Modifier** — le crayon sur la carte du courtier, ou **Modifier** dans la barre d'outils du courtier. Les Propriétaires et les Éditeurs peuvent modifier un courtier.
+- **Profil opérationnel** — affiché uniquement lorsque vous modifiez un courtier, et utilisé par les Outils. Devise par devise, le **Type d’ordre**, l’**Incrément**, les **Frais d’achat** et les **Frais de vente** ; pour l’ensemble du courtier, la **Conversion de devises** et le **Régime fiscal**. Les champs sont expliqués dans [Courtiers](../tools/pac-allocator/scenario.md#brokers) de l’allocateur PAC.
 - **Supprimer** — la corbeille sur la carte du courtier. Seul un Propriétaire peut supprimer un courtier. Si celui-ci contient encore des transactions, LibreFolio indique combien et propose **Aller aux transactions** ou **Supprimer le courtier et les transactions**, ce qui les supprime également. Les actifs qu'il a transférés vers un autre courtier, y compris un courtier partagé, y restent comme position d'ouverture à leur coût de transfert, à partir de la date de transfert : le gain de ce courtier inclut alors aussi ce qu'ils ont gagné avant le transfert. Les actifs qu'un autre courtier lui a transférés quittent le courtier émetteur sous la forme d'un ajustement qui retire les unités : cet ajustement n'a aucune valeur, de sorte que les unités ne sont retirées que de la quantité et que leur coût y est compté comme une moins-value réalisée ([Ajustements sortants](../../financial-theory/instruments/transaction-types/adjustment.md#outgoing-adjustments)). Les virements avec un autre courtier deviennent, chez celui-ci, un dépôt ou un retrait.
 
 ---
@@ -100,8 +101,8 @@ La **Vue d'ensemble** répond à la question « comment se porte ce compte ? » 
 
 - **Cartes KPI** — **P&L période**, **Rendements** et **Valeur nette** ([Cartes KPI](../dashboard/kpi-cards.md)).
 - **Soldes de trésorerie** — les liquidités détenues ici à la fin de la période, par devise.
-- **Graphique de croissance** — les vues **Abs**, **%** et **P&L**, le P&L étant affiché en **Ligne**, en **Chandeliers** ou en **Revenus** ([Graphique de croissance du portefeuille](../dashboard/charts.md#portfolio-growth-chart), [Mode P&L](../dashboard/charts.md#pnl-mode)). La vue choisie est partagée avec le Tableau de bord.
-- **Allocation** — par type, secteur et zone géographique ([Panneau d'allocation](../dashboard/charts.md#allocation-panel)) ; **Analyser** ouvre l'[onglet Allocation](../dashboard/allocation.md) du courtier, où vous pouvez ne conserver que certaines classes et exclure des actifs du calcul des 100 %.
+- **Graphique de croissance** — les vues **Abs**, **%** et **P&L**, le P&L étant affiché en **Ligne**, en **Chandeliers** ou en **Revenus** ([Graphique de croissance du portefeuille](../dashboard/charts/growth.md), [Mode P&L](../dashboard/charts/pnl.md)). La vue choisie est partagée avec le Tableau de bord.
+- **Allocation** — par type, secteur et zone géographique ([Panneau d'allocation](../dashboard/charts/allocation-panel.md)) ; **Analyser** ouvre l'[onglet Allocation](../dashboard/allocation.md) du courtier, où vous pouvez ne conserver que certaines classes et exclure des actifs du calcul des 100 %.
 
 Revenir sur un courtier que vous avez déjà ouvert affiche immédiatement ses derniers chiffres, actualisés en arrière-plan si quelque chose a changé ([Revenir et actualiser](../dashboard/index.md#coming-back-and-refreshing)). **Actualiser** recalcule à la demande, y compris l'onglet **Risque** et le panneau des lots.
 
@@ -109,7 +110,7 @@ Revenir sur un courtier que vous avez déjà ouvert affiche immédiatement ses d
 
 ## 🔍 Onglet Positions
 
-L'onglet **Positions** liste ce que vous détenez chez ce courtier, dans le même panneau que les [Positions du Tableau de bord](../dashboard/positions.md) :
+L'onglet **Positions** liste ce que vous détenez chez ce courtier, dans le même panneau que les [Positions du Tableau de bord](../dashboard/positions/index.md) :
 
 <div class="lf-screenshot-carousel" data-carousel="carousel-broker-positions" data-carousel-interval="6000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
   <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="brokers" data-name="positions-holdings-table" data-title="📋 Portefeuille (Tableau)" alt="Vue tableau du portefeuille du courtier">
@@ -120,7 +121,7 @@ L'onglet **Positions** liste ce que vous détenez chez ce courtier, dans le mêm
 
 - **Portefeuille** affiche vos positions (quantité, valeur, poids) ; **Période** affiche les gains et pertes de chaque position sur les dates sélectionnées. Les deux se présentent sous forme de **Tableau** ou de **Carte**.
 - La colonne **YOC** correspond au [Rendement sur coût](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/yield-on-cost.md) de chaque position chez ce courtier.
-- **Analyser les lots** ouvre le panneau [Analyse des lots FIFO](../dashboard/positions.md#fifo-lots-analysis) sous la liste : vous le trouverez dans le menu **⋮** d'une ligne, ou par un clic droit sur l'actif dans le tableau ou la carte (sur téléphone, appuyez longuement sur sa ligne dans le tableau).
+- **Analyser les lots** ouvre le panneau [Analyse des lots FIFO](../dashboard/positions/lots.md) sous la liste : vous le trouverez dans le menu **⋮** d'une ligne, ou par un clic droit sur l'actif dans le tableau ou la carte (sur téléphone, appuyez longuement sur sa ligne dans le tableau).
 
 ---
 

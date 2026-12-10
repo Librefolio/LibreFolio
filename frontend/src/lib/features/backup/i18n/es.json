@@ -39,7 +39,6 @@
       "deleting": "Eliminando la copia de seguridad…",
       "retention": "La copia se queda en este servidor hasta que la elimines. Descárgala y guarda una copia en otro sitio.",
       "recheck": "Comprobar de nuevo",
-      "retry": "Reintentar",
       "warningsTitle": "Copia completada, con avisos",
       "warnings": {
         "database_integrity": "La base de datos no superó la comprobación de integridad: se archivó tal cual.",
@@ -93,7 +92,6 @@
       },
       "inProgress": "Un inicio de LibreFolio está aplicando la restauración.",
       "choose": "Elegir un archivo…",
-      "retry": "Reintentar",
       "limit": "Archivos de hasta {limit} MB.",
       "reason": {
         "first_start_failed": "el primer inicio posterior no se completó",
@@ -118,7 +116,6 @@
       "report": {
         "title": "Lo que haría esta restauración",
         "madeBy": "Archivo creado por LibreFolio {version} el {date}.",
-        "close": "Cerrar",
         "same": "Su base de datos está en la versión de este LibreFolio: se restaura tal cual.",
         "upgrade": "Su base de datos se llevó a la versión de este LibreFolio en la copia, con {count, plural, one {# migración} other {# migraciones}}:",
         "fixes": "Correcciones aplicadas a la copia: {fixes}.",
@@ -242,8 +239,7 @@
       "password": {
         "intro": "Una copia segura: escribe la contraseña con la que se hizo.",
         "label": "Contraseña de la copia",
-        "submit": "Comprobar la copia",
-        "cancel": "Cancelar"
+        "submit": "Comprobar la copia"
       },
       "held": {
         "until": "Una restauración espera tu decisión hasta el {date}.",
@@ -304,8 +300,7 @@
       "inactiveBadge": "Desactivado",
       "ownerBadge": "Correo del titular",
       "empty": "Esta copia no tiene usuarios entre los que elegir.",
-      "confirm": "Confirmar y restaurar",
-      "cancel": "Cancelar"
+      "confirm": "Confirmar y restaurar"
     },
     "list": {
       "title": "Copias de seguridad en este servidor",
@@ -325,7 +320,6 @@
       "origin": {
         "ui": "Aplicación",
         "cli": "Línea de comandos",
-        "pre-restore": "Antes de una restauración",
         "panel": "Panel de alojamiento"
       },
       "kind": {
@@ -335,8 +329,6 @@
       },
       "actions": {
         "download": "Descargar",
-        "delete": "Eliminar",
-        "copySha": "Copiar el SHA-256",
         "restore": "Restaurar"
       },
       "deleteConfirm": "¿Eliminar esta copia del servidor? Descárgala antes si aún la necesitas.",
@@ -347,7 +339,6 @@
       "errors": {
         "load": "No se pudo cargar la lista de copias. Inténtalo de nuevo."
       },
-      "retry": "Reintentar",
       "refresh": "Actualizar",
       "restored": {
         "header": "El espacio que ocupan los contenidos de la copia una vez restaurados, sin comprimir: la base de datos, los archivos subidos y los informes de los brókeres.",
@@ -361,7 +352,6 @@
       "maxDays": "Conservar las copias (días)",
       "hintSelfhosted": "Escribe 0 para desactivar esta regla.",
       "hintManaged": "Escribe al menos 1: aquí esta regla no se puede desactivar.",
-      "save": "Guardar",
       "saved": "Guardado.",
       "latestKept": "La última copia se conserva siempre.",
       "errors": {

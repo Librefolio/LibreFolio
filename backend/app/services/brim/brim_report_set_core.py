@@ -16,7 +16,7 @@ Contents:
 Every function is pure and parameterised by what the bank changes (a delimiter, a day accessor,
 a settlement lag, a candidate cap): the plugin passes its own constants.
 
-Design: ``LibreFolio_developer_journal/Release_2/phases/26_brimDanskeBank/design-phase00BrimReportSets.md``;
+Design: ``LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/design-phase00BrimReportSets.md``;
 the extraction itself is step 1 of W5-7 (``plan-phase01ImportTransactions.prompt.md``).
 """
 

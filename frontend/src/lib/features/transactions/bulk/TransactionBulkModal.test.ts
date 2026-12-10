@@ -5481,6 +5481,226 @@ describe('TransactionBulkModal — 66 F7-c1: the charges grouped under their par
                     expect(linkedCreates(body)).toEqual([]);
                 });
             });
+
+            // ---------------------------------------------------------------------------------------------------
+            // 66 PARENT-PICK — «Link to a transaction…» of a charge's Form offers the Bulk's NEW parents too (twin of
+            // TL-2, contract LOT1 §2). The Form is a probe: what the Bulk hands it is `bulkCandidates('parent', probe)`,
+            // what it hands back is `_parent_link_key: 'op-<tempId>'`. RED until the Bulk answers the parent mode and reads
+            // the key: today `formBulkCandidates('parent')` answers null and the key is ignored.
+            // ---------------------------------------------------------------------------------------------------
+
+            describe('66 PARENT-PICK: a charge’s Form linked to a NEW parent of the Bulk (_parent_link_key)', () => {
+                const PP_BUY = 'PP new buy';
+                const PP_FEE = 'PP new fee';
+                const PP_TAX = 'PP new tax';
+                const PP_PAIR = 'PP new pair';
+
+                type ParentRow = TXReadItem & {_bulkKey?: string; _rowRef?: string; _bulkHanded?: {key: string; ref: string; row: TXReadItem; charges?: Array<{key: string}>; otherCharges?: number}};
+                type ParentAnswer = {rows: ParentRow[]; exclude: number[]} | null;
+
+                /** What the Bulk answers the open Form's parent picker, for a FEE on broker 77 and asset 101. */
+                function parentCandidates(probe: {broker_id: number; asset_id: number | null; type: string} = {broker_id: 77, asset_id: 101, type: 'FEE'}): ParentAnswer {
+                    const ask = formProbe().bulkCandidates as ((mode: 'charges' | 'parent', probe: unknown) => ParentAnswer) | undefined;
+                    expect(ask, 'premise: TBM hands its Form bulkCandidates (TL-2)').toBeTypeOf('function');
+                    return ask!('parent', probe);
+                }
+
+                const keyOf = (description: string) => `op-${tempIdOf(description)}`;
+
+                beforeEach(() => {
+                    mergeBrokers([{id: 88, name: 'PP other broker', user_role: 'OWNER'}]);
+                });
+
+                it('the FEE’s Form is offered the new BUY (negative id, its key, its name, its group) and the saved BUY; never itself; the DEPOSIT excluded', async () => {
+                    await openEditor();
+                    await addRow(buyPayload({description: PP_BUY, _charges: [newDraft('TAX', '1', PP_TAX)]}));
+                    await addRow(chargePayload('FEE', PP_FEE, {date: BUY.date}));
+                    expect(chargeOfCell(gridRowDescribed(PP_TAX)), 'premise: the TAX sits under the new BUY').toBe(tempIdOf(PP_BUY));
+                    expect(chargeOfCell(gridRowDescribed(PP_FEE)), 'premise: the FEE is a row of its own').toBeNull();
+                    await editRow(gridRowDescribed(PP_FEE));
+
+                    const answer = parentCandidates();
+                    expect(answer, "66 PARENT-PICK: formBulkCandidates('parent') answers null today — the parent picker reads the database only").not.toBeNull();
+                    const buy = answer!.rows.find((r) => r._bulkKey === keyOf(PP_BUY));
+                    expect(buy, `the new BUY is offered by its key — rows ${JSON.stringify(answer!.rows.map((r) => [r.id, r._bulkKey ?? null]))}`).toBeDefined();
+                    expect(buy!.id, 'a new row: a synthetic negative id').toBeLessThan(0);
+                    expect(buy!.type).toBe('BUY');
+                    expect(buy!._rowRef, 'named as every text of the Bulk names it').toBe(refOf(gridRowDescribed(PP_BUY)));
+                    expect(buy!._bulkHanded?.key, 'its group, handed as newParentOf hands it').toBe(keyOf(PP_BUY));
+                    expect(buy!._bulkHanded?.ref).toBe(refOf(gridRowDescribed(PP_BUY)));
+                    expect(
+                        (buy!._bulkHanded?.charges ?? []).map((c) => c.key),
+                        'the charges already under it',
+                    ).toEqual([keyOf(PP_TAX)]);
+                    expect(buy!._bulkHanded?.otherCharges).toBe(1);
+
+                    const saved = answer!.rows.find((r) => r.id === BUY_L.id);
+                    expect(saved, 'the saved BUY of the Bulk is offered').toBeDefined();
+                    expect(saved!._bulkKey, 'a saved row keeps its id, no key').toBeUndefined();
+                    expect(saved!._rowRef).toBe(`#${BUY_L.id}`);
+                    expect(
+                        answer!.rows.some((r) => r._bulkKey === keyOf(PP_FEE)),
+                        'never the row the Form edits',
+                    ).toBe(false);
+                    expect(answer!.exclude, 'the DEPOSIT has no asset: the database’s row is dropped').toEqual([DEP.id]);
+                });
+
+                it('«Edit row»: _parent_link_key puts the FEE under the new BUY, its group open; «Save all» sends parent_ref = the BUY’s ref, as «Link» does', async () => {
+                    await openEditor();
+                    await addRow(buyPayload({description: PP_BUY}));
+                    await addRow(chargePayload('FEE', PP_FEE, {date: BUY.date}));
+                    await editRow(gridRowDescribed(PP_FEE));
+
+                    await push(shown({_parent_link_key: keyOf(PP_BUY)}));
+
+                    expect(chargeOfCell(gridRowDescribed(PP_FEE)), '66 PARENT-PICK: _parent_link_key is ignored today — the FEE is still a row of its own').toBe(tempIdOf(PP_BUY));
+                    expect(screen.getByTestId(`tx-bulk-charges-toggle-${tempIdOf(PP_BUY)}`), 'the group opens').toHaveAttribute('aria-expanded', 'true');
+                    const body = await saveAll();
+                    const buy = onlyCreateOf(body, 'BUY');
+                    const fee = onlyCreateOf(body, 'FEE');
+                    expect(typeof buy.ref, 'the new BUY carries a ref').toBe('string');
+                    expect(fee.parent_ref, 'the same body as «Link» on the selection').toBe(buy.ref);
+                    expect(fee).not.toHaveProperty('parent_transaction_id');
+                    expect(fee).toMatchObject({broker_id: 77, asset_id: 101, description: PP_FEE});
+                });
+
+                it('«Add row»: a new FEE born with _parent_link_key goes under the new BUY and saves with parent_ref', async () => {
+                    await openEditor();
+                    await addRow(buyPayload({description: PP_BUY}));
+
+                    await addRow(chargePayload('FEE', PP_FEE, {date: BUY.date, _parent_link_key: keyOf(PP_BUY)}));
+
+                    expect(chargeOfCell(gridRowDescribed(PP_FEE)), '66 PARENT-PICK: _parent_link_key is ignored today — the FEE is a row of its own').toBe(tempIdOf(PP_BUY));
+                    const body = await saveAll();
+                    expect(onlyCreateOf(body, 'FEE').parent_ref).toBe(onlyCreateOf(body, 'BUY').ref);
+                });
+
+                it('a saved free FEE linked from its Form to a new BUY: one update whose parent is the BUY’s ref (as «Link» does)', async () => {
+                    await openEditor([DEP.id, FREE.id]);
+                    await addRow(buyPayload({description: PP_BUY}));
+                    await editRow(gridRow(FREE.id));
+
+                    await push(shown({_parent_link_key: keyOf(PP_BUY)}));
+
+                    expect(chargeOfCell(gridRow(FREE.id)), '66 PARENT-PICK: _parent_link_key is ignored today — the saved FEE is still free').toBe(tempIdOf(PP_BUY));
+                    const body = await saveAll();
+                    const buy = onlyCreateOf(body, 'BUY');
+                    const linked = updatesOf(body, FREE.id).filter((update) => 'parent_ref' in update);
+                    expect(linked, `one update of the FEE names the BUY — ${JSON.stringify(updatesOf(body, FREE.id))}`).toHaveLength(1);
+                    expect(linked[0].parent_ref).toBe(buy.ref);
+                    expect(linked[0]).not.toHaveProperty('parent_transaction_id');
+                });
+
+                it('the key of a leg of a new pair: refused like the numeric path — tx.bulk.charge.link.refused.paired, the FEE a row of its own, saved with no parent', async () => {
+                    await openEditor();
+                    await addRow(cashTransferPayload(PP_PAIR, '10.000000', BUY.date));
+                    const legKey = keyOf(PP_PAIR);
+                    const since = eventSeq();
+
+                    await addRow(chargePayload('FEE', PP_FEE, {date: BUY.date, asset_id: null, _parent_link_key: legKey}));
+
+                    const refused = eventsSince(since, 'tx.bulk.charge.link.refused.paired');
+                    expect(refused, '66 PARENT-PICK: no refusal is published for a key naming a leg of a pair').toHaveLength(1);
+                    expect(refused[0].detail?.parentTempId, 'it names the leg').toBe(tempIdOf(PP_PAIR));
+                    expect(chargeOfCell(gridRowDescribed(PP_FEE)), 'guard: never under a leg (rule 8)').toBeNull();
+                    const fee = onlyCreateOf(await saveAll(), 'FEE');
+                    expect(fee).not.toHaveProperty('parent_ref');
+                    expect(fee).not.toHaveProperty('parent_transaction_id');
+                });
+
+                it('guard: an unknown key is ignored — the FEE a row of its own, no refusal, saved with no parent', async () => {
+                    await openEditor();
+                    await addRow(buyPayload({description: PP_BUY}));
+                    const since = eventSeq();
+
+                    await addRow(chargePayload('FEE', PP_FEE, {date: BUY.date, _parent_link_key: 'op-no-such-row'}));
+
+                    expect(chargeOfCell(gridRowDescribed(PP_FEE))).toBeNull();
+                    expect(eventsSince(since, 'tx.bulk.charge.link.refused.paired')).toHaveLength(0);
+                    const fee = onlyCreateOf(await saveAll(), 'FEE');
+                    expect(fee).not.toHaveProperty('parent_ref');
+                    expect(fee).not.toHaveProperty('parent_transaction_id');
+                });
+
+                // After the link the group follows the charge as an all-new group does (P-30, TL-3b): the parent's broker and
+                // asset at link time are the «before» of the sync — on «Add row» too, where no row of its own was edited.
+                for (const [field, value] of [
+                    ['asset_id', 102],
+                    ['broker_id', 88],
+                ] as const) {
+                    it(`«Edit row»: linked with a new ${field} in the same Apply — the new BUY follows the FEE`, async () => {
+                        await openEditor();
+                        await addRow(buyPayload({description: PP_BUY}));
+                        await addRow(chargePayload('FEE', PP_FEE, {date: BUY.date}));
+                        await editRow(gridRowDescribed(PP_FEE));
+
+                        await push(shown({[field]: value, _parent_link_key: keyOf(PP_BUY)}));
+
+                        expect.soft(chargeOfCell(gridRowDescribed(PP_FEE)), '66 PARENT-PICK: _parent_link_key is ignored today — the FEE is not under the BUY').toBe(tempIdOf(PP_BUY));
+                        const body = await saveAll();
+                        const buy = onlyCreateOf(body, 'BUY');
+                        const fee = onlyCreateOf(body, 'FEE');
+                        expect(fee).toMatchObject({[field]: value, description: PP_FEE});
+                        expect(buy, `66 PARENT-PICK: the BUY keeps its ${field} — the group does not follow the FEE`).toMatchObject({[field]: value, description: PP_BUY});
+                        expect(fee.parent_ref, 'sent under the BUY').toBe(buy.ref);
+                    });
+
+                    it(`«Add row»: a FEE born with a ${field} of its own and _parent_link_key — the new BUY follows it`, async () => {
+                        await openEditor();
+                        await addRow(buyPayload({description: PP_BUY}));
+
+                        await addRow(chargePayload('FEE', PP_FEE, {date: BUY.date, [field]: value, _parent_link_key: keyOf(PP_BUY)}));
+
+                        expect.soft(chargeOfCell(gridRowDescribed(PP_FEE)), '66 PARENT-PICK: _parent_link_key is ignored today — the FEE is not under the BUY').toBe(tempIdOf(PP_BUY));
+                        const body = await saveAll();
+                        const buy = onlyCreateOf(body, 'BUY');
+                        const fee = onlyCreateOf(body, 'FEE');
+                        expect(fee).toMatchObject({[field]: value, description: PP_FEE});
+                        expect(buy, `66 PARENT-PICK: the BUY keeps its ${field} — the group does not follow the FEE`).toMatchObject({[field]: value, description: PP_BUY});
+                        expect(fee.parent_ref, 'sent under the BUY').toBe(buy.ref);
+                    });
+                }
+
+                it('«Edit row»: _parent_link_key with _sibling_unlink and a new asset in one Apply — the saved FEE leaves untouched, the BUY follows the new FEE', async () => {
+                    await openEditor([DEP.id, FREE.id]);
+                    await addRow(buyPayload({description: PP_BUY, _charges: [pickedFree()]}));
+                    await addRow(chargePayload('FEE', PP_FEE, {date: BUY.date}));
+                    expect(chargeOfCell(gridRow(FREE.id)), 'premise: the saved FEE sits under the new BUY').toBe(tempIdOf(PP_BUY));
+                    await editRow(gridRowDescribed(PP_FEE));
+
+                    await push(shown({asset_id: 102, _parent_link_key: keyOf(PP_BUY), _sibling_unlink: [FREE.id]}));
+
+                    expect(chargeOfCell(gridRowDescribed(PP_FEE)), 'linked under the BUY').toBe(tempIdOf(PP_BUY));
+                    expect(chargeOfCell(gridRow(FREE.id)), 'the saved FEE leaves the group (link, then unlinkSiblings)').toBeNull();
+                    expectFreeUntouched();
+                    const body = await saveAll();
+                    const buy = onlyCreateOf(body, 'BUY');
+                    const fee = onlyCreateOf(body, 'FEE');
+                    expect(buy, 'the group is all new after the unlink: the BUY follows').toMatchObject({asset_id: 102, description: PP_BUY});
+                    expect(fee).toMatchObject({asset_id: 102, parent_ref: buy.ref});
+                    expect(updatesOf(body, FREE.id), 'the saved FEE sends nothing').toEqual([]);
+                });
+
+                it('«Add row»: _parent_link_key with _sibling_unlink and a new asset in one Apply — the unlink comes first, so the BUY follows the new FEE', async () => {
+                    // «Add row» has no row before the form: only the sync of the link moves the group, and only once the saved
+                    // sibling has left it (an all-new group, `newGroupOf`). Sync first, and the BUY keeps its asset.
+                    await openEditor([DEP.id, FREE.id]);
+                    await addRow(buyPayload({description: PP_BUY, _charges: [pickedFree()]}));
+                    expect(chargeOfCell(gridRow(FREE.id)), 'premise: the saved FEE sits under the new BUY').toBe(tempIdOf(PP_BUY));
+
+                    await addRow(chargePayload('FEE', PP_FEE, {date: BUY.date, asset_id: 102, _parent_link_key: keyOf(PP_BUY), _sibling_unlink: [FREE.id]}));
+
+                    expect(chargeOfCell(gridRowDescribed(PP_FEE)), 'linked under the BUY').toBe(tempIdOf(PP_BUY));
+                    expect(chargeOfCell(gridRow(FREE.id)), 'the saved FEE leaves the group').toBeNull();
+                    expectFreeUntouched();
+                    const body = await saveAll();
+                    const buy = onlyCreateOf(body, 'BUY');
+                    const fee = onlyCreateOf(body, 'FEE');
+                    expect(buy, 'the group is all new after the unlink: the BUY follows').toMatchObject({asset_id: 102, description: PP_BUY});
+                    expect(fee).toMatchObject({asset_id: 102, parent_ref: buy.ref});
+                    expect(updatesOf(body, FREE.id), 'the saved FEE sends nothing').toEqual([]);
+                });
+            });
         });
 
         // -------------------------------------------------------------------

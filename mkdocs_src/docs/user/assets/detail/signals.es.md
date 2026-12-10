@@ -128,4 +128,4 @@ Curvas de referencia dibujadas solo a partir de sus parámetros, sin datos de me
 - 📚 **[Indicadores técnicos](../../../financial-theory/technical-analysis/indicators/index.md)** — La fórmula de cada indicador y cómo leerlo
 - ⚠️ **[Métricas de riesgo](../../../financial-theory/technical-analysis/risk-metrics/index.md)** — Las métricas que hay detrás de las señales de riesgo
 - 🧠 **[Exportación IA del activo](../../ai-export/asset.md)** — Indicadores técnicos calculados por el mismo backend, exportados para un asistente de IA
-- 🛠️ **[Guía del plugin de señales](../../../developer/architecture/patterns/signal_plugin_guide.md)** — Para desarrolladores: cómo se calculan, se verifican y se añaden los indicadores
+- 🛠️ **[Guía del plugin de señales](../../../developer/architecture/patterns/signal_plugin_guide/index.md)** — Para desarrolladores: cómo se calculan, se verifican y se añaden los indicadores

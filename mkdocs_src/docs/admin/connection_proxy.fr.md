@@ -46,7 +46,7 @@ Les administrateurs voient une ligne de plus dans les détails de l’indicateur
     Sur l’hôte, redémarrez `./dev.py server` (il lit aussi `.env`). Déconnectez-vous ensuite puis reconnectez-vous.
 
     N’utilisez `never` que pour le rare proxy qui prétend utiliser HTTPS alors que le navigateur est en HTTP simple.
-    Toutes les options : [Configuration](configuration.md#session-cookie-secure).
+    Toutes les options : [Configuration](configuration/sessions.md#session-cookie-secure).
 
 ### 🛤️ Ce qui arrive à l’adresse du visiteur {: #address-path }
 
@@ -100,7 +100,7 @@ visiteur, tous partagent celle du proxy, et un seul décompte :
 - **Proxy sur une adresse publique** : 50 connexions échouées via le proxy, de n’importe qui, refuseraient toute
   tentative de connexion passant par lui, y compris avec le bon mot de passe, pendant jusqu’à 15 minutes.
 - **Proxy sur une adresse locale**, comme un conteneur proxy devant l’image Docker : LibreFolio exclut alors ces
-  connexions du décompte par adresse et ne les compte que par nom d’utilisateur ou par adresse e-mail
+  connexions du décompte par adresse et ne les compte que par nom d’utilisateur ou par adresse e-mail, un seul compteur pour tous ceux qui sont derrière le proxy
   ([ci-dessous](#untrusted-proxy)).
 
 Permettez à LibreFolio d’apprendre l’adresse de chaque visiteur **dans le `.env` de LibreFolio** (ou dans
@@ -108,7 +108,7 @@ l’environnement du conteneur), avec l’une de ces deux variables :
 
 | Variable | Quand | Valeur |
 | --- | --- | --- |
-| `FORWARDED_ALLOW_IPS` | Le proxy transmet l’adresse du visiteur dans `X-Forwarded-For` : uvicorn, le serveur web de LibreFolio, ne la lit que sur les connexions qui proviennent d’une adresse listée ici (`127.0.0.1` lorsque la variable n’est pas définie). | L’adresse du proxy **telle que LibreFolio la voit**, ou son réseau. Avec Docker : l’adresse du conteneur proxy ou de son réseau Docker, comme `172.18.0.0/16` (`docker network inspect`, avec le nom du réseau, montre les deux). Guide : [Mots de passe oubliés](email_flows.md#forgot-password). |
+| `FORWARDED_ALLOW_IPS` | Le proxy transmet l’adresse du visiteur dans `X-Forwarded-For` : uvicorn, le serveur web de LibreFolio, ne la lit que sur les connexions qui proviennent d’une adresse listée ici (`127.0.0.1` lorsque la variable n’est pas définie). | L’adresse du proxy **telle que LibreFolio la voit**, ou son réseau. Avec Docker : l’adresse du conteneur proxy ou de son réseau Docker, comme `172.18.0.0/16` (`docker network inspect`, avec le nom du réseau, montre les deux). Guide : [Mots de passe oubliés](email_flows/forgot_password.md#forgot-password). |
 | `LIBREFOLIO_CLIENT_IP_HEADER` | Le proxy écrit l’adresse du visiteur dans un en-tête qui lui est propre. | Le nom de cet en-tête : `Fly-Client-IP` (Fly.io), `X-Real-IP` (Nginx). |
 
 Après chaque modification de `.env`, redémarrez LibreFolio. Avec Docker Compose, exécutez `docker compose up -d`.
@@ -254,6 +254,16 @@ Ne la définissez que si chaque requête traverse ce proxy ([avertissement ci-de
 
         LibreFolio sait que le navigateur utilise HTTPS et obtient l’adresse du visiteur.
 
+        Dans le même bloc, ajoutez aussi :
+
+        ```nginx
+        proxy_read_timeout 150s;
+        ```
+
+        Par défaut, Nginx ferme une connexion qui reste silencieuse pendant 60 s. Un calcul du Portfolio rebalancer
+        envoie une ligne à chacune de ses étapes, au plus à environ une demi-minute d’intervalle, et dure au plus 135 s
+        sur un serveur à un CPU : 150 s laissent une marge, et le proxy ne le coupe jamais.
+
     2. **Dans le `.env` de LibreFolio**, listez Nginx tel que LibreFolio le voit (avec Docker : son conteneur ou son
        réseau Docker) :
 
@@ -346,7 +356,7 @@ continuent de les compter.
 - **Dans les contrôles de sécurité**, sous forme d’avertissement de `platform.client_address`.
   Le contrôle indique ce que le serveur a rencontré depuis son dernier démarrage : après un redémarrage, il affiche `ok` jusqu’à ce qu’une telle
   requête se reproduise. Il n’apparaît donc jamais parmi les
-  [vérifications au démarrage](configuration_security.md#startup-checks).
+  [vérifications au démarrage](configuration_security/startup_checks.md#startup-checks).
 
 **Comment corriger.** Dans le `.env` de LibreFolio, `FORWARDED_ALLOW_IPS` si le proxy transmet `X-Forwarded-For`,
 `LIBREFOLIO_CLIENT_IP_HEADER` s’il définit un en-tête qui lui est propre et que chaque requête le traverse : valeurs et redémarrage dans

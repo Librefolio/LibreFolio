@@ -6,7 +6,9 @@
 
 L’onglet **Plugins** contient ce que demandent les sources de prix et de taux de change : la clé API d’une source de données payante, une région ou une préférence qui vous est propre. Ouvrez **Paramètres** (icône d’engrenage dans la barre latérale), puis l’onglet **Plugins**, après **Préférences** (sur téléphone, l’onglet avec l’icône de pièce de puzzle). Chaque utilisateur dispose de cet onglet ; ce que vous pouvez y modifier dépend du [propriétaire du paramètre](#personal-and-instance). L’icône de livre en haut de l’onglet ouvre cette page.
 
-Les plugins qui demandent quelque chose sont listés, ainsi que chaque plugin qui appelle un service externe, pour son bloc [Appels](#calls) : sous **Prix** pour les [fournisseurs de prix](../assets/providers/index.md) et **Taux de change** pour les [fournisseurs de taux de change](../fx/providers/index.md), chaque titre venant après l’icône de sa famille (un graphique à colonnes pour les prix, des pièces pour les taux de change) ; un titre ne correspondant à aucun plugin de ce type est omis. Parmi les plugins fournis avec LibreFolio, **JustETF** et **Borsa Italiana** ont chacun une préférence de recherche personnelle (voir [Préférences de recherche](#search-preferences)) ; d’autres plugins demandent autre chose : **CoinGecko** possède une carte de compte (clé API et plan) et quelques paramètres qui lui sont propres, et les fournisseurs de taux de change **Banxico** et **BOK** nécessitent chacun une clé (un jeton pour Banxico). Les autres plugins qui appellent un service externe, comme **Yahoo Finance** et la plupart des banques centrales des taux de change, n’affichent que leur bloc **Appels**. Un plugin ajouté à votre installation peut en demander davantage. L’onglet comporte aussi un groupe **Outils**, pour les [Outils](../tools/index.md) qui ont leurs propres paramètres ; aucun d’eux n’en a encore, vous ne le verrez donc pas aujourd’hui. Lorsqu’aucun plugin ne demande quoi que ce soit, l’onglet affiche *Aucun plugin installé ne demande de paramètres.*
+Les plugins qui demandent quelque chose sont listés, ainsi que chaque plugin qui appelle un service externe, pour son bloc [Appels](#calls) : sous **Prix** pour les [fournisseurs de prix](../assets/providers/index.md), **Taux de change** pour les [fournisseurs de taux de change](../fx/providers/index.md) et **Imports** pour les [plugins d’import de courtier](../transactions/import/index.md), chaque titre venant après l’icône de sa famille (un graphique à colonnes pour les prix, des pièces pour les taux de change) ; un titre ne correspondant à aucun plugin de ce type est omis.
+
+Parmi les plugins fournis avec LibreFolio, **JustETF** et **Borsa Italiana** ont chacun une préférence de recherche personnelle (voir [Préférences de recherche](#search-preferences)) ; d’autres plugins demandent autre chose : **CoinGecko** possède une carte de compte (clé API et plan) et quelques paramètres qui lui sont propres, et les fournisseurs de taux de change **Banxico** et **BOK** nécessitent chacun une clé (un jeton pour Banxico). Le plugin d’import **CSV générique** a un **Format des dates** personnel, l’ordre du jour, du mois et de l’année dans vos fichiers ([Format de date](../transactions/import/generic-csv.md#day-month-order)). Les autres plugins qui appellent un service externe, comme **Yahoo Finance** et la plupart des banques centrales des taux de change, n’affichent que leur bloc **Appels**. Un plugin ajouté à votre installation peut en demander davantage. L’onglet comporte aussi un groupe **Outils**, pour les [Outils](../tools/index.md) qui ont leurs propres paramètres ; aucun d’eux n’en a encore, vous ne le verrez donc pas aujourd’hui. Lorsqu’aucun plugin ne demande quoi que ce soit, l’onglet affiche *Aucun plugin installé ne demande de paramètres.*
 
 ## 🧭 Le menu {: #menu }
 
@@ -46,7 +48,7 @@ Chaque plugin possède son propre formulaire : son icône et son nom (une pièce
     |---|---|
     | *Rien n’a été enregistré : vérifiez les paramètres ci-dessous.* | Un paramètre a été refusé. En dessous : *La valeur n’est pas valide pour ce paramètre.*, *Seul un administrateur peut modifier ce paramètre.*, *Une variable serveur le définit : il ne peut pas être modifié ici.* ou *Ce paramètre n’existe plus : rechargez la page.* |
     | *Ces paramètres ont changé entre-temps : ils ont été rechargés, enregistrez de nouveau.* | Quelqu’un a enregistré les mêmes paramètres au même moment : rien de ce que vous avez saisi n’a été enregistré. Vérifiez les valeurs affichées, puis enregistrez de nouveau. |
-    | *Les secrets ne peuvent pas être enregistrés : la clé de cette instance ne peut pas être utilisée (voir les vérifications de configuration).* | Rien n’a été enregistré : un secret ne peut pas être chiffré. Un administrateur trouve la cause dans les [vérifications au démarrage](../../admin/configuration_security.md#startup-checks). |
+    | *Les secrets ne peuvent pas être enregistrés : la clé de cette instance ne peut pas être utilisée (voir les vérifications de configuration).* | Rien n’a été enregistré : un secret ne peut pas être chiffré. Un administrateur trouve la cause dans les [vérifications au démarrage](../../admin/configuration_security/startup_checks.md#startup-checks). |
     | *Les paramètres n’ont pas pu être enregistrés.* | Aucune réponse du serveur : réessayez. |
 
 ---
@@ -68,7 +70,7 @@ Les prix, les historiques de prix et les taux de change sont partagés par tout 
 
     Vous modifiez ici les paramètres propres à l’instance, comme tout le monde modifie ses paramètres personnels. Un
     paramètre propre à l’instance peut aussi être fourni par la configuration du serveur : consultez
-    [Défini par le serveur](#set-by-the-server) et [Paramètres des plugins](../../admin/configuration_secrets.md#plugin-settings)
+    [Défini par le serveur](#set-by-the-server) et [Paramètres des plugins](../../admin/configuration_secrets/plugin_settings.md#plugin-settings)
     dans le manuel des administrateurs pour les variables.
 
 ---
@@ -81,7 +83,7 @@ Certains paramètres sont des secrets, comme une clé API. Un secret est en écr
 - **Remplacer** ouvre le champ pour une nouvelle valeur ; **Annuler** conserve celle qui est enregistrée.
 - **Effacer** supprime le secret lorsque vous cliquez sur **Enregistrer** (*Il sera supprimé lors de l’enregistrement.*) ; **Annuler la suppression** le conserve.
 
-Les utilisateurs qui ne sont pas administrateurs voient un secret propre à l’instance sous la forme *Défini le …* (*Défini* lorsque le [serveur le définit](#set-by-the-server)) ou *Non défini*, et rien d’autre. LibreFolio conserve un secret enregistré sous forme chiffrée : consultez [Secrets enregistrés et clé de l’instance](../../admin/configuration_secrets.md#plugin-secrets).
+Les utilisateurs qui ne sont pas administrateurs voient un secret propre à l’instance sous la forme *Défini le …* (*Défini* lorsque le [serveur le définit](#set-by-the-server)) ou *Non défini*, et rien d’autre. LibreFolio conserve un secret enregistré sous forme chiffrée : consultez [Secrets enregistrés et clé de l’instance](../../admin/configuration_secrets/plugin_settings.md#plugin-secrets).
 
 ---
 
@@ -89,7 +91,7 @@ Les utilisateurs qui ne sont pas administrateurs voient un secret propre à l’
 
 Un administrateur peut aussi fournir un paramètre propre à l’instance via la configuration du serveur, avec une variable d’environnement. Le paramètre affiche alors sa valeur en lecture seule, un secret uniquement comme *Défini*, avec :material-lock-outline: *Défini par le serveur* : personne ne peut le modifier ici, pas même un administrateur. Les administrateurs voient aussi le nom de la variable, affiché après *Défini par la variable serveur*.
 
-Pour modifier un tel paramètre, un administrateur change la variable et redémarre LibreFolio : consultez [Une variable verrouille le paramètre](../../admin/configuration_secrets.md#plugin-variable-lock).
+Pour modifier un tel paramètre, un administrateur change la variable et redémarre LibreFolio : consultez [Une variable verrouille le paramètre](../../admin/configuration_secrets/plugin_settings.md#plugin-variable-lock).
 
 ---
 
@@ -105,7 +107,7 @@ Une fois que vous avez enregistré une valeur qui vous est propre dans un param�
 |---|---|---|
 | *La variable serveur … n’est pas valide : le plugin reste non configuré jusqu’à sa correction.* | La variable qui le définit contient une valeur que le paramètre refuse, ou désigne un fichier qui ne peut pas être lu. LibreFolio n’applique jamais de fallback vers une valeur enregistrée ni vers la valeur par défaut. Les administrateurs voient le nom de la variable | Un administrateur corrige la variable et redémarre LibreFolio |
 | *La valeur enregistrée n’est plus valide : la valeur par défaut s’applique.* | Le plugin n’accepte plus la valeur enregistrée précédemment, par exemple après une mise à jour | Choisissez de nouveau une valeur et enregistrez-la, ou laissez-la : la valeur par défaut s’applique entre-temps |
-| *Enregistré, mais la clé de cette instance ne peut pas le lire. Si un administrateur peut remettre l’ancienne clé, c’est la priorité ; sinon, saisissez-le de nouveau.* | Un secret enregistré ne peut plus être lu, car la clé de chiffrement de l’instance a changé. LibreFolio le conserve, mais ne l’utilise jamais | Si un administrateur peut encore remettre l’ancienne clé de l’instance, c’est la priorité : un secret enregistré sous la nouvelle clé deviendrait illisible une fois l’ancienne clé rétablie (voir [Secrets enregistrés et clé de l’instance](../../admin/configuration_secrets.md#plugin-secrets)). Sinon, saisissez de nouveau le secret et enregistrez-le ; pour un secret propre à l’instance, c’est un administrateur qui le fait |
+| *Enregistré, mais la clé de cette instance ne peut pas le lire. Si un administrateur peut remettre l’ancienne clé, c’est la priorité ; sinon, saisissez-le de nouveau.* | Un secret enregistré ne peut plus être lu, car la clé de chiffrement de l’instance a changé. LibreFolio le conserve, mais ne l’utilise jamais | Si un administrateur peut encore remettre l’ancienne clé de l’instance, c’est la priorité : un secret enregistré sous la nouvelle clé deviendrait illisible une fois l’ancienne clé rétablie (voir [Secrets enregistrés et clé de l’instance](../../admin/configuration_secrets/plugin_settings.md#plugin-secrets)). Sinon, saisissez de nouveau le secret et enregistrez-le ; pour un secret propre à l’instance, c’est un administrateur qui le fait |
 
 ---
 
@@ -170,5 +172,5 @@ Fonctionnement de la devise d’un actif justETF : [Choisir la devise dans la re
 - ⚙️ **[Vue d’ensemble des paramètres](index.md)** — Tous les onglets des paramètres
 - 📡 **[justETF](../assets/providers/justetf.md)** et 🇮🇹 **[Borsa Italiana](../assets/providers/borsa-italiana.md)** — Les deux fournisseurs dotés d’une préférence de recherche
 - 🔑 **[Obtenir et définir la clé CoinGecko](coingecko-key.md)** — Un compte partagé : la clé utilisée par chaque plugin CoinGecko
-- 🛠️ **[Paramètres des plugins pour les administrateurs](../../admin/configuration_secrets.md#plugin-settings)** — Les variables serveur, la clé de l’instance et le chiffrement des secrets
-- 🧩 **[Paramètres des plugins pour les développeurs](../../developer/architecture/patterns/plugin_settings.md)** — Comment un plugin déclare ses paramètres
+- 🛠️ **[Paramètres des plugins pour les administrateurs](../../admin/configuration_secrets/plugin_settings.md#plugin-settings)** — Les variables serveur, la clé de l’instance et le chiffrement des secrets
+- 🧩 **[Paramètres des plugins pour les développeurs](../../developer/architecture/patterns/plugin_settings/index.md)** — Comment un plugin déclare ses paramètres

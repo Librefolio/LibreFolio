@@ -4,7 +4,7 @@ Pagina di diagnosi: le email non partono.
 Per ogni errore trovi **cosa vedi**, **perché** e **cosa fare**, con il luogo in cui intervenire.
 
 Come configurare l'email e la sua email di prova: [Email](email.md).
-I messaggi che LibreFolio invia: [Email: collegamenti e messaggi](email_flows.md).
+I messaggi che LibreFolio invia: [Email: collegamenti e messaggi](email_flows/index.md).
 
 ---
 
@@ -25,7 +25,7 @@ Dove intervenire, nelle tabelle di questa pagina:
 | --- | --- | --- |
 | **`.env`** — il file `.env` di LibreFolio ([dove si trova](email.md#where-it-lives)) | Le variabili `LIBREFOLIO_SMTP_…` e `LIBREFOLIO_PUBLIC_URL` | Riavvia LibreFolio. Con Docker Compose, esegui `docker compose up -d`. |
 | **Server SMTP** — il server o il provider | Login, mittenti consentiti, certificato, relay | Prova di nuovo l'email di prova. |
-| **Interfaccia** — **Impostazioni › Amministrazione › Email**, [Profilo](../user/settings/profile.md), [Utenti e inviti](users.md#actions) | Stato, email di prova, il tuo indirizzo, gli account | Nessun riavvio. |
+| **Interfaccia** — **Impostazioni › Amministrazione › Email**, [Profilo](../user/settings/profile.md), [Utenti e inviti](users/accounts.md#actions) | Stato, email di prova, il tuo indirizzo, gli account | Nessun riavvio. |
 | **Log** | La risposta esatta del server e il codice | [Cosa dice il log](#logs): dove leggerlo. |
 
 ### ⚙️ Problemi di configurazione {: #configuration-problems }
@@ -73,9 +73,9 @@ La risposta esatta del server è nel log ([Cosa dice il log](#logs)).
 | Cosa vedi (finestra) | Codice | Perché | Cosa fare — dove |
 | --- | --- | --- | --- |
 | L'email è disattivata o non funzionante su questa istanza. | `EMAIL_UNAVAILABLE` | La configurazione è cambiata da quando hai aperto la finestra, per esempio dopo un riavvio | **Interfaccia**: [Impostazioni › Amministrazione › Email](email.md#email-tab). |
-| Le email non possono portare collegamenti: LIBREFOLIO_PUBLIC_URL non è impostata, o non può iniziare un collegamento. | `EMAIL_LINKS_UNAVAILABLE` | Manca l'inizio dei collegamenti | **`.env`**: imposta `LIBREFOLIO_PUBLIC_URL`, poi riavvia ([Email con un collegamento](email_flows.md#public-url)). |
+| Le email non possono portare collegamenti: LIBREFOLIO_PUBLIC_URL non è impostata, o non può iniziare un collegamento. | `EMAIL_LINKS_UNAVAILABLE` | Manca l'inizio dei collegamenti | **`.env`**: imposta `LIBREFOLIO_PUBLIC_URL`, poi riavvia ([Email con un collegamento](email_flows/public_url.md#public-url)). |
 | Questo collegamento non funziona più: creane uno nuovo. | `EMAIL_LINK_INVALID` | Collegamento scaduto, usato o revocato | **Interfaccia**: crea un nuovo collegamento e invia quello. |
-| L'account non è attivo: attivalo prima di inviargli un collegamento di reimpostazione. | `EMAIL_ACCOUNT_INACTIVE` | Account disattivato | **Interfaccia**: **Riattiva** in [Utenti e inviti](users.md#actions); oppure **riga di comando**: `user activate` ([CLI](cli_tools.md)). Poi invia di nuovo il collegamento. |
+| L'account non è attivo: attivalo prima di inviargli un collegamento di reimpostazione. | `EMAIL_ACCOUNT_INACTIVE` | Account disattivato | **Interfaccia**: **Riattiva** in [Utenti e inviti](users/accounts.md#actions); oppure **riga di comando**: `user activate` ([CLI](cli_tools/index.md)). Poi invia di nuovo il collegamento. |
 | Inserisci l'indirizzo a cui inviare l'invito. | `EMAIL_RECIPIENT_REQUIRED` | L'invito non contiene alcun indirizzo | **Interfaccia**: digitane uno in **Invia a**. |
 | Questo non è un singolo indirizzo email valido. | `EMAIL_RECIPIENT_INVALID` | Indirizzo non valido. Per una reimpostazione, è quello dell'account stesso | **Interfaccia**: correggi **Invia a**. Per la reimpostazione, copia invece il collegamento. |
 | Il limite orario delle email è raggiunto: riprova tra … min. | `EMAIL_RATE_LIMITED` | Massimo dell'ora raggiunto | Attendi i minuti mostrati. Per aumentare il limite, **`.env`**: alza `LIBREFOLIO_SMTP_MAX_PER_HOUR` e riavvia. |
@@ -94,9 +94,9 @@ La risposta esatta del server è nel log ([Cosa dice il log](#logs)).
 | Docker | `docker compose logs librefolio` |
 | Sull'host | `logs/librefolio.log` nella cartella dei dati ([Struttura del filesystem](filesystem.md)); il server lo stampa anche nella console |
 
-A ogni avvio, subito dopo `Starting LibreFolio`, il server controlla la configurazione, email inclusa ([Controlli all'avvio](configuration_security.md#startup-checks)): una configurazione che non può essere usata (le prime due righe sotto), `none` verso un server fuori dalla tua rete locale (una riga), `LIBREFOLIO_PUBLIC_URL` mancante o non valida (una riga).
+A ogni avvio, subito dopo `Starting LibreFolio`, il server controlla la configurazione, email inclusa ([Controlli all'avvio](configuration_security/startup_checks.md#startup-checks)): una configurazione che non può essere usata (le prime due righe sotto), `none` verso un server fuori dalla tua rete locale (una riga), `LIBREFOLIO_PUBLIC_URL` mancante o non valida (una riga).
 Nessuna di queste ferma l'avvio.
-Gli stessi tre controlli sono in **Impostazioni › Amministrazione › Sicurezza**, riletti quando ne fai richiesta; un esito rimanda alla [scheda Email](email.md#email-tab) (vedi «Sicurezza» in [Impostazioni globali](settings.md)).
+Gli stessi tre controlli sono in **Impostazioni › Amministrazione › Sicurezza**, riletti quando ne fai richiesta; un esito rimanda alla [scheda Email](email.md#email-tab) (vedi «Sicurezza» in [Impostazioni globali](settings/index.md)).
 
 **Avvio e invio**
 
@@ -105,9 +105,9 @@ Gli stessi tre controlli sono in **Impostazioni › Amministrazione › Sicurezz
 | `Email configuration cannot be used: email stays off` | `error` | Una variabile non può essere usata. Una volta per processo del server, all'avvio, con `variable`, `problem` (il codice) e `reason`: la regola che infrange, o perché il file della password non può essere letto. |
 | `LIBREFOLIO_SMTP_… cannot be used (SMTP_…): email stays off until it is fixed` | `error` | All'avvio, dopo la riga sopra, con `check` impostato a `email.smtp`: i controlli all'avvio riportano lo stesso problema. |
 | `LIBREFOLIO_SMTP_TLS=none with …: emails, their links and the SMTP password travel unencrypted; use starttls or tls` | `warning` | All'avvio, con `check` impostato a `email.smtp_encryption`: `none` verso un server fuori dalla tua rete locale, che la riga nomina ([Note di sicurezza](#security)). |
-| `LIBREFOLIO_PUBLIC_URL is not set: emails work, but none with a link (forgotten password, invitation, reset) can go out` | `info` | All'avvio, con `check` impostato a `email.links`: l'email funziona, ma `LIBREFOLIO_PUBLIC_URL` non è impostata ([Email con un collegamento](email_flows.md#public-url)). |
-| `LIBREFOLIO_PUBLIC_URL cannot start a link (it needs http:// or https:// and a host, with no user name, password, ? or #): no email with a link (forgotten password, invitation, reset) can go out` | `warning` | All'avvio, con `check` impostato a `email.links`: l'email funziona, ma la variabile non può iniziare un collegamento ([Email con un collegamento](email_flows.md#public-url)). |
-| `Email sent` | `info` | Il server ha accettato un'email; `kind` dice quale: `test`, `invite`, `password_reset`, `email_verification`, `email_changed`, `email_change_confirmation` (il nuovo indirizzo del proprietario) o `email_change_request` (un cambio richiesto dal Profilo: la conferma e l'avviso). |
+| `LIBREFOLIO_PUBLIC_URL is not set: emails work, but none with a link (forgotten password, invitation, reset) can go out` | `info` | All'avvio, con `check` impostato a `email.links`: l'email funziona, ma `LIBREFOLIO_PUBLIC_URL` non è impostata ([Email con un collegamento](email_flows/public_url.md#public-url)). |
+| `LIBREFOLIO_PUBLIC_URL cannot start a link (it needs http:// or https:// and a host, with no user name, password, ? or #): no email with a link (forgotten password, invitation, reset) can go out` | `warning` | All'avvio, con `check` impostato a `email.links`: l'email funziona, ma la variabile non può iniziare un collegamento ([Email con un collegamento](email_flows/public_url.md#public-url)). |
+| `Email sent` | `info` | Il server ha accettato un'email; `kind` dice quale: `test`, `invite`, `password_reset`, `email_verification`, `admin_setup` (il link di configurazione dell'amministratore iniziale), `email_changed`, `email_change_confirmation` (il nuovo indirizzo del proprietario) o `email_change_request` (un cambio richiesto dal Profilo: la conferma e l'avviso). |
 | `Email not sent` | `warning` | Il server ha rifiutato l'email o non ha risposto: `code`, come in [Errori di invio](#sending-errors), e `detail`, la risposta del server stesso, l'indizio più preciso. |
 | `Email not sent: the hourly limit of the instance is reached` | `warning` | Il limite orario ha fermato un'email; `retry_after` è in secondi. |
 | `Test email sent by an administrator` | `info` | È partita un'email di prova, con `admin_id` e `language`. |
@@ -172,12 +172,12 @@ Le righe di un cambio di email non nominano né il vecchio né il nuovo indirizz
 - **Il certificato viene sempre controllato**, con `starttls` e con `tls`: nessuna opzione lo salta.
 - **`none` invia tutto in chiaro**: messaggi, collegamenti e la password SMTP. Usalo solo per un relay sulla tua macchina o rete. Verso qualsiasi altro server, Impostazioni › Amministrazione › Email mostra un avviso: *Le email, i loro collegamenti e la password SMTP viaggiano non crittografati verso un server fuori dalla rete locale*; anche il log di avvio ne ha uno ([Cosa dice il log](#logs)).
 - **Tieni la password in un file segreto** (`LIBREFOLIO_SMTP_PASSWORD_FILE`) che solo l'utente che esegue LibreFolio può leggere, fuori da `.env` e fuori dalla cartella dei dati. Usa una password per l'app, o un account solo per LibreFolio, che puoi revocare autonomamente.
-- **I collegamenti provengono solo da `LIBREFOLIO_PUBLIC_URL`**, mai da una richiesta: nessuno può far sì che LibreFolio invii a uno dei tuoi utenti un collegamento a un sito di terzi ([Email con un collegamento](email_flows.md#public-url)).
+- **I collegamenti provengono solo da `LIBREFOLIO_PUBLIC_URL`**, mai da una richiesta: nessuno può far sì che LibreFolio invii a uno dei tuoi utenti un collegamento a un sito di terzi ([Email con un collegamento](email_flows/public_url.md#public-url)).
 - **Un collegamento di verifica va solo all'indirizzo dell'account**, e nessuno lo vede, amministratore incluso. **Invia di nuovo il collegamento** chiede la password dell'account, come il login, e un nuovo collegamento disabilita i precedenti.
 - **I nomi restano su una sola riga.** Nome utente, nome dell'invitante e nome dell'istanza finiscono in un'email su una sola riga: i caratteri di controllo e le interruzioni di riga diventano spazi, i controlli bidirezionali vengono rimossi. Un nome utente costruito ad arte non può né aggiungere righe a un'email né mascherare il suo testo.
 - **Nessuna parola di uno sconosciuto in un'email.** La reimpostazione della password, la verifica dell'email e le due email di un cambio di indirizzo possono essere inviate, da chi non è amministratore, a un indirizzo di sua scelta. Queste email si aprono con un semplice «Salve,», senza il nome utente, l'avviso non mostra alcuna parte del nuovo indirizzo e la conferma al nuovo indirizzo nessuna del vecchio: LibreFolio non risolve i domini, quindi anche la fine di un indirizzo è scelta liberamente. Un collegamento di reimpostazione che invii per email è scritto allo stesso modo; il nome utente appare una volta aperto il collegamento. Solo l'email di prova e il collegamento di configurazione dell'amministratore iniziale salutano per nome: li invii tu, o chi gestisce il server.
-- **Le password dimenticate non dicono a nessuno quali account esistono**: la stessa risposta per tutti, la ricerca dopo la risposta, e limiti per indirizzo, per nome utente o indirizzo email, per casella e per account ([Password dimenticate](email_flows.md#forgot-password)).
-- **Cambiare l'indirizzo email di un account richiede la sua password attuale.** Senza di essa, basterebbe un momento dentro la sessione di qualcuno (un cookie di sessione rubato, un computer lasciato sbloccato) per mettere il proprio indirizzo sull'account e poi reimpostarne la password: la reimpostazione via email esiste solo insieme a questa regola. Quando l'email funziona, anche il vecchio indirizzo riceve un avviso, e il nuovo una conferma ([Cambi di indirizzo email](email_flows.md#email-change-notice)).
+- **Le password dimenticate non dicono a nessuno quali account esistono**: la stessa risposta per tutti, la ricerca dopo la risposta, e limiti per indirizzo, per nome utente o indirizzo email, per casella e per account ([Password dimenticate](email_flows/forgot_password.md#forgot-password)).
+- **Cambiare l'indirizzo email di un account richiede la sua password attuale.** Senza di essa, basterebbe un momento dentro la sessione di qualcuno (un cookie di sessione rubato, un computer lasciato sbloccato) per mettere il proprio indirizzo sull'account e poi reimpostarne la password: la reimpostazione via email esiste solo insieme a questa regola. Quando l'email funziona, anche il vecchio indirizzo riceve un avviso, e il nuovo una conferma ([Cambi di indirizzo email](email_flows/email_change.md#email-change-notice)).
 - **Il limite orario** limita ciò che l'istanza può inviare, qualunque cosa accada: alzalo solo quanto ti serve.
 
 ??? info "🏠 Cosa si intende per la tua rete locale — quando appare l'avviso"
@@ -199,4 +199,4 @@ Le righe di un cambio di email non nominano né il vecchio né il nuovo indirizz
 ## 🔗 Correlati
 
 - 📄 **[Email](email.md)** — Dove si trova la configurazione, Le variabili, Esempi, …
-- 📄 **[Email: collegamenti e messaggi](email_flows.md)** — Email con un collegamento, Collegamenti inviati da un amministratore, Password dimenticate, …
+- 📄 **[Email: collegamenti e messaggi](email_flows/index.md)** — Email con un collegamento, Collegamenti inviati da un amministratore, Password dimenticate, …

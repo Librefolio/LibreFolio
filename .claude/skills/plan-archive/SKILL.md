@@ -9,11 +9,11 @@ description: "Use this skill when the user needs to verify, cross-link, or archi
 
 ## Where the journal is
 
-The journal is its **own local Git repository**, beside the main checkout: `../LibreFolio_developer_journal/`. It has no
+The journal is its **own local Git repository**, beside the main checkout; this app's part is its project folder `../LibreFolio_developer_journal/librefolio/`: the journal repository holds one folder per project (`librefolio/` for this app, `librefolio-cloud/` for the hosted service, which commits only its own folder). It has no
 remote and is not part of the public repository. From a worktree, reach it with:
 
 ```bash
-J="$(git rev-parse --path-format=absolute --git-common-dir)/../../LibreFolio_developer_journal"
+J="$(git rev-parse --path-format=absolute --git-common-dir)/../../LibreFolio_developer_journal/librefolio"
 ```
 
 - Every `git mv`, `git add` and `git commit` of an archive runs **inside the journal** (`git -C "$J" …`), on `main`,

@@ -1,5 +1,5 @@
 /**
- * Gate: one global font rule for flags, and no emoji font ahead of the text font (K step 12b).
+ * Gate: one global font rule for flags, one for the other emoji, and no emoji font ahead of the text font (K step 12b).
  *
  * ## What this protects
  *
@@ -11,20 +11,28 @@
  * text characters such as digits, `#` and `*` — the Noto subset 2 covers exactly those, so the family
  * name `'Noto Color Emoji'` must never lead a stack.
  *
+ * The developer's decision of 2026-12-09 (option B of the emoji analysis) adds the second face,
+ * `'LF Emoji'`, right after `'LF Flags'` in every stack: the other emoji, Apple's own on Apple devices,
+ * elsewhere one self-hosted file (`/fonts/lf-emoji/lf-emoji.woff`) that `scripts/update_js_cache.py`
+ * cuts from a pinned Noto font to the emoji the app and the guide write. Its `unicode-range` leaves out
+ * every text sign — digits, `#`, `*`, ©, ®, ™, `‼`, `⁉`, the arrows, the geometric shapes — and the flags.
+ *
  * The contract, as this file checks it:
  *
- *   (a) `static/lf-flags.css` — tracked, outside the gitignored `static/fonts/` — holds exactly one
- *       `@font-face`: family `'LF Flags'`; `src:` `local('Apple Color Emoji')`, `local('AppleColorEmoji')`,
+ *   (a) `static/lf-flags.css` — tracked, outside the gitignored `static/fonts/` — holds exactly two
+ *       `@font-face`. `'LF Flags'`: `src:` `local('Apple Color Emoji')`, `local('AppleColorEmoji')`,
  *       `local('Noto Color Emoji')`, `local('NotoColorEmoji')`, then
  *       `url('/fonts/noto-color-emoji/noto-color-emoji.0.woff2') format('woff2')`, in this order;
- *       `unicode-range: U+1F1E6-1F1FF` and nothing else.
+ *       `unicode-range: U+1F1E6-1F1FF` and nothing else. `'LF Emoji'`: the same four `local()` names,
+ *       then `url('/fonts/lf-emoji/lf-emoji.woff') format('woff')`; its `unicode-range` is
+ *       `EMOJI_RANGE` and holds none of the text signs above nor a regional indicator.
  *   (b) `src/app.html` and `static/offline.html` link `/lf-flags.css` and no longer link the generated
  *       `noto-color-emoji.css` — and no stylesheet of the app references it any other way.
- *   (c) `src/app.css`: `html`, `@theme --font-sans` and `.emoji-flag` are `'LF Flags', Inter, system-ui,
- *       sans-serif`; `@theme --font-mono` is `'LF Flags'` + Tailwind's monospace stack; no component
- *       overrides the font-family of `.emoji-flag` (TransactionsTable's local rule is gone).
- *       `static/offline.html`: every font-family stack starts with `'LF Flags'` and its `.emoji-flag`
- *       equals the app's.
+ *   (c) `src/app.css`: `html`, `@theme --font-sans` and `.emoji-flag` are `'LF Flags', 'LF Emoji', Inter,
+ *       system-ui, sans-serif`; `@theme --font-mono` is `'LF Flags', 'LF Emoji'` + Tailwind's monospace
+ *       stack; no component overrides the font-family of `.emoji-flag` (TransactionsTable's local rule is
+ *       gone). `static/offline.html`: every font-family stack starts with `'LF Flags', 'LF Emoji'` and its
+ *       `.emoji-flag` equals the app's.
  *   (d) No source of the app — `src` (CSS, `<style>` blocks, inline style strings, scripts) and
  *       `static/offline.html` — names Apple Color Emoji, Noto Color Emoji, Segoe UI Emoji or Segoe UI
  *       Symbol outside a comment. Those names live only as `local()` sources of `static/lf-flags.css`,
@@ -68,9 +76,30 @@ const GENERATED = new Set(['src/lib/api/generated.ts', 'src/lib/api/generated-to
 const FLAG_FACE = 'LF Flags';
 const FLAGS_RANGE = 'U+1F1E6-1F1FF';
 const FLAGS_FILE = '/fonts/noto-color-emoji/noto-color-emoji.0.woff2';
-const EXPECTED_SRC = ['local(Apple Color Emoji)', 'local(AppleColorEmoji)', 'local(Noto Color Emoji)', 'local(NotoColorEmoji)', `url(${FLAGS_FILE}) format(woff2)`];
-const SANS_STACK = [FLAG_FACE, 'Inter', 'system-ui', 'sans-serif'];
-const MONO_STACK = [FLAG_FACE, 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'Liberation Mono', 'Courier New', 'monospace'];
+const LOCAL_SOURCES = ['local(Apple Color Emoji)', 'local(AppleColorEmoji)', 'local(Noto Color Emoji)', 'local(NotoColorEmoji)'];
+const EXPECTED_SRC = [...LOCAL_SOURCES, `url(${FLAGS_FILE}) format(woff2)`];
+const EMOJI_FACE = 'LF Emoji';
+const EMOJI_FILE = '/fonts/lf-emoji/lf-emoji.woff';
+const EXPECTED_EMOJI_SRC = [...LOCAL_SOURCES, `url(${EMOJI_FILE}) format(woff)`];
+/** The characters 'LF Emoji' may draw. scripts/update_js_cache.py reads the same range from static/lf-flags.css to cut its file. */
+const EMOJI_RANGE = 'U+200D,U+FE0F,U+2139,U+231A-231B,U+2328,U+23CF,U+23E9-23F3,U+23F8-23FA,U+2600-27A0,U+27A2-27BF,U+2B1B-2B1C,U+2B50,U+2B55,U+3030,U+303D,U+3297,U+3299,U+1F000-1F1E5,U+1F200-1FAFF,U+E0020-E007F';
+/** Text signs no emoji face may draw: ASCII (digits, '#', '*'), ©, ®, ™, ‼, ⁉, the arrows, the geometric shapes — and the flags, which are 'LF Flags'. */
+const TEXT_SIGNS: Array<[number, number]> = [
+    [0x00, 0x7f],
+    [0xa9, 0xa9],
+    [0xae, 0xae],
+    [0x203c, 0x203c],
+    [0x2049, 0x2049],
+    [0x2122, 0x2122],
+    [0x2190, 0x21ff],
+    [0x25a0, 0x25ff],
+    [0x27a1, 0x27a1],
+    [0x2934, 0x2935],
+    [0x2b05, 0x2b07],
+    [0x1f1e6, 0x1f1ff],
+];
+const SANS_STACK = [FLAG_FACE, EMOJI_FACE, 'Inter', 'system-ui', 'sans-serif'];
+const MONO_STACK = [FLAG_FACE, EMOJI_FACE, 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'Liberation Mono', 'Courier New', 'monospace'];
 
 /** The four emoji families no stack may name. `\s*` so the PostScript spellings (`AppleColorEmoji`) are caught too; a hyphenated path (`noto-color-emoji`) is not a family name and is not. */
 const EMOJI_FAMILY = /apple\s*color\s*emoji|noto\s*color\s*emoji|segoe\s*ui\s*emoji|segoe\s*ui\s*symbol/gi;
@@ -226,6 +255,15 @@ function normalizeSource(source: string): string {
     return collapse(source);
 }
 
+/** A unicode-range value as `[first, last]` pairs. */
+function rangesOf(value: string): Array<[number, number]> {
+    return value.split(',').map((part) => {
+        const match = /^U\+([0-9A-F]+)(?:-([0-9A-F]+))?$/i.exec(part.trim());
+        if (!match) throw new Error(`not a unicode-range entry: ${part}`);
+        return [parseInt(match[1], 16), parseInt(match[2] ?? match[1], 16)];
+    });
+}
+
 const declarationsOf = (rules: CssRule[], prop: string): Declaration[] => rules.flatMap((rule) => rule.declarations.filter((d) => d.prop === prop));
 
 /** The `<link>` elements of a markup file, comments ignored: `{rel, href}` pairs. */
@@ -293,14 +331,23 @@ const scannedFiles = (): string[] => [...sourceFiles(), OFFLINE_HTML];
 // The gate
 // ---------------------------------------------------------------------------
 
-describe('flag font — one global rule for flags, no emoji font ahead of text (K step 12b gate)', () => {
+describe('flag font — one global rule for flags and one for emoji, no emoji font ahead of text (K step 12b gate)', () => {
     describe('(a) static/lf-flags.css', () => {
-        it("declares exactly one 'LF Flags' face: Apple local names, Noto local names, then the self-hosted flags subset — flags range only", () => {
-            expect(existsSync(join(FRONTEND, LF_FLAGS_CSS)), `${LF_FLAGS_CSS} must exist: the tracked home of the 'LF Flags' face (static/fonts/ is gitignored)`).toBe(true);
+        const faces = (): CssRule[] => allRules(parseCss(read(LF_FLAGS_CSS))).filter((rule) => rule.prelude.toLowerCase() === '@font-face');
+        const familyOf = (face: CssRule): string[] => declarationsOf([face], 'font-family').map((d) => unquote(d.value));
+        const faceOf = (family: string): CssRule => {
+            const found = faces().filter((face) => familyOf(face).includes(family));
+            expect(found, `${LF_FLAGS_CSS} must hold exactly one @font-face of '${family}'`).toHaveLength(1);
+            return found[0];
+        };
 
-            const faces = allRules(parseCss(read(LF_FLAGS_CSS))).filter((rule) => rule.prelude.toLowerCase() === '@font-face');
-            expect(faces, `${LF_FLAGS_CSS} must hold exactly one @font-face`).toHaveLength(1);
-            const [face] = faces;
+        it("holds exactly two faces: 'LF Flags' and 'LF Emoji'", () => {
+            expect(existsSync(join(FRONTEND, LF_FLAGS_CSS)), `${LF_FLAGS_CSS} must exist: the tracked home of the 'LF Flags' and 'LF Emoji' faces (static/fonts/ is gitignored)`).toBe(true);
+            expect(faces().map(familyOf), `${LF_FLAGS_CSS} must hold the flag face and the emoji face, nothing else`).toEqual([[FLAG_FACE], [EMOJI_FACE]]);
+        });
+
+        it("declares the 'LF Flags' face: Apple local names, Noto local names, then the self-hosted flags subset — flags range only", () => {
+            const face = faceOf(FLAG_FACE);
             const descriptor = (prop: string): string[] => face.declarations.filter((d) => d.prop === prop).map((d) => d.value);
 
             expect(descriptor('font-family').map(unquote), "the face is named 'LF Flags'").toEqual([FLAG_FACE]);
@@ -312,6 +359,29 @@ describe('flag font — one global rule for flags, no emoji font ahead of text (
                 descriptor('unicode-range').map((value) => value.toUpperCase().replace(/\s+/g, '')),
                 'unicode-range: the regional indicators and nothing else',
             ).toEqual([FLAGS_RANGE]);
+        });
+
+        it("declares the 'LF Emoji' face: the same local names, then the self-hosted emoji file — EMOJI_RANGE", () => {
+            const face = faceOf(EMOJI_FACE);
+            const descriptor = (prop: string): string[] => face.declarations.filter((d) => d.prop === prop).map((d) => d.value);
+            expect(
+                descriptor('src').map((value) => splitTopLevel(value).map(normalizeSource)),
+                'src: the two Apple names, the two Noto names, then the self-hosted emoji file — in this order',
+            ).toEqual([EXPECTED_EMOJI_SRC]);
+            expect(
+                descriptor('unicode-range').map((value) => value.toUpperCase().replace(/\s+/g, '')),
+                'unicode-range: EMOJI_RANGE (scripts/update_js_cache.py cuts the file to the emoji inside it)',
+            ).toEqual([EMOJI_RANGE]);
+        });
+
+        it("the 'LF Emoji' range draws no text sign and no flag", () => {
+            const range = rangesOf(EMOJI_RANGE);
+            const overlaps = TEXT_SIGNS.flatMap(([lo, hi]) =>
+                range.filter(([first, last]) => first <= hi && last >= lo).map(([first, last]) => `U+${first.toString(16).toUpperCase()}-${last.toString(16).toUpperCase()} overlaps text U+${lo.toString(16).toUpperCase()}-${hi.toString(16).toUpperCase()}`),
+            );
+            expect(overlaps, 'an emoji face over a text sign draws digits, #, *, (c), arrows with emoji glyphs').toEqual([]);
+            // Positive control: the reading sees an overlap when there is one.
+            expect(rangesOf('U+30-39, U+1F600').some(([first, last]) => first <= 0x7f && last >= 0x00)).toBe(true);
         });
     });
 
@@ -336,10 +406,10 @@ describe('flag font — one global rule for flags, no emoji font ahead of text (
         });
     });
 
-    describe('(c) the stacks put LF Flags first, then the text font', () => {
+    describe('(c) the stacks put LF Flags and LF Emoji first, then the text font', () => {
         const appCss = allRules(parseCss(read(APP_CSS)));
 
-        it("app.css: html font-family is 'LF Flags', Inter, system-ui, sans-serif", () => {
+        it("app.css: html font-family is 'LF Flags', 'LF Emoji', Inter, system-ui, sans-serif", () => {
             const stacks = declarationsOf(
                 appCss.filter((rule) => rule.prelude === 'html'),
                 'font-family',
@@ -353,15 +423,15 @@ describe('flag font — one global rule for flags, no emoji font ahead of text (
             expect(declarationsOf(theme, '--color-libre-green'), 'positive control: the @theme block of app.css is read').toHaveLength(1);
             expect(
                 declarationsOf(theme, '--font-sans').map((d) => familyList(d.value)),
-                "@theme --font-sans: 'LF Flags' then the text stack (Tailwind's default ends with the four emoji families)",
+                "@theme --font-sans: 'LF Flags', 'LF Emoji' then the text stack (Tailwind's default ends with the four emoji families)",
             ).toEqual([SANS_STACK]);
             expect(
                 declarationsOf(theme, '--font-mono').map((d) => familyList(d.value)),
-                "@theme --font-mono: 'LF Flags' then Tailwind's monospace stack",
+                "@theme --font-mono: 'LF Flags', 'LF Emoji' then Tailwind's monospace stack",
             ).toEqual([MONO_STACK]);
         });
 
-        it("app.css: .emoji-flag is 'LF Flags', Inter, system-ui, sans-serif", () => {
+        it("app.css: .emoji-flag is 'LF Flags', 'LF Emoji', Inter, system-ui, sans-serif", () => {
             const stacks = declarationsOf(
                 appCss.filter((rule) => rule.prelude === '.emoji-flag'),
                 'font-family',
@@ -402,14 +472,14 @@ describe('flag font — one global rule for flags, no emoji font ahead of text (
             ];
             expect(sites.length, 'positive control: the font-family stacks of offline.html are found').toBeGreaterThan(0);
 
-            const notFirst = sites.filter((site) => site.stack[0] !== FLAG_FACE).map((site) => `${site.where}: ${site.stack.join(', ')}`);
-            expect(notFirst, ['', "offline.html: these stacks do not start with 'LF Flags':", ...notFirst, ''].join('\n  ')).toEqual([]);
+            const notFirst = sites.filter((site) => site.stack[0] !== FLAG_FACE || site.stack[1] !== EMOJI_FACE).map((site) => `${site.where}: ${site.stack.join(', ')}`);
+            expect(notFirst, ['', "offline.html: these stacks do not start with 'LF Flags', 'LF Emoji':", ...notFirst, ''].join('\n  ')).toEqual([]);
 
             const emojiFlag = declarationsOf(
                 rules.filter((rule) => rule.prelude === '.emoji-flag'),
                 'font-family',
             ).map((d) => familyList(d.value));
-            expect(emojiFlag, "offline.html .emoji-flag equals app.css's: 'LF Flags', Inter, system-ui, sans-serif").toEqual([SANS_STACK]);
+            expect(emojiFlag, "offline.html .emoji-flag equals app.css's: 'LF Flags', 'LF Emoji', Inter, system-ui, sans-serif").toEqual([SANS_STACK]);
         });
     });
 

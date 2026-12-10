@@ -29,6 +29,7 @@ La tarjeta superior responde a *¿qué activos se comparan?* Cada chip es un act
 **Cómo leerla**
 
 - **Añade activos con el +**, elimina uno con su **×**, o cambia varios a la vez con **Seleccionar todo**, **Deseleccionar todo**, **Invertir** y **Mis activos** — hasta **100 activos**.
+- **Mis activos** abre un menú: **Todas mis posiciones**, o un bróker concreto en **Por bróker**. Tu elección reemplaza la selección por los activos que se poseen el último día del periodo.
 - **El contador** — *3 en el análisis, de 42 que se pueden analizar* — cuenta los activos seleccionados que se están analizando, de entre todos los que podrían estarlo en el periodo definido en la barra de herramientas.
 - **Un chip discontinuo** no se puede analizar en este periodo: sigue seleccionado, pero queda fuera de los resultados. **Un chip ámbar** se analiza, con una advertencia. Pasa el cursor o toca un chip para leer el motivo.
 - **Si el periodo deja algunos activos sin precios**, una franja ámbar ofrece **Usar el periodo en el que todos tienen precios**, que desplaza las fechas de la página para abarcarlos a todos.
@@ -214,4 +215,4 @@ Cuando algo va mal con los datos, la pestaña lo indica una sola vez, justo deba
 - 📋 **[Lista de activos](index.md)** — la pestaña Activos, su barra de herramientas y su rango de fechas
 - 🛡️ **[Pestaña Riesgo del panel](../dashboard/risk.md)** — las mismas preguntas, para tu propia cartera
 - 📊 **[Métricas de riesgo](../../financial-theory/technical-analysis/risk-metrics/index.md)** — la teoría que hay detrás de cada sección de esta pestaña
-- 🛠️ **[Detalles técnicos](../../developer/frontend/components/features/risk-lab.md)** — para desarrolladores: cómo funciona esta pestaña por dentro
+- 🛠️ **[Detalles técnicos](../../developer/frontend/components/features/risk-lab/index.md)** — para desarrolladores: cómo funciona esta pestaña por dentro

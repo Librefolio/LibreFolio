@@ -56,6 +56,6 @@ sweep passed 15 of 15, and the served bundle was checked for the new values.
 | Dashboard thresholds (at the time) | `frontend/src/routes/(app)/dashboard/+page.svelte` |
 | Dashboard thresholds since 04/11 (`denseRow: 990`, the `portfolio` scope; `90dad9c25`) | `frontend/src/lib/features/portfolio-view/portfolioScopeProfile.ts` |
 | Asset detail thresholds | `frontend/src/routes/(app)/assets/[id]/+page.svelte` |
-| Plan 48 (step 5, the correction) | `LibreFolio_developer_journal/Release_2/Phase_0/48_uiPolish/plan-phase00UiPolish.prompt.md` |
-| Backlog (V-19, 48-1) | `LibreFolio_developer_journal/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
+| Plan 48 (step 5, the correction) | `LibreFolio_developer_journal/librefolio/Release_2/phases/48_uiPolish/plan-phase00UiPolish.prompt.md` |
+| Backlog (V-19, 48-1) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
 | AI Export trigger (48-1) | `frontend/src/lib/features/ai-export/AiExportMenu.svelte` |

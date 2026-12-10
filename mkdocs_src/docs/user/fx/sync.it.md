@@ -74,7 +74,7 @@ Lo stesso vale tra schede del browser e utenti: il server rifiuta una seconda si
 
 Quando il tuo amministratore attiva lo scheduler in background, LibreFolio aggiorna da solo i tassi recenti di
 ogni coppia con un provider, agli orari scelti: vedi
-[Scheduler dati di mercato](../../admin/settings.md#market-data-scheduler).
+[Scheduler dati di mercato](../../admin/settings/scheduler.md#market-data-scheduler).
 
 ---
 
@@ -83,4 +83,4 @@ ogni coppia con un provider, agli orari scelti: vedi
 - ➕ **[Aggiungere una coppia](add-pair.md)** — Rotte dirette e a catena
 - 🔌 **[Provider FX](providers/index.md)** — Le banche centrali da cui LibreFolio legge i tassi
 - ⚙️ **[Configurazione provider](detail/provider.md)** — Rotte, priorità e fallback di una coppia
-- 🧑‍💻 Per gli sviluppatori: **[Configurazione e routing FX](../../developer/backend/fx/configuration.md)**
+- 🧑‍💻 Per gli sviluppatori: **[Configurazione e routing FX](../../developer/backend/fx/configuration/index.md)**

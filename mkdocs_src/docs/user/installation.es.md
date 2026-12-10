@@ -135,7 +135,7 @@ Docker descarga la imagen oficial de GHCR e inicia LibreFolio. La etiqueta `late
 
 Abre tu navegador en **`http://localhost:6040`**.
 
-En tu primera visita, LibreFolio muestra la página de inicio de sesión: haz clic en **Regístrate aquí** para crear tu cuenta. La primera cuenta se convierte automáticamente en el **administrador**; para dar acceso a otras personas, envíales un [enlace de invitación](../admin/users.md#invitations).
+En tu primera visita, LibreFolio muestra la página de inicio de sesión: haz clic en **Regístrate aquí** para crear tu cuenta. La primera cuenta se convierte automáticamente en el **administrador**; para dar acceso a otras personas, envíales un [enlace de invitación](../admin/users/invitations.md#invitations).
 
 ??? tip "🖥️ Consulta el estado y los registros (opcional)"
 
@@ -208,7 +208,7 @@ Cada versión se publica con estas etiquetas:
 
 Toda la configuración de LibreFolio, como el puerto y la clave de seguridad de la sesión, se encuentra en el archivo `.env` como variables de entorno.
 
-Para conocer cada opción y cómo se resuelve su valor, consulta la [Guía de configuración del Manual del administrador](../admin/configuration.md).
+Para conocer cada opción y cómo se resuelve su valor, consulta la [Guía de configuración del Manual del administrador](../admin/configuration/index.md).
 
 ---
 

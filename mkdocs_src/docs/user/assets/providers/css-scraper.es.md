@@ -55,10 +55,12 @@ Haz clic en **Probar configuración**: **Precio actual** debe mostrar el número
 
 ## 🛠️ Solución de problemas
 
+**Probar la configuración** muestra qué ha fallado:
+
 | Lo que ves | Qué hacer |
 |---|---|
-| **No se encontró el elemento del precio** | Puede que el diseño de la página haya cambiado: vuelve a copiar el selector. |
-| **No se pudo analizar el precio** | Comprueba el **Formato numérico**. El elemento debe contener solo el número: los espacios, €, $, £, ¥ y % se ignoran, pero las letras como `EUR` no se ignoran. |
+| **Instrumento no encontrado en el proveedor.** | Puede que el diseño de la página haya cambiado: vuelve a copiar el selector. |
+| **No se pudo interpretar la respuesta del proveedor.** | Comprueba el **Formato numérico**. El elemento debe contener solo el número: los espacios, €, $, £, ¥ y % se ignoran, pero las letras como `EUR` no se ignoran. |
 | **Error HTTP** o **Solicitud fallida** | Comprueba la URL; aumenta el **Tiempo de espera (segundos)** para un sitio lento. El error 403 significa que el sitio rechaza las visitas automatizadas. |
 | **En pausa por demasiadas solicitudes hasta …** | El sitio rechazó la visita porque LibreFolio lo visitó con demasiada frecuencia: LibreFolio no volverá a visitarlo hasta entonces. Tus otros sitios no se ven afectados. |
 | Un número incorrecto | El selector coincide con otro elemento (LibreFolio usa la primera coincidencia): hazlo más específico. |

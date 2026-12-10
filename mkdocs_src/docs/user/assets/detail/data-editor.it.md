@@ -44,8 +44,10 @@ Un salvataggio viene rifiutato, con un messaggio che indica l'evento responsabil
 
 - **un evento è in una valuta diversa da quella dell'asset**: ciò deriva da una riga CSV, che conserva la valuta con cui è stata scritta ([sotto](#import-from-csv));
 - **il nuovo Tipo di un evento è quello che un altro dei tuoi eventi ha in quella data**: scambiare i tipi di due eventi in un unico salvataggio funziona, e funziona anche eliminare quell'altro evento nello stesso salvataggio;
-- **elimini un evento a cui è collegata una transazione**: il messaggio indica l'evento e quante transazioni lo utilizzano. Rimuovi prima il collegamento da quelle transazioni. Nelle versioni precedenti a LibreFolio 1.3, il resto del salvataggio andava a buon fine e quell'eliminazione veniva saltata con un avviso;
+- **elimini un evento a cui è collegata una transazione**: il messaggio indica l'evento e quante transazioni lo utilizzano. Rimuovi prima il collegamento da quelle transazioni;
 - **cambi il Tipo di uno split le cui rettifiche collegate non hanno un valore di acquisto**: senza lo split, quelle unità risulterebbero acquistate a un prezzo sconosciuto. Il messaggio conta quelle rettifiche, comprese quelle presso un broker che non puoi vedere; assegna loro prima un valore di acquisto, poi cambia il Tipo;
+- **un Importo ha troppe cifre**: un evento conserva al massimo 12 cifre prima della virgola, 6 decimali e 15 cifre significative;
+- **il rapporto di uno split non è maggiore di 0**: scrivi 2 per uno split 2 a 1, 0,5 per uno split inverso 1 a 2;
 - **un Tipo non è uno dei cinque**: anche questo deriva da una riga CSV.
 
 ---
@@ -74,7 +76,7 @@ Un salvataggio viene rifiutato, con un messaggio che indica l'evento responsabil
 
     `date`, `type` e `amount` sono obbligatori. `type` è uno tra `DIVIDEND`, `INTEREST`, `SPLIT`, `PRICE_ADJUSTMENT` e `MATURITY_SETTLEMENT`: qualsiasi altro valore viene rifiutato al salvataggio.
 
-    `value` è accettato al posto di `amount`, così un file di eventi esportato da LibreFolio (il backup offerto quando [cambi la valuta di un asset](../create-edit.md#editing-an-asset)) si può reimportare, ignorando le altre sue colonne. Attenzione a due limiti:
+    `value` è accettato al posto di `amount`, così un file di eventi esportato da LibreFolio (il backup offerto quando [cambi la valuta di un asset](../create-edit/edit.md)) si può reimportare, ignorando le altre sue colonne. Attenzione a due limiti:
 
     - **Un evento per data e tipo**: le righe che condividono sia la data sia il tipo vengono tutte escluse come duplicati; un dividendo e uno split nello stesso giorno si importano insieme.
     - **Righe contrassegnate `PROVIDER`**: quando l'asset ha un provider, vengono escluse e l'editor ti dice quante; sincronizza l'asset per caricarle. Quando l'asset non ha un provider, vengono aggiunte come tuoi eventi.

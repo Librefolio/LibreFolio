@@ -46,6 +46,7 @@ La página **Brókeres** muestra una tarjeta por bróker, con su valor (**NAV**)
 ## ✏️ Editar o eliminar un bróker
 
 - **Editar** — el lápiz de la tarjeta del bróker o **Editar** en la barra de herramientas del bróker. Los Propietarios y los Editores pueden editar un bróker.
+- **Perfil operativo** — se muestra solo cuando editas un bróker y lo usan las Herramientas. Divisa por divisa, el **Tipo de orden**, el **Incremento**, la **Comisión de compra** y la **Comisión de venta**; para todo el bróker, la **Conversión de divisas** y el **Régimen fiscal**. Los campos se explican en [Brókeres](../tools/pac-allocator/scenario.md#brokers) del asignador PAC.
 - **Eliminar** — la papelera de la tarjeta del bróker. Solo un Propietario puede eliminar un bróker. Si aún contiene transacciones, LibreFolio indica cuántas son y ofrece **Ir a las transacciones** o **Eliminar bróker y transacciones**, que también las elimina. Los activos que transfirió a otro bróker, incluido uno compartido, permanecen allí como una posición de apertura con su coste de transferencia, a partir de la fecha de transferencia: la ganancia de ese bróker incluye entonces también lo que se ganó antes de la transferencia. Los activos que otro bróker le transfirió salen del otro bróker como un ajuste que retira las unidades: este no tiene valor, así que las unidades únicamente reducen la cantidad, y su coste se contabiliza como una pérdida realizada allí ([Ajustes salientes](../../financial-theory/instruments/transaction-types/adjustment.md#outgoing-adjustments)). Las transferencias de fondos con otro bróker se convierten allí en un depósito o un retiro.
 
 ---
@@ -100,8 +101,8 @@ La pestaña **Resumen** responde a «¿cómo va esta cuenta?» con los mismos bl
 
 - **Tarjetas de KPI** — **P&L período**, **Rentabilidades** y **Patrimonio neto** ([Tarjetas de KPI](../dashboard/kpi-cards.md)).
 - **Saldos de efectivo** — el efectivo mantenido aquí al final del periodo, por divisa.
-- **Gráfico de crecimiento** — las vistas **Abs**, **%** y **P&L**, con P&L como **Línea**, **Velas** o **Ingresos** ([Gráfico de crecimiento de la cartera](../dashboard/charts.md#portfolio-growth-chart), [Modo P&L](../dashboard/charts.md#pnl-mode)). La vista que elijas se comparte con el Panel.
-- **Asignación** — por tipo, sector y geografía ([Panel de asignación](../dashboard/charts.md#allocation-panel)); **Analizar** abre la [pestaña Asignación](../dashboard/allocation.md) del bróker, donde puedes conservar solo algunas clases y dejar activos fuera del 100 %.
+- **Gráfico de crecimiento** — las vistas **Abs**, **%** y **P&L**, con P&L como **Línea**, **Velas** o **Ingresos** ([Gráfico de crecimiento de la cartera](../dashboard/charts/growth.md), [Modo P&L](../dashboard/charts/pnl.md)). La vista que elijas se comparte con el Panel.
+- **Asignación** — por tipo, sector y geografía ([Panel de asignación](../dashboard/charts/allocation-panel.md)); **Analizar** abre la [pestaña Asignación](../dashboard/allocation.md) del bróker, donde puedes conservar solo algunas clases y dejar activos fuera del 100 %.
 
 Al volver a un bróker que ya abriste, se muestran sus últimas cifras de inmediato, actualizadas en segundo plano si algo cambió ([Volver y actualizar](../dashboard/index.md#coming-back-and-refreshing)). **Actualizar** recalcula a petición, incluidos la pestaña **Riesgo** y el panel de lotes.
 
@@ -109,7 +110,7 @@ Al volver a un bróker que ya abriste, se muestran sus últimas cifras de inmedi
 
 ## 🔍 Pestaña Posiciones
 
-La pestaña **Posiciones** enumera lo que tienes en este bróker, en el mismo panel que las [Posiciones del Panel](../dashboard/positions.md):
+La pestaña **Posiciones** enumera lo que tienes en este bróker, en el mismo panel que las [Posiciones del Panel](../dashboard/positions/index.md):
 
 <div class="lf-screenshot-carousel" data-carousel="carousel-broker-positions" data-carousel-interval="6000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
   <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="brokers" data-name="positions-holdings-table" data-title="📋 Cartera (Tabla)" alt="Vista de tabla de la cartera del bróker">
@@ -120,7 +121,7 @@ La pestaña **Posiciones** enumera lo que tienes en este bróker, en el mismo pa
 
 - **Cartera** muestra tus posiciones (cantidad, valor, peso); **Periodo** muestra las ganancias y pérdidas de cada posición durante las fechas seleccionadas. Ambas vistas se presentan como **Tabla** o **Mapa**.
 - La columna **YOC** es el [Rendimiento sobre coste](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/yield-on-cost.md) de cada posición en este bróker.
-- **Analizar lotes** abre el panel de [Análisis de lotes FIFO](../dashboard/positions.md#fifo-lots-analysis) debajo de la lista: encuéntralo en el menú **⋮** de una fila, o haz clic con el botón derecho en el activo de la tabla o del mapa (en un teléfono, mantén pulsada su fila en la tabla).
+- **Analizar lotes** abre el panel de [Análisis de lotes FIFO](../dashboard/positions/lots.md) debajo de la lista: encuéntralo en el menú **⋮** de una fila, o haz clic con el botón derecho en el activo de la tabla o del mapa (en un teléfono, mantén pulsada su fila en la tabla).
 
 ---
 

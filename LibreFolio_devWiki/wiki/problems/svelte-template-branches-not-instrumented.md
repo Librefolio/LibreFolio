@@ -73,7 +73,7 @@ measurement: the build is instrumented by `vite-plugin-istanbul`, which reads th
 rewrites it, and the branches counted on `.svelte` files went from 0 to 11 620. The same commit made the JS pipeline
 istanbul end to end and stopped a double count of shared files. Points 1 and 2 of the consequences describe the V8
 measurement; point 3 stands. What remains is weaker and documented: the remap from compiled closures is reliable about
-*whether a component was reached*, much less about *whether line X is covered* (`coverage-model.md`, «Coverage is a
+*whether a component was reached*, much less about *whether line X is covered* (`coverage-model/reading.md`, «Coverage is a
 map, not a grade»).
 
 Until 2026-10-13 this section read «Accepted, not fixed»; the backlog's C-72 found it contradicted by `b4d270735`.
@@ -87,7 +87,7 @@ Until 2026-10-13 this section read «Accepted, not fixed»; the backlog's C-72 f
 | Build instrumentation | `frontend/vite.config.ts` — `vite-plugin-istanbul`, gated on `COVERAGE_INSTRUMENT=1` |
 | Vitest coverage provider | `frontend/vitest.config.ts` — `provider: 'istanbul'` (V8 reports an **empty branch map** for a Svelte template; that is the whole reason for this page) |
 | Report classification | `scripts/test_runner/_coverage.py` — `coverage-report --lang js` |
-| Developer docs, «Why istanbul, and no monocart any more» | `mkdocs_src/docs/developer/test-walkthrough/coverage-model.md` |
+| Developer docs, «Why istanbul, and no monocart any more» | `mkdocs_src/docs/developer/test-walkthrough/coverage-model/js-collection.md` |
 | Extraction precedent | `frontend/src/lib/features/transactions/import/ImportWizardModal.svelte` |
 
 > **Path note (2026-09-01)**: this table cited `frontend/mcr.config.js`. **That file

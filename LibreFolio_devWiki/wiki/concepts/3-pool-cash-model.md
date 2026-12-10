@@ -106,6 +106,13 @@ K_new = K_old - remaining
 R_new = R_mid
 ```
 
+### Order inside a day (since 2026-11-24)
+
+A day's rows are replayed as: cash income (DIVIDEND, INTEREST) first, then position additions, reductions, and the
+other non-position rows (a linked cash arrival after its same-day departure). So an income spent the same day reaches R
+before the BUY drains it. Before, a same-day DRIP was counted as new capital:
+[[problems/same-day-income-counted-as-new-capital]]. A REWARD moves no cash, so K and R stay unchanged.
+
 ### FEE / TAX (F > 0)
 Reduce returns first; if deficit, absorb into capital:
 ```
@@ -219,8 +226,8 @@ The new K/R/W model supersedes the earlier informal 2-pool description ("deposit
 | Theory — exchange result on foreign cash, reconciliation | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/index.en.md` |
 | Theory — the pools by broker, example D | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.en.md` |
 | Sold cost C (average-cost step, since 2026-10-07) | `backend/app/services/financial_math/average_cost.py` |
-| KPI realized P&L from `realized_sales` (since 2026-10-07) | `backend/app/services/portfolio_service.py` |
-| Math spec §11 | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/portfolio_engine_architecture_v2.md` |
+| KPI realized P&L from `realized_sales` (since 2026-10-07) | `backend/app/services/portfolio/portfolio_service.py` |
+| Math spec §11 | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/portfolio_engine_architecture_v2.md` |
 | GrowthChart component | `frontend/src/lib/features/dashboard/GrowthChart.svelte` |
 | Dashboard page | `frontend/src/routes/(app)/dashboard/+page.svelte` |
 | vNext unit tests | `backend/test_scripts/test_services/test_portfolio_engine_vnext.py` |

@@ -219,4 +219,4 @@ This prevents transient negative quantities and ensures SELL always reads the co
 - 🔁 **[Buy & Sell](../../instruments/transaction-types/buy-sell.md)** — Transactions that feed the WAC pool
 - 📈 **[NAV / Net Worth](portfolio-engine/nav.md)** — How WAC-based book value differs from market-price NAV
 - 📖 **[Book Value](portfolio-engine/book-value.md)** — Open cost basis: the sum of historical costs
-- ⚖️ **[WAC & Cost Basis (Developer Manual)](../../../developer/backend/transactions/wac.md)** — The single average-cost implementation and its callers
+- ⚖️ **[WAC & Cost Basis (Developer Manual)](../../../developer/backend/transactions/wac/index.md)** — The single average-cost implementation and its callers

@@ -6,7 +6,7 @@
 
 ## 📥 Cómo exportar
 
-Exporta tu historial de transacciones como **CSV** desde Trade Republic y súbelo en LibreFolio. Para ver el proceso de importación paso a paso, consulta la **[Guía de importación](how-to.md)**.
+Exporta tu historial de transacciones como **CSV** desde Trade Republic y súbelo en LibreFolio. Para ver el proceso de importación paso a paso, consulta la **[Guía de importación](how-to/index.md)**.
 
 ## 📝 Notas
 

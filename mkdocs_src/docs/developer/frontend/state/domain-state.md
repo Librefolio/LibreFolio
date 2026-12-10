@@ -96,7 +96,8 @@ The bus never spins the **Refresh** button: it waits only for the requests its p
 | `POST`/`PATCH`/`DELETE /assets` | Always |
 | `POST /assets/merge` | Unless the answer says `dry_run: true` |
 | `POST /assets/prices/sync` | When a result has `points_changed > 0` or `events_changed > 0` |
-| `POST`/`DELETE` on the other `/assets/prices…` paths, `/prices/current` included | Always, except `/prices/query` and `/prices/period-changes` (reads) |
+| `POST`/`DELETE` on the other `/assets/prices…` paths | Always, except `/prices/query` and `/prices/period-changes` (reads) |
+| `POST /assets/prices/current` | When an item carries a quote (a number, no error, `source` not `db:*`) whose value or `as_of_date` differs from the last one seen for that asset, or is the first one seen (`currentPriceChange.ts`); `DELETE` always |
 | `POST`/`DELETE` on `/assets/events…` | Always, except `/events/query` |
 | `POST`/`DELETE` on `/assets/provider…` | Always, except `/provider/probe` and `/provider/impact` (dry runs) |
 | `POST /assets/profile/refresh` | When a result has a non-empty `written` |
@@ -104,7 +105,7 @@ The bus never spins the **Refresh** button: it waits only for the requests its p
 | `POST /fx/currencies/sync` | When `total_points_changed > 0`; without a total, when a result has `points_changed > 0` |
 | `POST`/`DELETE /fx/currencies/rate`, `POST`/`DELETE /fx/providers/routes` | Always |
 
-Reads and failed requests count as nothing. An answer the rules cannot read (a sync without `results`, a merge without `dry_run`) counts as a write: a stale view nobody refreshes is worse than one request too many. `POST /assets/prices/current` is a write because it persists today's candle, so the live-price poll of the asset page marks every portfolio view stale. `isPortfolioAffectingMutation()` is the source of truth: a new endpoint that changes portfolio figures belongs there.
+Reads and failed requests count as nothing. An answer the rules cannot read (a sync without `results`, a merge without `dry_run`) counts as a write: a stale view nobody refreshes is worse than one request too many. `POST /assets/prices/current` persists today's candle, but only when a provider's quote for today differs from the stored close, so it is a write only when its answer changed a number: `notifyPortfolioMutation` compares each quote with the last one seen (a map kept per session in `currentPriceChange.ts`, dropped at the account change and at every other signal of the bus, since a sync or a manual price may have moved the stored close). A fallback to the stored price (`source: db:*`), an error, a paused provider (`RATE_LIMITED`) or an unchanged quote sends no signal, so the live-price polls of the Dashboard (every 60 s) and of the Assets and asset pages no longer mark every portfolio view stale while the prices stand still. The comparison sees answers, not what the server wrote: the day's first candle depends on the server's own `today`, so the same quote and date across a server midnight can write a candle with no signal. `isPortfolioAffectingMutation()` is the source of truth: a new endpoint that changes portfolio figures belongs there.
 
 !!! note "Known limit: a question can be born stale"
 

@@ -14,7 +14,7 @@
  *     reading `instance.restoreInterrupted.message`; the root also holds the paragraph `instance-restore-interrupted-admin`
  *     (`instance.restoreInterrupted.adminHint`), the note `instance-restore-interrupted-auto`
  *     (`instance.restoreInterrupted.autoReload`) and the button `instance-restore-interrupted-retry` named
- *     `instance.awaitingRestore.retry` (the key of the awaiting page, reused);
+ *     `common.tryAgain` (the key of the awaiting page, reused);
  *   - FB-27 + checkpoint 2 triage (who can solve an interrupted restore alone?): the recovery is a CLI command on the
  *     server, so the help depends on WHO reads the page. The prop `selfHosted?: boolean`, by default
  *     `selfHostedConfirmed()` (`$lib/features/instance/profile`: true only once the server answered `selfhosted`), picks it:
@@ -23,7 +23,7 @@
  *         support link with the report, or the `instance-restore-interrupted-support-missing` line without an address;
  *       - `selfHosted: true`: the docs link is BACK, `<a data-testid="instance-restore-interrupted-docs" target="_blank"
  *         rel="noopener noreferrer">` named `instance.restoreInterrupted.docs`, to `/mkdocs/<lang prefix>admin/<anchor>`
- *         (prefix `it/`, `fr/`, `es/`, none in English, from `currentLanguage`; anchor `cli_backup/#backup-pending-unreadable`
+ *         (prefix `it/`, `fr/`, `es/`, none in English, from `currentLanguage`; anchor `cli_backup/pending/#backup-pending-unreadable`
  *         for reason restore_state / null / absent, no link for owner_assignment: that case has no guide).
  *         The support link with the report is still there when the instance has a usable address; there is NEVER the
  *         support-missing line (the administrator IS the host);
@@ -73,7 +73,7 @@
  * Lot H5-3 (the owner's choice after a restore from the app on a managed instance): `GET /system/instance` also answers
  * `restore_interrupted_reason: 'restore_state' | 'owner_assignment' | null`. The page gains the prop
  * `reason?: 'restore_state' | 'owner_assignment' | null`. Absent, null and `'restore_state'` are today's page (same keys,
- * same docs link `admin/cli_backup/#backup-pending-unreadable`). `'owner_assignment'` reads
+ * same docs link `admin/cli_backup/pending/#backup-pending-unreadable`). `'owner_assignment'` reads
  * `instance.restoreInterrupted.ownerTitle` (the h1), `.ownerMessage` (`instance-restore-interrupted-message`) and
  * `.ownerAdminHint` (`instance-restore-interrupted-admin`), and it has no docs link
  * (the owner's account has no guide). Support link, retry button and the polling are the
@@ -138,7 +138,7 @@ const OWNER_KEYS = {
 /** The label of the docs link, shown to the administrator of a self-hosted instance. */
 const DOCS_KEY = 'instance.restoreInterrupted.docs';
 /** The retry label: the awaiting page's key, reused. */
-const RETRY_KEY = 'instance.awaitingRestore.retry';
+const RETRY_KEY = 'common.tryAgain';
 /** D7: the label of the support link, a sixth key of this page. */
 const SUPPORT_KEY = 'instance.restoreInterrupted.support';
 /** FB-27: the note shown instead of the support link when the instance names no usable address. */
@@ -265,7 +265,7 @@ function expectSupportMissing(root: HTMLElement): void {
 /** The app's docs-URL rule (`DocsLink`): `/mkdocs/`, the language prefix (none in English), the path. */
 const docsUrl = (lang: string, path: string): string => `/mkdocs/${lang && lang !== 'en' ? `${lang}/` : ''}${path}`;
 /** The guide's section on an unreadable restore state (reason restore_state, null or absent). The owner's account has no guide. */
-const RESTORE_STATE_DOCS_PATH = 'admin/cli_backup/#backup-pending-unreadable';
+const RESTORE_STATE_DOCS_PATH = 'admin/cli_backup/pending/#backup-pending-unreadable';
 const DOCS_LANGUAGES = ['en', 'it', 'fr', 'es'] as const;
 
 /** The docs link of the self-hosted page: an anchor to `href`, in a new tab, without a window.opener nor a referrer. */

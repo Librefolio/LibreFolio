@@ -2,7 +2,7 @@
 
 The handler of the ``422`` (``api/validation_errors.py``) drops ``input`` from every validation error but keeps ``msg``
 and ``ctx`` as Pydantic wrote them. A validator that formats the value into its message — ``raise ValueError(f"… {v}")`` —
-would send part of a password or a token back. The rule (``security.md#validation-errors``): the validator of a secret
+would send part of a password or a token back. The rule (``architecture/security/requests-and-errors.md#validation-errors``): the validator of a secret
 field says what is wrong, never with what. The lane test ``test_validation_errors_api.py`` looks for the secret in the
 answer of the routes that exist today; this test imposes the rule on the code, so a validator added tomorrow to such a
 field cannot break it.

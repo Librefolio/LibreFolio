@@ -3,7 +3,7 @@ title: "Phase 0 / 30 — one average cost (issue #32) and validated global setti
 category: source
 source_type: plan
 date_ingested: 2026-10-09
-original_path: LibreFolio_developer_journal/Release_2/phases/30_wacUnification/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/30_wacUnification/
 tags: [phase0, release2, wac, average-cost, financial-math, issue-32, settings, validation, workstream-p]
 related:
   - decisions/financial-math-single-average-cost
@@ -65,10 +65,10 @@ API test files.
 
 | Role | Path |
 |------|------|
-| Plan (P0–P12, §9 residuals) | `LibreFolio_developer_journal/Release_2/phases/30_wacUnification/plan-phase00WacUnification.prompt.md` |
-| Plan (settings bulk validation) | `LibreFolio_developer_journal/Release_2/phases/30_wacUnification/plan-phase00SettingsBulkValidation.prompt.md` |
+| Plan (P0–P12, §9 residuals) | `LibreFolio_developer_journal/librefolio/Release_2/phases/30_wacUnification/plan-phase00WacUnification.prompt.md` |
+| Plan (settings bulk validation) | `LibreFolio_developer_journal/librefolio/Release_2/phases/30_wacUnification/plan-phase00SettingsBulkValidation.prompt.md` |
 | `compute_average_costs()` | `backend/app/services/financial_math/average_cost.py` |
 | Layer rule (D1) | `backend/app/services/financial_math/__init__.py` |
 | `MISSING_COST_BASIS` issue with `navigate_asset` | `backend/app/services/financial_math/portfolio/data_quality.py` |
 | Settings validation | `backend/app/schemas/settings.py` |
-| Developer doc (WAC) | `mkdocs_src/docs/developer/backend/transactions/wac.md` |
+| Developer doc (WAC) | `mkdocs_src/docs/developer/backend/transactions/wac/index.md` |

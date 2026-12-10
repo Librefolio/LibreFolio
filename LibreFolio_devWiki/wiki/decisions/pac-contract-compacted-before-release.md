@@ -26,7 +26,7 @@ related:
 
 The planner's request (`PacPlannerRequest`) had been born as «2.0.0», after P1's `1.0.0`. At the review rounds the
 developer reset it on 2026-10-02: «il developer lo ha riportato a `1.0.0`, perché nessuna delle due versioni è mai
-stata rilasciata» (hand-off §0). Two days later, at Round 14, he asked for a smaller packet:
+stata rilasciata» (hand-off §0). Two days later, at Round 14, they asked for a smaller packet:
 
 > «se accepted non serve, togliamolo, non sono sicuro di aver capito freshness, e rendere gli zeri opzionali non
 > sarebbe male, per rendere il pacchetto più rapido. […] quando poi passeremo al server MCP IA, sarà più facile fare
@@ -82,4 +82,4 @@ floor is zero; a BUY route without a fee schedule pays no commission — the nor
 | Request builder (compact form) | `frontend/src/lib/features/tools/pac-allocator/planner/request.ts` |
 | Schema tests | `backend/test_scripts/test_schemas/test_pac_planner_schemas.py` |
 | Wire fixture | `backend/test_scripts/fixtures/pac_allocator/pac_plan_request.compact.2-0-0.json` |
-| Compaction plan | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacContractCompaction.prompt.md` |
+| Compaction plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacContractCompaction.prompt.md` |

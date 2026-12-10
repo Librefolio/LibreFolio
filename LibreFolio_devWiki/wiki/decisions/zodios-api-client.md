@@ -33,7 +33,7 @@ Phase 1 needed a robust API client strategy. The frontend must communicate with 
 - Axios is the underlying transport (accessible via `axiosInstance` for edge cases)
 
 ## Links
-- Source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-01-foundation.md`
+- Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-01-foundation.md`
 - [[problems/generated-client-widens-nullable-scalar]] — the generated TypeScript type can be wider than its Zod
   validator; consumers narrow explicitly
 
@@ -44,4 +44,4 @@ Phase 1 needed a robust API client strategy. The frontend must communicate with 
 | Zodios client wrapper | `frontend/src/lib/api/zodios-client.ts` |
 | Auto-generated API types | `frontend/src/lib/api/generated.ts` |
 | API exports | `frontend/src/lib/api/index.ts` |
-| Phase 1 plan | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-01-foundation.md` |
+| Phase 1 plan | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-01-foundation.md` |

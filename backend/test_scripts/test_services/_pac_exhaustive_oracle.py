@@ -13,7 +13,7 @@ returns the lexicographically best feasible candidate together with the
 enumerated and feasible candidate counts.
 
 This module has **zero SCIP/solver dependency** by design — see
-`LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/implementation/
+`LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/implementation/
 plan-phase00Step3PacRebalancerSolverPolicies.prompt.md` §16.5 step 1. That
 independence is what makes it a referee: tests enumerate a small domain here
 and check that SCIP's published plan and the evaluator's verdicts agree with

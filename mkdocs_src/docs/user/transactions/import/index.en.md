@@ -2,7 +2,7 @@
 
 **BRIM** (Broker Report Import Module) imports your transactions from the files your broker lets
 you download, so you do not have to type them. To run an import, follow the
-**[How to Import guide](how-to.md)**.
+**[How to Import guide](how-to/index.md)**.
 
 ---
 
@@ -262,7 +262,7 @@ Importers without a label are built on real exports from users and cover their c
     Files written by banks or re-saved with Excel on Windows are read correctly: accented letters,
     the € sign and columns separated by semicolons included (LibreFolio understands the UTF-8,
     Windows-1252 and Latin-1 encodings). Still, upload your files as downloaded whenever you can:
-    some broker pages, such as [Danske Bank](danske-bank.md), ask for exactly that.
+    some broker pages, such as [Danske Bank](danske-bank/index.md), ask for exactly that.
 
 ---
 
@@ -270,7 +270,7 @@ Importers without a label are built on real exports from users and cover their c
 
 Each security in your report must be matched to an asset of your library. LibreFolio does it on
 its own when exactly one asset fits; for the others you pick the asset — or create it, filled in
-from the report — in the **Resolve Assets** panel of the [Review](how-to.md#review) step. Until
+from the report — in the **Resolve Assets** panel of the [Review](how-to/review.md) step. Until
 then the row shows **✗ Unresolved** and the import waits.
 
 ---
@@ -284,7 +284,7 @@ date, quantity and amount, small rounding differences ignored.
 - If the description differs, it is a **ℹ Possible dup** and stays ticked for you to check.
 
 Copies between the files you import together are handled the same way, and the
-[Duplicates](how-to.md#only-when-needed) step lets you choose which copy to keep. You can always tick or
+[Duplicates](how-to/extra-steps.md) step lets you choose which copy to keep. You can always tick or
 untick a row yourself.
 
 ---
@@ -293,14 +293,14 @@ untick a row yourself.
 
 If a broker has an **opening date**, rows dated before it cannot be imported; the opening day
 itself is fine. If the date is wrong, correct it from the
-[Review](how-to.md#opening-date) step and the rows are checked again. Whatever the opening date,
+[Review](how-to/review.md#opening-date) step and the rows are checked again. Whatever the opening date,
 transaction dates can go back as far as the year 1 and up to tomorrow: a row dated before 1900 asks for a confirmation (it is usually a typo), a row dated after tomorrow is refused when you save the imported rows, with a message such as *Date: Not after 2026-10-18*, when today is 17 October 2026.
 
 ---
 
 ## 🔗 Related
 
-- 🧙 **[How to Import](how-to.md)** — the wizard, step by step
+- 🧙 **[How to Import](how-to/index.md)** — the wizard, step by step
 - 📋 **[Transactions](../index.md)** — view and manage imported transactions
 - 🏦 **[Brokers](../../brokers/index.md)** — set up your broker accounts first
 - 🗂️ **[Files](../../files/index.md)** — your uploaded broker reports

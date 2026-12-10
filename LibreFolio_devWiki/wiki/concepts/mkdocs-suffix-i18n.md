@@ -68,6 +68,10 @@ plugins:
 history up to v1.2.0).
 
 Rationale: developer audience expects English technical docs, translation overhead not justified.
+Since 24/11/2026 the build no longer ships the fallback copies of the developer manual in it/fr/es:
+`mkdocs_src/hooks/developer_english_only.py` replaces each with a redirect page to the English one, and removes the
+copies from the sitemap and the hreflang alternates. The language selector shows a note «The developer manual is
+English only». See [[decisions/docs-site-html-one-menu-per-language]].
 
 ## Where It Applies
 
@@ -140,7 +144,7 @@ from its own MkDocs render instead of re-implementing the slugs: a heading with 
 | Translation validator (`anchor-missing`, `inline-code-missing`, `html-asset-depth`) | `mkdocs_src/aphra-pipeline/validate_translations.py` |
 | Rendered anchors | `mkdocs_src/aphra-pipeline/page_anchors.py` |
 | French typography hook | `mkdocs_src/hooks/fr_typography.py` |
-| Source KB file | `LibreFolio_developer_journal/knowledge_base/03_documentation.md` |
-| Developer doc | `mkdocs_src/docs/developer/docs/translation-pipeline.md` |
+| Source KB file | `LibreFolio_developer_journal/librefolio/knowledge_base/03_documentation.md` |
+| Developer doc | `mkdocs_src/docs/developer/docs/translation-pipeline/developer-english-only.md` |
 | Cross-boundary link check, `MKDOCS_ANCHOR_EXCEPTIONS` | `dev.py` |
 | i18n plugin docs | [mkdocs-static-i18n GitHub](https://github.com/ultrabug/mkdocs-static-i18n) |

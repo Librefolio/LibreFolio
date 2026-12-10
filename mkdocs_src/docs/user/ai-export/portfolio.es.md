@@ -20,7 +20,7 @@ La exportación sigue el [Panel](../dashboard/index.md):
   incluidos los que quedan fuera (ver [Privacidad](index.md#privacy));
 - **tu parte** de cada bróker, en las posiciones, el efectivo y los lotes FIFO: en un bróker del
   que posees el 50%, la exportación cuenta la mitad. En cambio, el panel
-  [Análisis de lotes FIFO](../dashboard/positions.md#fifo-lots-analysis) de la aplicación muestra
+  [Análisis de lotes FIFO](../dashboard/positions/lots.md) de la aplicación muestra
   los importes totales del bróker, por lo que sus lotes y los de la exportación pueden diferir;
 - la divisa del panel, con el último día de su rango de fechas como fecha de la exportación.
 

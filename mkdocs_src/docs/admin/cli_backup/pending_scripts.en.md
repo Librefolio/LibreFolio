@@ -1,0 +1,58 @@
+# 🤖 For Scripts: --json and --recover {: #backup-pending-json }
+
+A script, or a machine that reaches the server over `ssh`, reads the state with `--json` and acts with `--recover CHOICE`: nothing is asked on the terminal, and the exit codes are fixed.
+
+**The JSON line.** With `--json`, `backup pending` writes exactly one line on stdout: a JSON object, then a newline, no colour. Everything else, LibreFolio's log lines included, goes to stderr. It exits with `0` whenever the line is printed: an unreadable state is a state, not an error.
+
+| Key | Value |
+| --- | --- |
+| `state` | `none`, `pending`, `in_progress`, `committed`, `rolled_back` or `unreadable` |
+| `reason` | The rollback reason of a `rolled_back` state (`first_start_failed`, `swap_interrupted`, `swap_failed`, `stage_missing`), `owner_assignment` for a `committed` state whose owner's account failed, or `io`, `not_a_file`, `invalid` for an `unreadable` one; `null` otherwise |
+| `waiting` | Why a start did not apply a restore that waits: `backup_running`, `other_data_directory`, `server_running`, `instance_blocked`, or `null` |
+| `backup_created_at` | When the backup of the restore was made, as `2026-10-23T03:00:12Z` (UTC); `null` with no state, or an unreadable one |
+| `safety_copy` | `{"present": true, "at": "<date>Z"}` when the data of before a swap is in `.restore/previous/`, otherwise `{"present": false, "at": null}` |
+| `choices` | The words `--recover` accepts now, in the table below |
+
+After a `--recover`, the line describes the state **after** it and adds `recover`, `{"choice": "<word>", "done": true}` or `false`, and, with an exit code other than `0`, `error`, the word of the exit-code table.
+
+| `state` | It means | `choices` |
+| --- | --- | --- |
+| `none` | No restore confirmed, or the last one dropped | none |
+| `pending` | A restore waits for the next start | `cancel` |
+| `in_progress` | A start is applying it, or has applied it and has not completed yet | none |
+| `committed` | The last restore is completed | none, or `owner` when the assignment of the owner's account failed (`reason` is then `owner_assignment`) |
+| `rolled_back` | The last restore was undone, with its `reason` | none |
+| `unreadable` | The state cannot be read: [An Unreadable Restore State](pending.md#backup-pending-unreadable) | `previous` |
+
+```json
+{"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":true,"at":"2026-10-23T03:00:12Z"},"choices":["previous"]}
+{"state":"pending","reason":null,"waiting":"server_running","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"]}
+```
+
+The line never holds a username, an email, a path or an identifier: who confirmed, the data directory and the checked copy are not in it. `safety_copy.at` is the moment the restore was applied, or, with an unreadable state, the last change of `.restore/previous/`.
+
+**The exit codes.** `--recover previous` puts the data of before back when the state cannot be read, with LibreFolio stopped; `--recover cancel` drops the restore waiting, with its checked copy; `--recover owner`, after a completed restore whose owner's account failed, clears the error and tries again at once when no server serves the data directory (otherwise at the next start), and exits with `5` if it fails again (`owner_assignment_failed`). The same with or without `--json`:
+
+| Exit | When | `error` in the line |
+| --- | --- | --- |
+| `0` | Done: the data of before is back, or the restore waiting was dropped | none |
+| `2` | A usage error: `--recover` without a choice, `--recover` with `--cancel`, or `--json` with `--cancel` (use `--recover cancel`) | none: the line is not written |
+| `3` | Nothing to recover: no restore state, or the choice was already done | `nothing_to_recover` |
+| `4` | The choice is not valid in this state, such as `previous` while the state can be read, `cancel` while it cannot, or a word that is not a choice: nothing changes | `choice_not_valid` |
+| `5` | It failed: LibreFolio is running on this data directory (`restore_in_use`), a folder cannot be moved back (`restore_apply_failed`), the restore cannot be dropped (`failed`): nothing is claimed done. With a missing data directory, `5` too, but no line: stdout empty, stderr says why | `restore_in_use`, `restore_apply_failed` or `failed` |
+
+Run again, a choice changes nothing: the second `--recover previous` finds no unreadable state, moves no folder, adds nothing to `.restore/failed/` and exits with `3`; the same for a second `--recover cancel`. A script may repeat `previous` or `cancel` until it reads `0` or `3`.
+
+A script that reads the state and recovers, on a server where LibreFolio is stopped:
+
+```bash
+state=$(pipenv run ./dev.py backup pending --json 2>/dev/null)
+
+if [ "$(echo "$state" | jq -r '.choices | index("previous") != null')" = "true" ]; then
+    pipenv run ./dev.py backup pending --recover previous --json 2>/dev/null
+    case $? in
+        0|3) echo "data of before is back" ;;
+        5)   echo "failed: stop LibreFolio, read the log" >&2; exit 1 ;;
+    esac
+fi
+```

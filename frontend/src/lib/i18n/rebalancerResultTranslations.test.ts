@@ -371,3 +371,22 @@ describe("the PAC's texts left in English, translated (TL-7b)", () => {
         }
     });
 });
+
+/**
+ * D-7c of project 67 (the developer, 09/12: «fermiamoci qui, evitiamo di essere troppo prolissi»): the line under the
+ * fixed order says one thing only. With the same data, no plan beats the score of a proven optimum, within the solver's
+ * small margin. It names the badge as the result shows it, and nothing follows: no clause on plans with the same score.
+ *
+ * Red before D-7c: the four texts went on, after a semicolon, with «if several plans have the same final score…», and
+ * named no badge.
+ */
+describe('the proof line under the fixed order, one sentence (D-7c)', () => {
+    it.each(LANGUAGES)('%s', (lang) => {
+        const line = text(lang, 'proof.sameData');
+        const badge = valueAt(sharedSource(lang), 'tools.pacAllocator.planner.result.badges.optimalProven');
+        expect(typeof badge, `${lang} badges.optimalProven`).toBe('string');
+        expect(line, 'it names the badge as the result shows it').toContain(`«${badge as string}»`);
+        expect(line, 'one sentence: no clause after a semicolon').not.toMatch(/;/);
+        expect(line.trim(), 'one sentence: a single full stop, at the end').toMatch(/^[^.]*\.$/);
+    });
+});

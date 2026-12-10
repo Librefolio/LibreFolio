@@ -285,7 +285,7 @@
 
         const previewSignal: RenderedSignal = {
             id: '__preview__',
-            label: 'Preview',
+            label: $t('common.preview'),
             data: pendingPoints.sort((a, b) => a.date.localeCompare(b.date)),
             color: '#a855f7',
             lineWidth: 3,

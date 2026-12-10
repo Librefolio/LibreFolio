@@ -246,13 +246,13 @@ average cost comes from this one function.
 | Layer rule (package docstring) | `backend/app/services/financial_math/__init__.py` |
 | The function, adapter and target-currency helper | `backend/app/services/financial_math/average_cost.py` |
 | Engine consumer (`build_cost_positions`, `DailyStateBuilder`, `RealizedSale`, `UnrealizedSplit`) | `backend/app/services/financial_math/portfolio/derived_views.py`, `backend/app/services/financial_math/portfolio/daily_state.py`, `backend/app/services/financial_math/portfolio/models.py` |
-| WAC facade, realized P&L, boundary costs, breakdown rows | `backend/app/services/portfolio_service.py` |
-| Lots WAC lines and gaps | `backend/app/services/lots_analysis_service.py` |
+| WAC facade, realized P&L, boundary costs, breakdown rows | `backend/app/services/portfolio/portfolio_service.py` |
+| Lots WAC lines and gaps | `backend/app/services/portfolio/lots_analysis_service.py` |
 | Lots WAC line math (since 2026-10-12) | `backend/app/services/financial_math/lots/average_cost_lines.py` |
 | Lot value and return histories, no native fallback (since 2026-10-11/12) | `backend/app/services/financial_math/lots/histories.py` |
 | Broker summary holdings cost | the broker summary module (removed in `dd9d0ce20`, 05/11, with `GET /brokers/{id}/summary`) |
 | FX service (`convert_bulk`) | `backend/app/services/fx/conversion.py` |
-| `MISSING_COST_BASIS`, `UnrealizedBreakdownRow` | `backend/app/schemas/portfolio.py` |
+| `MISSING_COST_BASIS`, `UnrealizedBreakdownRow` | `backend/app/schemas/portfolio/` |
 | `BRAssetHolding.total_cost` (removed in `33b66ba1c`, 28/10), `BRSummary.missing_fx_pairs` (removed in `dd9d0ce20`, 05/11) | `backend/app/schemas/brokers.py` |
 | Facade output (`WACPreviewResultItem`, `WACQualifyingTX`) | `backend/app/schemas/wac.py` |
 | PAC planner (passes T as override) | `backend/app/services/pac_allocator/source/wac.py` |
@@ -267,7 +267,7 @@ average cost comes from this one function.
 | Engine / service / lots tests (#32, breakdown) | `backend/test_scripts/test_services/test_financial/test_portfolio_cost_currency.py` |
 | Shared test helper for `average_costs` | `backend/test_scripts/test_services/_engine_average_costs.py` |
 | API regression (`TestIssue32PurchaseCostInReportCurrency`) | `backend/test_scripts/test_api/test_portfolio_api.py` |
-| Developer docs (layer rule, function, callers) | `mkdocs_src/docs/developer/backend/transactions/wac.md` |
+| Developer docs (layer rule, function, callers) | `mkdocs_src/docs/developer/backend/transactions/wac/index.md` |
 | Theory | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/weighted-average-cost.en.md` |
 | Theory — unrealized split by currency | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.en.md` |
-| Plan (decisions D1–D12, measurements) | `LibreFolio_developer_journal/Release_2/phases/30_wacUnification/plan-phase00WacUnification.prompt.md` |
+| Plan (decisions D1–D12, measurements) | `LibreFolio_developer_journal/librefolio/Release_2/phases/30_wacUnification/plan-phase00WacUnification.prompt.md` |

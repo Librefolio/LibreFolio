@@ -210,7 +210,7 @@
       "traderepublic_other_account": "{count, plural, one {# riga appartiene} other {# righe appartengono}} a un altro conto, per esempio il conto JUNIOR di un figlio, e {count, plural, one {è stata ignorata} other {sono state ignorate}}: esporta quel conto dal suo accesso e importalo in un broker a parte.",
       "traderepublic_tax_refund": "{count, plural, one {# rimborso d’imposta è stato importato come interesse} other {# rimborsi d’imposta sono stati importati come interessi}} («Tax refund»): sono soldi restituiti dal guadagno dell’investimento, quindi contano nel P&L.",
       "traderepublic_not_yet_settled": "{count, plural, one {# riga ha una data successiva a oggi: non è ancora regolata ed è stata lasciata fuori} other {# righe hanno una data successiva a oggi: non sono ancora regolate e sono state lasciate fuori}}. Arriveranno con il prossimo export.",
-      "investimental_order_start_missing": "Ordine {order} ({symbol}, ultimo eseguito il {date} a {price}): il file comincia con quest'ordine già avviato, quindi la quantità intera non si ricava dal file {visible, select, yes {(il file mostra {quantity} per {amount} {currency})} other {(nessuno degli eseguiti che mostra si può contare)}}. L'ordine non è stato importato: inseriscilo a mano dall'estratto.",
+      "investimental_order_start_missing": "Ordine {order} ({symbol}, ultimo eseguito il {date} a {price}): il file comincia con quest'ordine già avviato, quindi la quantità intera non si ricava dal file {visible, select, yes {(il file mostra {quantity} per {amount})} other {(nessuno degli eseguiti che mostra si può contare)}}. L'ordine non è stato importato: inseriscilo a mano dall'estratto.",
       "reward_value": "Il file non dà il valore di questo premio: inserisci il valore di una sola unità nel giorno in cui l'hai ricevuto, non il totale, per importare la riga.",
       "investimental_fee_from_order_log": "{count, plural, one {# commissione è stata letta dal registro degli ordini: può differire di poco dall'estratto, controllala lì.} other {# commissioni sono state lette dal registro degli ordini: possono differire di poco dall'estratto, controllale lì.}}",
       "xtb_positions_outside_period": "Per {count, plural, one {# strumento} other {# strumenti}} la quantità importata da questo report è diversa da quella che XTB mostra aperta: le operazioni fatte prima dell'inizio del report (o dopo la sua fine) non sono nel file. Genera il report con l'intervallo «All» per importare tutta la cronologia.",
@@ -286,7 +286,6 @@
       "intro": "Lo stesso titolo può comparire in più file con nomi o codici diversi. Qui decidi quanti strumenti distinti ci sono davvero: le scelte successive si faranno su questo elenco.",
       "stateConfirmed": "unificato",
       "stateProposed": "da confermare",
-      "confirm": "Conferma",
       "split": "Separa",
       "mergeWith": "Unisci con…",
       "extract": "Estrai dal gruppo",
@@ -395,7 +394,7 @@
         "invalid": "non valide",
         "not_yet_settled": "non ancora regolate",
         "outside_cash_coverage": "regolate prima dell'inizio dell'estratto",
-        "superseded": "sostituite da un file più recente",
+        "superseded": "sostituite da un altro file che copre gli stessi giorni",
         "reservation": "prenotate, non contabilizzate"
       },
       "downloadCombined": "Scarica il combinato",
@@ -408,7 +407,7 @@
         "before_history_segment": "Il periodo {start} – {end} è più vecchio della storia già in LibreFolio: non verrà importato.",
         "covers_gap_fix": "Una correzione gap-fix del {date} cade dentro questo periodo: toglila dopo l'import, altrimenti la cassa conta due volte.",
         "gap": "Nessun export dei titoli copre {start} – {end}: i trade di quel periodo sono riassunti. Se la banca lo ha ancora, esportalo.",
-        "overlap_mismatch": "Due export «{role}» non coincidono in {days} giorni fra il {first} e il {last}: per quei giorni vale il più recente.",
+        "overlap_mismatch": "Due export «{role}» non coincidono in {days} giorni fra il {first} e il {last}: per quei giorni ne vale uno solo.",
         "balance_chain_broken": "Il saldo progressivo dell'estratto non torna dal {date}: i saldi si confrontano soltanto, non servono per le correzioni.",
         "empty_member": "Un export «{role}» non ha righe.",
         "mixed_accounts_in_file": "Un export dei titoli contiene più depositi titoli.",
@@ -596,6 +595,7 @@
     },
     "reviewPossibleSplitNote": "{n, plural, one {# riga sembra uno split: le azioni nuove entrano a costo zero.} other {# righe sembrano split: le azioni nuove entrano a costo zero.}} Nell'editor puoi collegare o creare l'evento SPLIT.",
     "reviewPreFloorNote": "{n} righe selezionate hanno una data anteriore al 1° gennaio 1900. Controlla l'anno: spesso è un errore di battitura. Ti verrà chiesto di confermarle al salvataggio.",
-    "viewDetailReading": "Il file è ancora in lettura"
+    "viewDetailReading": "Il file è ancora in lettura",
+    "dupLoadFailed": "Impossibile caricare la transazione #{id}"
   }
 }

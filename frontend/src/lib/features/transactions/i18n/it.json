@@ -178,7 +178,8 @@
           "chargeSaved": "{n, plural, one {Una spesa è già salvata} other {# spese sono già salvate}}: da qui si può solo scollegare.",
           "chargePicked": "Una spesa è una riga dell'editor collegata ora: da qui si può solo scollegare."
         }
-      }
+      },
+      "newPair": "(nuova coppia)"
     },
     "bulk": {
       "resetRow": "Reimposta riga",
@@ -247,7 +248,7 @@
       "cloneChargesReadFailed": "Impossibile leggere le spese collegate di {ids}: la copia è stata fatta senza.",
       "unlinkSelected": "Scollega le spese",
       "context": {
-        "status": "Solo vista",
+        "status": "Sola lettura",
         "tip": "Non è in questo lotto: compare perché qui perde spese collegate. Per lei non si invia nulla."
       },
       "lostCharges": "perde {n, plural, one {# spesa} other {# spese}}",
@@ -324,7 +325,8 @@
       "mergeAllLeftTooLong": "{count, plural, one {# coppia è rimasta} other {# coppie sono rimaste}} da unire a mano: la descrizione unita supererebbe i {max} caratteri.",
       "chargesBlock": "{type} {ref} ha spese collegate: prima scollegale",
       "useSideDescription": "Usa la descrizione della transazione {label}",
-      "useSideTags": "Usa i tag della transazione {label}"
+      "useSideTags": "Usa i tag della transazione {label}",
+      "transactionLabel": "Transazione {label}"
     },
     "validate": {
       "now": "Verifica ora",
@@ -490,7 +492,6 @@
       "empty": "Ogni transazione che può avere un evento dell'asset ce l'ha.",
       "link": "Collega",
       "linkError": "Non è stato collegato nulla: il server ha rifiutato la modifica.",
-      "close": "Chiudi",
       "colAction": "Azione",
       "createOne": "Crea evento",
       "createTitle": "Crea gli eventi mancanti",
@@ -570,6 +571,7 @@
       "failed": "Lo scollegamento delle spese non è riuscito",
       "target": "{n, plural, one {# spesa non più collegata: resta come transazione a sé} other {# spese non più collegate: ognuna resta come transazione a sé}}"
     },
+    "reloadFailed": "Non è stato possibile aggiornare le transazioni: l'elenco mostrato può essere superato. Premi «Ricarica dal server».",
     "links": {
       "group": "Il gruppo",
       "thisRow": "questa riga",

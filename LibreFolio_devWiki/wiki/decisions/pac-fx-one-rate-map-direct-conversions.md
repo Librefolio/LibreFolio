@@ -78,5 +78,5 @@ ten-decimal storage error is tolerated and the conversion is planned at the tria
 | FX step of the planner | `frontend/src/lib/features/tools/pac-allocator/planner/steps/FxStep.svelte` |
 | Pair added in place | `frontend/src/lib/features/tools/pac-allocator/planner/fxSetup.ts` |
 | Normalizer tests | `backend/test_scripts/test_services/test_pac_planner_normalize.py` |
-| Step 1 plan (the 2026-09-17 redesign) | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00Step1PacRebalancerContractsCapacity.prompt.md` |
-| UI target (the 2026-10-02 strike-outs) | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/plan-phase00PacRebalancerUiTarget.prompt.md` |
+| Step 1 plan (the 2026-09-17 redesign) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00Step1PacRebalancerContractsCapacity.prompt.md` |
+| UI target (the 2026-10-02 strike-outs) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/plan-phase00PacRebalancerUiTarget.prompt.md` |

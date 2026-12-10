@@ -20,7 +20,7 @@ Tailscale must already be installed on the server: why Tailscale, **Step 0** (th
     With Funnel, anyone on the internet can open LibreFolio's login page.
     Create your own account first: until one exists, anyone can register, and the first account registered becomes the administrator.
     After that, a new instance lets people in only with an invitation link (**Registration** is **By invitation** by default): send one to each person.
-    An instance upgraded from an earlier version keeps its mode: if **Registration** in **Global Settings** is **Open**, switch it to **By invitation**, or to **Closed** if nobody else should join ([Who Can Sign Up](settings.md)).
+    If **Registration** in **Global Settings** is **Open**, switch it to **By invitation**, or to **Closed** if nobody else should join ([Who Can Sign Up](settings/index.md)).
 
 **Where: in the Tailscale admin console, [Access Controls](https://login.tailscale.com/admin/acls) page.**
 
@@ -111,7 +111,7 @@ tailscale funnel --bg 6040
 Result: LibreFolio is served at `https://<server-name>.your-tailnet.ts.net` on port 443. `--bg` keeps it running after you close the terminal; `tailscale funnel reset` stops it.
 
 - No auth key: the server already joined the tailnet in [Step 0](service_exposure.md).
-- Nothing to configure in LibreFolio: Funnel sends `X-Forwarded-Proto: https`, so with the default `SESSION_COOKIE_SECURE=auto` the [session cookie](configuration.md) is marked `Secure`. `never` is only for a proxy that claims HTTPS to a browser on plain, unencrypted HTTP.
+- Nothing to configure in LibreFolio: Funnel sends `X-Forwarded-Proto: https`, so with the default `SESSION_COOKIE_SECURE=auto` the [session cookie](configuration/index.md) is marked `Secure`. `never` is only for a proxy that claims HTTPS to a browser on plain, unencrypted HTTP.
 
 ### ✅ Step 2: Approve and wait for propagation {: #step-2-approve-and-wait-for-propagation }
 
@@ -410,7 +410,7 @@ Result: on the container's first start the one-time key is used up, it disappear
 
 4. **From an outside network**: wait a few minutes for the MagicDNS records to propagate, then open the URL.
 
-Result: the service is online. Nothing to configure in LibreFolio: Funnel sends `X-Forwarded-Proto: https` and socat passes it on, so the [session cookie](configuration.md) is `Secure` with the default `SESSION_COOKIE_SECURE=auto` (see Level 3, Step 1).
+Result: the service is online. Nothing to configure in LibreFolio: Funnel sends `X-Forwarded-Proto: https` and socat passes it on, so the [session cookie](configuration/index.md) is `Secure` with the default `SESSION_COOKIE_SECURE=auto` (see Level 3, Step 1).
 
 To check the result: [Checking Connection Security](connection_checks.md#checklist).
 

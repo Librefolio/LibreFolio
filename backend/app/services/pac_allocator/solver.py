@@ -770,12 +770,14 @@ def _empty_fixed_order_face(cascade: _Cascade, stage: ObjectiveStage, scip_statu
     - the stage is a tie-break of the fixed order (``tie:``): «fewer operations» and «route priority» mean something to the
       user. Today's PAC marks no stage ``tie_break``, and keeps the anomaly;
     - SCIP said ``infeasible``: any other unexpected status is an anomaly;
-    - every named stage closed at its optimum (one the exact comparison rejected did not);
+    - every named stage closed at its optimum. A named tie-break that SCIP closed and the exact comparison rejected (D4)
+      counts as closed: the cascade kept the plan before it, which the score's proof is about (REB-MEASURE point 1 of
+      project 67, option (a), the developer's decision of 09/12/2026). A named stage cut by a limit does not;
     - the plan held passed its exact replay.
     """
     if scip_status != "infeasible" or not stage.tie_break or not stage.code.startswith(_TIE_STAGE_PREFIX):
         return False
-    named_closed = all(report.status == "finished" for report in cascade.reports if not report.stage.startswith(_TIE_STAGE_PREFIX))
+    named_closed = all(report.status == "finished" or (report.rejected and report.tie_break) for report in cascade.reports if not report.stage.startswith(_TIE_STAGE_PREFIX))
     return named_closed and cascade.best_values is not None
 
 

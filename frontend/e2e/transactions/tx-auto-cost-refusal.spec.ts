@@ -86,7 +86,7 @@
  * tx-form-cost-basis-toggle(-auto/-manual)[aria-checked] · tx-form-cost-basis-input-amount / -currency ·
  * tx-form-cost-basis-warning · tx-form-issue[data-code] · tx-form-save · import-wizard-* (fixtures/import-wizard.ts).
  *
- * Plan: `LibreFolio_developer_journal/Release_2/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md`,
+ * Plan: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md`,
  * «Analisi di J-57 completa» (§6, E1–E3), «J-57 completa — piano breve del lotto», «J-57 completo — esecuzione» and
  * the decisions on Q-J57-5 and Q-J57-6 (19/10 ~17:45).
  */

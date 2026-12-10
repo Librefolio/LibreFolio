@@ -80,7 +80,7 @@ ready) and V-25 (tests that use up seed rows) — [[problems/e2e-writes-leaked-i
 
 | Role | Path |
 |------|------|
-| Journal (§12.4) | `LibreFolio_developer_journal/Release_2/Phase_0/46_dataQualityE2E/plan-phase00DataQualityE2E.prompt.md` |
+| Journal (§12.4) | `LibreFolio_developer_journal/librefolio/Release_2/phases/46_dataQualityE2E/plan-phase00DataQualityE2E.prompt.md` |
 | A Risk E2E on mocked answers | `frontend/e2e/portfolio/risk-lab.spec.ts` |
 | Gap 2 | `frontend/e2e/portfolio/foreign-cash-real.spec.ts` |
 | Gap 1 | `frontend/e2e/portfolio/risk-real.spec.ts` |

@@ -630,11 +630,22 @@ async function brokerIdByName(page: Page, name: string): Promise<number> {
     return broker.id;
 }
 
-/** Through the sidebar to Transactions and back, each page settled: the Dashboard is destroyed and mounted again, and the API answers on the way carry the header the case has set. */
+/**
+ * Through the sidebar to Transactions and back, each page settled: the Dashboard is destroyed and mounted again. The
+ * tracker hears the header only on an answer, and neither page need ask anything (the Dashboard's report is cached, and
+ * so is the list of transactions on a return, PERF-5): the Transactions page's own Refresh makes the answers that carry
+ * the header the case has set, and asks the Dashboard nothing.
+ */
 async function roundTripThroughTransactions(page: Page): Promise<void> {
     await page.getByTestId('nav-transactions').click();
     const transactions = page.getByTestId('transactions-page');
     await expect(transactions).toBeVisible({timeout: PAGE_TIMEOUT});
+    await waitForSettled(transactions, PAGE_TIMEOUT);
+    const refresh = page.getByTestId('tx-refresh-button');
+    await expect(refresh, 'the Transactions page never let go of its Refresh button').toHaveAttribute('data-busy', 'false', {timeout: PAGE_TIMEOUT});
+    const reread = page.waitForResponse((response) => response.request().method() === 'GET' && new URL(response.url()).pathname === `${API}/transactions`, {timeout: PAGE_TIMEOUT});
+    await refresh.click();
+    await reread;
     await waitForSettled(transactions, PAGE_TIMEOUT);
     await page.getByTestId('nav-dashboard').click();
     await expect(dashboard(page)).toBeVisible({timeout: PAGE_TIMEOUT});

@@ -144,6 +144,12 @@
         return value !== key ? value : '';
     }
 
+    /** A local signal's parameter name: `chartSettings.params.<key>` when it exists, else its `label`, itself a key
+     *  or a plain word (as `SignalParamControl` does for the backend signals). */
+    function localParamLabel(desc: SignalParamDescriptor): string {
+        return translatedValue(`chartSettings.params.${desc.key}`) || (desc.label.includes('.') ? translatedValue(desc.label) : '') || desc.label;
+    }
+
     function getSignalSubtitle(definition: SignalDefinition): string {
         if (definition.source === 'backend') return translatedValue(definition.descriptionKey);
         const fullKey = definition.displayNameKey ? `${definition.displayNameKey}Full` : undefined;
@@ -633,9 +639,9 @@
                                     {:else}
                                         <div class="flex items-center gap-1.5" data-testid={`signal-param-${signal.id}-${desc.key}`}>
                                             {#if desc.tooltip}
-                                                <ExplainLabel class="text-[10px] text-lf-muted uppercase" text={$t(`chartSettings.params.${desc.key}`) !== `chartSettings.params.${desc.key}` ? $t(`chartSettings.params.${desc.key}`) : desc.label} help={$t(desc.tooltip)} math />
+                                                <ExplainLabel class="text-[10px] text-lf-muted uppercase" text={localParamLabel(desc)} help={$t(desc.tooltip)} math />
                                             {:else}
-                                                <span class="text-[10px] text-lf-muted uppercase">{$t(`chartSettings.params.${desc.key}`) !== `chartSettings.params.${desc.key}` ? $t(`chartSettings.params.${desc.key}`) : desc.label}</span>
+                                                <span class="text-[10px] text-lf-muted uppercase">{localParamLabel(desc)}</span>
                                             {/if}
                                             {#if desc.type === 'number'}
                                                 <div class="flex items-center gap-1">

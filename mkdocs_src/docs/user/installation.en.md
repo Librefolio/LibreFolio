@@ -135,7 +135,7 @@ Docker downloads the official image from GHCR and starts LibreFolio. The `latest
 
 Open your browser at **`http://localhost:6040`**.
 
-On your first visit, LibreFolio shows the login page: click **Register here** to create your account. The first account automatically becomes the **administrator**; to let other people in, send them an [invitation link](../admin/users.md#invitations).
+On your first visit, LibreFolio shows the login page: click **Register here** to create your account. The first account automatically becomes the **administrator**; to let other people in, send them an [invitation link](../admin/users/invitations.md#invitations).
 
 ??? tip "🖥️ Watch the status and the logs (optional)"
 
@@ -208,7 +208,7 @@ Each release is published with these tags:
 
 All LibreFolio settings, such as the port and the session security key, live in the `.env` file as environment variables.
 
-For every option and how its value is resolved, see the [Configuration Guide in the Admin Manual](../admin/configuration.md).
+For every option and how its value is resolved, see the [Configuration Guide in the Admin Manual](../admin/configuration/index.md).
 
 ---
 

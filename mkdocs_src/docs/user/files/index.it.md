@@ -47,8 +47,6 @@ Un file che carichi è:
 - **personale** quando lo carichi da questa pagina;
 - **condiviso** quando lo carichi da un selettore di immagini (la tua immagine del profilo, in **Profilo** o nella pagina di benvenuto; l'icona di un broker; l'icona di un asset), perché gli altri utenti vedono l'immagine dove la usi.
 
-I file caricati con una versione precedente di LibreFolio sono condivisi se sono immagini, personali altrimenti.
-
 Puoi cambiare la visibilità dei file che hai caricato; un amministratore può farlo per qualsiasi file:
 
 - nell'elenco, fai clic con il tasto destro sul file (su un telefono, tieni premuto): un file personale offre **Condividi con tutti**, uno condiviso **Rendi personale**;
@@ -60,6 +58,10 @@ Il filtro **Visibilità**, nell'intestazione della colonna, mantiene solo i file
 
 La scheda **Esistenti** di un selettore di immagini elenca le immagini condivise e le tue immagini personali, anche nel caso di un amministratore. Selezionarne una delle tue immagini personali la rende condivisa, e un avviso te lo segnala: gli altri utenti possono quindi vederla dove l'hai usata.
 
+??? info "Dati da una versione precedente"
+
+    Un file caricato con una versione precedente di LibreFolio è condiviso se è un'immagine, personale altrimenti.
+
 ---
 
 ## 📊 Report dei broker {: #broker-reports }
@@ -68,13 +70,17 @@ La scheda **Esistenti** di un selettore di immagini elenca le immagini condivise
     <img class="gallery-img" data-category="files" data-name="brim-tab" alt="Scheda Report dei broker" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-Questi sono gli estratti conto esportati dai tuoi broker, in attesa di essere importati o già importati. Vedi i report di ogni broker a cui puoi accedere, come Proprietario, Editor o Visualizzatore. I report che una versione precedente di LibreFolio ha archiviato senza un broker sono visibili solo in questa scheda, e solo agli amministratori e alla persona che li ha caricati, se LibreFolio ha registrato chi li ha caricati.
+Questi sono gli estratti conto esportati dai tuoi broker, in attesa di essere importati o già importati. Vedi i report di ogni broker a cui puoi accedere, come Proprietario, Editor o Visualizzatore.
 
 La colonna **Stato** indica la situazione di ciascun file:
 
 - **Caricato** — memorizzato, non ancora analizzato;
 - **Analizzato** — la Procedura guidata di importazione lo ha letto correttamente;
 - **Fallito** — l'analisi non è riuscita; il file resta qui così puoi controllarlo o segnalarlo.
+
+??? info "Dati da una versione precedente"
+
+    Un report che una versione precedente di LibreFolio ha archiviato senza un broker è visibile solo in questa scheda, e solo agli amministratori e alla persona che lo ha caricato, se LibreFolio ha registrato chi lo ha caricato.
 
 ### 📤 Carica un report del broker
 
@@ -92,7 +98,7 @@ Fai clic con il tasto destro su un report per **Anteprima**, **Scarica** o **Eli
 
 ### 🧩 Set di report {: #report-sets }
 
-Alcune banche ripartiscono un conto su più export: [Danske Bank](../transactions/import/danske-bank.md), per esempio, richiede un export dei titoli e un estratto del conto. Gli export di una banca di questo tipo che carichi **insieme** formano un **set di report**, e LibreFolio li importa come un unico elemento, tramite un **file combinato** che costruisce a partire da essi. La colonna **Set di report** indica la situazione di ciascun file (la stessa colonna compare nei **Report caricati** di un broker):
+Alcune banche ripartiscono un conto su più export: [Danske Bank](../transactions/import/danske-bank/index.md), per esempio, richiede un export dei titoli e un estratto del conto. Gli export di una banca di questo tipo che carichi **insieme** formano un **set di report**, e LibreFolio li importa come un unico elemento, tramite un **file combinato** che costruisce a partire da essi. La colonna **Set di report** indica la situazione di ciascun file (la stessa colonna compare nei **Report caricati** di un broker):
 
 | Badge | Significato |
 |:--|:--|
@@ -128,11 +134,11 @@ Solo gli amministratori vedono quanto segue; gli altri utenti non trovano né l'
 
 ### 📊 Lo spazio occupato {: #space-used }
 
-Sopra le schede, una barra mostra quanto spazio occupa l'istanza, suddiviso tra il **database**, i **file caricati**, i **report dei broker**, i **backup** e gli **altri file di LibreFolio**. Se non è impostato alcun limite, viene rappresentata rispetto al disco, con gli altri file del disco in grigio; con un limite, rispetto a quel limite. Sotto la barra, nel pannello **Avanzate** chiuso, imposti **Spazio totale di LibreFolio (MB)**, `0` per nessun limite; lo stesso campo si trova nelle [Impostazioni globali](../../admin/settings.md) di un amministratore. Superato il limite, la barra ti avvisa e LibreFolio rifiuta un nuovo file o report che aumenterebbe lo spazio occupato, indicando a quanto portare lo spazio totale; nulla viene eliminato. La barra si aggiorna con il pulsante **Ricarica** (l'icona con le frecce circolari) nell'intestazione della pagina. Come leggerla e che cosa imposta il limite: [La barra dello spazio](../../admin/backup_restore.md#space-used).
+Sopra le schede, una barra mostra quanto spazio occupa l'istanza, suddiviso tra il **database**, i **file caricati**, i **report dei broker**, i **backup** e gli **altri file di LibreFolio**. Se non è impostato alcun limite, viene rappresentata rispetto al disco, con gli altri file del disco in grigio; con un limite, rispetto a quel limite. Sotto la barra, nel pannello **Avanzate** chiuso, imposti **Spazio totale di LibreFolio (MB)**, `0` per nessun limite; lo stesso campo si trova nelle [Impostazioni globali](../../admin/settings/index.md) di un amministratore. Superato il limite, la barra ti avvisa e LibreFolio rifiuta un nuovo file o report che aumenterebbe lo spazio occupato, indicando a quanto portare lo spazio totale; nulla viene eliminato. La barra si aggiorna con il pulsante **Ricarica** (l'icona con le frecce circolari) nell'intestazione della pagina. Come leggerla e che cosa imposta il limite: [La barra dello spazio](../../admin/backup_restore/space.md#space-used).
 
 ### 🗃️ La scheda Backup {: #backups-tab }
 
-La scheda **Backup** elenca i backup che LibreFolio conserva sul server, con data, origine, tipo e dimensione. Per ciascuno puoi scegliere **Scarica** o **Elimina**. Lo stesso elenco si trova in **Impostazioni › Amministrazione › Backup**, dove imposti anche la pulizia automatica: vedi [Backup conservati sul server](../../admin/backup_restore.md#kept-backups).
+La scheda **Backup** elenca i backup che LibreFolio conserva sul server, con data, origine, tipo e dimensione. Per ciascuno puoi scegliere **Scarica** o **Elimina**. Lo stesso elenco si trova in **Impostazioni › Amministrazione › Backup**, dove imposti anche la pulizia automatica: vedi [Backup conservati sul server](../../admin/backup_restore/kept.md#kept-backups).
 
 ---
 
@@ -140,7 +146,7 @@ La scheda **Backup** elenca i backup che LibreFolio conserva sul server, con dat
 
 - 🌐 **Risorse statiche** — ogni utente autenticato può vedere quelle condivise; un file personale può essere visto solo da chi l'ha caricato e dagli amministratori (vedi [Condivisi o personali](#visibility)). Eliminare un file e cambiarne la visibilità spetta a chi l'ha caricato e a un amministratore.
 - 🔐 **Report dei broker** — solo gli utenti con accesso al broker possono vederli; il caricamento e l'eliminazione richiedono l'accesso come Proprietario o Editor. Un amministratore può vedere ed eliminare ogni report.
-- 📏 **Dimensione** — fino al limite impostato dall'amministratore nelle [Impostazioni globali](../../admin/settings.md): 10 MB se non modificato.
+- 📏 **Dimensione** — fino al limite impostato dall'amministratore nelle [Impostazioni globali](../../admin/settings/index.md): 10 MB se non modificato.
 - 🚫 **Tipi di file** — programmi e script (come i file `.exe`, `.sh` o `.py`) vengono rifiutati come risorse statiche; i report dei broker devono essere file CSV o Excel.
 
 Dove si trovano i file sul server è descritto in [Struttura del filesystem](../../admin/filesystem.md).

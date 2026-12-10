@@ -341,7 +341,7 @@
                     chain.push({
                         key,
                         chainSteps: path,
-                        label: `via ${intermediates.join(', ')} (${provNames})`,
+                        label: $_('fx.route.via', {values: {currencies: intermediates.join(', '), providers: provNames}}),
                         providers: provCodes,
                         stepCount: path.length,
                         isDirect: false,
@@ -837,7 +837,7 @@
                                             {@render noteIcon(getRouteWarningLevel(route), 11)}
                                         </Tooltip>
                                     {/if}
-                                    <span class="ml-auto text-[10px] font-mono px-1.5 py-0.5 rounded bg-lf-success-soft text-lf-success-on-soft flex-shrink-0">1 step</span>
+                                    <span class="ml-auto text-[10px] font-mono px-1.5 py-0.5 rounded bg-lf-success-soft text-lf-success-on-soft flex-shrink-0">{$_('fx.route.oneStep')}</span>
                                 </span>
                             </button>
                         {/each}

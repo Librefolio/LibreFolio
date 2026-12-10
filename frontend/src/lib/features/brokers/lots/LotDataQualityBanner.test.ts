@@ -46,6 +46,7 @@ import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/compo
 import {_} from '$lib/i18n';
 import type {DataQualityIssue} from '$lib/components/ui/feedback/DataQualityBanner.svelte';
 import LotDataQualityBanner from './LotDataQualityBanner.svelte';
+import {lotMessageValues} from './lotDataQualityHelpers';
 import {STALE_FX_ACTION, STALE_FX_CODE, staleFxIssue} from '$lib/features/dashboard/staleFxIssue';
 
 const INCOME = 'ASSET_INCOME_NO_ELIGIBLE_LOTS';
@@ -423,7 +424,8 @@ describe('LotDataQualityBanner — the orphan codes of a linked charge (project 
             expect(messages, `${charge.code}: one message, the presence barrier for «no chip»`).toHaveLength(1);
             expect(within(block).queryAllByTestId(/^lot-data-quality-chip-/), `${charge.code}: no lot named, no chip`).toEqual([]);
 
-            const sentence = get(_)(charge.messageKey, {values: chargeIssue(charge).message_params});
+            // The figures written as the banner writes them (lot 66 IMP-AMT; their format: LotDataQualityBanner.figures.test.ts).
+            const sentence = get(_)(charge.messageKey, {values: lotMessageValues(chargeIssue(charge).message_params as Parameters<typeof lotMessageValues>[0])});
             expect(sentence, `control: the catalogue resolves ${charge.messageKey}`).not.toBe(charge.messageKey);
             expect(shown(messages[0]), `${charge.code}: the catalogue’s sentence`).toBe(sentence.replace(/\s+/g, ' ').trim());
             expect(shown(messages[0]), `${charge.code}: its amount`).toContain(charge.amount);

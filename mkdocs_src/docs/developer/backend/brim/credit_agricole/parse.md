@@ -1,0 +1,84 @@
+# 🧾 Crédit Agricole — What the parse writes
+
+Each line of the [combined file](pairing_and_balances.md#combined-file) as transactions, checkpoints, notices
+and todos. Part of the [Crédit Agricole Importer](index.md).
+
+---
+
+## 🧾 From a line to transactions {: #parse }
+
+`parse(combined)` books each line; the arms are in `_booking.py`.
+
+- **Every transaction is dated with the operation date** — the securities `Data operazione` for a pair, `Data Op.`
+  for an account row on its own — **never with the value date**, which only pairs the rows.
+- There is **no `auto_cash` leg anywhere** in a combined file: the real cash is the account's.
+
+| Line | Transactions |
+|---|---|
+| `pair`, coupon | `INTEREST`, quantity 0, on the asset named by the securities row; cash = the account amount **plus** the withholding when the account description spells it (`RITENUTA: 13,36`), then a linked `TAX` of minus the withholding tagged `withholding_tax`. Tags `import`, `credit_agricole`; description `CEDOLA: <name>` |
+| `pair`, purchase (`ACQ.CONT.SU MERC.`, `SICAV: SOTTOSCR`) | `BUY` of the securities quantity; cash = minus the absolute account amount; no `DEPOSIT` |
+| `pair`, fund redemption | `SELL` of minus the securities quantity; cash = the account amount |
+| `pair`, maturity (`TITOLI SCADUTI`) | The shared `model_bond_maturity` with the securities price and the position held by the other securities rows: a `SELL` at par and, when the amount exceeds par, an `INTEREST` tagged `maturity_premium`; the cash is the account's; a `derived_quantity` todo when the nominal is derived |
+| `standalone`, securities `transfer_in` | `ADJUSTMENT`, cashless, with `cost_basis_override` (a bond's `Prezzo` / 100, otherwise `Prezzo`), description `[CAUSALE — successione / transfer-in] …`; one `ca_succession_transfer_in` info notice for all |
+| `standalone`, securities `in_gap` | the same arm as a pair, with the cash of the `Controvalore` (coupon `+`, purchase `−`, redemption `+`) and no counter-leg |
+| `standalone`, account | the [account arm](account_rows.md#account-arm) |
+| `excluded` | no transaction; a [notice](#ca-notices-and-todos) |
+| `truth_cash`, `truth_position`, `verification` | `checkpoints` and `verifications` of the output (`kind` is `opening` when `lf_zone` is `before`, else `gap`) |
+
+An asset is a **fake id** keyed by the lower-cased security name (the securities export has no ISIN). The ISIN that
+the account row of a pair names links to the same asset, so a coupon seen only on the account, with that ISIN,
+uses the same id. A set has as many `INTEREST` as coupons, never double.
+
+### 🕰️ History and checkpoints
+
+- `pre_checkpoint_policy` is `"import"`: the rows before the opening balance are positions (transfers) and cash that
+  belong to the history, not cash to summarise, so a checkpoint absorbs nothing (`absorbed.count == 0`,
+  `opening_cash == []`).
+- On a first import `apply_history` sets H0 to the date of the oldest parsed transaction, but never later than the
+  day after the opening checkpoint, so the opening checkpoint stays in the history even when the first row comes
+  days after it.
+- The tag of the plugin (`history_tag`) is `credit_agricole` in every version, so H0 is computed on the rows
+  already saved with it, 1.x imports included.
+
+The warnings of a parse are in **Italian** (the language of the export); the notices of a set (`describe_set`)
+are in English and localised by the wizard.
+
+---
+
+## 🔔 Notices and todos {: #ca-notices-and-todos }
+
+| Code | Channel | Severity | Raised when |
+|---|---|---|---|
+| `excluded_<reason>` | notice | warning (`info` for `not_yet_settled` and `superseded`) | rows left out of the set: one notice per reason, the rows as evidence (reasons in the [outcomes table](pairing_and_balances.md#outcomes)); `unknown_type` and `invalid` have their own codes below |
+| `name_mismatch` | notice | warning | a pair whose two names are not compatible |
+| `ca_securities_unknown_causale` | notice | warning | a securities causale is not in the table (reason `unknown_type`) |
+| `ca_account_invalid_amount` | notice | warning | an account amount cannot be read (row skipped) |
+| `ca_succession_transfer_in` | notice | info | transfers from another dossier (one notice for all) |
+| `ca_account_maturity_unlinked` | notice | warning | an account maturity has no same-day coupon nominal |
+| `ca_unknown_causale` | notice | info | tier-4 rows (one notice for all) |
+| `ca_securities_empty` | notice | warning | the parse produced no transaction and no other notice |
+| `derived_quantity` | todo on `quantity` | warning | a maturity nominal was derived from `Controvalore` / `Prezzo` |
+| `ca_account_trade_unresolved` | todo on `asset_id` | blocker | every tier-2 row |
+| `ca_account_trade_bundled_amount` | todo on `cash` | warning | every resolved account trade (`split_hint`) |
+| `ca_account_trade_sell_quantity_presumed` | todo on `quantity` | warning | every resolved account sale |
+| `ca_account_charge_unallocated` | todo on `asset_id` | warning | a securities charge names no ISIN and is not [linked](account_rows.md#linked-charges) to a sale |
+
+`ca_securities_unknown_causale`, `ca_account_invalid_amount` and `ca_unknown_causale` carry `context.report_issue`,
+so the wizard shows the link *open an issue on GitHub* under them: they are rows the importer does not know or
+cannot read ([Rows left out](../architecture/parse_contract.md#brim-row-skips)).
+
+The notices of the **set** (`describe_set`, English, localised by the wizard as
+`importWizard.reportSet.warning.<code>`):
+
+| Code | Raised when |
+|---|---|
+| `empty_member` | an export has no rows |
+| `overlap_mismatch` | two downloads of one role contradict each other on a day ([several downloads](detection.md#rule-m)) |
+| `account_gap` | a [hole](pairing_and_balances.md#balances); `corrected` says whether a cash correction is proposed |
+| `balance_chain_broken` | a `broken` interval or two statements of one day that disagree |
+| `ambiguous` | rows that could not be paired with certainty (`context.rows`) |
+| `no_counterpart` | rows with no matching row in the other export (`context.rows`) |
+| `no_balance` | an account export is there and none states a balance (info) |
+
+The `segments` of the set shape are the periods the securities exports cover; its `gaps` are the days of the
+holes.
