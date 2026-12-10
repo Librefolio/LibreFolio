@@ -40,6 +40,7 @@ def front_tx_unit(verbose: bool = False, ui: bool = False, headed: bool = False,
         "src/lib/features/transactions/import/ReportSetCard.test.ts",
         "src/lib/features/transactions/import/ParseDetailModal.test.ts",
         "src/lib/features/transactions/import/BrimNoticeList.test.ts",
+        "src/lib/features/transactions/import/BrimNoticeList.amounts.test.ts",
         "src/lib/features/transactions/import/importNotices.test.ts",
         "src/lib/features/transactions/import/NoticeCounts.test.ts",
         "src/lib/features/transactions/import/AnalyzeStep.test.ts",
@@ -1341,7 +1342,7 @@ def populate_registry(registry: dict) -> None:
         front_tx_unit,
         test_names=False,
         name="TX Unit Tests (Vitest)",
-        desc="Pure unit tests: txPayloadHelpers + txCommitApi + promoteHelpers + splitRowCharges + fixRowLifecycle + duplicateRecheckPayload + importReportSets + gapFixModel + GapFixStep (jsdom) + BrimNoticeList's report-issue link (jsdom) + the notice counts of step 3 (importNotices, NoticeCounts, AnalyzeStep; jsdom)",
+        desc="Pure unit tests: txPayloadHelpers + txCommitApi + promoteHelpers + splitRowCharges + fixRowLifecycle + duplicateRecheckPayload + importReportSets + gapFixModel + GapFixStep (jsdom) + BrimNoticeList's report-issue link and figures (jsdom) + the notice counts of step 3 (importNotices, NoticeCounts, AnalyzeStep; jsdom)",
         tests="vitest",
     )
     add_test(cat, "all", front_transaction_all, test_names=False, name="All Transaction Tests", desc="Run all Transaction E2E tests")
