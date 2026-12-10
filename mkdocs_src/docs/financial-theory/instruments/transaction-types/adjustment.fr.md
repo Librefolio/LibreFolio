@@ -59,11 +59,11 @@ Un ajustement positif ne peut pas être enregistré sans coût de base : saisiss
 
 Les ajustements à quantité négative **diminuent** la position : unités données, envoyées vers un compte que LibreFolio ne suit pas, ou retirées par une correction. Un tel ajustement **n'a aucune valeur** — il ne fait que réduire la quantité — il ne prend donc pas d'**Override du coût de base** :
 
-- **Capital et rendements** : aucun capital ne sort, l'ajustement n'est donc pas un flux pour la [base de capital](../../technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md#outgoing-adjustments), le TWRR ou le MWRR : la valeur des unités sort de la NAV, et les rendements l'interprètent comme une perte.
+- **Capital et rendements** : aucun capital ne sort, l'ajustement n'est donc pas un flux pour la [base de capital](../../technical-analysis/performance-metrics/portfolio-engine/deposited-capital/outgoing-adjustments.md#outgoing-adjustments), le TWRR ou le MWRR : la valeur des unités sort de la NAV, et les rendements l'interprètent comme une perte.
 - **Coût moyen** : la position abandonne le coût moyen de ces unités, le prix de revient unitaire (PRU) de ce qui reste ne change donc pas.
-- **P&L réalisé** : les unités partent à **zéro**, l'ajustement réalise donc l'opposé de leur coût, $-q \times \text{AverageCost}$ sur le tableau de bord. Les lots FIFO consomment les lots ouverts du courtier du plus ancien au plus récent, comme lors d'une vente, et les clôturent à zéro : $q$ unités prélevées sur un lot réalisent $-q \times \text{LotUnitCost}$, sans produit de cession.
+- **P&L réalisé** : les unités partent à **zéro**, l'ajustement réalise donc l'opposé de leur coût, $-q \times \text{AverageCost}$ sur le tableau de bord. Les lots consomment les lots ouverts du courtier dans l'ordre de la [méthode d'appariement](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md#fifo-or-lifo), comme lors d'une vente, et les clôturent à zéro : $q$ unités prélevées sur un lot réalisent $-q \times \text{LotUnitCost}$, sans produit de cession.
 
-Pour enregistrer des unités parties contre de l'argent, utilisez une **Vente**. L'API refuse un coût de base sur un ajustement sortant (`costBasisNotAllowed`) ; une valeur de coût de base enregistrée sur une telle ligne par une version antérieure reste en base de données mais est ignorée. Un ajustement lié à une **division** est l'exception : la division ne fait que répartir le coût déjà détenu sur la nouvelle quantité et ne réalise rien.
+Pour enregistrer des unités parties contre de l'argent, utilisez une **Vente**. L'API refuse un coût de base sur un ajustement sortant (`costBasisNotAllowed`). Un ajustement lié à une **division** est l'exception : la division ne fait que répartir le coût déjà détenu sur la nouvelle quantité et ne réalise rien.
 
 !!! example "Deux actions données"
 
@@ -73,6 +73,10 @@ Pour enregistrer des unités parties contre de l'argent, utilisez une **Vente**.
     - P&L réalisé : $0 - 2 \times 50 = -100$ ; P&L latent : $8 \times (80 - 50) = +240$ ;
     - P&L total : $640 - 500 = +140$, soit $-100 + 240$ ;
     - le TWRR du jour : $640 / 800 - 1 = -20\%$, puisqu'aucun flux ne compense la valeur qui est sortie.
+
+??? info "Données d'une version antérieure"
+
+    Un ajustement sortant enregistré par une version antérieure peut encore porter un coût de base. Il reste en base de données et est ignoré : l'ajustement n'a pas de valeur.
 
 ### 🏦 Coût de base automatique sur les transferts et les initialisations
 
