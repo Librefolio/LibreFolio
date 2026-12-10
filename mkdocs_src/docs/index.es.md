@@ -123,7 +123,7 @@ description: Libre para entender, libre para actuar. LibreFolio reúne todas tus
           </a>
         </div>
         <div class="lf-dl-stats" hidden>
-          <div><span class="lf-dl-stats__value" data-count="total"></span><span class="lf-dl-stats__label">descargas de la imagen</span></div>
+          <div><span class="lf-dl-stats__value" data-count="total"></span><span class="lf-dl-stats__label">descargas</span></div>
           <div><span class="lf-dl-stats__value" data-count="month"></span><span class="lf-dl-stats__label">en los últimos 30 días</span></div>
           <div class="lf-dl-stats__chart" role="img" aria-label="Descargas por día, últimos 30 días"></div>
           <p class="lf-dl-stats__as-of"><span data-as-of="Imagen Docker, según el recuento de GitHub · {date}"></span> · <a href="https://github.com/Librefolio/LibreFolio/tree/stats" target="_blank" rel="noopener noreferrer">detalles</a></p>
