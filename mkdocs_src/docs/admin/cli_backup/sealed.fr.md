@@ -37,7 +37,7 @@ Une archive scellée est un `.tar` dont le mot de passe est généré par LibreF
 | Option | Effet |
 | --- | --- |
 | `--recipient age1…` | Scelle pour cette clé ; deux fois pour deux clés, pendant un changement de clé |
-| `--sealed` | Scelle pour les clés de `LIBREFOLIO_BACKUP_RECIPIENTS` ([Variables d’environnement](../configuration.md)) ; sans `--recipient` |
+| `--sealed` | Scelle pour les clés de `LIBREFOLIO_BACKUP_RECIPIENTS` ([Variables d’environnement](../configuration/index.md)) ; sans `--recipient` |
 | `--identity-file FILE` | Ouvre un `.tar` pour `inspect`, `restore` et `decrypt` : un fichier de clé tel que l’écrit `age-keygen`, lu avant tout changement d’utilisateur, comme `--password-file` : un secret Docker fonctionne |
 
 Bon à savoir :

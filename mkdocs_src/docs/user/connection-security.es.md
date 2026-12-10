@@ -210,6 +210,6 @@ Sea lo que sea lo que muestre el indicador, el consejo sigue siendo el mismo: us
   dirección HTTPS, la cookie de sesión y el proxy inverso
 - 🐳 **[Docker avanzado](../admin/docker_advanced.md)** — Archivo Compose, variables de entorno,
   proxy inverso
-- 📝 **[Configuración](../admin/configuration.md)** — Todas las opciones del archivo `.env`
+- 📝 **[Configuración](../admin/configuration/index.md)** — Todas las opciones del archivo `.env`
 - 📦 **[Instalación con Docker](installation.md)** — Acceso local y remoto después de instalar
 - 📱 **[Instalar como aplicación (PWA)](pwa.md)** — Necesita una dirección HTTPS

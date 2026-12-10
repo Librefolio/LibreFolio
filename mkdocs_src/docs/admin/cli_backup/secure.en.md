@@ -22,7 +22,7 @@ Only that password opens it, and LibreFolio does not recover a lost password: th
 | Option | The password |
 | --- | --- |
 | `--encrypt` alone | Typed at the terminal, twice |
-| `--password-file FILE` | The text of the file, without the byte order mark at its start and the line breaks at its end, as for [Secrets in Files](../configuration_secrets.md#secret-files): a file with the password alone, such as a Docker secret. A relative path starts at the project root |
+| `--password-file FILE` | The text of the file, without the byte order mark at its start and the line breaks at its end, as for [Secrets in Files](../configuration_secrets/secrets.md#secret-files): a file with the password alone, such as a Docker secret. A relative path starts at the project root |
 | `--password-stdin` | One line of the standard input, without its line break, such as from a pipe. At the terminal it is asked as without the option, hidden, twice for `create`: typed there as a line it would show |
 
 `--password-file` and `--password-stdin` exclude each other, and either one makes the archive secure without `--encrypt`.

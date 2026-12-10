@@ -134,14 +134,14 @@ Présent uniquement lorsqu'un panneau d'hébergement ouvre votre instance. Il n'
 
 ### 🗄️ `cache/`
 
-`pdf-fonts/` : les polices chinoises, japonaises et coréennes que l'aperçu PDF télécharge à la première utilisation lorsque le PDF les utilise, voir [La Content-Security-Policy](configuration_security.md#csp).
+`pdf-fonts/` : les polices chinoises, japonaises et coréennes que l'aperçu PDF télécharge à la première utilisation lorsque le PDF les utilise, voir [La Content-Security-Policy](configuration_security/csp.md#csp).
 La suppression de ce dossier ne fait perdre aucune donnée ; il ne fait pas partie d'une [sauvegarde](backup_restore/index.md).
 
 ### 🔐 `secrets/`
 
-- 🔑 `instance.key` est la [clé d'instance](configuration_secrets.md#instance-key), à partir de laquelle LibreFolio dérive ses clés de chiffrement. Si elle est absente, LibreFolio la traite comme une première utilisation : il crée une nouvelle clé et ce qui a été chiffré avec l'ancienne ne peut plus être lu.
-- 🔒 Dossier en `0700`, fichier en `0600`, appartenant à l'utilisateur qui exécute LibreFolio. Sinon, le [journal de démarrage](configuration_security.md#startup-checks) contient un avertissement, ou une erreur si LibreFolio lui-même ne peut pas les ouvrir.
-- ⛔ Ne modifiez, ne remplacez ni ne supprimez jamais le fichier `instance.key` en cours d'utilisation. Si elle est endommagée, ou si LibreFolio a déjà remplacé une clé perdue par une nouvelle : arrêtez LibreFolio et remettez votre copie en place avant que quiconque ne saisisse à nouveau un secret de plugin, voir [La clé d'instance](configuration_secrets.md#instance-key).
+- 🔑 `instance.key` est la [clé d'instance](configuration_secrets/instance_key.md#instance-key), à partir de laquelle LibreFolio dérive ses clés de chiffrement. Si elle est absente, LibreFolio la traite comme une première utilisation : il crée une nouvelle clé et ce qui a été chiffré avec l'ancienne ne peut plus être lu.
+- 🔒 Dossier en `0700`, fichier en `0600`, appartenant à l'utilisateur qui exécute LibreFolio. Sinon, le [journal de démarrage](configuration_security/startup_checks.md#startup-checks) contient un avertissement, ou une erreur si LibreFolio lui-même ne peut pas les ouvrir.
+- ⛔ Ne modifiez, ne remplacez ni ne supprimez jamais le fichier `instance.key` en cours d'utilisation. Si elle est endommagée, ou si LibreFolio a déjà remplacé une clé perdue par une nouvelle : arrêtez LibreFolio et remettez votre copie en place avant que quiconque ne saisisse à nouveau un secret de plugin, voir [La clé d'instance](configuration_secrets/instance_key.md#instance-key).
 - ♻️ Quand vous restaurez le répertoire de données, remettez `secrets/` avec lui avant de démarrer LibreFolio. Ne démarrez jamais LibreFolio sur des données restaurées sans leur `secrets/`.
 - ⚙️ Avec la clé dans `LIBREFOLIO_INSTANCE_KEY` ou `LIBREFOLIO_INSTANCE_KEY_FILE`, LibreFolio n'utilise pas ce dossier.
 
@@ -164,7 +164,7 @@ LIBREFOLIO_TEST_DATA_DIR=/path/to/test   # test data directory
 - ./LibreFolio-data:/app/backend/data/prod-docker
 ```
 
-Les autres variables et le fichier `.env` : [Configuration](configuration.md).
+Les autres variables et le fichier `.env` : [Configuration](configuration/index.md).
 
 ---
 

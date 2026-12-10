@@ -39,7 +39,7 @@ It is the most space LibreFolio may take in all. The same field is in **Settings
 
 !!! info "🔒 A limit set in the server's configuration"
 
-    With `LIBREFOLIO_STORAGE_LIMIT_MB` in the environment, its value is the limit: the field is read-only, here and in Global Settings, and a note says it is set by whoever hosts the instance ([Environment Variables](../configuration.md)). A value that is not a whole number is ignored, and the field works as above.
+    With `LIBREFOLIO_STORAGE_LIMIT_MB` in the environment, its value is the limit: the field is read-only, here and in Global Settings, and a note says it is set by whoever hosts the instance ([Environment Variables](../configuration/index.md)). A value that is not a whole number is ignored, and the field works as above.
 
 ---
 

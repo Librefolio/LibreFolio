@@ -427,7 +427,7 @@ Files you may find next to the database:
 
 ### 🔑 4. Environment Variables
 
-All configuration is **in `.env`** (copied from `.env.example`); leave the Docker variables of the `environment:` block as they are. Every variable and its effect: [Configuration Guide](configuration.md).
+All configuration is **in `.env`** (copied from `.env.example`); leave the Docker variables of the `environment:` block as they are. Every variable and its effect: [Configuration Guide](configuration/index.md).
 
 🔐 **Users signed in across restarts.** In `.env`, `JWT_SECRET` to a long random string, for example the output of `openssl rand -hex 32`:
 

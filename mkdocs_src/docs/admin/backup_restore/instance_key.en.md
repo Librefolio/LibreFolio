@@ -24,7 +24,7 @@ The installation that receives a backup always keeps its own key: a restore only
 Do it **before** anyone enters a secret again: a secret entered under the new key becomes unreadable once the old one is back.
 
 1. Stop LibreFolio.
-2. **On the server, in `secrets/` of the data directory**: put your copy of `secrets/instance.key` in place of the generated one. Or, **in `.env`**, set the old value of the variable again («The Instance Key» in [Environment Variables](../configuration.md)).
+2. **On the server, in `secrets/` of the data directory**: put your copy of `secrets/instance.key` in place of the generated one. Or, **in `.env`**, set the old value of the variable again («The Instance Key» in [Environment Variables](../configuration/index.md)).
 3. Start LibreFolio again.
 
 ---

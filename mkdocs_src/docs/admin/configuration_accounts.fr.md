@@ -2,7 +2,7 @@
 
 Qui peut **s’inscrire** à votre LibreFolio, combien de comptes il peut contenir, la limite sur les connexions échouées et l’**administrateur initial** ; puis deux options de la recherche d’actifs : l’ordre des fournisseurs de cours dans les résultats et la recherche web facultative.
 
-- **Où l’écrire** : dans le fichier `.env` de LibreFolio ([Configuration](configuration.md), la première page du guide, explique le fichier et ses autres options). Redémarrez ensuite LibreFolio. Avec Docker Compose, exécutez `docker compose up -d`.
+- **Où l’écrire** : dans le fichier `.env` de LibreFolio ([Configuration](configuration/index.md), la première page du guide, explique le fichier et ses autres options). Redémarrez ensuite LibreFolio. Avec Docker Compose, exécutez `docker compose up -d`.
 - **Depuis l’application** : les choix correspondants se trouvent dans les [Paramètres globaux](settings.md) (**Paramètres › Administration**). Une variable définie l’emporte : chaque ligne ci-dessous indique comment.
 
 ---
@@ -26,19 +26,19 @@ Qui peut **s’inscrire** à votre LibreFolio, combien de comptes il peut conten
 - **`LIBREFOLIO_DEFAULT_LANGUAGE`, `LIBREFOLIO_DEFAULT_CURRENCY`, `LIBREFOLIO_DEFAULT_TIMEZONE`** — dans l’application : **Langue par défaut** et **Devise par défaut** des [Paramètres globaux](settings.md), **Fuseau horaire** de la configuration du planificateur. La variable s’applique jusqu’à ce qu’un administrateur enregistre ce paramètre pour la première fois ; à partir de ce premier enregistrement, la valeur de l’administrateur l’emporte, même si elle revient à la valeur par défaut (anglais, `EUR`, `UTC`). La langue et la devise, quelle que soit la casse. Le serveur lui-même fonctionne toujours en UTC.
 - **`LIBREFOLIO_PUBLIC_URL`** — qui l’utilise :
     - l’onglet [Utilisateurs](users/index.md) de Paramètres › Administration : les boîtes de dialogue d’invitation et de réinitialisation du mot de passe préremplissent leur champ **Adresse du serveur** avec cette valeur ; sans elle, avec l’adresse utilisée par le navigateur de l’administrateur. L’administrateur peut la modifier, et le navigateur vérifie ensuite que ce LibreFolio répond à cette adresse ;
-    - la [ligne de commande](cli_tools.md) : elle la place devant les liens d’invitation et de réinitialisation du mot de passe qu’elle affiche ; sans elle, elle n’affiche que le chemin (`/invite#token=…`) et vous ajoutez l’adresse vous-même ;
+    - la [ligne de commande](users/command_line.md) : elle la place devant les liens d’invitation et de réinitialisation du mot de passe qu’elle affiche ; sans elle, elle n’affiche que le chemin (`/invite#token=…`) et vous ajoutez l’adresse vous-même ;
     - les e-mails contenant un lien, sans fallback sur l’adresse du navigateur : sans elle, aucun e-mail d’invitation, aucun e-mail contenant le lien de réinitialisation du mot de passe et aucun e-mail de mot de passe oublié ([E-mail](email.md)).
 
     Une adresse qui contient un nom d’utilisateur ou un mot de passe est refusée : LibreFolio fonctionne comme si elle n’était pas définie.
 
 **Valeur incorrecte**, deux comportements :
 
-- **`LIBREFOLIO_REGISTRATION` et `LIBREFOLIO_PUBLIC_URL` n’empêchent pas le serveur de démarrer**, contrairement aux [options principales](configuration.md) : LibreFolio reste du côté sûr et écrit une erreur dans le journal la première fois que chaque processus serveur a besoin de la valeur : `Invalid account configuration`, avec la variable et sa valeur dans `problem` (une adresse qui contient un `@` n’est pas affichée : elle peut porter un nom d’utilisateur ou un mot de passe) et, dans `consequence`, ce que cela coûte tant que vous ne corrigez pas :
+- **`LIBREFOLIO_REGISTRATION` et `LIBREFOLIO_PUBLIC_URL` n’empêchent pas le serveur de démarrer**, contrairement aux [options principales](configuration/index.md) : LibreFolio reste du côté sûr et écrit une erreur dans le journal la première fois que chaque processus serveur a besoin de la valeur : `Invalid account configuration`, avec la variable et sa valeur dans `problem` (une adresse qui contient un `@` n’est pas affichée : elle peut porter un nom d’utilisateur ou un mot de passe) et, dans `consequence`, ce que cela coûte tant que vous ne corrigez pas :
 
     | Valeur incorrecte | Ce que fait LibreFolio | `consequence` dans le journal |
     | --- | --- | --- |
     | `LIBREFOLIO_REGISTRATION` autre qu’un des trois modes | L’inscription est fermée et le paramètre global reste verrouillé | `registration stays closed until it is fixed` |
-    | `LIBREFOLIO_PUBLIC_URL` sans `http://` ou `https://`, ou avec un nom d’utilisateur ou un mot de passe | Ignorée, comme si elle n’était pas définie : la [ligne de commande](cli_tools.md) n’affiche que le chemin et indique pourquoi sous chaque lien ; les boîtes de dialogue de l’onglet [Utilisateurs](users/index.md) partent de l’adresse du navigateur ; aucun e-mail contenant un lien et, lorsque l’e-mail fonctionne, le journal de démarrage contient aussi un [avertissement](configuration_security.md#startup-checks) ([E-mail](email.md)) | `links show the bare path until it is fixed` |
+    | `LIBREFOLIO_PUBLIC_URL` sans `http://` ou `https://`, ou avec un nom d’utilisateur ou un mot de passe | Ignorée, comme si elle n’était pas définie : la [ligne de commande](users/command_line.md) n’affiche que le chemin et indique pourquoi sous chaque lien ; les boîtes de dialogue de l’onglet [Utilisateurs](users/index.md) partent de l’adresse du navigateur ; aucun e-mail contenant un lien et, lorsque l’e-mail fonctionne, le journal de démarrage contient aussi un [avertissement](configuration_security/startup_checks.md#startup-checks) ([E-mail](email.md)) | `links show the bare path until it is fixed` |
 
 - **Les cinq autres empêchent le serveur de démarrer** avec une valeur autre que celles autorisées dans le tableau ci-dessus (comme le fait une valeur inutilisable de l’[administrateur initial](#initial-admin)). L’erreur se trouve dans la sortie de la console du serveur (`docker compose logs librefolio` avec Docker) et nomme la variable et la valeur : `LIBREFOLIO_LOGIN_LIMIT='yes': expected on or off`, `LIBREFOLIO_MAX_USERS='abc': expected a whole number of at least 1`.
 
@@ -50,7 +50,7 @@ Lorsque les comptes actifs, les invitations en attente, les comptes en attente d
 
 - personne ne peut s’inscrire sans invitation, quel que soit le mode d’[Inscription](settings.md) ;
 - un lien d’invitation déjà envoyé fonctionne toujours : sa place a été comptée lors de sa création ;
-- les administrateurs ne peuvent pas créer d’invitations ni réactiver de comptes, sauf depuis la [ligne de commande](cli_tools.md) : `user create`, `user invite` et `user activate` affichent un avertissement, puis continuent. `user activate` n’en affiche aucun pour un compte qui occupe déjà sa place : un compte en attente de la vérification de son e-mail tant que son lien est valide, ou l’administrateur initial en attente de son initialisation.
+- les administrateurs ne peuvent pas créer d’invitations ni réactiver de comptes, sauf depuis la [ligne de commande](users/command_line.md) : `user create`, `user invite` et `user activate` affichent un avertissement, puis continuent. `user activate` n’en affiche aucun pour un compte qui occupe déjà sa place : un compte en attente de la vérification de son e-mail tant que son lien est valide, ou l’administrateur initial en attente de son initialisation.
 
 Une place se libère lorsqu’un compte est désactivé ou supprimé, lorsqu’une invitation est révoquée ou expire, ou lorsque le lien d’un compte en attente de la vérification de son e-mail expire (voir *Vérification de l’e-mail* dans [E-mail](email.md)). Le premier compte d’une nouvelle instance peut toujours être créé.
 
@@ -120,7 +120,7 @@ Lorsque les connexions continuent d’échouer, LibreFolio cesse de vérifier le
 
 2. Redémarrez LibreFolio. Avec Docker Compose, exécutez `docker compose up -d`.
 
-    Plus rien n’est compté et plus rien n’est refusé. Chaque démarrage journalise un [avertissement](configuration_security.md#startup-checks), avec `accounts.login_limit` dans `check` : `LIBREFOLIO_LOGIN_LIMIT=off: failed sign-ins are not limited; turn it back on unless this is a test instance`. La même vérification, à la demande, se trouve dans l’onglet **Sécurité** de **Paramètres › Administration** : un avertissement, compté dans le nombre affiché sur l’onglet, jusqu’à ce que la limitation soit réactivée («Sécurité» dans les [Paramètres globaux](settings.md)).
+    Plus rien n’est compté et plus rien n’est refusé. Chaque démarrage journalise un [avertissement](configuration_security/startup_checks.md#startup-checks), avec `accounts.login_limit` dans `check` : `LIBREFOLIO_LOGIN_LIMIT=off: failed sign-ins are not limited; turn it back on unless this is a test instance`. La même vérification, à la demande, se trouve dans l’onglet **Sécurité** de **Paramètres › Administration** : un avertissement, compté dans le nombre affiché sur l’onglet, jusqu’à ce que la limitation soit réactivée («Sécurité» dans les [Paramètres globaux](settings.md)).
 
 3. Pour réactiver la limitation, supprimez la variable ou définissez-la à `on`, puis redémarrez : elle s’applique dès le démarrage suivant. Toute autre valeur empêche le serveur de démarrer ([Comptes et inscriptions](#accounts)).
 
@@ -132,7 +132,7 @@ LibreFolio peut créer lui-même l’administrateur d’une nouvelle instance, �
 | --- | --- | --- |
 | `LIBREFOLIO_ADMIN_EMAIL` | _non définie_ | L’adresse e-mail de l’administrateur. La définir active l’administrateur initial. |
 | `LIBREFOLIO_ADMIN_USERNAME` | `admin` | Le nom d’utilisateur de l’administrateur : de 3 à 50 caractères, sans `@`, comme lors de l’inscription. |
-| `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` | _non définie_ | Facultatif : le jeton du lien d’initialisation, pour un script qui remet lui-même le lien. De 32 à 200 caractères, uniquement des lettres, des chiffres et `-` `.` `_` `~`, puisqu’il circule dans un lien : par exemple la sortie de `openssl rand -hex 32`. `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` le lit plutôt dans un fichier : voir [Secrets](configuration_secrets.md#secrets). Non définie : LibreFolio génère le jeton. |
+| `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` | _non définie_ | Facultatif : le jeton du lien d’initialisation, pour un script qui remet lui-même le lien. De 32 à 200 caractères, uniquement des lettres, des chiffres et `-` `.` `_` `~`, puisqu’il circule dans un lien : par exemple la sortie de `openssl rand -hex 32`. `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` le lit plutôt dans un fichier : voir [Secrets](configuration_secrets/secrets.md#secrets). Non définie : LibreFolio génère le jeton. |
 
 Une valeur vide équivaut à une variable non définie. Les espaces autour de l’adresse e-mail et du nom d’utilisateur n’ont pas d’importance ; le jeton est utilisé exactement tel qu’il est écrit, donc un espace qu’il contient, même à la fin, le rend inutilisable.
 
@@ -170,7 +170,7 @@ Une valeur vide équivaut à une variable non définie. Les espaces autour de l�
 | `The initial administrator's setup link has expired: run ./dev.py user setup-link…` | Le lien a expiré |
 | `The initial administrator's setup link was withdrawn (cancelled, or its address changed): run ./dev.py user setup-link…` | Le lien a été [annulé](users/waiting.md#cancel-setup) ou l’adresse de l’administrateur a changé |
 
-Cette commande affiche un nouveau lien ([Un nouveau lien d’initialisation](cli_tools.md)). Une nouvelle valeur de `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` donne aussi un nouveau lien, au démarrage suivant.
+Cette commande affiche un nouveau lien ([Un nouveau lien d’initialisation](users/command_line.md#setup-link)). Une nouvelle valeur de `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` donne aussi un nouveau lien, au démarrage suivant.
 
 **Valeur inutilisable** : **empêche le serveur de démarrer**, sur toute instance, y compris une instance qui possède déjà des comptes :
 
@@ -178,7 +178,7 @@ Cette commande affiche un nouveau lien ([Un nouveau lien d’initialisation](cli
 - une adresse e-mail invalide ;
 - un nom d’utilisateur de moins de 3 ou de plus de 50 caractères, ou contenant un `@` : la connexion interprète un nom contenant `@` comme une adresse e-mail, et l’administrateur se connecte de toute façon avec l’adresse de `LIBREFOLIO_ADMIN_EMAIL` ;
 - un jeton de moins de 32 ou de plus de 200 caractères, ou contenant un caractère autre que des lettres, des chiffres et `-` `.` `_` `~`, un espace compris ;
-- un `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` qui ne peut pas fournir le jeton ([Secrets dans des fichiers](configuration_secrets.md#secret-files)).
+- un `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` qui ne peut pas fournir le jeton ([Secrets dans des fichiers](configuration_secrets/secrets.md#secret-files)).
 
 L’erreur se trouve dans la sortie de la console du serveur (`docker compose logs librefolio` avec Docker) : elle nomme la variable, jamais le jeton. Corrigez la valeur, puis redémarrez.
 
@@ -232,7 +232,7 @@ Lorsque vous créez un actif, y compris depuis l’assistant d’importation de 
 | `LIBREFOLIO_WEB_LINK_FINDER_DDGS_BACKEND` | `auto` | Moteurs que `ddgs` interroge : `auto` les fait tourner pour une couverture maximale ; une liste comme `google,bing,duckduckgo` donne des résultats plus stables. |
 | `LIBREFOLIO_WEB_LINK_FINDER_TIMEOUT` | `6` | Limite de durée d’une recherche, en secondes : au moins `1`. Toute autre valeur signifie la valeur par défaut. |
 | `LIBREFOLIO_WEB_LINK_FINDER_MAX` | `5` | Nombre maximal de liens renvoyés par une recherche : un nombre entier, au moins `1`. Toute autre valeur signifie la valeur par défaut. |
-| `LIBREFOLIO_WEB_LINK_FINDER_API_KEY` | _vide_ | Clé pour le moteur `apikey`. `LIBREFOLIO_WEB_LINK_FINDER_API_KEY_FILE` la lit plutôt dans un fichier : voir [Secrets](configuration_secrets.md#secrets). |
+| `LIBREFOLIO_WEB_LINK_FINDER_API_KEY` | _vide_ | Clé pour le moteur `apikey`. `LIBREFOLIO_WEB_LINK_FINDER_API_KEY_FILE` la lit plutôt dans un fichier : voir [Secrets](configuration_secrets/secrets.md#secrets). |
 
 ??? tip "🔁 Les résultats changent d’une tentative à l’autre — lorsqu’un actif connu n’est parfois pas trouvé"
 
@@ -242,6 +242,6 @@ Lorsque vous créez un actif, y compris depuis l’assistant d’importation de 
 
 ## 🔗 Voir aussi
 
-- 📄 **[Configuration](configuration.md)** — Créer le fichier `.env`, Options principales, Paramètres définis par les outils, …
-- 📄 **[Configuration : secrets et paramètres des plugins](configuration_secrets.md)** — Secrets, Paramètres des plugins
-- 📄 **[Configuration : vérifications et protections](configuration_security.md)** — Vérifications au démarrage, Protections du navigateur, Arrêt du serveur
+- 📄 **[Configuration](configuration/index.md)** — Créer le fichier `.env`, Options principales, Paramètres définis par les outils, …
+- 📄 **[Configuration : secrets et paramètres des plugins](configuration_secrets/index.md)** — Secrets, Paramètres des plugins
+- 📄 **[Configuration : vérifications et protections](configuration_security/index.md)** — Vérifications au démarrage, Protections du navigateur, Arrêt du serveur

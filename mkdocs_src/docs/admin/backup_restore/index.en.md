@@ -97,7 +97,7 @@ Never in the archive:
 - 🛠️ **[CLI Admin Tools: Backups](../cli_backup/index.md)** — every option and message of `backup create`, `inspect`, `restore`, `decrypt` and `pending`
 - 📂 **[Filesystem Structure](../filesystem.md)** — The data directory, `secrets/` and a copy made by hand
 - 🐳 **[Installation with Docker](../../user/installation.md)** — Installing LibreFolio and updating it
-- 📝 **[Environment Variables](../configuration.md)** — «The Instance Key» and every option of `.env`
+- 📝 **[Environment Variables](../configuration/index.md)** — «The Instance Key» and every option of `.env`
 - 🧑‍💻 For developers: **[Restoring a Backup](../../developer/architecture/security/backup-restore.md#backup-restore)** — The swap, the journal, the rollback and the restart
 - 🧑‍💻 For developers: **[Secure Backups (`.lfbk`)](../../developer/architecture/security/secure-backups.md#secure-backups)** — The envelope, the password and the instance key a secure backup carries
 - 🧑‍💻 For developers: **[Sealed Backups (`.tar`)](../../developer/architecture/security/sealed-backups.md#sealed-backups)** — The three members, age through `pyrage` and the strict reader

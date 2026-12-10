@@ -37,7 +37,7 @@ Un archivo sellado es un `.tar` cuya contraseña genera LibreFolio y se cifra pa
 | Opción | Efecto |
 | --- | --- |
 | `--recipient age1…` | Sella para esa clave; dos veces para dos claves, mientras se cambia una clave |
-| `--sealed` | Sella para las claves de `LIBREFOLIO_BACKUP_RECIPIENTS` ([Variables de entorno](../configuration.md)); sin `--recipient` |
+| `--sealed` | Sella para las claves de `LIBREFOLIO_BACKUP_RECIPIENTS` ([Variables de entorno](../configuration/index.md)); sin `--recipient` |
 | `--identity-file FILE` | Abre un `.tar` para `inspect`, `restore` y `decrypt`: un archivo de clave tal como lo escribe `age-keygen`, leído antes de cualquier cambio de usuario, como `--password-file`: un secreto de Docker funciona |
 
 Conviene saber:

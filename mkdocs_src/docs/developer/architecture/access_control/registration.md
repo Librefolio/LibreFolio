@@ -2,7 +2,7 @@
 
 Who may create an account, and how many accounts an instance may hold. The rules are in
 `backend/app/services/accounts/registration_service.py`, the account changes in `user_service.py`, and the variables
-in `backend/app/config/accounts.py` (administrator side: [Configuration](../../../admin/configuration.md), section
+in `backend/app/config/accounts.py` (administrator side: [Configuration](../../../admin/configuration/index.md), section
 «Accounts and Sign-ups»). The administrator an operator names in the environment has its own page:
 [The Initial Administrator](initial_admin.md#initial-admin).
 

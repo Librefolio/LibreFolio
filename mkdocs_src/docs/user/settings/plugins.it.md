@@ -80,7 +80,7 @@ fa.
     |---|---|
     | *Non è stato salvato nulla: controlla le impostazioni qui sotto.* | Un'impostazione è stata rifiutata. Sotto di essa: *Il valore non è valido per questa impostazione.*, *Solo un amministratore può modificare questa impostazione.*, *Una variabile del server la imposta: non può essere modificata qui.* oppure *Questa impostazione non esiste più: ricarica la pagina.* |
     | *Queste impostazioni sono cambiate nel frattempo: sono state ricaricate, salva di nuovo.* | Qualcuno ha salvato le stesse impostazioni nello stesso momento: non è stato salvato nulla di tuo. Controlla i valori mostrati, poi salva di nuovo. |
-    | *Impossibile salvare i segreti: la chiave di questa istanza non può essere usata (vedi i controlli di configurazione).* | Non è stato salvato nulla: un segreto non può essere cifrato. Un amministratore trova la causa nei [controlli all'avvio](../../admin/configuration_security.md#startup-checks). |
+    | *Impossibile salvare i segreti: la chiave di questa istanza non può essere usata (vedi i controlli di configurazione).* | Non è stato salvato nulla: un segreto non può essere cifrato. Un amministratore trova la causa nei [controlli all'avvio](../../admin/configuration_security/startup_checks.md#startup-checks). |
     | *Impossibile salvare le impostazioni.* | Nessuna risposta dal server: riprova. |
 
 ---
@@ -103,7 +103,7 @@ singolo utente: per essi, un'impostazione personale assume sempre il valore pred
 
     Qui modifichi le impostazioni dell'intera istanza, come tutti gli altri modificano le proprie personali. Un'impostazione
     dell'intera istanza può anche essere fornita, invece, dalla configurazione del server: vedi
-    [Impostata dal server](#set-by-the-server) e [Impostazioni dei plugin](../../admin/configuration_secrets.md#plugin-settings)
+    [Impostata dal server](#set-by-the-server) e [Impostazioni dei plugin](../../admin/configuration_secrets/plugin_settings.md#plugin-settings)
     nel manuale degli amministratori per le variabili.
 
 ---
@@ -122,7 +122,7 @@ Alcune impostazioni sono segreti, come una chiave API. Un segreto è di sola scr
 
 Gli utenti che non sono amministratori vedono un segreto dell'intera istanza come *Impostato il …* (*Impostato* quando lo
 [imposta il server](#set-by-the-server)) oppure *Non impostato*, e nient'altro. LibreFolio conserva cifrato un segreto
-salvato: vedi [Segreti salvati e la chiave dell'istanza](../../admin/configuration_secrets.md#plugin-secrets).
+salvato: vedi [Segreti salvati e la chiave dell'istanza](../../admin/configuration_secrets/plugin_settings.md#plugin-secrets).
 
 ---
 
@@ -134,7 +134,7 @@ variabile d'ambiente. L'impostazione mostra allora il suo valore in sola lettura
 Gli amministratori vedono anche il nome della variabile, che segue *Impostata dalla variabile del server*.
 
 Per modificare una tale impostazione, un amministratore cambia la variabile e riavvia LibreFolio: vedi
-[Una variabile blocca l'impostazione](../../admin/configuration_secrets.md#plugin-variable-lock).
+[Una variabile blocca l'impostazione](../../admin/configuration_secrets/plugin_settings.md#plugin-variable-lock).
 
 ---
 
@@ -154,7 +154,7 @@ valore predefinito del plugin: *Il valore salvato sarà eliminato al salvataggio
 |---|---|---|
 | *La variabile del server … non è valida: il plugin resta non configurato finché non viene corretta.* | La variabile che la imposta contiene un valore che l'impostazione rifiuta, oppure indica un file che non può essere letto. LibreFolio non applica mai un fallback a un valore salvato né al valore predefinito. Gli amministratori vedono il nome della variabile | Un amministratore corregge la variabile e riavvia LibreFolio |
 | *Il valore salvato non è più valido: si applica il valore predefinito.* | Il plugin non accetta più il valore salvato in precedenza, ad esempio dopo un aggiornamento | Scegli di nuovo un valore e salvalo, oppure lascialo così: nel frattempo si applica il valore predefinito |
-| *Salvato, ma la chiave di questa istanza non può leggerlo. Se un amministratore può rimettere la vecchia chiave, è la prima cosa da fare; altrimenti inseriscilo di nuovo.* | Un segreto salvato non può più essere letto, perché la chiave di cifratura dell'istanza è cambiata. LibreFolio lo conserva, ma non lo usa mai | Se un amministratore può ancora rimettere la vecchia chiave dell'istanza, è la prima cosa da fare: un segreto salvato con la nuova chiave diventerebbe illeggibile una volta ripristinata la vecchia (vedi [Segreti salvati e la chiave dell'istanza](../../admin/configuration_secrets.md#plugin-secrets)). Altrimenti, digita di nuovo il segreto e salvalo; per un segreto dell'intera istanza, lo fa un amministratore |
+| *Salvato, ma la chiave di questa istanza non può leggerlo. Se un amministratore può rimettere la vecchia chiave, è la prima cosa da fare; altrimenti inseriscilo di nuovo.* | Un segreto salvato non può più essere letto, perché la chiave di cifratura dell'istanza è cambiata. LibreFolio lo conserva, ma non lo usa mai | Se un amministratore può ancora rimettere la vecchia chiave dell'istanza, è la prima cosa da fare: un segreto salvato con la nuova chiave diventerebbe illeggibile una volta ripristinata la vecchia (vedi [Segreti salvati e la chiave dell'istanza](../../admin/configuration_secrets/plugin_settings.md#plugin-secrets)). Altrimenti, digita di nuovo il segreto e salvalo; per un segreto dell'intera istanza, lo fa un amministratore |
 
 ---
 
@@ -256,5 +256,5 @@ Come funziona la valuta di un asset justETF: [Scegliere la valuta nella ricerca]
 - ⚙️ **[Panoramica delle impostazioni](index.md)** — Ogni scheda delle Impostazioni
 - 📡 **[justETF](../assets/providers/justetf.md)** e 🇮🇹 **[Borsa Italiana](../assets/providers/borsa-italiana.md)** — I due provider con una preferenza di ricerca
 - 🔑 **[Ottenere e impostare la chiave CoinGecko](coingecko-key.md)** — Un account condiviso: la chiave che ogni plugin CoinGecko usa
-- 🛠️ **[Impostazioni dei plugin per gli amministratori](../../admin/configuration_secrets.md#plugin-settings)** — Le variabili del server, la chiave dell'istanza e la cifratura dei segreti
+- 🛠️ **[Impostazioni dei plugin per gli amministratori](../../admin/configuration_secrets/plugin_settings.md#plugin-settings)** — Le variabili del server, la chiave dell'istanza e la cifratura dei segreti
 - 🧩 **[Impostazioni dei plugin per gli sviluppatori](../../developer/architecture/patterns/plugin_settings/index.md)** — Come un plugin dichiara le sue impostazioni

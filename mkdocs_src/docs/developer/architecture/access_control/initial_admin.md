@@ -6,7 +6,7 @@ password, activates the account and is signed in.
 
 The variables are read in `backend/app/config/accounts.py`, the rest is in
 `backend/app/services/accounts/bootstrap_admin_service.py`. Administrator side: «The Initial Administrator» in
-[Configuration](../../../admin/configuration.md). What happens to the link after creation (status, cancellation, other
+[Configuration](../../../admin/configuration/index.md). What happens to the link after creation (status, cancellation, other
 ways in) is in [The Setup Link after Creation](setup_link.md).
 
 ```mermaid

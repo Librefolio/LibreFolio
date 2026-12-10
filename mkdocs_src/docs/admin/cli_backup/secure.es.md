@@ -22,7 +22,7 @@ Solo esa contraseña lo abre, y LibreFolio no recupera una contraseña perdida: 
 | Opción | La contraseña |
 | --- | --- |
 | `--encrypt` solo | Se escribe en el terminal, dos veces |
-| `--password-file FILE` | El texto del archivo, sin la marca de orden de bytes al principio ni los saltos de línea al final, como para [Secretos en archivos](../configuration_secrets.md#secret-files): un archivo con la contraseña sola, como un secreto de Docker. Una ruta relativa empieza en la raíz del proyecto |
+| `--password-file FILE` | El texto del archivo, sin la marca de orden de bytes al principio ni los saltos de línea al final, como para [Secretos en archivos](../configuration_secrets/secrets.md#secret-files): un archivo con la contraseña sola, como un secreto de Docker. Una ruta relativa empieza en la raíz del proyecto |
 | `--password-stdin` | Una línea de la entrada estándar, sin su salto de línea, como desde una tubería. En el terminal se pide como sin la opción, oculta, dos veces para `create`: escrita allí como una línea se vería |
 
 `--password-file` y `--password-stdin` se excluyen mutuamente, y cualquiera de ellas hace que la copia de seguridad sea segura sin `--encrypt`.

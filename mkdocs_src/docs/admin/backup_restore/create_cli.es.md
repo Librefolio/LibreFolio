@@ -27,7 +27,7 @@ El comando imprime la ruta del archivo y su `SHA-256:`.
 ??? example "🐳 La contraseña de las copias de seguridad como secreto de Docker"
 
     1. **Junto a `docker-compose.yml`**, escribe la contraseña sola en un archivo, como `backup_password.txt`, nunca en `LibreFolio-data/` (quien tuviera los datos tendría también la contraseña). Luego `chmod 600 backup_password.txt` y guarda una copia de la contraseña en otro lugar: si se pierde, no se puede recuperar.
-    2. **En `docker-compose.yml`**, añade las líneas marcadas y deja el resto del servicio como está. Si el archivo ya tiene listas `secrets:`, como para `JWT_SECRET_FILE` («Secretos en archivos» en [Variables de entorno](../configuration.md)), añade las líneas a ellas.
+    2. **En `docker-compose.yml`**, añade las líneas marcadas y deja el resto del servicio como está. Si el archivo ya tiene listas `secrets:`, como para `JWT_SECRET_FILE` («Secretos en archivos» en [Variables de entorno](../configuration/index.md)), añade las líneas a ellas.
 
         ```yaml
         services:

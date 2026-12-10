@@ -86,7 +86,7 @@ machine. The startup step asks `brim_prewarm_enabled()` (`backend/app/config/bri
 `configure_test_runtime()` (`scripts/cli_base.py`), called by `./dev.py server --test` and the test runner, drops the
 variable with the other `LIBREFOLIO_*` names a test lane does not keep and sets `LIBREFOLIO_TEST_MODE=1`: a test
 server always warms up. For operators the variable is one line of
-[Configuration](../../../../admin/configuration.md).
+[Configuration](../../../../admin/configuration/index.md).
 
 ### ✅ With the warm-up on
 

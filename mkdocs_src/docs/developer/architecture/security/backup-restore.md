@@ -162,7 +162,7 @@ A restore is applied at a start, never while the server serves.
 2. Once the answer is sent, a `BackgroundTask` calls `restart.request_restart()`, which logs a warning and sends
    SIGTERM to the server's root process (`restart.server_pid()`, as for [the boot](backup-restore-apply.md#backup-restore-boot)).
 3. uvicorn's master stops its workers. The shutdown budget bounds the stop («Stopping the Server» in
-   [Configuration](../../../admin/configuration_security.md#shutdown)).
+   [Configuration](../../../admin/configuration_security/shutdown.md#shutdown)).
 
 - **Only to apply a restore.** The route answers `409` `restore_not_pending` unless a restore waits; on a blocked
   instance it is refused like the others.

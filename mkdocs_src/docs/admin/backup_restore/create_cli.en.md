@@ -48,7 +48,7 @@ Without a terminal, give the password in one of two ways; either one makes the b
 ## 🐳 The Password as a Docker Secret {: #docker-secret }
 
 1. **Next to `docker-compose.yml`**, write the password alone in a file, such as `backup_password.txt`, never in `LibreFolio-data/` (whoever had the data would have the password too). Then `chmod 600 backup_password.txt`, and keep a copy of the password elsewhere: lost, it cannot be recovered.
-2. **In `docker-compose.yml`**, add the marked lines and leave the rest of the service as it is. If the file already has `secrets:` lists, such as for `JWT_SECRET_FILE` («Secrets in Files» in [Environment Variables](../configuration.md)), add the lines to them.
+2. **In `docker-compose.yml`**, add the marked lines and leave the rest of the service as it is. If the file already has `secrets:` lists, such as for `JWT_SECRET_FILE` («Secrets in Files» in [Environment Variables](../configuration/index.md)), add the lines to them.
 
     ```yaml
     services:
