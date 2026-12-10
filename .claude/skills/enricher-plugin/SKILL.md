@@ -85,7 +85,7 @@ the merge of several sources, **not** the scheduler and **not** the cache: those
 ## 📚 Where to find the technical details
 
 This skill is intentionally **high-level and durable**. For the precise, current contract — signatures, return types,
-the 30-minute cache, the «Riconosci» cascade, the weekly read, the routes and their refusals, worked examples — **always
+the one-hour read cache, the «Riconosci» cascade, the weekly read, the routes and their refusals, worked examples — **always
 read the developer guide**, which is the source of truth:
 
 - **Enricher Plugin Guide** — `mkdocs_src/docs/developer/architecture/patterns/enricher_plugin_guide/` (`index.md` with the four rules, then

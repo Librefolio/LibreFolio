@@ -127,7 +127,9 @@ Pass the context's function down to a pure engine as an optional callable; never
   renderer (a key composed at run time is one the i18n audit cannot prove; see `BusyPanel.svelte`).
 
 The planner's phases (`validate`, `model`, `search`, `verify`, `report`) are in
-`backend/app/services/pac_allocator/progress.py`. Details: the developer page, «Progress phases».
+`backend/app/services/pac_allocator/progress.py`. Details: the developer page
+`tool_plugins/api.md`, «Progress phases»; the planner's own:
+`mkdocs_src/docs/developer/backend/pac_allocator/tool_envelope.md`, «Progress phases».
 
 ## Limits by usable CPUs
 
@@ -137,8 +139,8 @@ going up, where a row may change **only the time fields** of the operations (oth
 service with `invalid_operation_policy`). The platform counts the usable CPUs once (`services/tools/cpus.py`: affinity
 and cgroup quota) and picks the last row the machine reaches (`catalog.operations_for`), for the catalogue and for
 every job. Empty: the declared `operations` hold on every machine. The planner's table: `turns_for` and
-`_PLANNER_OPERATIONS_BY_CPUS` in `tool_plugins/pac_allocator/plugin.py`. Details: the developer page, «Rows by usable
-CPUs».
+`_PLANNER_OPERATIONS_BY_CPUS` in `tool_plugins/pac_allocator/plugin.py`. Details: the developer page
+`tool_plugins/isolated_execution.md`, «Rows by usable CPUs».
 
 `deterministic` on an operation policy is a declaration only: the catalogue publishes it, nothing branches on it. It
 enables no cache and no shared execution.
@@ -148,7 +150,8 @@ enables no cache and no shared execution.
 Lines logged in `compute()` (`get_logger(__name__)`) reach the server's log through the
 worker's pipe, at the server's level, with `execution_id` and `request_id`: at most 200
 per job, secrets masked. Log identifiers, counts, timings and states; never the parameters
-or personal data. Details: the developer page, «Log lines from the worker».
+or personal data. Details: the developer page
+`tool_plugins/isolated_execution.md`, «Log lines from the worker».
 
 ## Typed client and custom UI
 
