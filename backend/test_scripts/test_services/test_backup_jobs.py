@@ -2339,7 +2339,7 @@ def test_a_sealed_state_is_written_and_read_back(data_dir):
 DAY = timedelta(days=1)
 
 
-@pytest.mark.parametrize("origin", ["ui", "cli", "panel", "pre-restore"])
+@pytest.mark.parametrize("origin", ["ui", "cli", "panel"])
 def test_a_backup_that_ended_done_is_a_kept_folder_named_by_its_origin_and_its_job_id(data_dir, origin):
     """(m) ``backups/librefolio-backup-<UTC date>-<origin>-<8 digits of the id>``, the job id unchanged, the archive inside
     under the name it always had; the product's ``kept_folder_name`` says the same."""

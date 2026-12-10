@@ -9,7 +9,7 @@ Under test: ``backend/app/services/platform/instance_backup/paths.py`` (``kept_f
 
 (a) The names. ``kept_folder_name(created_at, origin, job_id)`` is ``librefolio-backup-YYYYMMDD-HHMMSS-<origin>-<8 first
     digits of the job id>``, the date in UTC whatever the zone of ``created_at``; ``is_kept_name`` accepts that and only
-    that (the whole string, every origin of ``BackupOrigin``, ``pre-restore`` included); ``kept_dir(data_dir, name)`` is
+    that (the whole string, every origin of ``BackupOrigin``); ``kept_dir(data_dir, name)`` is
     ``backups/<name>`` and refuses, with ``ValueError``, a name that is not a kept name.
 (b) ``list_kept(data_dir)``: the backups kept in ``backups/``, the most recent first (by ``job.created_at``), each with its
     folder and the size of its archive on disk. Only a folder with a valid name that is no link, whose ``state.json``
@@ -243,7 +243,7 @@ def test_a_kept_folder_is_named_after_its_time_in_utc_its_origin_and_the_start_o
 
 @pytest.mark.parametrize("origin", ORIGINS)
 def test_every_origin_makes_a_kept_name_and_the_name_is_recognised(origin):
-    """(a) ``pre-restore`` has a hyphen of its own: the name still reads as one."""
+    """(a) Every origin makes a kept name, and the name reads back as one."""
     paths = paths_module()
     name = new_attr(paths, "kept_folder_name")(NOW, origin, uuid.uuid4().hex)
     assert KEPT_NAME.fullmatch(name), f"the name follows the contract's pattern: {name}"
