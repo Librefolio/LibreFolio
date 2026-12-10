@@ -8,10 +8,14 @@
   table (import history, «view in Transactions», columns, and for who can write Import / New / the selection's bulk
   actions) and the row callbacks of the table. The page keeps the bulk workspace and its selection
   (`createTransactionsWriter`): this tab only hands them the table.
+
+  PERF-5: rows that come from an old kept entry (`transactions.stale`) are seen and not acted on — the table is `inert` —
+  until the new ones land; the bar above stays usable. If their rereading failed, a notice says so for as long as they stay.
 -->
 <script lang="ts">
     import type {Snippet} from 'svelte';
     import {RefreshCw} from 'lucide-svelte';
+    import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import TransactionFormModal from '$lib/features/transactions/form/TransactionFormModal.svelte';
     import TransactionsTable from '$lib/features/transactions/TransactionsTable.svelte';
     import {resolveFormItemsForView, type FormModalItems} from '$lib/features/transactions/resolveFormItems';
@@ -118,37 +122,45 @@
     {@render bar?.({table, period, brokerIds})}
 
     <div data-testid={tableTestId}>
-        {#if transactions.loading && transactions.mainRows.length === 0}
-            <div class="bg-lf-card rounded-xl shadow-sm shadow-lf-shadow-card border border-lf-subtle p-12 text-center">
-                <RefreshCw class="text-lf-link animate-spin mx-auto" size={28} />
+        <!-- An old list that nothing on the way will replace (its rereading failed) says so for as long as it stays. -->
+        {#if transactions.stale && !transactions.refreshing}
+            <div class="mb-3" data-testid="{testId}-stale-notice">
+                <InfoBanner variant="warning" message={$_('transactions.reloadFailed')} />
             </div>
-        {:else}
-            <TransactionsTable
-                bind:this={table}
-                mainRows={transactions.mainRows}
-                partnerRows={transactions.partnerRows}
-                {brokers}
-                eventTooltipMap={transactions.eventTooltipMap}
-                currentPage={transactions.currentPage}
-                pageSize={transactions.pageSize}
-                {hideActions}
-                {onSelectionChange}
-                {onEditRow}
-                {onCloneRow}
-                {onDeleteRow}
-                {onFiltersChange}
-                {selectionActions}
-                {disabledIds}
-                selectable={selectionActions !== undefined}
-                onPageChange={(page) => (transactions.currentPage = page)}
-                onPageSizeChange={(size) => transactions.setPageSize(size)}
-                onViewRow={(row) => {
-                    viewHighlightId = null;
-                    viewItems = resolveFormItemsForView(row as TXReadItem, () => undefined, getBrokerRole);
-                    viewOpen = true;
-                }}
-            />
         {/if}
+        <div data-testid="{testId}-list" data-stale={transactions.stale ? 'true' : 'false'} inert={transactions.stale}>
+            {#if transactions.loading && transactions.mainRows.length === 0}
+                <div class="bg-lf-card rounded-xl shadow-sm shadow-lf-shadow-card border border-lf-subtle p-12 text-center">
+                    <RefreshCw class="text-lf-link animate-spin mx-auto" size={28} />
+                </div>
+            {:else}
+                <TransactionsTable
+                    bind:this={table}
+                    mainRows={transactions.mainRows}
+                    partnerRows={transactions.partnerRows}
+                    {brokers}
+                    eventTooltipMap={transactions.eventTooltipMap}
+                    currentPage={transactions.currentPage}
+                    pageSize={transactions.pageSize}
+                    {hideActions}
+                    {onSelectionChange}
+                    {onEditRow}
+                    {onCloneRow}
+                    {onDeleteRow}
+                    {onFiltersChange}
+                    {selectionActions}
+                    {disabledIds}
+                    selectable={selectionActions !== undefined}
+                    onPageChange={(page) => (transactions.currentPage = page)}
+                    onPageSizeChange={(size) => transactions.setPageSize(size)}
+                    onViewRow={(row) => {
+                        viewHighlightId = null;
+                        viewItems = resolveFormItemsForView(row as TXReadItem, () => undefined, getBrokerRole);
+                        viewOpen = true;
+                    }}
+                />
+            {/if}
+        </div>
     </div>
 </div>
 
