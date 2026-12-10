@@ -875,3 +875,51 @@ export function bulkChargeCandidates(parent: PendingOp | null, probe: BulkCharge
     }
     return {candidates, excluded};
 }
+
+// ---------------------------------------------------------------------------
+// 66 PARENT-PICK — the parent picker of a charge's form sees the Bulk's rows (twin of TL-2)
+// ---------------------------------------------------------------------------
+
+/**
+ * The Bulk's operations the parent picker of a charge's form may offer (66 PARENT-PICK), by the selection's «Link» rule.
+ * `charge` is the operation the form edits, or `null` while the form creates it; the probe carries the form's current
+ * broker, asset and type. The probe charge is built from those values only and is free: a link the row holds here
+ * (`chargeOf`, `parentLinkId`, `parentUnlink`) does not switch every parent off. A hidden half of a pair is never
+ * offered, and a saved one is excluded. Every other operation:
+ *   - with a parent role (by `typeOf`): `bulkLinkSelection([op, probe charge])` ok with `op` as the parent → offered;
+ *     otherwise a saved one is excluded (the form drops it from the database's rows: «del», a leg of a pair, another
+ *     broker or asset here), a new one is just not offered;
+ *   - without one: a saved one is excluded (the database may still list it under a parent type the Bulk changed).
+ * The row the form edits is never offered, and excluded when the database lists it as a parent. Pure.
+ */
+export function bulkParentCandidates(charge: PendingOp | null, probe: BulkChargeProbe, ops: readonly PendingOp[], get: StoreGet, opts: LinkOptions, typeOf: (op: PendingOp) => string = (op) => op.fields.type): {candidates: PendingOp[]; excluded: number[]} {
+    const base: DraftFields = {broker_id: probe.broker_id, asset_id: probe.asset_id, type: probe.type as DraftFields['type'], date: '', quantity: '0', cash: null, tags: [], description: '', asset_event_id: null, cost_basis_override: null, cost_basis_mode: null};
+    const probeCharge: PendingOp = {op: 'create', tempId: '~parent-pick-probe-charge', createdSeq: Number.MAX_SAFE_INTEGER, fields: base, link_uuid: null};
+    const others = ops.filter((op) => op !== charge);
+    const withProbe = [...others, probeCharge];
+    const typeOfProbe = (op: PendingOp): string => (op === probeCharge ? probe.type : typeOf(op));
+    const candidates: PendingOp[] = [];
+    // The row the form edits is no parent of itself, though the database may still list it as one (a saved BUY the form
+    // now shows as a FEE).
+    const savedType = charge?.op === 'edit' ? get(charge.txId)?.type : undefined;
+    const excluded: number[] = charge?.op === 'edit' && savedType !== undefined && opts.roleOf(savedType) === 'parent' ? [charge.txId] : [];
+    for (const op of others) {
+        const exclude = () => {
+            if (op.op === 'edit') excluded.push(op.txId);
+        };
+        // A hidden half of a pair is no parent either (rule 8); a saved one paired only here is still free in the
+        // database, which may list it.
+        if (op.pairedWith !== undefined) {
+            exclude();
+            continue;
+        }
+        if (opts.roleOf(typeOf(op)) !== 'parent') {
+            exclude();
+            continue;
+        }
+        const verdict = bulkLinkSelection([op, probeCharge], withProbe, get, opts, typeOfProbe);
+        if (verdict.kind === 'ok' && verdict.parent === op) candidates.push(op);
+        else exclude();
+    }
+    return {candidates, excluded};
+}

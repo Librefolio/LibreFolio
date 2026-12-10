@@ -3376,3 +3376,158 @@ describe('66 DLG-4: savedGroupInBulk', () => {
         expect(ids(savedGroupInBulk!(501, ops, get, null))).toEqual({parent: null, charges: [], held: [502, 511]});
     });
 });
+
+// ---------------------------------------------------------------------------
+// 66 PARENT-PICK — the parent picker of a charge's form sees the Bulk's rows (twin of TL-2, contract LOT1 §1)
+// ---------------------------------------------------------------------------
+
+/**
+ * Inside the Bulk, «Link to a transaction…» of a charge's form reads the candidates on the Bulk's current state, not only
+ * on the database. The pure half:
+ *
+ *   bulkParentCandidates(charge, probe, ops, get, opts, typeOf?): {candidates: PendingOp[]; excluded: number[]}
+ *       charge: the operation the form edits, or null while the form creates it.
+ *       probe:  the form's current broker, asset and type (the charge as typed). The probe charge is built from these
+ *               values only and is FREE: no `chargeOf`, `parentLinkId`, `parentUnlink` inherited from `charge`.
+ *       Every op with a parent role (by `typeOf`), other than `charge`, not a hidden half of a pair: judged with
+ *       `bulkLinkSelection([op, probeCharge])` — ok with `parent === op` → offered; otherwise a saved one is excluded
+ *       (its txId: the form drops it from the database's rows), a new one is just not offered.
+ *
+ * RED until `bulkCharges.ts` exports `bulkParentCandidates`: read through the namespace (`c2`), so only these cases fail.
+ * Each case first proves its premise with the existing `bulkLinkSelection` (green today), so its fixture is checked
+ * before the missing export stops it.
+ */
+type BulkParentCandidatesFn = (charge: PendingOp | null, probe: BulkChargeProbe, ops: readonly PendingOp[], g: (id: number) => TXReadItem | undefined, opts: LinkOpts, typeOf?: (op: PendingOp) => string) => {candidates: PendingOp[]; excluded: number[]};
+type BulkLinkSelectionTyped = (rows: readonly PendingOp[], ops: readonly PendingOp[], g: (id: number) => TXReadItem | undefined, opts: LinkOpts, typeOf?: (op: PendingOp) => string) => BulkLinkSelection;
+
+const bulkParentCandidates: BulkParentCandidatesFn = (charge, probe, ops, g, opts, typeOf) => c2<BulkParentCandidatesFn>('bulkParentCandidates')(charge, probe, ops, g, opts, typeOf);
+const bulkLinkSelectionTyped: BulkLinkSelectionTyped = (rows, ops, g, opts, typeOf) => c2<BulkLinkSelectionTyped>('bulkLinkSelection')(rows, ops, g, opts, typeOf);
+
+/** The probe of a FEE form on BUY_A / BUY_B's broker and asset. */
+const PROBE_FEE: BulkChargeProbe = {broker_id: 77, asset_id: 101, type: 'FEE'};
+
+/** The probe charge as the rule must see it: a free create with the probe's values (premises only). */
+function freeProbeCharge(probe: BulkChargeProbe = PROBE_FEE): PendingOp {
+    return createOp('~premise-probe-charge', newFeeFields({broker_id: probe.broker_id, asset_id: probe.asset_id, type: probe.type as DraftFields['type']}));
+}
+
+/** The «Link» rule on one candidate parent and the free probe charge, the way the picker must judge it (premise). */
+function premise(op: PendingOp, ops: readonly PendingOp[], g: (id: number) => TXReadItem | undefined = get, typeOf?: (op: PendingOp) => string): BulkLinkSelection {
+    const probe = freeProbeCharge();
+    return bulkLinkSelectionTyped([op, probe], [...ops, probe], g, LINK_OPTS, typeOf);
+}
+
+describe('66 PARENT-PICK bulkParentCandidates — what the parent picker of a charge’s form may offer from the Bulk', () => {
+    it('a new BUY on the same broker and asset is offered; one on another asset or another broker is not; nothing excluded', () => {
+        const ops = [createOp('n-buy', newBuyFields()), createOp('n-buy-202', {...newBuyFields(), asset_id: 202}), createOp('n-buy-88', {...newBuyFields(), broker_id: 88})];
+        expectOk(premise(ops[0], ops), 'n-buy', ['~premise-probe-charge']);
+        expectOff(premise(ops[1], ops), 'otherAsset');
+        expectOff(premise(ops[2], ops), 'otherBroker');
+
+        const result = bulkParentCandidates(null, PROBE_FEE, ops, get, LINK_OPTS);
+        expect(tempIds(result.candidates), '66 PARENT-PICK: only the new BUY the FEE could be linked to').toEqual(['n-buy']);
+        expect(result.excluded, 'a new row has no id to drop from the database’s rows').toEqual([]);
+    });
+
+    it('a saved BUY of the Bulk, untouched, is offered (one copy: the Bulk’s); on another asset it is excluded', () => {
+        const ops = [editOp(BUY_B)];
+        expectOk(premise(ops[0], ops), 't-511', ['~premise-probe-charge']);
+
+        const same = bulkParentCandidates(null, PROBE_FEE, ops, get, LINK_OPTS);
+        expect(tempIds(same.candidates), 'the saved BUY, as the Bulk holds it').toEqual(['t-511']);
+        expect(same.excluded).toEqual([]);
+
+        const other = bulkParentCandidates(null, {...PROBE_FEE, asset_id: 202}, ops, get, LINK_OPTS);
+        expect(other.candidates, 'the probe’s asset decides').toEqual([]);
+        expect(other.excluded).toEqual([BUY_B.id]);
+    });
+
+    it('a saved BUY marked «del» in the Bulk is excluded, never offered', () => {
+        const ops = [editOp(BUY_B, {markedDelete: true})];
+        expectOff(premise(ops[0], ops), 'deleted');
+
+        const result = bulkParentCandidates(null, PROBE_FEE, ops, get, LINK_OPTS);
+        expect(result.candidates).toEqual([]);
+        expect(result.excluded, '66 PARENT-PICK: the database still lists it as a parent').toEqual([BUY_B.id]);
+    });
+
+    it('a leg of a pair is no parent (rule 8): a new pair’s legs are not offered; a saved pair’s legs, the hidden half too, are excluded', () => {
+        const DEP_L = row(740, 'DEPOSIT', {related_transaction_id: 741, cash: {code: 'EUR', amount: '100.000000'}, description: 'PP paired deposit'});
+        const WD_L = row(741, 'WITHDRAWAL', {related_transaction_id: 740, cash: {code: 'EUR', amount: '-100.000000'}, description: 'PP paired withdrawal'});
+        const pairStore = new Map<number, TXReadItem>([DEP_L, WD_L].map((r) => [r.id, r]));
+        const pairGet = (id: number): TXReadItem | undefined => pairStore.get(id) ?? get(id);
+        const newDep = createOp('n-dep', {...fieldsOf(DEP_L), date: '2026-10-20', description: 'PP new paired deposit'}, {link_uuid: 'pp-pair'});
+        const newWd = createOp('n-wd', {...fieldsOf(WD_L), date: '2026-10-20', description: 'PP new paired withdrawal'}, {pairedWith: 'n-dep', link_uuid: 'pp-pair'});
+        const savedDep = editOp(DEP_L, {link_uuid: 'pp-saved'});
+        const savedWd = editOp(WD_L, {tempId: 'h-741', pairedWith: 't-740', link_uuid: 'pp-saved'});
+        const ops = [newDep, newWd, savedDep, savedWd];
+        expectOff(premise(newDep, ops, pairGet), 'paired');
+        expectOff(premise(savedDep, ops, pairGet), 'paired');
+
+        const result = bulkParentCandidates(null, PROBE_FEE, ops, pairGet, LINK_OPTS);
+        expect(result.candidates, '66 PARENT-PICK: a leg of a pair is never offered').toEqual([]);
+        // Reversed after review (09/12): a saved hidden half paired only in this Bulk is still free in the database, which
+        // would list it; it is excluded too, not skipped.
+        expect(result.excluded, 'both saved legs are dropped from the database’s rows').toEqual([DEP_L.id, WD_L.id]);
+    });
+
+    // The contract's examples say a saved BUY retyped here to a non-parent is EXCLUDED (the database still lists it as a
+    // BUY), though its rule judges only ops with a parent role: written to the example.
+    it('a saved BUY whose type the Bulk changed to a charge is excluded (the database still lists it as a BUY)', () => {
+        const retyped = {...editOp(BUY_B), fields: {...fieldsOf(BUY_B), type: 'TAX' as DraftFields['type']}} as PendingOp;
+        const ops = [retyped];
+        expect(premise(retyped, ops).kind, 'premise: two charges, «Link» has no parent').toBe('hidden');
+
+        const result = bulkParentCandidates(null, PROBE_FEE, ops, get, LINK_OPTS);
+        expect(result.candidates).toEqual([]);
+        expect(result.excluded, '66 PARENT-PICK: a BUY of the database that the Bulk retyped is not offered').toEqual([BUY_B.id]);
+    });
+
+    it('a saved row whose Bulk type (typeOf) is now a parent is offered', () => {
+        const ops = [editOp(FEE_FREE)];
+        const typeOf = (op: PendingOp): string => (op.tempId === 't-520' ? 'BUY' : op.fields.type);
+        expectOk(premise(ops[0], ops, get, typeOf), 't-520', ['~premise-probe-charge']);
+
+        const result = bulkParentCandidates(null, PROBE_FEE, ops, get, LINK_OPTS, typeOf);
+        expect(tempIds(result.candidates), '66 PARENT-PICK: read through typeOf, as the Bulk shows it').toEqual(['t-520']);
+        expect(result.excluded).toEqual([]);
+    });
+
+    it('the row the form edits is never offered, even when the Bulk still holds it as a BUY (the form changed BUY → FEE)', () => {
+        const edited = createOp('n-row', newBuyFields());
+        const ops = [edited, createOp('n-buy', newBuyFields())];
+
+        const result = bulkParentCandidates(edited, PROBE_FEE, ops, get, LINK_OPTS);
+        expect(tempIds(result.candidates), '66 PARENT-PICK: never the row itself').toEqual(['n-buy']);
+        expect(result.excluded).toEqual([]);
+    });
+
+    it('the probe charge is free: a charge linked here (chargeOf, parentLinkId) still sees the parents it could be linked to', () => {
+        const others = [createOp('n-buy', newBuyFields()), editOp(BUY_B)];
+        const underNew = createOp('n-fee', newFeeFields(), {chargeOf: 'n-old'});
+        const linkedOut = editOp(FEE_FREE, {parentLinkId: BUY_A.id});
+        for (const charge of [underNew, linkedOut]) {
+            const ops = [createOp('n-old', newBuyFields()), ...others, charge];
+            const result = bulkParentCandidates(charge, PROBE_FEE, ops, get, LINK_OPTS);
+            expect(tempIds(result.candidates).sort(), `66 PARENT-PICK: the probe inherits ${charge.chargeOf ? 'chargeOf' : 'parentLinkId'} — «linked» switches every parent off`).toEqual(['n-buy', 'n-old', 't-511']);
+            expect(result.excluded).toEqual([]);
+        }
+    });
+
+    it('a user who cannot edit the broker is offered nothing from the Bulk', () => {
+        const ops = [createOp('n-buy', newBuyFields()), editOp(BUY_B)];
+        expect(bulkParentCandidates(null, PROBE_FEE, ops, get, {...LINK_OPTS, canEdit: () => false}).candidates).toEqual([]);
+    });
+
+    it('reads its inputs as given', () => {
+        const edited = createOp('n-row', newFeeFields());
+        const ops = [edited, createOp('n-buy', newBuyFields()), editOp(BUY_B, {markedDelete: true}), editOp(FEE_FREE, {parentLinkId: BUY_A.id})];
+        const before = snapshot(ops);
+        const probe = {...PROBE_FEE};
+        const probeBefore = snapshot(probe);
+        bulkParentCandidates(edited, probe, ops, get, LINK_OPTS);
+        bulkParentCandidates(null, probe, ops, get, LINK_OPTS);
+        expect(ops).toEqual(before);
+        expect(probe).toEqual(probeBefore);
+    });
+});
