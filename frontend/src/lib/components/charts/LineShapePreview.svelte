@@ -6,6 +6,7 @@
     import LineChart from './LineChart.svelte';
     import type {LineShape} from './lineShape';
     import {previewPrice, previewSignal} from './lineShapePreviewData';
+    import {_ as t} from '$lib/i18n';
 
     interface Props {
         shape: LineShape;
@@ -15,7 +16,7 @@
     let {shape, height = '140px'}: Props = $props();
 
     const price = previewPrice();
-    const signals = [previewSignal(price)];
+    const signals = $derived([previewSignal(price, $t('chart.previewAverage'))]);
 </script>
 
 <div data-testid="line-shape-preview" data-shape={shape}>
