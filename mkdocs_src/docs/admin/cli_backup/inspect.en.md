@@ -1,4 +1,4 @@
-# 🔍 Check an Archive
+# 🔍 Check an Archive {: #check-an-archive }
 
 **Where: any installation**, with the server running or stopped; it needs no data directory, except for a secure archive (below). Docker: [inside the container](docker.md#backup-docker), with the container's path.
 
@@ -22,7 +22,7 @@ Result: the report of the archive, and `✅ Every entry matches the manifest` on
 - 🔐 A secure archive, recognised by its first bytes whatever its name, asks the password first, once. It is decrypted (`🔓 Decrypting <path>`) into a private folder `.decrypt-…` inside the data directory's `backups/`, removed at the end even if the command fails: that directory is needed, and room for the decrypted archive, about the size of the `.lfbk`. A folder left by an `inspect` interrupted abruptly (power cut, `kill -9`) is removed by the next `inspect`, or by the next start of LibreFolio, once it is an hour old: a younger one may be another `inspect`'s, still running. The report adds `Secure backup: decrypted with its password`. Wrong password: `❌ The password does not open this backup (wrong_password)`; `password_required`, `envelope_damaged` and `envelope_unsupported` are among the refusals of [Try a Restore on a Copy](dry_run.md#backup-restore-dry-run).
 - ❌ It exits with `1` when entries are missing, differ from the manifest or are not in it (the first five of each kind), and when the file is not a readable archive: the message ends with a code, such as `archive_unreadable` (not a zip, or cut short), `manifest_missing`, `manifest_unknown_format` (not a LibreFolio backup) or `manifest_newer_format` (made by a newer LibreFolio: check it with that version or a newer one).
 
-## 🗂️ What the Archive Holds
+## 🗂️ What the Archive Holds {: #what-the-archive-holds }
 
 The archive has the layout of the data directory and holds only:
 

@@ -1,4 +1,4 @@
-# 📦 Crear una copia de seguridad
+# 📦 Crear una copia de seguridad {: #create-an-archive }
 
 **Dónde: terminal del servidor, carpeta de LibreFolio** (Docker: [dentro del contenedor](docker.md#backup-docker)).
 

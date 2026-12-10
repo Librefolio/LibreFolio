@@ -21,8 +21,9 @@ In both cases the destination runs the same version of LibreFolio or a newer one
 
 Know this before you start:
 
-- 🔎 **Nothing checks the archive first.** A damaged archive, or one from a newer LibreFolio, shows when the start fails, and some damage only later, when a page reads the data it touches. A restore checks it on a copy before anything changes. To check an archive before you unzip it by hand, use an installation of LibreFolio that **already runs**: `backup inspect <archive>` compares each file with the manifest and, for a zip, writes nothing; `backup restore <archive> --dry-run` makes the whole check of a restore, on a copy («Check an Archive» and [Try a Restore on a Copy](cli_backup/dry_run.md#backup-restore-dry-run) in CLI Admin Tools: Backups). The dry run works in that installation's data folder: never point it at the empty folder you are about to fill.
-- 📖 The steps for any installation, the host one included: «Use an Archive on Another Installation» in [CLI Admin Tools: Backups](cli_backup/index.md).
+- 🔎 **Nothing checks the archive first.** A damaged archive, or one from a newer LibreFolio, shows when the start fails, and some damage only later, when a page reads the data it touches. A restore checks it on a copy before anything changes.
+- 🧪 To check it before you unzip it, use an installation of LibreFolio that **already runs**: [`backup inspect <archive>`](cli_backup/inspect.md#check-an-archive) compares each file with the manifest and, for a zip, writes nothing; [`backup restore <archive> --dry-run`](cli_backup/dry_run.md#backup-restore-dry-run) makes the whole check of a restore, on a copy. The dry run works in that installation's data folder: never point it at the empty folder you are about to fill.
+- 📖 The steps for any installation, the host one included: [Use an Archive on Another Installation](cli_backup/other_installation.md#use-an-archive-on-another-installation).
 
 The steps, with Docker Compose:
 
@@ -64,7 +65,7 @@ The steps, with Docker Compose:
 5. **Destination server — folder `LibreFolio-data/secrets/`.** Before the first start:
 
     - 🗝️ **Clear backup**: put the `secrets/` of the source server back into `LibreFolio-data/`, and the saved secrets stay readable. Without it, LibreFolio creates a new instance key the first time it needs one.
-    - 🔐 **Secure backup that carries the key**: the zip already holds `secrets/instance.key`, and the saved keys of the data providers stay readable. Make the folder and the file private, or the start log has a warning («Startup Checks» in [Environment Variables](configuration/index.md)):
+    - 🔐 **Secure backup that carries the key**: the zip already holds `secrets/instance.key`, and the saved keys of the data providers stay readable. Make the folder and the file private, or the start log has a warning («Startup Checks» in [Environment Variables](configuration_security/startup_checks.md#startup-checks)):
 
     ```bash
     chmod 700 LibreFolio-data/secrets
@@ -108,7 +109,7 @@ Update the receiving LibreFolio first ([Updating LibreFolio](../user/installatio
 | `❌ The password of a backup needs at least 12 characters, with an uppercase and a lowercase letter, a digit and a symbol (password_too_weak: …)`, or in Settings › Administration › Backup *The password does not meet the rules of a backup's password.* | The rules are listed after `password_too_weak:`. In Settings, **Create backup** stays disabled until every rule is met; if the rules of a backup did not come from the server (`GET /api/v1/backup/instance/options`), the meter applies those of an account's password (8 characters), and the server still refuses fewer than 12 | Choose a longer password that meets every rule. Nothing was written |
 | `❌ The two passwords differ (password_mismatch)` | The second password typed at the terminal is not the first | Run the command again |
 | `❌ password file: <path> does not exist (password_unreadable)`, or `cannot be read`, `is empty or blank`, `is not UTF-8 text` | `--password-file` cannot give the password | Fix the file: the password alone, in UTF-8. With Docker, the path inside the container, such as `/run/secrets/backup_password` |
-| `⚠️ The instance key cannot be used: the secure backup was made without it, so saved provider keys must be entered again after a restore`, or in Settings › Administration › Backup *The instance key cannot be used: the backup was made without it, so the keys of the data providers must be entered again after a restore.* | `secrets/instance.key` is there, but damaged or out of reach, or longer than the 4096 bytes a restore can read back (the key LibreFolio generates has 43 characters). The backup is complete, without the key | If the start log says what is wrong with the key, fix it («Startup Checks» in [Environment Variables](configuration/index.md)), then make a new secure backup. If it says nothing, the key is too long to travel: keep a copy of `secrets/` with the backup, as for a clear backup |
+| `⚠️ The instance key cannot be used: the secure backup was made without it, so saved provider keys must be entered again after a restore`, or in Settings › Administration › Backup *The instance key cannot be used: the backup was made without it, so the keys of the data providers must be entered again after a restore.* | `secrets/instance.key` is there, but damaged or out of reach, or longer than the 4096 bytes a restore can read back (the key LibreFolio generates has 43 characters). The backup is complete, without the key | If the start log says what is wrong with the key, fix it («Startup Checks» in [Environment Variables](configuration_security/startup_checks.md#startup-checks)), then make a new secure backup. If it says nothing, the key is too long to travel: keep a copy of `secrets/` with the backup, as for a clear backup |
 
 ### 🧾 The Check Refuses the Archive {: #check-refused }
 
@@ -142,7 +143,9 @@ Every code: «Refusals — what the codes mean» in [Try a Restore on a Copy](cl
 Two notices let the restore go on, but read them before you confirm:
 
 - 🔑 *Your account is not among the administrators of this backup: after the restart you cannot sign in with it.* Only in the report of Settings › Administration › Backup, in red. After the restore you sign in with an account of the backup, with the password it had then: the account you use now is not in it. Before you confirm, make sure you know the password of one of the administrators the report names; if you do not know it, use another backup.
-- `⚠️ Ledger totals differ from the backup's (<n> lines):`, or *Ledger totals differ from the backup's on 2 lines:* in the report of Settings › Administration › Backup: the cash of a broker or the quantity of a position in the copy, once up to date, is not the one the backup recorded, because transactions were lost, added or changed between the two (by a migration that corrects data, for instance). Each line that follows gives a broker's number, then a currency or an asset's number, with the backup's amount before the arrow and the copy's after it: the numbers are those of the addresses `/brokers/<id>` and `/assets/<id>` in the app. Compare these lines with the instance the backup comes from. The notice never blocks the restore: whether you confirm is up to you.
+- `⚠️ Ledger totals differ from the backup's (<n> lines):`, or *Ledger totals differ from the backup's on 2 lines:* in the report of Settings › Administration › Backup: the cash of a broker or the quantity of a position in the copy, once up to date, is not the one the backup recorded, because transactions were lost, added or changed between the two (by a migration that corrects data, for instance). The notice never blocks the restore: whether you confirm is up to you.
+
+    Each line that follows gives a broker's number, then a currency or an asset's number, with the backup's amount before the arrow and the copy's after it: the numbers are those of the addresses `/brokers/<id>` and `/assets/<id>` in the app. Compare these lines with the instance the backup comes from.
 
 ### 🔏 Making or Opening a Sealed Backup {: #sealed-problems }
 
@@ -191,6 +194,11 @@ To open one, with `--identity-file`: the command changes nothing and exits with 
 
 The restart window gives in words the reason that `backup pending` gives as a code: the table says which one, and the row of that code in [The Restore Does Not Go Through](#restart-problems) says what to do. On the card, **Try again** reads the state of the restore again; to send an archive again, choose it again.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="restore-rolled-back" alt="The window that covers the page after a restore that was rolled back, with the reason and the Back to Backup button"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 | What you see | Why | What to do |
 | --- | --- | --- |
 | After **Restore and restart**, the sign-in page, with no message | The restore worked and ended every session. Only in the case of the next row does the sign-in page come although the restore did not go through | Sign in with an administrator of the backup, with the password the account had when the backup was made. If nobody remembers it: [After a Restore](#after-restore) |
@@ -221,7 +229,7 @@ The restart window gives in words the reason that `backup pending` gives as a co
 | Nobody remembers the password an administrator had in the backup | Whoever runs the server sets a new one with `user reset`, or creates a reset link with `user reset-link` ([Reset a Password or Lock an Account](users/command_line.md#reset-a-password-or-lock-an-account)) |
 | The sign-in page answers that an account is disabled: it was waiting for its email verification | An administrator clicks **Reactivate** on its row ([What Each Action Does](users/accounts.md#actions)), or deletes it so that its owner signs up again ([Delete an Account](users/delete.md#delete)) |
 | A link sent before the restore no longer works | Send a new invitation or a new password-reset link ([Users & Invitations](users/index.md)) |
-| A secret plugin setting is reported as set but unreadable, as the report of the check announced (*… cannot be read with this instance's key: enter them again after the restore.*) | The backup had no key able to read it: a clear backup, or a secure one whose instance had a key set in its environment, or could not use its own. If you still have the old key, put it back in place before anyone enters a secret again; only otherwise enter the setting again in **Settings › Plugins**, where each user enters their own ([What Follows](backup_restore/index.md#what-follows)). If the start log says that the key of this installation cannot be used, fix that first («Startup Checks» in [Environment Variables](configuration/index.md)) |
+| A secret plugin setting is reported as set but unreadable, as the report of the check announced (*… cannot be read with this instance's key: enter them again after the restore.*) | The backup had no key able to read it: a clear backup, or a secure one whose instance had a key set in its environment, or could not use its own. If you still have the old key, put it back in place before anyone enters a secret again; only otherwise enter the setting again in **Settings › Plugins**, where each user enters their own ([What Follows](backup_restore/index.md#what-follows)). If the start log says that the key of this installation cannot be used, fix that first («Startup Checks» in [Environment Variables](configuration_security/startup_checks.md#startup-checks)) |
 | After a move, no email is sent | Set the email variables on this installation, then restart ([Email](email.md)) |
 
 ---
