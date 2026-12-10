@@ -1,5 +1,5 @@
 {
- "_comment": "Every anchor (explicit {: #id } or the automatic slug of a heading) the English admin pages had BEFORE they were split (DOC-1), from the commit bfaac96f7 (pass 1) and 2d6c549dd (pass 2: hosting_providers, backup_restore, cli_tools). test_docs_admin_references.py: each is still on its page or in moved-anchors.js.",
+ "_comment": "Every anchor (explicit {: #id } or the automatic slug of a heading) the English admin pages had BEFORE they were split (DOC-1), from the commit bfaac96f7 (pass 1) and 2d6c549dd (pass 2: hosting_providers, backup_restore, cli_tools). test_docs_admin_references.py: each is still on its page or in moved-anchors.js. A page later split into a folder (backup_restore, cli_backup) adds the anchors it had before that split.",
  "pages": {
   "configuration": [
    "accounts",
@@ -94,7 +94,9 @@
    "when-a-check-fails"
   ],
   "backup_restore": [
+   "a-restore-waiting",
    "after-restore",
+   "backup-cleanup",
    "backup-restore-and-moving-your-instance",
    "bring-home",
    "by-hand",
@@ -103,9 +105,12 @@
    "command-line",
    "contents",
    "create",
+   "how-it-went",
    "keep-copies",
+   "kept-backups",
    "never-backwards",
    "next-start",
+   "quick-start",
    "related",
    "restart-problems",
    "restic",
@@ -113,6 +118,7 @@
    "restore-command",
    "restore-settings",
    "restore-settings-problems",
+   "restore-upload-limit",
    "sealed",
    "sealed-by-hand",
    "sealed-contents",
@@ -125,9 +131,11 @@
    "secure",
    "secure-problems",
    "settings-backup",
+   "space-used",
    "supervisors",
    "troubleshooting",
-   "what-follows"
+   "what-follows",
+   "what-the-report-says"
   ],
   "cli_tools": [
    "add-missing-global-settings",

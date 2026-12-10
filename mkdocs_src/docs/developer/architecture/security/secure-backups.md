@@ -9,7 +9,7 @@ not used: only some tools open it (7-Zip, Keka), and its key derivation is weak.
   `LIBREFOLIO_BACKUP_RECIPIENTS`, a [sealed backup](sealed-backups.md#sealed-backups): an `.lfbk` whose random
   password is encrypted for the provider's key.
 - **Where.** The format is `backend/app/services/platform/instance_backup/envelope.py`; what the administrator sees is
-  [Secure Backups](../../../admin/backup_restore.md#secure).
+  [Secure Backups](../../../admin/backup_restore/secure.md#secure).
 
 ```mermaid
 flowchart LR

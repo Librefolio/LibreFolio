@@ -269,6 +269,22 @@ plugins:
             "Backups": "Backup"
             "Sealed Backups": "Backup sigillati"
             "Moving and Troubleshooting": "Trasloco e risoluzione dei problemi"
+            # The nav labels of the backup_restore folder
+            "Make a Backup": "Fare un backup"
+            "Backup from the App": "Backup dall'app"
+            "Backup from the Command Line": "Backup da riga di comando"
+            "Secure Backups": "Backup sicuri"
+            "Keep Backups": "Conservare i backup"
+            "Backups on the Server": "Backup sul server"
+            "Space Used": "Spazio usato"
+            "Copies off the Server": "Copie fuori dal server"
+            "Check a Backup": "Controllare un backup"
+            "Restore": "Ripristinare"
+            "Restore from the App": "Ripristino dall'app"
+            "Restore from the Command Line": "Ripristino da riga di comando"
+            "Restore Size Limits": "Limiti di dimensione del ripristino"
+            "The Start After a Restore": "L'avvio dopo un ripristino"
+            "The Instance Key": "La chiave dell'istanza"
             "📚 Financial Theory": "📚 Teoria Finanziaria"
             "🏷️ Asset Types": "🏷️ Tipi di Asset"
             "🔄 Transaction Types": "🔄 Tipi di Transazione"
@@ -603,6 +619,22 @@ plugins:
             "Backups": "Sauvegardes"
             "Sealed Backups": "Sauvegardes scellées"
             "Moving and Troubleshooting": "Déménagement et dépannage"
+            # The nav labels of the backup_restore folder
+            "Make a Backup": "Faire une sauvegarde"
+            "Backup from the App": "Sauvegarde depuis l'application"
+            "Backup from the Command Line": "Sauvegarde en ligne de commande"
+            "Secure Backups": "Sauvegardes sécurisées"
+            "Keep Backups": "Conserver les sauvegardes"
+            "Backups on the Server": "Sauvegardes sur le serveur"
+            "Space Used": "Espace utilisé"
+            "Copies off the Server": "Copies hors du serveur"
+            "Check a Backup": "Vérifier une sauvegarde"
+            "Restore": "Restaurer"
+            "Restore from the App": "Restauration depuis l'application"
+            "Restore from the Command Line": "Restauration en ligne de commande"
+            "Restore Size Limits": "Limites de taille de la restauration"
+            "The Start After a Restore": "Le démarrage après une restauration"
+            "The Instance Key": "La clé de l'instance"
             "📚 Financial Theory": "📚 Théorie Financière"
             "🏷️ Asset Types": "🏷️ Types d'Actifs"
             "🔄 Transaction Types": "🔄 Types de Transactions"
@@ -937,6 +969,22 @@ plugins:
             "Backups": "Copias de seguridad"
             "Sealed Backups": "Copias selladas"
             "Moving and Troubleshooting": "Traslado y solución de problemas"
+            # The nav labels of the backup_restore folder
+            "Make a Backup": "Hacer una copia"
+            "Backup from the App": "Copia desde la aplicación"
+            "Backup from the Command Line": "Copia desde la línea de comandos"
+            "Secure Backups": "Copias seguras"
+            "Keep Backups": "Conservar las copias"
+            "Backups on the Server": "Copias en el servidor"
+            "Space Used": "Espacio usado"
+            "Copies off the Server": "Copias fuera del servidor"
+            "Check a Backup": "Comprobar una copia"
+            "Restore": "Restaurar"
+            "Restore from the App": "Restauración desde la aplicación"
+            "Restore from the Command Line": "Restauración desde la línea de comandos"
+            "Restore Size Limits": "Límites de tamaño de la restauración"
+            "The Start After a Restore": "El arranque tras una restauración"
+            "The Instance Key": "La clave de la instancia"
             "📚 Financial Theory": "📚 Teoría Financiera"
             "🏷️ Asset Types": "🏷️ Tipos de Activos"
             "🔄 Transaction Types": "🔄 Tipos de Transacciones"
@@ -1309,8 +1357,23 @@ nav:
               - Overview: admin/cli_tools.md
               - Backups: admin/cli_backup.md
           - Backup, Restore & Moving:
-              - Overview: admin/backup_restore.md
-              - Sealed Backups: admin/backup_sealed.md
+              - Overview: admin/backup_restore/index.md
+              - Make a Backup:
+                  - Backup from the App: admin/backup_restore/create_app.md
+                  - Backup from the Command Line: admin/backup_restore/create_cli.md
+                  - Secure Backups: admin/backup_restore/secure.md
+                  - Sealed Backups: admin/backup_sealed.md
+              - Keep Backups:
+                  - Backups on the Server: admin/backup_restore/kept.md
+                  - Space Used: admin/backup_restore/space.md
+                  - Copies off the Server: admin/backup_restore/off_server.md
+              - Check a Backup: admin/backup_restore/check.md
+              - Restore:
+                  - Restore from the App: admin/backup_restore/restore_app.md
+                  - Restore from the Command Line: admin/backup_restore/restore_cli.md
+                  - Restore Size Limits: admin/backup_restore/restore_limits.md
+                  - The Start After a Restore: admin/backup_restore/next_start.md
+              - The Instance Key: admin/backup_restore/instance_key.md
               - Moving and Troubleshooting: admin/backup_moving.md
           - Filesystem Structure: admin/filesystem.md
   - 📚 Financial Theory:

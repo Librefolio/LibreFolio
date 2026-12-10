@@ -6,7 +6,7 @@ El resto de la guía comienza en [Herramientas de línea de comandos](cli_tools.
 
 !!! tip "🖱️ ¿Prefieres botones a comandos?"
 
-    Puedes hacer una copia de seguridad, y restaurarla, desde la aplicación: **Configuración › Administración › Copia de seguridad**. Consulta el [inicio rápido](backup_restore.md#quick-start). La línea de comandos es para lo que la aplicación no hace, como las copias de seguridad programadas.
+    Puedes hacer una copia de seguridad, y restaurarla, desde la aplicación: **Configuración › Administración › Copia de seguridad**. Consulta el [inicio rápido](backup_restore/index.md#quick-start). La línea de comandos es para lo que la aplicación no hace, como las copias de seguridad programadas.
 
 ---
 
@@ -56,7 +56,7 @@ Resultado: el archivo zip, en el lugar elegido con las opciones de abajo, y su s
 
 | Opción | Efecto |
 | --- | --- |
-| ninguna | **La copia de seguridad se queda en el servidor**, en una carpeta propia dentro de `backups/`: `backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip` (momento, origen `cli`, código corto). No se copia ni se mueve nada. Aparece en **Configuración › Administración › Copia de seguridad** y en la limpieza automática: [Copias de seguridad conservadas en el servidor](backup_restore.md#kept-backups) |
+| ninguna | **La copia de seguridad se queda en el servidor**, en una carpeta propia dentro de `backups/`: `backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip` (momento, origen `cli`, código corto). No se copia ni se mueve nada. Aparece en **Configuración › Administración › Copia de seguridad** y en la limpieza automática: [Copias de seguridad conservadas en el servidor](backup_restore/kept.md#kept-backups) |
 | `-o`, `--output PATH` | **La copia de seguridad se copia allí**, no se queda nada en `backups/`. Una carpeta existente: la copia de seguridad con su nombre predeterminado dentro. Cualquier otra ruta, incluso con una `/` final: el archivo de la copia, que no debe existir y nunca se renombra; las carpetas que faltan se crean solo al mover, así que una copia fallida no deja una carpeta vacía. Se comprueba antes de que empiece la copia: el comando debe poder escribir allí |
 | `--encrypt` | [Archivo seguro](#backup-secure) `.lfbk`, contraseña pedida dos veces |
 | `--password-file FILE`, `--password-stdin` | Archivo seguro con la contraseña de un archivo o de la entrada estándar, sin `--encrypt` |
@@ -72,7 +72,7 @@ Conviene saber:
 - 🛟 Si la copia de seguridad terminada no puede ir a `-o` (un archivo con ese nombre apareció mientras tanto, carpetas que no se pueden crear, el otro disco lleno, un error de escritura) → se queda en `backups/` como un archivo suelto: fuera de la lista de copias conservadas, nunca lo elimina la limpieza automática. El comando sale con `1`. Un movimiento que falla a mitad no deja ningún archivo parcial.
 - 🚦 Una copia a la vez: si hay otra en curso, el comando se detiene y te pide que lo intentes de nuevo cuando la otra haya terminado.
 - 🔒 Sin contraseña, la copia de seguridad no se cifra: se escribe con `0600`, legible y escribible solo por su propietario. Consérvala, junto con cada copia, tan privada como el directorio de datos.
-- 🗑️ Las copias en `backups/` se quedan hasta que las elimines desde **Configuración › Administración › Copia de seguridad** o desde la carpeta, o hasta que las elimine la [limpieza automática](backup_restore.md#backup-cleanup), excepto la más reciente. Archivos sueltos de una versión anterior: [Copias de seguridad conservadas en el servidor](backup_restore.md#kept-backups). `backups/` está en el disco de datos: copia las copias de seguridad a otro disco, a un NAS o fuera de las instalaciones, o escríbelas allí directamente con `-o`.
+- 🗑️ Las copias en `backups/` se quedan hasta que las elimines desde **Configuración › Administración › Copia de seguridad** o desde la carpeta, o hasta que las elimine la [limpieza automática](backup_restore/kept.md#backup-cleanup), excepto la más reciente. Archivos sueltos de una versión anterior: [Copias de seguridad conservadas en el servidor](backup_restore/kept.md#kept-backups). `backups/` está en el disco de datos: copia las copias de seguridad a otro disco, a un NAS o fuera de las instalaciones, o escríbelas allí directamente con `-o`.
 - 🔗 Mantén `backups/` como una carpeta real, nunca un enlace a un NAS u otro disco: cada copia de seguridad se construye allí, incluso con `-o`. Un enlace, o un archivo, en su lugar → `❌ <data dir>/backups is not a plain folder (a link, or a file): …`.
 
 ??? note "⚠️ Advertencias y errores — qué significan los mensajes"
@@ -102,8 +102,8 @@ El comando, la aplicación y el panel de alojamiento dejan las copias terminadas
 
 | Qué hacer con ellas | Dónde |
 | --- | --- |
-| Listarlas, descargarlas y eliminarlas | **Configuración › Administración › Copia de seguridad**, o **Archivos › Copias de seguridad** (solo administradores): [Copias de seguridad conservadas en el servidor](backup_restore.md#kept-backups) |
-| Eliminar las más antiguas por sí solas, nunca la más reciente: tamaño total y antigüedad máxima, ambos opcionales | [Limpieza automática](backup_restore.md#backup-cleanup). El comando las aplica después de cada copia, como hace la aplicación |
+| Listarlas, descargarlas y eliminarlas | **Configuración › Administración › Copia de seguridad**, o **Archivos › Copias de seguridad** (solo administradores): [Copias de seguridad conservadas en el servidor](backup_restore/kept.md#kept-backups) |
+| Eliminar las más antiguas por sí solas, nunca la más reciente: tamaño total y antigüedad máxima, ambos opcionales | [Limpieza automática](backup_restore/kept.md#backup-cleanup). El comando las aplica después de cada copia, como hace la aplicación |
 | Comprobar o restaurar una copia de seguridad conservada desde la línea de comandos | `backup inspect` o `backup restore`, con la ruta impresa por `backup create` |
 
 💽 Una copia en el disco de tus datos no es una copia de seguridad real: copia esa copia de seguridad a otro disco o usa `--output`.
@@ -125,7 +125,7 @@ pass show librefolio/backup | pipenv run ./dev.py backup create --password-stdin
 
 Resultado: `librefolio-backup-20261015-121500.lfbk`, el zip que `backup create` escribe sin contraseña, cifrado con la tuya.
 
-Solo esa contraseña lo abre, y LibreFolio no recupera una contraseña perdida: el comando termina como una copia normal, con el recordatorio `🔐 Encrypted with your password: only that password opens it, and LibreFolio cannot recover a lost one.` Qué protege y qué no: [Copias de seguridad seguras](backup_restore.md#secure).
+Solo esa contraseña lo abre, y LibreFolio no recupera una contraseña perdida: el comando termina como una copia normal, con el recordatorio `🔐 Encrypted with your password: only that password opens it, and LibreFolio cannot recover a lost one.` Qué protege y qué no: [Copias de seguridad seguras](backup_restore/secure.md#secure).
 
 **De dónde viene la contraseña**: nunca de la línea de comandos, que la lee cualquier usuario del servidor (`ps`) y el shell la guarda en su historial. No existe `--password`, y las opciones de contraseña no tienen forma abreviada.
 
@@ -645,7 +645,7 @@ Resultado: como en el host; la copia de seguridad de `backup create` está en un
 - 📂 `-o` y las copias de seguridad de `inspect` y `restore` son rutas dentro del contenedor. Un archivo que está en el host: cópialo primero a `LibreFolio-data/`, por ejemplo a `LibreFolio-data/backups/`. Una copia de seguridad que escribir fuera de `LibreFolio-data/backups/`: una carpeta montada desde el host, escribible por el usuario del servidor; en cualquier otro lugar se queda dentro del contenedor y se pierde cuando el contenedor se recrea.
 - 🔑 `restore` y `decrypt` leen la copia de seguridad como el usuario del servidor: una escrita por `backup create` está bien; una que hayas copiado debe ser legible por ese usuario, de lo contrario `archive_unreadable`. Con la imagen oficial, `sudo chown 1000:1000 <archive>` en el host.
 - ⌨️ `docker compose exec` da al comando un terminal donde preguntar. Sin uno, por ejemplo `docker compose exec -T` en un script, añade `--yes`.
-- 🔐 [Archivo seguro](#backup-secure): `--encrypt` pide la contraseña en ese terminal. Con `-T`, por ejemplo desde cron, usa `--password-file` y un secreto de Docker, como `/run/secrets/backup_password`: [el ejemplo](backup_restore.md#command-line) en Copia de seguridad, restauración y traslado de la instancia muestra las líneas que hay que añadir a `docker-compose.yml`. El zip de `backup decrypt` pertenece al usuario del servidor: dale un `-o` en el que ese usuario pueda escribir, en `LibreFolio-data/backups/` o en una carpeta montada desde el host: `docker compose exec librefolio python dev.py backup decrypt /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.lfbk -o /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500.zip`.
+- 🔐 [Archivo seguro](#backup-secure): `--encrypt` pide la contraseña en ese terminal. Con `-T`, por ejemplo desde cron, usa `--password-file` y un secreto de Docker, como `/run/secrets/backup_password`: [el ejemplo](backup_restore/create_cli.md#command-line) en Copia de seguridad, restauración y traslado de la instancia muestra las líneas que hay que añadir a `docker-compose.yml`. El zip de `backup decrypt` pertenece al usuario del servidor: dale un `-o` en el que ese usuario pueda escribir, en `LibreFolio-data/backups/` o en una carpeta montada desde el host: `docker compose exec librefolio python dev.py backup decrypt /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.lfbk -o /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500.zip`.
 - 🔏 [Archivo sellado](#backup-sealed), sin terminal: `docker compose exec -T librefolio python dev.py backup create --sealed` lee `LIBREFOLIO_BACKUP_RECIPIENTS` del entorno del contenedor, que `env_file: .env` rellena; tras un cambio de `.env`, `docker compose up -d` recrea el contenedor. Para abrir uno en el contenedor, da a `--identity-file` una ruta dentro de él; mejor, ábrelo en tu equipo, donde está la clave privada ([Abrir una copia de seguridad sellada](backup_sealed.md#sealed-open)).
 - 🔁 Después de un primer inicio que falla con los datos restaurados, el contenedor se reinicia solo (`restart: unless-stopped`, en ambos archivos compose que distribuye LibreFolio), y ese inicio devuelve los datos a su estado anterior.
 - 🔒 En el host, las copias de seguridad pertenecen al usuario del contenedor, y solo ese usuario las lee: con otro usuario del host, cópialas con `sudo cp -a`.

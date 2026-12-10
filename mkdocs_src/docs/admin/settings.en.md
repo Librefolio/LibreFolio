@@ -16,7 +16,7 @@ Click **Administration**: it opens **Global Settings** and a second row of tabs 
 |---|---|
 | ⚙️ **Global Settings** | The settings of this page |
 | 👥 **Users** | The accounts, the invitations and the password-reset links: [Users & Invitations](users.md) |
-| 💾 **Backup** | The whole instance in one archive, and its restore: [Backup, Restore & Moving](backup_restore.md); to make one from the app, start from the [quick start](backup_restore.md#quick-start) |
+| 💾 **Backup** | The whole instance in one archive, and its restore: [Backup, Restore & Moving](backup_restore/index.md); to make one from the app, start from the [quick start](backup_restore/index.md#quick-start) |
 | ✉️ **Email** | Whether LibreFolio can send emails, and a test email: [Email](email.md) |
 | 🛡️ **Security** | How the instance is configured and what needs your attention: [Security](#security-tab), below |
 
@@ -72,7 +72,7 @@ Click the **lock icon** (🔒) in the header.
 | 🛡️ Security | **Require Email Verification** | Off | New accounts must open a link sent to their address before they can sign in; the first account never waits and existing accounts are not affected. It turns on only while email works and `LIBREFOLIO_PUBLIC_URL` can be used: until then the switch is disabled. See *Email Verification* in [Email](email.md). |
 | 🔄 Update Job | **Scheduler Enabled** | On | Turns the automatic price and exchange-rate updates, and the weekly asset profile read, on or off: [Market Data Scheduler](#market-data-scheduler). |
 | 🧠 Memory | **Max File Upload Size** | 10 MB | The largest file users can upload, broker reports included. Raise it if a large export is refused. |
-| 🧠 Memory | **LibreFolio total space (MB)** | `0`, no limit | The most megabytes the instance may take: it is the line the space bar of **Files** is drawn against. `0` means no limit: the bar then shows the disk. The same field is under that bar, in **Advanced**. `LIBREFOLIO_STORAGE_LIMIT_MB`, when set, wins and locks it: the field is read-only and says that whoever hosts the instance sets it ([Environment Variables](configuration.md)). **Open the settings**, on a refusal of the limit, opens this tab with the row highlighted; the tab stays locked. See [The Space Bar](backup_restore.md#space-used). |
+| 🧠 Memory | **LibreFolio total space (MB)** | `0`, no limit | The most megabytes the instance may take: it is the line the space bar of **Files** is drawn against. `0` means no limit: the bar then shows the disk. The same field is under that bar, in **Advanced**. `LIBREFOLIO_STORAGE_LIMIT_MB`, when set, wins and locks it: the field is read-only and says that whoever hosts the instance sets it ([Environment Variables](configuration.md)). **Open the settings**, on a refusal of the limit, opens this tab with the row highlighted; the tab stays locked. See [The Space Bar](backup_restore/space.md#space-used). |
 | 🌍 Defaults | **Default Currency** | `EUR` | The currency new users report in. Before the first save, `LIBREFOLIO_DEFAULT_CURRENCY` decides (below). |
 | 🌍 Defaults | **Default Language** | `en` | 🇬🇧 `en`, 🇮🇹 `it`, 🇫🇷 `fr` or 🇪🇸 `es`. It is also the language of the emails sent to people who have no account yet. Before the first save, `LIBREFOLIO_DEFAULT_LANGUAGE` decides (below). |
 | 🌍 Defaults | **Default Theme** | `auto` | ☀️ `light`, 🌙 `dark` or 🖥️ `auto`, which follows the device. Applies to every user who has not chosen a theme of their own, not only to new users; a change reaches them at their next sign-in. |

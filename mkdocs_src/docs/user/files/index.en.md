@@ -134,11 +134,11 @@ Only administrators see what follows; other users find neither on the page.
 
 ### 📊 The space used {: #space-used }
 
-Above the tabs, a bar shows how much room the instance takes, split into the **database**, the **uploaded files**, the **broker reports**, the **backups** and the **other LibreFolio files**. With no limit set it is drawn against the disk, with the other files of the disk in grey; with a limit, against that limit. Under the bar, in the closed **Advanced** panel, you set **LibreFolio total space (MB)**, `0` for no limit; the same field is in the [Global Settings](../../admin/settings.md) of an administrator. Past the limit the bar warns you, and LibreFolio refuses a new file or report that would add to it, saying how much to raise the total space to; nothing is deleted. The bar reads again with the **Reload** button (the circular-arrows icon) in the page header. How to read it, and what sets the limit: [The Space Bar](../../admin/backup_restore.md#space-used).
+Above the tabs, a bar shows how much room the instance takes, split into the **database**, the **uploaded files**, the **broker reports**, the **backups** and the **other LibreFolio files**. With no limit set it is drawn against the disk, with the other files of the disk in grey; with a limit, against that limit. Under the bar, in the closed **Advanced** panel, you set **LibreFolio total space (MB)**, `0` for no limit; the same field is in the [Global Settings](../../admin/settings.md) of an administrator. Past the limit the bar warns you, and LibreFolio refuses a new file or report that would add to it, saying how much to raise the total space to; nothing is deleted. The bar reads again with the **Reload** button (the circular-arrows icon) in the page header. How to read it, and what sets the limit: [The Space Bar](../../admin/backup_restore/space.md#space-used).
 
 ### 🗃️ The Backups tab {: #backups-tab }
 
-The **Backups** tab lists the backups LibreFolio keeps on the server, with their date, origin, type and size. For each one you can **Download** or **Delete** it. The same list is in **Settings › Administration › Backup**, where you also set the automatic clean-up: see [Backups Kept on the Server](../../admin/backup_restore.md#kept-backups).
+The **Backups** tab lists the backups LibreFolio keeps on the server, with their date, origin, type and size. For each one you can **Download** or **Delete** it. The same list is in **Settings › Administration › Backup**, where you also set the automatic clean-up: see [Backups Kept on the Server](../../admin/backup_restore/kept.md#kept-backups).
 
 ---
 

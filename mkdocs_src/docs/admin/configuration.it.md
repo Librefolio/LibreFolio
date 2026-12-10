@@ -91,10 +91,10 @@ Nelle opzioni principali e nelle impostazioni di rischio riportate sotto, un val
 
 | Variabile | Predefinito | Cosa fa |
 | --- | --- | --- |
-| `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB` | _non impostato_: nessun limite | Lascialo non impostato. Dimensione massima, in megabyte, di un archivio che un amministratore può caricare per verificarlo in vista di un ripristino; `0` significa nessun limite. Vedi [Il limite di caricamento di un ripristino](backup_restore.md#restore-upload-limit). |
+| `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB` | _non impostato_: nessun limite | Lascialo non impostato. Dimensione massima, in megabyte, di un archivio che un amministratore può caricare per verificarlo in vista di un ripristino; `0` significa nessun limite. Vedi [Il limite di caricamento di un ripristino](backup_restore/restore_limits.md#restore-upload-limit). |
 | `LIBREFOLIO_BACKUP_MAX_RESTORE_MB` | _non impostato_: nessun limite | Lascialo non impostato. Dimensione massima, in megabyte, a cui un archivio può essere decompresso durante la verifica per un ripristino, secondo le dimensioni dichiarate dal suo manifest; `0` significa nessun limite. |
 | `LIBREFOLIO_BACKUP_RECIPIENTS` | _non impostato_ | Una o due chiavi pubbliche age (`age1…`), separate da virgole: `backup create --sealed` crea allora un backup [sigillato](backup_sealed.md#sealed). Non è un segreto. |
-| `LIBREFOLIO_STORAGE_LIMIT_MB` | _non impostato_ | Lascialo non impostato su un'installazione propria: il limite si imposta nella barra dello spazio della pagina **File**. Spazio che l'istanza può occupare, in megabyte; `0` significa nessun limite. Vedi [La barra dello spazio](backup_restore.md#space-used). |
+| `LIBREFOLIO_STORAGE_LIMIT_MB` | _non impostato_ | Lascialo non impostato su un'installazione propria: il limite si imposta nella barra dello spazio della pagina **File**. Spazio che l'istanza può occupare, in megabyte; `0` significa nessun limite. Vedi [La barra dello spazio](backup_restore/space.md#space-used). |
 
 - **Tutte e quattro sono lette solo dall'ambiente.**
 - **`LIBREFOLIO_BACKUP_MAX_UPLOAD_MB`** con un valore che non è un numero intero: il server non si arresta; i caricamenti rispondono `503` e nel log compare un errore, già dall'avvio ([Controlli all'avvio](configuration_security.md#startup-checks)) e poi ogni volta che il limite viene letto.
