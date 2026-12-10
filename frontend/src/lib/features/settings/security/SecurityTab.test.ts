@@ -805,7 +805,7 @@ describe('SecurityTab — the guide of each check (SGUIDE-01…08, N69d)', () =>
         await answer(mounted, 0, MIXED);
         await waitForStatus('ready');
 
-        expect(await opened(guideOf(finding('platform.blockedScript')))).toEqual(['/mkdocs/admin/configuration_security/#csp', '_blank', 'noopener']);
+        expect(await opened(guideOf(finding('platform.blockedScript')))).toEqual(['/mkdocs/admin/configuration_security/csp/#csp', '_blank', 'noopener']);
     });
 });
 

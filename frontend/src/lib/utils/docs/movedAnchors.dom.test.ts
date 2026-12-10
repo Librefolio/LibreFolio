@@ -45,11 +45,11 @@ describe('the redirect of a moved anchor', () => {
     it('a moved anchor of an admin page with no such element → location.replace once, to the new page', () => {
         openPage('/mkdocs/admin/configuration/', '#csp', '<h2 id="other">Other</h2>');
         expect(replace).toHaveBeenCalledTimes(1);
-        expect(replace).toHaveBeenCalledWith('../configuration_security/#csp');
+        expect(replace).toHaveBeenCalledWith('../configuration_security/csp/#csp');
     });
 
     it.each([
-        ['/mkdocs/admin/configuration/', '#secrets', '../configuration_secrets/#secrets'],
+        ['/mkdocs/admin/configuration/', '#secrets', '../configuration_secrets/secrets/#secrets'],
         ['/mkdocs/admin/configuration/', '#login-limit', '../configuration_accounts/#login-limit'],
         ['/mkdocs/admin/connection_checks/', '#untrusted-proxy', '../connection_proxy/#untrusted-proxy'],
         ['/mkdocs/admin/email/', '#forgot-password', '../email_flows/#forgot-password'],
@@ -63,12 +63,12 @@ describe('the redirect of a moved anchor', () => {
     it('the language prefix and index.html change nothing: the target is relative', () => {
         openPage('/LibreFolio/it/admin/configuration/index.html', '#csp');
         expect(replace).toHaveBeenCalledTimes(1);
-        expect(replace).toHaveBeenCalledWith('../configuration_security/#csp');
+        expect(replace).toHaveBeenCalledWith('../configuration_security/csp/#csp');
     });
 
     it('the hash is kept as it was written', () => {
         openPage('/mkdocs/admin/configuration/', '#cs%70');
-        expect(replace).toHaveBeenCalledWith('../configuration_security/#cs%70');
+        expect(replace).toHaveBeenCalledWith('../configuration_security/csp/#cs%70');
     });
 });
 

@@ -134,14 +134,14 @@ Present only when a hosting panel opens your instance. It is not in a [backup](b
 
 ### 🗄️ `cache/`
 
-`pdf-fonts/`: the Chinese, Japanese and Korean fonts the PDF preview downloads at first use when the PDF uses them, see [The Content-Security-Policy](configuration_security.md#csp).
+`pdf-fonts/`: the Chinese, Japanese and Korean fonts the PDF preview downloads at first use when the PDF uses them, see [The Content-Security-Policy](configuration_security/csp.md#csp).
 Deleting it loses nothing; it is not part of a [backup](backup_restore/index.md).
 
 ### 🔐 `secrets/`
 
-- 🔑 `instance.key` is the [instance key](configuration_secrets.md#instance-key), from which LibreFolio derives its encryption keys. If it is missing, LibreFolio treats it as a first use: it creates a new key and what was encrypted with the old one can no longer be read.
-- 🔒 Folder `0700`, file `0600`, owned by the user that runs LibreFolio. Otherwise the [start log](configuration_security.md#startup-checks) has a warning, or an error if LibreFolio itself cannot open them.
-- ⛔ Never edit, replace or delete the `instance.key` in use. If it is damaged, or if LibreFolio has already replaced a lost key with a new one: stop LibreFolio and put your copy back before anyone enters a plugin secret again, see [The Instance Key](configuration_secrets.md#instance-key).
+- 🔑 `instance.key` is the [instance key](configuration_secrets/instance_key.md#instance-key), from which LibreFolio derives its encryption keys. If it is missing, LibreFolio treats it as a first use: it creates a new key and what was encrypted with the old one can no longer be read.
+- 🔒 Folder `0700`, file `0600`, owned by the user that runs LibreFolio. Otherwise the [start log](configuration_security/startup_checks.md#startup-checks) has a warning, or an error if LibreFolio itself cannot open them.
+- ⛔ Never edit, replace or delete the `instance.key` in use. If it is damaged, or if LibreFolio has already replaced a lost key with a new one: stop LibreFolio and put your copy back before anyone enters a plugin secret again, see [The Instance Key](configuration_secrets/instance_key.md#instance-key).
 - ♻️ When you restore the data directory, put `secrets/` back with it before you start LibreFolio. Never start LibreFolio on restored data without its `secrets/`.
 - ⚙️ With the key in `LIBREFOLIO_INSTANCE_KEY` or `LIBREFOLIO_INSTANCE_KEY_FILE`, LibreFolio does not use this folder.
 
@@ -164,7 +164,7 @@ LIBREFOLIO_TEST_DATA_DIR=/path/to/test   # test data directory
 - ./LibreFolio-data:/app/backend/data/prod-docker
 ```
 
-The other variables and the `.env` file: [Configuration](configuration.md).
+The other variables and the `.env` file: [Configuration](configuration/index.md).
 
 ---
 

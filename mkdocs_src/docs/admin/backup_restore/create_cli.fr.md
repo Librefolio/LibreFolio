@@ -27,7 +27,7 @@ La commande affiche le chemin de l'archive et son `SHA-256:`.
 ??? example "🐳 Le mot de passe des sauvegardes comme secret Docker"
 
     1. **À côté de `docker-compose.yml`**, écrivez uniquement le mot de passe dans un fichier, par exemple `backup_password.txt`, jamais dans `LibreFolio-data/` (quiconque aurait les données aurait aussi le mot de passe). Puis `chmod 600 backup_password.txt`, et conservez une copie du mot de passe ailleurs : perdu, il ne peut pas être récupéré.
-    2. **Dans `docker-compose.yml`**, ajoutez les lignes indiquées et laissez le reste du service tel quel. Si le fichier contient déjà des listes `secrets:`, par exemple pour `JWT_SECRET_FILE` (« Secrets dans des fichiers » dans [Variables d'environnement](../configuration.md)), ajoutez-y les lignes.
+    2. **Dans `docker-compose.yml`**, ajoutez les lignes indiquées et laissez le reste du service tel quel. Si le fichier contient déjà des listes `secrets:`, par exemple pour `JWT_SECRET_FILE` (« Secrets dans des fichiers » dans [Variables d'environnement](../configuration/index.md)), ajoutez-y les lignes.
 
         ```yaml
         services:

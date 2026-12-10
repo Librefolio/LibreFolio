@@ -283,6 +283,24 @@ plugins:
             "Secrets and Plugins": "Segreti e plugin"
             "Checks and Protections": "Controlli e protezioni"
             "Accounts and Asset Search": "Account e ricerca asset"
+            # 89 ADMIN-CFG: the pages of Environment Variables
+            "Main Options": "Opzioni principali"
+            "Server, Data and Logs": "Server, dati e log"
+            "Login Sessions and Reverse Proxies": "Sessioni di accesso e reverse proxy"
+            "Browser Protections and API Docs": "Protezioni del browser e documentazione API"
+            "Instance Links": "Link dell'istanza"
+            "Backup and Space": "Backup e spazio"
+            "Price Providers and Broker Imports": "Provider di prezzi e importazione dai broker"
+            "Risk Engine Workers": "Worker del motore di rischio"
+            "Parameters Set by the Tools": "Parametri impostati dagli strumenti"
+            "Secrets": "Segreti"
+            "The Instance Key": "La chiave dell'istanza"
+            "Plugin Settings": "Impostazioni dei plugin"
+            "Startup Checks": "Controlli all'avvio"
+            "The Content-Security-Policy": "La Content-Security-Policy"
+            "Frame Protection": "Protezione dei frame"
+            "The Report-Only Policy": "La policy di sola segnalazione"
+            "Stopping the Server": "Arresto del server"
             "Setup": "Impostazione"
             "Links and Messages": "Link e messaggi"
             "Troubleshooting": "Risoluzione dei problemi"
@@ -668,6 +686,24 @@ plugins:
             "Secrets and Plugins": "Secrets et plugins"
             "Checks and Protections": "Contrôles et protections"
             "Accounts and Asset Search": "Comptes et recherche d'actifs"
+            # 89 ADMIN-CFG: the pages of Environment Variables
+            "Main Options": "Options principales"
+            "Server, Data and Logs": "Serveur, données et journaux"
+            "Login Sessions and Reverse Proxies": "Sessions de connexion et proxys inverses"
+            "Browser Protections and API Docs": "Protections du navigateur et documentation de l'API"
+            "Instance Links": "Liens de l'instance"
+            "Backup and Space": "Sauvegarde et espace"
+            "Price Providers and Broker Imports": "Fournisseurs de prix et imports de courtiers"
+            "Risk Engine Workers": "Workers du moteur de risque"
+            "Parameters Set by the Tools": "Paramètres définis par les outils"
+            "Secrets": "Secrets"
+            "The Instance Key": "La clé d'instance"
+            "Plugin Settings": "Paramètres des plugins"
+            "Startup Checks": "Vérifications au démarrage"
+            "The Content-Security-Policy": "La Content-Security-Policy"
+            "Frame Protection": "Protection des cadres"
+            "The Report-Only Policy": "La politique en mode rapport seul"
+            "Stopping the Server": "Arrêter le serveur"
             "Setup": "Mise en place"
             "Links and Messages": "Liens et messages"
             "Troubleshooting": "Dépannage"
@@ -1053,6 +1089,24 @@ plugins:
             "Secrets and Plugins": "Secretos y plugins"
             "Checks and Protections": "Comprobaciones y protecciones"
             "Accounts and Asset Search": "Cuentas y búsqueda de activos"
+            # 89 ADMIN-CFG: the pages of Environment Variables
+            "Main Options": "Opciones principales"
+            "Server, Data and Logs": "Servidor, datos y registros"
+            "Login Sessions and Reverse Proxies": "Sesiones de inicio de sesión y proxies inversos"
+            "Browser Protections and API Docs": "Protecciones del navegador y documentación de la API"
+            "Instance Links": "Enlaces de la instancia"
+            "Backup and Space": "Copias de seguridad y espacio"
+            "Price Providers and Broker Imports": "Proveedores de precios e importaciones de brókeres"
+            "Risk Engine Workers": "Workers del motor de riesgo"
+            "Parameters Set by the Tools": "Parámetros establecidos por las herramientas"
+            "Secrets": "Secretos"
+            "The Instance Key": "La clave de instancia"
+            "Plugin Settings": "Configuración de los plugins"
+            "Startup Checks": "Comprobaciones al arrancar"
+            "The Content-Security-Policy": "La Content-Security-Policy"
+            "Frame Protection": "Protección de marcos"
+            "The Report-Only Policy": "La política de solo informe"
+            "Stopping the Server": "Detener el servidor"
             "Setup": "Puesta en marcha"
             "Links and Messages": "Enlaces y mensajes"
             "Troubleshooting": "Solución de problemas"
@@ -1467,9 +1521,29 @@ nav:
               - Reverse Proxy: admin/connection_proxy.md
       - ⚙️ System Configuration:
           - Environment Variables:
-              - Overview: admin/configuration.md
-              - Secrets and Plugins: admin/configuration_secrets.md
-              - Checks and Protections: admin/configuration_security.md
+              - Overview: admin/configuration/index.md
+              - Main Options:
+                  - Server, Data and Logs: admin/configuration/server.md
+                  - Login Sessions and Reverse Proxies: admin/configuration/sessions.md
+                  - Browser Protections and API Docs: admin/configuration/protections.md
+                  - Instance Links: admin/configuration/instance_links.md
+                  - Backup and Space: admin/configuration/backup_space.md
+                  - Price Providers and Broker Imports: admin/configuration/providers.md
+                  - Email: admin/configuration/email.md
+                  - Risk Engine Workers: admin/configuration/risk_workers.md
+                  - Parameters Set by the Tools: admin/configuration/tool_parameters.md
+              - Secrets and Plugins:
+                  - Overview: admin/configuration_secrets/index.md
+                  - Secrets: admin/configuration_secrets/secrets.md
+                  - The Instance Key: admin/configuration_secrets/instance_key.md
+                  - Plugin Settings: admin/configuration_secrets/plugin_settings.md
+              - Checks and Protections:
+                  - Overview: admin/configuration_security/index.md
+                  - Startup Checks: admin/configuration_security/startup_checks.md
+                  - The Content-Security-Policy: admin/configuration_security/csp.md
+                  - Frame Protection: admin/configuration_security/frame_protection.md
+                  - The Report-Only Policy: admin/configuration_security/report_only.md
+                  - Stopping the Server: admin/configuration_security/shutdown.md
               - Accounts and Asset Search: admin/configuration_accounts.md
           - Email:
               - Setup: admin/email.md

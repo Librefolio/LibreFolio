@@ -15,9 +15,9 @@ Para las personas que instalan y ejecutan LibreFolio. Casi todo se hace en uno d
     - 🧰 **[Comprobación de la seguridad de la conexión: detrás de un proxy inverso](connection_proxy.md)**: Nginx, Caddy, Traefik o Tailscale: las cabeceras que se deben enviar, el proxy de confianza y la dirección del visitante.
 
 ### ⚙️ Configuración del sistema
-- 📝 **[Variables de entorno](configuration.md)**: el archivo `.env` y las variables principales (`PORT`, `JWT_SECRET`, `LIBREFOLIO_DATA_DIR`, etc.), con la precedencia entre los valores.
-    - 🔐 **[Configuración: secretos y ajustes de plugins](configuration_secrets.md)**: secretos leídos desde archivos (como los secretos de Docker), la clave de la instancia, los ajustes y las claves de API de los plugins.
-    - 🛡️ **[Configuración: comprobaciones y protecciones](configuration_security.md)**: las comprobaciones al iniciar, la Content-Security-Policy, la protección de marcos y cómo se detiene el servidor.
+- 📝 **[Variables de entorno](configuration/index.md)**: el archivo `.env` y las variables principales (`PORT`, `JWT_SECRET`, `LIBREFOLIO_DATA_DIR`, etc.), con la precedencia entre los valores.
+    - 🔐 **[Configuración: secretos y ajustes de plugins](configuration_secrets/index.md)**: secretos leídos desde archivos (como los secretos de Docker), la clave de la instancia, los ajustes y las claves de API de los plugins.
+    - 🛡️ **[Configuración: comprobaciones y protecciones](configuration_security/index.md)**: las comprobaciones al iniciar, la Content-Security-Policy, la protección de marcos y cómo se detiene el servidor.
     - 👥 **[Configuración: cuentas y búsqueda de activos](configuration_accounts.md)**: quién puede registrarse, límites en las cuentas y en los inicios de sesión fallidos, el administrador inicial, el orden de los proveedores de precios.
 - 📧 **[Correo electrónico](email.md)**: SMTP opcional: las variables, ejemplos para los servidores más habituales, la pestaña **Correo** de Configuración › Administración y el correo de prueba.
     - 📬 **[Correo electrónico: enlaces y mensajes](email_flows.md)**: invitaciones y restablecimientos de contraseña, contraseñas olvidadas y sus límites, verificación del correo, el aviso de un cambio de correo.
@@ -60,7 +60,7 @@ Cuando un administrador inicia sesión, LibreFolio comprueba en GitHub si hay un
 `JWT_SECRET` es la clave que firma cada sesión de acceso.
 
 - **Sin definir** (el valor predeterminado): una clave aleatoria nueva en cada arranque, así que todos vuelven a iniciar sesión tras un reinicio o una actualización.
-- **Definida**: las sesiones sobreviven a los reinicios. Defínela también cuando varios servidores LibreFolio comparten los mismos usuarios detrás de un balanceador de carga. Una clave que escribas tú mismo necesita al menos 32 caracteres aleatorios: una más corta da una advertencia en las [comprobaciones al arrancar](configuration_security.md#startup-checks).
+- **Definida**: las sesiones sobreviven a los reinicios. Defínela también cuando varios servidores LibreFolio comparten los mismos usuarios detrás de un balanceador de carga. Una clave que escribas tú mismo necesita al menos 32 caracteres aleatorios: una más corta da una advertencia en las [comprobaciones al arrancar](configuration_security/startup_checks.md#startup-checks).
 
 Para definirla:
 
@@ -92,7 +92,7 @@ Para definirla:
 
 ??? tip "🐳 Mantén la clave fuera de `.env` — `JWT_SECRET_FILE`"
 
-    Guarda la clave en un archivo, como un secreto de Docker, y define `JWT_SECRET_FILE` con su ruta en lugar de `JWT_SECRET`: por ejemplo `JWT_SECRET_FILE=/run/secrets/jwt_secret`. Las reglas y un ejemplo de Docker Compose están en [Secretos](configuration_secrets.md#secrets).
+    Guarda la clave en un archivo, como un secreto de Docker, y define `JWT_SECRET_FILE` con su ruta en lugar de `JWT_SECRET`: por ejemplo `JWT_SECRET_FILE=/run/secrets/jwt_secret`. Las reglas y un ejemplo de Docker Compose están en [Secretos](configuration_secrets/secrets.md#secrets).
 
 - Los workers de un único `./dev.py server --workers …` comparten una sola clave por su cuenta.
 - Cuánto dura una sesión lo determina la **Duración de Sesión** en [Configuración global](settings.md).

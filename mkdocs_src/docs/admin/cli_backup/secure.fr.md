@@ -22,7 +22,7 @@ Seul ce mot de passe l’ouvre, et LibreFolio ne récupère pas un mot de passe 
 | Option | Le mot de passe |
 | --- | --- |
 | `--encrypt` seul | Saisi au terminal, deux fois |
-| `--password-file FILE` | Le texte du fichier, sans la marque d’ordre des octets au début ni les sauts de ligne à la fin, comme pour les [Secrets dans les fichiers](../configuration_secrets.md#secret-files) : un fichier contenant le mot de passe seul, par exemple un secret Docker. Un chemin relatif part de la racine du projet |
+| `--password-file FILE` | Le texte du fichier, sans la marque d’ordre des octets au début ni les sauts de ligne à la fin, comme pour les [Secrets dans les fichiers](../configuration_secrets/secrets.md#secret-files) : un fichier contenant le mot de passe seul, par exemple un secret Docker. Un chemin relatif part de la racine du projet |
 | `--password-stdin` | Une ligne de l’entrée standard, sans son saut de ligne, par exemple depuis un tube. Au terminal, il est demandé comme sans l’option, masqué, deux fois pour `create` : saisi là comme une ligne, il serait visible |
 
 `--password-file` et `--password-stdin` s’excluent mutuellement, et l’une ou l’autre rend l’archive sécurisée sans `--encrypt`.

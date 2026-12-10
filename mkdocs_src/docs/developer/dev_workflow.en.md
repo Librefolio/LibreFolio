@@ -29,7 +29,7 @@ The frontend depends on the data the backend returns: keep `./dev.py server` run
 
 `./dev.py server` runs uvicorn as its child process and waits for it (`run_server_live()` in `scripts/cli_base.py`).
 It lets the server finish its own shutdown, bounded by the shutdown budget, `LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS`
-(8 s by default; see *Stopping the Server* in [Configuration](../admin/configuration.md)).
+(8 s by default; see *Stopping the Server* in [Configuration](../admin/configuration/index.md)).
 
 | What you send | What `dev.py` does |
 |---|---|

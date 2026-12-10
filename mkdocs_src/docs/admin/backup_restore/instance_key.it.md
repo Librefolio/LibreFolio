@@ -10,7 +10,7 @@
 Se hai ancora la vecchia chiave, rimettila **prima** che qualcuno inserisca di nuovo un segreto: un segreto inserito con la nuova chiave diventerebbe illeggibile una volta ripristinata la vecchia. Inserisci di nuovo i segreti solo se la vecchia chiave è andata perduta.
 
 1. Arresta LibreFolio.
-2. **Sul server, in `secrets/` della directory dei dati**: metti la tua copia di `secrets/instance.key` al posto di quella generata. Oppure, **in `.env`**, imposta di nuovo il vecchio valore della variabile («La chiave dell'istanza» in [Variabili d'ambiente](../configuration.md)).
+2. **Sul server, in `secrets/` della directory dei dati**: metti la tua copia di `secrets/instance.key` al posto di quella generata. Oppure, **in `.env`**, imposta di nuovo il vecchio valore della variabile («La chiave dell'istanza» in [Variabili d'ambiente](../configuration/index.md)).
 3. Avvia di nuovo LibreFolio.
 
 Se l'installazione mantiene la propria chiave, o i suoi segreti sono già cifrati con la sua chiave, accetta la vecchia chiave al ripristino: **dalla riga di comando**, ripristina con `--instance-key-file` e la tua copia della vecchia chiave; la verifica ricifra quei segreti con la chiave di questa installazione ([La chiave dell'istanza di un'altra installazione](../cli_backup/instance_key.md#backup-restore-instance-key)).

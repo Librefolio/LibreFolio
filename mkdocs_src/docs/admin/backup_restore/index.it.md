@@ -62,7 +62,7 @@ L'archivio è uno zip con la struttura della [directory dei dati](../filesystem.
 
 Mai nell'archivio:
 
-- 🔑 `secrets/`: un [backup protetto](secure.md#secure) contiene solo la chiave generata da LibreFolio, `secrets/instance.key`, mai una chiave impostata da te con `LIBREFOLIO_INSTANCE_KEY` o `LIBREFOLIO_INSTANCE_KEY_FILE` («La chiave dell'istanza» in [Variabili d'ambiente](../configuration.md));
+- 🔑 `secrets/`: un [backup protetto](secure.md#secure) contiene solo la chiave generata da LibreFolio, `secrets/instance.key`, mai una chiave impostata da te con `LIBREFOLIO_INSTANCE_KEY` o `LIBREFOLIO_INSTANCE_KEY_FILE` («La chiave dell'istanza» in [Variabili d'ambiente](../configuration/index.md));
 - 📝 `logs/` e `scheduler_state.json` (l'ultima esecuzione delle sincronizzazioni pianificate);
 - 💾 `backups/`, dove LibreFolio [conserva i backup che crea](kept.md#kept-backups), e `.restore/`, la cartella di lavoro di un ripristino;
 - ⚙️ la configurazione: `.env` e le variabili d'ambiente, incluse le impostazioni [email](../email.md), che risiedono solo nell'ambiente.
@@ -112,7 +112,7 @@ Su un'istanza che qualcuno ospita per te, la riga di comando è sul loro server:
 - 🐳 **[Installazione con Docker](../../user/installation.md)** — Installare LibreFolio e aggiornarlo
 - 👥 **[Utenti e inviti](../users/index.md)** — Riattiva o elimina account e invia nuovi link
 - 📧 **[Email](../email.md)** — Le variabili email, che nessun archivio contiene
-- 📝 **[Variabili d'ambiente](../configuration.md)** — «La chiave dell'istanza» e ogni opzione di `.env`
+- 📝 **[Variabili d'ambiente](../configuration/index.md)** — «La chiave dell'istanza» e ogni opzione di `.env`
 - 🧑‍💻 Per gli sviluppatori: **[Ripristinare un backup](../../developer/architecture/security/backup-restore.md#backup-restore)** — Lo scambio, il journal, il rollback e il riavvio
 - 🧑‍💻 Per gli sviluppatori: **[Backup protetti (`.lfbk`)](../../developer/architecture/security/secure-backups.md#secure-backups)** — L'involucro, la password e la chiave dell'istanza che un backup protetto contiene
 - 🧑‍💻 Per gli sviluppatori: **[Backup sigillati (`.tar`)](../../developer/architecture/security/sealed-backups.md#sealed-backups)** — I tre membri, age tramite `pyrage` e il lettore rigoroso

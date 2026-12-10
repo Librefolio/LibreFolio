@@ -94,7 +94,7 @@ La réponse exacte du serveur se trouve dans le journal ([Ce que dit le journal]
 | Docker | `docker compose logs librefolio` |
 | Sur l'hôte | `logs/librefolio.log` dans le dossier de données ([Structure du système de fichiers](filesystem.md)) ; le serveur l'affiche aussi dans la console |
 
-À chaque démarrage, juste après `Starting LibreFolio`, le serveur vérifie la configuration, e-mail compris ([Contrôles au démarrage](configuration_security.md#startup-checks)) : une configuration inutilisable (les deux premières lignes ci-dessous), `none` vers un serveur hors de votre réseau local (une ligne), `LIBREFOLIO_PUBLIC_URL` manquant ou invalide (une ligne).
+À chaque démarrage, juste après `Starting LibreFolio`, le serveur vérifie la configuration, e-mail compris ([Contrôles au démarrage](configuration_security/startup_checks.md#startup-checks)) : une configuration inutilisable (les deux premières lignes ci-dessous), `none` vers un serveur hors de votre réseau local (une ligne), `LIBREFOLIO_PUBLIC_URL` manquant ou invalide (une ligne).
 Aucune d'elles n'empêche le démarrage.
 Les trois mêmes contrôles se trouvent dans **Paramètres › Administration › Sécurité**, relus lorsque vous le demandez ; un constat renvoie à l'[onglet Email](email.md#email-tab) (voir « Sécurité » dans [Paramètres globaux](settings.md)).
 

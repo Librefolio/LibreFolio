@@ -45,8 +45,8 @@ Il server risponde sulla porta scelta (`PORT` da `.env`, altrimenti 6040).
 
 - 🧮 Più worker servono più richieste contemporaneamente: usali su qualsiasi macchina con più di una CPU. `auto` avvia $\max(1,\ 2\,(n-1))$ worker su $n$ CPU.
 - ⏳ Al primo avvio, o quando non sono aggiornati, il server compila l'interfaccia web e questa documentazione: servono alcuni minuti. Se l'interfaccia non viene compilata, il server non si avvia.
-- 🔑 Un riavvio disconnette tutti, a meno che `JWT_SECRET` non sia impostato in `.env` ([Configurazione](configuration.md)).
-- ⏹️ Ctrl+C ferma il server in modo pulito: `dev.py` gli concede il [tempo di arresto](configuration_security.md#shutdown) più 2 secondi (10 secondi per impostazione predefinita), poi lo termina; un secondo Ctrl+C lo termina subito. Un SIGTERM inviato al solo `dev.py`, per esempio da un supervisore di processi, fa scattare la stessa attesa: `dev.py` lo inoltra al server.
+- 🔑 Un riavvio disconnette tutti, a meno che `JWT_SECRET` non sia impostato in `.env` ([Configurazione](configuration/index.md)).
+- ⏹️ Ctrl+C ferma il server in modo pulito: `dev.py` gli concede il [tempo di arresto](configuration_security/shutdown.md#shutdown) più 2 secondi (10 secondi per impostazione predefinita), poi lo termina; un secondo Ctrl+C lo termina subito. Un SIGTERM inviato al solo `dev.py`, per esempio da un supervisore di processi, fa scattare la stessa attesa: `dev.py` lo inoltra al server.
 
 ??? note "⚙️ Altre opzioni del server — raramente necessarie"
 

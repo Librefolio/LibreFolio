@@ -72,7 +72,7 @@ Fai clic sull'**icona del lucchetto** (🔒) nell'intestazione.
 | 🛡️ Sicurezza | **Richiedi verifica email** | Disattivata | I nuovi account devono aprire un link inviato al loro indirizzo prima di poter accedere; il primo account non attende mai e gli account esistenti non sono interessati. Si attiva solo mentre l'email funziona e `LIBREFOLIO_PUBLIC_URL` può essere usato: fino ad allora l'interruttore è disabilitato. Vedi *Verifica email* in [Email](email.md). |
 | 🔄 Job di aggiornamento | **Scheduler abilitato** | Attivato | Attiva o disattiva gli aggiornamenti automatici dei prezzi e dei tassi di cambio, e la lettura settimanale del profilo degli asset: [Scheduler dei dati di mercato](#market-data-scheduler). |
 | 🧠 Memoria | **Dimensione massima del file caricabile** | 10 MB | Il file più grande che gli utenti possono caricare, inclusi i report del broker. Aumentala se un'esportazione di grandi dimensioni viene rifiutata. |
-| 🧠 Memoria | **Spazio totale di LibreFolio (MB)** | `0`, nessun limite | Il numero massimo di megabyte che l'istanza può occupare: è la linea rispetto alla quale viene disegnata la barra dello spazio di **File**. `0` significa nessun limite: la barra mostra quindi il disco. Lo stesso campo si trova sotto quella barra, in **Avanzate**. `LIBREFOLIO_STORAGE_LIMIT_MB`, quando impostata, ha la precedenza e la blocca: il campo è di sola lettura e indica che è chi ospita l'istanza a impostarla ([Variabili d'ambiente](configuration.md)). **Apri le impostazioni**, in caso di rifiuto del limite, apre questa scheda con la riga evidenziata; la scheda resta bloccata. Vedi [La barra dello spazio](backup_restore/space.md#space-used). |
+| 🧠 Memoria | **Spazio totale di LibreFolio (MB)** | `0`, nessun limite | Il numero massimo di megabyte che l'istanza può occupare: è la linea rispetto alla quale viene disegnata la barra dello spazio di **File**. `0` significa nessun limite: la barra mostra quindi il disco. Lo stesso campo si trova sotto quella barra, in **Avanzate**. `LIBREFOLIO_STORAGE_LIMIT_MB`, quando impostata, ha la precedenza e la blocca: il campo è di sola lettura e indica che è chi ospita l'istanza a impostarla ([Variabili d'ambiente](configuration/index.md)). **Apri le impostazioni**, in caso di rifiuto del limite, apre questa scheda con la riga evidenziata; la scheda resta bloccata. Vedi [La barra dello spazio](backup_restore/space.md#space-used). |
 | 🌍 Valori predefiniti | **Valuta predefinita** | `EUR` | La valuta in cui i nuovi utenti registrano i dati. Prima del primo salvataggio, decide `LIBREFOLIO_DEFAULT_CURRENCY` (sotto). |
 | 🌍 Valori predefiniti | **Lingua predefinita** | `en` | 🇬🇧 `en`, 🇮🇹 `it`, 🇫🇷 `fr` o 🇪🇸 `es`. È anche la lingua delle email inviate a chi non ha ancora un account. Prima del primo salvataggio, decide `LIBREFOLIO_DEFAULT_LANGUAGE` (sotto). |
 | 🌍 Valori predefiniti | **Tema predefinito** | `auto` | ☀️ `light`, 🌙 `dark` o 🖥️ `auto`, che segue il dispositivo. Si applica a ogni utente che non ha scelto un tema proprio, non solo ai nuovi utenti; una modifica li raggiunge al loro successivo accesso. |
@@ -305,9 +305,9 @@ Ogni rilevamento indica cosa non va, con un'icona e un colore: ❌ un **errore**
 | Crittografia email | ⚠️ Le email, i loro link e la password SMTP viaggiano non crittografati verso un server esterno alla tua rete locale | **Apri la scheda Email** |
 | Link nelle email | ℹ️ L'email funziona, ma `LIBREFOLIO_PUBLIC_URL` non è impostata. ⚠️ `LIBREFOLIO_PUBLIC_URL` non può essere usata all'inizio di un link | **Apri la scheda Email** |
 | Segreti dei plugin | ❌ I segreti dei plugin a livello di istanza non possono essere letti con la chiave dell'istanza | **Apri le impostazioni dei plugin**, in **Impostazioni › Plugin** |
-| Controllo della chiave | ❌ La chiave dell'istanza non è quella con cui sono stati scritti i dati di questa istanza: rimetti la chiave giusta, oppure accetta quella nuova di proposito ([Il controllo della chiave](configuration_secrets.md#instance-key-check)) | **Apri le impostazioni dei plugin**, in **Impostazioni › Plugin** |
+| Controllo della chiave | ❌ La chiave dell'istanza non è quella con cui sono stati scritti i dati di questa istanza: rimetti la chiave giusta, oppure accetta quella nuova di proposito ([Il controllo della chiave](configuration_secrets/instance_key.md#instance-key-check)) | **Apri le impostazioni dei plugin**, in **Impostazioni › Plugin** |
 | Registrazione aperta, controllata dal tuo browser | ⚠️ **Registrazione** è **Aperta** e hai raggiunto LibreFolio a un indirizzo esterno alla tua rete locale, come per [l'avviso sopra le pagine](#open-registration-warning) | **Cambia chi può registrarsi**, in **Impostazioni globali**. **Nessun link** quando `LIBREFOLIO_REGISTRATION` imposta la modalità: il rilevamento indica invece quella variabile |
-| Uno script bloccato, controllato dal tuo browser | ⚠️ Uno script che LibreFolio non ha inviato, aggiunto da un proxy, una CDN o un'estensione del browser, è stato bloccato in questa scheda del browser: il rilevamento ne indica le fonti. Scompare quando chiudi la scheda del browser. Non si corregge sul server, ma nel proxy, nella CDN o nell'estensione: [Uno script che non hai inviato](configuration_security.md#csp-blocked-script) | — |
+| Uno script bloccato, controllato dal tuo browser | ⚠️ Uno script che LibreFolio non ha inviato, aggiunto da un proxy, una CDN o un'estensione del browser, è stato bloccato in questa scheda del browser: il rilevamento ne indica le fonti. Scompare quando chiudi la scheda del browser. Non si corregge sul server, ma nel proxy, nella CDN o nell'estensione: [Uno script che non hai inviato](configuration_security/csp.md#csp-blocked-script) | — |
 
 Ogni riga ha un pulsante di aiuto, scelto in base a chi può risolvere il controllo:
 
@@ -315,7 +315,7 @@ Ogni riga ha un pulsante di aiuto, scelto in base a chi può risolvere il contro
 
 Un controllo senza una pagina propria e senza supporto non ha pulsante.
 
-I rilevamenti senza link si correggono nella configurazione del server (**file `.env`**) e richiedono un riavvio: cosa fare per ciascuno è nella tabella dei [Controlli all'avvio](configuration_security.md#startup-checks), dove il log del server riporta gli stessi controlli.
+I rilevamenti senza link si correggono nella configurazione del server (**file `.env`**) e richiedono un riavvio: cosa fare per ciascuno è nella tabella dei [Controlli all'avvio](configuration_security/startup_checks.md#startup-checks), dove il log del server riporta gli stessi controlli.
 
 ### 🔢 Il numero sulla scheda {: #security-badge }
 
@@ -338,7 +338,7 @@ Senza rilevamenti, la scheda dice *Nulla richiede la tua attenzione.* Sotto i ri
 
 ## 🔗 Correlati
 
-- 📝 **[Variabili d'ambiente](configuration.md)** — Le impostazioni che risiedono invece nel file `.env`
+- 📝 **[Variabili d'ambiente](configuration/index.md)** — Le impostazioni che risiedono invece nel file `.env`
 - 👥 **[Utenti e inviti](users/index.md)** — Gli account dell'istanza, gli inviti e i link di reimpostazione della password
 - 👤 **[Preferenze utente](../user/settings/preferences.md)** — Cosa può cambiare ogni utente per sé
 - 🧑‍💻 Per gli sviluppatori: **[Sistema delle impostazioni](../developer/architecture/settings/index.md)**,

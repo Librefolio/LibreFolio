@@ -26,6 +26,7 @@
    "related",
    "secret-files",
    "secrets",
+   "session-cookie-secure",
    "shutdown",
    "startup-checks",
    "user-limit",
@@ -214,6 +215,31 @@
    "related",
    "use-an-archive-on-another-installation",
    "what-the-archive-holds"
+  ],
+  "configuration_security": [
+   "browser-protections",
+   "configuration-checks-and-protections",
+   "csp",
+   "csp-address-check",
+   "csp-blocked-script",
+   "csp-public-url",
+   "csp-report-only",
+   "frame-protection",
+   "related",
+   "shutdown",
+   "startup-checks"
+  ],
+  "configuration_secrets": [
+   "configuration-secrets-and-plugin-settings",
+   "instance-key",
+   "instance-key-check",
+   "plugin-secrets",
+   "plugin-settings",
+   "plugin-variable-lock",
+   "plugin-variables",
+   "related",
+   "secret-files",
+   "secrets"
   ]
  }
 }

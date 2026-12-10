@@ -62,7 +62,7 @@ El archivo es un zip con la estructura del [directorio de datos](../filesystem.m
 
 Nunca en el archivo:
 
-- 🔑 `secrets/`: una [copia de seguridad segura](secure.md#secure) solo incluye la clave que generó LibreFolio, `secrets/instance.key`, nunca una clave que hayas establecido tú con `LIBREFOLIO_INSTANCE_KEY` o `LIBREFOLIO_INSTANCE_KEY_FILE` («La clave de instancia» en [Variables de entorno](../configuration.md));
+- 🔑 `secrets/`: una [copia de seguridad segura](secure.md#secure) solo incluye la clave que generó LibreFolio, `secrets/instance.key`, nunca una clave que hayas establecido tú con `LIBREFOLIO_INSTANCE_KEY` o `LIBREFOLIO_INSTANCE_KEY_FILE` («La clave de instancia» en [Variables de entorno](../configuration/index.md));
 - 📝 `logs/` y `scheduler_state.json` (la última ejecución de las sincronizaciones programadas);
 - 💾 `backups/`, donde LibreFolio [guarda las copias de seguridad que crea](kept.md#kept-backups), y `.restore/`, la carpeta de trabajo de una restauración;
 - ⚙️ la configuración: `.env` y las variables de entorno, incluidos los ajustes de [correo electrónico](../email.md), que solo existen en el entorno.
@@ -112,7 +112,7 @@ En una instancia que alguien aloja para ti, la línea de comandos está en su se
 - 🐳 **[Instalación con Docker](../../user/installation.md)** — Instalar LibreFolio y actualizarlo
 - 👥 **[Usuarios e invitaciones](../users/index.md)** — Reactivar o eliminar cuentas y enviar nuevos enlaces
 - 📧 **[Correo electrónico](../email.md)** — Las variables de correo electrónico, que ningún archivo contiene
-- 📝 **[Variables de entorno](../configuration.md)** — «La clave de instancia» y todas las opciones de `.env`
+- 📝 **[Variables de entorno](../configuration/index.md)** — «La clave de instancia» y todas las opciones de `.env`
 - 🧑‍💻 Para desarrolladores: **[Restaurar una copia de seguridad](../../developer/architecture/security/backup-restore.md#backup-restore)** — El intercambio, el diario, la reversión y el reinicio
 - 🧑‍💻 Para desarrolladores: **[Copias de seguridad seguras (`.lfbk`)](../../developer/architecture/security/secure-backups.md#secure-backups)** — El sobre, la contraseña y la clave de instancia que incluye una copia de seguridad segura
 - 🧑‍💻 Para desarrolladores: **[Copias de seguridad selladas (`.tar`)](../../developer/architecture/security/sealed-backups.md#sealed-backups)** — Los tres miembros, age mediante `pyrage` y el lector estricto

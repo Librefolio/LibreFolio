@@ -42,7 +42,7 @@ and `accounts` is optional in the schema, with the default shown.
 
 - **Source:** `LIBREFOLIO_PROFILE`, a field of `Settings`, so it comes from `.env` or the environment like `PORT`.
   Default `selfhosted`; case and spaces around the value are ignored, and any other value stops the startup. Admin
-  side: [Configuration](../../../admin/configuration.md).
+  side: [Configuration](../../../admin/configuration/index.md).
 - **Reader:** the web app shows these only once the answer says `selfhosted`: the **Buy Me a Coffee** links (header,
   Help menu, sign-in pages, Settings › About), the update check (at an administrator's sign-in, and **Check for
   updates** in the changelog) and the server commands of **Forgot Password?**. See

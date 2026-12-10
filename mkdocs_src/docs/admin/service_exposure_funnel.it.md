@@ -111,7 +111,7 @@ tailscale funnel --bg 6040
 Risultato: LibreFolio è servito a `https://<server-name>.your-tailnet.ts.net` sulla porta 443. `--bg` lo mantiene in esecuzione dopo la chiusura del terminale; `tailscale funnel reset` lo arresta.
 
 - Nessuna chiave di autenticazione: il server si è già unito alla tailnet nel [Passaggio 0](service_exposure.md).
-- Nulla da configurare in LibreFolio: Funnel invia `X-Forwarded-Proto: https`, quindi con il valore predefinito `SESSION_COOKIE_SECURE=auto` il [cookie di sessione](configuration.md) è contrassegnato `Secure`. `never` serve solo per un proxy che dichiara HTTPS a un browser su HTTP non cifrato.
+- Nulla da configurare in LibreFolio: Funnel invia `X-Forwarded-Proto: https`, quindi con il valore predefinito `SESSION_COOKIE_SECURE=auto` il [cookie di sessione](configuration/index.md) è contrassegnato `Secure`. `never` serve solo per un proxy che dichiara HTTPS a un browser su HTTP non cifrato.
 
 ### ✅ Passaggio 2: Approva e attendi la propagazione {: #step-2-approve-and-wait-for-propagation }
 
@@ -410,7 +410,7 @@ Risultato: al primo avvio del container la chiave una tantum è consumata, scomp
 
 4. **Da una rete esterna**: attendi qualche minuto perché i record MagicDNS si propaghino, poi apri l'URL.
 
-Risultato: il servizio è online. Nulla da configurare in LibreFolio: Funnel invia `X-Forwarded-Proto: https` e socat lo inoltra, quindi il [cookie di sessione](configuration.md) è `Secure` con il predefinito `SESSION_COOKIE_SECURE=auto` (vedi Livello 3, Passaggio 1).
+Risultato: il servizio è online. Nulla da configurare in LibreFolio: Funnel invia `X-Forwarded-Proto: https` e socat lo inoltra, quindi il [cookie di sessione](configuration/index.md) è `Secure` con il predefinito `SESSION_COOKIE_SECURE=auto` (vedi Livello 3, Passaggio 1).
 
 Per controllare il risultato: [Verifica della sicurezza della connessione](connection_checks.md#checklist).
 

@@ -46,7 +46,7 @@ Cada plugin tiene su propio formulario: su icono y su nombre (una pieza de puzle
     |---|---|
     | *No se guardó nada: revisa la configuración a continuación.* | Se rechazó un ajuste. Debajo: *El valor no es válido para este ajuste.*, *Solo un administrador puede cambiar este ajuste.*, *Una variable del servidor lo establece: no se puede cambiar aquí.* o *Este ajuste ya no existe: recarga la página.* |
     | *Esta configuración ha cambiado mientras tanto: se ha recargado; vuelve a guardar.* | Alguien guardó la misma configuración en el mismo momento: no se guardó nada de lo tuyo. Revisa los valores mostrados y vuelve a guardar. |
-    | *Los secretos no se pueden guardar: no se puede usar la clave de esta instancia (consulta las comprobaciones de configuración).* | No se guardó nada: no se puede cifrar un secreto. Un administrador encuentra la causa en las [comprobaciones de inicio](../../admin/configuration_security.md#startup-checks). |
+    | *Los secretos no se pueden guardar: no se puede usar la clave de esta instancia (consulta las comprobaciones de configuración).* | No se guardó nada: no se puede cifrar un secreto. Un administrador encuentra la causa en las [comprobaciones de inicio](../../admin/configuration_security/startup_checks.md#startup-checks). |
     | *No se pudo guardar la configuración.* | No hay respuesta del servidor: inténtalo de nuevo. |
 
 ---
@@ -66,7 +66,7 @@ Los precios, los historiales de precios y los tipos de cambio los comparte todo 
 
 !!! info "🛡️ Para administradores"
 
-    Aquí cambias la configuración de toda la instancia, igual que los demás cambian la suya personal. Una opción de configuración de toda la instancia también puede venir dada por la configuración del servidor: consulta [Establecido por el servidor](#set-by-the-server) y [Configuración de plugins](../../admin/configuration_secrets.md#plugin-settings) en el manual de administradores para las variables.
+    Aquí cambias la configuración de toda la instancia, igual que los demás cambian la suya personal. Una opción de configuración de toda la instancia también puede venir dada por la configuración del servidor: consulta [Establecido por el servidor](#set-by-the-server) y [Configuración de plugins](../../admin/configuration_secrets/plugin_settings.md#plugin-settings) en el manual de administradores para las variables.
 
 ---
 
@@ -78,7 +78,7 @@ Algunas opciones de configuración son secretas, como una clave de API. Un secre
 - **Reemplazar** abre el campo para un nuevo valor; **Cancelar** conserva el guardado.
 - **Borrar** elimina el secreto cuando haces clic en **Guardar** (*Se eliminará cuando guardes.*); **Deshacer** lo conserva.
 
-Los usuarios que no son administradores ven un secreto de toda la instancia como *Establecido el …* (*Establecido* cuando lo [establece el servidor](#set-by-the-server)) o *No establecido*, y nada más. LibreFolio mantiene cifrado un secreto guardado: consulta [Secretos guardados y la clave de la instancia](../../admin/configuration_secrets.md#plugin-secrets).
+Los usuarios que no son administradores ven un secreto de toda la instancia como *Establecido el …* (*Establecido* cuando lo [establece el servidor](#set-by-the-server)) o *No establecido*, y nada más. LibreFolio mantiene cifrado un secreto guardado: consulta [Secretos guardados y la clave de la instancia](../../admin/configuration_secrets/plugin_settings.md#plugin-secrets).
 
 ---
 
@@ -86,7 +86,7 @@ Los usuarios que no son administradores ven un secreto de toda la instancia como
 
 Un administrador también puede proporcionar un ajuste de toda la instancia mediante la configuración del servidor, con una variable de entorno. El ajuste muestra entonces su valor en solo lectura; un secreto, solo como *Establecido*, con :material-lock-outline: *Establecido por el servidor*: nadie puede cambiarlo aquí, ni siquiera un administrador. Los administradores también ven el nombre de la variable, *Establecido por la variable del servidor*, seguido de dicho nombre.
 
-Para cambiar un ajuste así, un administrador cambia la variable y reinicia LibreFolio: consulta [Una variable bloquea el ajuste](../../admin/configuration_secrets.md#plugin-variable-lock).
+Para cambiar un ajuste así, un administrador cambia la variable y reinicia LibreFolio: consulta [Una variable bloquea el ajuste](../../admin/configuration_secrets/plugin_settings.md#plugin-variable-lock).
 
 ---
 
@@ -102,7 +102,7 @@ Una vez que hayas guardado un valor propio en un ajuste que puedes cambiar, apar
 |---|---|---|
 | *La variable del servidor … no es válida: el plugin permanece sin configurar hasta que se corrija.* | La variable que lo establece contiene un valor que el ajuste rechaza, o nombra un archivo que no se puede leer. LibreFolio nunca recurre a un valor guardado ni al valor predeterminado. Los administradores ven el nombre de la variable | Un administrador corrige la variable y reinicia LibreFolio |
 | *El valor guardado ya no es válido: se aplica el valor predeterminado.* | El plugin ya no acepta el valor guardado anteriormente, por ejemplo, después de una actualización | Elige de nuevo un valor y guárdalo, o déjalo: mientras tanto, se aplica el valor predeterminado |
-| *Guardado, pero la clave de esta instancia no puede leerlo. Si un administrador puede restaurar la clave anterior, eso tiene prioridad; de lo contrario, vuelve a introducirlo.* | Un secreto guardado ya no se puede leer porque la clave de cifrado de la instancia ha cambiado. LibreFolio lo conserva, pero nunca lo usa | Si un administrador todavía puede restaurar la clave anterior de la instancia, eso tiene prioridad: un secreto guardado con la clave nueva quedaría ilegible una vez restaurada la clave anterior (consulta [Secretos guardados y la clave de la instancia](../../admin/configuration_secrets.md#plugin-secrets)). De lo contrario, vuelve a escribir el secreto y guárdalo; para un secreto de toda la instancia, lo hace un administrador |
+| *Guardado, pero la clave de esta instancia no puede leerlo. Si un administrador puede restaurar la clave anterior, eso tiene prioridad; de lo contrario, vuelve a introducirlo.* | Un secreto guardado ya no se puede leer porque la clave de cifrado de la instancia ha cambiado. LibreFolio lo conserva, pero nunca lo usa | Si un administrador todavía puede restaurar la clave anterior de la instancia, eso tiene prioridad: un secreto guardado con la clave nueva quedaría ilegible una vez restaurada la clave anterior (consulta [Secretos guardados y la clave de la instancia](../../admin/configuration_secrets/plugin_settings.md#plugin-secrets)). De lo contrario, vuelve a escribir el secreto y guárdalo; para un secreto de toda la instancia, lo hace un administrador |
 
 ---
 
@@ -167,5 +167,5 @@ Cómo funciona la moneda de un activo de justETF: [Elegir la moneda en la búsqu
 - ⚙️ **[Resumen de configuración](index.md)** — Cada pestaña de Configuración
 - 📡 **[justETF](../assets/providers/justetf.md)** y 🇮🇹 **[Borsa Italiana](../assets/providers/borsa-italiana.md)** — Los dos proveedores con una preferencia de búsqueda
 - 🔑 **[Obtener y establecer la clave de CoinGecko](coingecko-key.md)** — Una cuenta compartida: la clave que usa cada plugin de CoinGecko
-- 🛠️ **[Configuración de plugins para administradores](../../admin/configuration_secrets.md#plugin-settings)** — Las variables del servidor, la clave de la instancia y el cifrado de los secretos
+- 🛠️ **[Configuración de plugins para administradores](../../admin/configuration_secrets/plugin_settings.md#plugin-settings)** — Las variables del servidor, la clave de la instancia y el cifrado de los secretos
 - 🧩 **[Configuración de plugins para desarrolladores](../../developer/architecture/patterns/plugin_settings/index.md)** — Cómo declara su configuración un plugin

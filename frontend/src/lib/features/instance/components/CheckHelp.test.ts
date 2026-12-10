@@ -183,7 +183,7 @@ describe('CheckHelp — a guide check', () => {
         try {
             await fireEvent.click(guide);
 
-            expect(open.mock.calls[0]).toEqual(['/mkdocs/admin/configuration_security/#startup-checks', '_blank', 'noopener']);
+            expect(open.mock.calls[0]).toEqual(['/mkdocs/admin/configuration_security/startup_checks/#startup-checks', '_blank', 'noopener']);
         } finally {
             open.mockRestore();
         }

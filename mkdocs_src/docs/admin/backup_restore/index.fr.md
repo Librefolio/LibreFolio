@@ -62,7 +62,7 @@ L'archive est un zip avec l'arborescence du [répertoire de données](../filesys
 
 Jamais dans l'archive :
 
-- 🔑 `secrets/` : une [sauvegarde sécurisée](secure.md#secure) ne contient que la clé générée par LibreFolio, `secrets/instance.key`, jamais une clé que vous avez définie vous-même avec `LIBREFOLIO_INSTANCE_KEY` ou `LIBREFOLIO_INSTANCE_KEY_FILE` (« La clé d'instance » dans [Variables d'environnement](../configuration.md)) ;
+- 🔑 `secrets/` : une [sauvegarde sécurisée](secure.md#secure) ne contient que la clé générée par LibreFolio, `secrets/instance.key`, jamais une clé que vous avez définie vous-même avec `LIBREFOLIO_INSTANCE_KEY` ou `LIBREFOLIO_INSTANCE_KEY_FILE` (« La clé d'instance » dans [Variables d'environnement](../configuration/index.md)) ;
 - 📝 `logs/` et `scheduler_state.json` (la dernière exécution des synchronisations planifiées) ;
 - 💾 `backups/`, où LibreFolio [conserve les sauvegardes qu'il produit](kept.md#kept-backups), et `.restore/`, le dossier de travail d'une restauration ;
 - ⚙️ la configuration : `.env` et les variables d'environnement, y compris les paramètres [e-mail](../email.md), qui ne vivent que dans l'environnement.
@@ -112,7 +112,7 @@ Sur une instance hébergée par quelqu'un d'autre, la ligne de commande se trouv
 - 🐳 **[Installation avec Docker](../../user/installation.md)** — Installer LibreFolio et le mettre à jour
 - 👥 **[Utilisateurs et invitations](../users/index.md)** — Réactiver ou supprimer des comptes et envoyer de nouveaux liens
 - 📧 **[E-mail](../email.md)** — Les variables d'e-mail, qu'aucune archive ne contient
-- 📝 **[Variables d'environnement](../configuration.md)** — « La clé d'instance » et toutes les options de `.env`
+- 📝 **[Variables d'environnement](../configuration/index.md)** — « La clé d'instance » et toutes les options de `.env`
 - 🧑‍💻 Pour les développeurs : **[Restaurer une sauvegarde](../../developer/architecture/security/backup-restore.md#backup-restore)** — L'échange, le journal, le retour en arrière et le redémarrage
 - 🧑‍💻 Pour les développeurs : **[Sauvegardes sécurisées (`.lfbk`)](../../developer/architecture/security/secure-backups.md#secure-backups)** — L'enveloppe, le mot de passe et la clé d'instance qu'une sauvegarde sécurisée transporte
 - 🧑‍💻 Pour les développeurs : **[Sauvegardes scellées (`.tar`)](../../developer/architecture/security/sealed-backups.md#sealed-backups)** — Les trois membres, age via `pyrage` et le lecteur strict

@@ -37,7 +37,7 @@ Un archivio sigillato è un `.tar` la cui password è generata da LibreFolio e c
 | Opzione | Effetto |
 | --- | --- |
 | `--recipient age1…` | Sigilla per quella chiave; due volte per due chiavi, durante un cambio di chiave |
-| `--sealed` | Sigilla per le chiavi di `LIBREFOLIO_BACKUP_RECIPIENTS` ([Variabili d'ambiente](../configuration.md)); senza `--recipient` |
+| `--sealed` | Sigilla per le chiavi di `LIBREFOLIO_BACKUP_RECIPIENTS` ([Variabili d'ambiente](../configuration/index.md)); senza `--recipient` |
 | `--identity-file FILE` | Apre un `.tar` per `inspect`, `restore` e `decrypt`: un file di chiave come lo scrive `age-keygen`, letto prima di qualsiasi cambio di utente, come `--password-file`: un Docker secret funziona |
 
 Da sapere:

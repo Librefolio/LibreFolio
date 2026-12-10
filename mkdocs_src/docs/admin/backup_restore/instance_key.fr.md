@@ -10,7 +10,7 @@
 Si vous avez encore l'ancienne clé, remettez-la en place **avant** que quiconque saisisse à nouveau un secret : un secret saisi avec la nouvelle clé deviendrait illisible dès que l'ancienne sera rétablie. Ne saisissez à nouveau les secrets que si l'ancienne clé est perdue.
 
 1. Arrêtez LibreFolio.
-2. **Sur le serveur, dans `secrets/` du répertoire de données** : placez votre copie de `secrets/instance.key` à la place de celle qui a été générée. Ou, **dans `.env`**, redéfinissez l'ancienne valeur de la variable (« La clé d'instance » dans [Variables d'environnement](../configuration.md)).
+2. **Sur le serveur, dans `secrets/` du répertoire de données** : placez votre copie de `secrets/instance.key` à la place de celle qui a été générée. Ou, **dans `.env`**, redéfinissez l'ancienne valeur de la variable (« La clé d'instance » dans [Variables d'environnement](../configuration/index.md)).
 3. Redémarrez LibreFolio.
 
 Si l'installation conserve sa propre clé, ou si ses secrets sont déjà chiffrés avec sa clé, elle utilise l'ancienne clé lors de la restauration : **depuis la ligne de commande**, restaurez avec `--instance-key-file` et votre copie de l'ancienne clé ; la vérification rechiffre ces secrets avec la clé de cette installation ([La clé d’instance d’une autre installation](../cli_backup/instance_key.md#backup-restore-instance-key)).

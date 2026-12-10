@@ -74,7 +74,7 @@ where it is truly needed. Two `bool` switches of `Settings` add to it, `False` i
 Each switch can be set on its own, in either profile; a value set in the environment or in `.env` wins over the
 profile. The checks are [configuration checks](configuration-checks.md#configuration-checks); the enforced policy has
 none, since it cannot be off. For administrators: «The Content-Security-Policy» in
-[Configuration](../../../admin/configuration_security.md#csp).
+[Configuration](../../../admin/configuration_security/csp.md#csp).
 
 ### 🗂️ The Policy of Each Response {: #csp-per-response }
 

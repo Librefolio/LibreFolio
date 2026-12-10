@@ -10,7 +10,7 @@
 Si aún tienes la clave antigua, vuelve a ponerla **antes** de que nadie introduzca un secreto de nuevo: un secreto introducido con la clave nueva se volvería ilegible en cuanto volviera la antigua. Vuelve a introducir los secretos solo si la clave antigua se ha perdido.
 
 1. Detén LibreFolio.
-2. **En el servidor, en `secrets/` del directorio de datos**: coloca tu copia de `secrets/instance.key` en lugar de la generada. O bien, **en `.env`**, vuelve a establecer el valor antiguo de la variable («La clave de instancia» en [Variables de entorno](../configuration.md)).
+2. **En el servidor, en `secrets/` del directorio de datos**: coloca tu copia de `secrets/instance.key` en lugar de la generada. O bien, **en `.env`**, vuelve a establecer el valor antiguo de la variable («La clave de instancia» en [Variables de entorno](../configuration/index.md)).
 3. Vuelve a iniciar LibreFolio.
 
 Si la instalación conserva su propia clave, o sus secretos ya están cifrados con su clave, toma la clave antigua en la restauración: **desde la línea de comandos**, restaura con `--instance-key-file` y tu copia de la clave antigua; la comprobación vuelve a cifrar esos secretos con la clave de esta instalación ([La clave de instancia de otra instalación](../cli_backup/instance_key.md#backup-restore-instance-key)).
