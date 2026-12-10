@@ -91,10 +91,10 @@ En las opciones principales y en la configuración de riesgo que aparece más ab
 
 | Variable | Valor predeterminado | Qué hace |
 | --- | --- | --- |
-| `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB` | _sin establecer_: sin límite | Déjala sin establecer. El mayor tamaño, en megabytes, de un archivo que un administrador puede subir para comprobarlo con vistas a una restauración; `0` significa sin límite. Consulta [El límite de subida de una restauración](backup_restore.md#restore-upload-limit). |
+| `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB` | _sin establecer_: sin límite | Déjala sin establecer. El mayor tamaño, en megabytes, de un archivo que un administrador puede subir para comprobarlo con vistas a una restauración; `0` significa sin límite. Consulta [El límite de subida de una restauración](backup_restore/restore_limits.md#restore-upload-limit). |
 | `LIBREFOLIO_BACKUP_MAX_RESTORE_MB` | _sin establecer_: sin límite | Déjala sin establecer. El mayor tamaño, en megabytes, al que un archivo puede descomprimirse mientras se comprueba para una restauración, según los tamaños que declara su manifiesto; `0` significa sin límite. |
 | `LIBREFOLIO_BACKUP_RECIPIENTS` | _sin establecer_ | Una o dos claves públicas de age (`age1…`), separadas por comas: `backup create --sealed` crea entonces una copia de seguridad [sellada](backup_sealed.md#sealed). No es un secreto. |
-| `LIBREFOLIO_STORAGE_LIMIT_MB` | _sin establecer_ | Déjala sin establecer en una instalación propia: el límite se establece en la barra de espacio de la página **Archivos**. El espacio que puede ocupar la instancia, en megabytes; `0` significa sin límite. Consulta [La barra de espacio](backup_restore.md#space-used). |
+| `LIBREFOLIO_STORAGE_LIMIT_MB` | _sin establecer_ | Déjala sin establecer en una instalación propia: el límite se establece en la barra de espacio de la página **Archivos**. El espacio que puede ocupar la instancia, en megabytes; `0` significa sin límite. Consulta [La barra de espacio](backup_restore/space.md#space-used). |
 
 - **Las cuatro se leen solo del entorno.**
 - **`LIBREFOLIO_BACKUP_MAX_UPLOAD_MB`** con un valor que no sea un número entero: el servidor no se detiene; las subidas responden `503` y el registro contiene un error, ya desde el inicio ([Comprobaciones de arranque](configuration_security.md#startup-checks)) y luego cada vez que se lee el límite.

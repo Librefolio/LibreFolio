@@ -6,7 +6,7 @@ The rest of the guide starts on [Command-Line Tools](cli_tools.md).
 
 !!! tip "🖱️ Prefer buttons to commands?"
 
-    A backup, and its restore, can be made from the app: **Settings › Administration › Backup**. See the [quick start](backup_restore.md#quick-start). The command line is for what the app does not do, such as backups that run on a schedule.
+    A backup, and its restore, can be made from the app: **Settings › Administration › Backup**. See the [quick start](backup_restore/index.md#quick-start). The command line is for what the app does not do, such as backups that run on a schedule.
 
 ---
 
@@ -56,7 +56,7 @@ Result: the zip archive, in the place chosen with the options below, and its che
 
 | Option | Effect |
 | --- | --- |
-| none | **The archive stays on the server**, in a folder of its own in `backups/`: `backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip` (moment, origin `cli`, short code). Nothing is copied or moved. It appears in **Settings › Administration › Backup** and in the automatic clean-up: [Backups Kept on the Server](backup_restore.md#kept-backups) |
+| none | **The archive stays on the server**, in a folder of its own in `backups/`: `backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip` (moment, origin `cli`, short code). Nothing is copied or moved. It appears in **Settings › Administration › Backup** and in the automatic clean-up: [Backups Kept on the Server](backup_restore/kept.md#kept-backups) |
 | `-o`, `--output PATH` | **The archive is copied there**, nothing stays in `backups/`. An existing folder: the archive with its default name inside. Any other path, even with a trailing `/`: the archive's file, which must not exist and is never renamed; the missing folders are created only at the move, so a failed backup leaves no empty folder behind. Checked before the backup starts: the command must be able to write there |
 | `--encrypt` | [Secure archive](#backup-secure) `.lfbk`, password asked twice |
 | `--password-file FILE`, `--password-stdin` | Secure archive with the password from a file or from the standard input, without `--encrypt` |
@@ -72,7 +72,7 @@ Good to know:
 - 🛟 If the finished archive cannot go to `-o` (a file with that name appeared meanwhile, folders that cannot be created, the other disk full, a write error) → it stays in `backups/` as a loose file: outside the list of kept backups, never removed by the automatic clean-up. The command exits with `1`. A move that fails half-way leaves no partial file behind.
 - 🚦 One backup at a time: with another one running, the command stops and asks you to try again when the other has ended.
 - 🔒 Without a password the archive is not encrypted: it is written `0600`, readable and writable by its owner only. Keep it, with every copy, as private as the data directory.
-- 🗑️ The backups in `backups/` stay until you delete them from **Settings › Administration › Backup** or from the folder, or until the [automatic clean-up](backup_restore.md#backup-cleanup) removes them, the latest one excepted. Loose files of an earlier version: [Backups Kept on the Server](backup_restore.md#kept-backups). `backups/` is on the data disk: copy the archives to another disk, a NAS or off-site, or write them there directly with `-o`.
+- 🗑️ The backups in `backups/` stay until you delete them from **Settings › Administration › Backup** or from the folder, or until the [automatic clean-up](backup_restore/kept.md#backup-cleanup) removes them, the latest one excepted. Loose files of an earlier version: [Backups Kept on the Server](backup_restore/kept.md#kept-backups). `backups/` is on the data disk: copy the archives to another disk, a NAS or off-site, or write them there directly with `-o`.
 - 🔗 Keep `backups/` a real folder, never a link to a NAS or another disk: every archive is built there, even with `-o`. A link, or a file, in its place → `❌ <data dir>/backups is not a plain folder (a link, or a file): …`.
 
 ??? note "⚠️ Warnings and errors — what the messages mean"
@@ -102,8 +102,8 @@ Command, app and hosting panel leave the finished backups in `backups/`, one fol
 
 | What to do with them | Where |
 | --- | --- |
-| List, download, delete them | **Settings › Administration › Backup**, or **Files › Backups** (administrators only): [Backups Kept on the Server](backup_restore.md#kept-backups) |
-| Delete the oldest by themselves, never the latest: total size and maximum age, both optional | [Automatic Clean-up](backup_restore.md#backup-cleanup). The command applies them after each backup, as the app does |
+| List, download, delete them | **Settings › Administration › Backup**, or **Files › Backups** (administrators only): [Backups Kept on the Server](backup_restore/kept.md#kept-backups) |
+| Delete the oldest by themselves, never the latest: total size and maximum age, both optional | [Automatic Clean-up](backup_restore/kept.md#backup-cleanup). The command applies them after each backup, as the app does |
 | Check or restore a kept archive from the command line | `backup inspect` or `backup restore`, with the path printed by `backup create` |
 
 💽 A copy on the disk of your data is not a real backup: copy the archive to another disk, or use `--output`.
@@ -125,7 +125,7 @@ pass show librefolio/backup | pipenv run ./dev.py backup create --password-stdin
 
 Result: `librefolio-backup-20261015-121500.lfbk`, the zip that `backup create` writes without a password, encrypted with yours.
 
-Only that password opens it, and LibreFolio does not recover a lost password: the command ends like a normal backup, with the reminder `🔐 Encrypted with your password: only that password opens it, and LibreFolio cannot recover a lost one.` What it protects and what it does not: [Secure Backups](backup_restore.md#secure).
+Only that password opens it, and LibreFolio does not recover a lost password: the command ends like a normal backup, with the reminder `🔐 Encrypted with your password: only that password opens it, and LibreFolio cannot recover a lost one.` What it protects and what it does not: [Secure Backups](backup_restore/secure.md#secure).
 
 **Where the password comes from**: never from the command line, which every user of the server reads (`ps`) and the shell keeps in its history. There is no `--password`, and the password options have no abbreviated form.
 
@@ -645,7 +645,7 @@ Result: as on the host; the archive of `backup create` is in a folder of its own
 - 📂 `-o` and the archives of `inspect` and `restore` are paths inside the container. An archive that is on the host: copy it into `LibreFolio-data/` first, for example into `LibreFolio-data/backups/`. An archive to write outside `LibreFolio-data/backups/`: a folder mounted from the host, writable by the server's user; anywhere else it stays inside the container and is lost when the container is recreated.
 - 🔑 `restore` and `decrypt` read the archive as the server's user: one written by `backup create` is fine, one you copied must be readable by that user, otherwise `archive_unreadable`. With the official image, `sudo chown 1000:1000 <archive>` on the host.
 - ⌨️ `docker compose exec` gives the command a terminal to ask on. Without one, for example `docker compose exec -T` in a script, add `--yes`.
-- 🔐 [Secure archive](#backup-secure): `--encrypt` asks the password on that terminal. With `-T`, for example from cron, use `--password-file` and a Docker secret, such as `/run/secrets/backup_password`: [the example](backup_restore.md#command-line) in Backup, Restore and Moving Your Instance shows the lines to add to `docker-compose.yml`. The zip of `backup decrypt` belongs to the server's user: give it an `-o` that user can write, in `LibreFolio-data/backups/` or in a folder mounted from the host: `docker compose exec librefolio python dev.py backup decrypt /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.lfbk -o /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500.zip`.
+- 🔐 [Secure archive](#backup-secure): `--encrypt` asks the password on that terminal. With `-T`, for example from cron, use `--password-file` and a Docker secret, such as `/run/secrets/backup_password`: [the example](backup_restore/create_cli.md#command-line) in Backup, Restore and Moving Your Instance shows the lines to add to `docker-compose.yml`. The zip of `backup decrypt` belongs to the server's user: give it an `-o` that user can write, in `LibreFolio-data/backups/` or in a folder mounted from the host: `docker compose exec librefolio python dev.py backup decrypt /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.lfbk -o /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500.zip`.
 - 🔏 [Sealed archive](#backup-sealed), without a terminal: `docker compose exec -T librefolio python dev.py backup create --sealed` reads `LIBREFOLIO_BACKUP_RECIPIENTS` from the container's environment, which `env_file: .env` fills; after a change of `.env`, `docker compose up -d` recreates the container. To open one in the container, give `--identity-file` a path inside it; better, open it on your computer, where the private key is ([Open a Sealed Backup](backup_sealed.md#sealed-open)).
 - 🔁 After a first start that fails on the restored data, the container restarts by itself (`restart: unless-stopped`, in both compose files LibreFolio ships), and that start puts the data back as it was.
 - 🔒 On the host, the archives belong to the container's user, and only that user reads them: with another host user, copy them with `sudo cp -a`.

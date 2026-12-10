@@ -16,6 +16,8 @@ the README), and a split moves anchors from one page to another without any comp
     fence and a link are not taken for definitions) and against MkDocs' own render of every admin page (an anchor the reader
     defines is an id of the render: a reader that accepts everything fails there). A control: the scan finds at least 20
     references, those of ``checkGuides.json`` among them.
+A page split into a folder keeps its address: ``admin/<page>/`` is ``<page>/index.en.md``, and ``admin/<page>/<sub>/`` its
+sub-page ``<page>/<sub>.en.md`` (``backup_restore`` since the guide was split by subject).
 (b) **The anchors that moved.** ``backend/test_scripts/fixtures/docs_admin/old_anchors.json`` lists every anchor the eight
     old pages had before the split. Each is still defined by its page, or ``MOVED_ANCHORS[page][anchor]`` of
     ``mkdocs_src/docs/javascripts/moved-anchors.js`` names a page that exists and defines it; no entry for an anchor the old
@@ -68,6 +70,19 @@ NEW_PAGES = [
     "backup_sealed",
     "backup_moving",
     "cli_backup",
+    # The backup guide split into a folder: the old address admin/backup_restore/ is its index.
+    "backup_restore/instance_key",
+    "backup_restore/create_app",
+    "backup_restore/create_cli",
+    "backup_restore/kept",
+    "backup_restore/space",
+    "backup_restore/off_server",
+    "backup_restore/secure",
+    "backup_restore/check",
+    "backup_restore/restore_app",
+    "backup_restore/restore_limits",
+    "backup_restore/restore_cli",
+    "backup_restore/next_start",
 ]
 
 # ---------------------------------------------------------------------------
@@ -145,14 +160,24 @@ def read_page_anchors(markdown: str) -> PageAnchors:
 
 
 class DocsReader:
-    """The English admin pages of a docs folder: ``<root>/<page>.en.md``, read once."""
+    """The English admin pages of a docs folder, read once.
+
+    A page is named by its address under ``admin/``: ``<page>`` is ``<root>/<page>.en.md`` or, for a page split into a folder,
+    ``<root>/<page>/index.en.md``; ``<folder>/<sub>`` is ``<root>/<folder>/<sub>.en.md``.
+    """
 
     def __init__(self, root: Path) -> None:
         self.root = root
         self._cache: dict[str, PageAnchors | None] = {}
 
     def page_file(self, page: str) -> Path:
-        return self.root / f"{page}.en.md"
+        flat = self.root / f"{page}.en.md"
+        folder = self.root / page / "index.en.md"
+        return folder if not flat.is_file() and folder.is_file() else flat
+
+    def nav_path(self, page: str) -> str:
+        """The page as the navigation of ``mkdocs.yml`` names it: ``admin/<path>.md``, language suffix left out."""
+        return "admin/" + self.page_file(page).relative_to(self.root).as_posix().removesuffix(".en.md") + ".md"
 
     def page(self, page: str) -> PageAnchors | None:
         if page not in self._cache:
@@ -161,7 +186,8 @@ class DocsReader:
         return self._cache[page]
 
     def pages(self) -> list[str]:
-        return sorted(file.name.removesuffix(".en.md") for file in self.root.glob("*.en.md"))
+        names = (file.relative_to(self.root).as_posix().removesuffix(".en.md") for file in self.root.rglob("*.en.md"))
+        return sorted(name.removesuffix("/index") if "/" in name else name for name in names)
 
 
 REAL = DocsReader(ADMIN_DOCS)
@@ -171,7 +197,7 @@ REAL = DocsReader(ADMIN_DOCS)
 # ---------------------------------------------------------------------------
 
 #: A token that holds ``admin/<page>/`` with an optional ``#anchor``; ``pre`` is whatever of the token comes before it.
-REFERENCE = re.compile(r"(?P<pre>[A-Za-z0-9_.:/%~-]*?)admin/(?P<page>[a-z0-9_]+)/(?:#(?P<anchor>[A-Za-z0-9_-]+))?")
+REFERENCE = re.compile(r"(?P<pre>[A-Za-z0-9_.:/%~-]*?)admin/(?P<page>[a-z0-9_]+(?:/[a-z0-9_]+)*)/(?:#(?P<anchor>[A-Za-z0-9_-]+))?")
 #: What may stand before ``admin/``: nothing, ``/``, the ``/mkdocs/`` mount, the public ``…/LibreFolio/`` base, a language folder.
 PREFIX = re.compile(r"^(?:https?://[A-Za-z0-9.-]+(?::\d+)?)?/?(?:LibreFolio/)?(?:mkdocs/)?(?:(?:it|fr|es)/)?$")
 
@@ -306,7 +332,8 @@ class TestScanner:
             ("href=/mkdocs/it/admin/settings/#open-registration-warning", "settings", "open-registration-warning"),
             ("(https://librefolio.github.io/LibreFolio/admin/host_installation/)", "host_installation", None),
             ("https://example.org/admin/docker_advanced/#a-b", "docker_advanced", "a-b"),
-            ("`/mkdocs/${lang}/admin/users/#x`", "users", "x"),  # a template hole before the path: the literal tail is still an address (InstanceRestoreInterruptedPage)
+            ("`/mkdocs/${lang}/admin/users/#x`", "users", "x"),
+            ("'admin/backup_restore/secure/#secure'", "backup_restore/secure", "secure"),  # a sub-page of a page split into a folder  # a template hole before the path: the literal tail is still an address (InstanceRestoreInterruptedPage)
         ],
     )
     def test_forms_of_an_address(self, text: str, page: str | None, anchor: str | None) -> None:
@@ -342,6 +369,22 @@ class TestScanner:
         assert not page.defines("fenced-id") and not page.defines("fenced-heading"), "a code fence defines nothing"
         assert not page.defines("twice"), "an id written twice is not defined once"
         assert page.repeated() == ["twice"]
+
+    def test_reader_on_a_folder(self, tmp_path: Path) -> None:
+        """A page split into a folder keeps its address: ``split`` is ``split/index.en.md``, ``split/sub`` its sub-page."""
+        _write(tmp_path / "docs" / "flat.en.md", "# Flat\n")
+        _write(tmp_path / "docs" / "split" / "index.en.md", "# Split\n\n## Kept {: #kept }\n")
+        _write(tmp_path / "docs" / "split" / "sub.en.md", "# Sub {: #moved-here }\n")
+        _write(tmp_path / "docs" / "split" / "sub.it.md", "# Sotto {: #moved-here }\n")
+        reader = DocsReader(tmp_path / "docs")
+        assert reader.pages() == ["flat", "split", "split/sub"]
+        assert reader.nav_path("split") == "admin/split/index.md" and reader.nav_path("split/sub") == "admin/split/sub.md"
+        assert reader.nav_path("flat") == "admin/flat.md"
+        assert reader.page("split").defines("kept") and reader.page("split/sub").defines("moved-here")
+        assert reader.page("split/missing") is None
+        sources = "'admin/split/#kept' 'admin/split/sub/#moved-here' 'admin/split/sub/#kept' 'admin/split/gone/'"
+        problems = reference_problems(scan_text(sources, "x"), reader)
+        assert len(problems) == 2 and "defines no anchor kept" in problems[0] and "no page" in problems[1], problems
 
     def test_invented_page_and_anchor_are_both_reported(self, sample_docs: DocsReader) -> None:
         sources = """
@@ -405,7 +448,7 @@ class TestRepositoryReferences:
 
     def test_every_admin_page_is_in_the_navigation(self) -> None:
         nav = MKDOCS_YML.read_text(encoding="utf-8")
-        assert [page for page in REAL.pages() if f"admin/{page}.md" not in nav] == [], "an admin page the navigation does not list"
+        assert [page for page in REAL.pages() if REAL.nav_path(page) not in nav] == [], "an admin page the navigation does not list"
 
 
 # ---------------------------------------------------------------------------
