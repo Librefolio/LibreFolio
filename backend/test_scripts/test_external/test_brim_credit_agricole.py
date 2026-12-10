@@ -1478,7 +1478,7 @@ class TestBalanceScenarios:
             assert analysis.gaps() == [DateRangeModel(start=d("2025-07-01"), end=d("2025-07-31"))]
             notice = notice_of(analysis, "account_gap")
             assert notice.severity == "warning"
-            assert notice.context == {"start": "2025-07-01", "end": "2025-07-31", "amount": "1300.00", "corrected": True}
+            assert notice.context == {"start": "2025-07-01", "end": "2025-07-31", "amount": "1300.00", "currency": "EUR", "corrected": True}  # 66 IMP-AMT: the amount travels with its currency
             assert "balance_chain_broken" not in codes(analysis)
             # B's rows are in the set once, A's identical rows are not counted twice.
             assert sorted(row.description for row in analysis.account) == sorted(r.desc for r in B_ROWS)
@@ -1907,7 +1907,7 @@ class TestHoleAfterABrokenInterval:
         assert analysis.gaps() == [DateRangeModel(start=d("2025-09-01"), end=d("2025-09-30"))]
         notice = notice_of(analysis, "account_gap")
         assert notice.severity == "warning"
-        assert notice.context == {"start": "2025-09-01", "end": "2025-09-30", "amount": "300.00", "corrected": False}
+        assert notice.context == {"start": "2025-09-01", "end": "2025-09-30", "amount": "300.00", "currency": "EUR", "corrected": False}
         assert notice_of(analysis, "balance_chain_broken").context == {"date": "2025-08-31"}
 
     def test_the_end_of_the_hole_is_only_compared(self, work):
