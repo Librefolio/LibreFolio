@@ -1064,7 +1064,7 @@
     }
   },
   "admin/settings.en.md": {
-    "md5": "27e1b021a59aa2a6d5c5257a2a560c57",
+    "md5": "1dfde175f28f423946a3a2827d1a579e",
     "langs_done": [
       "es",
       "fr",
@@ -1086,7 +1086,7 @@
         "elapsed_s": 464.2,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=173, translated=174 (Δ+1)\n  L305: src=4 trn=5\n    EN: | Open registration, checked by your browser | ⚠️ **Registration** is **Open** and you reached LibreFolio at an address \n    TR: | Registrazione aperta, controllata dal tuo browser | ⚠️ **Registrazione** è **Aperta** e hai raggiunto LibreFolio a un \n\nSOURCE_OUTLINE (for reference):\n  # ⚙️ Global Settings\n    ## 🗂️ Settings › Administration {: #administration }\n    ## ✏️ Change a Setting\n      ### 🔓 1. Unlock the tab\n      ### 💾 2. Edit and save\n    ## 📋 What Each Setting Does\n    ## 🚪 Who Can Sign Up {: #registration }\n      ### 📢 The Open-Registration Warning {: #open-registration-warning }\n    ## 🕐 Market Data Scheduler {: #market-data-scheduler }\n      ### ⚙️ Configure the schedule\n      ### 📜 Read the scheduler log\n    ## ⏸️ Provider Pauses {: #provider-pauses }\n      ### ⏱️ How Long a Pause Lasts {: #provider-pauses-length }\n      ### 👀 Who Waits, and What You See {: #provider-pauses-effects }\n      ### 💤 In Memory {: #provider-pauses-memory }\n      ### 📋 In the Log {: #provider-pauses-log }\n    ## 🗄️ Server Caches {: #server-caches }\n    ## 🛡️ Security {: #security-tab }\n      ### 🚦 What It Lists {: #security-findings }\n      ### 🔢 The Number on the Tab {: #security-badge }\n      ### 🔄 When It Checks {: #security-refresh }\n      ### ✅ Passed Checks {: #security-passed }\n    ## 🔗 Related",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
+        "stamped_at": "2026-12-10T01:35:10.474772+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -1099,7 +1099,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 507.6,
-        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
+        "stamped_at": "2026-12-10T01:35:10.474772+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -1112,7 +1112,7 @@
         "structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=173, translated=172 (Δ-1)\n  L6: src=1 trn=0\n    EN: Some have a variable in the `.env` file that fixes them or comes first: the **Where** column of each table says so.\n    TR: \n  L7: src=0 trn=1\n    EN: \n    TR: Algunos tienen una variable en el archivo `.env` que los fija o tiene prioridad: la columna **Dónde** de cada tabla lo i\n  L12: src=3 trn=0\n    EN: **Where:** **Settings** (gear icon in the sidebar) › **Administration**, at the right end of the tab bar on a wide scree\n    TR: \n  L13: src=2 trn=3\n    EN: Click **Administration**: it opens **Global Settings** and a second row of tabs under the first one.\n    TR: **Dónde:** **Ajustes** (icono de engranaje en la barra lateral) › **Administración**, en el extremo derecho de la barra \n  L14: src=0 trn=2\n    EN: \n    TR: Haz clic en **Administración**: se abren **Ajustes globales** y una segunda fila de pestañas debajo de la primera.\n  L17: src=1 trn=0\n    EN: | ⚙️ **Global Settings** | The settings of this page |\n    TR: |---|---|\n  L22: src=0 trn=1\n    EN: \n    TR: | 🛡️ **Seguridad** | Cómo está configurada la instancia y qué requiere tu atención: [Seguridad](#security-tab), más abaj\n  L23: src=3 trn=0\n    EN: - 👤 A user who is not an administrator has neither the group nor its tabs: their **Settings** end with **About**, and a \n    TR: \n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # ⚙️ Global Settings\n    ## 🗂️ Settings › Administration {: #administration }\n    ## ✏️ Change a Setting\n      ### 🔓 1. Unlock the tab\n      ### 💾 2. Edit and save\n    ## 📋 What Each Setting Does\n    ## 🚪 Who Can Sign Up {: #registration }\n      ### 📢 The Open-Registration Warning {: #open-registration-warning }\n    ## 🕐 Market Data Scheduler {: #market-data-scheduler }\n      ### ⚙️ Configure the schedule\n      ### 📜 Read the scheduler log\n    ## ⏸️ Provider Pauses {: #provider-pauses }\n      ### ⏱️ How Long a Pause Lasts {: #provider-pauses-length }\n      ### 👀 Who Waits, and What You See {: #provider-pauses-effects }\n      ### 💤 In Memory {: #provider-pauses-memory }\n      ### 📋 In the Log {: #provider-pauses-log }\n    ## 🗄️ Server Caches {: #server-caches }\n    ## 🛡️ Security {: #security-tab }\n      ### 🚦 What It Lists {: #security-findings }\n      ### 🔢 The Number on the Tab {: #security-badge }\n      ### 🔄 When It Checks {: #security-refresh }\n      ### ✅ Passed Checks {: #security-passed }\n    ## 🔗 Related",
         "structural_issues": 1,
         "elapsed_s": 502.6,
-        "stamped_at": "2026-12-09T23:40:09.304404+00:00",
+        "stamped_at": "2026-12-10T01:35:10.474772+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -4861,7 +4861,7 @@
     }
   },
   "user/transactions/import/etoro.en.md": {
-    "md5": "bc2552931237627187cb5198295b9bbd",
+    "md5": "766798fe00d168c9d9a830ed03590c0f",
     "langs_done": [
       "es",
       "fr",
@@ -4881,7 +4881,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 905.2,
-        "stamped_at": "2026-12-09T23:25:55.037698+00:00",
+        "stamped_at": "2026-12-10T01:35:16.872660+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -4894,7 +4894,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 966.0,
-        "stamped_at": "2026-12-09T23:25:55.037698+00:00",
+        "stamped_at": "2026-12-10T01:35:16.872660+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -4907,7 +4907,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 520.1,
-        "stamped_at": "2026-12-09T23:25:55.037698+00:00",
+        "stamped_at": "2026-12-10T01:35:16.872660+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -6473,7 +6473,7 @@
     }
   },
   "admin/configuration.en.md": {
-    "md5": "1e0def09adbcfbca83205be2bfd832f6",
+    "md5": "a62e64fb0b337f5fd65fb5466405d26e",
     "langs_done": [
       "es",
       "fr",
@@ -6493,7 +6493,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1623.4,
-        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
+        "stamped_at": "2026-12-10T01:35:13.629929+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -6506,7 +6506,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 726.5,
-        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
+        "stamped_at": "2026-12-10T01:35:13.629929+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -6519,7 +6519,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1798.5,
-        "stamped_at": "2026-12-09T23:02:06.864827+00:00",
+        "stamped_at": "2026-12-10T01:35:13.629929+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -9061,7 +9061,7 @@
     }
   },
   "user/transactions/import/intesa.en.md": {
-    "md5": "8da56c9f7ac12a0234466b19cc011c25",
+    "md5": "88b81a8089588ed4334a764e84dd718e",
     "langs_done": [
       "es",
       "fr",
@@ -9081,7 +9081,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 171.9,
-        "stamped_at": "2026-12-09T23:26:06.820213+00:00",
+        "stamped_at": "2026-12-10T01:35:19.275234+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -9094,7 +9094,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 130.6,
-        "stamped_at": "2026-12-09T23:26:06.820213+00:00",
+        "stamped_at": "2026-12-10T01:35:19.275234+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -9107,7 +9107,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 167.1,
-        "stamped_at": "2026-12-09T23:26:06.820213+00:00",
+        "stamped_at": "2026-12-10T01:35:19.275234+00:00",
         "stamped_by": "translate-stamp"
       }
     }
