@@ -35,7 +35,7 @@ checks its balances against the bank's.
 
 ## 🧺 Upload both files together
 
-1. Open the **[Import Wizard](../how-to.md)**, drop **both** files in **Upload**, assign them to your Danske Bank broker
+1. Open the **[Import Wizard](../how-to/index.md)**, drop **both** files in **Upload**, assign them to your Danske Bank broker
    and click **Next: Select Files**.
 2. In **Select Files**, the two files form **one card**, already ticked: check that it reads **Complete**.
 3. Click **Parse**: LibreFolio merges the two files into one **combined file**. Its detail, **Matching securities ↔

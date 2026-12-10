@@ -87,7 +87,7 @@ The three buttons at the top right of the chart:
 - **✏️ Edit Prices & Events** — opens the [Data Editor](data-editor.md), in **Prices** mode only.
 - **⚙️ Aesthetics** — **Area Fill**, **Baseline Colors** (green above the starting value, or above zero in %, red below), **Grid Lines**, **Stale Gradient** (fades the points whose price or exchange rate is carried over from an earlier day), **Line shape** and **Y-Axis Scale** (**Auto**, **Include 0** or **Custom** limits). Candlesticks turn off Area Fill, Baseline Colors and Stale Gradient.
 
-**Line shape** — **Segments**, **Steps** or **Smooth curve** — gives this chart its own shape: see [How the lines are drawn](../../dashboard/charts.md#line-shape).
+**Line shape** — **Segments**, **Steps** or **Smooth curve** — gives this chart its own shape: see [How the lines are drawn](../../dashboard/charts/growth.md#line-shape).
 
 These settings and your signals are remembered for this asset, in this browser. To change them for every asset at once, use **Settings** on the [Assets page](../index.md): see [Chart Settings](../../fx/chart-settings.md).
 

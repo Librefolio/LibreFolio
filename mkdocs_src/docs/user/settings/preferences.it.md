@@ -31,7 +31,7 @@ article table:first-of-type td:nth-child(-n + 2) {
 
 !!! tip "Forma della linea dei grafici"
 
-    **Preferenze** contiene anche la **forma della linea** di ogni grafico — segmenti, gradini o una curva morbida. Viene conservata con il tuo account e si applica una volta che la **salvi**, come gli altri campi. Finché non ne scegli una, segue il valore predefinito dell'amministratore (accanto compare un badge **Globale**); **↺** riporta a quel valore predefinito una volta salvata. Per vedere l'aspetto delle forme: **[Grafici della Dashboard](../dashboard/charts.md#line-shape)**.
+    **Preferenze** contiene anche la **forma della linea** di ogni grafico — segmenti, gradini o una curva morbida. Viene conservata con il tuo account e si applica una volta che la **salvi**, come gli altri campi. Finché non ne scegli una, segue il valore predefinito dell'amministratore (accanto compare un badge **Globale**); **↺** riporta a quel valore predefinito una volta salvata. Per vedere l'aspetto delle forme: **[Grafici della Dashboard](../dashboard/charts/growth.md#line-shape)**.
 
 Scegli una categoria nella barra laterale — sul telefono, nel menu **Categoria** — per mostrare solo le sue impostazioni; **Tutte le impostazioni** mostra tutto.
 

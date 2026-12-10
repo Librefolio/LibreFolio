@@ -31,7 +31,7 @@ article table:first-of-type td:nth-child(-n + 2) {
 
 !!! tip "Forme des lignes des graphiques"
 
-    **Préférences** contient aussi la **forme des lignes** de chaque graphique — segments, escaliers ou courbe lissée. Elle est conservée avec votre compte et s'applique dès que vous l'**enregistrez**, comme les autres champs. Tant que vous n'en choisissez pas une, elle suit la valeur par défaut de l'administrateur (un badge **Global** s'affiche à côté) ; **↺** revient à cette valeur par défaut une fois enregistrée. À quoi ressemblent les formes : **[Graphiques du tableau de bord](../dashboard/charts.md#line-shape)**.
+    **Préférences** contient aussi la **forme des lignes** de chaque graphique — segments, escaliers ou courbe lissée. Elle est conservée avec votre compte et s'applique dès que vous l'**enregistrez**, comme les autres champs. Tant que vous n'en choisissez pas une, elle suit la valeur par défaut de l'administrateur (un badge **Global** s'affiche à côté) ; **↺** revient à cette valeur par défaut une fois enregistrée. À quoi ressemblent les formes : **[Graphiques du tableau de bord](../dashboard/charts/growth.md#line-shape)**.
 
 Choisissez une catégorie dans la barre latérale — sur un téléphone, dans le menu **Catégorie** — pour n'afficher que ses paramètres ; **Tous les paramètres** affiche tout.
 

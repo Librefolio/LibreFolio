@@ -15,7 +15,7 @@ riconosce dai loro nomi: non c'è nulla da mappare a mano.
 1. **Prepara il file.** Salvalo come `.csv` (da Excel, salva una copia come CSV). La sua prima riga
    contiene i nomi delle colonne, come nel [riferimento delle colonne](#column-reference); le altre
    colonne vengono ignorate.
-2. **Caricalo** nella **[procedura guidata di importazione](how-to.md)** e assegnalo al suo broker.
+2. **Caricalo** nella **[procedura guidata di importazione](how-to/index.md)** e assegnalo al suo broker.
 3. **Controlla il plugin** in **Seleziona file**: se **Generic CSV** non è già scelto, sceglilo
    nella colonna **Plugin** del file.
 4. **Analizza e controlla.** Ogni riga diventa una transazione.
@@ -133,6 +133,6 @@ letto anche come `reward`, `rewards`, `staking`, `staking reward`, `airdrop` o `
 
 ## 🔗 Correlati
 
-- 🧙 **[Come importare](how-to.md)** — la procedura guidata di importazione, passo per passo
+- 🧙 **[Come importare](how-to/index.md)** — la procedura guidata di importazione, passo per passo
 - 🏦 **[Broker supportati](index.md)** — verifica prima se il tuo broker ha un proprio importatore
 - 🛠️ **[Specifica tecnica del Generic CSV](../../../developer/backend/brim/generic_csv.md)** — il formato completo, per script e sviluppatori

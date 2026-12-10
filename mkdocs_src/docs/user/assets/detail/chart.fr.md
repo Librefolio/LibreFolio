@@ -87,7 +87,7 @@ Les trois boutons en haut à droite du graphique :
 - **✏️ Modifier les prix et les événements** — ouvre l'[Éditeur de données](data-editor.md), en mode **Prix** uniquement.
 - **⚙️ Esthétique** — **Remplissage de la zone**, **Couleurs de la ligne de base** (vert au-dessus de la valeur de départ, ou au-dessus de zéro en %, rouge en dessous), **Lignes de grille**, **Dégradé des données obsolètes** (atténue les points dont le prix ou le taux de change est reporté depuis un jour antérieur), **Forme des lignes** et **Échelle de l'axe Y** (**Auto**, **Inclure 0** ou limites **Personnalisées**). Les chandeliers désactivent le remplissage de la zone, les couleurs de la ligne de base et le dégradé des données obsolètes.
 
-**Forme des lignes** — **Segments**, **Marches** ou **Courbe lissée** — donne à ce graphique sa propre forme : voir [Comment les lignes sont tracées](../../dashboard/charts.md#line-shape).
+**Forme des lignes** — **Segments**, **Marches** ou **Courbe lissée** — donne à ce graphique sa propre forme : voir [Comment les lignes sont tracées](../../dashboard/charts/growth.md#line-shape).
 
 Ces paramètres et vos signaux sont mémorisés pour cet actif, dans ce navigateur. Pour les modifier pour tous les actifs à la fois, utilisez **Paramètres** sur la [page Actifs](../index.md) : voir [Paramètres du graphique](../../fx/chart-settings.md).
 

@@ -15,7 +15,7 @@ LibreFolio les reconnaît par leur nom : il n'y a rien à associer à la main.
 1. **Préparez le fichier.** Enregistrez-le au format `.csv` (depuis Excel, enregistrez une copie au
    format CSV). Sa première ligne nomme les colonnes, comme dans la
    [référence des colonnes](#column-reference) ; les autres colonnes sont ignorées.
-2. **Téléversez-le** dans l'**[Assistant d'importation](how-to.md)** et affectez-le à son courtier.
+2. **Téléversez-le** dans l'**[Assistant d'importation](how-to/index.md)** et affectez-le à son courtier.
 3. **Vérifiez le plugin** dans **Sélectionner les fichiers** : si **Generic CSV** n'est pas déjà
    sélectionné, choisissez-le dans la colonne **Plugin** du fichier.
 4. **Analysez et vérifiez.** Chaque ligne devient une transaction.
@@ -138,6 +138,6 @@ est aussi lu comme `reward`, `rewards`, `staking`, `staking reward`, `airdrop` o
 
 ## 🔗 Voir aussi
 
-- 🧙 **[Comment importer](how-to.md)** — l'Assistant d'importation, étape par étape
+- 🧙 **[Comment importer](how-to/index.md)** — l'Assistant d'importation, étape par étape
 - 🏦 **[Courtiers pris en charge](index.md)** — vérifiez d'abord si votre courtier dispose de son propre importateur
 - 🛠️ **[Spécification technique du Generic CSV](../../../developer/backend/brim/generic_csv.md)** — le format complet, pour les scripts et les développeurs

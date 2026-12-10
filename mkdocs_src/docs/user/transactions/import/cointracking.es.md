@@ -6,7 +6,7 @@
 
 ## 📥 Cómo Exportar
 
-Exporta tu historial de transacciones en formato **CSV** desde CoinTracking e impórtalo en LibreFolio. Para el proceso guiado paso a paso, consulta la **[Guía de Importación](how-to.md)**.
+Exporta tu historial de transacciones en formato **CSV** desde CoinTracking e impórtalo en LibreFolio. Para el proceso guiado paso a paso, consulta la **[Guía de Importación](how-to/index.md)**.
 
 ## 📝 Notas
 

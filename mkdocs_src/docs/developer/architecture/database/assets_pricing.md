@@ -125,7 +125,7 @@ with no base-type counterpart. The plain `ETF` and `CROWDFUND` values stay valid
       `asset_type_family()` in `backend/app/services/assets/type_rules.py`, used by the bulk asset edit to warn when a
       type change crosses families. The frontend keeps its own copy for display, `ASSET_TYPE_FAMILY` /
       `assetTypeFamily()` in `frontend/src/lib/utils/assetTypes.ts`, for the asset-type select and both allocation
-      charts ([Allocation Panel](../../../user/dashboard/charts.md#allocation-panel)).
+      charts ([Allocation Panel](../../../user/dashboard/charts/allocation-panel.md)).
     - **Content** (`ETF_STOCK` under `STOCK`, `ETF_MONETARY` stays itself): `asset_type_content()` in the same file,
       used by the allocation view (`financial_math/portfolio/allocation_view.py`) to give each asset its class, so a
       subtype rolls up to the base type it holds, not to its family.

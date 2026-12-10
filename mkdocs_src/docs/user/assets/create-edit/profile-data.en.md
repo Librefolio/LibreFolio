@@ -5,7 +5,7 @@ fill them when they can; for other assets, set them yourself. The breakdowns fee
 and the AI Export.
 
 To choose the enrichers (the **Enrichers** button beside **Ask Provider**) and for the rest of the profile, see
-[Profile](../detail/profile.md).
+[Profile](../detail/profile/index.md).
 
 ---
 
@@ -68,5 +68,5 @@ Italy,40
 
 ## 🔗 Related
 
-- 👤 **[Profile](../detail/profile.md)** — the asset's profile and its enrichers
+- 👤 **[Profile](../detail/profile/index.md)** — the asset's profile and its enrichers
 - ➕ **[Create & Edit Assets](index.md)** — the asset form

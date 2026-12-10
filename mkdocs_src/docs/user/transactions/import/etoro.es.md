@@ -51,7 +51,7 @@ Cualquier otro tipo se omite con una advertencia.
   se omite con una advertencia.
 - **Comisiones de conversión por retiro.** Una comisión distinta de cero se convierte en una **Comisión** independiente, junto a la
   **solicitud de retiro** completa. Compara ambas con tu extracto: si la comisión ya se descontó del
-  dinero retirado, desactívala en [Revisión](how-to.md#review).
+  dinero retirado, desactívala en [Revisión](how-to/review.md).
 - **CFDs**: se convierten en compras y ventas ordinarias del instrumento, como si fueran acciones reales. Sus **comisiones
   overnight** se importan como transacciones independientes de tipo **Comisión**, sin activo: contrasta esas posiciones y
   sus costes con tu extracto.

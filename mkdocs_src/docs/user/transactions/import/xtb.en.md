@@ -83,7 +83,7 @@ desktop platform and in the app: pick your device below. Personal data is hidden
 
     ![XTB app — Report is ready, the Download report button marked by an arrow](../../../static/broker-guides/xtb/xtb_mobile_6.png){ style="max-height: 560px; width: auto; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.15);" }
 
-Then upload the file in LibreFolio: see the **[Import Guide](how-to.md)**. Upload it as XTB saved it, without opening
+Then upload the file in LibreFolio: see the **[Import Guide](how-to/index.md)**. Upload it as XTB saved it, without opening
 and saving it again.
 
 ## 🔄 What Gets Imported

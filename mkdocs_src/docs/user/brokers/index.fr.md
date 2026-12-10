@@ -101,8 +101,8 @@ La **Vue d'ensemble** répond à la question « comment se porte ce compte ? » 
 
 - **Cartes KPI** — **P&L période**, **Rendements** et **Valeur nette** ([Cartes KPI](../dashboard/kpi-cards.md)).
 - **Soldes de trésorerie** — les liquidités détenues ici à la fin de la période, par devise.
-- **Graphique de croissance** — les vues **Abs**, **%** et **P&L**, le P&L étant affiché en **Ligne**, en **Chandeliers** ou en **Revenus** ([Graphique de croissance du portefeuille](../dashboard/charts.md#portfolio-growth-chart), [Mode P&L](../dashboard/charts.md#pnl-mode)). La vue choisie est partagée avec le Tableau de bord.
-- **Allocation** — par type, secteur et zone géographique ([Panneau d'allocation](../dashboard/charts.md#allocation-panel)) ; **Analyser** ouvre l'[onglet Allocation](../dashboard/allocation.md) du courtier, où vous pouvez ne conserver que certaines classes et exclure des actifs du calcul des 100 %.
+- **Graphique de croissance** — les vues **Abs**, **%** et **P&L**, le P&L étant affiché en **Ligne**, en **Chandeliers** ou en **Revenus** ([Graphique de croissance du portefeuille](../dashboard/charts/growth.md), [Mode P&L](../dashboard/charts/pnl.md)). La vue choisie est partagée avec le Tableau de bord.
+- **Allocation** — par type, secteur et zone géographique ([Panneau d'allocation](../dashboard/charts/allocation-panel.md)) ; **Analyser** ouvre l'[onglet Allocation](../dashboard/allocation.md) du courtier, où vous pouvez ne conserver que certaines classes et exclure des actifs du calcul des 100 %.
 
 Revenir sur un courtier que vous avez déjà ouvert affiche immédiatement ses derniers chiffres, actualisés en arrière-plan si quelque chose a changé ([Revenir et actualiser](../dashboard/index.md#coming-back-and-refreshing)). **Actualiser** recalcule à la demande, y compris l'onglet **Risque** et le panneau des lots.
 

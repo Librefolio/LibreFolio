@@ -143,6 +143,6 @@ Fondre un actif en double dans celui que vous gardez : [Fusionner des actifs en 
 ## 🔗 Voir aussi
 
 - 📊 **[Page de détail de l'actif](../detail/index.md)** — Consulter et analyser les données de l'actif
-- 👤 **[Profil](../detail/profile.md)** — Le profil de l'actif et ses enrichisseurs
+- 👤 **[Profil](../detail/profile/index.md)** — Le profil de l'actif et ses enrichisseurs
 - 🔌 **[Fournisseurs](../providers/index.md)** — Les fournisseurs de prix disponibles
 - 🧬 **[Identité de l'actif](../../../developer/frontend/components/features/asset-identity.md)** — Pour les développeurs : le fonctionnement des identifiants, des comparaisons de fournisseurs et des fusions

@@ -52,7 +52,7 @@ personal setting: it changes only your own searches, never a price or an asset y
 
 ## 👤 The Profile {: #profile }
 
-CoinGecko is also an [enricher](../detail/profile.md#enrichers): a source that fills the **Profile** tab of the asset
+CoinGecko is also an [enricher](../detail/profile/enrichers.md): a source that fills the **Profile** tab of the asset
 page, **for cryptocurrencies only**. It reads:
 
 | Item | What you get |
@@ -68,7 +68,7 @@ for the second. What CoinGecko does not give stays empty.
 
 ### 🔎 Bind It to a Coin
 
-Open the **Enrichers** window from the asset form ([Choose the enrichers](../detail/profile.md#choose-enrichers)):
+Open the **Enrichers** window from the asset form ([Choose the enrichers](../detail/profile/enrichers.md#choose-enrichers)):
 
 - **A coin already priced by CoinGecko** is recognised straight away, when the window opens. CoinGecko enters
   **Enrichers chosen** already bound, with the currency of its prices; on an asset that already has other enrichers it
@@ -79,7 +79,7 @@ Open the **Enrichers** window from the asset form ([Choose the enrichers](../det
   which coin it finds.
 
 Then **Use these enrichers** and save the asset. From there the profile is read once a week, and when you press
-**[Realign](../detail/profile.md#refresh)**.
+**[Realign](../detail/profile/realign.md)**.
 
 ### 💶 Market Capitalisation Currency {: #market-cap-currency }
 
@@ -157,7 +157,7 @@ CoinGecko plan, is the one responsible for respecting CoinGecko's terms.
 ## 🔗 Related
 
 - 🔌 **[Asset Providers](index.md)** — Compare the providers
-- 👤 **[Profile](../detail/profile.md)** — The Profile tab, its enrichers and when they read
+- 👤 **[Profile](../detail/profile/index.md)** — The Profile tab, its enrichers and when they read
 - 🔑 **[Get and Set the CoinGecko Key](../../settings/coingecko-key.md)** — From no account to the first price
 - 🧩 **[Plugin Settings](../../settings/plugins.md)** — The key, the plan and your preferred currency
 - ✏️ **[Data Editor](../detail/data-editor.md)** — Import the older prices

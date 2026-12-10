@@ -28,7 +28,7 @@ LibreFolio reads two Intesa Sanpaolo exports, in **CSV** or **Excel (XLSX)**, ju
        quote date in the report.
     2. Set the broker's **Account Opened** date to that day. Older movements are already counted
        in the snapshot: the wizard marks them **Before opening** and leaves them out
-       ([how it works](how-to.md#opening-date)).
+       ([how it works](how-to/review.md#opening-date)).
     3. From then on, import the **movements list** for the new coupons, dividends, fees and taxes.
 
 ## 📥 How to Export
@@ -74,7 +74,7 @@ and one **Deposit** for the cash balance when it is not zero, all on the snapsho
   period shows up in the warning for rows not recognised.
 - **The same security, two names.** The movements list names a security only in free text, while
   the snapshot gives its ISIN. Match both to the same asset in the **Resolve Assets** panel of
-  [Review](how-to.md#review).
+  [Review](how-to/review.md).
 - **Amounts as written.** Movements keep the currency of their **Valuta** column, and the snapshot
   is in euro: nothing is converted.
 - **Messages.** The two warnings for rows left out are in your language. The other messages are in

@@ -11,9 +11,12 @@ deletes it. A dividend you booked before its event was downloaded never had one.
 ## 🔗 Link the events
 
 1. On the **Transactions** page, click **Relink events** in the toolbar above the table.
-2. Read the three groups (below): each row shows the asset and its broker, the date, the transaction's movement and
-   the event.
+2. Read the three groups (below): each row pairs a transaction with the event it could take.
 3. **Link** a row, **Choose event** when there are several, or **Create event** when there is none.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="transactions" data-name="relink-events-modal" alt="The Relink events window with its three groups, With one event, Without an event and Several events: each row holds the transaction, its date and movement, the event found and the action, Link, Create event or Choose event" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 The window lists your **dividends, interest payments and adjustments** that have an asset and no event, on the brokers
 where you are at least an Editor, newest first. Nothing is linked until you click.

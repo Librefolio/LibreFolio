@@ -31,7 +31,7 @@ article table:first-of-type td:nth-child(-n + 2) {
 
 !!! tip "Forma de las líneas de los gráficos"
 
-    **Preferencias** también contiene la **Forma de la línea** de todos los gráficos — segmentos, escalones o una curva suave. Se guarda con tu cuenta y se aplica en cuanto la **guardas**, como los demás campos. Hasta que elijas una, sigue el valor predeterminado del administrador (se muestra una insignia **Global** junto a ella); **↺** vuelve a ese valor predeterminado una vez guardado el cambio. Cómo se ven las formas: **[Gráficos del panel](../dashboard/charts.md#line-shape)**.
+    **Preferencias** también contiene la **Forma de la línea** de todos los gráficos — segmentos, escalones o una curva suave. Se guarda con tu cuenta y se aplica en cuanto la **guardas**, como los demás campos. Hasta que elijas una, sigue el valor predeterminado del administrador (se muestra una insignia **Global** junto a ella); **↺** vuelve a ese valor predeterminado una vez guardado el cambio. Cómo se ven las formas: **[Gráficos del panel](../dashboard/charts/growth.md#line-shape)**.
 
 Elige una categoría en la barra lateral —en un teléfono, en el menú **Categoría**— para mostrar solo su configuración;
 **Toda la configuración** muestra todo.

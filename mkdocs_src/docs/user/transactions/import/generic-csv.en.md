@@ -14,7 +14,7 @@ them by their names: there is nothing to map by hand.
 
 1. **Prepare the file.** Save it as `.csv` (from Excel, save a copy as CSV). Its first row names the
    columns, as in the [column reference](#column-reference); other columns are ignored.
-2. **Upload it** in the **[Import Wizard](how-to.md)** and assign it to its broker.
+2. **Upload it** in the **[Import Wizard](how-to/index.md)** and assign it to its broker.
 3. **Check the plugin** in **Select Files**: if **Generic CSV** is not already chosen, pick it in
    the file's **Plugin** column.
 4. **Parse and review.** Each row becomes a transaction.
@@ -126,6 +126,6 @@ read as `reward`, `rewards`, `staking`, `staking reward`, `airdrop` or `premio`.
 
 ## 🔗 Related
 
-- 🧙 **[How to Import](how-to.md)** — the Import Wizard, step by step
+- 🧙 **[How to Import](how-to/index.md)** — the Import Wizard, step by step
 - 🏦 **[Supported Brokers](index.md)** — check first whether your broker has its own importer
 - 🛠️ **[Generic CSV technical specification](../../../developer/backend/brim/generic_csv.md)** — the full format, for scripts and developers

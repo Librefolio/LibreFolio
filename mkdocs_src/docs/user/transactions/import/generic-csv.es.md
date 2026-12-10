@@ -14,7 +14,7 @@ por sus nombres: no hay que asignar nada manualmente.
 
 1. **Prepara el archivo.** Guárdalo como `.csv` (desde Excel, guarda una copia como CSV). Su primera fila contiene los nombres de las
    columnas, como en la [referencia de columnas](#column-reference); las demás columnas se ignoran.
-2. **Súbelo** en el **[Asistente de importación](how-to.md)** y asígnalo a su bróker.
+2. **Súbelo** en el **[Asistente de importación](how-to/index.md)** y asígnalo a su bróker.
 3. **Comprueba el plugin** en **Seleccionar archivos**: si **CSV genérico** no está ya elegido, selecciónalo en
    la columna **Plugin** del archivo.
 4. **Analiza y revisa.** Cada fila se convierte en una transacción.
@@ -127,6 +127,6 @@ se lee como `reward`, `rewards`, `staking`, `staking reward`, `airdrop` o `premi
 
 ## 🔗 Relacionados
 
-- 🧙 **[Cómo importar](how-to.md)** — el Asistente de importación, paso a paso
+- 🧙 **[Cómo importar](how-to/index.md)** — el Asistente de importación, paso a paso
 - 🏦 **[Brókers compatibles](index.md)** — comprueba primero si tu bróker tiene su propio importador
 - 🛠️ **[Especificación técnica de CSV genérico](../../../developer/backend/brim/generic_csv.md)** — el formato completo, para scripts y desarrolladores

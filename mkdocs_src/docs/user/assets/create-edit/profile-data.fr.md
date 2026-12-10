@@ -4,7 +4,7 @@ La description ainsi que les distributions sectorielle et géographique font par
 enrichisseurs de l'actif les remplissent lorsqu'ils le peuvent ; pour les autres actifs, définissez-les vous-même. Les
 distributions alimentent les graphiques d'allocation du tableau de bord et l'export IA. Pour choisir les enrichisseurs (le
 bouton **Enrichisseurs** à côté d'**Interroger le fournisseur**) et pour le reste du profil, voir
-[Profil](../detail/profile.md).
+[Profil](../detail/profile/index.md).
 
 - **La description** est le champ **Description** du formulaire de l'actif. Ce que vous y saisissez est
   enregistré avec l'actif, comme une modification de son profil.

@@ -6,7 +6,7 @@
 
 ## 📥 Come Esportare
 
-Esporta lo storico delle transazioni in formato **CSV** da Parqet e caricalo in LibreFolio. Per la procedura guidata passo-passo, consulta la **[Guida all'Importazione](how-to.md)**.
+Esporta lo storico delle transazioni in formato **CSV** da Parqet e caricalo in LibreFolio. Per la procedura guidata passo-passo, consulta la **[Guida all'Importazione](how-to/index.md)**.
 
 ## 📝 Note
 

@@ -14,7 +14,7 @@ buscarlo por nombre o por ticker.
   guarda en libras (1,95 peniques son 0,0195 GBP).
 - **Búsqueda**: por nombre o ticker.
 - **Detalles**: tipo, divisa, ticker y, cuando Yahoo lo tiene, el ISIN. La descripción, el sector
-  y el desglose sectorial de un fondo son los [datos de perfil](../detail/profile.md) del activo, que
+  y el desglose sectorial de un fondo son los [datos de perfil](../detail/profile/index.md) del activo, que
   lee el enriquecedor de Yahoo.
 
 ## ✏️ Configúralo

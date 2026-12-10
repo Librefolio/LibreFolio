@@ -51,7 +51,7 @@ Tout autre type est ignoré avec un avertissement.
   est ignorée avec un avertissement.
 - **Frais de conversion de retrait.** Des frais non nuls deviennent des **Frais** distincts, à côté du **Withdraw Request**
   complet. Comparez les deux avec votre relevé : si les frais ont déjà été déduits de l'argent retiré, décochez-les dans
-  [Récapitulatif](how-to.md#review).
+  [Récapitulatif](how-to/review.md).
 - **Les CFD** deviennent des achats et des ventes ordinaires de l'instrument, comme de vraies actions. Leurs **frais
   overnight** sont importés comme des transactions **Frais** distinctes, sans actif : vérifiez ces positions et
   leurs coûts par rapport à votre relevé.

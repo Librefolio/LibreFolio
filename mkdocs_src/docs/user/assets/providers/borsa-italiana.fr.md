@@ -19,7 +19,7 @@ clé API n'est nécessaire.
   votre administrateur a désactivé cette option.
 - **Détails** : nom, type et devise ; le ticker pour les actions ; l'ISIN pour les fonds. La
   description, le secteur et le pays, ainsi que les coupons et l'échéance d'une obligation, sont les
-  [données de profil](../detail/profile.md) de l'actif, que l'enrichisseur Borsa Italiana
+  [données de profil](../detail/profile/index.md) de l'actif, que l'enrichisseur Borsa Italiana
   lit sur les mêmes pages.
 
 Il couvre ce que Borsa Italiana référence — actions italiennes, ETF et ETC (ETFplus), obligations

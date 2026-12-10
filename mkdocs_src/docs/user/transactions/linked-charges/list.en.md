@@ -13,8 +13,11 @@ them from the selection bar. The gestures are the same; what changes is when the
 
 ## 👁️ See the charges {: #see }
 
-A transaction with charges shows the badge **N charges** after its type. Click it to open or close them. Each charge
-shows **↳** before its type. The workspace groups the charges the same way, under their transaction.
+Click the **N charges** badge of a transaction to open or close its charges. The workspace groups them the same way.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="transactions" data-name="list-charges-open" alt="The Transactions list with a Buy's charges open under it: the 2 charges badge after its type, and the Fee and the Tax below, each marked ↳" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 In the list:
 
@@ -23,15 +26,17 @@ In the list:
 - open charges take no room on the page: a page of 10 rows always shows 10 transactions;
 - sort the table, or filter it on the type, and each charge becomes a row of its own, still marked **↳**.
 
-<!-- [Screenshot Placeholder: transactions/list-charges-open — the Transactions list with one transaction's charges open and the «Open all charges» button in the Type header] -->
-
 ---
 
 ## 🔗 Link charges to a transaction {: #link }
 
 1. Tick **one** transaction and the charges that belong to it.
 2. Click **Link** in the selection bar.
-3. The window shows the rows and what they become. Click **Link**.
+3. Check what the rows become, and click **Link**.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="transactions" data-name="charges-link-modal" alt="The Link window: the Buy and the free Fee as they are, and below the Buy with the Fee under it, as they will be after the link" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 When the selection cannot be linked, the button is greyed out. Tap it, or reach it with the keyboard, to read why: a
 charge on another broker or with another asset, half of a pair, a charge already linked elsewhere, two transactions.
@@ -57,6 +62,10 @@ transaction's row says **loses N charges**.
 ## 🗑️ Delete a transaction with charges {: #delete }
 
 When you delete a transaction whose charges are not all in your selection, a window asks first:
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="transactions" data-name="charges-delete-modal" alt="The window asked before deleting a Buy with two charges: the Buy and its Fee and Tax, with Cancel, Keep the charges and Delete all (3)" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 - **Keep the charges** — they stay, as transactions of their own;
 - **Delete all (N)** — the charges go with it; N counts the transaction and its charges.

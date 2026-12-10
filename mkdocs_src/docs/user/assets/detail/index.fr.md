@@ -6,7 +6,7 @@ Cliquez sur un actif dans la [page Actifs](../index.md) pour ouvrir sa propre pa
     <img class="gallery-img" data-category="assets" data-name="detail-chart" alt="Page de détail d'un actif" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-La page comporte trois onglets : **Vue d'ensemble**, décrite ci-dessous, **[Profil](profile.md)** et **[Risque & Scénarios](#risk-scenarios)**.
+La page comporte trois onglets : **Vue d'ensemble**, décrite ci-dessous, **[Profil](profile/index.md)** et **[Risque & Scénarios](#risk-scenarios)**.
 
 ---
 
@@ -34,7 +34,7 @@ Cliquez sur deux points du graphique pour lire la variation entre eux.
 
 La distribution sectorielle et géographique, en haut de l'onglet **Profil**, avec la description de l'actif, les chiffres clés et les détails.
 
-### 👤 [Profil](profile.md)
+### 👤 [Profil](profile/index.md)
 
 L'onglet **Profil** dans son ensemble : ce qu'est l'actif, les enrichisseurs qui le lisent une fois par semaine, **Réaligner**, **Modifier les données**, les dernières modifications et l'historique de chaque élément.
 

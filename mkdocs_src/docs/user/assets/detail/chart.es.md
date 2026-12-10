@@ -87,7 +87,7 @@ Los tres botones de la esquina superior derecha del gráfico:
 - **✏️ Editar precios y eventos** — abre el [Editor de datos](data-editor.md), solo en modo **Precios**.
 - **⚙️ Estética** — **Relleno de área**, **Colores de la línea base** (verde por encima del valor inicial, o por encima de cero en %, rojo por debajo), **Líneas de cuadrícula**, **Degradado de datos obsoletos** (atenúa los puntos cuyo precio o tipo de cambio se arrastra desde un día anterior), **Forma de las líneas** y **Escala del eje Y** (**Auto**, **Incluir 0** o límites **Personalizados**). Las velas japonesas desactivan el relleno de área, los colores de la línea base y el degradado de datos obsoletos.
 
-**Forma de las líneas** — **Segmentos**, **Escalones** o **Curva suave** — da a este gráfico su propia forma: consulta [Cómo se dibujan las líneas](../../dashboard/charts.md#line-shape).
+**Forma de las líneas** — **Segmentos**, **Escalones** o **Curva suave** — da a este gráfico su propia forma: consulta [Cómo se dibujan las líneas](../../dashboard/charts/growth.md#line-shape).
 
 Esta configuración y tus señales se recuerdan para este activo, en este navegador. Para cambiarla de una vez para todos los activos, usa **Configuración** en la [página de Activos](../index.md): consulta [Ajustes del gráfico](../../fx/chart-settings.md).
 

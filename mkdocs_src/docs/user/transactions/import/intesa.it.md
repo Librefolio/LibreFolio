@@ -28,7 +28,7 @@ LibreFolio legge due esportazioni di Intesa Sanpaolo, in **CSV** o **Excel (XLSX
        di quotazione più recente nel report.
     2. Imposta la **Data apertura conto** del broker a quel giorno. I movimenti più vecchi sono già conteggiati
        nell'istantanea: la procedura guidata li contrassegna come **Prima dell'apertura** e li esclude
-       ([come funziona](how-to.md#opening-date)).
+       ([come funziona](how-to/review.md#opening-date)).
     3. Da quel momento in poi, importa l'**elenco movimenti** per le nuove cedole, i dividendi, le commissioni e le imposte.
 
 ## 📥 Come esportare
@@ -74,7 +74,7 @@ e un **Deposito** per il saldo di cassa quando non è zero, tutto alla data dell
   periodo compare nell'avviso delle righe non riconosciute.
 - **Lo stesso titolo, due nomi.** L'elenco movimenti indica un titolo solamente in testo libero, mentre
   l'istantanea fornisce il suo ISIN. Associa entrambi allo stesso asset nel pannello **Risolvi Asset** di
-  [Revisione](how-to.md#review).
+  [Revisione](how-to/review.md).
 - **Importi come scritti.** I movimenti mantengono la valuta della loro colonna **Valuta**, e l'istantanea
   è in euro: nulla viene convertito.
 - **Messaggi.** I due avvisi per le righe lasciate fuori sono nella tua lingua. Gli altri messaggi sono in

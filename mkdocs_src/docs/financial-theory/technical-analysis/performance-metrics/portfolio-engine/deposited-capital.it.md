@@ -76,7 +76,7 @@ Una RETTIFICA collegata a uno split è l'eccezione (tabella sopra): ridimensiona
 
 ## 🔀 Trasferimenti interni nelle linee dei broker {: #internal-transfers-broker-lines }
 
-Con due o più broker nel perimetro, il [grafico P&L](../../../../user/dashboard/charts.md#pnl-line) disegna una linea per broker. Ogni broker $b \in S$ ha il proprio NAV, capitale e P&L:
+Con due o più broker nel perimetro, il [grafico P&L](../../../../user/dashboard/charts/pnl.md#pnl-line) disegna una linea per broker. Ogni broker $b \in S$ ha il proprio NAV, capitale e P&L:
 
 $$
 \mathrm{PnL}_b(t) = \mathrm{NAV}_b(t) - C_b(t)

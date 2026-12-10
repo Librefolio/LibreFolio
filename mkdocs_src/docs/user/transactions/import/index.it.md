@@ -1,6 +1,6 @@
 # 📥 Importazione da Broker (BRIM)
 
-**BRIM** (Broker Report Import Module) importa le tue transazioni dai file che il tuo broker ti permette di scaricare, così non devi digitarle. Per eseguire un'importazione, segui la **[Guida all'importazione](how-to.md)**.
+**BRIM** (Broker Report Import Module) importa le tue transazioni dai file che il tuo broker ti permette di scaricare, così non devi digitarle. Per eseguire un'importazione, segui la **[Guida all'importazione](how-to/index.md)**.
 
 ---
 
@@ -264,7 +264,7 @@ Gli importatori senza etichetta sono costruiti su export veri di utenti e ne cop
 
 Ogni titolo nel tuo report deve essere associato a un asset della tua libreria. LibreFolio lo fa
 da solo quando esattamente un asset è adatto; per gli altri scegli l'asset — o crealo, compilato
-dal report — nel pannello **Risolvi Asset** del passaggio [Revisione](how-to.md#review). Fino
+dal report — nel pannello **Risolvi Asset** del passaggio [Revisione](how-to/review.md). Fino
 ad allora la riga mostra **✗ Non risolto** e l'importazione attende.
 
 ---
@@ -277,7 +277,7 @@ data, quantità e importo, ignorando piccole differenze di arrotondamento.
 - Se anche la descrizione corrisponde, la riga è un **⚠ Probabile dup** e arriva non spuntata.
 - Se la descrizione differisce, è un **ℹ Possibile dup** e rimane spuntata per un tuo controllo.
 
-Le copie tra i file che importi insieme sono gestite allo stesso modo, e il passaggio [Duplicati](how-to.md#only-when-needed) ti permette di scegliere quale copia mantenere. Puoi sempre spuntare o togliere la spunta a una riga da solo.
+Le copie tra i file che importi insieme sono gestite allo stesso modo, e il passaggio [Duplicati](how-to/extra-steps.md) ti permette di scegliere quale copia mantenere. Puoi sempre spuntare o togliere la spunta a una riga da solo.
 
 ---
 
@@ -285,14 +285,14 @@ Le copie tra i file che importi insieme sono gestite allo stesso modo, e il pass
 
 Se un broker ha una **data di apertura**, le righe datate prima non possono essere importate; il giorno di apertura
 stesso va bene. Se la data è sbagliata, correggila nel passaggio
-[Revisione](how-to.md#opening-date) e le righe vengono ricontrollate. Qualunque sia la data di apertura,
+[Revisione](how-to/review.md#opening-date) e le righe vengono ricontrollate. Qualunque sia la data di apertura,
 le date delle transazioni possono risalire fino all'anno 1 e arrivare a domani: una riga datata prima del 1900 chiede una conferma (di solito è un refuso), una riga datata dopo domani è rifiutata quando salvi le righe importate, con un messaggio come *Data: Non oltre il 2026-10-18*, se oggi è il 17 ottobre 2026.
 
 ---
 
 ## 🔗 Correlati
 
-- 🧙 **[Come importare](how-to.md)** — la procedura guidata di importazione, passo dopo passo
+- 🧙 **[Come importare](how-to/index.md)** — la procedura guidata di importazione, passo dopo passo
 - 📋 **[Transazioni](../index.md)** — visualizza e gestisci le transazioni importate
 - 🏦 **[Broker](../../brokers/index.md)** — configura prima i tuoi conti broker
 - 🗂️ **[File](../../files/index.md)** — i report del broker che hai caricato

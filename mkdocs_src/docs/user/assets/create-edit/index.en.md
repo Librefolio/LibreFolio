@@ -150,7 +150,7 @@ Fold a duplicate asset into the one you keep: [Merge duplicate assets](edit.md#m
 ## 🔗 Related
 
 - 📊 **[Asset Detail Page](../detail/index.md)** — view and analyse asset data
-- 👤 **[Profile](../detail/profile.md)** — the asset's profile and its enrichers
+- 👤 **[Profile](../detail/profile/index.md)** — the asset's profile and its enrichers
 - 🔌 **[Providers](../providers/index.md)** — available pricing providers
 - 🧬 **[Asset Identity](../../../developer/frontend/components/features/asset-identity.md)** — for developers: how
   identifiers, provider comparisons and merges work

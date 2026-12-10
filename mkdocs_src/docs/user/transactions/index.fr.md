@@ -68,7 +68,7 @@ Préparez de nombreuses modifications dans une grille de lignes brouillon et enr
 
 ## 🧭 Guides contextuels
 
-La page Transactions, le formulaire **Ajouter une transaction**, l'espace de travail groupé et l'[Assistant d'importation](import/how-to.md#guided-first-import) disposent chacun d'un court guide. Un guide ne démarre que lorsque son écran est prêt et ne modifie jamais un brouillon ni n'appuie sur un bouton à votre place ; dans l'espace de travail groupé, il affiche une notice à la fois, fermée par **Compris**.
+La page Transactions, le formulaire **Ajouter une transaction**, l'espace de travail groupé et l'[Assistant d'importation](import/how-to/index.md#guided-first-import) disposent chacun d'un court guide. Un guide ne démarre que lorsque son écran est prêt et ne modifie jamais un brouillon ni n'appuie sur un bouton à votre place ; dans l'espace de travail groupé, il affiche une notice à la fois, fermée par **Compris**.
 
 Relancez n'importe quel guide depuis [Paramètres → Préférences → Prise en main et guides](../settings/preferences.md#onboarding-and-guides).
 
