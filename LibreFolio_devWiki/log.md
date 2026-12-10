@@ -4238,3 +4238,13 @@ Graph updated (`--update` from the repository root, commit `b807ad21`): 2 638 ch
 pages; 60 chunks, every file read to its last line), 48 deleted files pruned. 47 177 → 50 003 nodes,
 128 121 → 118 133 edges, 156 → 199 hyperedges, 820 → 1 131 communities; doc↔code edges 2 573 → 3 234. Of the 44
 hand-chosen community names 22 still apply; 38 new names given to the largest communities (60 in all).
+
+## [2026-12-10] update | Graph: ten thin wiki chunks re-extracted, split admin and user pages added
+The ten wiki chunks first extracted with a lighter model (220 pages, few edges) were re-extracted with the
+default model, after a one-chunk pilot: 678 → 1 317 nodes and 840 → 3 564 edges for those pages in the graph. The same
+`--update` (commit `380a59ea`) took in what changed after `b807ad21`: 186 documents (the admin pages split into
+sub-pages, the user pages of A-63f) and 13 code files, with 10 deleted pages pruned. Graph: 50 003 → 51 157
+nodes, 118 133 → 121 261 edges, 199 → 221 hyperedges, 1 131 → 1 057 communities; doc↔code edges 3 234 → 4 194.
+Of the 60 hand-chosen community names 43 still apply; 30 names given to the largest communities (73 in all).
+`check_source_paths.py` now reports 68 missing paths: the 4 new ones are guide pages split into folders
+(`admin/backup_restore`, `admin/configuration`, `admin/users`, `user/dashboard/charts`), left to `wiki-lint`.
