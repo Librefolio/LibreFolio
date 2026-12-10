@@ -136,7 +136,7 @@ converter.
       `ROW_SKIPS_BY_PLUGIN` with an unknown and an unreadable row, and bump its
       `plugin_version`. Fineco did it when it left the beta (W-B92, 1.5.0).
 11. **Every item is only itself; a charge names its one certain parent** (project 66, release 1.4). Details:
-    developer guide, BRIM Architecture «Charges and their parent».
+    developer guide, BRIM Architecture, `parse_contract.md#linked-charges` «Charges and their parent».
     - The trade carries its own amount; each fee or tax is a row of its own. Never emit a total that includes the
       charges as the trade's amount. Split a total only where the file proves it (a commission column, quantity ×
       price within a bound); otherwise keep it and ask with a `field_todo` (`split_hint: "trade_charges"`). Such a
