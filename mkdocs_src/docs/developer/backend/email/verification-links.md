@@ -99,7 +99,7 @@ order:
    the password checked with `verify_password_or_dummy()` in a worker thread. An unknown account costs a dummy hash;
    both a wrong password and an unknown account count a failure (`record_failure()`), log
    `Verification resend refused: wrong credentials`, and raise `VerificationCredentialsError`. The right password
-   forgets the identifier's failures (`record_success()`).
+   forgets the identifier's failures from that address (`record_success()`).
 4. **Does it wait?** An active account raises `EmailVerificationNotNeededError`; an inactive one that does not wait,
    `VerificationAccountDisabledError`.
 5. **Email usable** (`require_email()`) and links ready (`require_links()`).
@@ -114,7 +114,7 @@ order:
 | Limit | Counted on | Past it |
 |-------|------------|---------|
 | `delivery.ADDRESS_BUDGET`: `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` emails an hour, 20 by default, one count for registrations, «send the link again» and «forgot password» | The [client address](limits.md#client-address-key) (below) | 429 `EMAIL_RATE_LIMITED`; for a registration, no email queued and the answer says `held` |
-| The limit on failed sign-ins: 10 failures every 15 minutes per identifier, 50 per client address (`login_throttle`) | The sign-in's own counts, shared both ways: the identifier as typed, A–Z folded, and the client address through `client_rate_key()`. Only a wrong password or an unknown account counts | 429 `EMAIL_RATE_LIMITED`, before the password |
+| The limit on failed sign-ins: 10 failures every 15 minutes per identifier from one client address, 50 per client address (`login_throttle`) | The sign-in's own counts, shared both ways: the identifier as typed, A–Z folded, from the client address, and the client address, through `client_rate_key()`. Only a wrong password or an unknown account counts | 429 `EMAIL_RATE_LIMITED`, before the password |
 | One email every 5 minutes, 3 an hour (`VERIFICATION_EMAIL_MIN_INTERVAL`, `VERIFICATION_EMAILS_PER_HOUR`) | The account's verification tokens that carry an address, created in the last hour: never a hold, so never a link whose email did not go out. Counted first, then again inside the write transaction | 429 `EMAIL_RATE_LIMITED`, with the wait |
 | `VERIFICATION_BY_MAILBOX`: 3 emails an hour | The recipient's address through [`mailbox_budget_key()`](limits.md#mailbox-key), whatever account gives it: the registration's email and «send the link again» alike. Peeked before anything is created, hit only once the email went out | 429 for «send the link again», with the wait; for a registration, no email (`Verification email: not sent`) after an answer that said `sending` |
 | The hourly budget of the instance | `budget_status()`, peeked before anything is created; the email spends its unit | 429 `EMAIL_RATE_LIMITED` |

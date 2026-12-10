@@ -499,6 +499,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Scegliendo più preferenze in fretta (per esempio due forme della linea di fila) non resta più salvata una scelta precedente: le preferenze si salvano una alla volta, e vince l'ultima.
 - Le preferenze cambiate nello stesso momento da due schede o da due dispositivi, una il tema e l'altra la forma delle linee, restano tutte e due; prima l'ultimo salvataggio poteva cancellare l'altra. Il difetto c'era già nella 1.3.0.
 - **Impostazioni › Plugin** non salta più dopo il caricamento: la scheda di CoinGecko è disegnata intera fin dall'inizio, con la riga «Powered by CoinGecko» e il campo **Valuta preferita** su una riga, e risalendo l'intestazione non si nasconde più da sola.
+- Chi conosce il nome utente o l'email di un utente non può più chiuderlo fuori: dieci accessi sbagliati ora bloccano quel nome utente solo dall'indirizzo da cui sono arrivati, e l'utente entra ancora da qualunque altro posto. Il limite di 50 errori per indirizzo resta com'è; dietro un reverse proxy di cui LibreFolio non si fida, il blocco vale ancora per tutti quelli dietro il proxy.
 
 #### 🐳 Docker, backup e documentazione
 

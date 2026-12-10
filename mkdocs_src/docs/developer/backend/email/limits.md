@@ -137,8 +137,8 @@ holds more, locked or not. To free a key with n hits, every other key must hold 
 
 !!! example "The cost of an attack on the sign-in limit"
 
-    The limit on failed sign-ins per identifier allows 10 in 15 minutes over 10,000 keys: about 90,000 failures within
-    the window buy 9 more guesses.
+    The limit on failed sign-ins per identifier and address allows 10 in 15 minutes over 10,000 keys: about 90,000
+    failures within the window buy 9 more guesses.
 
     Measured on the limiter, the cheapest attack costs about 10,000 requests per extra
     guess. Evicting the first key not full among the 32 least recently used costs about 1,100, no better than plain

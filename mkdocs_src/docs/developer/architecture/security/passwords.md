@@ -107,16 +107,26 @@ flowchart LR
     A["Sign-in"] --> B{"refusal():<br/>a limit full?"}
     B -- yes --> R["429 TOO_MANY_ATTEMPTS<br/>Retry-After, not counted"]
     B -- no --> C{"Password<br/>right?"}
-    C -- no --> F["record_failure():<br/>+1 identifier, +1 address"]
-    C -- yes --> S["record_success():<br/>identifier forgotten"]
+    C -- no --> F["record_failure():<br/>+1 pair, +1 address"]
+    C -- yes --> S["record_success():<br/>its pair forgotten"]
 ```
 
 | Limiter | Key | Limit |
 |---------|-----|-------|
-| `LOGIN_BY_IDENTIFIER` | `identifier_key(identifier)`: what was typed in the identifier field, whether an account matches it or not | 10 failures in 15 minutes (`WINDOW_SECONDS`) |
+| `LOGIN_BY_IDENTIFIER` | `failure_key(identifier, address)`: the pair `(identifier_key(identifier), client_rate_key(address))`; without an address, `identifier_key(identifier)` alone | 10 failures in 15 minutes (`WINDOW_SECONDS`) |
 | `LOGIN_BY_ADDRESS` | `client_rate_key(address)`: an IPv4 address whole, an IPv6 one by its /64 | 50 failures in 15 minutes |
 
-The identifier's key is the typed text, stripped, with A–Z folded and nothing else (`user_service.email_fold()`).
+The identifier's key is the typed text, stripped, with A–Z folded and nothing else (`user_service.email_fold()`),
+whether an account matches it or not.
+
+**Why a pair.** Whoever knows an owner's email cannot lock the owner out: their failures refuse that identifier from
+their own address only. The price is that each address gets its own ten tries per account; the address's fifty still
+bound each address, and every guess still runs bcrypt.
+
+!!! example "Ten failures from one address"
+
+    Ten wrong passwords for `alice` from `203.0.113.5` refuse `alice` from there for 15 minutes. From `198.51.100.7`
+    her right password signs in, and that sign-in leaves the ten failures of `203.0.113.5` where they are.
 
 !!! example "Which identifiers share a key"
 
@@ -127,13 +137,16 @@ The identifier's key is the typed text, stripped, with A–Z folded and nothing 
 | Function | Contract |
 |----------|----------|
 | `refusal(identifier, address) -> RateDecision \| None` | `None` while both limits allow one more failure; otherwise the refusing decision (`allowed` false, `remaining` 0), the longer `retry_after` when both refuse. It only looks (`peek()`): no call counts |
-| `record_failure(identifier, address)` | One failure in each limit (`hit()`), the address's only with an address |
-| `record_success(identifier)` | Forgets the identifier's failures (`reset()`); the address keeps its own |
-| `identifier_key(identifier)` | The identifier's key, as above |
+| `record_failure(identifier, address)` | One failure for the pair and one for the address (`hit()`), the address's only with an address |
+| `record_success(identifier, address)` | Forgets the pair's failures (`reset()`). The same identifier from other addresses keeps its own, and so does the address: resetting them all would give whoever fails elsewhere ten fresh tries at each sign-in of the owner |
+| `failure_key(identifier, address)` | The key of the identifier's limit, as above |
+| `identifier_key(identifier)` | The identifier's own key, as above |
 
-- **Without an address** only the identifier's limit applies. The address is `None` when `rate_limit_address()` gives
-  it behind a [proxy nobody trusts](deployment.md#untrusted-proxy), or when `client_address()` finds a connection
-  without one.
+- **Without an address** only the identifier's limit applies, under `identifier_key()` alone: one count for every
+  request without an address, apart from the pairs. Ten failures through a proxy nobody trusts refuse that identifier
+  to everyone behind it, and to nobody who has an address of their own.
+- The address is `None` when `rate_limit_address()` gives it behind a
+  [proxy nobody trusts](deployment.md#untrusted-proxy), or when `client_address()` finds a connection without one.
 - The functions read the two limiters from the module when they run, so a test puts limiters of its own in their place
   (`monkeypatch.setattr`).
 - **Four checks of a password** call them: three routes of `backend/app/api/v1/auth.py`, and «send the link again»
@@ -145,10 +158,10 @@ The identifier's key is the typed text, stripped, with A–Z folded and nothing 
 
 | Route | Before the password is checked | A wrong password | The right password |
 |-------|--------------------------------|------------------|--------------------|
-| `POST /auth/login` | `_refuse_too_many_failures(request.username, address)`, before the account is looked up | `record_failure(request.username, address)`, then `401` *Invalid credentials*, an unknown identifier included | `record_success(request.username)`, once the cookie is set (note 1) |
-| `POST /auth/change-password` | `_refuse_too_many_failures(current_user.username, address)`, before `_refuse_weak_password()` | `record_failure(current_user.username, address)`, then `400` *Current password is incorrect* | `record_success(current_user.username)` |
-| `PUT /auth/profile`, when the email changes | `_refuse_too_many_failures(current_user.username, address)`, after the `400` `CURRENT_PASSWORD_REQUIRED` | `record_failure(current_user.username, address)`, then `400` `CURRENT_PASSWORD_INVALID` | `record_success(current_user.username)` |
-| `POST /email/verification/resend` | `refusal(identifier, address)` (note 2): `EmailRateLimitedError` with its wait | `record_failure(identifier, address)`, then `401` *Invalid credentials*, an unknown identifier included | `record_success(identifier)` (note 3) |
+| `POST /auth/login` | `_refuse_too_many_failures(request.username, address)`, before the account is looked up | `record_failure(request.username, address)`, then `401` *Invalid credentials*, an unknown identifier included | `record_success(request.username, address)`, once the cookie is set (note 1) |
+| `POST /auth/change-password` | `_refuse_too_many_failures(current_user.username, address)`, before `_refuse_weak_password()` | `record_failure(current_user.username, address)`, then `400` *Current password is incorrect* | `record_success(current_user.username, address)` |
+| `PUT /auth/profile`, when the email changes | `_refuse_too_many_failures(current_user.username, address)`, after the `400` `CURRENT_PASSWORD_REQUIRED` | `record_failure(current_user.username, address)`, then `400` `CURRENT_PASSWORD_INVALID` | `record_success(current_user.username, address)` |
+| `POST /email/verification/resend` | `refusal(identifier, address)` (note 2): `EmailRateLimitedError` with its wait | `record_failure(identifier, address)`, then `401` *Invalid credentials*, an unknown identifier included | `record_success(identifier, address)` (note 3) |
 
 1. **The sign-in's `403`s** of an inactive account, `ACCOUNT_DISABLED` and `EMAIL_NOT_VERIFIED`, which only the right
    password gets, neither count nor reset.
@@ -173,16 +186,17 @@ The identifier's key is the typed text, stripped, with A–Z folded and nothing 
 ### 🔑 What shares a count {: #login-limit-shared-counts }
 
 - **One account, two keys.** The identifier counts as typed: an account's username and its email are two keys, so
-  alternating them gives about 20 guesses per account every 15 minutes, still under the address's 50.
-- **The other checks of the current password** count under the account's **username**, the key of a sign-in typed
-  with it, and under the address `rate_limit_address()` gives. So 10 wrong current passwords also lock the sign-in by
-  username, and failed sign-ins by username lock the password change and the email change.
+  alternating them gives one address about 20 guesses per account every 15 minutes, still under the address's 50.
+- **The other checks of the current password** count under the account's **username** from the address
+  `rate_limit_address()` gives: the pair of a sign-in typed with it from there. So 10 wrong current passwords also lock
+  the sign-in by username from that address, and failed sign-ins by username from an address lock the password change
+  and the email change from it.
 - Deleting one's own account (`DELETE /auth/users/me`) asks for no password: nothing to limit.
 - **«Send the link again» shares the sign-in's counts.** It checks the sign-in's credentials without a session, so
   with only the email service's per-address limit it would be a way to try passwords past the identifier's limit.
-- It counts under the sign-in's two keys, both ways: wrong passwords at the resend lock the sign-in, and failed
-  sign-ins refuse the resend before its password is checked. Unlike the sign-in, the right password resets the
-  identifier at once, as the password change and the email change do.
+- It counts under the sign-in's two keys, both ways: wrong passwords at the resend lock the sign-in from their
+  address, and failed sign-ins refuse the resend from theirs before its password is checked. Unlike the sign-in, the
+  right password resets the pair at once, as the password change and the email change do.
 - The email service's own limits stay ([Sending the Link Again](../../backend/email/verification-links.md#verification-resend)).
   `delivery.ADDRESS_BUDGET` is only looked at first, and counts the email that goes, never a try.
 - Behind a local [proxy nobody trusts](deployment.md#untrusted-proxy) neither `delivery.ADDRESS_BUDGET` nor the
@@ -281,21 +295,23 @@ one a second, would refuse every sign-in through it, the right password included
 ### 🧪 Tests of the sign-in limit {: #login-limit-tests }
 
 - `./dev.py test services login-throttle` (`backend/test_scripts/test_services/test_login_throttle.py`): the two limits
-  on an injected clock, the A–Z key, the IPv6 /64, no address and no shared count of «no address», a refusal not
-  counted, a success that forgets the identifier only, the longer wait, the switch off.
+  on an injected clock, the A–Z key, the pair per address (ten failures from one address refuse nowhere else), the
+  IPv6 /64, no address and no shared count of «no address», a refusal not counted, a success that forgets its own pair
+  only, the longer wait, the switch off.
 - `./dev.py test services accounts-checks` (`test_services/test_accounts_checks.py`): `login_limit_enabled()` on, off
   and invalid, the check `accounts.login_limit` in `CONFIG_CHECKS`, the startup audit stopping on an invalid value
   before it logs any check, the import orders in fresh interpreters.
 - `./dev.py test api login-throttle` (`test_api/test_login_throttle_api.py`): pure, in-process apps on private SQLite
   files, the limit turned on with limiters of its own on a fake clock. The `429` with an exact `Retry-After` before
-  any bcrypt, the same for an unknown identifier, per address, the password change and the email change under the
-  account's username, the switch.
+  any bcrypt, the same for an unknown identifier, the lock from one address only (the right password from another
+  signs in), per address, the password change and the email change under the account's username, the switch.
 - Same file, «send the link again»: wrong resends lock the sign-in, failed sign-ins refuse the resend before its
-  password, the right password at the resend resets the identifier, a wrong resend counts on the address;
+  password, the right password at the resend resets the identifier from that address, a wrong resend counts on the address;
   [`GET /security/checks`](configuration-checks.md#security-checks-endpoint).
-- Same file, behind a local proxy nobody trusts (section 8, `TestUntrustedLocalProxy`, LT-API-20…25): from `lan`,
+- Same file, behind a local proxy nobody trusts (section 8, `TestUntrustedLocalProxy`, LT-API-20…26): from `lan`,
   `loopback` and CGNAT (`vpn`) peers forwarding `X-Forwarded-For`, `Forwarded` or `X-Real-IP`, fifty failures lock
-  nobody else out while the identifier's lock holds.
+  nobody else out while the identifier's lock holds; the count without an address and the pairs refuse each other's
+  requests in neither direction.
 - Same class: a public peer with the same headers, and a local peer without them, keep the lock per address; at each
   of the three routes, a wrong password through the proxy counts on the identifier alone; an address its own failures
   locked refuses its direct requests but not those the proxy forwards.
