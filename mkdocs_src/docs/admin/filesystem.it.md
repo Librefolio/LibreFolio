@@ -126,16 +126,16 @@ Una riga scritta durante una richiesta porta il suo `request_id`; quando qualcos
 
 ### ♻️ `.restore/`
 
-Creata la prima volta che un archivio viene controllato per un ripristino, con permessi `0700`. Contiene gli archivi caricati, le loro copie aperte e il ripristino confermato per il prossimo avvio. Non fa mai parte di un [backup](backup_restore.md): lasciala stare.
+Creata la prima volta che un archivio viene controllato per un ripristino, con permessi `0700`. Contiene gli archivi caricati, le loro copie aperte e il ripristino confermato per il prossimo avvio. Non fa mai parte di un [backup](backup_restore/index.md): lasciala stare.
 
 ### 🎫 `panel_tickets.sqlite3`
 
-Presente solo quando un pannello di hosting apre la tua istanza. Non è in un [backup](backup_restore.md) e un ripristino non lo tocca; può essere escluso da una copia manuale.
+Presente solo quando un pannello di hosting apre la tua istanza. Non è in un [backup](backup_restore/index.md) e un ripristino non lo tocca; può essere escluso da una copia manuale.
 
 ### 🗄️ `cache/`
 
 `pdf-fonts/`: i font cinesi, giapponesi e coreani che l'anteprima PDF scarica al primo uso quando il PDF li utilizza, vedi [La Content-Security-Policy](configuration_security.md#csp).
-Eliminarla non fa perdere nulla; non fa parte di un [backup](backup_restore.md).
+Eliminarla non fa perdere nulla; non fa parte di un [backup](backup_restore/index.md).
 
 ### 🔐 `secrets/`
 
@@ -170,10 +170,10 @@ Le altre variabili e il file `.env`: [Configurazione](configuration.md).
 
 ## 💾 Backup {: #backup }
 
-Il modo consigliato è un archivio di backup, creato mentre LibreFolio continua a funzionare: [Backup, ripristino e spostamento dell'istanza](backup_restore.md).
+Il modo consigliato è un archivio di backup, creato mentre LibreFolio continua a funzionare: [Backup, ripristino e spostamento dell'istanza](backup_restore/index.md).
 
 - **Dalla riga di comando**, `./dev.py backup create`: uno zip di database, file caricati, report del broker e scenari di stress, per impostazione predefinita in una cartella dedicata dentro `<data>/backups/`. Vedi [Eseguire il backup dell'istanza](cli_backup.md#backup) e, per il comando nel container, [Eseguire il backup con Docker](cli_backup.md#backup-docker).
-- L'archivio **esclude `secrets/`**, di cui esegui il backup separatamente ([Cosa includere nel backup](#what-to-back-up)), a meno che tu non lo renda [sicuro](backup_restore.md#secure) con `--encrypt`: un archivio sicuro contiene la chiave dell'istanza generata da LibreFolio.
+- L'archivio **esclude `secrets/`**, di cui esegui il backup separatamente ([Cosa includere nel backup](#what-to-back-up)), a meno che tu non lo renda [sicuro](backup_restore/secure.md#secure) con `--encrypt`: un archivio sicuro contiene la chiave dell'istanza generata da LibreFolio.
 - L'alternativa è copiare manualmente la directory dati, come qui sotto.
 
 ### 📦 Backup semplice
@@ -188,7 +188,7 @@ Il modo consigliato è un archivio di backup, creato mentre LibreFolio continua 
 
     Risultato: una copia completa e datata di `<data>`.
 
-Questa copia, come quella Docker qui sotto, include anche `backups/`, con ogni backup che LibreFolio vi conserva ([Backup conservati sul server](backup_restore.md#kept-backups)): elimina prima quelli che non ti servono più, imposta la [pulizia automatica](backup_restore.md#backup-cleanup), oppure escludi la cartella.
+Questa copia, come quella Docker qui sotto, include anche `backups/`, con ogni backup che LibreFolio vi conserva ([Backup conservati sul server](backup_restore/kept.md#kept-backups)): elimina prima quelli che non ti servono più, imposta la [pulizia automatica](backup_restore/kept.md#backup-cleanup), oppure escludi la cartella.
 
 ### 🐳 Backup con Docker
 

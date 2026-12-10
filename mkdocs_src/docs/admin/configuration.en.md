@@ -91,10 +91,10 @@ In the main options and in the risk settings below, a value of the wrong type or
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB` | _not set_: no limit | Leave it unset. The largest size, in megabytes, of an archive an administrator may upload to check it for a restore; `0` means no limit. See [The Upload Limit of a Restore](backup_restore.md#restore-upload-limit). |
+| `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB` | _not set_: no limit | Leave it unset. The largest size, in megabytes, of an archive an administrator may upload to check it for a restore; `0` means no limit. See [The Upload Limit of a Restore](backup_restore/restore_limits.md#restore-upload-limit). |
 | `LIBREFOLIO_BACKUP_MAX_RESTORE_MB` | _not set_: no limit | Leave it unset. The largest size, in megabytes, an archive may unpack to while it is checked for a restore, from the sizes its manifest declares; `0` means no limit. |
 | `LIBREFOLIO_BACKUP_RECIPIENTS` | _not set_ | One or two age public keys (`age1…`), comma-separated: `backup create --sealed` then makes a [sealed](backup_sealed.md#sealed) backup. Not a secret. |
-| `LIBREFOLIO_STORAGE_LIMIT_MB` | _not set_ | Leave it unset on an install of your own: the limit is set in the space bar of the **Files** page. The space the instance may take, in megabytes; `0` means no limit. See [The Space Bar](backup_restore.md#space-used). |
+| `LIBREFOLIO_STORAGE_LIMIT_MB` | _not set_ | Leave it unset on an install of your own: the limit is set in the space bar of the **Files** page. The space the instance may take, in megabytes; `0` means no limit. See [The Space Bar](backup_restore/space.md#space-used). |
 
 - **All four are read from the environment only.**
 - **`LIBREFOLIO_BACKUP_MAX_UPLOAD_MB`** with a value that is not a whole number: the server does not stop; the uploads answer `503` and the log has an error, from startup already ([Startup Checks](configuration_security.md#startup-checks)) and then each time the limit is read.

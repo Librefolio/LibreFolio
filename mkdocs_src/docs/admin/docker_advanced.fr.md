@@ -414,7 +414,7 @@ docker compose exec librefolio python dev.py backup create
 ```
 
 Résultat : une copie cohérente de la base de données, des fichiers téléversés, des rapports de courtiers et des scénarios de stress dans une seule archive, dans son propre dossier de `LibreFolio-data/backups/`, serveur en marche ([Sauvegarder avec Docker](cli_backup.md#backup-docker)).
-Une archive en clair omet `secrets/`, qui contient la clé d’instance : sauvegardez ce dossier comme l’explique [Ce qu’il faut sauvegarder](filesystem.md#what-to-back-up). Une [archive sécurisée](backup_restore.md#secure), avec `--encrypt`, contient la clé, chiffrée avec votre mot de passe.
+Une archive en clair omet `secrets/`, qui contient la clé d’instance : sauvegardez ce dossier comme l’explique [Ce qu’il faut sauvegarder](filesystem.md#what-to-back-up). Une [archive sécurisée](backup_restore/secure.md#secure), avec `--encrypt`, contient la clé, chiffrée avec votre mot de passe.
 
 Liste complète de ce qui vaut la peine d’être sauvegardé (fichiers téléversés, rapports d’origine des courtiers) : [Organisation du système de fichiers](filesystem.md).
 

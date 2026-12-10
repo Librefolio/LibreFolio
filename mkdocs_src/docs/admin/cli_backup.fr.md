@@ -6,7 +6,7 @@ Le reste du guide commence à [Outils en ligne de commande](cli_tools.md).
 
 !!! tip "🖱️ Vous préférez les boutons aux commandes ?"
 
-    Une sauvegarde, ainsi que sa restauration, peuvent être effectuées depuis l’application : **Paramètres › Administration › Sauvegarde**. Voir le [démarrage rapide](backup_restore.md#quick-start). La ligne de commande sert à ce que l’application ne fait pas, comme les sauvegardes planifiées.
+    Une sauvegarde, ainsi que sa restauration, peuvent être effectuées depuis l’application : **Paramètres › Administration › Sauvegarde**. Voir le [démarrage rapide](backup_restore/index.md#quick-start). La ligne de commande sert à ce que l’application ne fait pas, comme les sauvegardes planifiées.
 
 ---
 
@@ -56,7 +56,7 @@ Résultat : l’archive zip, à l’endroit choisi avec les options ci-dessous, 
 
 | Option | Effet |
 | --- | --- |
-| aucune | **L’archive reste sur le serveur**, dans un dossier qui lui est propre dans `backups/` : `backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip` (horodatage, origine `cli`, code court). Rien n’est copié ni déplacé. Elle apparaît dans **Paramètres › Administration › Sauvegarde** et dans le nettoyage automatique : [Sauvegardes conservées sur le serveur](backup_restore.md#kept-backups) |
+| aucune | **L’archive reste sur le serveur**, dans un dossier qui lui est propre dans `backups/` : `backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip` (horodatage, origine `cli`, code court). Rien n’est copié ni déplacé. Elle apparaît dans **Paramètres › Administration › Sauvegarde** et dans le nettoyage automatique : [Sauvegardes conservées sur le serveur](backup_restore/kept.md#kept-backups) |
 | `-o`, `--output PATH` | **L’archive y est copiée**, rien ne reste dans `backups/`. Un dossier existant : l’archive avec son nom par défaut à l’intérieur. Tout autre chemin, même avec un `/` final : le fichier de l’archive, qui ne doit pas exister et n’est jamais renommé ; les dossiers manquants ne sont créés qu’au déplacement, ainsi une sauvegarde échouée ne laisse aucun dossier vide derrière elle. Vérifié avant le début de la sauvegarde : la commande doit pouvoir y écrire |
 | `--encrypt` | [Archive sécurisée](#backup-secure) `.lfbk`, mot de passe demandé deux fois |
 | `--password-file FILE`, `--password-stdin` | Archive sécurisée avec le mot de passe lu dans un fichier ou sur l’entrée standard, sans `--encrypt` |
@@ -72,7 +72,7 @@ Bon à savoir :
 - 🛟 Si l’archive terminée ne peut pas aller vers `-o` (un fichier portant ce nom est apparu entre-temps, des dossiers qui ne peuvent pas être créés, l’autre disque plein, une erreur d’écriture) → elle reste dans `backups/` comme fichier isolé : hors de la liste des sauvegardes conservées, jamais supprimé par le nettoyage automatique. La commande sort avec `1`. Un déplacement qui échoue à mi-chemin ne laisse aucun fichier partiel derrière lui.
 - 🚦 Une sauvegarde à la fois : si une autre est en cours, la commande s’arrête et vous demande de réessayer lorsque l’autre est terminée.
 - 🔒 Sans mot de passe, l’archive n’est pas chiffrée : elle est écrite en `0600`, lisible et modifiable par son propriétaire uniquement. Conservez-la, ainsi que chaque copie, aussi privée que le répertoire de données.
-- 🗑️ Les sauvegardes dans `backups/` restent jusqu’à ce que vous les supprimiez depuis **Paramètres › Administration › Sauvegarde** ou depuis le dossier, ou jusqu’à ce que le [nettoyage automatique](backup_restore.md#backup-cleanup) les supprime, à l’exception de la plus récente. Fichiers isolés d’une version antérieure : [Sauvegardes conservées sur le serveur](backup_restore.md#kept-backups). `backups/` se trouve sur le disque des données : copiez les archives sur un autre disque, un NAS ou hors site, ou écrivez-les directement là avec `-o`.
+- 🗑️ Les sauvegardes dans `backups/` restent jusqu’à ce que vous les supprimiez depuis **Paramètres › Administration › Sauvegarde** ou depuis le dossier, ou jusqu’à ce que le [nettoyage automatique](backup_restore/kept.md#backup-cleanup) les supprime, à l’exception de la plus récente. Fichiers isolés d’une version antérieure : [Sauvegardes conservées sur le serveur](backup_restore/kept.md#kept-backups). `backups/` se trouve sur le disque des données : copiez les archives sur un autre disque, un NAS ou hors site, ou écrivez-les directement là avec `-o`.
 - 🔗 Gardez `backups/` comme un vrai dossier, jamais un lien vers un NAS ou un autre disque : chaque archive y est construite, même avec `-o`. Un lien, ou un fichier, à sa place → `❌ <data dir>/backups is not a plain folder (a link, or a file): …`.
 
 ??? note "⚠️ Avertissements et erreurs — ce que signifient les messages"
@@ -102,8 +102,8 @@ La commande, l’application et le panneau d’hébergement laissent les sauvega
 
 | Que faire avec elles | Où |
 | --- | --- |
-| Les lister, les télécharger, les supprimer | **Paramètres › Administration › Sauvegarde**, ou **Fichiers › Sauvegardes** (administrateurs uniquement) : [Sauvegardes conservées sur le serveur](backup_restore.md#kept-backups) |
-| Supprimer les plus anciennes d’elles-mêmes, jamais la plus récente : taille totale et âge maximal, tous deux facultatifs | [Nettoyage automatique](backup_restore.md#backup-cleanup). La commande les applique après chaque sauvegarde, comme le fait l’application |
+| Les lister, les télécharger, les supprimer | **Paramètres › Administration › Sauvegarde**, ou **Fichiers › Sauvegardes** (administrateurs uniquement) : [Sauvegardes conservées sur le serveur](backup_restore/kept.md#kept-backups) |
+| Supprimer les plus anciennes d’elles-mêmes, jamais la plus récente : taille totale et âge maximal, tous deux facultatifs | [Nettoyage automatique](backup_restore/kept.md#backup-cleanup). La commande les applique après chaque sauvegarde, comme le fait l’application |
 | Vérifier ou restaurer une archive conservée depuis la ligne de commande | `backup inspect` ou `backup restore`, avec le chemin affiché par `backup create` |
 
 💽 Une copie sur le disque de vos données n’est pas une vraie sauvegarde : copiez l’archive sur un autre disque, ou utilisez `--output`.
@@ -125,7 +125,7 @@ pass show librefolio/backup | pipenv run ./dev.py backup create --password-stdin
 
 Résultat : `librefolio-backup-20261015-121500.lfbk`, le zip que `backup create` écrit sans mot de passe, chiffré avec le vôtre.
 
-Seul ce mot de passe l’ouvre, et LibreFolio ne récupère pas un mot de passe perdu : la commande se termine comme une sauvegarde normale, avec le rappel `🔐 Encrypted with your password: only that password opens it, and LibreFolio cannot recover a lost one.` Ce qu’elle protège et ce qu’elle ne protège pas : [Sauvegardes sécurisées](backup_restore.md#secure).
+Seul ce mot de passe l’ouvre, et LibreFolio ne récupère pas un mot de passe perdu : la commande se termine comme une sauvegarde normale, avec le rappel `🔐 Encrypted with your password: only that password opens it, and LibreFolio cannot recover a lost one.` Ce qu’elle protège et ce qu’elle ne protège pas : [Sauvegardes sécurisées](backup_restore/secure.md#secure).
 
 **D’où vient le mot de passe** : jamais de la ligne de commande, que chaque utilisateur du serveur peut lire (`ps`) et que le shell conserve dans son historique. Il n’existe pas de `--password`, et les options de mot de passe n’ont pas de forme abrégée.
 
@@ -645,7 +645,7 @@ Résultat : comme sur l’hôte ; l’archive de `backup create` se trouve dans 
 - 📂 `-o` et les archives de `inspect` et `restore` sont des chemins à l’intérieur du conteneur. Une archive qui se trouve sur l’hôte : copiez-la d’abord dans `LibreFolio-data/`, par exemple dans `LibreFolio-data/backups/`. Une archive à écrire en dehors de `LibreFolio-data/backups/` : un dossier monté depuis l’hôte, accessible en écriture à l’utilisateur du serveur ; partout ailleurs, elle reste dans le conteneur et est perdue lorsque le conteneur est recréé.
 - 🔑 `restore` et `decrypt` lisent l’archive en tant qu’utilisateur du serveur : une archive écrite par `backup create` convient, une archive que vous avez copiée doit être lisible par cet utilisateur, sinon `archive_unreadable`. Avec l’image officielle, `sudo chown 1000:1000 <archive>` sur l’hôte.
 - ⌨️ `docker compose exec` donne à la commande un terminal où demander. Sans terminal, par exemple `docker compose exec -T` dans un script, ajoutez `--yes`.
-- 🔐 [Archive sécurisée](#backup-secure) : `--encrypt` demande le mot de passe sur ce terminal. Avec `-T`, par exemple depuis cron, utilisez `--password-file` et un secret Docker, comme `/run/secrets/backup_password` : [l’exemple](backup_restore.md#command-line) dans Sauvegarde, restauration et déplacement de votre instance montre les lignes à ajouter à `docker-compose.yml`. Le zip de `backup decrypt` appartient à l’utilisateur du serveur : donnez-lui un `-o` que cet utilisateur peut écrire, dans `LibreFolio-data/backups/` ou dans un dossier monté depuis l’hôte : `docker compose exec librefolio python dev.py backup decrypt /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.lfbk -o /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500.zip`.
+- 🔐 [Archive sécurisée](#backup-secure) : `--encrypt` demande le mot de passe sur ce terminal. Avec `-T`, par exemple depuis cron, utilisez `--password-file` et un secret Docker, comme `/run/secrets/backup_password` : [l’exemple](backup_restore/create_cli.md#command-line) dans Sauvegarde, restauration et déplacement de votre instance montre les lignes à ajouter à `docker-compose.yml`. Le zip de `backup decrypt` appartient à l’utilisateur du serveur : donnez-lui un `-o` que cet utilisateur peut écrire, dans `LibreFolio-data/backups/` ou dans un dossier monté depuis l’hôte : `docker compose exec librefolio python dev.py backup decrypt /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.lfbk -o /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500.zip`.
 - 🔏 [Archive scellée](#backup-sealed), sans terminal : `docker compose exec -T librefolio python dev.py backup create --sealed` lit `LIBREFOLIO_BACKUP_RECIPIENTS` dans l’environnement du conteneur, que `env_file: .env` remplit ; après une modification de `.env`, `docker compose up -d` recrée le conteneur. Pour en ouvrir une dans le conteneur, donnez à `--identity-file` un chemin à l’intérieur ; mieux, ouvrez-la sur votre ordinateur, là où se trouve la clé privée ([Ouvrir une sauvegarde scellée](backup_sealed.md#sealed-open)).
 - 🔁 Après un premier démarrage qui échoue sur les données restaurées, le conteneur redémarre tout seul (`restart: unless-stopped`, dans les deux fichiers compose fournis par LibreFolio), et ce démarrage remet les données comme elles étaient.
 - 🔒 Sur l’hôte, les archives appartiennent à l’utilisateur du conteneur, et seul cet utilisateur les lit : avec un autre utilisateur de l’hôte, copiez-les avec `sudo cp -a`.

@@ -1,0 +1,62 @@
+# 🖱️ Restaurar desde Configuración › Administración › Copia de seguridad {: #restore-settings }
+
+1. **Elige el archivo.** En **Configuración › Administración › Copia de seguridad**, bajo **Hacer una copia de seguridad de la instancia**, la tarjeta **Restaurar un archivo** te recuerda que una restauración sustituye los datos de todos los usuarios: si es posible que quieras recuperarlos, [haz primero una copia de seguridad](create_app.md#settings-backup). **Elegir un archivo…** → un `.zip` o un `.lfbk` seguro creado por LibreFolio, aquí o en otro lugar. Se abre la ventana **Restaurar un archivo** y los siguientes pasos continúan en ella: un `.zip` va al servidor de inmediato, con una barra de progreso: **Detener el envío** lo detiene y no se conserva nada.
+
+    **O toma una copia de seguridad que el servidor conserve**: **Restaurar** en su fila de la lista de [copias de seguridad conservadas en el servidor](kept.md#kept-backups), aquí o en **Archivos › Copias de seguridad**, abre la ventana **Restaurar una copia de seguridad**, sin más confirmación: el servidor toma esa copia como archivo, sin descarga ni subida, y los siguientes pasos, incluido el informe, ocurren en esa ventana. Ciérrala, o elige **Decidiré más tarde** en el informe: la comprobación espera en la tarjeta **Restaurar un archivo**, con **Reanudar** y **Descartar**. Una copia de seguridad sellada de un panel de alojamiento solo se abre con la clave privada de sus destinatarios: no se restaura aquí.
+
+2. **Escribe la contraseña**, para una copia de seguridad segura: la ventana la pide antes de enviar nada (*Una copia de seguridad segura: escribe la contraseña con la que se creó.*). Rellena **Contraseña de la copia de seguridad** y pulsa **Comprobar la copia de seguridad**: el archivo se envía, y la contraseña va con la solicitud que inicia la comprobación, que la prueba de inmediato. Contraseña incorrecta → *Contraseña incorrecta, o el archivo se modificó: escribe la contraseña de nuevo.*; el archivo se queda en el servidor y el siguiente intento no lo vuelve a enviar. **Cancelar** olvida el archivo.
+3. **Deja que se compruebe.** El servidor comprueba el archivo sobre una copia, como hace `backup restore --dry-run` ([Comprobar una copia de seguridad](check.md#check)): *Descifrando la copia de seguridad* (solo segura), *Comprobando el archivo*, *Descomprimiéndolo sobre una copia*, *Actualizando la base de datos de la copia*, *Verificando la copia*. Nada cambia hasta que confirmes. **Detener la comprobación** la descarta (una comprobación aún en curso se descarta en cuanto termina).
+4. **Lee el informe**, en la ventana **Qué haría esta restauración**: cerrarla conserva la comprobación para más tarde, como hace **Decidiré más tarde**. Cerrar la ventana durante la comprobación también la conserva: la comprobación continúa y **Reanudar** vuelve a seguirla. Lo que dice: a continuación.
+5. **Escribe la palabra.** La ventana muestra una palabra real, elegida al azar, de 6 a 10 letras en el idioma de la interfaz. Escríbela a mano en el campo de debajo: el campo rechaza el texto pegado y arrastrado. La palabra protege contra un clic apresurado, no contra un administrador: la API y la línea de comandos prescinden de ella. Para un archivo que no se puede restaurar, no aparecen ni la palabra ni **Restaurar y reiniciar**: solo el botón que lo descarta.
+6. **Restaurar y reiniciar.** Confirma la restauración y detiene LibreFolio de inmediato, para todos. Una ventana cubre la página, **LibreFolio se está reiniciando**: *Su inicio aplica la restauración. Esta página espera a que vuelva.* LibreFolio no se reinicia solo: lo hace lo que lo supervise ([Quién vuelve a iniciar LibreFolio](next_start.md#supervisors)), y ese inicio aplica la restauración ([Qué hace el siguiente inicio](next_start.md#next-start)).
+
+## 📋 Qué dice el informe
+
+- quién creó el archivo, con qué versión de LibreFolio y cuándo;
+- la base de datos: en la versión de este LibreFolio, o llevada a ella en la copia, con las migraciones enumeradas y las correcciones aplicadas a la copia;
+- los archivos y su tamaño, el tamaño de la base de datos y las tablas cuyas filas cambió la actualización; y una barra de lo que contiene la copia de seguridad: la base de datos, los archivos subidos, los informes del bróker y los demás archivos;
+- si la copia de seguridad incluye la clave de la instancia de la que procede: en cualquier caso, este LibreFolio conserva la suya;
+- las claves guardadas de los proveedores de datos: cuántas se vuelven a cifrar con la clave de este LibreFolio (*2 claves guardadas de proveedores de datos se vuelven a cifrar con la clave de esta instancia.*) y cuántas son ilegibles, para introducirlas de nuevo después de la restauración (*1 clave guardada de un proveedor de datos no se puede leer con la clave de esta instancia: vuelve a introducirla después de la restauración.*) ([Qué hay que tener en cuenta](index.md#what-follows));
+- los totales del libro mayor: los mismos que cuando se creó la copia de seguridad, distintos en las líneas enumeradas ([cómo leerlos](../backup_moving.md#check-refused)), no registrados, registrados por otra versión del método o ilegibles;
+- los administradores de la copia de seguridad, con *Después de la restauración, inicia sesión con uno de ellos, con la contraseña que tenía entonces; todas las sesiones abiertas ahora terminan.*
+- *Las invitaciones y los enlaces enviados antes de la restauración habrán caducado: vuelve a enviarlos si es necesario.*
+- cada administrador con la imagen de su cuenta en la copia de seguridad, y **Comprueba una contraseña antes de restaurar**: elige uno en **Administrador de la copia**, escribe **Su contraseña** y pulsa **Verificar**. Respuesta: *Con esta contraseña entrarás después de la restauración.*, o *No es su contraseña.* La contraseña solo se compara con la copia de seguridad: nunca se almacena, se escribe en el registro ni se devuelve;
+- las advertencias, que permiten continuar, y los bloqueos, que prohíben la restauración: una copia de seguridad sin un administrador activo, y una restauración que superaría el [límite de espacio](space.md#space-used), con el tamaño al que hay que subirlo; esa comprobación devuelve su espacio de inmediato, y el informe permanece en pantalla hasta que lo cierres;
+- hasta cuándo se conserva el archivo subido: 24 horas después de la comprobación.
+
+Bajo el informe: **Descartar este archivo** descarta la comprobación y su copia, no se restaura nada. **Decidiré más tarde** cierra la ventana y conserva la comprobación: la tarjeta **Restaurar un archivo** muestra *Una restauración espera tu decisión hasta …*, con **Reanudar**, que vuelve a abrir el mismo informe, y **Descartar**, desde cualquier pestaña o dispositivo de un administrador.
+
+## 🏁 Cómo fue
+
+Cuando LibreFolio vuelve a responder, la página muestra el resultado:
+
+| Resultado | Qué ves | Qué hacer |
+| --- | --- | --- |
+| ✅ **Funcionó** | La página de inicio de sesión, sin mensaje: todas las sesiones han terminado. Una restauración que funcionó no deja ninguna línea en la tarjeta | Inicia sesión con un administrador de la copia de seguridad, con la contraseña que tenía cuando se creó la copia: la primera página muestra los datos restaurados |
+| ↩️ **No salió adelante** | **La restauración no salió adelante**, con el motivo. *Los datos están como antes: …* = se revirtió, y la tarjeta indica cuándo y por qué. *LibreFolio se reinició, pero la restauración no se aplicó.* = un inicio la dejó esperando, por el motivo que se indica a continuación | **Volver a Copia de seguridad** vuelve a la tarjeta (después de la página de inicio de sesión si el reinicio terminó tu sesión, o a la página de bloqueo en una instancia bloqueada mientras tanto). Luego, [Qué indica Configuración › Administración › Copia de seguridad](../backup_moving.md#restore-settings-problems) |
+| ⏳ **Tarda mucho** | Tras un minuto sin el servidor: *LibreFolio aún no ha vuelto. Si nada lo vuelve a iniciar solo, inícialo tú: la restauración se aplica en ese inicio.* Si LibreFolio no se detiene en absoluto, tras un minuto: *LibreFolio no se ha detenido. Si no se reinicia solo, reinícialo tú: la restauración se aplica en ese inicio.*, con **Volver a Copia de seguridad** | [Qué indica Configuración › Administración › Copia de seguridad](../backup_moving.md#restore-settings-problems) |
+
+La página lee el resultado con un ticket de un solo uso recibido de la solicitud de reinicio, válido una hora y conservado solo en la memoria de la pestaña: no hace falta sesión. Sin el ticket (página recargada, más de una hora de espera, reinicio desde la línea de comandos en lugar de desde aquí), la página se guía por su sesión: sin `JWT_SECRET`, que cierra la sesión de todos en cada inicio ([Mantener a los usuarios con la sesión iniciada tras un reinicio](../index.md#session-persistence)), va a la página de inicio de sesión sea cual sea el resultado, y **Configuración › Administración › Copia de seguridad** indica, una vez dentro, si la restauración salió adelante.
+
+## ⏳ Una restauración en espera
+
+Una restauración confirmada y aún no aplicada ocupa el lugar de **Elegir un archivo…**: una confirmada desde la línea de comandos, o aquí cuando LibreFolio no se detuvo o un inicio la dejó esperando. La tarjeta indica **Una restauración espera el siguiente inicio de LibreFolio**, con la copia de seguridad, quién la confirmó (`cli` desde la línea de comandos) y cuándo, el motivo si un inicio la dejó esperando, y *Reiniciar detiene LibreFolio para todos; su siguiente inicio aplica la restauración y termina todas las sesiones.*
+
+| Botón | Qué hace |
+| --- | --- |
+| **Reiniciar ahora y restaurar** | Detiene LibreFolio, como hace **Restaurar y reiniciar**; la página lo espera de la misma forma |
+| **Cancelar la restauración** | La descarta junto con su copia comprobada, como hace `backup pending --cancel`: los datos se quedan como están |
+
+Mientras un inicio aplica la restauración, la tarjeta indica *Un inicio de LibreFolio está aplicando la restauración.*
+
+Conviene saber:
+
+- 👑 Solo los administradores tienen la pestaña. Una restauración a la vez: se comprueba un archivo a la vez, dondequiera que haya empezado la comprobación, aquí, en otra pestaña o en la línea de comandos (*Se está comprobando otro archivo: vuelve a intentarlo cuando termine.*).
+- 📏 Si la instalación limita el tamaño de los archivos (`LIBREFOLIO_BACKUP_MAX_UPLOAD_MB`, ninguno por defecto), la tarjeta lo indica (*Archivos de hasta 500 MB.*) y rechaza un archivo mayor antes de enviar nada: [El límite de subida de una restauración](restore_limits.md#restore-upload-limit).
+- 💽 El disco del directorio de datos necesita espacio para el archivo, para su copia durante la comprobación y, en una copia de seguridad segura, para el archivo descifrado: cuánto, en [Comprobar una copia de seguridad](check.md#check).
+- 📦 Durante la comprobación, el archivo ocupa su tamaño en el servidor, que la tarjeta indica mientras se sube, más su versión descomprimida; ambos cuentan para el límite de espacio hasta que la restauración termina o se descarta.
+- 🔑 La contraseña de una copia de seguridad segura va al servidor solo con la solicitud que inicia la comprobación, que la prueba de inmediato: nunca se almacena, se escribe en el registro ni se devuelve. El campo se vacía en cuanto la envías.
+- 🔄 Una recarga de la página sigue la comprobación y el informe, y cualquier otra pestaña o dispositivo de un administrador retoma la comprobación y el informe desde la pestaña Copia de seguridad. El archivo subido se conserva 24 horas: después, la confirmación responde *La comprobación es demasiado antigua: vuelve a comprobar el archivo.*
+- 🚪 La restauración termina todas las sesiones, todos vuelven a iniciar sesión con una cuenta de la copia de seguridad, y los enlaces enviados antes dejan de funcionar: [Qué hace el siguiente inicio](next_start.md#next-start).
+- ❌ Una subida, comprobación o confirmación rechazada, o un servidor que no responde, se muestra en la tarjeta con el motivo. **Volver a intentarlo** vuelve a leer el estado de la restauración; para enviar un archivo de nuevo, **Elegir un archivo…**. La comprobación rechaza los mismos archivos que la línea de comandos: [La comprobación rechaza el archivo](../backup_moving.md#check-refused).
+- 🖥️ Si nada reinicia LibreFolio, como una instalación en el host iniciada a mano, [inicia el servidor](../cli_tools.md#start-the-server) tú mismo una vez que se haya detenido: la página lo espera.

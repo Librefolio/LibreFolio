@@ -91,10 +91,10 @@ Dans les options principales et les paramètres de risque ci-dessous, une valeur
 
 | Variable | Valeur par défaut | Ce qu'elle fait |
 | --- | --- | --- |
-| `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB` | _non défini_ : aucune limite | Laissez-la non définie. La taille maximale, en mégaoctets, d'une archive qu'un administrateur peut téléverser pour la vérifier en vue d'une restauration ; `0` signifie aucune limite. Voir [La limite de téléversement d'une restauration](backup_restore.md#restore-upload-limit). |
+| `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB` | _non défini_ : aucune limite | Laissez-la non définie. La taille maximale, en mégaoctets, d'une archive qu'un administrateur peut téléverser pour la vérifier en vue d'une restauration ; `0` signifie aucune limite. Voir [La limite de téléversement d'une restauration](backup_restore/restore_limits.md#restore-upload-limit). |
 | `LIBREFOLIO_BACKUP_MAX_RESTORE_MB` | _non défini_ : aucune limite | Laissez-la non définie. La taille maximale qu'une archive peut atteindre une fois décompressée pendant sa vérification en vue d'une restauration, en mégaoctets, d'après les tailles déclarées dans son manifeste ; `0` signifie aucune limite. |
 | `LIBREFOLIO_BACKUP_RECIPIENTS` | _non défini_ | Une ou deux clés publiques age (`age1…`), séparées par des virgules : `backup create --sealed` crée alors une sauvegarde [scellée](backup_sealed.md#sealed). Ce n'est pas un secret. |
-| `LIBREFOLIO_STORAGE_LIMIT_MB` | _non défini_ | Laissez-la non définie sur votre propre installation : la limite se définit dans la barre d'occupation de l'espace de la page **Fichiers**. L'espace que l'instance peut occuper, en mégaoctets ; `0` signifie aucune limite. Voir [La barre d'occupation de l'espace](backup_restore.md#space-used). |
+| `LIBREFOLIO_STORAGE_LIMIT_MB` | _non défini_ | Laissez-la non définie sur votre propre installation : la limite se définit dans la barre d'occupation de l'espace de la page **Fichiers**. L'espace que l'instance peut occuper, en mégaoctets ; `0` signifie aucune limite. Voir [La barre d'occupation de l'espace](backup_restore/space.md#space-used). |
 
 - **Les quatre sont lues uniquement depuis l'environnement.**
 - **`LIBREFOLIO_BACKUP_MAX_UPLOAD_MB`** avec une valeur qui n'est pas un nombre entier : le serveur ne s'arrête pas ; les téléversements répondent `503` et le journal contient une erreur, dès le démarrage ([Contrôles au démarrage](configuration_security.md#startup-checks)) puis chaque fois que la limite est lue.

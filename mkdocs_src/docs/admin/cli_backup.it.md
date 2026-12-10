@@ -6,7 +6,7 @@ Il resto della guida inizia da [Strumenti da riga di comando](cli_tools.md).
 
 !!! tip "🖱️ Preferisci i pulsanti ai comandi?"
 
-    Un backup, e il suo ripristino, si possono eseguire dall'app: **Impostazioni › Amministrazione › Backup**. Vedi la [guida rapida](backup_restore.md#quick-start). La riga di comando serve per ciò che l'app non fa, ad esempio i backup eseguiti con una pianificazione.
+    Un backup, e il suo ripristino, si possono eseguire dall'app: **Impostazioni › Amministrazione › Backup**. Vedi la [guida rapida](backup_restore/index.md#quick-start). La riga di comando serve per ciò che l'app non fa, ad esempio i backup eseguiti con una pianificazione.
 
 ---
 
@@ -56,7 +56,7 @@ Risultato: l'archivio zip, nel posto scelto con le opzioni seguenti, e il suo ch
 
 | Opzione | Effetto |
 | --- | --- |
-| nessuna | **L'archivio resta sul server**, in una cartella dedicata dentro `backups/`: `backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip` (momento, origine `cli`, codice breve). Nulla viene copiato o spostato. Compare in **Impostazioni › Amministrazione › Backup** e nella pulizia automatica: [Backup conservati sul server](backup_restore.md#kept-backups) |
+| nessuna | **L'archivio resta sul server**, in una cartella dedicata dentro `backups/`: `backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip` (momento, origine `cli`, codice breve). Nulla viene copiato o spostato. Compare in **Impostazioni › Amministrazione › Backup** e nella pulizia automatica: [Backup conservati sul server](backup_restore/kept.md#kept-backups) |
 | `-o`, `--output PATH` | **L'archivio viene copiato lì**, nulla resta in `backups/`. Una cartella esistente: l'archivio con il suo nome predefinito al suo interno. Qualsiasi altro percorso, anche con una `/` finale: il file dell'archivio, che non deve esistere e non viene mai rinominato; le cartelle mancanti vengono create solo al momento dello spostamento, quindi un backup non riuscito non lascia dietro di sé una cartella vuota. Verificato prima che il backup inizi: il comando deve poter scrivere lì |
 | `--encrypt` | [Archivio sicuro](#backup-secure) `.lfbk`, password richiesta due volte |
 | `--password-file FILE`, `--password-stdin` | Archivio sicuro con la password da un file o dallo standard input, senza `--encrypt` |
@@ -72,7 +72,7 @@ Da sapere:
 - 🛟 Se l'archivio finito non può andare in `-o` (è comparso nel frattempo un file con quel nome, cartelle che non possono essere create, l'altro disco pieno, un errore di scrittura) → resta in `backups/` come file separato: fuori dall'elenco dei backup conservati, mai rimosso dalla pulizia automatica. Il comando esce con `1`. Uno spostamento che fallisce a metà non lascia dietro di sé file parziali.
 - 🚦 Un backup alla volta: se ne è in esecuzione un altro, il comando si ferma e chiede di riprovare quando l'altro è terminato.
 - 🔒 Senza una password l'archivio non è cifrato: viene scritto con `0600`, leggibile e scrivibile solo dal suo proprietario. Conservalo, insieme a ogni copia, riservato quanto la directory dei dati.
-- 🗑️ I backup in `backups/` restano finché non li elimini da **Impostazioni › Amministrazione › Backup** o dalla cartella, oppure finché la [pulizia automatica](backup_restore.md#backup-cleanup) non li rimuove, tranne il più recente. File sciolti di una versione precedente: [Backup conservati sul server](backup_restore.md#kept-backups). `backups/` si trova sul disco dei dati: copia gli archivi su un altro disco, un NAS o fuori sede, oppure scrivili lì direttamente con `-o`.
+- 🗑️ I backup in `backups/` restano finché non li elimini da **Impostazioni › Amministrazione › Backup** o dalla cartella, oppure finché la [pulizia automatica](backup_restore/kept.md#backup-cleanup) non li rimuove, tranne il più recente. File sciolti di una versione precedente: [Backup conservati sul server](backup_restore/kept.md#kept-backups). `backups/` si trova sul disco dei dati: copia gli archivi su un altro disco, un NAS o fuori sede, oppure scrivili lì direttamente con `-o`.
 - 🔗 Mantieni `backups/` come una cartella reale, mai un collegamento a un NAS o a un altro disco: ogni archivio viene costruito lì, anche con `-o`. Un collegamento, o un file, al suo posto → `❌ <data dir>/backups is not a plain folder (a link, or a file): …`.
 
 ??? note "⚠️ Avvisi ed errori — cosa significano i messaggi"
@@ -102,8 +102,8 @@ Il comando, l'app e il pannello di hosting lasciano i backup finiti in `backups/
 
 | Cosa farne | Dove |
 | --- | --- |
-| Elencarli, scaricarli, eliminarli | **Impostazioni › Amministrazione › Backup**, oppure **File › Backup** (solo amministratori): [Backup conservati sul server](backup_restore.md#kept-backups) |
-| La pulizia automatica elimina da sola i più vecchi, mai il più recente: dimensione totale ed età massima, entrambe facoltative | [Pulizia automatica](backup_restore.md#backup-cleanup). Il comando le applica dopo ogni backup, come fa l'app |
+| Elencarli, scaricarli, eliminarli | **Impostazioni › Amministrazione › Backup**, oppure **File › Backup** (solo amministratori): [Backup conservati sul server](backup_restore/kept.md#kept-backups) |
+| La pulizia automatica elimina da sola i più vecchi, mai il più recente: dimensione totale ed età massima, entrambe facoltative | [Pulizia automatica](backup_restore/kept.md#backup-cleanup). Il comando le applica dopo ogni backup, come fa l'app |
 | Verificare o ripristinare un archivio conservato dalla riga di comando | `backup inspect` o `backup restore`, con il percorso stampato da `backup create` |
 
 💽 Una copia sul disco dei tuoi dati non è un vero backup: copia l'archivio su un altro disco, oppure usa `--output`.
@@ -125,7 +125,7 @@ pass show librefolio/backup | pipenv run ./dev.py backup create --password-stdin
 
 Risultato: `librefolio-backup-20261015-121500.lfbk`, lo zip che `backup create` scrive senza password, cifrato con la tua.
 
-Solo quella password lo apre, e LibreFolio non recupera una password perduta: il comando termina come un backup normale, con il promemoria `🔐 Encrypted with your password: only that password opens it, and LibreFolio cannot recover a lost one.` Cosa protegge e cosa no: [Backup sicuri](backup_restore.md#secure).
+Solo quella password lo apre, e LibreFolio non recupera una password perduta: il comando termina come un backup normale, con il promemoria `🔐 Encrypted with your password: only that password opens it, and LibreFolio cannot recover a lost one.` Cosa protegge e cosa no: [Backup sicuri](backup_restore/secure.md#secure).
 
 **Da dove viene la password**: mai dalla riga di comando, che ogni utente del server legge (`ps`) e che la shell conserva nella sua cronologia. Non esiste `--password`, e le opzioni della password non hanno forma abbreviata.
 
@@ -645,7 +645,7 @@ Risultato: come sull'host; l'archivio di `backup create` si trova in una cartell
 - 📂 `-o` e gli archivi di `inspect` e `restore` sono percorsi all'interno del container. Un archivio che si trova sull'host: copialo prima in `LibreFolio-data/`, ad esempio in `LibreFolio-data/backups/`. Un archivio da scrivere fuori da `LibreFolio-data/backups/`: una cartella montata dall'host, scrivibile dall'utente del server; altrove resta dentro il container e va perso quando il container viene ricreato.
 - 🔑 `restore` e `decrypt` leggono l'archivio come l'utente del server: uno scritto da `backup create` va bene, uno che hai copiato deve essere leggibile da quell'utente, altrimenti `archive_unreadable`. Con l'immagine ufficiale, `sudo chown 1000:1000 <archive>` sull'host.
 - ⌨️ `docker compose exec` fornisce al comando un terminale su cui chiedere. Senza, ad esempio `docker compose exec -T` in uno script, aggiungi `--yes`.
-- 🔐 [Archivio sicuro](#backup-secure): `--encrypt` chiede la password su quel terminale. Con `-T`, ad esempio da cron, usa `--password-file` e un Docker secret, come `/run/secrets/backup_password`: [l'esempio](backup_restore.md#command-line) in Backup, ripristino e spostamento dell'istanza mostra le righe da aggiungere a `docker-compose.yml`. Lo zip di `backup decrypt` appartiene all'utente del server: forniscigli un `-o` scrivibile da quell'utente, in `LibreFolio-data/backups/` o in una cartella montata dall'host: `docker compose exec librefolio python dev.py backup decrypt /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.lfbk -o /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500.zip`.
+- 🔐 [Archivio sicuro](#backup-secure): `--encrypt` chiede la password su quel terminale. Con `-T`, ad esempio da cron, usa `--password-file` e un Docker secret, come `/run/secrets/backup_password`: [l'esempio](backup_restore/create_cli.md#command-line) in Backup, ripristino e spostamento dell'istanza mostra le righe da aggiungere a `docker-compose.yml`. Lo zip di `backup decrypt` appartiene all'utente del server: forniscigli un `-o` scrivibile da quell'utente, in `LibreFolio-data/backups/` o in una cartella montata dall'host: `docker compose exec librefolio python dev.py backup decrypt /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.lfbk -o /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500.zip`.
 - 🔏 [Archivio sigillato](#backup-sealed), senza terminale: `docker compose exec -T librefolio python dev.py backup create --sealed` legge `LIBREFOLIO_BACKUP_RECIPIENTS` dall'ambiente del container, che `env_file: .env` popola; dopo una modifica di `.env`, `docker compose up -d` ricrea il container. Per aprirne uno nel container, fornisci a `--identity-file` un percorso al suo interno; meglio, aprilo sul tuo computer, dove si trova la chiave privata ([Aprire un backup sigillato](backup_sealed.md#sealed-open)).
 - 🔁 Dopo un primo avvio che fallisce sui dati ripristinati, il container si riavvia da solo (`restart: unless-stopped`, in entrambi i file compose forniti da LibreFolio), e quell'avvio riporta i dati com'erano.
 - 🔒 Sull'host, gli archivi appartengono all'utente del container, e solo quell'utente li legge: con un altro utente host, copiali con `sudo cp -a`.

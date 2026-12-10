@@ -414,7 +414,7 @@ docker compose exec librefolio python dev.py backup create
 ```
 
 Resultado: una copia consistente de la base de datos, los archivos subidos, los informes de brókers y los escenarios de estrés en un solo archivo, en su propia carpeta de `LibreFolio-data/backups/`, con el servidor en marcha ([Copia de seguridad con Docker](cli_backup.md#backup-docker)).
-Un archivo claro deja fuera `secrets/`, que contiene la clave de instancia: respalda esa carpeta como explica [Qué respaldar](filesystem.md#what-to-back-up). Un [archivo seguro](backup_restore.md#secure), con `--encrypt`, contiene la clave, cifrada con tu contraseña.
+Un archivo claro deja fuera `secrets/`, que contiene la clave de instancia: respalda esa carpeta como explica [Qué respaldar](filesystem.md#what-to-back-up). Un [archivo seguro](backup_restore/secure.md#secure), con `--encrypt`, contiene la clave, cifrada con tu contraseña.
 
 Lista completa de lo que conviene respaldar (archivos subidos, informes originales de brókers): [Estructura del sistema de archivos](filesystem.md).
 
