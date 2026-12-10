@@ -29,8 +29,8 @@ Comptabilité agrégée basée sur le PRU pour l'ensemble du portefeuille (ou to
 | **[Résolution des prix](portfolio-engine/price-resolution.md)** | Niveaux du résolveur unifié : MARKET → TRADE_AVG → CARRIED → MISSING, avec valorisations natives et FX par date. |
 | **[Valeur nette d'inventaire (NAV)](portfolio-engine/nav.md)** | Valorisation totale au prix du marché du portefeuille (actifs + liquidités + en transit), à l'aide du résolveur unifié. |
 | **[Valeur comptable](portfolio-engine/book-value.md)** | Coût comptable historique des positions ouvertes (PRU × quantité) plus les liquidités. La différence avec la NAV = P&L non réalisé. |
-| **[P&L de période](portfolio-engine/period-pnl.md)** | Profit/perte monétaire ajusté des flux de trésorerie sur une fenêtre. Se décompose en : delta non réalisé + réalisé + revenus − frais. Inclut l'attribution de contribution par actif. |
-| **[Capital versé et P&L total](portfolio-engine/deposited-capital.md)** | Capital externe net depuis la création. Documente le modèle de décomposition de trésorerie **événementiel à 3 pools** (K, R, W) avec des règles de mise à jour formelles au niveau des transactions. |
+| **[P&L de période](portfolio-engine/period-pnl/index.md)** | Profit/perte monétaire ajusté des flux de trésorerie sur une fenêtre. Se décompose en : delta non réalisé + réalisé + revenus − frais. Inclut l'attribution de contribution par actif. |
+| **[Capital versé et P&L total](portfolio-engine/deposited-capital/index.md)** | Capital externe net depuis la création. Documente le modèle de décomposition de trésorerie **événementiel à 3 pools** (K, R, W) avec des règles de mise à jour formelles au niveau des transactions. |
 | **[Effet de timing](portfolio-engine/timing-effect.md)** | Différence entre le MWRR cumulé et le TWRR cumulé — quantifie l'impact du timing des flux de trésorerie sur les rendements. |
 | **[ROI simple](portfolio-engine/roi.md)** | Rendement en pourcentage par rapport au capital net investi. Simple mais sujet à la dilution des flux de trésorerie. |
 | **[Rendement net annualisé](portfolio-engine/net-annualized-return.md)** | Définitions du CAGR net pour les positions, la contribution de période et les lots FIFO, avec une fenêtre minimale de 30 jours. |
@@ -45,7 +45,7 @@ Comptabilité par lot : suit chaque lot d'acquisition à travers son propre cycl
 | Métrique / Concept | Description |
 |------------------|-------------|
 | **[Vue d'ensemble du moteur FIFO](fifo-engine/index.md)** | États du cycle de vie des lots, traitement chronologique des événements, appariement FIFO, divisions et transferts entre courtiers. |
-| **[Analyse des lots FIFO](fifo-engine/fifo-lot-analysis.md)** | Complément par lot au PRU : suit chaque lot d'acquisition à travers son propre cycle de vie, apparie les ventes dans l'ordre FIFO et calcule le rendement ouvert/total par lot. |
+| **[Analyse des lots FIFO](fifo-engine/fifo-lot-analysis/index.md)** | Complément par lot au PRU : suit chaque lot d'acquisition à travers son propre cycle de vie, apparie les ventes dans l'ordre FIFO et calcule le rendement ouvert/total par lot. |
 
 ### 📊 Prix de revient unitaire (PRU)
 
@@ -69,7 +69,7 @@ Pour vous aider à choisir la métrique adaptée à votre analyse, utilisez ce g
 * **Concept de Formule :** $\text{Base de Coût Ouverte} + \text{Liquidités} + \text{Valeur Comptable en Transit}$ en utilisant le prix de revient unitaire (PRU).
 * **Meilleur Cas d'Usage :** Évaluer les coûts d'acquisition et comparer avec la valeur de marché actuelle (NAV) pour identifier les gains latents.
 
-### 📊 3. [P&L de période](portfolio-engine/period-pnl.md)
+### 📊 3. [P&L de période](portfolio-engine/period-pnl/index.md)
 * **Question Clé :** « Combien d'argent ai-je réellement gagné ou perdu durant cette période ? »
 * **Concept de Formule :** $\text{NAV}_{\text{fin}} - \text{NAV}_{\text{début}} - \Delta\text{CapitalBaseline}$.
 * **Meilleur Cas d'Usage :** Mesurer les gains de période en termes monétaires absolus, indépendamment des injections/retraits de liquidités de l'investisseur.
@@ -160,6 +160,12 @@ Cela représente la vitesse annualisée de perte de capital sur cette fenêtre s
 
 ## ⚖️ Pourquoi LibreFolio affiche les deux côte à côte
 
+<div class="kpi-card-crop-container card-returns">
+    <img class="gallery-img" data-category="dashboard" data-name="kpi-top" alt="Carte Rendements">
+</div>
+
+Le grand chiffre de la carte **Rendements** est l'écart entre les deux, l'[Effet de timing](portfolio-engine/timing-effect.md).
+
 En plaçant le TWRR et le MWRR côte à côte sur votre tableau de bord, LibreFolio vous offre un diagnostic comportemental immédiat :
 
 * **TWRR > MWRR :** *« Vous choisissez de bons investissements, mais votre timing est mauvais. Vous achetez probablement au sommet (FOMO) et faites baisser vos rendements personnels. »*
@@ -172,6 +178,6 @@ En plaçant le TWRR et le MWRR côte à côte sur votre tableau de bord, LibreFo
 Pour faciliter la navigation, les trois cartes KPI du tableau de bord LibreFolio — **P&L de période**, **Rendements** et **Valeur nette** — comportent chacune une icône d'aide. L'accès à ces chapitres théoriques se fait en deux étapes :
 
 1. L'icône d'aide ouvre la section correspondante de la page [Cartes KPI](../../../user/dashboard/kpi-cards.md) du guide utilisateur ([Carte 1](../../../user/dashboard/kpi-cards.md#card-1-period-pl), [Carte 2](../../../user/dashboard/kpi-cards.md#card-2-returns), [Carte 3](../../../user/dashboard/kpi-cards.md#card-3-net-worth)).
-2. De là, chaque métrique renvoie à son chapitre de théorie financière : [P&L de période](portfolio-engine/period-pnl.md), [Valeur comptable](portfolio-engine/book-value.md), [ROI](portfolio-engine/roi.md), [TWRR](portfolio-engine/twrr.md), [MWRR](portfolio-engine/mwrr.md), [Effet de timing](portfolio-engine/timing-effect.md), [NAV / Valeur nette](portfolio-engine/nav.md), [Capital versé et P&L total](portfolio-engine/deposited-capital.md).
+2. De là, chaque métrique renvoie à son chapitre de théorie financière : [P&L de période](portfolio-engine/period-pnl/index.md), [Valeur comptable](portfolio-engine/book-value.md), [ROI](portfolio-engine/roi.md), [TWRR](portfolio-engine/twrr.md), [MWRR](portfolio-engine/mwrr.md), [Effet de timing](portfolio-engine/timing-effect.md), [NAV / Valeur nette](portfolio-engine/nav.md), [Capital versé et P&L total](portfolio-engine/deposited-capital/index.md).
 
 Ailleurs dans l'application, l'aperçu du PRU dans le formulaire de transaction renvoie directement au chapitre [Prix de revient unitaire (PRU)](weighted-average-cost.md), le tableau des positions renvoie sa colonne YOC à [Rendement sur coût](portfolio-engine/yield-on-cost.md), et chaque signal/indicateur de graphique renvoie à sa propre page de théorie.
