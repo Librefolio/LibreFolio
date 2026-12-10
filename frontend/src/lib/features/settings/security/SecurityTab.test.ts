@@ -760,7 +760,7 @@ describe('SecurityTab — the guide of each check (SGUIDE-01…08, N69d)', () =>
         await answer(mounted, 0, MIXED);
         await waitForStatus('ready');
 
-        expect(await opened(guideOf(finding('accounts.openRegistration')))).toEqual(['/mkdocs/admin/settings/#open-registration-warning', '_blank', 'noopener']);
+        expect(await opened(guideOf(finding('accounts.openRegistration')))).toEqual(['/mkdocs/admin/settings/registration/#open-registration-warning', '_blank', 'noopener']);
     });
 
     it('SGUIDE-05: a check the map does not know has no button — and the rows around it keep theirs', async () => {

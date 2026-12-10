@@ -17,14 +17,14 @@ Lorsque **Inviter** est désactivé :
 | Raison | Ce que dit l'onglet | Ce que vous pouvez faire |
 |---|---|---|
 | 🚫 L'instance est pleine | Une bannière : *L'instance est pleine : aucune nouvelle invitation tant que vous n'avez pas désactivé ou supprimé un compte, ni révoqué une invitation.* Même un compte désactivé ne peut pas être réactivé, sauf s'il est [en attente de son e-mail](waiting.md#waiting) avec un lien actif | Désactiver ou supprimer un compte, ou révoquer une invitation |
-| 🔒 Le paramètre global **Inscription** est **Fermée** | Il vous indique de le modifier dans [Paramètres globaux](../settings.md), « Qui peut s'inscrire » | Le modifier là-bas, ou dans [Qui peut s'inscrire](#registration) ci-dessous |
+| 🔒 Le paramètre global **Inscription** est **Fermée** | Il vous indique de le modifier dans [Paramètres globaux](../settings/index.md), « Qui peut s'inscrire » | Le modifier là-bas, ou dans [Qui peut s'inscrire](#registration) ci-dessous |
 | 🔒 Le serveur ferme l'inscription avec `LIBREFOLIO_REGISTRATION` | Il nomme la variable | Seule la configuration du serveur peut la rouvrir |
 
 ---
 
 ## 🚪 Qui peut s'inscrire {: #registration }
 
-**Où :** le sélecteur **Qui peut s'inscrire**, à côté de **Inviter**. C'est le paramètre global **Inscription**, le même que dans [Paramètres globaux](../settings.md) (« Qui peut s'inscrire »).
+**Où :** le sélecteur **Qui peut s'inscrire**, à côté de **Inviter**. C'est le paramètre global **Inscription**, le même que dans [Paramètres globaux](../settings/index.md) (« Qui peut s'inscrire »).
 
 1. Choisissez **Ouverte**, **Sur invitation** ou **Fermée**.
 

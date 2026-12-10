@@ -346,7 +346,7 @@ invia un'email a te stesso.
 - **Al tuo indirizzo**: l'email del tuo account, come in [Profilo](../user/settings/profile.md). Non c'è un campo
   per digitarne un altro.
 - **Nella tua lingua**: quella nelle tue [Preferenze](../user/settings/preferences.md), altrimenti la **Lingua
-  predefinita** dell'istanza ([Impostazioni globali](settings.md)), altrimenti l'inglese.
+  predefinita** dell'istanza ([Impostazioni globali](settings/index.md)), altrimenti l'inglese.
 - **Cosa dice**: l'oggetto è **LibreFolio test email** in inglese. Il messaggio nomina la tua istanza con
   l'indirizzo tramite cui il browser l'ha raggiunta, non con `LIBREFOLIO_PUBLIC_URL`, e dice che, se riesci a
   leggerlo, LibreFolio può inviare email. Arriva come testo semplice con una versione HTML.
@@ -369,7 +369,7 @@ risponde impiega un po' prima di fallire.
 - 🔐 **[Configurazione: segreti e impostazioni dei plugin](configuration_secrets/index.md)** — Segreti nei file,
   come la password SMTP
 - 🩺 **[Configurazione: controlli e protezioni](configuration_security/index.md)** — I controlli all'avvio
-- ⚙️ **[Impostazioni globali](settings.md)** — L'interruttore **Richiedi verifica email**
+- ⚙️ **[Impostazioni globali](settings/index.md)** — L'interruttore **Richiedi verifica email**
 - 👥 **[Utenti e inviti](users/index.md)** — Account in attesa e come consentirne l'accesso a uno
 - 🛠️ **[Strumenti da riga di comando](cli_tools.md)** — Link di invito e di reimpostazione della password dalla riga
   di comando

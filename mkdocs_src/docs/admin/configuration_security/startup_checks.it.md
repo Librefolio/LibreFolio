@@ -7,7 +7,7 @@ Subito dopo la riga `Starting LibreFolio`, il server controlla la propria config
 | Dove | Come |
 | --- | --- |
 | Il log del server | Una riga per riscontro, al livello corrispondente, con il nome del controllo in `check` (es. `platform.jwt_secret`). |
-| **Impostazioni › Amministrazione › Sicurezza** (solo amministratori) | Gli stessi controlli, nella lingua dell'app; un numero sulla scheda conta errori e avvisi. Dopo aver corretto e riavviato, fai clic su **Controlla di nuovo** ([Sicurezza](../settings.md#security-tab)). |
+| **Impostazioni › Amministrazione › Sicurezza** (solo amministratori) | Gli stessi controlli, nella lingua dell'app; un numero sulla scheda conta errori e avvisi. Dopo aver corretto e riavviato, fai clic su **Controlla di nuovo** ([Sicurezza](../settings/security_tab.md#security-tab)). |
 
 **Dove li risolvi:** salvo dove la tabella dice altro, nel **file `.env`** di LibreFolio.
 Poi riavvia LibreFolio. Con Docker Compose, esegui `docker compose up -d`.

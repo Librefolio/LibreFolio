@@ -58,7 +58,7 @@ Lo mismo se aplica entre pestañas del navegador y entre usuarios: el servidor r
 ## 🕐 Sincronización automática
 
 Cuando tu administrador activa el planificador en segundo plano, LibreFolio actualiza por su cuenta los tipos de cambio recientes de cada par con proveedor, a las horas que elija: consulta
-[Planificador de datos de mercado](../../admin/settings.md#market-data-scheduler).
+[Planificador de datos de mercado](../../admin/settings/scheduler.md#market-data-scheduler).
 
 ---
 

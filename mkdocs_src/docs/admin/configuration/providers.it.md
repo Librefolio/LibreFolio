@@ -4,7 +4,7 @@
 
 ## `LIBREFOLIO_PROVIDER_COOLDOWN_BASE_SECONDS` {: #librefolio-provider-cooldown-base-seconds }
 
-La prima pausa di un provider di prezzi che risponde «troppe richieste» (HTTP 429); ogni rifiuto consecutivo raddoppia la pausa successiva. Un numero intero di secondi da `0` a `86400`; `0` disattiva le pause. Vedi [Pause dei provider](../settings.md#provider-pauses).
+La prima pausa di un provider di prezzi che risponde «troppe richieste» (HTTP 429); ogni rifiuto consecutivo raddoppia la pausa successiva. Un numero intero di secondi da `0` a `86400`; `0` disattiva le pause. Vedi [Pause dei provider](../settings/provider_pauses.md#provider-pauses).
 
 **Predefinito**: `60`.
 

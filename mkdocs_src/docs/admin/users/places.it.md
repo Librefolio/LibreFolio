@@ -17,14 +17,14 @@ Quando **Invita** è disattivato:
 | Perché | Cosa dice la scheda | Cosa puoi fare |
 |---|---|---|
 | 🚫 L'istanza è piena | Un banner: *L'istanza è piena: nessun nuovo invito finché non disattivi o elimini un account, oppure revochi un invito.* Non è possibile riattivare nemmeno un account disattivato, a meno che non sia [in attesa della sua email](waiting.md#waiting) con un link attivo | Disattiva o elimina un account, oppure revoca un invito |
-| 🔒 L'impostazione globale **Registrazione** è **Chiusa** | Ti dice di cambiarla in [Impostazioni globali](../settings.md), «Chi può registrarsi» | Cambiala lì, oppure in [Chi può registrarsi](#registration) qui sotto |
+| 🔒 L'impostazione globale **Registrazione** è **Chiusa** | Ti dice di cambiarla in [Impostazioni globali](../settings/index.md), «Chi può registrarsi» | Cambiala lì, oppure in [Chi può registrarsi](#registration) qui sotto |
 | 🔒 Il server chiude la registrazione con `LIBREFOLIO_REGISTRATION` | Nomina la variabile | Solo la configurazione del server può riaprirla |
 
 ---
 
 ## 🚪 Chi può registrarsi {: #registration }
 
-**Dove:** il selettore **Chi può registrarsi**, accanto a **Invita**. È l'impostazione globale **Registrazione**, la stessa di [Impostazioni globali](../settings.md) («Chi può registrarsi»).
+**Dove:** il selettore **Chi può registrarsi**, accanto a **Invita**. È l'impostazione globale **Registrazione**, la stessa di [Impostazioni globali](../settings/index.md) («Chi può registrarsi»).
 
 1. Scegli **Aperta**, **Su invito** o **Chiusa**.
 

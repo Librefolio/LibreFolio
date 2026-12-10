@@ -30,7 +30,7 @@ You need an administrator account and, for the last two checks, a phone with mob
 2. **Look for the cookie line.** As an administrator, the details show:
 
     - that reason and the **How to connect securely** link;
-    - a link to the [security checks](settings.md#security-tab) when they list errors or warnings, for example **2 security warnings**.
+    - a link to the [security checks](settings/security_tab.md#security-tab) when they list errors or warnings, for example **2 security warnings**.
 
     One more line about the session cookie means that LibreFolio does not know about the HTTPS: see [Behind a reverse proxy](connection_proxy.md#reverse-proxy).
 

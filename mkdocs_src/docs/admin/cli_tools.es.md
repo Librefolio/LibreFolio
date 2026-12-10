@@ -203,7 +203,7 @@ El comando enumera los valores sin cambiar nada.
 pipenv run ./dev.py user init-settings
 ```
 
-Añade la [Configuración global](settings.md) que falte con sus valores por defecto, como hace cada arranque, pero sin iniciar el servidor; nunca cambia un valor ya establecido.
+Añade la [Configuración global](settings/index.md) que falte con sus valores por defecto, como hace cada arranque, pero sin iniciar el servidor; nunca cambia un valor ya establecido.
 
 ### 🧹 Restablecer la base de datos
 

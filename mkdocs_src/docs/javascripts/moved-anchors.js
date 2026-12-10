@@ -184,6 +184,28 @@
         "step-2-approve-and-wait-for-propagation": "service_exposure_funnel",
         "step-2-configure-docker-compose": "service_exposure_funnel"
     },
+    "settings": {
+        "1-unlock-the-tab": "settings/change",
+        "2-edit-and-save": "settings/change",
+        "change-a-setting": "settings/change",
+        "configure-the-schedule": "settings/scheduler",
+        "market-data-scheduler": "settings/scheduler",
+        "open-registration-warning": "settings/registration",
+        "provider-pauses": "settings/provider_pauses",
+        "provider-pauses-effects": "settings/provider_pauses",
+        "provider-pauses-length": "settings/provider_pauses",
+        "provider-pauses-log": "settings/provider_pauses",
+        "provider-pauses-memory": "settings/provider_pauses",
+        "read-the-scheduler-log": "settings/scheduler",
+        "registration": "settings/registration",
+        "security-badge": "settings/security_tab",
+        "security-findings": "settings/security_tab",
+        "security-passed": "settings/security_tab",
+        "security-refresh": "settings/security_tab",
+        "security-tab": "settings/security_tab",
+        "server-caches": "settings/server_caches",
+        "what-each-setting-does": "settings/what_each_setting"
+    },
     "users": {
         "account-links": "users/account_links",
         "accounts": "users/accounts",

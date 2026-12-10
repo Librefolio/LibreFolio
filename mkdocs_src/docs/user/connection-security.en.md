@@ -175,7 +175,7 @@ nothing at all, there is no dot. LibreFolio reads the checks once, when it opens
 after you fix something on the server and restart it, reload the page, or click **Check again** on
 the tab. Other users never see the dot or the link, and their browser never asks for the checks.
 What each check means, and how to fix it: «Security» in
-[Global Settings](../admin/settings.md#security-tab).
+[Global Settings](../admin/settings/security_tab.md#security-tab).
 
 ---
 

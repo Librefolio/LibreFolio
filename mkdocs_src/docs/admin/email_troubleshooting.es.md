@@ -96,7 +96,7 @@ La respuesta exacta del servidor está en el registro ([Qué dice el registro](#
 
 En cada arranque, justo después de `Starting LibreFolio`, el servidor comprueba la configuración, incluido el correo ([Comprobaciones de arranque](configuration_security/startup_checks.md#startup-checks)): una configuración que no se puede usar (las dos primeras líneas de abajo), `none` hacia un servidor fuera de tu red local (una línea), `LIBREFOLIO_PUBLIC_URL` ausente o no válido (una línea).
 Ninguna de ellas detiene el arranque.
-Las mismas tres comprobaciones están en **Configuración › Administración › Seguridad** y se leen de nuevo cuando lo solicitas; un hallazgo enlaza a la [pestaña Correo electrónico](email.md#email-tab) (consulta «Seguridad» en [Configuración global](settings.md)).
+Las mismas tres comprobaciones están en **Configuración › Administración › Seguridad** y se leen de nuevo cuando lo solicitas; un hallazgo enlaza a la [pestaña Correo electrónico](email.md#email-tab) (consulta «Seguridad» en [Configuración global](settings/index.md)).
 
 **Arranque y envío**
 

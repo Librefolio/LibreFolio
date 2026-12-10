@@ -283,6 +283,14 @@ plugins:
             "Secrets and Plugins": "Segreti e plugin"
             "Checks and Protections": "Controlli e protezioni"
             "Accounts and Asset Search": "Account e ricerca asset"
+            # 89 ADMIN-CFG: the pages of Global Settings
+            "Change a Setting": "Modificare un'impostazione"
+            "What Each Setting Does": "Cosa fa ogni impostazione"
+            "Who Can Sign Up": "Chi può registrarsi"
+            "Market Data Scheduler": "Scheduler dei dati di mercato"
+            "Provider Pauses": "Pause dei provider"
+            "Server Caches": "Cache del server"
+            "Security": "Sicurezza"
             # 89 ADMIN-CFG: the pages of Links and Messages
             "Emails with a Link": "Email con un link"
             "Links Sent by an Administrator": "Link inviati da un amministratore"
@@ -694,6 +702,14 @@ plugins:
             "Secrets and Plugins": "Secrets et plugins"
             "Checks and Protections": "Contrôles et protections"
             "Accounts and Asset Search": "Comptes et recherche d'actifs"
+            # 89 ADMIN-CFG: the pages of Global Settings
+            "Change a Setting": "Modifier un paramètre"
+            "What Each Setting Does": "Ce que fait chaque paramètre"
+            "Who Can Sign Up": "Qui peut s'inscrire"
+            "Market Data Scheduler": "Planificateur de données de marché"
+            "Provider Pauses": "Pauses des fournisseurs"
+            "Server Caches": "Caches du serveur"
+            "Security": "Sécurité"
             # 89 ADMIN-CFG: the pages of Links and Messages
             "Emails with a Link": "E-mails avec un lien"
             "Links Sent by an Administrator": "Liens envoyés par un administrateur"
@@ -1105,6 +1121,14 @@ plugins:
             "Secrets and Plugins": "Secretos y plugins"
             "Checks and Protections": "Comprobaciones y protecciones"
             "Accounts and Asset Search": "Cuentas y búsqueda de activos"
+            # 89 ADMIN-CFG: the pages of Global Settings
+            "Change a Setting": "Cambiar una configuración"
+            "What Each Setting Does": "Qué hace cada configuración"
+            "Who Can Sign Up": "Quién puede registrarse"
+            "Market Data Scheduler": "Planificador de datos de mercado"
+            "Provider Pauses": "Pausas de los proveedores"
+            "Server Caches": "Cachés del servidor"
+            "Security": "Seguridad"
             # 89 ADMIN-CFG: the pages of Links and Messages
             "Emails with a Link": "Correos electrónicos con un enlace"
             "Links Sent by an Administrator": "Enlaces enviados por un administrador"
@@ -1582,7 +1606,15 @@ nav:
                   - Limits of the Verification Emails: admin/email_flows/verification_limits.md
                   - Changing an Email Address: admin/email_flows/email_change.md
               - Troubleshooting: admin/email_troubleshooting.md
-          - Global Settings: admin/settings.md
+          - Global Settings:
+              - Overview: admin/settings/index.md
+              - Change a Setting: admin/settings/change.md
+              - What Each Setting Does: admin/settings/what_each_setting.md
+              - Who Can Sign Up: admin/settings/registration.md
+              - Market Data Scheduler: admin/settings/scheduler.md
+              - Provider Pauses: admin/settings/provider_pauses.md
+              - Server Caches: admin/settings/server_caches.md
+              - Security: admin/settings/security_tab.md
           - Users & Invitations:
               - Overview: admin/users/index.md
               - Places and Sign-ups: admin/users/places.md

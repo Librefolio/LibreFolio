@@ -35,7 +35,7 @@ With the switch on:
 
 It is the `platform.frame_protection` check of the [startup checks](startup_checks.md#startup-checks). It always passes, and the log says
 nothing about it; **Settings › Administration › Security** lists it among the
-[passed checks](../settings.md#security-passed):
+[passed checks](../settings/security_tab.md#security-passed):
 
 | Switch | The tab says |
 | --- | --- |

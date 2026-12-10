@@ -4,7 +4,7 @@ LibreFolio's startup options live in a `.env` file: ports, the data folder, logg
 
 **Where it goes**: in the `.env` file in LibreFolio's folder (the root of the project; with Docker, the folder of `docker-compose.yml`). With Docker, the same variables also work in the `environment:` block of `docker-compose.yml`, which wins over `.env`. LibreFolio reads `.env` when it starts.
 
-The options you change from inside the app are the [Global Settings](../settings.md) instead.
+The options you change from inside the app are the [Global Settings](../settings/index.md) instead.
 
 !!! info "📚 This guide is in several pages"
 
@@ -49,7 +49,7 @@ A value of the wrong type or out of range stops the server at startup with an er
 | [Email](email.md) | [`LIBREFOLIO_SMTP_HOST`](email.md#librefolio-smtp-host), [`LIBREFOLIO_SMTP_TLS`](email.md#librefolio-smtp-tls), [`LIBREFOLIO_SMTP_PORT`](email.md#librefolio-smtp-port), [`LIBREFOLIO_SMTP_USER`](email.md#librefolio-smtp-user), [`LIBREFOLIO_SMTP_FROM`](email.md#librefolio-smtp-from), [`LIBREFOLIO_SMTP_REPLY_TO`](email.md#librefolio-smtp-reply-to), [`LIBREFOLIO_SMTP_MAX_PER_HOUR`](email.md#librefolio-smtp-max-per-hour), [`LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS`](email.md#librefolio-signup-emails-per-address) |
 | [Risk engine workers — advanced tuning](risk_workers.md) | [`RISK_SIMULATION_WORKERS`](risk_workers.md#risk-simulation-workers), [`RISK_OPTIMIZATION_WORKERS`](risk_workers.md#risk-simulation-workers), [`RISK_SIMULATION_QUEUE_CAPACITY`](risk_workers.md#risk-simulation-queue-capacity), [`RISK_OPTIMIZATION_QUEUE_CAPACITY`](risk_workers.md#risk-simulation-queue-capacity), [`RISK_SIMULATION_TIMEOUT_SECONDS`](risk_workers.md#risk-simulation-timeout-seconds), [`RISK_OPTIMIZATION_TIMEOUT_SECONDS`](risk_workers.md#risk-simulation-timeout-seconds), [`RISK_SIMULATION_IDLE_TIMEOUT_SECONDS`](risk_workers.md#risk-simulation-idle-timeout-seconds), [`RISK_OPTIMIZATION_IDLE_TIMEOUT_SECONDS`](risk_workers.md#risk-simulation-idle-timeout-seconds) |
 
-A `PORTFOLIO_BASE_CURRENCY` line in the `.env` file is ignored: new users start from the **Default Currency** in [Global Settings](../settings.md).
+A `PORTFOLIO_BASE_CURRENCY` line in the `.env` file is ignored: new users start from the **Default Currency** in [Global Settings](../settings/index.md).
 
 The variables that `./dev.py` and Docker Compose set for you: [Parameters Set by the Tools](tool_parameters.md).
 
@@ -90,7 +90,7 @@ A variable with a wrong value still wins and leaves the plugin not configured. A
 - 📄 **[Configuration: Secrets and Plugin Settings](../configuration_secrets/index.md)** — Secrets, Plugin Settings
 - 📄 **[Configuration: Checks and Protections](../configuration_security/index.md)** — Startup Checks, Browser Protections, Stopping the Server
 - 📄 **[Configuration: Accounts and Asset Search](../configuration_accounts.md)** — Accounts and Sign-ups, The Order of the Price Providers in the Search, Optional: Web Search for New Assets
-- ⚙️ **[Global Settings](../settings.md)** — Options changed from inside the app
+- ⚙️ **[Global Settings](../settings/index.md)** — Options changed from inside the app
 - 🐳 **[Advanced Docker](../docker_advanced.md)** — Compose file, volumes, user and group IDs
 - 🧑‍💻 For developers: **[Settings System](../../developer/architecture/settings/index.md)** — How these values are loaded
 - 🔒 For developers: **[Security Architecture](../../developer/architecture/security/index.md)** — Secrets, the instance key, the startup checks and the limit on failed sign-ins

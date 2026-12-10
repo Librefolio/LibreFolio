@@ -55,7 +55,7 @@ cualquier otra cosa que LibreFolio no envió.
 
     `<source>` es el origen de la dirección del script (como `https://cdn.example.com`), `inline` para un script escrito en la página, o `eval`;
 
-- en **Configuración › Administración › Seguridad** ([Seguridad](../settings.md#security-tab)), el navegador que lo
+- en **Configuración › Administración › Seguridad** ([Seguridad](../settings/security_tab.md#security-tab)), el navegador que lo
   encontró muestra la advertencia *Esta pestaña del navegador bloqueó un script que LibreFolio no envió (…)*, con las fuentes. La advertencia pertenece a esa pestaña
   del navegador y desaparece cuando la cierras.
 

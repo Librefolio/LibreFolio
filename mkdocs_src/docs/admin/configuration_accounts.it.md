@@ -6,7 +6,7 @@ risultati e la ricerca web opzionale.
 
 - **Dove scriverlo**: nel file `.env` di LibreFolio ([Configurazione](configuration/index.md), la prima pagina della guida,
   spiega il file e le sue altre opzioni). Poi riavvia LibreFolio. Con Docker Compose, esegui `docker compose up -d`.
-- **Dall'interno dell'app**: le scelte corrispondenti sono in [Impostazioni globali](settings.md)
+- **Dall'interno dell'app**: le scelte corrispondenti sono in [Impostazioni globali](settings/index.md)
   (**Impostazioni › Amministrazione**). Una variabile impostata ha la precedenza: ogni riga sotto spiega come.
 
 ---
@@ -14,7 +14,7 @@ risultati e la ricerca web opzionale.
 ## 👥 Account e registrazioni {: #accounts }
 
 **Dove**: nel `.env` di LibreFolio, sezione **Accounts** di `.env.example`: togli il commento a una riga per impostarla. Tutte
-opzionali; un valore vuoto equivale a non impostato. Senza di esse, decidono le [Impostazioni globali](settings.md); tre
+opzionali; un valore vuoto equivale a non impostato. Senza di esse, decidono le [Impostazioni globali](settings/index.md); tre
 altre variabili, per installazioni realizzate con uno script e Docker Compose, creano
 l'[amministratore iniziale](#initial-admin) di una nuova istanza.
 
@@ -24,7 +24,7 @@ l'[amministratore iniziale](#initial-admin) di una nuova istanza.
 | `LIBREFOLIO_MAX_USERS` | _non impostato_ (nessun limite) | Il numero massimo di account che l'istanza può contenere: un numero intero, almeno `1`; qualsiasi altro valore (`0`, `abc`, `-3`, `1.5`) arresta il server all'avvio. Vedi [Quando l'istanza è piena](#user-limit). |
 | `LIBREFOLIO_DEFAULT_LANGUAGE` | _non impostato_ | La lingua degli account che non ne hanno scelta una e delle email inviate a chi non ha ancora un account: `en`, `it`, `fr` o `es`. Non impostato: decide l'impostazione **Lingua predefinita**; su una nuova istanza, l'inglese. |
 | `LIBREFOLIO_DEFAULT_CURRENCY` | _non impostato_ | La valuta con cui iniziano i nuovi account: un codice ISO 4217 che LibreFolio conosce, come `EUR`, `USD` o `CHF`. Non impostato: decide l'impostazione **Valuta predefinita**; su una nuova istanza, `EUR`. |
-| `LIBREFOLIO_DEFAULT_TIMEZONE` | _non impostato_ | Il fuso orario dell'app, quello in cui vengono letti gli orari dello [scheduler dei dati di mercato](settings.md#market-data-scheduler): un nome IANA come `Europe/Rome` o `America/New_York`. Non impostato: decide l'impostazione **Fuso orario**; su una nuova istanza, `UTC`. |
+| `LIBREFOLIO_DEFAULT_TIMEZONE` | _non impostato_ | Il fuso orario dell'app, quello in cui vengono letti gli orari dello [scheduler dei dati di mercato](settings/scheduler.md#market-data-scheduler): un nome IANA come `Europe/Rome` o `America/New_York`. Non impostato: decide l'impostazione **Fuso orario**; su una nuova istanza, `UTC`. |
 | `LIBREFOLIO_PUBLIC_URL` | _non impostato_ | L'indirizzo con cui i tuoi utenti aprono LibreFolio, con `http://` o `https://`, ad esempio `https://librefolio.example.com`: l'inizio dei link di invito e di reimpostazione della password e dei link nelle email. |
 | `LIBREFOLIO_LOGIN_LIMIT` | `on` | Il limite sugli accessi falliti: `on` o `off`, senza distinzione tra maiuscole e minuscole, spazi attorno al valore inclusi. `off` solo per un'istanza di test. Qualsiasi altro valore, `true`, `1` e `yes` inclusi, arresta il server all'avvio. Vedi [Accessi falliti](#login-limit). |
 
@@ -32,15 +32,15 @@ l'[amministratore iniziale](#initial-admin) di una nuova istanza.
   istanza è **Su invito**, a meno che un amministratore l'abbia cambiata. Impostata: questo valore ha la precedenza e l'impostazione globale non può essere cambiata dall'app.
   Maiuscole/minuscole e spazi attorno al valore non contano. Qualunque sia il valore, il primo account di una nuova istanza può essere
   creato dalla pagina di accesso, con **Registrati qui**, e diventa l'amministratore
-  ([Chi può registrarsi](settings.md)); con `LIBREFOLIO_ADMIN_EMAIL`, LibreFolio crea invece quell'amministratore
+  ([Chi può registrarsi](settings/index.md)); con `LIBREFOLIO_ADMIN_EMAIL`, LibreFolio crea invece quell'amministratore
   direttamente ([L'amministratore iniziale](#initial-admin)). `open` mostra inoltre agli amministratori che aprono
   l'app da un indirizzo esterno alla rete locale un avviso che nomina questa variabile
-  ([L'avviso sulla registrazione aperta](settings.md)).
+  ([L'avviso sulla registrazione aperta](settings/index.md)).
 - **`LIBREFOLIO_MAX_USERS`** — contano gli account attivi, e conta anche ogni invito finché non viene usato, revocato o
   scade, ogni account in attesa della verifica email finché il suo link è valido, e
   l'[amministratore iniziale](#initial-admin) finché attende la sua configurazione; gli account disattivati non contano.
 - **`LIBREFOLIO_DEFAULT_LANGUAGE`, `LIBREFOLIO_DEFAULT_CURRENCY`, `LIBREFOLIO_DEFAULT_TIMEZONE`** — nell'app:
-  **Lingua predefinita** e **Valuta predefinita** delle [Impostazioni globali](settings.md), **Fuso orario** della
+  **Lingua predefinita** e **Valuta predefinita** delle [Impostazioni globali](settings/index.md), **Fuso orario** della
   configurazione dello scheduler. La variabile vale finché un amministratore non salva quell'impostazione per la prima volta;
   da quel primo salvataggio ha la precedenza il valore dell'amministratore, anche quando torna al predefinito (inglese, `EUR`,
   `UTC`). Lingua e valuta in ogni caso. Il server stesso lavora sempre in UTC.
@@ -82,7 +82,7 @@ Correggi il valore, poi riavvia LibreFolio. Con Docker Compose, esegui `docker c
 Quando gli account attivi, gli inviti in sospeso, gli account in attesa della verifica email e un
 [amministratore iniziale](#initial-admin) in attesa della sua configurazione raggiungono `LIBREFOLIO_MAX_USERS`:
 
-- nessuno può registrarsi senza un invito, qualunque sia la modalità [Registrazione](settings.md);
+- nessuno può registrarsi senza un invito, qualunque sia la modalità [Registrazione](settings/index.md);
 - un link di invito già inviato funziona ancora: il suo posto è stato contato quando è stato creato;
 - gli amministratori non possono creare inviti o riattivare account, tranne dalla
   [riga di comando](users/command_line.md): `user create`, `user invite` e `user activate` stampano un avviso,
@@ -209,7 +209,7 @@ chiunque può quindi provare password senza pause.
     `LIBREFOLIO_LOGIN_LIMIT=off: failed sign-ins are not limited; turn it back on unless this is a test instance`.
     Lo stesso controllo, su richiesta, è nella scheda **Sicurezza** di **Impostazioni › Amministrazione**: un avviso,
     conteggiato nel numero sulla scheda, finché il limite non torna attivo («Sicurezza» in
-    [Impostazioni globali](settings.md)).
+    [Impostazioni globali](settings/index.md)).
 
 3. Per riattivare il limite, rimuovi la variabile o impostala su `on`, poi riavvia: vale dal successivo avvio.
    Qualsiasi altro valore arresta il server all'avvio ([Account e registrazioni](#accounts)).
@@ -219,7 +219,7 @@ chiunque può quindi provare password senza pause.
 LibreFolio può creare da solo l'amministratore di una nuova istanza, al suo primo avvio, per l'indirizzo che
 gli fornisci: nessuno può registrarsi prima e prendere il suo posto. È pensato per installazioni realizzate con uno script o Docker
 Compose. Senza queste variabili nulla cambia, e il primo account registrato diventa l'amministratore
-([Chi può registrarsi](settings.md)).
+([Chi può registrarsi](settings/index.md)).
 
 | Variabile | Predefinito | Cosa fa |
 | --- | --- | --- |
@@ -244,7 +244,7 @@ esattamente come scritto, quindi uno spazio al suo interno, anche alla fine, lo 
 
     1. crea l'amministratore, non ancora attivo, con una password casuale che nessuno conosce: nessuno può ancora accedere
        con essa;
-    2. imposta l'[impostazione globale](settings.md) **Registrazione** su **Su invito**; `LIBREFOLIO_REGISTRATION`,
+    2. imposta l'[impostazione globale](settings/index.md) **Registrazione** su **Su invito**; `LIBREFOLIO_REGISTRATION`,
        quando impostata, decide comunque;
     3. emette un **link di configurazione**, `/setup#token=…`, che funziona una sola volta, per 72 ore.
 

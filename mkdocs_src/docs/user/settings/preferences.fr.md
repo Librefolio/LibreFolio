@@ -46,7 +46,7 @@ Chaque champ conserve son propre état :
 - Modifiez un champ : il affiche **Enregistrer** et **Annuler** ; l'en-tête propose **Tout enregistrer** et **Tout annuler**
   pour tous les champs modifiés.
 - Lorsqu'une valeur enregistrée diffère de la **valeur par défaut de l'instance** (définie par votre administrateur dans les
-  [Paramètres globaux](../../admin/settings.md)), un bouton orange **Réinitialiser par défaut** apparaît : il
+  [Paramètres globaux](../../admin/settings/index.md)), un bouton orange **Réinitialiser par défaut** apparaît : il
   remet la valeur par défaut dans le champ, prête à être enregistrée. **Tout réinitialiser par défaut** le fait pour chaque
   champ.
 
@@ -191,5 +191,5 @@ de regarder.
 - 👤 **[Profil](profile.md)** — Nom d'utilisateur, e-mail, avatar, mot de passe, suppression du compte
 - ⚙️ **[Vue d'ensemble des paramètres](index.md)** — Résumé des paramètres généraux
 - ℹ️ **[À propos](about.md)** — Informations de version, plugins et journal des modifications
-- 🛡️ **[Paramètres globaux](../../admin/settings.md)** — Options administrateur et planificateur
+- 🛡️ **[Paramètres globaux](../../admin/settings/index.md)** — Options administrateur et planificateur
 - 🛠️ **[Composants des paramètres](../../developer/frontend/components/features/settings/index.md)** — Comment cet onglet et sa liste de prise en main sont construits (pour les développeurs)

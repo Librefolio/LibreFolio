@@ -51,7 +51,7 @@ What each view reloads, in silence, once the catch-up is over: see
 - 💰 [Asset Architecture](../../../backend/assets/architecture/index.md) — Sync pipeline and pricing
 - ⏸️ [Provider Pauses](../../../backend/assets/architecture/provider-calls.md#provider-pauses) — The backend's pauses after «too
   many requests», behind `RATE_LIMITED`
-- 🛠️ [Provider Pauses](../../../../admin/settings.md) — The administrator's side: the two variables, and what
+- 🛠️ [Provider Pauses](../../../../admin/settings/index.md) — The administrator's side: the two variables, and what
   each page shows during a pause
 - 🧠 [Domain state](../../state/domain-state.md) — The portfolio caches and the mutation signal
 - ⏱️ [Scheduler](../../../backend/scheduler/index.md) — The server-side current-price refresh

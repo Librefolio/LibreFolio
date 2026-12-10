@@ -134,7 +134,7 @@ Solo gli amministratori vedono quanto segue; gli altri utenti non trovano né l'
 
 ### 📊 Lo spazio occupato {: #space-used }
 
-Sopra le schede, una barra mostra quanto spazio occupa l'istanza, suddiviso tra il **database**, i **file caricati**, i **report dei broker**, i **backup** e gli **altri file di LibreFolio**. Se non è impostato alcun limite, viene rappresentata rispetto al disco, con gli altri file del disco in grigio; con un limite, rispetto a quel limite. Sotto la barra, nel pannello **Avanzate** chiuso, imposti **Spazio totale di LibreFolio (MB)**, `0` per nessun limite; lo stesso campo si trova nelle [Impostazioni globali](../../admin/settings.md) di un amministratore. Superato il limite, la barra ti avvisa e LibreFolio rifiuta un nuovo file o report che aumenterebbe lo spazio occupato, indicando a quanto portare lo spazio totale; nulla viene eliminato. La barra si aggiorna con il pulsante **Ricarica** (l'icona con le frecce circolari) nell'intestazione della pagina. Come leggerla e che cosa imposta il limite: [La barra dello spazio](../../admin/backup_restore/space.md#space-used).
+Sopra le schede, una barra mostra quanto spazio occupa l'istanza, suddiviso tra il **database**, i **file caricati**, i **report dei broker**, i **backup** e gli **altri file di LibreFolio**. Se non è impostato alcun limite, viene rappresentata rispetto al disco, con gli altri file del disco in grigio; con un limite, rispetto a quel limite. Sotto la barra, nel pannello **Avanzate** chiuso, imposti **Spazio totale di LibreFolio (MB)**, `0` per nessun limite; lo stesso campo si trova nelle [Impostazioni globali](../../admin/settings/index.md) di un amministratore. Superato il limite, la barra ti avvisa e LibreFolio rifiuta un nuovo file o report che aumenterebbe lo spazio occupato, indicando a quanto portare lo spazio totale; nulla viene eliminato. La barra si aggiorna con il pulsante **Ricarica** (l'icona con le frecce circolari) nell'intestazione della pagina. Come leggerla e che cosa imposta il limite: [La barra dello spazio](../../admin/backup_restore/space.md#space-used).
 
 ### 🗃️ La scheda Backup {: #backups-tab }
 
@@ -146,7 +146,7 @@ La scheda **Backup** elenca i backup che LibreFolio conserva sul server, con dat
 
 - 🌐 **Risorse statiche** — ogni utente autenticato può vedere quelle condivise; un file personale può essere visto solo da chi l'ha caricato e dagli amministratori (vedi [Condivisi o personali](#visibility)). Eliminare un file e cambiarne la visibilità spetta a chi l'ha caricato e a un amministratore.
 - 🔐 **Report dei broker** — solo gli utenti con accesso al broker possono vederli; il caricamento e l'eliminazione richiedono l'accesso come Proprietario o Editor. Un amministratore può vedere ed eliminare ogni report.
-- 📏 **Dimensione** — fino al limite impostato dall'amministratore nelle [Impostazioni globali](../../admin/settings.md): 10 MB se non modificato.
+- 📏 **Dimensione** — fino al limite impostato dall'amministratore nelle [Impostazioni globali](../../admin/settings/index.md): 10 MB se non modificato.
 - 🚫 **Tipi di file** — programmi e script (come i file `.exe`, `.sh` o `.py`) vengono rifiutati come risorse statiche; i report dei broker devono essere file CSV o Excel.
 
 Dove si trovano i file sul server è descritto in [Struttura del filesystem](../../admin/filesystem.md).

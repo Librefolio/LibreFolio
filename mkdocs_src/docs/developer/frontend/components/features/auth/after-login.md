@@ -51,7 +51,7 @@ An administrator, signed in, on an instance whose
 host that is not local, gets an [instance notice](../../../state/app-state/instance-notices.md#instance-notices). It is decided in the
 browser, from `location.hostname`: nothing is sent to the server.
 
-Administrator side: «The Open-Registration Warning» in [Global Settings](../../../../../admin/settings.md); why it is
+Administrator side: «The Open-Registration Warning» in [Global Settings](../../../../../admin/settings/index.md); why it is
 only advice: [The Open-Registration Warning](../../../../architecture/security/endpoints.md#open-registration-warning).
 
 ### 📝 The notice

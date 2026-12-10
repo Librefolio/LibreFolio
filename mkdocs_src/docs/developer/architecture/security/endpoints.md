@@ -45,7 +45,7 @@ Publishing the flag is accepted, for three reasons:
 - **It tells nothing a registration attempt would not.** An empty instance takes the first `POST /auth/register` it
   gets, whatever the mode: anyone can learn that it is empty by trying.
 - **The window is short.** The flag turns false with the first registration, normally minutes after the install. The
-  administrator manual asks to register before exposing the instance ([Global Settings](../../../admin/settings.md),
+  administrator manual asks to register before exposing the instance ([Global Settings](../../../admin/settings/index.md),
   section «Who Can Sign Up»).
 - **An instance with an initial administrator never shows it.** With `LIBREFOLIO_ADMIN_EMAIL`
   ([The Initial Administrator](../access_control/initial_admin.md#initial-admin)), the `admin-bootstrap` startup step creates the
@@ -75,7 +75,7 @@ The «Security» tab of Settings › Administration lists the same warning among
 `openRegistrationNoticeFor()`, whether or not the notice was closed
 ([SecurityTab](../../frontend/components/features/settings/security.md#securitytab)). The watcher:
 [Open-Registration Warning](../../frontend/components/features/auth/after-login.md#open-registration-notice); administrator side:
-«The Open-Registration Warning» in [Global Settings](../../../admin/settings.md).
+«The Open-Registration Warning» in [Global Settings](../../../admin/settings/index.md).
 
 ## 🩺 System Information and Readiness {: #system-info-and-readiness }
 
