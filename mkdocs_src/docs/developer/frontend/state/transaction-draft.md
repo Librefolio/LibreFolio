@@ -253,8 +253,9 @@ The workspace looks for the two halves of a transfer or an exchange and offers t
 * **Leg of a pair** (66 C22): `isPairLeg(op, ops)` (`bulkCharges.ts`) is the one predicate — the hidden half names the
   visible one (`pairedWith`), for a saved pair, a merge queued in `pendingPromotes` and two new rows merged alike; a
   saved pair split here is none. `isUnderParent`, `keepUnlinkedFromUnfitParents` and the charge Form's **Link to a
-  transaction…** (`_parent_link` in `applyChargePayload`) read it: the Form's picker reads the database, where a row
-  merged in the workspace is not a pair yet, so a link to such a leg is refused (`tx.bulk.charge.link.refused.paired`,
+  transaction…** read it. The Form's picker reads the workspace too (66 PARENT-PICK, `bulkParentCandidates`), so it
+  offers no leg, saved or new, and drops a saved leg paired only here from the database's rows; a payload that names
+  one all the same (`_parent_link`, or `_parent_link_key` for a new row) is refused (`tx.bulk.charge.link.refused.paired`,
   the toast of the `paired` reason) and the charge's other values apply. `bulkLinkSelection`'s `pairIdOf` and the
   parent Form's `related_transaction_id` keep their own lookup, because they need the partner's id.
 * **Resets and queued merges** (66 C22): a reset brings rows back as saved, and a merge queued in `pendingPromotes` is
