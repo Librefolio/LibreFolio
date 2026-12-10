@@ -1,7 +1,7 @@
 """The contract of a field in a BRIM plugin (CP12, X5-4a): how one is declared, what the plugin sees, when a parse is stale.
 
 The first real field is the order of the day and the month in the generic CSV plugin (written by workstream W on this
-contract). This module is the worked example of the developer guide (``backend/brim/architecture.md``, «A field in a
+contract). This module is the worked example of the developer guide (``backend/brim/architecture/settings.md``, «A field in a
 BRIM plugin») made executable. It pins four things:
 
 1. **A BRIM plugin declares a field the way every family does**: ``settings_fields`` with a ``PluginSettingField``,

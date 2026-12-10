@@ -1,7 +1,7 @@
 """
 Test Suite: the order of day and month in the generic CSV plugin, ``date_order`` (CP12, W5-8)
 
-The first real field of a BRIM plugin (the contract: ``backend/brim/architecture.md``, «A field in a BRIM plugin», and
+The first real field of a BRIM plugin (the contract: ``backend/brim/architecture/settings.md``, «A field in a BRIM plugin», and
 ``test_services/test_brim_field_contract.py``). ``broker_generic_csv`` reads ``03/01/2025`` as 3 January by default; a user
 whose bank writes the month first chooses ``month_first`` and reads it as 1 March.
 

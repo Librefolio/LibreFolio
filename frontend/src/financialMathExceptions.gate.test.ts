@@ -36,7 +36,7 @@
  * rebase raises nothing to 365 — so the list alone holds them to their declaration.
  *
  * The rule lives in `.github/instructions/frontend.instructions.md` («Financial numbers»),
- * `.github/instructions/financial-math.instructions.md` (rule 6) and `mkdocs_src/docs/developer/backend/financial_math.md`
+ * `.github/instructions/financial-math.instructions.md` (rule 6) and `mkdocs_src/docs/developer/backend/financial_math/layer_rules.md`
  * (rule 6, which names every declared file).
  *
  * ## The rule, as this file checks it
@@ -77,7 +77,7 @@
  * Only an interactive measure qualifies: a value the user shapes on a chart or a table (the points picked, the
  * parameters set, the lots chosen), which no backend field can hold. Anything else shows the backend's field. To add
  * one, in the same change: the tag and its description in the module's leading JSDoc block, the file in
- * DECLARED_EXCEPTIONS below, and the file named in rule 6 of `financial_math.md`. A tag without an entry fails (B); an
+ * DECLARED_EXCEPTIONS below, and the file named in rule 6 of `financial_math/layer_rules.md`. A tag without an entry fails (B); an
  * entry without a tag fails (A), and so does an entry whose file is gone. Every entry also says whether its measure
  * annualizes (`annualizes`, required): a declaration lets a file compute its measure, not annualize it. An exception
  * that annualizes says so on purpose, `annualizes: true`, and (D) then wants the scan to find its power; a declared file
@@ -134,7 +134,7 @@ interface DeclaredException {
      * purpose, and a declared file that does not stays under (C) (Y-29).
      */
     annualizes: boolean;
-    /** The interactive measure the file computes, as rule 6 of `financial_math.md` counts it. */
+    /** The interactive measure the file computes, as rule 6 of `financial_math/layer_rules.md` counts it. */
     measure: string;
 }
 
@@ -599,7 +599,7 @@ describe('Financial math exceptions: the browser computes only the interactive m
             const offenders = undeclaredTags(texts, DECLARED_FILES);
             const rule = [
                 `Only the files of DECLARED_EXCEPTIONS (src/financialMathExceptions.gate.test.ts) carry ${TAG}.`,
-                'A new exception is added deliberately, by extending DECLARED_EXCEPTIONS in this gate — in the same change as the tag, with the file named in rule 6 of financial_math.md.',
+                'A new exception is added deliberately, by extending DECLARED_EXCEPTIONS in this gate — in the same change as the tag, with the file named in rule 6 of financial_math/layer_rules.md.',
                 'Otherwise remove the tag: the frontend computes no financial quantity, it shows the fields the backend computes.',
             ];
             expect(offenders, ['', ...rule, `${offenders.length} unlisted mention(s):`, '', ...offenders, ''].join('\n  ')).toEqual([]);

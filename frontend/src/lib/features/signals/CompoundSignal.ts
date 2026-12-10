@@ -18,7 +18,7 @@
  *
  * @financial-math-exception A what-if curve: compound growth drawn from the annual rate and the offset the
  * user enters, to compare with the series on screen. It is a hypothetical path, not a figure of the user's
- * holdings, so it stays in the browser (developer docs, financial_math.md, rule 6).
+ * holdings, so it stays in the browser (developer docs, financial_math/layer_rules.md, rule 6).
  */
 
 import {ChartSignal, type SignalParamDescriptor} from './ChartSignal';
