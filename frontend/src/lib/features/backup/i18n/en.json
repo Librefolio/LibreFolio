@@ -320,7 +320,6 @@
       "origin": {
         "ui": "App",
         "cli": "Command line",
-        "pre-restore": "Before a restore",
         "panel": "Hosting panel"
       },
       "kind": {

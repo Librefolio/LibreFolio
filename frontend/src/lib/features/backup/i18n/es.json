@@ -320,7 +320,6 @@
       "origin": {
         "ui": "Aplicación",
         "cli": "Línea de comandos",
-        "pre-restore": "Antes de una restauración",
         "panel": "Panel de alojamiento"
       },
       "kind": {

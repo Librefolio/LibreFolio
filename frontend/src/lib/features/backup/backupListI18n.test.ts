@@ -59,7 +59,7 @@ const LIST_KEYS = [
     // A10 (T-10): the space a backup takes once restored.
     'backup.list.restored.header',
     'backup.list.restored.unknown',
-    ...['ui', 'cli', 'pre-restore', 'panel'].map((origin) => `backup.list.origin.${origin}`),
+    ...['ui', 'cli', 'panel'].map((origin) => `backup.list.origin.${origin}`),
     ...['clear', 'password', 'sealed'].map((kind) => `backup.list.kind.${kind}`),
     'backup.list.actions.download',
     'common.delete',
