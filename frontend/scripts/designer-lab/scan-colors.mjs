@@ -2,7 +2,7 @@
 /**
  * Designer Lab — colour scanner: builds the `lf-color-catalog/1` catalogue of `frontend/src`.
  *
- * Debug-only tooling (`LibreFolio_developer_journal/Release_2/Phase_0/55_colorSystem/design-designerLab.md`). Three
+ * Debug-only tooling (`LibreFolio_developer_journal/librefolio/Release_2/Phase_0/55_colorSystem/design-designerLab.md`). Three
  * callers: the Vite plugin of the debug builds (`vite-plugin.mjs`), this file as a CLI, and Vitest.
  *
  *     node frontend/scripts/designer-lab/scan-colors.mjs [--out catalog.json] [--pretty] [--summary] [--root <frontend>]

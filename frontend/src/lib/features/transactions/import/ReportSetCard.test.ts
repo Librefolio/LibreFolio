@@ -90,9 +90,9 @@
  * starts later. The old rule (design A13) proposed the eve of the cash statement's start there. A guard keeps the usual shape,
  * the cash statement starting first. The note publishes no date of its own: it is compared through formatIsoDay.
  *
- * Plan: `LibreFolio_developer_journal/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep4Implementation.prompt.md`, F2.0, §14 G.2 and §17.5;
+ * Plan: `LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep4Implementation.prompt.md`, F2.0, §14 G.2 and §17.5;
  * step 7: `plan-phase00BrimDanskeBankStep7ButtonAndR6.prompt.md`, §2 and §4;
- * B-52: `LibreFolio_developer_journal/Release_2/Phase_1/04_importTransactions/plan-phase01ImportTransactions.prompt.md`, «B-52 · il caso A13, la decisione del developer».
+ * B-52: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/04_importTransactions/plan-phase01ImportTransactions.prompt.md`, «B-52 · il caso A13, la decisione del developer».
  */
 import {beforeAll, describe, expect, it, vi} from 'vitest';
 import {createRawSnippet, type Component} from 'svelte';

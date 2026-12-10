@@ -7,7 +7,7 @@
  * 1. **The designer's values.** Every key of both tables and the two buckets, both themes, read through
  *    `categoryColor`, against her tables as transcribed below from §1.2 and §1.3 of `decisioni.md` — the values to write
  *    in the code, her choices on the options sheet included; `palette-finale.json` beside it holds the same — in
- *    `LibreFolio_developer_journal/Release_2/Phase_1/10_colorSystem/designer-feedback/2026-10-17-round3-grafici/`. The
+ *    `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/10_colorSystem/designer-feedback/2026-10-17-round3-grafici/`. The
  *    lookup ignores case, spaces and underscores — `lookupKey`, exported so the Designer Lab keys its edits the same
  *    way; a key outside the tables — an unresolved subtype included — reads as unclassified.
  * 2. **C1, one read point.** The module exports exactly what its header documents, and no colour at any depth: the

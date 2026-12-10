@@ -56,8 +56,8 @@ in-memory SQLite database of their own, never the lane's. The one log it reads i
 ``structlog.testing.capture_logs``, behind a barrier: a canary through the plugin module's
 own logger must reach it.
 
-Design: LibreFolio_developer_journal/Release_2/phases/26_brimDanskeBank/design-phase00BrimReportSets.md (v5.3)
-Plan: LibreFolio_developer_journal/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep4Implementation.prompt.md, §4 B0
+Design: LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/design-phase00BrimReportSets.md (v5.3)
+Plan: LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep4Implementation.prompt.md, §4 B0
 """
 
 from __future__ import annotations

@@ -40,7 +40,7 @@ DATA:<date>» the one sale or redemption of that day; anything else stays free.
 Every file is synthetic: written under ``tmp_path_factory`` by the builders of this module, with invented names, ISINs,
 dossier numbers and amounts. No server, no database, no network, no clock: pure.
 
-Plan: LibreFolio_developer_journal/Release_2/Phase_1/04_importTransactions/plan-phase01ImportTransactions.prompt.md,
+Plan: LibreFolio_developer_journal/librefolio/Release_2/Phase_1/04_importTransactions/plan-phase01ImportTransactions.prompt.md,
 section "W5-7 · Crédit Agricole sui report set — piano dettagliato".
 """
 

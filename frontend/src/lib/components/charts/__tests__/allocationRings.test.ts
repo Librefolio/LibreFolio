@@ -80,7 +80,7 @@
  * emoji, same set of types — that calls `setOption({series: …})` without rebuilding the option.
  * With two rings it must address both series by id. The trap was written down before D72 was
  * built (mandate G §6,
- * `LibreFolio_developer_journal/Release_2/Phase_0/02_riskfolioIntegration/implementation/G-frontend-colori-allocazione.md`):
+ * `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/implementation/G-frontend-colori-allocazione.md`):
  * a `series: [{data}]` that refreshes the base ring and leaves the outer one on stale numbers —
  * no error, no symptom, and only on the second render of a mounted chart, a sequence no test of
  * the pure module performs. The block is isolated by brace matching with comments dropped, and
