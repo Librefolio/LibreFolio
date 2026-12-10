@@ -22,7 +22,7 @@ Server off or asleep at the sync time: the missed sync runs as soon as the serve
 
 | Field | Default | What it sets |
 |---|---|---|
-| **Timezone** | `UTC` | The timezone of the times and days below; next to it, the server's UTC clock. Before the first save of the schedule, `LIBREFOLIO_DEFAULT_TIMEZONE` **in the `.env` file** decides, if set; from the first save, your value wins, even when it is `UTC` again ([Environment Variables](../configuration_accounts.md#accounts)). |
+| **Timezone** | `UTC` | The timezone of the times and days below; next to it, the server's UTC clock. Before the first save of the schedule, `LIBREFOLIO_DEFAULT_TIMEZONE` **in the `.env` file** decides, if set; from the first save, your value wins, even when it is `UTC` again ([Environment Variables](../configuration_accounts/sign_ups.md#accounts)). |
 | **Refresh every** | 10 minutes | How often current prices are refreshed, from 1 to 1440 minutes. |
 | **Sync times** | `06:00`, `23:00` | When the history sync runs; **Add time** adds a slot. |
 | **Sync days** | Mon to Sat | The days of the history sync. |

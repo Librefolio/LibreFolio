@@ -91,8 +91,8 @@ Seules les limites de LibreFolio utilisent l’en-tête.
 
 LibreFolio limite certaines requêtes par adresse de visiteur :
 
-- les connexions échouées ([Connexions échouées](configuration_accounts.md#login-limit)) ;
-- les e-mails d’inscription, **Renvoyer le lien** et les mots de passe oubliés ([E-mail](email.md)).
+- les connexions échouées ([Connexions échouées](configuration_accounts/login_limit.md#login-limit)) ;
+- les e-mails d’inscription, **Renvoyer le lien** et les mots de passe oubliés ([E-mail](email/index.md)).
 
 Derrière un proxy inverse, les connexions proviennent du proxy : si LibreFolio n’apprend pas l’adresse de chaque
 visiteur, tous partagent celle du proxy, et un seul décompte :

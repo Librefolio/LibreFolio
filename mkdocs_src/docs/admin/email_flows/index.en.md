@@ -13,12 +13,12 @@ The messages LibreFolio sends once email works, one page per flow, each with its
 | [Limits of the Verification Emails](verification_limits.md) | How many verification emails can go, and to whom |
 | [Changing an Email Address](email_change.md) | The confirmation of a new address asked from Profile, and the notice of a change |
 
-Email has to work first: the SMTP variables, the **Email** tab and the test email are in [Email](../email.md).
-When a message does not go out: [Email: When It Does Not Work](../email_troubleshooting.md).
+Email has to work first: the SMTP variables, the **Email** tab and the test email are in [Email](../email/index.md).
+When a message does not go out: [Email: When It Does Not Work](../email_troubleshooting/index.md).
 
 ---
 
 ## 🔗 Related {: #related }
 
-- 📄 **[Email](../email.md)** — Where the Configuration Lives, The Variables, Examples, …
-- 📄 **[Email: When It Does Not Work](../email_troubleshooting.md)** — When It Does Not Work, Security Notes
+- 📄 **[Email](../email/index.md)** — Where the Configuration Lives, The Variables, Examples, …
+- 📄 **[Email: When It Does Not Work](../email_troubleshooting/index.md)** — When It Does Not Work, Security Notes

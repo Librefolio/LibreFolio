@@ -12,7 +12,7 @@ rien : elle ne compte que lorsque quelque chose entre LibreFolio et le navigateu
 | Les pages de l'application web | `worker-src 'self' blob:` | Les workers du lecteur PDF. |
 | Les pages propres à l'API à `/api/v1/docs` et `/api/v1/redoc`, uniquement là où `LIBREFOLIO_API_DOCS` est activé | `script-src 'self' https://cdn.jsdelivr.net`, `worker-src 'self' blob:`, `connect-src 'self'` | Ce sont les pages de LibreFolio, pas celles de FastAPI : Swagger UI et ReDoc depuis `cdn.jsdelivr.net` à une version fixe, avec une somme de contrôle que le navigateur vérifie (Subresource Integrity). Les scripts de démarrage viennent de votre instance : aucun script inline, aucune police Google Fonts. Le worker est celui de la recherche de ReDoc. Là où les pages sont désactivées, rien de tout cela n'existe. |
 | Les scripts du build de l'application web, les fichiers sous `/_app/` | `script-src 'self'`, le même `connect-src` que les pages, `worker-src 'self' blob:`, `object-src 'none'`, `base-uri 'self'` | Elle ne s'applique que si un navigateur exécute l'un de ces fichiers comme un **worker** : il charge les scripts de LibreFolio et rien d'autre, et ne se connecte que là où les pages le peuvent. Aujourd'hui, le seul worker lancé à partir d'un fichier est celui qui traite les prix ; le worker du lecteur PDF démarre à partir d'un `blob:` et conserve la politique de la page. |
-| Les pages de l'application web | `connect-src 'self'`, l'origine de [`LIBREFOLIO_PUBLIC_URL`](../configuration_accounts.md#accounts) lorsqu'elle est définie, et `https://api.github.com` uniquement sur une installation auto-hébergée | Où la page peut envoyer des requêtes. GitHub sert à vérifier l'existence d'une nouvelle version, vérification que votre navigateur effectue lorsqu'un administrateur se connecte (jamais dans le profil `managed`). |
+| Les pages de l'application web | `connect-src 'self'`, l'origine de [`LIBREFOLIO_PUBLIC_URL`](../configuration_accounts/sign_ups.md#accounts) lorsqu'elle est définie, et `https://api.github.com` uniquement sur une installation auto-hébergée | Où la page peut envoyer des requêtes. GitHub sert à vérifier l'existence d'une nouvelle version, vérification que votre navigateur effectue lorsqu'un administrateur se connecte (jamais dans le profil `managed`). |
 | Chaque réponse, avec la [Protection des cadres](frame_protection.md#frame-protection) activée | `frame-ancestors 'self'` | Seules les pages propres à LibreFolio peuvent l'afficher dans un cadre. |
 
 Elle n'applique **pas** `default-src`, `style-src`, `img-src`, `font-src` ni `frame-src` : les images (les icônes des
@@ -81,7 +81,7 @@ par défaut) à `connect-src`. Une valeur inutilisable (sans `http://` ou `https
 mot de passe) n'ajoute rien : le serveur démarre et sert comme d'habitude, et le journal contient l'avertissement
 *LIBREFOLIO_PUBLIC_URL cannot be used*.
 
-Corrigez la valeur dans **`.env`** ([Comptes et inscriptions](../configuration_accounts.md#accounts)).
+Corrigez la valeur dans **`.env`** ([Comptes et inscriptions](../configuration_accounts/sign_ups.md#accounts)).
 Redémarrez LibreFolio. Avec Docker Compose, exécutez `docker compose up -d`.
 
 ## 📡 La vérification d'adresse d'un lien de partage {: #csp-address-check }

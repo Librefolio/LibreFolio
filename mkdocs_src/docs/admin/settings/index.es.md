@@ -17,7 +17,7 @@ Haz clic en **Administración**: se abren **Configuración global** y una segund
 | ⚙️ **Configuración global** | La configuración de esta página |
 | 👥 **Usuarios** | Las cuentas, las invitaciones y los enlaces de restablecimiento de contraseña: [Usuarios e invitaciones](../users/index.md) |
 | 💾 **Copia de seguridad** | Toda la instancia en un único archivo y su restauración: [Copia de seguridad, restauración y traslado](../backup_restore/index.md); para crear una desde la aplicación, empieza por el [inicio rápido](../backup_restore/index.md#quick-start) |
-| ✉️ **Correo electrónico** | Si LibreFolio puede enviar correos electrónicos y un correo de prueba: [Correo electrónico](../email.md) |
+| ✉️ **Correo electrónico** | Si LibreFolio puede enviar correos electrónicos y un correo de prueba: [Correo electrónico](../email/index.md) |
 | 🛡️ **Seguridad** | Cómo está configurada la instancia y qué requiere tu atención: [Seguridad](security_tab.md#security-tab) |
 
 - 👤 Un usuario que no es administrador no tiene ni el grupo ni sus pestañas: su **Configuración** termina con **Acerca de**, y un enlace a una pestaña del grupo abre su **Perfil**.

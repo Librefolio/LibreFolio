@@ -2,7 +2,7 @@
 
 **Où :** la catégorie nommée de l'onglet **Paramètres globaux**.
 
-**Dans le fichier `.env`**, deux variables décident, si elles sont définies, uniquement jusqu'à ce que vous enregistriez le paramètre pour la première fois : dès le premier enregistrement, c'est votre valeur qui prime, même lorsqu'il s'agit à nouveau de la valeur par défaut (`EUR`, `en`). Voir [Variables d'environnement](../configuration_accounts.md#accounts).
+**Dans le fichier `.env`**, deux variables décident, si elles sont définies, uniquement jusqu'à ce que vous enregistriez le paramètre pour la première fois : dès le premier enregistrement, c'est votre valeur qui prime, même lorsqu'il s'agit à nouveau de la valeur par défaut (`EUR`, `en`). Voir [Variables d'environnement](../configuration_accounts/sign_ups.md#accounts).
 
 ```env
 LIBREFOLIO_DEFAULT_CURRENCY=EUR
