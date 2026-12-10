@@ -33,8 +33,8 @@
     "transferPairMissing": "A transfer is missing its paired transaction, or the pair is invalid",
     "missingFxRates": "FX rates missing for {count} pair(s) between {date_from} and {date_to} ({dates_count} date(s)) — sync to complete totals",
     "missingFxRatesManual": "FX rates missing for {count} manual pair(s) — add rates manually",
-    "assetIncomeNoEligibleLots": "No open lot eligible for {economic_type} of {target_amount} {target_currency} on {as_of_date} — income left unallocated",
-    "assetCostNoEligibleLots": "No lot eligible for {economic_type} of {target_amount} {target_currency} on {as_of_date} — cost left unallocated",
+    "assetIncomeNoEligibleLots": "No open lot eligible for {economic_type} of {target_amount} on {as_of_date} — income left unallocated",
+    "assetCostNoEligibleLots": "No lot eligible for {economic_type} of {target_amount} on {as_of_date} — cost left unallocated",
     "missingFxRatesAfterSync": "FX rates are still missing for {pairs} between {date_from} and {date_to} ({dates_count} date(s)): the provider returned none for those dates. Enter them by hand on the pair’s page.",
     "missingCostBasis": "{count} asset(s) have an acquisition without a purchase cost — counted at zero until you set it",
     "valuedAtCost": "{count} asset(s) valued at cost — no price available for over 2 weeks (as of {as_of_date})",
@@ -47,8 +47,8 @@
     "nonIsoReportCurrencyUnknown": "This report converts to “{value}”, not an ISO currency code — choose the “Default Currency” again in Settings › Preferences",
     "staleFx": "{count} exchange rate(s) are out of date, the oldest by {days} days — sync the rates to update the totals",
     "staleFxAfterSync": "The provider has no newer rates for {pairs} yet: try again later.",
-    "assetCostLinkedParentAfterRange": "{economic_type} of {target_amount} {target_currency} on {as_of_date} is linked to a transaction of {parent_date}, after the end of the analysis — left unallocated until the analysis reaches that date",
-    "assetCostLinkedIncomeNoEligibleLots": "{economic_type} of {target_amount} {target_currency} on {as_of_date} is linked to an income of {parent_date} that no lot earned — left unallocated",
+    "assetCostLinkedParentAfterRange": "{economic_type} of {target_amount} on {as_of_date} is linked to a transaction of {parent_date}, after the end of the analysis — left unallocated until the analysis reaches that date",
+    "assetCostLinkedIncomeNoEligibleLots": "{economic_type} of {target_amount} on {as_of_date} is linked to an income of {parent_date} that no lot earned — left unallocated",
     "rewardNotMergedNoOpenLot": "A reward kept a lot of its own, at no cost: no lot was held at its broker the day before."
   }
 }

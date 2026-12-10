@@ -33,8 +33,8 @@
     "transferPairMissing": "Un transfert n'a pas de transaction associée, ou la paire n'est pas valide",
     "missingFxRates": "Taux FX manquants pour {count} paire(s) entre {date_from} et {date_to} ({dates_count} date(s)) — synchronisez pour compléter les totaux",
     "missingFxRatesManual": "Taux FX manquants pour {count} paire(s) manuelle(s) — ajoutez les taux manuellement",
-    "assetIncomeNoEligibleLots": "Aucun lot ouvert éligible pour {economic_type} de {target_amount} {target_currency} le {as_of_date} — revenu non alloué",
-    "assetCostNoEligibleLots": "Aucun lot éligible pour {economic_type} de {target_amount} {target_currency} le {as_of_date} — coût non alloué",
+    "assetIncomeNoEligibleLots": "Aucun lot ouvert éligible pour {economic_type} de {target_amount} le {as_of_date} — revenu non alloué",
+    "assetCostNoEligibleLots": "Aucun lot éligible pour {economic_type} de {target_amount} le {as_of_date} — coût non alloué",
     "missingFxRatesAfterSync": "Il manque encore des taux FX pour {pairs} entre {date_from} et {date_to} ({dates_count} date(s)) : le fournisseur n’en a renvoyé aucun pour ces dates. Saisissez-les à la main sur la page de la paire.",
     "missingCostBasis": "{count} actif(s) avec une acquisition sans coût d'achat — comptée à zéro tant que vous ne le saisissez pas",
     "valuedAtCost": "{count} actif(s) valorisé(s) au coût — aucun prix disponible depuis plus de 2 semaines (au {as_of_date})",
@@ -47,8 +47,8 @@
     "nonIsoReportCurrencyUnknown": "Ce rapport convertit en « {value} », qui n'est pas un code de devise ISO — choisissez de nouveau la « Devise par défaut » dans Paramètres › Préférences",
     "staleFx": "{count} taux de change non à jour, le plus ancien depuis {days} jours — synchronisez les taux pour mettre à jour les totaux",
     "staleFxAfterSync": "Le fournisseur n'a pas encore de taux plus récents pour {pairs} : réessayez plus tard.",
-    "assetCostLinkedParentAfterRange": "{economic_type} de {target_amount} {target_currency} du {as_of_date} est liée à une transaction du {parent_date}, après la fin de l'analyse — non allouée tant que l'analyse n'atteint pas cette date",
-    "assetCostLinkedIncomeNoEligibleLots": "{economic_type} de {target_amount} {target_currency} du {as_of_date} est liée à un revenu du {parent_date} qu'aucun lot n'a perçu — non allouée",
+    "assetCostLinkedParentAfterRange": "{economic_type} de {target_amount} du {as_of_date} est liée à une transaction du {parent_date}, après la fin de l'analyse — non allouée tant que l'analyse n'atteint pas cette date",
+    "assetCostLinkedIncomeNoEligibleLots": "{economic_type} de {target_amount} du {as_of_date} est liée à un revenu du {parent_date} qu'aucun lot n'a perçu — non allouée",
     "rewardNotMergedNoOpenLot": "Une récompense a gardé son propre lot, sans coût : son courtier ne détenait aucun lot la veille."
   }
 }

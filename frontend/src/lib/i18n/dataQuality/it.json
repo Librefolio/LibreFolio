@@ -33,8 +33,8 @@
     "transferPairMissing": "Un trasferimento non ha la transazione abbinata, oppure la coppia non è valida",
     "missingFxRates": "Mancano tassi FX per {count} coppia/e tra {date_from} e {date_to} ({dates_count} date) — sincronizza per completare i totali",
     "missingFxRatesManual": "Mancano tassi FX per {count} coppia/e manuale/i — inserisci i tassi manualmente",
-    "assetIncomeNoEligibleLots": "Nessun lotto aperto idoneo per {economic_type} di {target_amount} {target_currency} il {as_of_date} — provento non allocato",
-    "assetCostNoEligibleLots": "Nessun lotto idoneo per {economic_type} di {target_amount} {target_currency} il {as_of_date} — costo non allocato",
+    "assetIncomeNoEligibleLots": "Nessun lotto aperto idoneo per {economic_type} di {target_amount} il {as_of_date} — provento non allocato",
+    "assetCostNoEligibleLots": "Nessun lotto idoneo per {economic_type} di {target_amount} il {as_of_date} — costo non allocato",
     "missingFxRatesAfterSync": "Mancano ancora tassi FX per {pairs} tra {date_from} e {date_to} ({dates_count} date): il provider non ne ha restituiti per quelle date. Inseriscili a mano nella pagina della coppia.",
     "missingCostBasis": "{count} asset con un'acquisizione senza costo d'acquisto — conteggiata a zero finché non lo imposti",
     "valuedAtCost": "{count} asset valutati al costo — nessun prezzo disponibile da oltre 2 settimane (al {as_of_date})",
@@ -47,8 +47,8 @@
     "nonIsoReportCurrencyUnknown": "Questo rapporto converte in «{value}», che non è un codice valuta ISO — scegli di nuovo la «Valuta Predefinita» in Impostazioni › Preferenze",
     "staleFx": "{count} tassi di cambio non aggiornati, il più vecchio da {days} giorni — sincronizza i tassi per aggiornare i totali",
     "staleFxAfterSync": "Il provider non ha ancora tassi più recenti per {pairs}: riprova più tardi.",
-    "assetCostLinkedParentAfterRange": "{economic_type} di {target_amount} {target_currency} del {as_of_date} è collegata a una transazione del {parent_date}, dopo la fine dell'analisi — non allocata finché l'analisi non arriva a quella data",
-    "assetCostLinkedIncomeNoEligibleLots": "{economic_type} di {target_amount} {target_currency} del {as_of_date} è collegata a un provento del {parent_date} che nessun lotto ha maturato — non allocata",
+    "assetCostLinkedParentAfterRange": "{economic_type} di {target_amount} del {as_of_date} è collegata a una transazione del {parent_date}, dopo la fine dell'analisi — non allocata finché l'analisi non arriva a quella data",
+    "assetCostLinkedIncomeNoEligibleLots": "{economic_type} di {target_amount} del {as_of_date} è collegata a un provento del {parent_date} che nessun lotto ha maturato — non allocata",
     "rewardNotMergedNoOpenLot": "Un premio ha tenuto un lotto suo, senza costo: il giorno prima il suo broker non aveva lotti."
   }
 }
