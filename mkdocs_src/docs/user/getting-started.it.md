@@ -111,8 +111,8 @@ della tua istanza.
 
 !!! note "Troppi tentativi di accesso"
 
-    Dopo 10 password errate in 15 minuti per lo stesso nome utente o indirizzo email, o 50 dallo
-    stesso indirizzo IP, la pagina di accesso dice *Troppi tentativi di accesso: attendi qualche minuto e riprova.*
+    Dopo 10 password errate in 15 minuti per lo stesso nome utente o indirizzo email da un indirizzo IP,
+    o 50 da quell'indirizzo IP, la pagina di accesso da lì dice *Troppi tentativi di accesso: attendi qualche minuto e riprova.*
     Finché l'attesa non è terminata, anche la password corretta viene rifiutata: attendi fino a 15 minuti, poi
     accedi. Il tuo amministratore può anche farti entrare subito, riavviando LibreFolio.
 
