@@ -17,7 +17,7 @@ Fai clic su **Amministrazione**: apre **Impostazioni globali** e una seconda rig
 | ⚙️ **Impostazioni globali** | Le impostazioni di questa pagina |
 | 👥 **Utenti** | Gli account, gli inviti e i link di reimpostazione della password: [Utenti e inviti](../users/index.md) |
 | 💾 **Backup** | L'intera istanza in un unico archivio e il suo ripristino: [Backup, ripristino e spostamento](../backup_restore/index.md); per crearne uno dall'app, parti dalla [guida rapida](../backup_restore/index.md#quick-start) |
-| ✉️ **Email** | Se LibreFolio può inviare email e un'email di prova: [Email](../email.md) |
+| ✉️ **Email** | Se LibreFolio può inviare email e un'email di prova: [Email](../email/index.md) |
 | 🛡️ **Sicurezza** | Come è configurata l'istanza e cosa richiede la tua attenzione: [Sicurezza](security_tab.md#security-tab) |
 
 - 👤 Un utente che non è amministratore non ha né il gruppo né le sue schede: le sue **Impostazioni** terminano con **Informazioni** e un link a una scheda del gruppo apre il suo **Profilo**.

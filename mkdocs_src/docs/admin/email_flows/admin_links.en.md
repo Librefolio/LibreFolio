@@ -61,8 +61,8 @@ To set the **Default Language** before an administrator has saved it, **in the `
 LIBREFOLIO_DEFAULT_LANGUAGE=it
 ```
 
-See [Environment Variables](../configuration_accounts.md#accounts).
+See [Environment Variables](../configuration_accounts/sign_ups.md#accounts).
 
 - **The link in the email starts with `LIBREFOLIO_PUBLIC_URL`**, whatever **Server address** the dialog shows: only the secret part of the link travels from the dialog. The dialog says so above the button.
-- Why an email did not go out: [Sending Errors](../email_troubleshooting.md#sending-errors).
+- Why an email did not go out: [Sending Errors](../email_troubleshooting/sending.md#sending-errors).
 - Each email counts against the hourly limit.

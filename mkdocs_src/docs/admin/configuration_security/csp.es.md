@@ -11,7 +11,7 @@ LibreFolio y el navegador añade un script a la página ([Un script que no envia
 | Las páginas de la aplicación web | `worker-src 'self' blob:` | Los workers del lector de PDF. |
 | Las páginas propias de la API en `/api/v1/docs` y `/api/v1/redoc`, solo donde `LIBREFOLIO_API_DOCS` está activo | `script-src 'self' https://cdn.jsdelivr.net`, `worker-src 'self' blob:`, `connect-src 'self'` | Páginas propias de LibreFolio, no de FastAPI: Swagger UI y ReDoc desde `cdn.jsdelivr.net` en una versión fija, con un checksum que el navegador verifica (Subresource Integrity). Sus scripts de inicio vienen de tu instancia: ningún script en línea, ningún Google Fonts. El worker es la búsqueda de ReDoc. Con las páginas desactivadas, nada de esto existe. |
 | Los scripts de la compilación de la aplicación web, los archivos bajo `/_app/` | `script-src 'self'`, el mismo `connect-src` que las páginas, `worker-src 'self' blob:`, `object-src 'none'`, `base-uri 'self'` | Se aplica solo si un navegador ejecuta uno de estos archivos como **worker**: carga los scripts propios de LibreFolio y nada más, y se conecta solo a donde pueden las páginas. Hoy el único worker iniciado desde un archivo es el que procesa precios; el worker del lector de PDF se inicia desde un `blob:` y conserva la política de la página. |
-| Las páginas de la aplicación web | `connect-src 'self'`, el origen de [`LIBREFOLIO_PUBLIC_URL`](../configuration_accounts.md#accounts) cuando está configurado, y `https://api.github.com` solo en una instalación autoalojada | A dónde puede enviar peticiones la página. GitHub sirve para la comprobación de una versión más reciente, que tu navegador hace cuando un administrador inicia sesión (nunca en el perfil `managed`). |
+| Las páginas de la aplicación web | `connect-src 'self'`, el origen de [`LIBREFOLIO_PUBLIC_URL`](../configuration_accounts/sign_ups.md#accounts) cuando está configurado, y `https://api.github.com` solo en una instalación autoalojada | A dónde puede enviar peticiones la página. GitHub sirve para la comprobación de una versión más reciente, que tu navegador hace cuando un administrador inicia sesión (nunca en el perfil `managed`). |
 | Cada respuesta, con [Protección de marcos](frame_protection.md#frame-protection) activada | `frame-ancestors 'self'` | Solo las páginas propias de LibreFolio pueden mostrarlo en un marco. |
 
 **No** aplica `default-src`, `style-src`, `img-src`, `font-src` ni `frame-src`: las imágenes (los iconos de activos y
@@ -80,7 +80,7 @@ hasta que cierres esa pestaña del navegador.
 contraseña) no añade nada: el servidor arranca y sirve como de costumbre, y el registro tiene la advertencia
 *LIBREFOLIO_PUBLIC_URL cannot be used*.
 
-Corrige el valor en el **`.env`** ([Cuentas y registros](../configuration_accounts.md#accounts)).
+Corrige el valor en el **`.env`** ([Cuentas y registros](../configuration_accounts/sign_ups.md#accounts)).
 Reinicia LibreFolio. Con Docker Compose, ejecuta `docker compose up -d`.
 
 ## 📡 La comprobación de dirección de un enlace para compartir {: #csp-address-check }

@@ -12,7 +12,7 @@ Everyone has four tabs; administrators also have the **Administration** group, w
     - ⚙️ **[Global Settings](../../admin/settings/index.md)** — Instance-wide configuration, which applies to every user.
     - 👥 **[Users](../../admin/users/index.md)** — The accounts of the instance, invitations and password-reset links.
     - 💾 **[Backup](../../admin/backup_restore/create_app.md#settings-backup)** — The data of the whole instance in one archive, made and downloaded from the app.
-    - ✉️ **[Email](../../admin/email.md#email-tab)** — Whether LibreFolio can send emails, and a test email.
+    - ✉️ **[Email](../../admin/email/email_tab.md#email-tab)** — Whether LibreFolio can send emails, and a test email.
     - 🛡️ **Security** — How the instance is configured, with what needs attention first: see «Security» in [Global Settings](../../admin/settings/index.md).
 
 ---

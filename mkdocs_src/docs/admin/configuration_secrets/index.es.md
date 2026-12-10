@@ -10,4 +10,4 @@ Qué debe permanecer privado en una instalación de LibreFolio: las opciones que
 
 - 📄 **[Configuración](../configuration/index.md)** — Crear el archivo `.env`, opciones principales, parámetros definidos por las herramientas, …
 - 📄 **[Configuración: comprobaciones y protecciones](../configuration_security/index.md)** — Comprobaciones de inicio, protecciones del navegador, detener el servidor
-- 📄 **[Configuración: cuentas y búsqueda de activos](../configuration_accounts.md)** — Cuentas y registros, el orden de los proveedores de precios en la búsqueda, opcional: búsqueda web para nuevos activos
+- 📄 **[Configuración: cuentas y búsqueda de activos](../configuration_accounts/index.md)** — Cuentas y registros, el orden de los proveedores de precios en la búsqueda, opcional: búsqueda web para nuevos activos

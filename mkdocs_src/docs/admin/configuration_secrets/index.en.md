@@ -16,4 +16,4 @@ New to the `.env` file? How to create it, the main options and which value wins:
 
 - 📄 **[Configuration](../configuration/index.md)** — Create the `.env` File, Main Options, Parameters Set by the Tools, …
 - 📄 **[Configuration: Checks and Protections](../configuration_security/index.md)** — Startup Checks, Browser Protections, Stopping the Server
-- 📄 **[Configuration: Accounts and Asset Search](../configuration_accounts.md)** — Accounts and Sign-ups, The Order of the Price Providers in the Search, Optional: Web Search for New Assets
+- 📄 **[Configuration: Accounts and Asset Search](../configuration_accounts/index.md)** — Accounts and Sign-ups, The Order of the Price Providers in the Search, Optional: Web Search for New Assets

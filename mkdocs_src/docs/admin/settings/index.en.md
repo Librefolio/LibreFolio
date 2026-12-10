@@ -28,7 +28,7 @@ Click **Administration**: it opens **Global Settings** and a second row of tabs 
 | ⚙️ **Global Settings** | The settings of this page |
 | 👥 **Users** | The accounts, the invitations and the password-reset links: [Users & Invitations](../users/index.md) |
 | 💾 **Backup** | The whole instance in one archive, and its restore: [Backup, Restore & Moving](../backup_restore/index.md); to make one from the app, start from the [quick start](../backup_restore/index.md#quick-start) |
-| ✉️ **Email** | Whether LibreFolio can send emails, and a test email: [Email](../email.md) |
+| ✉️ **Email** | Whether LibreFolio can send emails, and a test email: [Email](../email/index.md) |
 | 🛡️ **Security** | How the instance is configured and what needs your attention: [Security](security_tab.md#security-tab) |
 
 - 👤 A user who is not an administrator has neither the group nor its tabs: their **Settings** end with **About**, and a link to a tab of the group opens their **Profile**.

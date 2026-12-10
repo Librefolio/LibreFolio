@@ -152,7 +152,7 @@ flowchart TD
     BROKEN -->|"turn off"| OFF
 ```
 
-«An email with a link can go out» = email **Ready** ([Settings › Administration › Email](../email.md#email-tab)) and a usable `LIBREFOLIO_PUBLIC_URL` ([Emails with a Link](public_url.md#public-url)).
+«An email with a link can go out» = email **Ready** ([Settings › Administration › Email](../email/email_tab.md#email-tab)) and a usable `LIBREFOLIO_PUBLIC_URL` ([Emails with a Link](public_url.md#public-url)).
 
 | Step | What LibreFolio says |
 | --- | --- |
@@ -160,4 +160,11 @@ flowchart TD
 | That changes between opening the tab and saving | The save is refused and nothing of it is stored: *Email verification needs an email with a link to go out, and none can go now: check Settings › Administration › Email.* |
 | On: saving the other settings | Always works, even when email has stopped working since. |
 | Turn off | The accounts already waiting keep waiting: their links still work, and so does **Send the link again**. To let one in at once, activate it ([Waiting Accounts](verification_waiting.md#verification-waiting)). |
-| Email stops working while it is on (the server or a variable breaks) | Nobody can sign up, not even with an invitation, which stays valid; no account is created.<br>The registration page says: *Sign-up is not possible right now: this instance cannot send the verification email. Try again later, or ask its administrator.* Only the first account of a new instance is let through.<br>**Send the link again** fails the same way. Fix email ([When It Does Not Work](../email_troubleshooting.md#troubleshooting)) or turn the switch off. |
+| Email stops working while it is on (the server or a variable breaks) | Nobody can sign up, not even with an invitation, which stays valid; no account is created. More below the table. |
+
+When email stops working while the switch is on:
+
+- the registration page says: *Sign-up is not possible right now: this instance cannot send the verification email.
+  Try again later, or ask its administrator.* Only the first account of a new instance is let through;
+- **Send the link again** fails the same way;
+- fix email ([When It Does Not Work](../email_troubleshooting/index.md#troubleshooting)) or turn the switch off.

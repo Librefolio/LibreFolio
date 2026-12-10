@@ -41,7 +41,7 @@ Non réservée pendant l'attente. Si un autre compte la prend d'abord, le lien c
 
 ### 🚦 Limites {: #change-limits }
 
-Par compte : 5 e-mails de confirmation par heure, et « Renvoyer » pas dans les 60 secondes suivant le dernier. Par nouvelle boîte aux lettres : 3 par heure, quelle que soit l'écriture de l'adresse ([Mots de passe oubliés](forgot_password.md#forgot-password)). Par ancienne boîte aux lettres : 3 avis « un changement a été demandé » par heure, en dehors des avis d'un changement terminé. Et la [limite horaire](../email.md) de l'instance. Au-delà d'une limite, la demande est refusée (`429`, avec le délai) et rien n'est écrit.
+Par compte : 5 e-mails de confirmation par heure, et « Renvoyer » pas dans les 60 secondes suivant le dernier. Par nouvelle boîte aux lettres : 3 par heure, quelle que soit l'écriture de l'adresse ([Mots de passe oubliés](forgot_password.md#forgot-password)). Par ancienne boîte aux lettres : 3 avis « un changement a été demandé » par heure, en dehors des avis d'un changement terminé. Et la [limite horaire](../email/index.md) de l'instance. Au-delà d'une limite, la demande est refusée (`429`, avec le délai) et rien n'est écrit.
 
 ### ⚠️ Quand l'e-mail ne part pas {: #change-email-fails }
 
@@ -79,7 +79,7 @@ flowchart TD
 | | L'avis et la confirmation |
 | --- | --- |
 | **Destinataires** | L'avis à l'ancienne adresse, puis la confirmation à la nouvelle. Chacun part de son côté : si l'un ne peut pas partir, l'autre part quand même, et ni l'un ni l'autre n'annule le changement. |
-| **Ce qu'ils ne disent pas** | L'avis ne montre rien de la nouvelle adresse, pas même le domaine ; la confirmation rien de l'ancienne. Aucun ne mentionne le nom d'utilisateur : les deux commencent par un simple « Bonjour, » ([Notes de sécurité](../email_troubleshooting.md#security)). |
+| **Ce qu'ils ne disent pas** | L'avis ne montre rien de la nouvelle adresse, pas même le domaine ; la confirmation rien de l'ancienne. Aucun ne mentionne le nom d'utilisateur : les deux commencent par un simple « Bonjour, » ([Notes de sécurité](../email_troubleshooting/security.md#security)). |
 | **Ce que dit l'avis** | Que l'adresse a changé. Si le propriétaire n'est pas à l'origine du changement, quelqu'un utilise peut-être son compte : il doit changer le mot de passe immédiatement s'il le peut encore, et vous prévenir. Pas de lien. |
 | **Ce que dit la confirmation** | Que cette adresse est désormais celle du compte : il se connecte avec elle et y reçoit ses e-mails. Quiconque n'a pas de compte sur l'instance est informé que quelqu'un a saisi l'adresse par erreur, et est invité à vous prévenir. Pas de lien. |
 | **Nom de l'instance** | L'hôte de `LIBREFOLIO_PUBLIC_URL`, avec son port s'il en a un, ou « LibreFolio » lorsque la variable n'est pas définie ou ne peut pas être utilisée : sans lien, l'avis n'en a pas besoin. |

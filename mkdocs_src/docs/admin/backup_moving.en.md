@@ -230,7 +230,7 @@ The restart window gives in words the reason that `backup pending` gives as a co
 | The sign-in page answers that an account is disabled: it was waiting for its email verification | An administrator clicks **Reactivate** on its row ([What Each Action Does](users/accounts.md#actions)), or deletes it so that its owner signs up again ([Delete an Account](users/delete.md#delete)) |
 | A link sent before the restore no longer works | Send a new invitation or a new password-reset link ([Users & Invitations](users/index.md)) |
 | A secret plugin setting is reported as set but unreadable, as the report of the check announced (*… cannot be read with this instance's key: enter them again after the restore.*) | The backup had no key able to read it: a clear backup, or a secure one whose instance had a key set in its environment, or could not use its own. If you still have the old key, put it back in place before anyone enters a secret again; only otherwise enter the setting again in **Settings › Plugins**, where each user enters their own ([What Follows](backup_restore/index.md#what-follows)). If the start log says that the key of this installation cannot be used, fix that first («Startup Checks» in [Environment Variables](configuration_security/startup_checks.md#startup-checks)) |
-| After a move, no email is sent | Set the email variables on this installation, then restart ([Email](email.md)) |
+| After a move, no email is sent | Set the email variables on this installation, then restart ([Email](email/index.md)) |
 
 ---
 

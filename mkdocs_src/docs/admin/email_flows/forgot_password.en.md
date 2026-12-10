@@ -55,15 +55,22 @@ The search for the account and the sending come after the answer: nobody can use
 - **The account** is found as the login finds it: username or email address. The email goes to its address.
 - **The link** replaces the reset links that earlier requests sent the account. A link created by an administrator, instead, is never cancelled by a request.
 
-It is safe because changing an account's email address asks for the current password ([Profile](../../user/settings/profile.md)): see [Security Notes](../email_troubleshooting.md#security).
+It is safe because changing an account's email address asks for the current password ([Profile](../../user/settings/profile.md)): see [Security Notes](../email_troubleshooting/security.md#security).
 
 **The login page:**
 
 | State of the instance | What the page shows |
 | --- | --- |
-| Email **Ready** and a usable `LIBREFOLIO_PUBLIC_URL` | **Forgot Password?** opens the form for it, without the server commands (they stay in [Users from the Command Line](../users/command_line.md#reset-a-password-or-lock-an-account)).<br>After a request the form says *Email sent: check your spam folder too.*, the same for everyone, and its button counts down 5 minutes, the interval for one account, before the next request; a reload of the page keeps the countdown.<br>On a managed instance, the advice of the last row shows under the form too. |
+| Email **Ready** and a usable `LIBREFOLIO_PUBLIC_URL` | **Forgot Password?** opens the form for it, without the server commands (they stay in [Users from the Command Line](../users/command_line.md#reset-a-password-or-lock-an-account)). What the form says: below the table. |
 | Otherwise, on your own installation | That command, open, under the warning: *Email recovery is not available on this instance. Reset your password from the server terminal, or ask your administrator for a password-reset link.* |
 | Otherwise, on a managed instance, or when the page cannot read the instance's configuration from the server | Only the advice: *Ask your administrator for a password-reset link: they can create one for your account.* |
+
+When the form is there:
+
+- after a request it says *Email sent: check your spam folder too.*, the same for everyone;
+- its button counts down 5 minutes, the interval for one account, before the next request; a reload of the page keeps
+  the countdown;
+- on a managed instance, the advice of the last row shows under the form too.
 
 An administrator creates that link in **Settings › Administration › Users**, even without email ([Password-Reset Links](../users/reset_links.md#reset-links)).
 
