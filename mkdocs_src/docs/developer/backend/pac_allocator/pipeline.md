@@ -1,0 +1,269 @@
+# ⚙️ The Planner Pipeline {: #pipeline }
+
+`plan_pac_allocation(request, *, checkpoint, solver_time_budget_seconds, solver_window_seconds, progress, seeds)`, and
+`plan_rebalancing` with the same arguments, in `backend/app/services/pac_allocator/planner.py`. The search and what
+follows it are in [Solving and proof](solving.md).
+
+```mermaid
+flowchart TD
+    N["normalize"] -- "not ready" --> F["needs_input / invalid /<br/>unsupported result"]
+    N -- "exact scenario" --> V["build_exact_policy_view"]
+    V --> S["three seeded runs<br/>seed_runs.run_seeds"]
+    S --> M["proof.merge_seeded_runs"]
+    M --> R["published run's result"]
+```
+
+One **run** is the whole path below, with its own seed (`_single_run`):
+
+```mermaid
+flowchart TD
+    P["prudent model<br/>compile + SCIP cascade"]
+    W["wide model<br/>compile + SCIP cascade"]
+    RP["exact replay<br/>+ rounding top-ups"]
+    RW["exact replay, top-ups<br/>+ cash-limit notes"]
+    NI["no plan:<br/>infeasible or no incumbent"]
+    OK["proof + report"]
+
+    P -- "plan" --> RP --> OK
+    P -- "reported infeasible" --> W
+    P -- "no plan in time" --> NI
+    W -- "plan" --> RW --> OK
+    W -- "infeasible, none,<br/>or replay refuses" --> NI
+```
+
+The pipeline never raises on a planning outcome (infeasible, budget exhausted): those are results.
+
+- **Two defects fail a run**: `ExactReplayRejectedError` and `SolverInfeasibilityContradictedError` (see
+  [Replay and rounding](solving.md#replay)).
+- **Three-run path.** Such a run counts as a run with no result and the merge publishes another. The request fails only
+  with `SeededRunsFailedError`, when no run can be published.
+- **Single-run path** (fewer than two seeds): the defects propagate to the caller.
+
+!!! warning "No package-level export"
+
+    Neither plan function is re-exported from `pac_allocator/__init__.py` (`__all__` is empty). The import chain
+    `planner → compiler → pyscipopt` would load SCIP into every consumer of the package, so import them by module path.
+    A subprocess test pins that importing the package leaves `pyscipopt` out of `sys.modules`
+    (`test_pac_planner_planner.py::test_scip_import_isolation_in_subprocess`).
+
+---
+
+## 1️⃣ Normalize {: #normalize }
+
+`normalize_pac_plan` and `normalize_rebalancer_plan` run `_PlannerV2Normalizer.run`, which validates in this order:
+snapshot and provenance, assets, brokers, holdings (Rebalancer only), cash, contributions and funding routes, order
+routes, FX rates, targets, current portfolio (Rebalancer only), FX pair closure, FX coherence. In the Rebalancer the
+funding routes it validates are the generated deposits (`_rebalancer_deposits`).
+
+Every finding is a `PlannerIssue` with a code from a closed taxonomy: 79 codes, `PlannerIssueCode` in
+`schemas/pac_allocator/base.py`; a module-level check in `issues.py` fails the import if the count changes. Issues are
+de-duplicated and sorted canonically (`canonicalize_issues`). The **availability** is the strongest error kind present:
+
+| Error kind present | Availability | Result |
+|---|---|---|
+| `missing` | `needs_input` | `…NeedsInputResult` |
+| `invalid` (no `missing`) | `invalid` | `…InvalidResult` |
+| `unsupported` (neither) | `unsupported` | `…UnsupportedResult` |
+| none | `ready` | the scenario is built and the search runs |
+
+On `ready`, `build_scenario` produces the immutable `ExactPlannerScenario`:
+
+- every decimal string becomes an `ExactRatio` (a rational on Python integers);
+- fee schedules are instantiated per route currency;
+- the currency minor unit is **derived from CLDR through babel** (`currency_minor_unit`), never read from the request;
+- the target fidelity becomes `λ` (`exact_fidelity`): a level reads `FIDELITY_LEVEL_WEIGHTS`, a custom `λ` is taken as
+  written, «Target first» has none.
+
+Then the three **limit checks** run on the built scenario (`check_limits`, `pac_allocator/limits.py`). A minimum above
+its maximum, minimums summing beyond the reference, or a maximum below today's value
+(`allocation.bound_min_above_max`, `bounds_min_sum_exceeds_reference`, `bound_max_below_current`) makes the plan
+`invalid`.
+
+Checks worth knowing before touching the contracts:
+
+- **Targets**: every Asset needs a weight, each in `[0, 1]`; the weights of every entry (Assets, and in the Rebalancer
+  the cash entries) sum to exactly one (`allocation.target_weight_missing`, `target_weight_out_of_range`,
+  `target_total_not_one`).
+- **Money to invest**: with no selected cash and no contribution at all, `allocation.no_selected_funding` (`missing`,
+  hence `needs_input`).
+- **Quote**: a missing quote is `allocation.price_missing` plus `quote_base_quantity_missing` (both `missing`, hence
+  `needs_input`); a non-positive price or quote basis is `invalid` (`allocation.nonpositive_price`,
+  `invalid_quote_basis`).
+- **FX map**: `fx_rates` is one map keyed by an alphabetically sorted pair `"AAA/BBB"`, the value being units of `BBB`
+  per unit of `AAA`. A rate must be positive, the spread must lie in `[0, 1)`. `fx_spread_rate` is one spread for the
+  whole scenario, applied once to every actual conversion.
+- **FX closure**: a pair is required between every referenced currency and the valuation currency, and between every
+  cash-pool currency of a Broker and the quote currency of each Asset it can buy (`allocation.fx_rate_missing`).
+  Conversions are always direct: no chains.
+- **FX coherence** (`validate_fx_coherence`): a buy conversion whose path through the valuation currency would beat the
+  direct rate is refused (`allocation.fx_rate_inconsistent`). Rates carry ten decimals, so the check tolerates the
+  first-order storage error of the three rates; inside that band the evaluator plans the conversion at the triangle
+  (`numeric.calculate_planning_fx_rate`).
+- **Current portfolio** (Rebalancer): holdings worth nothing in total are
+  `portfolio_rebalancer.nonpositive_current_portfolio` (`missing`).
+- **Implicit zeros**: an absent fixed fee or fee floor is zero; an absent `transfer_cap` transfers the whole selected
+  amount.
+- **A BUY route without a `fee_schedule_id`** pays no commission. The normalizer instantiates an implicit zero schedule
+  whose id contains `~`, a character forbidden in caller ids, so ids cannot collide.
+
+---
+
+## 2️⃣ Policy view {: #policy-view }
+
+`evaluation/evaluator.build_exact_policy_view(scenario, purpose="primary")` fixes the **decisions** the solver may take.
+All are non-negative integers ("quanta") with finite bounds from `evaluation/bounds.py`:
+
+| Decision id | Family | One quantum is | Upper bound |
+|---|---|---|---|
+| `funding:<funding_route_id>` | `funding_transfer` | the currency's minor unit | `min(transfer_cap, selected)` floored to the unit; `0` when the source Broker equals the destination Broker |
+| `fx:<key>` | `fx_debit` | the source currency's minor unit | the resource bound, converted to that currency |
+| `buy:<route_id>` | `buy_quantum` | the capability's `order_step` (units, or an amount) | resource bound over the execution price (whole quantity) or the resource bound (amount), capped by the route `cap` |
+| `transfer:<key>` | `broker_transfer` | the currency's minor unit | the resource bound, converted to that currency (Rebalancer lanes only) |
+| `sell:<route_id>` | `sell_quantum` | the capability's `order_step` | **disabled** in the primary view (`evaluation/policy.py`) |
+
+- **Resource bound**: the value already invested plus the selected funding plus a small margin, all in the valuation
+  currency (`_total_resource_bound`).
+- **FX decisions** are one per Broker and ordered currency pair (`reachability.fx_decision_specs`). A pair exists where
+  a buy route of the Broker is quoted in the destination currency, or a cash entry of the Broker has a weight or a
+  minimum in it. The source is one of that Broker's pool currencies (`buy_pool_currencies`).
+
+The view also lists the **objectives** in order (`references._objective_codes`) and one canonical **tie-break** vector
+(`canonical_tie_breaks`). Among equal plans the choice is unique when that tie-break closes; when it does not, the seed
+picks among them (see [Seeded runs](solving.md#seeded-runs)).
+
+---
+
+## 3️⃣ Compile {: #compile }
+
+`compile_policy_program(scenario, view, *, outer=False)` builds one SCIP model with an integer variable per decision
+(bounds from the view; the Rebalancer's `broker_transfer` variables are held at zero). It adds the hard constraints of
+the `constraints/` package and the objective stages of `objectives.py`. Its scope guard (`_require_supported_scope`)
+accepts the PAC `proportional` policy and the Rebalancer, `primary` purpose only.
+
+The constants are not re-derived. The compiler gets the per-Asset `target_value`, `fixed_reference`, `F` (initial
+wealth), the reference `R` (`evaluation/limits.plan_reference`) and the cash targets from **one probe call** of the
+public `evaluate_exact_candidate` with the do-nothing candidate. Then it resolves the limits against `R`
+(`resolve_scenario_limits`).
+
+The rows the model writes (`constraints.compile_hard_constraints`):
+
+| Rows | Module | Meaning in the model |
+|---|---|---|
+| `FUNDING_WITHIN_SELECTED` | `funding.py` | the transfers out of one source do not exceed what was selected |
+| `FUNDING_NO_OPPOSITE_LANES` | `funding.py` | of two opposite funding routes between two Brokers in one currency, one at most (an SOS1 constraint on their amounts) |
+| `NO_SHORT_OR_LEVERAGE` (with `FX_SOURCE_CASH`) | `cells.py` | each Broker × currency cell stays non-negative |
+| `FX_CREDIT_POSITIVE` | `cells.py` | an active conversion posts a non-zero credit |
+| `ORDER_MIN_IF_ACTIVE` | `orders.py` | the route's measure is zero or at least its active floor (a `buy_active` binary) |
+| fee epigraph | `fees.py` | linearizes the fee `fixed + clamp(rate·notional, floor, cap)`; a `fee_capped` binary exists where the cap can bind |
+| `FX_NO_RELAY` | `fx.py` | on a Broker, a currency either receives conversions or gives them, never both |
+| `ENTRY_VALUE_WITHIN_LIMITS` | `limits.py` | the final value of an Asset or of a cash cell between its resolved limits |
+| the cash rule (Rebalancer) | `pool.py` | see below |
+
+Caps, quantization and disabled decisions are variable bounds. Every Big-M is derived from a route's own bounds, never
+an arbitrary constant.
+
+### 💶 Money: continuous, less a reserve per posting
+
+The replay rounds every posting against the plan (see [Rounding](solving.md#rounding)). The model takes each
+`buy_debit`, `buy_fee` and `fx_credit` at its exact amount less one minor unit where it can round
+(`posting_reserve.posting_reserves`, `RESERVE_ENABLED = True` in both Tools). So a plan the model holds never ends a
+cell short after rounding.
+
+Only those three rounded families are modelled (`_MODELLED_ROUNDED_FAMILIES` in `constraints/cells.py`). A scenario
+that would post another one (the SELL and tax families) fails closed with `LedgerPostingScopeError`.
+
+### 🧭 The prudent model and the wide one
+
+- **Prudent** (the default): every plan it holds the replay accepts (the reserves above, the limit rows written on
+  integers or tightened inward).
+- **Wide** (`outer=True`): it holds every plan the replay could accept (the reserves on the side that admits, no margin
+  on the limit rows). Only its «infeasible» is a proof.
+- The planner solves the wide model only when the prudent one reports infeasible (`_single_run`).
+
+### 🏦 The Rebalancer's cash rule
+
+`constraints/pool.py` replaces one decision per lane. Each cash cell of a currency the lanes carry has one signed
+integer `pool_net` (positive receives, negative sends); per currency the balances sum to zero, so money cannot go back
+and forth.
+
+- A cell sends at most its own money: its cash and its deposits (`pool_native`).
+- A cell that receives a conversion sends nothing (`own_first`).
+- The lanes' decisions are set from the balances when the candidate is read (`derive_transfer_quanta`). The exact replay
+  checks the same rule as `TRANSFER_NO_RELAY`.
+- The PAC has no cash rule (`create_pool_variables` returns `None`).
+
+!!! note "The SCIP fee variable never reaches the result"
+
+    The model may leave the fee variable above its minimum where no stage presses it down. Every fee the result shows
+    comes from the exact replay (`financial_math.fees.calculate_fee`, called by `evaluation/economics.py`), not from SCIP.
+
+---
+
+## 4️⃣ The objective {: #objective }
+
+Both Tools minimize one objective (`references._objective_codes`, `objectives.build_objective_cascade`). The first stage
+depends on the fidelity; the tie-breaks follow, and choose only among plans no worse on what precedes them:
+
+```mermaid
+flowchart LR
+    A["plan_score<br/>(a level or a custom λ)"] --> C["operation_count"]
+    B["target_distance → wealth_loss<br/>(«Target first»)"] --> C
+    C --> D["route_priority"] --> E["canonical tie-breaks"]
+```
+
+The terms, in exact arithmetic (`evaluation/facts.rebalancer_score_of`, `evaluation/economics.py`):
+
+| Term | Value (valuation currency) |
+|---|---|
+| `R` | the reference: `fixed_reference` in the PAC, `F` in the Rebalancer (`evaluation/limits.plan_reference`) |
+| `F` | initial wealth: the value already invested plus the selected cash and contributions |
+| `W` | final wealth: the final value of the Assets, plus every cash cell, plus the contributions no route deposited |
+| `C` (`wealth_loss`) | `F − W`: fees, spreads, execution margins and rounding the plan spends |
+| residual of an Asset | its final value `−` `w · R` |
+| residual of a cash entry | its final cash `−` `w · R`, for every cash entry with a weight (Rebalancer only: the PAC's are zero) |
+| `N` (`uninvested`) | `R −` the final value of the Assets `−` the final cash of the weighted cash entries |
+| `D` (`target_distance`) | the sum of the squared residuals, plus `N²` |
+| `J` (`plan_score`) | `λ · D / R + C` |
+
+A weighted fidelity is **one score**, `plan_score = λ·D/R + C`: the money a plan spends competes with the distance it
+removes, at the rate `λ`. «Target first» minimizes `target_distance` first, then `wealth_loss`. `λ` per level is
+`FIDELITY_LEVEL_WEIGHTS` in `models.py`:
+
+| Level | `λ` |
+|---|---|
+| `cost_aware` | 1/4 |
+| `balanced` | 1 |
+| `faithful` | 4 |
+
+!!! example "One score, two plans"
+
+    With `R` = 10 000 EUR and `balanced` (`λ` = 1): plan A leaves `D` = 40 000 and spends `C` = 2 EUR, so
+    `J` = 40 000 / 10 000 + 2 = 6. Plan B reaches `D` = 10 000 but spends `C` = 5 EUR, so `J` = 1 + 5 = 6 as well: the
+    tie-breaks decide. With `faithful` (`λ` = 4), A scores 18 and B scores 9: B wins.
+
+### 🔢 The distance in SCIP
+
+In SCIP (`objectives._rebalancer_parts`), each residual goes into a variable of its own, `r = residual / √R`. One
+epigraph variable per residual squares it (`squared ≥ r²`), so the distance SCIP sums is already `D/R`.
+
+- The `plan_score` stage is `λ·(D/R) + C` at scale 1; the `target_distance` stage minimizes `D/R`, at scale `1/R`.
+- The first stage declares a `band`: one SCIP feasibility tolerance (`1e-6`) per quadratic row, times `λ` in
+  `plan_score`, because SCIP may accept each square that much below the truth. The seeded runs compare their values
+  within it.
+- Both Tools set `expr/pow/expandmaxexponent = 1` (`solver._apply_engine_settings`), so SCIP never expands the square
+  back into products.
+
+The tie-breaks:
+
+| Stage | Value |
+|---|---|
+| `operation_count` | orders, deposits and conversions with a non-zero amount, plus the transfers the cash rule's balances need (per currency, the moving cells less one) |
+| `route_priority` | sum of the `priority` of every active funding route and buy route (lower is preferred) |
+| `tie:<decision id>` | one integer stage per decision of the canonical vector, minimizing its quanta (a Rebalancer lane minimizes what its source cell sends) |
+
+??? info "Other objective codes in the exact domain"
+
+    `ExactObjectiveCode` also holds `fixed_l2`, `shortfall`, `explicit_cost`, `active_order_rows` and others, used by
+    the `min_fragmentation` and `deployment` branches of `references._objective_codes`. Neither branch is reachable
+    from the wire: the PAC request accepts only `policy: "proportional"`, the planner always builds the `primary` view,
+    and the compiler refuses anything else.

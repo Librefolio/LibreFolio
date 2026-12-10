@@ -77,5 +77,5 @@ The outcomes of a calculation and how a plan is laid out: [Reading the result](r
 - 🧰 **[Tools overview](../index.md)**
 - ⚖️ **[Portfolio rebalancer](../portfolio-rebalancer/index.md)** — the same planner, starting from your positions
 - 🙈 **[User preferences](../../settings/preferences.md)** — privacy mode
-- 🛠️ **[Planner engine](../../../developer/backend/pac_allocator.md)** — for developers: how the calculation works
+- 🛠️ **[Planner engine](../../../developer/backend/pac_allocator/index.md)** — for developers: how the calculation works
   and proves its plan

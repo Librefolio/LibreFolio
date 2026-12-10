@@ -102,4 +102,4 @@ Un contrôle qui **ne concorde pas** n'est jamais corrigé automatiquement : si 
 
 ## 🔗 Référence développeur
 
-→ [Importateur Crédit Agricole — Détails d'implémentation](../../../../developer/backend/brim/credit_agricole.md)
+→ [Importateur Crédit Agricole — Détails d'implémentation](../../../../developer/backend/brim/credit_agricole/index.md)

@@ -63,7 +63,7 @@ Option 3: the developer, 10/11/2026; the Rebalancer's plans approved on 12/11/20
 
 ## Links
 - [[features/F-108]], [[features/F-107]]
-- Engine developer page, «The objective»: `mkdocs_src/docs/developer/backend/pac_allocator.md`
+- Engine developer page, «The objective»: `mkdocs_src/docs/developer/backend/pac_allocator/index.md`
 - Source: `LibreFolio_developer_journal/Release_2/Phase_2/67_rebalancer/plan-phase02Rebalancer.prompt.md` (§3.1, §9),
   `LibreFolio_developer_journal/Release_2/Phase_2/67_rebalancer/plan-phase02Step2SingleObjective.prompt.md`,
   `LibreFolio_developer_journal/Release_2/Phase_2/67_rebalancer/plan-phase02Step8Slip.prompt.md`

@@ -150,4 +150,4 @@ leur nom (BTP, BOT, CCT…). Les obligations remboursées au pair ou en dessous,
 
 ## 🔗 Référence développeur
 
-→ [Architecture BRIM — notes Fineco](../../../developer/backend/brim/architecture.md#plugin-fineco)
+→ [Architecture BRIM — notes Fineco](../../../developer/backend/brim/architecture/fineco.md#plugin-fineco)

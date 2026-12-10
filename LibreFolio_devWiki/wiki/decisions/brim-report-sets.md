@@ -71,5 +71,5 @@ several files become one import without changing the single-file plugins.
 | Gap-fix step | `frontend/src/lib/features/transactions/import/GapFixStep.svelte` |
 | Tests | `backend/test_scripts/test_services/test_brim_report_sets.py` |
 | Gap-fix tests | `backend/test_scripts/test_services/test_brim_gap_fix.py` |
-| Developer doc ("Report sets") | `mkdocs_src/docs/developer/backend/brim/architecture.md` |
+| Developer doc ("Report sets") | `mkdocs_src/docs/developer/backend/brim/architecture/index.md` |
 | Design (§10 decisions) | `LibreFolio_developer_journal/Release_2/phases/26_brimDanskeBank/design-phase00BrimReportSets.md` |

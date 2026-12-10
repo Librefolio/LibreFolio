@@ -1,0 +1,130 @@
+# 🧰 Planner Tool Envelope
+
+How the two planner services sit on the Tool platform. The generic transport (executor, worker process, codecs,
+`tools.py` routes) is in [Tool plugins](../../architecture/patterns/tool_plugins.en.md).
+
+---
+
+## 🧰 Two services, two operations {: #tool-envelope }
+
+`PacAllocatorTool` (`tool_plugins/pac_allocator/plugin.py`) declares two `ToolService`s on one plugin, so both share its
+`contract_version` and `implementation_version`, `2.0.0`:
+
+| | `pac_allocator` | `portfolio_rebalancer` |
+|---|---|---|
+| Input | `PacPlannerRequest` | `RebalancerPlannerRequest` |
+| Output | `PacToolOutput` | `RebalancerToolOutput` |
+| UI | `component_key="pac-allocator"`, version `2.0.0` | `component_key="portfolio-rebalancer"`, version `1.0.0` |
+| Documentation | `user/tools/pac-allocator/` | `user/tools/portfolio-rebalancer/` |
+
+Each service answers two operations, `plan` and `preview`. Both are declared `pure`, with no deduplication, 262 144
+bytes of parameters and 512 KiB of result. The platform clamps the byte limits to its own (see
+[Tool plugins](../../architecture/patterns/tool_plugins.en.md)).
+
+- **`plan`**: the optimization. Its limits come from `plan_policy(turns)`, below. It is declared **not**
+  `deterministic`: every request draws fresh seeds (see [Seeded runs](solving.md#seeded-runs)). Among plans that reach
+  the same score, when the tie-breaks do not settle on one, the seed picks it; the user holds no seed.
+- **`preview`**: the numbers the screen shows before the calculation (see [The preview](#preview)). It runs no search
+  and stays `deterministic`. It claims no engine window and declares no phases: the platform's default limits hold
+  (`_PREVIEW_POLICY`).
+
+`compute` dispatches on `tool_code` and on the request's `operation`, never on the shape of the parameters.
+
+---
+
+## ⏱️ The plan's time limits {: #time-limits }
+
+Only one number is a product decision: **30 s per search run** (`RUN_LIMIT_MS = 30_000`). A plan runs three searches
+(`RUN_COUNT = 3`, `seed_runs.py`), never more at once than the usable CPUs. So the machine may need `T` turns
+(`turns_for(usable_cpus)`, the ceiling of 3 ÷ CPUs). `plan_policy` derives every other value from `T`:
+
+```text
+engine   = T × 30 000 + (T − 1) × 5 000     the runs' window; 5 000 = RUN_GRACE_SECONDS between turns
+soft     = engine + 14 000
+job      = soft + output_reserve              platform default, 1 000
+request  = ingress + queue + job + cleanup + response_reserve
+client   = request + 6 000
+```
+
+| Usable CPUs | `T` | `engine_timeout_ms` | `soft_timeout_ms` | `job_timeout_ms` | `request_timeout_ms` | `client_timeout_ms` |
+|---|---|---|---|---|---|---|
+| 3 or more | 1 | 30 000 | 44 000 | 45 000 | 59 000 | 65 000 |
+| 2 | 2 | 65 000 | 79 000 | 80 000 | 94 000 | 100 000 |
+| 1 | 3 | 100 000 | 114 000 | 115 000 | 129 000 | 135 000 |
+
+`queue_timeout_ms` and `cleanup_timeout_ms` are 5 000 in every row.
+
+- **Which row.** The plugin declares the one-turn row as `operations` and the whole table as
+  `operations_by_usable_cpus`. The platform picks the row once, with `operations_for` (`services/tools/catalog.py`):
+  the last row whose CPU count the machine reaches.
+- **Zero margin.** The margin of `request_timeout_ms` is zero: raising `queue`, `cleanup` or `job` by one millisecond
+  makes the operation policy invalid. An invalid policy removes the **whole Tool** from the catalog.
+- **Not measured.** The module header of `plugin.py` states the 30 s as provisional and not measured at representative
+  scale.
+
+`compute` claims the engine window with `context.claim_engine_window(post_engine_reserve_ms=2_000)`. It calls the
+planner with `solver_time_budget_seconds = min(30 s, window)`, one run's limit, and `solver_window_seconds = window`,
+the whole window of the turns. The 2 s reserve is a deliberate over-reserve for the exact replay and the report.
+
+---
+
+## 🚨 Failures and the log {: #failures }
+
+`_log_engine_failure` logs an unexpected exception (exception class and code location only, never the message or
+amounts) and re-raises it, so the platform answers `execution_failed`.
+
+- **`reason`.** The one exception to «no message»: the message of a class in `MESSAGE_SAFE_ERRORS`, a closed list
+  matched by exact type: `ExactReplayRejectedError`, `SolverStageError` and `SeededRunsFailedError`.
+  `test_pac_planner_tool_api.py` scans every place that raises them.
+- **`SeededRunsFailedError`** (no run of the three could be published) is answered `execution_failed` with
+  `retryable=True`.
+
+On the three-run path an exception **inside a run** never reaches `compute`. `seed_runs` catches it in the run's
+process, logs its class and code site (`Planner run failed`), and counts the run as one with no result (see
+[Seeded runs](solving.md#seeded-runs)).
+
+What reaches `compute` there is an exception raised before the runs (normalizer, policy view) or
+`SeededRunsFailedError`. The defects of the search (`ExactReplayRejectedError`, `SolverStageError`,
+`SolverInfeasibilityContradictedError`) propagate to `compute` only on the single-run path (fewer than two seeds).
+
+---
+
+## 📶 Progress phases {: #progress }
+
+`plan` declares `progress_phases=PLANNER_PHASES` (`progress.py`): `validate`, `model`, `search`, `verify`, `report`, in
+that order. The planner calls `context.report_progress` before each phase (`report_phase`).
+
+- **`search`** carries `step` and `total` over the named stages of the cascade; the canonical tie-break stages are not
+  counted (`solver._solve_stages`).
+- **Several runs.** `seed_runs` forwards the furthest named stage any run has started, as a step of the whole
+  (turn × stages + stage).
+- **Content.** A message carries a phase name and at most two counts, never a datum of the scenario.
+
+The platform forwards the phases on `POST /api/v1/tools/compute/stream`, a stream of JSON lines ending with the result
+line. The frontend reads it in `frontend/src/lib/features/tools/computeStream.ts`.
+
+---
+
+## 👁️ The Preview {: #preview }
+
+`preview_pac_allocation` and `preview_rebalancing` (`pac_allocator/preview.py`) read the same request as `plan`, with
+`operation: "preview"`, through the engine's own normalizer. Then they replay the **do-nothing plan** in exact
+arithmetic (`evaluate_do_nothing`). No compiler, no solver, no SCIP import. A ready answer
+(`result_state: "preview_ready"`) carries:
+
+| Field | PAC | Rebalancer |
+|---|---|---|
+| `total` | the cash the plan invests, `fixed_reference` | `F`, the plan's reference |
+| `items` | — | every target entry today, value and weight on `F` (Assets, every cash entry of the request, and an «other cash» item for what no entry holds); they cover `F` whole |
+| `fidelity_level_weights` | the `λ` of the three levels, from `FIDELITY_LEVEL_WEIGHTS` | the same |
+| `limit_problems` | the limit checks that make the plan `invalid` | the same |
+
+Two leniencies separate it from `plan`:
+
+- Limits that contradict each other or the portfolio do not stop it: they move from `issues` to `limit_problems`.
+- Targets that do not sum to one yet are counted on equal neutral weights (`COUNTED_ANYWAY`,
+  `_counted_with_neutral_weights` in `normalize.py`).
+
+A request that cannot be counted at all answers `preview_needs_input`, `preview_invalid` or `preview_unsupported` with
+the normalizer's issues. The frontend builds the table «Maximum acceptable cost» from `total` and
+`fidelity_level_weights` (`planner/acceptableCost.ts`); the plan reads only `λ`.
