@@ -83,4 +83,4 @@ lives where, inside and outside the layer, is in `backend.instructions.md`, sect
   `services/yield_on_cost.py`, `utils/financial/`).
 - Targeted selectors: `services financial-math`, `services roi-fifo-utils`, `services portfolio-engine`,
   `services lots-analysis-pure`, `utils roi-utils`. The test files keep their historical paths and names.
-- Developer guide: `mkdocs_src/docs/developer/backend/financial_math.md`.
+- Developer guide: `mkdocs_src/docs/developer/backend/financial_math/index.md`.

@@ -69,5 +69,5 @@ Pages updated: [[features/F-069]], [[decisions/docs-anchors-from-the-render]].
 | Writer agent | `.github/agents/docs-writer.agent.md` |
 | Connection security page | `mkdocs_src/docs/user/connection-security.en.md` |
 | Risk dashboard page (user) | `mkdocs_src/docs/user/dashboard/risk.en.md` |
-| Risk subsystem (developer) | `mkdocs_src/docs/developer/backend/risk/architecture.md` |
+| Risk subsystem (developer) | `mkdocs_src/docs/developer/backend/risk/architecture/index.md` |
 | Gallery fallback base | `mkdocs_src/overrides/main.html` |

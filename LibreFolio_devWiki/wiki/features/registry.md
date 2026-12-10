@@ -53,10 +53,10 @@
 | [[F-009]] | Broker CRUD | fullstack | `documented` | `user/brokers/index.en.md` |
 | [[F-010]] | Broker Sharing (Owner/Editor/Viewer roles) | fullstack | `documented` | `user/brokers/sharing.en.md` |
 | [[F-011]] | File Management (upload/list/delete broker reports) | fullstack | `documented` | `user/files/index.en.md` |
-| [[F-012]] | BRIM Framework (broker report import pipeline) | fullstack | `implemented` | [`dev/be/brim/architecture.md`](developer/backend/brim/architecture.md) |
+| [[F-012]] | BRIM Framework (broker report import pipeline) | fullstack | `implemented` | [`dev/be/brim/architecture.md`](developer/backend/brim/architecture/index.md) |
 | [[F-013]] | BRIM Broker Parser Plugins | backend | `documented` | [`dev/be/brim/providers_list.md`](developer/backend/brim/providers_list.md) |
 | [[F-014]] | Image Upload & Crop (broker icon) | fullstack | `documented` | `user/misc/image-crop.en.md` |
-| [[F-103]] | BRIM Report Sets (one import from several exports; gap fix) | fullstack | `documented` | [`dev/be/brim/architecture.md`](developer/backend/brim/architecture.md) |
+| [[F-103]] | BRIM Report Sets (one import from several exports; gap fix) | fullstack | `documented` | [`dev/be/brim/architecture.md`](developer/backend/brim/architecture/index.md) |
 
 ---
 
@@ -130,7 +130,7 @@
 
 | Code | Title | Layer | Status | mkdocs |
 |------|-------|-------|--------|--------|
-| [[F-052]] | Market Data Scheduler (embedded asyncio daemon) | backend | `documented` | [`dev/be/scheduler.md`](developer/backend/scheduler.md) |
+| [[F-052]] | Market Data Scheduler (embedded asyncio daemon) | backend | `documented` | [`dev/be/scheduler.md`](developer/backend/scheduler/index.md) |
 | [[F-053]] | Scheduler Settings UI (admin Global settings) | frontend | `documented` | `admin/settings.en.md` |
 
 ---
@@ -156,7 +156,7 @@
 | [[F-057]] | Currency Conversion (triangulation via FX graph) | backend | `implemented` | — |
 | [[F-058]] | ROI Calculations (TWRR + MWRR) | backend | `documented` | `financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.en.md` |
 | [[F-107]] | PAC allocator (purchase planner: SCIP search, exact replay, broker increments) | fullstack | `documented` | `user/tools/pac-allocator/index.en.md` |
-| [[F-110]] | Risk engine (analytic plugins, quant libraries in spawned processes) | backend | `documented` | [`dev/be/risk/architecture.md`](developer/backend/risk/architecture.md) |
+| [[F-110]] | Risk engine (analytic plugins, quant libraries in spawned processes) | backend | `documented` | [`dev/be/risk/architecture.md`](developer/backend/risk/architecture/index.md) |
 
 ---
 
