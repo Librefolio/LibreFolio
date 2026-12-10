@@ -45,7 +45,7 @@ LIBREFOLIO_PUBLIC_URL=https://librefolio.example.com
 
 - l'email di prova funziona comunque;
 - **Richiedi verifica email** non può essere attivato ([Verifica email](verification.md#verification));
-- i link che copi, ad esempio dalla [riga di comando](../cli_tools.md), restano come sono.
+- i link che copi, ad esempio dalla [riga di comando](../cli_tools/index.md), restano come sono.
 
 **Per quanto tempo i link sono validi**, scritto nell'email:
 

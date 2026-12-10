@@ -27,7 +27,7 @@
 
     Nada ha cambiado todavía: el servidor sigue funcionando con sus datos, y la copia comprobada espera en `.restore/stage/<id>/`, por mucho que tarde.
 
-3. **Reinicia LibreFolio** cuando te venga bien: detén todo el servidor y luego [vuelve a iniciarlo](../cli_tools.md#start-the-server); con Docker, `docker compose restart librefolio` ([Hacer copias de seguridad con Docker](docker.md#backup-docker)). Si el servidor está detenido, su siguiente inicio aplica la restauración.
+3. **Reinicia LibreFolio** cuando te venga bien: detén todo el servidor y luego [vuelve a iniciarlo](../cli_tools/server.md#start-the-server); con Docker, `docker compose restart librefolio` ([Hacer copias de seguridad con Docker](docker.md#backup-docker)). Si el servidor está detenido, su siguiente inicio aplica la restauración.
 
     Resultado: ese inicio aplica la restauración antes de leer ningún dato (más abajo).
 

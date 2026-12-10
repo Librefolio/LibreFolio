@@ -16,7 +16,7 @@ La scheda ha tre parti: i **posti** occupati, in alto; gli **Account**; i **Link
 
 !!! tip "💻 Su un server senza browser"
 
-    La [riga di comando](../cli_tools.md) esegue la maggior parte di queste operazioni, sul server, nella cartella di LibreFolio:
+    La [riga di comando](../cli_tools/index.md) esegue la maggior parte di queste operazioni, sul server, nella cartella di LibreFolio:
 
     ```bash
     pipenv run ./dev.py user invite
@@ -28,7 +28,7 @@ La scheda ha tre parti: i **posti** occupati, in alto; gli **Account**; i **Link
     pipenv run ./dev.py user reset-onboarding <username>
     ```
 
-    Con Docker, il comando va nel container: «Dove eseguire i comandi» in [Strumenti da riga di comando](../cli_tools.md).
+    Con Docker, il comando va nel container: «Dove eseguire i comandi» in [Strumenti da riga di comando](../cli_tools/index.md).
     La riga di comando supera anche il limite utenti. Non può eliminare un account né revocare un invito.
 
 ---
@@ -37,6 +37,6 @@ La scheda ha tre parti: i **posti** occupati, in alto; gli **Account**; i **Link
 
 - 📝 **[Variabili d'ambiente](../configuration_accounts.md#accounts)** — «Account e registrazioni»: `LIBREFOLIO_MAX_USERS`, `LIBREFOLIO_REGISTRATION` e `LIBREFOLIO_PUBLIC_URL`
 - ⚙️ **[Impostazioni globali](../settings/index.md)** — «Chi può registrarsi»: l'impostazione **Registrazione**
-- 🛠️ **[Strumenti da riga di comando](../cli_tools.md)** — «Gestisci utenti»: la maggior parte di queste operazioni, senza browser
+- 🛠️ **[Strumenti da riga di comando](../cli_tools/index.md)** — «Gestisci utenti»: la maggior parte di queste operazioni, senza browser
 - 👤 **[Profilo](../../user/settings/profile.md)** — Il tuo account e come eliminarlo
 - 🧑‍💻 Per gli sviluppatori: **[API amministratore](../../developer/architecture/access_control/admin_api.md#admin-user-api)** e **[Componenti delle impostazioni](../../developer/frontend/components/features/settings/users.md#userstab)**

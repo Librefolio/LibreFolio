@@ -26,7 +26,7 @@ Per chi installa e gestisce LibreFolio. Quasi tutto si fa in uno di tre posti: d
 - 👥 **[Utenti e inviti](users/index.md)**: la scheda **Utenti** dell'app: inviti, link di reimpostazione della password, diritti di amministratore, disattivazione ed eliminazione.
 
 ### 🧹 Manutenzione e operazioni
-- 🛠️ **[Strumenti di amministrazione CLI](cli_tools.md)**: lo script `dev.py` per gestione utenti, aggiornamenti del database e backup dell'istanza.
+- 🛠️ **[Strumenti di amministrazione CLI](cli_tools/index.md)**: lo script `dev.py` per gestione utenti, aggiornamenti del database e backup dell'istanza.
 - 💾 **[Backup, ripristino e trasferimento](backup_restore/index.md)**: un unico archivio con l'intera istanza, da Impostazioni › Amministrazione › Backup o da riga di comando: crealo, verificalo, ripristinalo, sposta LibreFolio tra due installazioni.
 - 📂 **[Struttura del filesystem](filesystem.md)**: dove stanno database, log, caricamenti e cartelle temporanee, e come eseguire i backup.
 

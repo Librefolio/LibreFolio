@@ -27,7 +27,7 @@
 
     Nothing has changed yet: the server keeps running on its data, and the checked copy waits in `.restore/stage/<id>/`, however long it takes.
 
-3. **Restart LibreFolio** when it suits you: stop the whole server, then [start it again](../cli_tools.md#start-the-server); with Docker, `docker compose restart librefolio` ([Back Up with Docker](docker.md#backup-docker)). If the server is stopped, its next start applies the restore.
+3. **Restart LibreFolio** when it suits you: stop the whole server, then [start it again](../cli_tools/server.md#start-the-server); with Docker, `docker compose restart librefolio` ([Back Up with Docker](docker.md#backup-docker)). If the server is stopped, its next start applies the restore.
 
     Result: that start applies the restore before it reads any data (below).
 

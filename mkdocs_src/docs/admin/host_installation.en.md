@@ -116,13 +116,13 @@ The other variables: [Environment Variables Guide](configuration/index.md).
 pipenv run ./dev.py server
 ```
 
-Result: LibreFolio answers on `http://localhost:6040`. The first start builds the web interface and the documentation: a few minutes. Workers, another port, the other options: [Command-Line Tools](cli_tools.md#start-the-server).
+Result: LibreFolio answers on `http://localhost:6040`. The first start builds the web interface and the documentation: a few minutes. Workers, another port, the other options: [Command-Line Tools](cli_tools/server.md#start-the-server).
 
 ### 👤 6. Create Your Account
 
 **Where:** browser, `http://localhost:6040`, link **Register here** below the login form.
 
-Result: the first account registered becomes the administrator. To manage users from the terminal, see [Command-Line Tools](cli_tools.md). To have LibreFolio create the administrator at its first start, see [The Initial Administrator](configuration_accounts.md#initial-admin).
+Result: the first account registered becomes the administrator. To manage users from the terminal, see [Command-Line Tools](cli_tools/index.md). To have LibreFolio create the administrator at its first start, see [The Initial Administrator](configuration_accounts.md#initial-admin).
 
 ---
 

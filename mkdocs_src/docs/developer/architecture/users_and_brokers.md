@@ -73,7 +73,7 @@ Whoever has a shell on the server manages accounts with the user CLI (`./dev.py 
   password-reset links, gives the [initial administrator](access_control/initial_admin.md#initial-admin) a new setup
   link (`user setup-link`), and restarts a user's onboarding;
 - it has no command to list or revoke invitations, to sign an account out without another change, or to delete an
-  account ([Command-Line Tools](../../admin/cli_tools.md)).
+  account ([Command-Line Tools](../../admin/cli_tools/index.md)).
 
 ## 🏗️ User-Broker Mapping and Data Segregation
 

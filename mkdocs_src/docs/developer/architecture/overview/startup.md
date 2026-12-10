@@ -167,7 +167,7 @@ connection with `trusted_schema` off, it logs one warning when the database hold
 codes: names or numbers saved as written by earlier versions.
 
 The reader's side is in the admin guide,
-[Command-Line Tools](../../../admin/cli_tools.md), «Currency Codes That Are Not ISO Codes». Its scans take about 0.6 s
+[Command-Line Tools](../../../admin/cli_tools/index.md), «Currency Codes That Are Not ISO Codes». Its scans take about 0.6 s
 at a million price rows. It never stops the startup.
 
 ### 📥 The BRIM parse-pool warm-up {: #brim-parse-pool }

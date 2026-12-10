@@ -26,7 +26,7 @@ Pour les personnes qui installent et exploitent LibreFolio. Presque tout se fait
 - 👥 **[Utilisateurs et invitations](users/index.md)** : l'onglet **Utilisateurs** de l'application : invitations, liens de réinitialisation du mot de passe, droits d'administrateur, désactivation et suppression.
 
 ### 🧹 Maintenance et exploitation
-- 🛠️ **[Outils d'administration en ligne de commande](cli_tools.md)** : le script `dev.py` pour la gestion des utilisateurs, les mises à niveau de la base de données et les sauvegardes de l'instance.
+- 🛠️ **[Outils d'administration en ligne de commande](cli_tools/index.md)** : le script `dev.py` pour la gestion des utilisateurs, les mises à niveau de la base de données et les sauvegardes de l'instance.
 - 💾 **[Sauvegarde, restauration et déplacement](backup_restore/index.md)** : une archive unique avec toute l'instance, depuis Paramètres › Administration › Sauvegarde ou en ligne de commande : la créer, la vérifier, la restaurer, déplacer LibreFolio d'une installation à l'autre.
 - 📂 **[Structure du système de fichiers](filesystem.md)** : où se trouvent les bases de données, les journaux, les fichiers téléversés et les dossiers temporaires, et comment effectuer des sauvegardes.
 

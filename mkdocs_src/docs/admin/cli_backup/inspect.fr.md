@@ -35,7 +35,7 @@ L’archive reprend l’arborescence du répertoire de données et ne contient q
 | `scenario_catalog/` | Vos propres scénarios de stress, si vous en avez ajouté |
 | `secrets/instance.key` | Dans une [archive sécurisée](secure.md#backup-secure) uniquement, lorsque LibreFolio a généré la clé d’instance : son texte, hors de la liste de fichiers du manifeste. Une restauration la lit pour rechiffrer les secrets enregistrés, et ne la décompresse jamais |
 
-Tout le reste est exclu : `secrets/` (mais `secrets/instance.key` dans une archive sécurisée), `logs/`, `scheduler_state.json`, le dossier `backups/`, le marqueur `.librefolio-production-data` et les fichiers de travail de SQLite à côté de la base de données : `app.db-wal`, `app.db-shm`, `app.db.post-migration.lock` et les copies `.bak` des [corrections post-migration](../cli_tools.md#post-migration-fixes). La copie de la base de données contient déjà ce qui attendait dans `app.db-wal`. Les liens symboliques et les fichiers spéciaux ne sont jamais suivis ni archivés.
+Tout le reste est exclu : `secrets/` (mais `secrets/instance.key` dans une archive sécurisée), `logs/`, `scheduler_state.json`, le dossier `backups/`, le marqueur `.librefolio-production-data` et les fichiers de travail de SQLite à côté de la base de données : `app.db-wal`, `app.db-shm`, `app.db.post-migration.lock` et les copies `.bak` des [corrections post-migration](../cli_tools/post_migration_fixes.md#post-migration-fixes). La copie de la base de données contient déjà ce qui attendait dans `app.db-wal`. Les liens symboliques et les fichiers spéciaux ne sont jamais suivis ni archivés.
 
 !!! warning "🔑 La clé d’instance n’est que dans une archive sécurisée"
 

@@ -88,7 +88,7 @@ Pour les espaces réservés `${…}` du fichier Compose, comme `${PORT:-6040}`, 
         | `migrations` | `ahead` | La base de données est à une migration que cette version ne connaît pas : les données viennent d’un LibreFolio plus récent. Utilisez cette version ou une plus récente : [Jamais de retour en arrière](backup_moving.md#never-backwards) |
         | `migrations` | `unknown` | Impossible de le dire, par exemple pendant que la base de données est `unreachable` |
 
-    La réponse ne contient jamais de détails ni de chemins : LibreFolio les écrit dans son propre journal (`docker compose logs librefolio`) sous la forme `Instance not ready`, une fois à chaque changement d’état. `db current` montre la migration de la base de données ([Appliquer les migrations](cli_tools.md#apply-migrations)).
+    La réponse ne contient jamais de détails ni de chemins : LibreFolio les écrit dans son propre journal (`docker compose logs librefolio`) sous la forme `Instance not ready`, une fois à chaque changement d’état. `db current` montre la migration de la base de données ([Appliquer les migrations](cli_tools/database.md#apply-migrations)).
 
 ### 💾 Répertoire de données : `LibreFolio-data/`
 
@@ -272,12 +272,12 @@ Un simple `docker compose exec librefolio python dev.py <cmd>` s’exécute en r
 | `./dev.py docker exec server --test` | S’arrête avec `Frontend build failed. Server not started.` : le mode test reconstruit l’application web en débogage, ce qui exige Node.js et les sources ; l’image n’a que la construction de production, sans Node.js. Comme `./dev.py mkdocs gallery`, il relève d’une copie de développement du dépôt |
 
 **Les migrations de base de données ne demandent aucune commande.** Le serveur applique celles en attente à chaque démarrage : après `docker compose pull` et `docker compose up -d`, il n’y a rien d’autre à faire ; `docker compose restart librefolio` les relance après un échec.
-Le redémarrage ne sert à rien quand la mise à niveau vers la 1.3 s’arrête parce que deux comptes ont la même adresse e-mail à la casse près : séparez d’abord les deux comptes, comme l’explique « Deux comptes avec la même adresse e-mail » dans [Outils en ligne de commande](cli_tools.md).
+Le redémarrage ne sert à rien quand la mise à niveau vers la 1.3 s’arrête parce que deux comptes ont la même adresse e-mail à la casse près : séparez d’abord les deux comptes, comme l’explique « Deux comptes avec la même adresse e-mail » dans [Outils en ligne de commande](cli_tools/index.md).
 N’utilisez pas `./dev.py docker exec db upgrade` : `db upgrade` exige le serveur arrêté, et dans le conteneur le serveur est le processus principal, toujours en cours d’exécution.
 
 ## 🩹 Correctifs post-migration {: #post-migration-fixes }
 
-À chaque démarrage, juste après les migrations en attente, le serveur exécute les **correctifs post-migration** : des réparations qu’une migration ne peut pas faire. Ce qu’ils réparent et ce que dit le journal : [Outils en ligne de commande → Correctifs post-migration](cli_tools.md#post-migration-fixes). Avec Docker :
+À chaque démarrage, juste après les migrations en attente, le serveur exécute les **correctifs post-migration** : des réparations qu’une migration ne peut pas faire. Ce qu’ils réparent et ce que dit le journal : [Outils en ligne de commande → Correctifs post-migration](cli_tools/post_migration_fixes.md#post-migration-fixes). Avec Docker :
 
 - le journal est la sortie du conteneur (`./dev.py docker logs` ou `docker compose logs`), aussi enregistrée dans `LibreFolio-data/logs/` ;
 - la copie conservée par un correctif en échec se trouve à côté de la base de données, dans `LibreFolio-data/sqlite/`, par exemple `app.db.pre-autoincrement-20261008T101500Z.bak`.
@@ -305,7 +305,7 @@ Fix autoincrement: would_apply
 Orphan broker folder: broker_reports/uploaded/broker_7
 ```
 
-Chaque correctif est `clean` (rien à faire), `would_apply` (simulation), `applied` ou `failed` ; il liste aussi une sauvegarde conservée, les erreurs et chaque transfert de titres envoyé à un courtier supprimé, avec le coût qu’il prend ou la raison pour laquelle il reste tel quel ([détails](cli_tools.md#post-migration-fixes)).
+Chaque correctif est `clean` (rien à faire), `would_apply` (simulation), `applied` ou `failed` ; il liste aussi une sauvegarde conservée, les erreurs et chaque transfert de titres envoyé à un courtier supprimé, avec le coût qu’il prend ou la raison pour laquelle il reste tel quel ([détails](cli_tools/post_migration_fixes.md#post-migration-fixes)).
 Code de sortie `0` quand rien n’a échoué, simulation comprise ; `1` si un correctif, le contrôle d’intégrité ou la conversion de ces transferts a échoué.
 
 ## 🧪 Mode test
@@ -467,7 +467,7 @@ L’attestation couvre tous les tags qui pointent vers le même digest (`1.3.0`,
 ## 🔗 Voir aussi
 
 - 📄 **[Guide d’installation](../user/installation.md)** — Première installation, Variantes d’image
-- 📄 **[Outils en ligne de commande](cli_tools.md)** — Appliquer les migrations, Correctifs post-migration
+- 📄 **[Outils en ligne de commande](cli_tools/index.md)** — Appliquer les migrations, Correctifs post-migration
 - 📄 **[Sauvegardes](cli_backup/docker.md#backup-docker)** — Sauvegarder avec Docker
 - 📄 **[Organisation du système de fichiers](filesystem.md)** — Ce qu’il faut sauvegarder
 - 📄 **[Vérifier la sécurité de la connexion](connection_checks.md)** — Derrière un proxy inverse, L’adresse du visiteur

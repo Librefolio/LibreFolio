@@ -55,7 +55,7 @@ Non attendono mai:
 
 - il primo account di una nuova istanza, il suo amministratore;
 - l'amministratore che LibreFolio crea da `LIBREFOLIO_ADMIN_EMAIL`, attivato dal suo link di configurazione;
-- gli account creati con `user create` sulla [riga di comando](../cli_tools.md);
+- gli account creati con `user create` sulla [riga di comando](../cli_tools/index.md);
 - gli account che già esistono.
 
 **I testi della pagina di accesso** subito dopo la registrazione:

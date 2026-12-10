@@ -2,7 +2,7 @@
 
 Cette page du guide des commandes couvre `dev.py backup` : créer, vérifier et restaurer une archive, suivre une restauration, travailler avec Docker.
 
-Le reste du guide commence à [Outils en ligne de commande](../cli_tools.md).
+Le reste du guide commence à [Outils en ligne de commande](../cli_tools/index.md).
 
 !!! tip "🖱️ Vous préférez les boutons aux commandes ?"
 
@@ -38,4 +38,4 @@ Un chemin relatif (`-o`, archives, fichiers de mot de passe) part de la racine d
 
 ## 🔗 Voir aussi
 
-- 📄 **[Outils en ligne de commande](../cli_tools.md)** — Démarrer le serveur, gérer les utilisateurs, maintenir la base de données, …
+- 📄 **[Outils en ligne de commande](../cli_tools/index.md)** — Démarrer le serveur, gérer les utilisateurs, maintenir la base de données, …

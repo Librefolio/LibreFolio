@@ -182,7 +182,7 @@ change the email, ask for a reset, choose the password.
 
 So an email change asks for the current password and ends the account's other sessions. No other route changes an
 account's email. On the server, `./dev.py user set-email` does, through the same `user_service.update_profile()` and
-without a password ([Command-Line Tools](../../../admin/cli_tools.md), «Change the Email Address of an Account»).
+without a password ([Command-Line Tools](../../../admin/cli_tools/index.md), «Change the Email Address of an Account»).
 
 ```mermaid
 flowchart TD

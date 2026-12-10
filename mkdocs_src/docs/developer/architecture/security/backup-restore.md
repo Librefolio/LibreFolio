@@ -25,7 +25,7 @@ flowchart LR
 | `backend/app/api/v1/backup/restore.py` | The routes |
 | `scripts/backup_cli.py` | The command line |
 
-The administrator's side is «Restore an Archive» in [Command-Line Tools](../../../admin/cli_tools.md).
+The administrator's side is «Restore an Archive» in [Command-Line Tools](../../../admin/cli_tools/index.md).
 
 ## 🧮 The Control Totals of the Copy {: #backup-restore-totals }
 

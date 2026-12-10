@@ -25,7 +25,7 @@ Fai clic sull'**icona del lucchetto** (🔒) nell'intestazione.
 
 ??? tip "💻 Impostazioni mancanti — ricreale dalla riga di comando"
 
-    Ogni avvio del server ricrea le impostazioni mancanti con il loro valore predefinito. Per farlo senza riavviare, **nel terminale del server**, con lo [strumento da riga di comando](../cli_tools.md):
+    Ogni avvio del server ricrea le impostazioni mancanti con il loro valore predefinito. Per farlo senza riavviare, **nel terminale del server**, con lo [strumento da riga di comando](../cli_tools/index.md):
 
     ```bash
     pipenv run ./dev.py user init-settings

@@ -102,7 +102,7 @@ the value and the code it stands for (`978` is `EUR`), and offers no exchange ra
 
 - When the value is your own default currency, the warning tells you to choose it again in **Settings › Preferences**.
 - Your administrator can list every such value with `./dev.py db currencies`
-  ([Currency Codes That Are Not ISO Codes](../../admin/cli_tools.md#currency-codes)).
+  ([Currency Codes That Are Not ISO Codes](../../admin/cli_tools/currency_codes.md#currency-codes)).
 
 ??? info "Data from an earlier version"
 

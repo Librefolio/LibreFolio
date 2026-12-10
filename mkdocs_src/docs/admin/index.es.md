@@ -26,7 +26,7 @@ Para las personas que instalan y ejecutan LibreFolio. Casi todo se hace en uno d
 - 👥 **[Usuarios e invitaciones](users/index.md)**: la pestaña **Usuarios** de la aplicación: invitaciones, enlaces de restablecimiento de contraseña, derechos de administrador, desactivación y eliminación.
 
 ### 🧹 Mantenimiento y operaciones
-- 🛠️ **[Herramientas de administración de CLI](cli_tools.md)**: el script `dev.py` para la gestión de usuarios, las actualizaciones de la base de datos y las copias de seguridad de la instancia.
+- 🛠️ **[Herramientas de administración de CLI](cli_tools/index.md)**: el script `dev.py` para la gestión de usuarios, las actualizaciones de la base de datos y las copias de seguridad de la instancia.
 - 💾 **[Copia de seguridad, restauración y traslado](backup_restore/index.md)**: un único archivo con toda la instancia, desde Configuración › Administración › Copia de seguridad o desde la línea de comandos: créalo, compruébalo, restáuralo y traslada LibreFolio entre dos instalaciones.
 - 📂 **[Estructura del sistema de archivos](filesystem.md)**: dónde se guardan las bases de datos, los registros, los archivos subidos y las carpetas temporales, y cómo hacer copias de seguridad.
 
