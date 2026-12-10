@@ -3,7 +3,7 @@
 `backend/app/services/financial_math/price_marks.py` answers the one question every engine needs —
 *what is the per-unit mark of asset X on day D?* — with a single coherent daily model, so
 charts, valuation (NAV) and metrics (MWRR/TWRR/ROI) all read from the **same** numbers. The
-module belongs to the [financial math layer](../financial_math.md).
+module belongs to the [financial math layer](../financial_math/index.md).
 
 Since the legacy valuation engine was removed (1.1 dev cycle), the resolver is **the only
 valuation path**: there is no market-only fallback cascade and no transition flag. If a price

@@ -136,4 +136,4 @@ loro nome (BTP, BOT, CCT…). Le obbligazioni rimborsate alla pari o sotto la pa
 
 ## 🔗 Riferimenti per sviluppatori
 
-→ [Architettura BRIM — note Fineco](../../../developer/backend/brim/architecture.md#plugin-fineco)
+→ [Architettura BRIM — note Fineco](../../../developer/backend/brim/architecture/fineco.md#plugin-fineco)

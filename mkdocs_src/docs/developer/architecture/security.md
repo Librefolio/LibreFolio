@@ -1667,7 +1667,7 @@ shape:
 
 ### 🔒 Private Endpoints (auth required)
 
-All other endpoints — including Auth (profile, password), Settings (user settings, onboarding progress, and the global settings: any signed-in user reads them through `GET /settings/global`, only an administrator writes them; the login page needs none of them, it reads `/system/instance`), System diagnostics (`/system/plugin-diagnostics`), the block page (`/system/block`, see [Instance Block](#instance-block)), the catch-up of the prices (`/system/price-refresh`, see [Catch-up Progress](../backend/scheduler.md#price-refresh)), Brokers, BRIM (files and plugins), Transactions, **Uploads** (CRUD + file serving + plugin assets), FX, Assets, Risk, Tools, Backup, and Users — require a valid session cookie. The routes of the hosting panel take a token of their own instead of a session cookie, one per scope, sent as `Authorization: Bearer`: the backup routes (`/backup/panel/*`, `LIBREFOLIO_BACKUP_DOWNLOAD_TOKEN`), the scheduled wake-up (`/system/wake-sync`, `LIBREFOLIO_WAKE_TOKEN`) and the setup status (`/panel/status`, `LIBREFOLIO_PANEL_STATUS_TOKEN`); the panel's restore (`/backup/panel/restore/*`, scope `backup:restore`) takes a signed ticket only, never a token. One dependency checks them all, `panel_access(scope)`: a missing or wrong token answers `401`, too many refused ones from an address `429`, and while a scope's token is not set its routes answer `404`, as a path that does not exist: see [The Hosting Panel's Access](#panel-access) below. The account administration routes of `/users` (every route but `/users/search`) also require an administrator (`require_admin`): see [Administrator API](access_control.md#admin-user-api). So does `GET /security/checks`, the configuration checks on demand: see [The Checks on Demand](#security-checks-endpoint).
+All other endpoints — including Auth (profile, password), Settings (user settings, onboarding progress, and the global settings: any signed-in user reads them through `GET /settings/global`, only an administrator writes them; the login page needs none of them, it reads `/system/instance`), System diagnostics (`/system/plugin-diagnostics`), the block page (`/system/block`, see [Instance Block](#instance-block)), the catch-up of the prices (`/system/price-refresh`, see [Catch-up Progress](../backend/scheduler/catch_up_progress.md#price-refresh)), Brokers, BRIM (files and plugins), Transactions, **Uploads** (CRUD + file serving + plugin assets), FX, Assets, Risk, Tools, Backup, and Users — require a valid session cookie. The routes of the hosting panel take a token of their own instead of a session cookie, one per scope, sent as `Authorization: Bearer`: the backup routes (`/backup/panel/*`, `LIBREFOLIO_BACKUP_DOWNLOAD_TOKEN`), the scheduled wake-up (`/system/wake-sync`, `LIBREFOLIO_WAKE_TOKEN`) and the setup status (`/panel/status`, `LIBREFOLIO_PANEL_STATUS_TOKEN`); the panel's restore (`/backup/panel/restore/*`, scope `backup:restore`) takes a signed ticket only, never a token. One dependency checks them all, `panel_access(scope)`: a missing or wrong token answers `401`, too many refused ones from an address `429`, and while a scope's token is not set its routes answer `404`, as a path that does not exist: see [The Hosting Panel's Access](#panel-access) below. The account administration routes of `/users` (every route but `/users/search`) also require an administrator (`require_admin`): see [Administrator API](access_control.md#admin-user-api). So does `GET /security/checks`, the configuration checks on demand: see [The Checks on Demand](#security-checks-endpoint).
 
 !!! info "📁 Files are protected too"
 
@@ -1859,7 +1859,7 @@ data, is answered by the rules below: no message or traceback in an answer, no q
   traceback paths and values: both go to the log, and only there. `detail` stays what the route wrote.
 - **The log gets the failure once.** One exception object can reach several requests. The portfolio engine runs one
   build per key at a time, and when the build fails, every request waiting on it gets the same exception
-  ([one build per key](../backend/financial_math.md#single-flight), MF-J45b/d); the risk engines
+  ([one build per key](../backend/financial_math/portfolio_engine.md#single-flight), MF-J45b/d); the risk engines
   (`backend/app/services/risk/quant/engine.py`, `optimization_engine.py`) do the same. One mark on the object let the
   first request that logged the failure silence the others, which answered with ids no line carried. Since lot H-60r
   the mark is per request ([Request Logs](#request-logs)): the safety net writes the traceback once, and a short line
@@ -1980,7 +1980,7 @@ Each uploaded static file (`<data directory>/custom-uploads/<uuid>.<ext>`, with 
   atomically (a temporary file in the same folder, then `os.replace`). A scope changed through one worker holds at
   once in the others, and no reader sees half a file.
 
-The broker report files of [BRIM](../backend/brim/architecture.md) answer differently, and deliberately so: their
+The broker report files of [BRIM](../backend/brim/architecture/index.md) answer differently, and deliberately so: their
 routes (`/brokers/import/files/…`) give `403` to a user without access to the file's broker.
 
 Tests: `./dev.py test services static-uploads`, `./dev.py test api uploads` and `./dev.py test api uploads-serve-file`.
@@ -2101,7 +2101,7 @@ the API's documentation where it is on (`/api/v1/docs`, `/api/v1/redoc`, `/api/v
 covered: the browser still loads the app, which turns the first `423` into the block page (see
 [Instance block](../frontend/state/app-state.md#instance-block)). The scheduler does not go through
 HTTP, so the guard does not reach it: `run_due_jobs()` checks `instance_blocked()` itself and runs no
-job on a blocked instance ([Scheduler](../backend/scheduler.md#run-checks)).
+job on a blocked instance ([Scheduler](../backend/scheduler/run_loop.md#run-checks)).
 
 ### ⏳ Awaiting Restore {: #await-restore }
 
@@ -2598,7 +2598,7 @@ the commit), `restart.py`, `outcome.py` (the ticket of the outcome), `restore_jo
 `backend/app/api/v1/backup/restore.py`, the command line in `scripts/backup_cli.py`. The administrator's side is
 «Restore an Archive» in [Command-Line Tools](../../admin/cli_tools.md).
 
-The check also compares the ledger's control totals ([Ledger Control Totals](../backend/financial_math.md#ledger-totals))
+The check also compares the ledger's control totals ([Ledger Control Totals](../backend/financial_math/ledger_totals.md#ledger-totals))
 that the backup recorded in its manifest with the copy's, once it is up to date (lot B-13, `instance_backup/totals.py`):
 a difference is a warning (`control_totals_changed`), never a refusal, since a migration may correct data. The copy's
 totals, like the snapshot's at the backup, come from J's `compute_control_totals()` on an engine of their own over an

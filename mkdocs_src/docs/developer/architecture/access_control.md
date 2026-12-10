@@ -38,7 +38,7 @@ There are three roles with increasing levels of privilege:
 
 For BRIM report files the administrator (`is_superuser`) needs no role, a file with no broker is its
 uploader's and the administrator's only, and a parse also needs EDITOR or OWNER on the broker it
-imports into: see [Who reaches a report file](../backend/brim/architecture.md#file-access).
+imports into: see [Who reaches a report file](../backend/brim/architecture/files.md#file-access).
 
 ### 📋 Role Definitions
 
@@ -68,7 +68,7 @@ aggregation**, never for permissions:
   but not the underlying data, so they also join the cache fingerprint for instant invalidation.
 - `apply_ownership_share=False` on the report and the positions series (for the broker page) skips the scaling:
   every broker counts whole, as an EDITOR sees it, whatever the role and the share (`native_cash.broker_shares()`,
-  [the whole broker](../backend/financial_math.md#whole-broker)).
+  [the whole broker](../backend/financial_math/portfolio_engine.md#whole-broker)).
 
 ### 🔒 The "Last Owner" Rule
 

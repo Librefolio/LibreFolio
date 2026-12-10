@@ -8,7 +8,7 @@ core resolves them, stores them, protects the secret ones and hands them to the 
   `BoundSettings`, in `backend/app/services/plugin_settings/contract.py`
 - **Families**: asset providers (`AssetSourceProvider`), FX providers (`FXRateProvider`) and the
   broker-import plugins (`BRIMProvider`, `brim`: the generic CSV declares the order of day and month:
-  [BRIM settings](../../backend/brim/architecture.md#brim-settings)) and the Tool plugins (`ToolPlugin`,
+  [BRIM settings](../../backend/brim/architecture/settings.md#brim-settings)) and the Tool plugins (`ToolPlugin`,
   `tool`: prepared, no shipped Tool declares a field yet: [A Field in a Tool Plugin](#tool-field))
 - **API**: `GET /api/v1/settings/plugins` and `PATCH /api/v1/settings/plugins/bulk`
 - **Interface**: the **Plugins** tab of Settings, and **Configure** in the asset dialog and in the
@@ -122,8 +122,8 @@ resolves the values instead, and only for a plugin that declares fields:
 create a plugin (the detection of the plugin, `api/v1/brokers/` for the preview and the report sets,
 `brim_report_sets.get_set_plugin`, `brim_gap_fix`) see the defaults and no secret: a value a plugin needs there
 must not depend on a setting. The details are in
-[BRIM settings](../../backend/brim/architecture.md#brim-settings). How a BRIM plugin declares a field, and when a
-parse is stale because a setting changed: [A field in a BRIM plugin](../../backend/brim/architecture.md#brim-field-contract).
+[BRIM settings](../../backend/brim/architecture/settings.md#brim-settings). How a BRIM plugin declares a field, and when a
+parse is stale because a setting changed: [A field in a BRIM plugin](../../backend/brim/architecture/settings.md#brim-field-contract).
 
 ### 🧰 A Field in a Tool Plugin {: #tool-field }
 
@@ -1008,7 +1008,7 @@ builds that snapshot without the withheld classes (`_withheld()`, once, in the m
 `get_snapshot()`, `get_definition()` and `get_plugin_instance()` never serve a `test_only` Tool outside
 test mode.
 The test plugin of the BRIM family therefore lives in a test module, never under `brim_providers/`
-([BRIM settings](../../backend/brim/architecture.md#brim-settings)).
+([BRIM settings](../../backend/brim/architecture/settings.md#brim-settings)).
 
 ---
 

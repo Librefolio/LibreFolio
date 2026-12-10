@@ -125,4 +125,4 @@ Tras la **Revisión**, LibreFolio compara lo que tendrá con lo que declara el b
 
 ## 🔗 Referencia para desarrolladores
 
-→ [Importador de Danske Bank (referencia para desarrolladores)](../../../../developer/backend/brim/danske_bank.md)
+→ [Importador de Danske Bank (referencia para desarrolladores)](../../../../developer/backend/brim/danske_bank/index.md)

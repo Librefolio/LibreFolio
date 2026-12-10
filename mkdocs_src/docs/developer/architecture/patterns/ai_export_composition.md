@@ -228,7 +228,7 @@ in the `assets` of `portfolio.technical_prices` and `broker.technical_prices` an
 `start_date`, `end_date`, `calendar_days`, `last_value`, `last_value_date`) is a
 maximal run of contiguous empty buckets (no observed point) that holds at least one
 market-open day: Monday to Friday and not in the union of the main exchanges'
-holidays of the [Market Calendar](../../backend/risk/architecture.md#market-calendar)
+holidays of the [Market Calendar](../../backend/risk/architecture/data_quality.md#market-calendar)
 (weekends alone after a failed build of that table). A weekend or a holiday alone is
 never a gap. Nor is a run that reaches the snapshot day (`snapshot_as_of`, the plan's
 end) when that day is its only market-open day: that is the day's price not yet
@@ -329,7 +329,7 @@ or `partial` `*.drawdown_summary` payload may leave `remaining_to_peak_ratio`
 `null` when `current_drawdown_ratio` is −1 or below, and only then: no finite gain
 recovers it. Every other metric stays, and Risk's `total_loss_no_recovery` warning
 travels in the payload's `warnings`
-([The Drawdown Episode](../../backend/risk/architecture.md#drawdown-episode)).
+([The Drawdown Episode](../../backend/risk/architecture/plugin_contract.md#drawdown-episode)).
 Positive prices, or a TWRR above −1, reach −1 only through float rounding.
 Version 1 failed the section instead. The compact renderer lists versions 1 and 2
 of the broker and asset drawdown summaries and of the snapshot below, versions 1
@@ -350,7 +350,7 @@ row has no `warnings` field, so that `null` alone marks the total loss. When
 2⁵³×, for example, takes the float wealth to 0), that row alone becomes `failed`
 with `risk_execution_error` and no metrics, the failure is logged, and the other
 rows and the section are kept: as for an undeclared Risk failure
-([Result Statuses](../../backend/risk/architecture.md#statuses)), it is reported
+([Result Statuses](../../backend/risk/architecture/request_flow.md#statuses)), it is reported
 as ours, never as a verdict on the data. Before, that row raised and the whole
 section failed.
 

@@ -351,7 +351,7 @@ The scheduler's history-sync job (`run_history_sync()`, `backend/app/services/pl
 calls the same function once for every pair with a route that has no `MANUAL` step, up to today, from
 today minus `scheduler_history_sync_horizon_days` (default 14), or earlier when a pair's last saved rate
 is older: the day after the oldest of them, at most a year back (see
-[History Sync](../scheduler.md#history-sync)).
+[History Sync](../scheduler/jobs.md#history-sync)).
 
 ### ⏸️ Paused Providers {: #paused-providers }
 

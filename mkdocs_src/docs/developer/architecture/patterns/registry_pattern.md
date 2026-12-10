@@ -263,7 +263,7 @@ Each subsystem has its own detailed guide with ABC method tables, flow diagrams,
 | **FX** | [FX Plugin Guide](fx_plugin_guide.md) | `FXRateProvider` | Fetch exchange rates from central banks |
 | **Enrichers** | [Enricher Plugin Guide](enricher_plugin_guide.md) | `EnricherPlugin` | Read an asset's descriptive profile (costs, countries, sectors…) from one outside source |
 | **Signals** | [Signal Plugin Guide](signal_plugin_guide.md) | `SignalPlugin` | Compute backend technical indicators and expose schema-driven UI metadata |
-| **Risk** | [Adding a Risk Analytic](../../backend/risk/architecture.md#adding-an-analytic) | `RiskAnalytic` (`backend/app/services/risk/base.py`) | Compute multi-asset risk analytics over prepared return series |
+| **Risk** | [Adding a Risk Analytic](../../backend/risk/architecture/adding_an_analytic.md#adding-an-analytic) | `RiskAnalytic` (`backend/app/services/risk/base.py`) | Compute multi-asset risk analytics over prepared return series |
 | **Tools** | [Tool Plugin Guide](tool_plugins.md) | `ToolPlugin` | Publish atomic, versioned calculations with generated codecs and compiled renderers |
 
 ---
@@ -274,7 +274,7 @@ Each plugin subsystem also has architecture docs, provider lists, and configurat
 
 ### 📥 BRIM (Broker Report Import Manager)
 
-- [Architecture](../../backend/brim/architecture.md) — Pipeline design, parsing flow
+- [Architecture](../../backend/brim/architecture/index.md) — Pipeline design, parsing flow
 - [Generic CSV Provider](../../backend/brim/generic_csv.md) — User-configurable CSV mapper
 - [Providers List](../../backend/brim/providers_list.md) — All supported brokers (Directa, Degiro, IBKR, etc.)
 
@@ -297,7 +297,7 @@ Each plugin subsystem also has architecture docs, provider lists, and configurat
 
 ### 🛡️ Risk Analytics
 
-- [Risk Engine](../../backend/risk/architecture.md) — Scope resolution, plugin contract, eligibility, simulation workers, and API
+- [Risk Engine](../../backend/risk/architecture/index.md) — Scope resolution, plugin contract, eligibility, simulation workers, and API
 - [Risk Metrics](../../../financial-theory/technical-analysis/risk-metrics/index.md) — Financial and mathematical documentation for the risk measures
 
 ### 🧰 Tools

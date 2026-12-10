@@ -140,7 +140,7 @@ item per day, both ends included; with signals, a second series of one-unit item
 of their warm-up to the same end. An amount of 0 is sent as one unit too, so its results answer 0 with the
 day's real `rate` instead of dividing 0 by 0 (X-R41). Both ends have a limit (X-R55). The end is cut at tomorrow by the
 server's calendar (`datetime_utils.latest_range_end()`, the helper
-[R13-SEC7-1](../financial_math.md#portfolio-package) also uses), a day of margin for a user whose
+[R13-SEC7-1](../financial_math/portfolio_engine.md#portfolio-package) also uses), a day of margin for a user whose
 today is already the server's tomorrow. The start, the warm-up included, goes back at most
 `RANGE_SPAN_LIMIT_DAYS` (36,525 days, 100 years) before that end (`range_span_floor()`, never before
 `date.min`; both in `backend/app/utils/date_range_limits.py`). A conversion that starts after the cut
@@ -258,7 +258,7 @@ linearly for each item (PR #30 by Martin Sova, commit `6f42b2882`).
 
 ### 🪜 One unit's rate as steps {: #unit-rate-steps }
 
-The [portfolio engine](../financial_math.md#portfolio-package) (`_preload_fx_rates()`) and the
+The [portfolio engine](../financial_math/portfolio_engine.md#portfolio-package) (`_preload_fx_rates()`) and the
 [native cash](../transactions/wac.md#compute-native-cash) (`compute_native_cash()`) need one unit of each foreign
 currency on every day of long ranges: asked of `convert_bulk()`, one item per currency and per day. A rate only changes on the
 days a row is stored, so `unit_rate_steps(session, requests)`, in the same module (P3 of MF's fast-formulas plan),
@@ -357,7 +357,7 @@ included.
 `POST /api/v1/fx/currencies/period-changes` returns the fixed-period changes of the FX table: 1D, 1W, 1M, 3M, 6M,
 1Y, 2Y, 3Y and 5Y (developer decision D-MF6 b). `get_fx_period_changes_bulk()` in
 `backend/app/services/fx/period_changes.py` values the days. The change itself is the house's
-`fixed_period_changes()` ([Financial Math Layer](../financial_math.md#fixed-period-changes)).
+`fixed_period_changes()` ([Financial Math Layer](../financial_math/returns.md#fixed-period-changes)).
 
 - **Request**: a list of `{base, quote, as_of, range_start?}`. From the schema, 422 when `base` and `quote` are the
   same, or when `range_start` is after `as_of`; `as_of` and `range_start` are any day of the calendar, with no first
@@ -391,7 +391,7 @@ An item may also send `range_start`, the first day of the range the page shows, 
 the FX pages (X-R59, decision N80); its limits are in the **Request** bullet above.
 
 - **`range_change`**: `{reference_date, change_abs, change_ratio, inverse_change_abs, inverse_change_ratio}`, the
-  house's `range_change()` ([Financial Math Layer](../financial_math.md#fixed-period-changes)), with `reference` the
+  house's `range_change()` ([Financial Math Layer](../financial_math/returns.md#fixed-period-changes)), with `reference` the
   reference rate: `change_abs = rate(as_of) − reference` and `change_ratio = rate(as_of) / reference − 1`, the pair as
   asked (quote per base); `inverse_change_abs = 1 / rate(as_of) − 1 / reference` and
   `inverse_change_ratio = reference / rate(as_of) − 1`, the inverted pair (base per quote). All four are null when

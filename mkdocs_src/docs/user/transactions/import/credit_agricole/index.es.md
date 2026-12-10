@@ -102,4 +102,4 @@ Una comprobación que **no coincide** nunca se corrige automáticamente: si toda
 
 ## 🔗 Referencia para desarrolladores
 
-→ [Importador de Crédit Agricole — Detalles de implementación](../../../../developer/backend/brim/credit_agricole.md)
+→ [Importador de Crédit Agricole — Detalles de implementación](../../../../developer/backend/brim/credit_agricole/index.md)

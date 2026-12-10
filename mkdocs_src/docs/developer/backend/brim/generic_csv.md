@@ -4,7 +4,9 @@ The **Generic CSV Provider** (`broker_generic_csv`) is the fallback import plugi
 
 !!! warning "One file per broker"
 
-    Generic CSV must use one separate file per broker. Each file is assigned exactly one broker; never combine multiple brokers into one flat CSV. The wizard still allows multiple files and brokers, and multiple currencies for a single broker are valid — this is not one file per currency. This reflects the current parser flow, where `broker_id` is passed per file/parse, not a new restriction on monthly files.
+    Each Generic CSV file is assigned exactly one broker: never combine several brokers in one flat CSV, because the parser receives one `broker_id` per file.
+
+    One import may still hold several files and brokers, and one broker's file may hold several currencies; several monthly files of one broker are fine too.
 
 ---
 
@@ -35,10 +37,12 @@ The fastest way to import data from an unsupported source is to **paste this ent
 ## ⭐ Key Features
 
 - **Header Auto-Detection**: Does not rely on fixed column names — maintains a dictionary of common synonyms per field.
-- **Flexible Date Parsing**: Tries `YYYY-MM-DD`, `DD/MM/YYYY`, `MM/DD/YYYY`, and others automatically. Which reading wins for an ambiguous date such as `03/04/2025` is the user-scoped plugin setting `date_order` (Settings > Plugins > Broker imports > Generic CSV > Date format): `day_first` (default), `month_first`, `day_first_short`, `month_first_short`, `year_first_short` or `year_first`. The `*_short` and `year_first_short` orders also enable two-digit-year formats (`03/04/26`). The plugin is at `plugin_version` `1.1.0`.
+- **Flexible Date Parsing**: Tries `YYYY-MM-DD`, `DD/MM/YYYY`, `MM/DD/YYYY`, and others automatically.
+- **Date order**: which reading wins for an ambiguous date such as `03/04/2025` is the user-scoped plugin setting `date_order` (Settings > Plugins > Broker imports > Generic CSV > Date format): `day_first` (default), `month_first`, `day_first_short`, `month_first_short`, `year_first_short` or `year_first`. The `*_short` orders also enable two-digit-year formats (`03/04/26`).
 - **Flexible Number Parsing**: Handles both US (`1,234.56`) and European (`1.234,56`) formats.
 - **Transaction Type Mapping**: Maps keywords (`buy`, `acquisto`, `compra`, …) to the `TransactionType` enum.
 - **Low Priority**: `detection_priority = 0`, so specific high-confidence plugins are always tried first.
+- **Version**: `plugin_version` `1.1.0`.
 
 ---
 
@@ -94,13 +98,14 @@ The fastest way to import data from an unsupported source is to **paste this ent
     An `ADJUSTMENT` row that seeds an **inherited or transferred** position
     (you owned it before, with a known purchase cost) carries a *frozen cost basis*. The
     generic CSV has no `cost_basis` column, so the import wizard **prompts you to fill it**
-    ("Missing inherited per-unit cost basis (WAC)"). Only a row with a positive quantity is
-    flagged: an `ADJUSTMENT` taking units out has no value (developer decision N78-1), so it takes
-    no cost basis. Enter the **cost per single unit**
-    (e.g. `42.50` for a share bought at €42.50), **not** the position's total value. The
-    engine multiplies it by `quantity`; a total entered here inflates the cost basis by a
-    factor of `quantity`. For bonds, `quantity` is the face value and the per-unit cost is
-    near `1.0`.
+    ("Missing inherited per-unit cost basis (WAC)", `needs_cost_basis_todo`).
+
+    - Only a row with a positive quantity is flagged: an `ADJUSTMENT` taking units out has no value, so it takes no
+      cost basis.
+    - Enter the **cost per single unit** (e.g. `40.00` for a share bought at 40.00 EUR), **not** the position's total
+      value. The engine multiplies it by `quantity`: a total entered here inflates the cost basis by a factor of
+      `quantity`.
+    - For bonds, `quantity` is the face value and the per-unit cost is near `1.0`.
 
 ---
 
@@ -110,11 +115,13 @@ The `asset` column accepts:
 
 - **Ticker** (e.g. `AAPL`, `VWCE`) — for exchange-listed securities
 - **ISIN** (e.g. `US0378331005`) — preferred when available; unambiguous across exchanges
-- **Name / description** (e.g. `VIA SILONE`, `MARINA DI SCARLINO`) — for non-listed assets such as P2P loans, real estate, or anything without a market code
+- **Name / description** (e.g. `PROJECT ALPHA`, `PROJECT BETA`) — for non-listed assets such as P2P loans, real estate, or anything without a market code
 
 !!! info "First import and asset matching"
 
-    CSV import does not create assets or choose a provider automatically. Create a missing asset explicitly (a provider is optional); an existing asset can be selected manually or matched automatically when its saved identifiers give a unique match. An issuance/CUM ISIN can differ from the traded ISIN, and tickers can be ambiguous. Keep the appropriate primary and alternate identifiers on the asset so later imports can recognize it.
+    CSV import does not create assets or choose a provider automatically. Create a missing asset explicitly (a provider is optional); an existing asset can be selected manually or matched automatically when its saved identifiers give a unique match.
+
+    An issuance/CUM ISIN can differ from the traded ISIN, and tickers can be ambiguous. Keep the appropriate primary and alternate identifiers on the asset so later imports can recognize it.
 
 !!! tip "Non-listed assets (P2P loans, crowdfunding, real estate)"
 
@@ -152,15 +159,15 @@ P2P platforms often issue a single report row that bundles capital repayment and
 
 !!! example "Example: P2P project repayment"
 
-    Project "VIA SILONE": bought 1 unit at €3,005. Partial repayment of €300.50 capital + €15.00 interest.
+    Project "PROJECT ALPHA": bought 1 unit at 2,000.00 EUR. Partial repayment of 200.00 EUR capital + 10.00 EUR interest.
 
     ```csv
     date,type,quantity,amount,currency,asset,description
-    2024-06-01,SELL,-0.100000,300.50,EUR,VIA SILONE,Rimborso parziale capitali
-    2024-06-01,INTEREST,,15.00,EUR,VIA SILONE,Interessi progetto VIA SILONE
+    2024-06-01,SELL,-0.100000,200.00,EUR,PROJECT ALPHA,Partial capital repayment
+    2024-06-01,INTEREST,,10.00,EUR,PROJECT ALPHA,Interest of project ALPHA
     ```
 
-    The SELL quantity is `−300.50 / 3005 = −0.100000` — the fraction of the 1-unit position being returned.
+    The SELL quantity is `−200.00 / 2000 = −0.100000` — the fraction of the 1-unit position being returned.
 
 ### ↩️ Storno / reversal of a broker error
 
@@ -188,8 +195,8 @@ Record the reversal as the **opposite transaction** of the original:
 
 ```csv
 date,type,amount,currency,description
-2024-06-01,TAX,-28.31,EUR,Ritenuta d'acconto su interessi
-2024-06-01,FEE,-1.50,EUR,Commissione operativa
+2024-06-01,TAX,-26.00,EUR,Withholding tax on interest
+2024-06-01,FEE,-1.50,EUR,Order fee
 ```
 
 ---
@@ -214,11 +221,13 @@ match no synonym are ignored, and when two headers map to the same field the lef
 
 The same map drives detection: `can_parse` — through `cannot_parse_reason` — accepts a `.csv`
 only when both `date` and `type` are mapped, so the wizard offers the plugin only for such files.
-If the user forces it on another file, `parse_file` refuses it with
-`Plugin 'Generic CSV' cannot parse file '<file name>': required column 'date' not found in the CSV header`
-(HTTP 400), and the file moves to failed. Each refusal also has a code the import wizard
-translates — `csv_only`, `file_unreadable`, `no_header_row`, `missing_columns` (see
-[Saying why with a code](../../architecture/patterns/brim_plugin_guide.md#cannot-parse-detail)).
+
+- If the user forces it on another file, `parse_file` refuses it with
+  `Plugin 'Generic CSV' cannot parse file '<file name>': required column 'date' not found in the CSV header`
+  (HTTP 400), and the file moves to failed.
+- Each refusal also has a code the import wizard translates — `csv_only`, `file_unreadable`, `no_header_row`,
+  `missing_columns` (see
+  [Saying why with a code](../../architecture/patterns/brim_plugin_guide.md#cannot-parse-detail)).
 
 ### 2️⃣ Row Parsing (`_parse_row`)
 
@@ -228,18 +237,21 @@ translates — `csv_only`, `file_unreadable`, `no_header_row`, `missing_columns`
 4. **Parse Numbers** — handles US and European decimal formats
 5. **Handle Assets** — classifies identifier as ticker/ISIN/name; assigns consistent fake asset IDs for batch mapping in BRIM review
 
-**Errors.** An exception raised for a row — an empty date, an unknown type, a
-`TRANSFER` (refused: it needs a `link_uuid` pair), a currency code that fails the ISO 4217 check —
-becomes the warning `Row N: <message>` (the header is row 1) and the row is skipped. A non-empty
-date that no format of the chosen `date_order` reads raises `UnreadableDateError` and becomes a
-structured `BRIMNotice` with code `date_unreadable` (the row is skipped too). Only the first 20 such
-rows get their own notice; one `date_unreadable_more` notice then counts the rest. A row that
-parses but breaks a business rule (signs, missing cash; see `validate_transaction_business_rules`)
-is not created either: `_create_transaction` records it in `validation_issues`. An asset-required
-type with an empty `asset` gets the placeholder identifier `UNKNOWN_ROW_<n>`, to be mapped in the
-review. The `EUR` default applies only when no `currency` column is mapped: with the column
-present, an empty cell on a row with an `amount` fails the ISO 4217 check, so that row is skipped.
-A file that yields no transaction adds the warning `No valid transactions found in file`.
+**Errors.**
+
+- An exception raised for a row — an empty date, an unknown type, a `TRANSFER` (refused: it needs a `link_uuid`
+  pair), a currency code that fails the ISO 4217 check — becomes the warning `Row N: <message>` (the header is
+  row 1) and the row is skipped.
+- A non-empty date that no format of the chosen `date_order` reads raises `UnreadableDateError` and becomes a
+  structured `BRIMNotice` with code `date_unreadable` (the row is skipped too). Only the first 20 such rows
+  (`MAX_UNREADABLE_DATE_NOTICES`) get their own notice; one `date_unreadable_more` notice then counts the rest.
+- A row that parses but breaks a business rule (signs, missing cash; see `validate_transaction_business_rules`)
+  is not created either: `_create_transaction` records it in `validation_issues`.
+- An asset-required type with an empty `asset` gets the placeholder identifier `UNKNOWN_ROW_<n>`, to be mapped in
+  the review.
+- The `EUR` default applies only when no `currency` column is mapped: with the column present, an empty cell on a
+  row with an `amount` fails the ISO 4217 check, so that row is skipped.
+- A file that yields no transaction adds the warning `No valid transactions found in file`.
 
 ### 📐 3. The "Gold Standard" Example
 
@@ -254,20 +266,20 @@ The Generic CSV Provider is the perfect starting point for a new broker plugin. 
 
 ## 📌 Complete Example Row by Row
 
-This example shows a P2P portfolio lifecycle on a single platform (adapted from a real Recrowd import):
+This example shows a P2P portfolio lifecycle on a single platform, with invented projects and round numbers:
 
 ```csv
 date,type,quantity,amount,currency,asset,description
-2022-11-03,DEPOSIT,,6015.00,EUR,,Bonifico iniziale
-2022-11-03,BUY,1,-3005.00,EUR,VIA SILONE,Investimento progetto VIA SILONE
-2022-11-05,BUY,1,-2005.00,EUR,MARINA DI SCARLINO,Investimento progetto MARINA DI SCARLINO
-2023-08-01,SELL,-0.031102,62.36,EUR,MARINA DI SCARLINO,Rimborso parziale capitali
-2023-08-01,INTEREST,,15.20,EUR,MARINA DI SCARLINO,Interessi parziali
-2023-08-01,TAX,,-3.95,EUR,,Ritenuta acconto interessi
-2023-12-18,SELL,-1.000000,1005.00,EUR,EX ALBERGO VELA,Restituzione capitali completi
-2023-12-18,INTEREST,,108.87,EUR,EX ALBERGO VELA,Interessi finali
-2023-12-18,TAX,,-28.31,EUR,,Ritenuta 26% su interessi
-2024-06-30,WITHDRAWAL,,-360.87,EUR,,Prelievo verso conto personale
+2024-01-10,DEPOSIT,,5000.00,EUR,,Initial transfer
+2024-01-10,BUY,1,-2000.00,EUR,PROJECT ALPHA,Investment in project ALPHA
+2024-01-12,BUY,1,-1000.00,EUR,PROJECT BETA,Investment in project BETA
+2024-09-01,SELL,-0.100000,100.00,EUR,PROJECT BETA,Partial capital repayment
+2024-09-01,INTEREST,,20.00,EUR,PROJECT BETA,Partial interest
+2024-09-01,TAX,,-5.20,EUR,,Withholding tax on interest (26%)
+2025-03-01,SELL,-1.000000,2000.00,EUR,PROJECT ALPHA,Full capital repayment
+2025-03-01,INTEREST,,150.00,EUR,PROJECT ALPHA,Final interest
+2025-03-01,TAX,,-39.00,EUR,,Withholding tax on interest (26%)
+2025-06-30,WITHDRAWAL,,-500.00,EUR,,Withdrawal to a personal account
 ```
 
 Key points demonstrated:

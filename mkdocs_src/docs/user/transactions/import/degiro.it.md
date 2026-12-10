@@ -56,4 +56,4 @@ Ignorate senza un avviso: le righe informative senza importo, le registrazioni i
 
 ## 🔗 Riferimento per sviluppatori
 
-→ [Architettura BRIM — note su DEGIRO](../../../developer/backend/brim/architecture.md#plugin-degiro)
+→ [Architettura BRIM — note su DEGIRO](../../../developer/backend/brim/architecture/plugin_notes.md#plugin-degiro)

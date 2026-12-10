@@ -46,14 +46,14 @@ Set up your local development environment and learn the daily workflow:
 
 ## ⚙️ Backend
 
-- 📥 **[BRIM (Broker Report Import Manager)](backend/brim/architecture.md)** — CSV/Excel import pipeline, plugin architecture
+- 📥 **[BRIM (Broker Report Import Manager)](backend/brim/architecture/index.md)** — CSV/Excel import pipeline, plugin architecture
 - 📈 **[Asset Pricing & Metadata](backend/assets/architecture.md)** — How asset prices and metadata are fetched and managed
-- 🧮 **[Financial Math Layer](backend/financial_math.md)** — The one home of financial calculations: package map, layer rules, guards
+- 🧮 **[Financial Math Layer](backend/financial_math/index.md)** — The one home of financial calculations: package map, layer rules, guards
 - 📏 **[Price Resolver](backend/transactions/price_resolver.md)** — The single daily valuation-mark source behind NAV/MWRR/TWRR/ROI
 - 💱 **[Foreign Exchange (FX)](backend/fx/architecture.md)** — Multi-provider currency conversion system
     - 🔀 [FX Configuration & Routing](backend/fx/configuration.md) — Chain routing algorithm
     - 🔌 [FX Providers](backend/fx/providers/index.md) — ECB, FED, BOE, SNB technical details
-- 📉 **[Risk Engine](backend/risk/architecture.md)** — Bulk risk analytics behind `/api/v1/risk`: plugin catalogue, eligibility verdicts, simulation and optimization in spawned worker pools
+- 📉 **[Risk Engine](backend/risk/architecture/index.md)** — Bulk risk analytics behind `/api/v1/risk`: plugin catalogue, eligibility verdicts, simulation and optimization in spawned worker pools
 - 📧 **[Email Service (SMTP)](backend/email.md)** — Optional transactional email: configuration from the environment only, SMTP transport, hourly budget, messages in four languages, configuration checks
 - 🗃️ **[Database Schema](architecture/database/index.md)** — SQLite schema split by subsystem (Users, Brokers, Assets, FX)
 

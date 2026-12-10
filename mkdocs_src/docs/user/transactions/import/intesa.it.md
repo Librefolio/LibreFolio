@@ -77,4 +77,4 @@ e un **Deposito** per il saldo di cassa quando non è zero, tutto alla data dell
 
 ## 🔗 Riferimenti per sviluppatori
 
-→ [Architettura BRIM — note su Intesa Sanpaolo](../../../developer/backend/brim/architecture.md#plugin-intesa)
+→ [Architettura BRIM — note su Intesa Sanpaolo](../../../developer/backend/brim/architecture/plugin_notes.md#plugin-intesa)

@@ -69,4 +69,4 @@ Qualsiasi altro tipo viene saltato con un avviso.
 
 ## 🔗 Riferimenti per gli sviluppatori
 
-→ [Architettura BRIM — note su eToro](../../../developer/backend/brim/architecture.md#plugin-etoro)
+→ [Architettura BRIM — note su eToro](../../../developer/backend/brim/architecture/plugin_notes.md#plugin-etoro)
