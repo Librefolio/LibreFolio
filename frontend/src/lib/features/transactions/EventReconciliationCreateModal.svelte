@@ -126,7 +126,7 @@
         <div class="flex items-center gap-3 px-5 py-4 border-b border-lf-subtle">
             <Plus class="text-lf-link flex-shrink-0" size={20} />
             <h2 id="event-reconciliation-create-title" class="text-base font-semibold text-lf-primary">{$t('transactions.reconcile.createTitle')}</h2>
-            <CloseButton label={$t('transactions.reconcile.close')} class="ml-auto" disabled={saving} onclick={() => onclose?.()} data-testid="event-reconciliation-create-close" />
+            <CloseButton class="ml-auto" disabled={saving} onclick={() => onclose?.()} data-testid="event-reconciliation-create-close" />
         </div>
 
         <div class="px-5 py-4 space-y-3 text-sm overflow-y-auto">

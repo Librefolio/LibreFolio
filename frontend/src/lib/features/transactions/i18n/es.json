@@ -492,7 +492,6 @@
       "empty": "Cada transacción que puede tener un evento del activo lo tiene.",
       "link": "Vincular",
       "linkError": "No se vinculó nada: el servidor rechazó el cambio.",
-      "close": "Cerrar",
       "colAction": "Acción",
       "createOne": "Crear evento",
       "createTitle": "Crear los eventos que faltan",
