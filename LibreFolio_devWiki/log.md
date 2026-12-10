@@ -4269,3 +4269,9 @@ Deferred, need a decision: the 6 remaining paths are build or data artifacts ign
 `raw/ingest-registry.md` keeps the old journal paths (75 rows, each bound to the hash of its time); entity pages for
 much-cited components (`TransactionBulkModal`, `TransactionFormModal`, `AssetModal`, `ExactRatio`); the 230 edited
 pages are now newer than the graph.
+
+## [2026-12-10] update | check_source_paths.py: paths ignored by Git are not missing
+The lint left 6 cited paths that exist only in a built or running checkout (`frontend/build/`, `mkdocs_src/site/`,
+`backend/data/prod/`, the generated client and `openapi.json`, the vendored `mermaid.min.js`). The check now asks
+`git check-ignore` about the paths it could not find in the repository and leaves the ignored ones out of the count,
+listing them on a line of their own; journal paths are not asked. Result in a clean worktree: 0 missing, 6 ignored.
