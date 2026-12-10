@@ -530,6 +530,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - AI Export: il componente `asset.identity` passa alla versione 2 e non porta più la classificazione dell'asset (paesi e settori); un componente nuovo, `asset.profile`, porta i dati del profilo dell'asset con la data di ogni valore, dovunque si esporta `asset.identity`. Un prompt o uno strumento che leggeva la classificazione da `asset.identity` ora la legge da `asset.profile`. I paesi e i settori impostati nella 1.3 valgono dal primo giorno dell'asset in LibreFolio (creazione, primo prezzo o prima transazione), così l'export di un periodo passato li riporta ancora.
 - AI Export API: a snapshot request without `broker_ids` reads the brokers you own (before: every broker you can access); `asset.position_scope` v2 says `OWNED_BROKERS` / `REQUESTED_BROKERS` (before `WHOLE_ACCESSIBLE_PORTFOLIO` / `SCOPED_BROKERS`); `broker.concentration_comparison` v3 says `owned_brokers_whole` and is unavailable (`broker_not_owned`) on a broker you do not own; a new 422 reason, `no_owned_brokers`.
 
+#### 🐳 Docker, backup e documentazione
+
+- Backup: l'origine `pre-restore` non c'è più nell'API (`origin` in `GET /api/v1/backup/instance/jobs`, `backup_origin` nel controllo di un archivio prima di un ripristino) né nel filtro «Fatto da» dell'elenco dei backup. Nessun LibreFolio ha mai fatto un backup con quell'origine: la copia che un ripristino tiene per tornare indietro non è un backup, e sparisce al primo avvio riuscito.
+
 #### 🛠️ Server, API e riga di comando
 
 - Gli endpoint della query dei prezzi, della query degli eventi e della conversione non riportano più i cambi mancanti come testo in `errors`: arrivano in una nuova lista `fx_issues` di `{code, from_currency, to_currency, first_date, last_date, count}`, nel verso della conversione.

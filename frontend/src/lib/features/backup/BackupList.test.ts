@@ -12,7 +12,7 @@
  *     (`notifyBackupListChanged()`: the card says «read again» when a backup ends or one is deleted);
  *   - the rows, found by the job id they carry (`tbody tr[data-row-id=<job_id>]`) — never by position — with the
  *     cells of their columns (`td[data-column-id=<id>]`): `origin` and `kind` as the i18n key of their value
- *     (`backup.list.origin.<ui|cli|pre-restore|panel>`, `backup.list.kind.<clear|password|sealed>`, the kind from
+ *     (`backup.list.origin.<ui|cli|panel>`, `backup.list.kind.<clear|password|sealed>`, the kind from
  *     `backupKind`), `size`, `sha256` as a button `backup-sha-copy-<job_id>` showing the short form and nothing more of
  *     the hash; and the order: the newest backup first, whatever order the server answers in;
  *   - the SHA button copies the WHOLE hash through `writeTextToClipboard` and notifies `backup.list.sha.copied`
@@ -291,12 +291,12 @@ describe('BackupList — the rows', () => {
     });
 
     it('origin and kind: the i18n key of each value, the kind read from encrypted and sealed', async () => {
-        await mountReady([entry(1, {origin: 'ui', encrypted: false, sealed: false}), entry(2, {origin: 'cli', encrypted: true, sealed: false}), entry(3, {origin: 'pre-restore', encrypted: true, sealed: true}), entry(4, {origin: 'panel', encrypted: false, sealed: false})]);
+        await mountReady([entry(1, {origin: 'ui', encrypted: false, sealed: false}), entry(2, {origin: 'cli', encrypted: true, sealed: false}), entry(3, {origin: 'panel', encrypted: true, sealed: true}), entry(4, {origin: 'cli', encrypted: false, sealed: false})]);
 
         expect(cellOf(jobId(1), 'origin')).toHaveTextContent('backup.list.origin.ui');
         expect(cellOf(jobId(2), 'origin')).toHaveTextContent('backup.list.origin.cli');
-        expect(cellOf(jobId(3), 'origin')).toHaveTextContent('backup.list.origin.pre-restore');
-        expect(cellOf(jobId(4), 'origin')).toHaveTextContent('backup.list.origin.panel');
+        expect(cellOf(jobId(3), 'origin')).toHaveTextContent('backup.list.origin.panel');
+        expect(cellOf(jobId(4), 'origin')).toHaveTextContent('backup.list.origin.cli');
         expect(cellOf(jobId(1), 'kind')).toHaveTextContent('backup.list.kind.clear');
         expect(cellOf(jobId(2), 'kind')).toHaveTextContent('backup.list.kind.password');
         expect(cellOf(jobId(3), 'kind')).toHaveTextContent('backup.list.kind.sealed');

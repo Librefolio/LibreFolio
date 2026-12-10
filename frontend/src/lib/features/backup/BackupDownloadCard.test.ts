@@ -1205,7 +1205,7 @@ describe('K-1 — BackupDownloadCard: the password fields are masked text fields
  * and no harm done if a user read them). The 409 stays as it is: it names the running backup (`detail.job_id`,
  * `detail.origin`). The card never names it, whatever its origin, and keeps following its own `ui` backup as before;
  * the console gets the details, always. Through the card:
- *   - on screen (the guards): refused by a running backup of origin `cli`, `panel` or `pre-restore` with nothing on
+ *   - on screen (the guards): refused by a running backup of origin `cli` or `panel` with nothing on
  *     offer, `failed` with `backup_busy`, and the `backup-error` alert says the busy sentence, nothing else; with an
  *     archive on offer, whatever the origin, that archive still on offer and the busy sentence beside it; a backup of
  *     origin `ui` with nothing on offer followed as one started here, its progress and then its archive. At no point
@@ -1228,7 +1228,7 @@ describe('K-1 — BackupDownloadCard: the password fields are masked text fields
 /** The running backup a refusal names: not the archive this file's card offers (`JOB_ID`). */
 const RUNNING_JOB_ID = 'fedcba9876543210fedcba9876543210';
 /** Every origin the server gives a backup (`BackupOrigin`, backend manifest.py). */
-const ORIGINS = ['ui', 'cli', 'panel', 'pre-restore'];
+const ORIGINS = ['ui', 'cli', 'panel'];
 /** The busy sentence, as the identity translator renders it: its key. */
 const BUSY = 'backup.download.errors.backup_busy';
 
@@ -1274,7 +1274,7 @@ describe('BackupDownloadCard — B-8, developer 19/10: the card never names the 
         for (const origin of ORIGINS) {
             expect(namesIn(`busy: backup ${RUNNING_JOB_ID}, started from ${origin}.`, RUNNING_JOB_ID, origin), `the needles miss a sentence naming a backup of origin ${origin}`).toEqual([RUNNING_JOB_ID, origin]);
             expect(namesIn(`backup.download.${origin}.running`, RUNNING_JOB_ID, origin), `the needles miss «${origin}» as a segment of a key`).toEqual([origin]);
-            expect(namesIn('backup.download.ui_busy build client panels pre-restored', RUNNING_JOB_ID, origin), `a word that only holds «${origin}» counts as the origin`).toEqual([]);
+            expect(namesIn('backup.download.ui_busy build client panels', RUNNING_JOB_ID, origin), `a word that only holds «${origin}» counts as the origin`).toEqual([]);
         }
     });
 
@@ -1299,7 +1299,7 @@ describe('BackupDownloadCard — B-8, developer 19/10: the card never names the 
         }
     });
 
-    it.each(['cli', 'panel', 'pre-restore'])('origin %s, nothing on offer: failed, backup_busy, the alert and the toast say the busy sentence; neither the id nor the origin of the backup that runs on the card (green today: the guard)', async (origin) => {
+    it.each(['cli', 'panel'])('origin %s, nothing on offer: failed, backup_busy, the alert and the toast say the busy sentence; neither the id nor the origin of the backup that runs on the card (green today: the guard)', async (origin) => {
         await refusedStart(() => busyRefusalNaming(RUNNING_JOB_ID, origin))();
 
         expect(card()).toHaveAttribute('data-state', 'failed');
@@ -1397,11 +1397,11 @@ describe('BackupDownloadCard — B-8, developer 19/10: the card never names the 
         expectOneLine(RUNNING_JOB_ID, origin);
     });
 
-    it('the console: refused three times, nothing on offer — by a cli backup, by that same backup again, then by a pre-restore one: one line per refused start, each naming the backup its refusal names (red today)', async () => {
+    it('the console: refused three times, nothing on offer — by a cli backup, by that same backup again, then by a panel one: one line per refused start, each naming the backup its refusal names (red today)', async () => {
         render(BackupDownloadCard);
         expect(warn, 'precondition: the card wrote nothing to the console before the refusals').not.toHaveBeenCalled();
         api.start.mockRejectedValueOnce(busyRefusalNaming(RUNNING_JOB_ID, 'cli')).mockRejectedValueOnce(busyRefusalNaming(RUNNING_JOB_ID, 'cli'));
-        api.start.mockRejectedValueOnce(busyRefusalNaming(JOB_ID, 'pre-restore'));
+        api.start.mockRejectedValueOnce(busyRefusalNaming(JOB_ID, 'panel'));
 
         await clickCreate();
         await clickCreate();
@@ -1414,7 +1414,7 @@ describe('BackupDownloadCard — B-8, developer 19/10: the card never names the 
         expect(details, 'each line names the backup its refusal names').toStrictEqual([
             {job_id: RUNNING_JOB_ID, origin: 'cli', status: 'running'},
             {job_id: RUNNING_JOB_ID, origin: 'cli', status: 'running'},
-            {job_id: JOB_ID, origin: 'pre-restore', status: 'running'},
+            {job_id: JOB_ID, origin: 'panel', status: 'running'},
         ]);
     });
 
