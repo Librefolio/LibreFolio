@@ -34,7 +34,7 @@ A three-area documentation audit conducted on 2026-06-18, covering: (1) Transact
 - **WorkspaceIntent clarification**: NOT backend multi-tenancy. It is a Svelte 5 frontend pattern in `TransactionBulkModal.svelte` for bulk staging intentions. Backend multi-tenancy uses JWT + `BrokerUserAccess` filters.
 
 ### Assets, Brokers & BRIM
-- Scheduler documentation created: `developer/backend/scheduler.md` (daemon lifecycle, leader election, jobs, log rotation).
+- Scheduler documentation created: `developer/backend/scheduler/index.md` (daemon lifecycle, leader election, jobs, log rotation).
 - All 10 BRIM broker guides extended with step-by-step export instructions and pitfall warnings.
 - BRIM architecture doc (`brim/architecture.md`) aligned with v2 parser-only model.
 - **New BRIM parser**: `Doubleword.ai` (generic CSV) added as new BRIM provider for imported AI-generated transaction data.
@@ -64,5 +64,5 @@ A three-area documentation audit conducted on 2026-06-18, covering: (1) Transact
 | test_runner package | `scripts/test_runner/` |
 | Runner architecture doc | `mkdocs_src/docs/developer/test-walkthrough/runner_architecture.md` |
 | Transaction draft doc | `mkdocs_src/docs/developer/frontend/state/transaction-draft.md` |
-| Scheduler doc | `mkdocs_src/docs/developer/backend/scheduler.md` |
-| BRIM architecture doc | `mkdocs_src/docs/developer/backend/brim/architecture.md` |
+| Scheduler doc | `mkdocs_src/docs/developer/backend/scheduler/index.md` |
+| BRIM architecture doc | `mkdocs_src/docs/developer/backend/brim/architecture/index.md` |

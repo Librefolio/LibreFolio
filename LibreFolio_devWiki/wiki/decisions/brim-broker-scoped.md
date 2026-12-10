@@ -74,7 +74,7 @@ The rest of the current contract is:
   404 before any lookup (W-B4).
 - Legacy metadata without `target_broker_id` is still read for backward compatibility, but since
   1.3 only its uploader and the administrator reach it (until then any signed-in user could:
-  W-B3); new uploads always carry a broker. Details: `mkdocs_src/docs/developer/backend/brim/architecture.md`,
+  W-B3); new uploads always carry a broker. Details: `mkdocs_src/docs/developer/backend/brim/architecture/index.md`,
   «Who reaches a report file».
 
 ## Generic CSV Boundary

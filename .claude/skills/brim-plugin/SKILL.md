@@ -188,8 +188,8 @@ This skill is intentionally **high-level and durable**. For the precise, current
 worked examples — **always read the developer guide**, which is the source of truth:
 
 - **BRIM Plugin Guide** — `mkdocs_src/docs/developer/architecture/patterns/brim_plugin_guide.md`
-- **BRIM Architecture** (charges and their parent, deduplication, row skips) —
-  `mkdocs_src/docs/developer/backend/brim/architecture.md`
+- **BRIM Architecture** — `mkdocs_src/docs/developer/backend/brim/architecture/`: charges and their parent and row
+  skips in `parse_contract.md`, deduplication in `workflow.md`, settings in `settings.md`
 - **Generic CSV reference** — `mkdocs_src/docs/developer/backend/brim/generic_csv.md`
 - **Providers list** — `mkdocs_src/docs/developer/backend/brim/providers_list.md`
 - **Reference implementations** — `broker_directa/plugin.py` (Italian broker) and

@@ -3,7 +3,7 @@ title: "Domain: BROKERS"
 category: domain
 features: [F-009, F-010, F-011, F-012, F-013, F-014]
 status: stable
-mkdocs: "developer/backend/brim/architecture.md"
+mkdocs: "developer/backend/brim/architecture/index.md"
 ---
 
 # Domain: BROKERS
@@ -98,7 +98,7 @@ Broker List/Detail UI v2 (Phase 9 Milestone 3) is done — see
 
 | Role | Path |
 |------|------|
-| Primary mkdocs | `mkdocs_src/docs/developer/backend/brim/architecture.md` |
+| Primary mkdocs | `mkdocs_src/docs/developer/backend/brim/architecture/index.md` |
 | BRIM plugin guide | `mkdocs_src/docs/developer/architecture/patterns/brim_plugin_guide.md` |
 | User brokers docs | `mkdocs_src/docs/user/brokers/index.en.md` |
 | Broker sharing docs | `mkdocs_src/docs/user/brokers/sharing.en.md` |

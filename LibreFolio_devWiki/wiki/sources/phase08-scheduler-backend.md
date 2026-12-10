@@ -45,4 +45,4 @@ Phase 08 implemented an embedded market data scheduler daemon in the FastAPI bac
 | Leader election | `backend/app/services/platform/scheduler/leader.py` |
 | Settings schema | `backend/app/schemas/settings.py` |
 | Scheduler API | `backend/app/api/v1/settings.py` |
-| mkdocs | `mkdocs_src/docs/developer/backend/scheduler.md` |
+| mkdocs | `mkdocs_src/docs/developer/backend/scheduler/index.md` |
