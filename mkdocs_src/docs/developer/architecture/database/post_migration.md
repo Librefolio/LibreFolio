@@ -6,7 +6,7 @@ old table would then empty the tables that point at it.
 
 These repairs live in `backend/app/db/post_migration/` as ordered `PostMigrationFix` subclasses. `FIXES` lists them;
 a new fix is appended, never inserted before an older one. The admin side (log lines, the offline run) is in
-[Command-Line Tools](../../../admin/cli_tools.md).
+[Command-Line Tools](../../../admin/cli_tools/index.md).
 
 ## 🚀 When They Run
 

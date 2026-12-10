@@ -14,7 +14,7 @@ docker compose exec librefolio python dev.py backup pending
 ```
 
 - 🧪 L'étape 1 exécute la même vérification que `--dry-run`, affiche le même rapport, puis vous demande de saisir `restore`. Rien ne change encore : LibreFolio continue de fonctionner sur ses données, la restauration attend le prochain démarrage.
-- 🖥️ Installation sur l'hôte : `pipenv run ./dev.py backup restore <archive>`, puis arrêtez tout le serveur et [redémarrez-le](../cli_tools.md#start-the-server) : jamais un seul worker.
+- 🖥️ Installation sur l'hôte : `pipenv run ./dev.py backup restore <archive>`, puis arrêtez tout le serveur et [redémarrez-le](../cli_tools/server.md#start-the-server) : jamais un seul worker.
 - ⏳ Une fois LibreFolio redémarré, `backup pending` indique `✅ The last restore was applied on …`. Avant le redémarrage, `backup pending --cancel` abandonne la restauration en attente, avec sa copie vérifiée.
 - 🤖 Dans un script, `--yes` confirme sans demander.
 - 🔐 Sauvegarde sécurisée (`.lfbk`) : `backup restore` demande le mot de passe avant la vérification, ou le lit avec `--password-file` ou `--password-stdin`, comme le fait `inspect` ([Vérifier une sauvegarde](check.md#check)) : dans un script, l'une des deux options avec `--yes`.

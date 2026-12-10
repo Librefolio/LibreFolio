@@ -55,7 +55,7 @@ Ils n'attendent jamais :
 
 - le premier compte d'une nouvelle instance, son administrateur ;
 - l'administrateur que LibreFolio crée à partir de `LIBREFOLIO_ADMIN_EMAIL`, activé par son lien de configuration ;
-- les comptes créés avec `user create` en [ligne de commande](../cli_tools.md) ;
+- les comptes créés avec `user create` en [ligne de commande](../cli_tools/index.md) ;
 - les comptes qui existent déjà.
 
 **Les textes de la page de connexion** juste après l'inscription :

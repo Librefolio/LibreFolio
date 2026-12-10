@@ -2,7 +2,7 @@
 
 Questa pagina della guida ai comandi tratta `dev.py backup`: creazione, verifica e ripristino di un archivio, come seguire un ripristino e come lavorare con Docker.
 
-Il resto della guida inizia da [Strumenti da riga di comando](../cli_tools.md).
+Il resto della guida inizia da [Strumenti da riga di comando](../cli_tools/index.md).
 
 !!! tip "🖱️ Preferisci i pulsanti ai comandi?"
 
@@ -38,4 +38,4 @@ Un percorso relativo (`-o`, archivi, file delle password) parte dalla radice del
 
 ## 🔗 Correlati
 
-- 📄 **[Strumenti da riga di comando](../cli_tools.md)** — Avviare il server, gestire gli utenti, mantenere il database, …
+- 📄 **[Strumenti da riga di comando](../cli_tools/index.md)** — Avviare il server, gestire gli utenti, mantenere il database, …

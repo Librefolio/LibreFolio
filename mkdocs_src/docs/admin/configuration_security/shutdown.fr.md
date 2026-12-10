@@ -40,4 +40,4 @@ Le budget est consommé dans cet ordre :
     Exécutez ensuite `docker compose up -d`.
 
 `./dev.py server` conserve cette marge de lui-même : après un Ctrl+C, il attend jusqu'au budget plus 2 secondes, puis
-termine le serveur ([Démarrer le serveur](../cli_tools.md#start-the-server)).
+termine le serveur ([Démarrer le serveur](../cli_tools/server.md#start-the-server)).

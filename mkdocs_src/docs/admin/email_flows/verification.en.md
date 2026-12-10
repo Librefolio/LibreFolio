@@ -55,7 +55,7 @@ They never wait:
 
 - the first account of a new instance, its administrator;
 - the administrator LibreFolio creates from `LIBREFOLIO_ADMIN_EMAIL`, activated by its setup link;
-- the accounts created with `user create` on the [command line](../cli_tools.md);
+- the accounts created with `user create` on the [command line](../cli_tools/index.md);
 - the accounts that already exist.
 
 **The texts of the login page** right after the registration:

@@ -45,7 +45,7 @@ It is the same variable the command line puts in front of the links it prints: [
 
 - the test email still works;
 - **Require Email Verification** cannot be turned on ([Email Verification](verification.md#verification));
-- the links you copy, from the [command line](../cli_tools.md) for one, stay as they are.
+- the links you copy, from the [command line](../cli_tools/index.md) for one, stay as they are.
 
 **How long the links are valid**, written in the email:
 

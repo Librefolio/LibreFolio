@@ -55,7 +55,7 @@ Nunca esperan:
 
 - la primera cuenta de una instancia nueva, su administrador;
 - el administrador que LibreFolio crea a partir de `LIBREFOLIO_ADMIN_EMAIL`, activado por su enlace de configuración;
-- las cuentas creadas con `user create` en la [línea de comandos](../cli_tools.md);
+- las cuentas creadas con `user create` en la [línea de comandos](../cli_tools/index.md);
 - las cuentas que ya existen.
 
 **Los textos de la página de inicio de sesión** justo después del registro:

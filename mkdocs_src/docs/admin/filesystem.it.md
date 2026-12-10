@@ -63,7 +63,7 @@ backend/data/
 
 - 📎 `app.db-wal` e `app.db-shm`: i file di lavoro di SQLite (modalità WAL), presenti mentre il server è in esecuzione. Non copiare mai `app.db` da solo mentre il server è attivo.
 - 🔒 `app.db.post-migration.lock`: file vuoto usato all'avvio, lascialo al suo posto.
-- 🗑️ `app.db.pre-<fix>-<UTC time>.bak`: copia conservata dopo una [correzione post-migrazione](cli_tools.md#post-migration-fixes) fallita. Eliminala quando non ti serve più.
+- 🗑️ `app.db.pre-<fix>-<UTC time>.bak`: copia conservata dopo una [correzione post-migrazione](cli_tools/post_migration_fixes.md#post-migration-fixes) fallita. Eliminala quando non ti serve più.
 
 ### 🖼️ `custom-uploads/`
 

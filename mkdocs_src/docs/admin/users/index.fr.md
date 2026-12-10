@@ -16,7 +16,7 @@ L'onglet comporte trois parties : les **places** occupées, en haut ; les **Comp
 
 !!! tip "💻 Sur un serveur sans navigateur"
 
-    La [ligne de commande](../cli_tools.md) effectue la plupart de ces tâches, sur le serveur, dans le dossier de LibreFolio :
+    La [ligne de commande](../cli_tools/index.md) effectue la plupart de ces tâches, sur le serveur, dans le dossier de LibreFolio :
 
     ```bash
     pipenv run ./dev.py user invite
@@ -28,7 +28,7 @@ L'onglet comporte trois parties : les **places** occupées, en haut ; les **Comp
     pipenv run ./dev.py user reset-onboarding <username>
     ```
 
-    Avec Docker, la commande s'exécute dans le conteneur : « Où exécuter les commandes » dans [Outils en ligne de commande](../cli_tools.md).
+    Avec Docker, la commande s'exécute dans le conteneur : « Où exécuter les commandes » dans [Outils en ligne de commande](../cli_tools/index.md).
     La ligne de commande va aussi au-delà de la limite d'utilisateurs. Elle ne peut pas supprimer un compte ni révoquer une invitation.
 
 ---
@@ -37,6 +37,6 @@ L'onglet comporte trois parties : les **places** occupées, en haut ; les **Comp
 
 - 📝 **[Variables d'environnement](../configuration_accounts.md#accounts)** — « Comptes et inscriptions » : `LIBREFOLIO_MAX_USERS`, `LIBREFOLIO_REGISTRATION` et `LIBREFOLIO_PUBLIC_URL`
 - ⚙️ **[Paramètres globaux](../settings/index.md)** — « Qui peut s'inscrire » : le paramètre **Inscription**
-- 🛠️ **[Outils en ligne de commande](../cli_tools.md)** — « Gérer les utilisateurs » : la plupart de ces tâches, sans navigateur
+- 🛠️ **[Outils en ligne de commande](../cli_tools/index.md)** — « Gérer les utilisateurs » : la plupart de ces tâches, sans navigateur
 - 👤 **[Profil](../../user/settings/profile.md)** — Votre propre compte et comment le supprimer
 - 🧑‍💻 Pour les développeurs : **[API administrateur](../../developer/architecture/access_control/admin_api.md#admin-user-api)** et **[Composants des paramètres](../../developer/frontend/components/features/settings/users.md#userstab)**

@@ -27,7 +27,7 @@ Click the **lock icon** (🔒) in the header.
 
 ??? tip "💻 Missing settings — recreate them from the command line"
 
-    Every server start recreates the missing settings with their default value. To do it without a restart, **in the server's terminal**, with the [command-line tool](../cli_tools.md):
+    Every server start recreates the missing settings with their default value. To do it without a restart, **in the server's terminal**, with the [command-line tool](../cli_tools/index.md):
 
     ```bash
     pipenv run ./dev.py user init-settings

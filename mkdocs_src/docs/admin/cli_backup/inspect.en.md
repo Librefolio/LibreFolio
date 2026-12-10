@@ -35,7 +35,7 @@ The archive has the layout of the data directory and holds only:
 | `scenario_catalog/` | Your own stress scenarios, if you added any |
 | `secrets/instance.key` | In a [secure archive](secure.md#backup-secure) only, when LibreFolio generated the instance key: its text, outside the manifest's list of files. A restore reads it to re-encrypt the saved secrets, and never unpacks it |
 
-Everything else stays out: `secrets/` (but `secrets/instance.key` in a secure archive), `logs/`, `scheduler_state.json`, the `backups/` folder, the `.librefolio-production-data` marker and SQLite's working files next to the database: `app.db-wal`, `app.db-shm`, `app.db.post-migration.lock` and the `.bak` copies of the [post-migration fixes](../cli_tools.md#post-migration-fixes). The copy of the database already holds what was waiting in `app.db-wal`. Symbolic links and special files are never followed nor archived.
+Everything else stays out: `secrets/` (but `secrets/instance.key` in a secure archive), `logs/`, `scheduler_state.json`, the `backups/` folder, the `.librefolio-production-data` marker and SQLite's working files next to the database: `app.db-wal`, `app.db-shm`, `app.db.post-migration.lock` and the `.bak` copies of the [post-migration fixes](../cli_tools/post_migration_fixes.md#post-migration-fixes). The copy of the database already holds what was waiting in `app.db-wal`. Symbolic links and special files are never followed nor archived.
 
 !!! warning "🔑 The instance key is in a secure archive only"
 

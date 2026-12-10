@@ -11,7 +11,7 @@
 - 👑 Il primo account di una nuova istanza può sempre essere creato, qualunque sia la modalità: vedi l'avviso sotto.
 - 🆕 Una nuova istanza parte con **Su invito**.
 - ✉️ Un link di invito funziona una sola volta, per 7 giorni, e può rendere il nuovo account amministratore. Con **Aperta**, nessuno ne ha bisogno, ma un link assegna comunque il suo ruolo.
-- 💻 Qualunque sia la modalità, la [riga di comando](../cli_tools.md) può creare account con `user create`.
+- 💻 Qualunque sia la modalità, la [riga di comando](../cli_tools/index.md) può creare account con `user create`.
 - 📏 Con un limite di utenti, nessuno può registrarsi senza invito una volta che l'istanza è piena: [Quando l'istanza è piena](../configuration_accounts.md#user-limit).
 - 🔒 **Nel file `.env`**, `LIBREFOLIO_REGISTRATION` fissa la modalità: il campo la mostra in entrambi i punti, non può essere modificato e dice *Impostata sul server da LIBREFOLIO_REGISTRATION: modificala lì*. **Ripristina tutti ai valori predefiniti** non la tocca. Vedi [Account e registrazioni](../configuration_accounts.md#accounts).
 
@@ -23,7 +23,7 @@
 
     Finché non esiste il primo account, chiunque raggiunga la pagina di accesso può crearlo con **Registrati qui**, qualunque sia la modalità, `LIBREFOLIO_REGISTRATION` inclusa, e quell'account diventa l'amministratore. Registrati appena il server è attivo, prima di renderlo raggiungibile da internet. Dal secondo account in poi, si applica la modalità: con **Su invito**, quella predefinita, la pagina di accesso non mostra più **Registrati qui**.
 
-    Oppure crea il primo amministratore **nel terminale del server**, senza browser ([riga di comando](../cli_tools.md)):
+    Oppure crea il primo amministratore **nel terminale del server**, senza browser ([riga di comando](../cli_tools/index.md)):
 
     ```bash
     pipenv run ./dev.py user create <username> <email> <password>

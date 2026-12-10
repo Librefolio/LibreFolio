@@ -116,13 +116,13 @@ Les autres variables : [Guide des variables d'environnement](configuration/index
 pipenv run ./dev.py server
 ```
 
-Résultat : LibreFolio répond sur `http://localhost:6040`. Le premier démarrage construit l'interface web et la documentation : quelques minutes. Workers, autre port, autres options : [Outils en ligne de commande](cli_tools.md#start-the-server).
+Résultat : LibreFolio répond sur `http://localhost:6040`. Le premier démarrage construit l'interface web et la documentation : quelques minutes. Workers, autre port, autres options : [Outils en ligne de commande](cli_tools/server.md#start-the-server).
 
 ### 👤 6. Créer votre compte
 
 **Où :** navigateur, `http://localhost:6040`, lien **Inscrivez-vous ici** sous le formulaire de connexion.
 
-Résultat : le premier compte enregistré devient l'administrateur. Pour gérer les utilisateurs depuis le terminal, voir [Outils en ligne de commande](cli_tools.md). Pour que LibreFolio crée lui-même l'administrateur à son premier démarrage, voir [L'administrateur initial](configuration_accounts.md#initial-admin).
+Résultat : le premier compte enregistré devient l'administrateur. Pour gérer les utilisateurs depuis le terminal, voir [Outils en ligne de commande](cli_tools/index.md). Pour que LibreFolio crée lui-même l'administrateur à son premier démarrage, voir [L'administrateur initial](configuration_accounts.md#initial-admin).
 
 ---
 

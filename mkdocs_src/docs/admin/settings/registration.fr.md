@@ -11,7 +11,7 @@
 - 👑 Le premier compte d'une nouvelle instance peut toujours être créé, quel que soit le mode : voir l'avertissement ci-dessous.
 - 🆕 Une nouvelle instance démarre en **Sur invitation**.
 - ✉️ Un lien d'invitation ne fonctionne qu'une fois, pendant 7 jours, et peut conférer au nouveau compte le rôle d'administrateur. Avec **Ouverte**, personne n'en a besoin, mais un lien confère tout de même son rôle.
-- 💻 Quel que soit le mode, la [ligne de commande](../cli_tools.md) peut créer des comptes avec `user create`.
+- 💻 Quel que soit le mode, la [ligne de commande](../cli_tools/index.md) peut créer des comptes avec `user create`.
 - 📏 Avec une limite d'utilisateurs, personne ne peut s'inscrire sans invitation une fois l'instance pleine : [Quand l'instance est pleine](../configuration_accounts.md#user-limit).
 - 🔒 **Dans le fichier `.env`**, `LIBREFOLIO_REGISTRATION` fixe le mode : le champ l'affiche aux deux endroits, ne peut pas être modifié et indique *Défini sur le serveur par LIBREFOLIO_REGISTRATION : modifiez-le à cet endroit*. **Tout réinitialiser par défaut** le laisse intact. Voir [Comptes et inscriptions](../configuration_accounts.md#accounts).
 
@@ -23,7 +23,7 @@
 
     Tant que le premier compte n'existe pas, quiconque atteint la page de connexion peut le créer avec **S'inscrire ici**, quel que soit le mode, `LIBREFOLIO_REGISTRATION` compris, et ce compte devient l'administrateur. Inscrivez-vous dès que le serveur est démarré, avant de le rendre joignable depuis internet. À partir du deuxième compte, le mode s'applique : avec **Sur invitation**, la valeur par défaut, la page de connexion n'affiche plus **S'inscrire ici**.
 
-    Ou créez le premier administrateur **dans le terminal du serveur**, sans navigateur ([ligne de commande](../cli_tools.md)) :
+    Ou créez le premier administrateur **dans le terminal du serveur**, sans navigateur ([ligne de commande](../cli_tools/index.md)) :
 
     ```bash
     pipenv run ./dev.py user create <username> <email> <password>
