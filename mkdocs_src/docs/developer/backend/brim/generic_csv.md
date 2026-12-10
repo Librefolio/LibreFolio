@@ -227,7 +227,7 @@ only when both `date` and `type` are mapped, so the wizard offers the plugin onl
   (HTTP 400), and the file moves to failed.
 - Each refusal also has a code the import wizard translates — `csv_only`, `file_unreadable`, `no_header_row`,
   `missing_columns` (see
-  [Saying why with a code](../../architecture/patterns/brim_plugin_guide.md#cannot-parse-detail)).
+  [Saying why with a code](../../architecture/patterns/brim_plugin_guide/refusals.md#cannot-parse-detail)).
 
 ### 2️⃣ Row Parsing (`_parse_row`)
 

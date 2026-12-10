@@ -8,7 +8,7 @@ What the user pages of the import plugins leave out. The richest plugins have a 
 
 `broker_degiro/plugin.py` reads the **Account Statement** CSV in any language. Its message language, its linked
 `FX_CONVERSION` pairs and the orders list it claims without importing are in the
-[BRIM Plugin Guide](../../../architecture/patterns/brim_plugin_guide.md#linked-pairs); this is the layout behind them.
+[BRIM Plugin Guide](../../../architecture/patterns/brim_plugin_guide/signs_and_pairs.md#linked-pairs); this is the layout behind them.
 
 - **Twelve columns, read by position**, the same in every language: date · time · value date · product · ISIN ·
   description · FX rate · currency · amount (unnamed) · balance currency · balance (unnamed, ignored) · Order Id.

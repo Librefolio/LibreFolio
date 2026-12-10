@@ -54,7 +54,7 @@ simulation.
 
 The backend sends machine-readable codes plus an English fallback; the frontend owns the wording
 in its translation catalogue, generated from its sources (see
-[Internationalization](../../../frontend/i18n.md)).
+[Internationalization](../../../frontend/i18n/index.md)).
 
 - The `risk` subsystem (`frontend/src/lib/features/risk/i18n/<lang>.json`, declared prefix
   `risk`) holds the panels' wording, the `risk.errors.*` sentences and the `risk.warnings.*`

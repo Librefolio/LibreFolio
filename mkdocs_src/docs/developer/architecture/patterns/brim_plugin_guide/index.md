@@ -217,7 +217,7 @@ Copy the structure of an existing, well-tested plugin rather than starting from 
 
 ## 🔗 Related Documentation
 
-- [BRIM Architecture](../../../backend/brim/architecture.md) — Full pipeline design
+- [BRIM Architecture](../../../backend/brim/architecture/index.md) — Full pipeline design
 - [Generic CSV Provider](../../../backend/brim/generic_csv.md) — User-configurable CSV mapper (reference implementation)
 - [Providers List](../../../backend/brim/providers_list.md) — All supported brokers
 - [Registry Pattern Overview](../registry_pattern.md) — How the plugin system works

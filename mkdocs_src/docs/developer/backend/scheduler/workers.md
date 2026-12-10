@@ -79,7 +79,7 @@ untouched, and the next tick (60 s) tries again.
   refused with an `OSError`, and nothing behind the link is created or locked.
 - **Never deleted.** A worker that opened the file before its removal and another that created it again would hold two
   different locks, and two runs would overlap. Leave it in place, and never delete it while LibreFolio runs
-  ([Data Directory on Disk](../../architecture/database/index.md#data-directory)).
+  ([Data Directory on Disk](../../architecture/database/data_directory.md#data-directory)).
 - **A crash.** The kernel releases a `flock` when its process dies: a worker killed mid-run leaves no stale lock. The
   next run, in any worker, goes ahead, and runs again a job whose state the dead worker did not save.
 - **An error.** A lock that cannot be taken (a symlink, a permission problem) raises like any other error outside the

@@ -149,4 +149,4 @@ How often a poll writes:
 | After failed polls, or while every provider asked about is paused | fewer ([backoff](active-polling.md#backoff)) |
 
 Today's candle does not depend on an open tab: the scheduler's current-price refresh calls the same service on its
-own schedule ([Scheduler](../../../../backend/scheduler.md)).
+own schedule ([Scheduler](../../../../backend/scheduler/index.md)).

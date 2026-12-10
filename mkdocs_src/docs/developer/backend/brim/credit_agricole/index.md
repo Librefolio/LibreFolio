@@ -9,9 +9,9 @@
 Each export is a CSV or an XLSX, and each may be downloaded several times. The plugin lives in
 `backend/app/services/brim_providers/broker_credit_agricole/`. It is a report-set plugin like
 [Danske Bank](../danske_bank/index.md) and shares its core with it
-([`brim_report_set_core.py`](../../../architecture/patterns/brim_plugin_guide.md#report-set-core)). Its wizard
+([`brim_report_set_core.py`](../../../architecture/patterns/brim_plugin_guide/report_sets.md#report-set-core)). Its wizard
 integration — a causale registry, evidence tables, blocking and splitting field todos — is the reference of the
-[BRIM Plugin Guide](../../../architecture/patterns/brim_plugin_guide.md#talking-to-the-import-wizard).
+[BRIM Plugin Guide](../../../architecture/patterns/brim_plugin_guide/wizard.md#talking-to-the-import-wizard).
 
 The plugin's `docs_url` points to the user's view, [Crédit Agricole](../../../../user/transactions/import/credit_agricole/index.md).
 
@@ -91,7 +91,7 @@ flowchart LR
 
 ## 🔗 Related
 
-- [BRIM Plugin Guide → Multi-report plugins](../../../architecture/patterns/brim_plugin_guide.md#report-sets)
+- [BRIM Plugin Guide → Multi-report plugins](../../../architecture/patterns/brim_plugin_guide/report_sets.md#report-sets)
 - [Danske Bank Importer](../danske_bank/index.md)
 - [BRIM Architecture](../architecture/index.md)
 - [BRIM Providers List](../providers_list.md)

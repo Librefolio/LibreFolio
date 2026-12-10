@@ -17,7 +17,7 @@ item counting as neither ok nor failed.
 ## ⏱️ Current Price Refresh {: #current-price-refresh }
 
 - **Purpose.** Keeps the current prices of every active asset with a price provider up to date. This feeds the
-  web app's [live prices](../../frontend/components/features/live-ticker.md#polling) on the Assets list and the asset
+  web app's [live prices](../../frontend/components/features/live-ticker/polling.md#polling) on the Assets list and the asset
   detail page.
 - **Frequency.** `scheduler_current_price_frequency_minutes` (default: every 10 minutes), after the
   [retry rule](pauses_and_failures.md#due-rules). Without a readable last run, it is due at once.

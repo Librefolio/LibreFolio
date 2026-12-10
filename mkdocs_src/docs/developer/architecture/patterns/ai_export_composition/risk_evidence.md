@@ -51,7 +51,7 @@ A total loss (a current drawdown of −1) is not a failure:
 - An `ok` or `partial` `*.drawdown_summary` payload may leave `remaining_to_peak_ratio` `null` when
   `current_drawdown_ratio` is −1 or below, and only then: no finite gain recovers it.
 - Every other metric stays, and Risk's `total_loss_no_recovery` warning travels in the payload's `warnings`
-  ([The Drawdown Episode](../../../backend/risk/architecture.md#drawdown-episode)).
+  ([The Drawdown Episode](../../../backend/risk/architecture/plugin_contract.md#drawdown-episode)).
 - Positive prices, or a TWRR above −1, reach −1 only through float rounding.
 
 `COMPACT_COMPONENT_VERSIONS` lists versions 1 and 2 of the broker and asset drawdown summaries and of the snapshot
@@ -76,7 +76,7 @@ same closes.
   for example, takes the float wealth to 0), that row alone becomes `failed` with `risk_execution_error` and no
   metrics. The failure is logged, and the other rows and the section are kept.
 - **Our error.** As for an undeclared Risk failure
-  ([Result Statuses](../../../backend/risk/architecture.md#statuses)), it is reported as ours, never as a verdict on the
+  ([Result Statuses](../../../backend/risk/architecture/request_flow.md#statuses)), it is reported as ours, never as a verdict on the
   data.
 
 Unlike the `*.drawdown_summary` sections, this snapshot is window-relative: it reads only genuine observed prices

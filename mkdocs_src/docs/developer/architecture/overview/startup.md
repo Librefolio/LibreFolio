@@ -62,7 +62,7 @@ request, in this order.
 8. `data-directories`: creates the [data directories](../database/data_directory.md#data-directory) (`ensure_data_dirs()`).
 9. `serving-lock`: takes the shared serving lock on the data directory (`hold_serving_lock()`, in a thread), held until
    the process exits. From here on no restore swaps or undoes the data under this process.
-10. `risk-scenarios`: loads the [risk](../../backend/risk/architecture.md) scenario catalogue
+10. `risk-scenarios`: loads the [risk](../../backend/risk/architecture/index.md) scenario catalogue
     (`initialize_risk_scenario_catalog()`).
 11. `default-avatars`: seeds the default avatars (`seed_default_avatars()`).
 12. `database`: creates or [migrates](../database/migrations.md#migrations) the database (`ensure_database_exists()` in
@@ -115,7 +115,7 @@ request, in this order.
     (`start_market_holiday_prewarm()`).
 26. `brim-parse-pool`: starts the BRIM parse pool's forkserver when the warm-up is on — see
     [The BRIM parse-pool warm-up](#brim-parse-pool).
-27. `scheduler`: starts the [scheduler](../../backend/scheduler.md) task (`scheduler_loop()`).
+27. `scheduler`: starts the [scheduler](../../backend/scheduler/index.md) task (`scheduler_loop()`).
 28. `idle-monitor`: only with `LIBREFOLIO_IDLE_SUSPEND_MODE=fly`. It registers the busy checks `tools` and `backup` on
     the activity record and starts the idle monitor (`start_idle_monitor()`, in `sleep_wake/idle_monitor.py`). The
     monitor asks Fly.io to suspend the machine when nothing is busy and no user request has come for
@@ -172,7 +172,7 @@ at a million price rows. It never stops the startup.
 
 ### 📥 The BRIM parse-pool warm-up {: #brim-parse-pool }
 
-With the [warm-up](../../backend/brim/architecture.md#parse-pool-warm-up) on (`brim_prewarm_enabled()` in
+With the [warm-up](../../backend/brim/architecture/concurrency.md#parse-pool-warm-up) on (`brim_prewarm_enabled()` in
 `backend/app/config/brim.py`, from `LIBREFOLIO_BRIM_PREWARM`: off by default, on in test mode), the step starts the BRIM
 parse pool's forkserver in a worker thread (`prewarm()` in `backend/app/services/brim/brim_parse_pool.py`). The
 forkserver is preloaded with the BRIM module and its plugins, so the first parse after a start forks a ready worker.
@@ -278,7 +278,7 @@ middleware outside the ones added before it.
 - **`activity` adds response headers** that a feature registers on the activity record (`register_response_header()`)
   to every `/api/` answer but a probe's, unless the route set that header itself. Today: the scheduler's
   `X-LibreFolio-Price-Refresh`, present while prices catch up (see
-  [Catch-up Progress](../../backend/scheduler.md#price-refresh-header)).
+  [Catch-up Progress](../../backend/scheduler/catch_up_progress.md#price-refresh-header)).
 - **`request_id`** also covers the `500` of an exception nobody handled.
 - **`security_headers`** sets `X-Content-Type-Options: nosniff` and `Referrer-Policy` on every response. With
   `LIBREFOLIO_FRAME_PROTECTION` and `LIBREFOLIO_CSP_REPORT_ONLY` on (as in the managed profile) it adds frame

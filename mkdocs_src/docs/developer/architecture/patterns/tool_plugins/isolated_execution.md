@@ -165,7 +165,7 @@ The catalogue publishes, and the executor enforces, only the clamped values.
 
     The `plan` and `preview` operations of both `PacAllocatorTool` services (`backend/app/services/tool_plugins/pac_allocator/plugin.py`) declare 256 KiB of parameters and 512 KiB of results. The clamp caps them at the platform's 128 KiB and 256 KiB (`max_parameter_bytes` and `max_result_bytes` in `effective_operation`).
 
-    `preview` keeps the model's short time defaults. `plan` derives its time budgets from the number of search turns (`plan_policy`, table on the [planner engine](../../../backend/pac_allocator.md#time-limits) page): 30 s engine, 44 s soft, 45 s hard, 59 s request, and 65 s client in one turn, up to the platform ceilings above in three.
+    `preview` keeps the model's short time defaults. `plan` derives its time budgets from the number of search turns (`plan_policy`, table on the [planner engine](../../../backend/pac_allocator/tool_envelope.md#time-limits) page): 30 s engine, 44 s soft, 45 s hard, 59 s request, and 65 s client in one turn, up to the platform ceilings above in three.
 
     Every row has 5 s queue and cleanup, and its server bound equals its request budget, so it has no slack: a request budget one millisecond lower would make the service unavailable.
 

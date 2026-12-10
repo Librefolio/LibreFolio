@@ -3,7 +3,7 @@
 `POST /api/v1/fx/currencies/period-changes` returns the fixed-period changes of the FX table, 1D, 1W, 1M, 3M, 6M,
 1Y, 2Y, 3Y and 5Y, and the whole-range Δ of the FX pages. `get_fx_period_changes_bulk()` in
 `backend/app/services/fx/period_changes.py` values the days; the change itself is the house's
-`fixed_period_changes()` ([Financial Math Layer](../../financial_math.md#fixed-period-changes)).
+`fixed_period_changes()` ([Financial Math Layer](../../financial_math/returns.md#fixed-period-changes)).
 
 ## 📥 The request
 
@@ -48,7 +48,7 @@ An item may send `range_start`, the first day of the range the page shows, for t
 FX pages.
 
 - **`range_change`**: `{reference_date, change_abs, change_ratio, inverse_change_abs, inverse_change_ratio}`, the
-  house's `range_change()` ([Financial Math Layer](../../financial_math.md#fixed-period-changes)), with `reference`
+  house's `range_change()` ([Financial Math Layer](../../financial_math/returns.md#fixed-period-changes)), with `reference`
   the reference rate. The pair as asked: `change_abs = rate(as_of) − reference`, `change_ratio = rate(as_of) /
   reference − 1`. The inverted pair: `inverse_change_abs = 1 / rate(as_of) − 1 / reference`,
   `inverse_change_ratio = reference / rate(as_of) − 1`. All four are null when either rate is missing.

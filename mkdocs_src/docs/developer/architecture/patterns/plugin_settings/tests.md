@@ -63,7 +63,7 @@ The flag is for four families: Asset, FX, Tool and Enricher. Their registries ar
   (`_withheld()`, once, in the mode then set), so `get_snapshot()`, `get_definition()` and `get_plugin_instance()`
   never serve a `test_only` Tool outside test mode.
 - The test plugin of the BRIM family therefore lives in a test module, never under `brim_providers/`
-  ([BRIM settings](../../../backend/brim/architecture.md#brim-settings)).
+  ([BRIM settings](../../../backend/brim/architecture/settings.md#brim-settings)).
 
 ---
 

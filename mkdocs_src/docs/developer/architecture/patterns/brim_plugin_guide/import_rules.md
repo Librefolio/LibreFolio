@@ -60,8 +60,8 @@ The report's other dates only tell whether the row is stable and booked, read fr
 | The report has | A row is provisional when | Reference |
 |---|---|---|
 | A **status** column | It says reserved, cancelled or pending (known), or a word the plugin does not know (unknown) — see [the next rule](#known-and-unknown-rows) | — |
-| A **value or settlement date** | That date is after the server's today (`server_today()` in `backend/app/utils/datetime_utils.py`, never the browser's date) | Fineco, notice `fineco_not_yet_settled` ([Fineco notes](../../../backend/brim/architecture.md#plugin-fineco)) |
-| A **known period** | It compares with the period's end instead | Danske Bank, notice `excluded_not_yet_settled`, for custody trades valued after the cash statement's last day ([Finnish notices](../../../backend/brim/danske_bank.md#finnish-notices)) |
+| A **value or settlement date** | That date is after the server's today (`server_today()` in `backend/app/utils/datetime_utils.py`, never the browser's date) | Fineco, notice `fineco_not_yet_settled` ([Fineco notes](../../../backend/brim/architecture/fineco.md#plugin-fineco)) |
+| A **known period** | It compares with the period's end instead | Danske Bank, notice `excluded_not_yet_settled`, for custody trades valued after the cash statement's last day ([Finnish notices](../../../backend/brim/danske_bank/charges_and_notices.md#finnish-notices)) |
 | Neither | The operation date itself is after today | — |
 
 - **A provisional row is left out whole**, with every transaction it would have produced (its fee, its premium), and
@@ -73,7 +73,7 @@ The report's other dates only tell whether the row is stable and booked, read fr
   up to that day and a value date after it (`_Analysis.in_flight`).
 - **The opening.** The set opens on the eve of the oldest operation date of the export, even when the cash statement
   starts later: the statement's first balance then stands for the opening
-  ([Danske Bank → Truth points](../../../backend/brim/danske_bank.md#truth-points)).
+  ([Danske Bank → Truth points](../../../backend/brim/danske_bank/truth_points.md#truth-points)).
 - **The one exception is the Generic CSV**: its files are the user's own, so the date column the user maps is the
   transaction date, whatever it means (`trade_date`, `value_date` and `settlement_date` are all aliases of its `date`
   column, [Generic CSV](../../../backend/brim/generic_csv.md)).

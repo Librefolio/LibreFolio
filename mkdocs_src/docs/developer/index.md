@@ -58,10 +58,10 @@ Set up the environment, then learn the daily commands:
 
 ## ⚙️ Backend
 
-- 📥 **[BRIM (Broker Report Import Manager)](backend/brim/architecture.md)**: the CSV/Excel import pipeline and its
+- 📥 **[BRIM (Broker Report Import Manager)](backend/brim/architecture/index.md)**: the CSV/Excel import pipeline and its
   plugins
 - 📈 **[Asset Pricing & Metadata](backend/assets/architecture.md)**: how asset prices and metadata are fetched and kept
-- 🧮 **[Financial Math Layer](backend/financial_math.md)**: the one home of financial calculations, its package map,
+- 🧮 **[Financial Math Layer](backend/financial_math/index.md)**: the one home of financial calculations, its package map,
   layer rules and guards
 - 📏 **[Price Resolver](backend/transactions/price_resolver.md)**: the single daily valuation-mark source behind
   NAV, MWRR, TWRR and ROI
@@ -69,7 +69,7 @@ Set up the environment, then learn the daily commands:
     - 🔀 [FX Configuration & Routing](backend/fx/configuration/index.md): the chain routing algorithm
     - 🔌 [FX Providers](backend/fx/providers/index.md): one page per central-bank provider (ECB, FED, BOE, SNB and
       more)
-- 📉 **[Risk Engine](backend/risk/architecture.md)**: the bulk risk analytics behind `/api/v1/risk`: plugin catalogue,
+- 📉 **[Risk Engine](backend/risk/architecture/index.md)**: the bulk risk analytics behind `/api/v1/risk`: plugin catalogue,
   eligibility verdicts, simulation and optimization in spawned worker pools
 - 📧 **[Email Service (SMTP)](backend/email/index.md)**: optional transactional email: configuration from the environment
   only, SMTP transport, hourly budget, messages in four languages, configuration checks

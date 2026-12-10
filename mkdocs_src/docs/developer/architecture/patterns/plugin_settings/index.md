@@ -139,9 +139,9 @@ other places that create a plugin see the defaults and no secret: the detection 
 `api/v1/brokers/` for the preview and the report sets, `brim_report_sets.get_set_plugin`,
 `brim_gap_fix`. A value a plugin needs there must not depend on a setting.
 
-The details are in [BRIM settings](../../../backend/brim/architecture.md#brim-settings). How a BRIM
+The details are in [BRIM settings](../../../backend/brim/architecture/settings.md#brim-settings). How a BRIM
 plugin declares a field, and when a parse is stale because a setting changed:
-[A field in a BRIM plugin](../../../backend/brim/architecture.md#brim-field-contract).
+[A field in a BRIM plugin](../../../backend/brim/architecture/settings.md#brim-field-contract).
 
 ---
 
@@ -307,7 +307,7 @@ Besides those, these plugins shipped with LibreFolio declare settings:
 | justETF (`justetf`) | `asset` | `preferred_currency`, a `select` | `user` | ❌, default `all` |
 | Borsa Italiana (`borsa_italiana`) | `asset` | `preferred_language`, a `select` | `user` | ❌, default `all` |
 | CoinGecko (`coingecko`) | `asset` | the group `coingecko` ([Shared Groups](runtime.md#groups)), plus `current_refresh_minutes` (`system`) and `preferred_currency` (`user`), two `select` | mixed | the group's `api_key` |
-| Generic CSV (`broker_generic_csv`) | `brim` | `date_order`, a `select` ([BRIM settings](../../../backend/brim/architecture.md#brim-settings)) | `user` | ❌ |
+| Generic CSV (`broker_generic_csv`) | `brim` | `date_order`, a `select` ([BRIM settings](../../../backend/brim/architecture/settings.md#brim-settings)) | `user` | ❌ |
 | Banco de México (`BANXICO`) | `fx` | `token`, a secret | `system` | ✅ |
 | Bank of Korea (`BOK`) | `fx` | `api_key`, a secret | `system` | ✅ |
 

@@ -189,4 +189,4 @@ the instance, by code, separated by commas.
 - [Registry Pattern Overview](../registry_pattern.md) — How the plugin system works
 - [Plugin Settings](../plugin_settings/index.md) — Declared settings, `NOT_CONFIGURED`, call limits, test-only plugins
 - [Asset Plugin Guide](../asset_plugin_guide/index.md) — The price providers, the other family that reads the same sites
-- [Market Data Scheduler](../../../backend/scheduler.md) — The job loop the weekly profile read runs in
+- [Market Data Scheduler](../../../backend/scheduler/index.md) — The job loop the weekly profile read runs in

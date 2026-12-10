@@ -113,7 +113,7 @@ router.
 | `GET /system/connection`, `GET /system/container-image-status` | Signed in | The connection and container-image checks |
 | `GET /system/instance` | Anyone | The public instance configuration ([Public instance configuration](../architecture/settings/public_instance.md#public-instance-configuration)) |
 | `GET /system/block` | Signed in | Whether the hosting provider blocked the instance, its deletion date and, for an administrator, where the subscription is managed and whether a backup can still be downloaded ([Instance Block](../architecture/security/instance-block.md#instance-block)) |
-| `GET /system/price-refresh` | Signed in | Whether the scheduler is catching up on prices now, for the notice **Updating prices…** ([Catch-up Progress](../backend/scheduler.md#price-refresh)) |
+| `GET /system/price-refresh` | Signed in | Whether the scheduler is catching up on prices now, for the notice **Updating prices…** ([Catch-up Progress](../backend/scheduler/catch_up_progress.md#price-refresh)) |
 | `POST /system/wake-sync` | `LIBREFOLIO_WAKE_TOKEN` | The scheduled wake-up: runs the scheduler's due jobs and streams their report |
 
 `/system/info` and `/system/ready` in detail:

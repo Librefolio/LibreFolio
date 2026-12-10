@@ -104,7 +104,7 @@ fee ([The commission split](charges_and_notices.md#danske-commission-split)).
 
 **The operation date.** Every transaction is dated with the day the operation was made: the plugin
 guide's rule *The operation date, and only settled rows*, under
-[Import philosophy](../../../architecture/patterns/brim_plugin_guide.md#import-philosophy-currency-rules).
+[Import philosophy](../../../architecture/patterns/brim_plugin_guide/import_rules.md#import-philosophy-currency-rules).
 
 - What comes from the custody export takes its trade date, `Kauppapäivä`: a purchase made on the
   27th is a `BUY` of the 27th, whenever the bank moves its cash.
@@ -121,7 +121,7 @@ name as its only identifier (`extracted_name`): the exports carry no ISIN and no
 `summarized`, `deferred` and `excluded` lines write no transaction (the last two feed the notices).
 On a first import, the `standalone` rows of the `before` zone are written but dated before H0, so
 the review hides them
-([Import Wizard → Rows before H0](../../../frontend/components/features/import-wizard.md#rows-before-history)).
+([Import Wizard → Rows before H0](../../../frontend/components/features/import-wizard/report-sets.md#rows-before-history)).
 
 ??? info "Sets imported with an earlier plugin version"
 

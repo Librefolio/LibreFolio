@@ -1,6 +1,6 @@
 # 🎛️ BRIM Settings {: #brim-settings }
 
-The import plugins are the `brim` family of the [plugin settings](../../../architecture/patterns/plugin_settings.md),
+The import plugins are the `brim` family of the [plugin settings](../../../architecture/patterns/plugin_settings/index.md),
 with the same rules as the price sources: personal (`user`) and instance-wide (`system`) fields, and secrets of both
 scopes, encrypted with the instance key. A plugin that declares a field gets its card by itself in
 **Settings › Plugins**, under **Broker imports**, and a secret never comes back in clear.
@@ -36,12 +36,12 @@ so the plugin cannot be configured where it is created. The parent does it:
    the parse.
 5. The worker holds the secrets *in flight* for the parse: masked in every log line and in the exception it raises.
    The parent masks the exception too, and hides its texts whole when a personal secret is bound
-   ([Secrets](../../../architecture/patterns/plugin_settings.md#secrets)).
+   ([Secrets](../../../architecture/patterns/plugin_settings/secrets.md#secrets)).
 
 A plugin reads its values as `self.settings.get("key")` and `self.settings.secret("key")` **inside `parse()`**, never
 in `__init__`: the values are bound after the instance exists. How to declare a field (`PluginSettingField`, scopes,
 defaults, translations, environment variables):
-[Plugin Settings → Declaring Fields](../../../architecture/patterns/plugin_settings.md#declaring-fields).
+[Plugin Settings → Declaring Fields](../../../architecture/patterns/plugin_settings/declaring.md#declaring-fields).
 
 !!! warning "Only the parse delivers settings"
 
@@ -60,7 +60,7 @@ rules; `test_brim_field_contract.py` (`./dev.py test services brim-field-contrac
 ### 1️⃣ Declare it
 
 Use the same `PluginSettingField` as every family
-([Declaring Fields](../../../architecture/patterns/plugin_settings.md#declaring-fields)), as a class attribute of the
+([Declaring Fields](../../../architecture/patterns/plugin_settings/declaring.md#declaring-fields)), as a class attribute of the
 plugin:
 
 ```python
@@ -90,7 +90,7 @@ class GenericCSVBrokerProvider(BRIMProvider):
 - **Checked at registration**; the card appears by itself in **Settings › Plugins › Broker imports**.
 - **Translations** go in the plugin's own fragment, `brim_providers/<plugin>/i18n/<lang>.json` (absolute keys, four
   languages), under `pluginSettings.brim.<code>.label.<key>`, `.description.<key>` and `.option.<key>.<value>`
-  ([Labels and Translations](../../../architecture/patterns/plugin_settings.md#translations)). Add them with
+  ([Labels and Translations](../../../architecture/patterns/plugin_settings/declaring.md#translations)). Add them with
   `./dev.py i18n add … --into brim_providers/<plugin>` (skill `devpy-i18n`).
 - **The [i18n ownership gate](../../../architecture/patterns/registry_pattern.md#plugin-i18n-gate)** reads the
   `label_key`, `description_key` and option `label_key`s of a BRIM field, under `pluginSettings.brim.<code>`, as it

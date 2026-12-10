@@ -50,7 +50,7 @@ custody or cash file parsed alone raises `BRIMSetRequiredError`, naming the othe
 | `/sets/preview`, `missing` | the period a missing export must cover | a missing cash statement: from the eve of the first custody trade date to the last one; a missing custody export: no period |
 | Step `upload` | after an upload, **Next** stays once on `upload` while a set of the session is incomplete | names the missing export, its extension and its period |
 | Set card (`data-set-status`) | `loading` *Checking…*, `complete` *Complete*, `incomplete` *A file is missing* or *Cannot be combined*, `error` *Check failed* | *Cannot be combined* means mixed accounts; *Already analysed* is added when a parsed combined file of exactly these members exists |
-| Files table | **Set of ‹date›**, **Incomplete**, **Combined**, **Used in a combined file**, **To re-combine** | [Import Wizard → Badges](../../../frontend/components/features/import-wizard.md#report-set-badges) |
+| Files table | **Set of ‹date›**, **Incomplete**, **Combined**, **Used in a combined file**, **To re-combine** | [Import Wizard → Badges](../../../frontend/components/features/import-wizard/report-sets.md#report-set-badges) |
 
 The cash role's coverage warnings (`must_cover: custody`) never block the set:
 
@@ -59,7 +59,7 @@ The cash role's coverage warnings (`must_cover: custody`) never block the set:
 - `coverage_ends_early` — the statement ends before the last custody trade date.
 
 How the user changes a set (*Read as*, *Remove from the set*) is generic:
-[Import Wizard → How a set is read](../../../frontend/components/features/import-wizard.md#set-read-as).
+[Import Wizard → How a set is read](../../../frontend/components/features/import-wizard/set-reading.md#set-read-as).
 
 ---
 
@@ -75,12 +75,12 @@ How the user changes a set (*Read as*, *Remove from the set*) is generic:
   the opening of a cash statement that starts later, end to end through the gap-fix of a first
   import; `TestLinkedCharges` covers the commission split and the linked tax.
 - The generic suites are listed in
-  [Testing a report-set plugin](../../../architecture/patterns/brim_plugin_guide.md#report-set-tests).
+  [Testing a report-set plugin](../../../architecture/patterns/brim_plugin_guide/report_sets.md#report-set-tests).
 
 ## 🔗 Related {: #danske-related }
 
 - [Danske Bank — user guide](../../../../user/transactions/import/danske-bank/index.md)
 - [BRIM Architecture → Report sets](../architecture/workflow.md#report-sets)
-- [BRIM Plugin Guide → Multi-report plugins (report sets)](../../../architecture/patterns/brim_plugin_guide.md#report-sets)
-- [Import Wizard → Report sets](../../../frontend/components/features/import-wizard.md#report-sets)
+- [BRIM Plugin Guide → Multi-report plugins (report sets)](../../../architecture/patterns/brim_plugin_guide/report_sets.md#report-sets)
+- [Import Wizard → Report sets](../../../frontend/components/features/import-wizard/report-sets.md#report-sets)
 - [BRIM Providers List](../providers_list.md)

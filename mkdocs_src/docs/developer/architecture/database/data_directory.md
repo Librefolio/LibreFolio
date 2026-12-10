@@ -31,13 +31,13 @@ Paths are relative to the data directory; the writers are under `backend/app/`.
 | `sqlite/app.db.pre-<fix ids>-<UTC>.bak` | `db/post_migration/` | Backup kept after a failed fix |
 | `custom-uploads/<uuid>.<ext>` + `<uuid>.json` | `services/files/static_uploads.py` | An uploaded file and its sidecar ([below](#uploads)) |
 | `custom-uploads/.avatars_seeded` | `seed_default_avatars()` in `services/files/static_uploads.py` | Marker: the default avatars were copied |
-| `broker_reports/` | `services/brim/storage.py` | Reports and sidecars by status and broker, plus `.locks/` ([File Lifecycle](../../backend/brim/architecture.md#file-lifecycle)) |
+| `broker_reports/` | `services/brim/storage.py` | Reports and sidecars by status and broker, plus `.locks/` ([File Lifecycle](../../backend/brim/architecture/files.md#file-lifecycle)) |
 | `logs/librefolio.log` | `logging_config.py` | The server log ([below](#logs)) |
 | `scheduler_state.json` | `services/platform/scheduler/state.py` | The scheduler's last runs ([below](#scheduler-files)) |
 | `.scheduler.lock` | `services/platform/scheduler/run_lock.py` | Lock that serialises the scheduler's runs ([below](#scheduler-files)) |
 | `secrets/instance.key` | `services/platform/instance_key.py` | The [instance key](../security/secrets.md#instance-key), when no variable gives it ([below](#instance-key-file)) |
 | `cache/pdf-fonts/<package>/<file>` | `services/files/pdf_fonts.py` (`cache_dir()`) | The PDF viewer's CJK fonts ([below](#pdf-font-cache)) |
-| `scenario_catalog/{historical,hypothetical}/` | the administrator | Optional host scenarios ([Scenario Catalogue](../../backend/risk/architecture.md#scenario-catalog)); carried whole by an instance backup |
+| `scenario_catalog/{historical,hypothetical}/` | the administrator | Optional host scenarios ([Scenario Catalogue](../../backend/risk/architecture/data_quality.md#scenario-catalog)); carried whole by an instance backup |
 | `backups/` | `services/platform/instance_backup/paths.py` (`BACKUPS_FOLDER`) | The instance-backup archives, never archived themselves; the background jobs keep their state and work files in `backups/.jobs/<job id>/` |
 | `.restore/` | `services/platform/instance_backup/paths.py` (`RESTORE_FOLDER`) | The restore's own folder, never archived ([below](#restore-folder)) |
 | `panel_tickets.sqlite3` | `services/platform/hosting_panel/ticket_registry.py` (`REGISTRY_FILE`) | The hosting panel's registry of used tickets: a small SQLite file of its own, created on first use with permissions `600`; not in a backup, and a restore does not touch it |
@@ -67,10 +67,10 @@ UTC (`when="W0"`, `utc=True`) and keeps 52 archives (`backupCount=52`). Its rota
 - **`scheduler_state.json`** holds the last run of the `current_price` and `history_sync` jobs. With it: the count of
   items a provider's pause deferred (`last_items_deferred`) and their `retry_at`, the failures in a row
   (`consecutive_failures`) and `next_attempt_at`, the end of the wait after them
-  ([Provider Pauses and Failures](../../backend/scheduler.md#pauses-and-failures)). It is written then renamed; a
+  ([Provider Pauses and Failures](../../backend/scheduler/pauses_and_failures.md#pauses-and-failures)). It is written then renamed; a
   missing or corrupt file means a fresh state.
 - **`.scheduler.lock`** serialises the scheduler's runs across the worker processes
-  ([Several Workers](../../backend/scheduler.md#cross-process-lock)). An exclusive `flock`; the file is created `0600`
+  ([Several Workers](../../backend/scheduler/workers.md#cross-process-lock)). An exclusive `flock`; the file is created `0600`
   by the first run that takes it, opened with `O_NOFOLLOW`, and never deleted.
 
 !!! warning "Never delete `.scheduler.lock` while LibreFolio runs"

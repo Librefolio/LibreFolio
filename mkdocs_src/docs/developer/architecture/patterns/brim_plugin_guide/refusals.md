@@ -126,7 +126,7 @@ language.
   raises leaves `refusal` empty. As in the parse guard, a refusal on a path a concurrent parse has just moved is
   asked again on the new path.
 - **Access**: any user with a role on the file's broker (VIEWER+), the uploader of a file with no broker, and the
-  administrator; 403 otherwise ([Who reaches a report file](../../../backend/brim/architecture.md#file-access)). 404
+  administrator; 403 otherwise ([Who reaches a report file](../../../backend/brim/architecture/files.md#file-access)). 404
   for an id that is not a UUID, an unknown file, an unknown plugin, or a file whose content is gone.
 
 **In the import wizard.** Right after an upload, the wizard asks the endpoint about the broker's default import

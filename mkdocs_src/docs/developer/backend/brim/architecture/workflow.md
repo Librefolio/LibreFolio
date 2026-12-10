@@ -24,13 +24,13 @@ names both a date and a type column.
 
 A file that no plugin recognises is offered every plugin. Parsing it with a single-file plugin re-runs that plugin's
 `can_parse`: a refusal answers HTTP 400 with the plugin's reason
-([`cannot_parse_reason`](../../../architecture/patterns/brim_plugin_guide.md#cannot-parse-reason)) and moves the file
+([`cannot_parse_reason`](../../../architecture/patterns/brim_plugin_guide/refusals.md#cannot-parse-reason)) and moves the file
 to `failed/`.
 
 The list of compatible plugins is stored with the app version that detected it (`plugins_signature`). The first read
 of an original detected by another version detects it again and saves the new list, so a plugin added or changed after
 the upload is offered for older files. Combined files are never detected again. See
-[The lifecycle of `compatible_plugins`](../../../architecture/patterns/brim_plugin_guide.md#compatible-plugins-lifecycle).
+[The lifecycle of `compatible_plugins`](../../../architecture/patterns/brim_plugin_guide/index.md#compatible-plugins-lifecycle).
 
 ## 📋 3. Parse and preview
 
@@ -96,7 +96,7 @@ Report sets only, reached from the review's **Import**. Before the hand-off, the
 Some banks split one account across several exports. Danske Bank (`broker_danske_bank/plugin.py`) is read from a
 custody export and a cash export; Crédit Agricole (`broker_credit_agricole/plugin.py`) from a securities export and an
 account export. Both build on `brim_report_set_core.py`
-([BRIM Plugin Guide → The shared core](../../../architecture/patterns/brim_plugin_guide.md#report-set-core)).
+([BRIM Plugin Guide → The shared core](../../../architecture/patterns/brim_plugin_guide/report_sets.md#report-set-core)).
 
 A **report-set plugin** declares the export roles it combines (`report_roles`; `is_report_set_plugin` is true when the
 list is not empty). Its exports are imported as one set:
@@ -112,12 +112,12 @@ list is not empty). Its exports are imported as one set:
   pure `combine()` and saves the result beside the originals, with `kind = "combined"`.
 - **History** — the parse of a combined file applies the broker history already saved (`apply_history`). Checkpoints
   older than the eve of the history start are dropped, since what precedes it is already represented
-  ([The history start (H0)](../../../architecture/patterns/brim_plugin_guide.md#report-set-history)). On a later import,
+  ([The history start (H0)](../../../architecture/patterns/brim_plugin_guide/report_set_zones.md#report-set-history)). On a later import,
   a checkpoint from the history start on closes a gap.
 
 The analysis step then parses the combined file, and the review continues to [`gapFix`](#gapfix-step).
 The plugin contract and the API payloads:
-[Multi-report plugins (report sets)](../../../architecture/patterns/brim_plugin_guide.md#report-sets).
+[Multi-report plugins (report sets)](../../../architecture/patterns/brim_plugin_guide/report_sets.md#report-sets).
 
 ---
 

@@ -224,7 +224,7 @@ A `BRIMNotice` has one key of its own, read by `BrimNoticeList.svelte`:
 - **A row the plugin does not know, left out** (a `warning`): the two shared notices of `RowSkips` always carry it, and
   so do Danske Bank's `excluded_status` (open an issue if the rows are real movements) and the notices of DEGIRO,
   Crédit Agricole and Scalable listed in
-  [BRIM Architecture](../../../backend/brim/architecture.md#brim-row-skips).
+  [BRIM Architecture](../../../backend/brim/architecture/parse_contract.md#brim-row-skips).
 - **A beta plugin that suspects its own reading of rows it imported** (an `info`): Fineco's `fineco_incomplete_rows`
   asks the user to check the rows and, if the file is right, to open an issue.
 

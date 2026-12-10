@@ -72,7 +72,7 @@ Defined on `BRIMProvider`: call these instead of re-implementing them.
 
 A fee or a tax that belongs to a trade or a withdrawal of the same output goes through three more helpers
 (`_create_charge_of`, `_create_linked_charge`, `_link_existing_charge`): when to link, and when to leave the charge
-free, is in [Charges and their parent](../../../backend/brim/architecture.md#linked-charges).
+free, is in [Charges and their parent](../../../backend/brim/architecture/parse_contract.md#linked-charges).
 
 ---
 
@@ -164,7 +164,7 @@ and the gate that keeps every plugin in one, are in [Plugin Folder Layout](../re
 - **A helper only your plugin uses** goes in its folder, as `_*.py` beside `plugin.py`.
 - **Importing the plugin starts nothing**: no thread, no process and no connection at module level, in `plugin.py`
   or in a helper it imports. Discovery also runs inside the BRIM parse pool's forkserver, and every parse worker is
-  a fork of it ([Preload and warm-up](../../../backend/brim/architecture.md#parse-pool-warm-up)).
+  a fork of it ([Preload and warm-up](../../../backend/brim/architecture/concurrency.md#parse-pool-warm-up)).
 - **Why**: a thread there is how deadlocks start, and the single-thread guard of
   `./dev.py test services brim-parse-pool` fails when it finds one; a process or a connection would be inherited by
   every worker.
@@ -207,7 +207,7 @@ A plugin may declare a setting the user (or the admin) can change in **Settings 
 example is `date_order` of the generic CSV plugin, the order of day and month of a date such as `03/04/2025`.
 
 The contract, the wiring and the staleness rule are written once, in
-[BRIM Architecture → A field in a BRIM plugin](../../../backend/brim/architecture.md#brim-field-contract); how to
+[BRIM Architecture → A field in a BRIM plugin](../../../backend/brim/architecture/settings.md#brim-field-contract); how to
 declare a field is in [Plugin Settings → Declaring Fields](../plugin_settings/declaring.md#declaring-fields). Four rules
 for the plugin's author:
 

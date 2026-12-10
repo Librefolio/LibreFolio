@@ -38,7 +38,7 @@ traceback in an answer, no query string, header or body in a line.
 
 One exception object can reach several requests. The portfolio engine runs one build per key at a time, and when the
 build fails, every request waiting on it gets the same exception
-([one build per key](../../backend/financial_math.md#single-flight)); the risk engines
+([one build per key](../../backend/financial_math/portfolio_engine.md#single-flight)); the risk engines
 (`backend/app/services/risk/quant/engine.py`, `optimization_engine.py`) do the same.
 
 So the "already logged" mark is **per request** ([Request Logs](logs-and-output.md#request-logs)). A mark on the

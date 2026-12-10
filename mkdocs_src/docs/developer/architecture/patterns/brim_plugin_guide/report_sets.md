@@ -207,7 +207,7 @@ A file taken out by mistake goes back when the set's plugin is chosen for it aga
 All routes live under `/api/v1/brokers/import`. The upload, `/sets/preview`, `/sets/combine` and the parse require
 EDITOR or OWNER access on their broker (the parse on the file's broker and on the `broker_id` it imports into); the
 administrator passes. `GET /files` lists only the files the caller may see
-([Who reaches a report file](../../../backend/brim/architecture.md#file-access)).
+([Who reaches a report file](../../../backend/brim/architecture/files.md#file-access)).
 
 **`POST /upload`** takes an optional form field `batch_id`, a UUID (anything else is a 422), stored in the file's
 sidecar.

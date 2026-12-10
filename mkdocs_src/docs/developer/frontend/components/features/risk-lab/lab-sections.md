@@ -53,7 +53,7 @@ Paths are relative to `frontend/src/lib/features/risk/` unless stated otherwise.
   section, over `headerWidth()` of `riskReturnLevel.ts`).
 - **Mixed outcomes.** `asset_set_drawdown` needs 2 observations and every other per-asset analytic 20. So on a short
   window L1°'s request returns the drawdown `ok` beside the two VaR instances and the move KPI `unavailable` (floors in
-  [The Analytics](../../../../backend/risk/architecture.md#analytics)).
+  [The Analytics](../../../../backend/risk/architecture/plugin_contract.md#analytics)).
 
 ---
 
@@ -135,9 +135,9 @@ draws it with the same `DataTable`, the same `figureCell()` and the same title-w
   `TornadoChart` drops the weight, contribution and amount columns when no row carries them
   (`levels/l4/TornadoChart.svelte`).
 - **Lifetime.** A finished replay is discarded when the base signature moves, i.e. the selection or the dates
-  ([The Panel Controller](../../../../backend/risk/architecture.md#panel-controller)), and after an accepted sync.
+  ([The Panel Controller](../../../../backend/risk/architecture/frontend.md#panel-controller)), and after an accepted sync.
 - Coverage, exclusion reasons and the suggested replay period are in
-  [Replay Coverage](../../../../backend/risk/architecture.md#replay-coverage).
+  [Replay Coverage](../../../../backend/risk/architecture/data_quality.md#replay-coverage).
 
 ---
 
@@ -161,7 +161,7 @@ draws it with the same `DataTable`, the same `figureCell()` and the same title-w
   `levels/partialNotice.ts`), in an amber alert. It adds `answer_discarded` (`ANSWER_DISCARDED_CODE`,
   `frontend/src/lib/features/risk/riskPanelController.svelte.ts`) once the controller's re-asks are exhausted.
 - The bound and the wording are in
-  [The Panel Controller](../../../../backend/risk/architecture.md#panel-controller). The section bodies offer
+  [The Panel Controller](../../../../backend/risk/architecture/frontend.md#panel-controller). The section bodies offer
   **Retry** (`loadBase(true)`) when they have no figure to show, for example `AssetSetCorrelationSection.svelte`.
 - **Calculation details.** The frame's `<details>` (`levels/RiskLevelSection.svelte`) lists the observations,
   coverage, annualization factor and return basis. `levelMetadata()` (`levels/levelMetadata.ts`) collapses analytics
