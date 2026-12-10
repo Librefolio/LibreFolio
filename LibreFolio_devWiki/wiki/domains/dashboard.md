@@ -83,6 +83,9 @@ graph TD
   separate concepts with separate data sources and no shared toggle.
 - **All calculations in backend** (see [[concepts/backend-only-calculations]]) — the frontend receives
   pre-computed KPI/chart values; it never performs financial calculations.
+- [[decisions/dashboard-global-view-sum-of-brokers]] — 1.4 (#80): Positions «Global / Broker». A Global row is the sum
+  of its brokers, ratios come from the sums, and a sale keeps the selling broker's cost; `group_by=asset` on
+  `POST /portfolio/report`.
 
 ## Known problems / limitations
 

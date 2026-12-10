@@ -4,7 +4,7 @@ category: domain
 features: []
 status: implemented
 mkdocs: "developer/backend/email/index.md"
-related: [domains/auth, decisions/link-tokens-in-the-url-fragment, problems/generated-client-widens-nullable-scalar, problems/openapi-zod-discriminator-type-erasure, problems/mutation-restore-keeps-old-mtime-skips-frontend-rebuild]
+related: [domains/auth, decisions/link-tokens-in-the-url-fragment, problems/generated-client-widens-nullable-scalar, problems/openapi-zod-discriminator-type-erasure, problems/mutation-restore-keeps-old-mtime-skips-frontend-rebuild, decisions/email-change-waits-for-confirmation]
 ---
 
 # Domain: EMAIL
@@ -33,7 +33,10 @@ What it sends — six kinds of email, with texts in English, Italian, French and
   real now. A new account — every one but the instance's first — waits, inactive, until its owner opens a 24-hour link
   on `/verify-email`; meanwhile the login, given the right password, answers 403 `EMAIL_NOT_VERIFIED` and offers
   **Send the link again**.
-- **A notice to the old address** when an account's email changes: no link, and nothing of the new address (N62).
+- **A notice to the old address** when a change is requested from Profile (1.4) and when an account's email changes: no
+  link, and nothing of the new address (N62).
+- **A Profile email change waits for confirmation** (1.4, project 71): with links usable, the new address counts only
+  after a signed-in click on the 24-hour link sent to it — [[decisions/email-change-waits-for-confirmation]].
 - **The setup link of the initial administrator**: when LibreFolio creates the administrator from
   `LIBREFOLIO_ADMIN_EMAIL` and generates the link itself, workstream A's `deliver_setup_link()` (lot A7a) writes it to
   the log once and emails it with `build_admin_setup()` when email works; a link from a token supplied from outside is not
@@ -300,6 +303,14 @@ decided for this round (commits `edcb7d0d1`, `3c645b292`, `6ff1b3056`, «Italian
 languages follow, `translate-validate` reports structural differences between the Italian and the other languages of
 those pages: expected.
 
+## Release 1.4: the verified Profile change (project 71, block 2 and lot E)
+
+`services/accounts/email_change.py` sits beside `instance_owner.py`; a Profile link is the one with
+`created_by_user_id` = the account, the owner's host link has none, so neither flow touches the other. Since 1.4 a
+password change, a reset and a deactivation revoke a pending change too. «Account links» marks Profile changes
+revocable. The owner's flow keeps ending every session; the Profile flow keeps the confirming browser signed in.
+Details, limits and failure policy: [[decisions/email-change-waits-for-confirmation]].
+
 ## What comes next
 
 - **Integration** (16/10): A's lots A7a, P18 and A-27 entered `dev_release2` (`f1c41cd8e`); E merged them, keeping
@@ -369,3 +380,6 @@ those pages: expected.
 | Journal plan of workstream E | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/08_email/plan-phase01Email.prompt.md` |
 | Backlog, section «E · Email (fase 01)» | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
 | Developer decisions 44 and 45 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/decisioni-analisi-20261014.md` |
+| Profile email change | `backend/app/services/accounts/email_change.py` |
+| Change link page | `frontend/src/routes/confirm-email-change/+page.svelte` |
+| Profile email change API tests | `backend/test_scripts/test_api/test_profile_email_change_api.py` |

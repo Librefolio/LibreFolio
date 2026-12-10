@@ -51,6 +51,11 @@ a bidirectional `related_transaction_id` reference.
 two brokers is a linked CASH_TRANSFER pair with distinct brokers, one currency and exactly opposite amounts —
 [[decisions/cash-transfer-split-promote]].
 
+*2026-11-17 (project 66, R0, `9fb24b3a2`):* a `link_uuid` group is for the three pair types only. Two rows of the
+same non-pair type (two FEEs, two BUYs, two WITHDRAWALs) are refused with `pairTypeNotLinkable`
+(`_validate_linked_pair`); ADJUSTMENT keeps `pairAdjustmentNotAllowed`. Breaking change in 1.4. A charge's own link
+is a separate column, `parent_transaction_id` — [[decisions/linked-charges-child-to-parent]].
+
 ### 4. Transfer suggest: no dedicated endpoint
 
 `POST /transactions/transfers/suggest` was considered and **rejected**. Instead,

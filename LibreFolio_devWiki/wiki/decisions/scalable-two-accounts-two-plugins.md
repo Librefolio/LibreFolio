@@ -65,6 +65,9 @@ The developer's decisions of 2026-10-09 (plan 37, §1):
   orders, unknown fees and taxes, reversals, rows not imported (security transfers, corporate actions), cash booked by
   its sign, tax refunds, internal transfers to pair, several overnight accounts, the 1.0.0 fee, net dividends,
   unreadable rows.
+  *Update (2026-11-11, lane 73, `1f5214422`)*: a tax given back is no longer a DEPOSIT «Tax refund» but an INTEREST
+  «Tax refund» (on the trade's asset when it refunds a trade's tax); `scalable_tax_refund` rewritten in four languages;
+  both plugins 1.2.0; rows imported before keep their type — [[decisions/brim-tax-refund-is-interest]].
 - Both plugins tag `["import", "scalable"]`, so a merged pair has no tags to reconcile
   ([[decisions/pair-description-tags-validation]]).
 - **Icons**: Scalable's logo with a glyph — a chart for the broker, a piggy bank for the overnight account — generated

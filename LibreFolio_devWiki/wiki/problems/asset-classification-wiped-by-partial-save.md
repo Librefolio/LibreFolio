@@ -31,6 +31,9 @@ Two independent faults, each enough on its own:
 - The bulk PATCH distinguishes *absent* from *present*: `classification_params` is applied only when it is in the
   patch's `model_fields_set`, and then dumped with `exclude_unset=True` — only the nested fields the caller actually
   supplied (`backend/app/services/assets/crud.py`, the patch loop).
+> 2026-12-10: since 1.4 the classification is three profile voices and `PATCH /assets` takes `profile` (absent voice
+> untouched, `null` = left empty on purpose); `classification_params` is refused with 422 —
+> [[decisions/profile-replaces-classification-params]].
 
 ## Prevention
 

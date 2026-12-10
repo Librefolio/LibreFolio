@@ -56,6 +56,8 @@ cache_key = (
 ```
 
 Cache TTL = session duration (invalidated by content fingerprint, not time).
+`group_by` (`broker` default, or `asset`, since 1.4) changes only the positions rows and is part of the report's cache
+key, not of the engine run's: [[decisions/dashboard-global-view-sum-of-brokers]].
 
 ## Frontend Cache
 

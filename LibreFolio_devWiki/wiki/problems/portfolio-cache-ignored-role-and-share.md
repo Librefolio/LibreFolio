@@ -54,8 +54,17 @@ an asset's name, icon, type, currency or classification changes no transaction, 
 an **asset fingerprint**: a SHA-256 of `(id, display_name, icon_url, asset_type, currency, classification_params)` of
 every asset in the scope's transactions, sorted by id (`"no_assets"` when there is none). `test_portfolio_l2_asset_edit.py`
 edits each field and expects a miss; `8f8655ff9` names the key's offsets in the existing tests.
+> 2026-12-10: since 1.4 the asset fingerprint no longer includes `classification_params`; countries and sectors have
+> their own key, `rows_fingerprint` over the profile rows (`services/portfolio/report.py`,
+> `financial_math/portfolio/engine.py`) — [[decisions/profile-replaces-classification-params]].
 
 Same lesson, a third input: the key held the data rows and the reader, not the descriptive fields the report also shows.
+
+## Seen again: asset type in the engine key (23/11/2026, `158a94c83`, project 80 B1a-0)
+
+The engine blob cache key lacked the held assets' types, so after a type edit the «By type» allocation kept the old type
+for up to 24 hours (CHANGELOG 1.4, Fixed). The key now holds an `asset_type_fingerprint` of the held assets;
+`backend/test_scripts/test_services/test_financial/test_engine_blob_asset_type.py` edits a type and expects a miss.
 
 ## Prevention
 

@@ -39,6 +39,9 @@ told from the PNG.
 
 - The full image is lighter by about two thirds of the gallery's weight.
 - The mkdocs instructions now give the gallery image path as `.webp`.
+- 1.4 extended the format to the default avatars, converted only inside the Docker image:
+  [[decisions/default-avatars-webp-in-image]]. The site's HTML, a larger weight than the gallery, was cut separately:
+  [[decisions/docs-site-html-one-menu-per-language]].
 
 ## Links
 

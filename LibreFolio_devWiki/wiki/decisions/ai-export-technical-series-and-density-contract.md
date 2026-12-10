@@ -79,6 +79,13 @@ empty-temporal-row hardening, the explicit Broker nomenclature, and targeted run
 targeted prompts with no failure, skip, or regression, exact UI/probe
 equivalence, a passed secret scan, and unchanged source and production databases.
 
+## 1.4: only Compact reduces the Signal set (78 L7, developer D5 of 23/11/2026)
+
+The computed set never changes; at Compact the history components publish 10 of the 20 Asset instances and 7 of the
+12 FX ones (`ASSET_/FX_COMPACT_HISTORY_INSTANCE_IDS`, `history_publication()` in `technical_shared.py`, `e9f56bc86`)
+and say which are left out. Summaries read every result at every detail. The Asset set keeps MACD (its events), the FX
+set PPO. Standard and Full are unchanged. A Compact history prompt is about a third shorter (a quarter for FX).
+
 ## Consequences
 
 - Financial valuation and technical interpretation may use different resources by design; their currencies and denominators must be explicit.

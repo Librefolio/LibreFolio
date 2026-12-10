@@ -128,6 +128,8 @@ independent of the Holdings/Performance renaming, but ships in the same refactor
 - `backend/app/services/financial_math/portfolio/daily_state.py` — `position_states_end`;
   `backend/app/services/financial_math/portfolio/data_quality.py` — `dataQuality.transactionImplied` now
   includes `as_of_date` in `message_params` (both in `portfolio_engine.py` until 2026-10-12)
+- Since 1.4 the panel has a third switch, Global / Broker (two brokers or more in scope, never on a broker page),
+  stored per device and read synchronously: [[decisions/dashboard-global-view-sum-of-brokers]].
 
 ## Source files
 

@@ -68,6 +68,10 @@ plugins:
 history up to v1.2.0).
 
 Rationale: developer audience expects English technical docs, translation overhead not justified.
+Since 24/11/2026 the build no longer ships the fallback copies of the developer manual in it/fr/es:
+`mkdocs_src/hooks/developer_english_only.py` replaces each with a redirect page to the English one, and removes the
+copies from the sitemap and the hreflang alternates. The language selector shows a note «The developer manual is
+English only». See [[decisions/docs-site-html-one-menu-per-language]].
 
 ## Where It Applies
 

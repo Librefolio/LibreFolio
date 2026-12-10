@@ -58,6 +58,9 @@ type)` to its target lot(s); assetless costs never enter this flow at all; unmat
 - Documented in `mkdocs_src/.../fifo-lot-analysis.en.md` new "💸 Costs & Net Metrics" section, including the
   matching-order table.
 
+*2026-11-20 (project 66):* the ladders now run after a step 0 that takes out the charges linked to a known parent;
+an unlinked charge follows them unchanged — [[decisions/linked-charge-lots-step-zero]].
+
 ## Related
 - [[concepts/deterministic-cost-matching-ladder]]
 - [[concepts/asset-orphan-vs-portfolio-level-cost]]

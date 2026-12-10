@@ -21,6 +21,8 @@ TAX:  same-day income → same-day trades → previous-day income → previous-d
 dividend); `FEE` is trade-centric and never targets an income event.
 
 ## Where It Applies
+- Since 1.4 only for charges **not** linked to a parent the engine knows: a linked FEE/TAX leaves the pool first
+  (step 0) — [[decisions/linked-charge-lots-step-zero]].
 - Any asset-linked `FEE`/`TAX` row inside [[entities/fifo-lot-engine]].
 - Only for rows with a non-null `asset_id` — assetless rows never enter this ladder at all, see
   [[concepts/asset-orphan-vs-portfolio-level-cost]].

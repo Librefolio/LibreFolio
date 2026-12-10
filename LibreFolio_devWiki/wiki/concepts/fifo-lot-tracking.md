@@ -28,6 +28,11 @@ The original quantity/custody-only tracking described above was extended (not re
 - [[decisions/fifo-v4-cost-allocation-ladder]] — deterministic FEE/TAX matching to lots
 - [[concepts/gross-net-dual-reporting]] — resulting gross/net reporting model
 
+## LIFO (since 1.4)
+
+The same engine also replays in LIFO (`LotMatchingMethod`), per broker, and the lots panel shows either method. See
+[[decisions/lots-fifo-and-lifo-one-request]].
+
 ## Source files
 | File |
 |------|
