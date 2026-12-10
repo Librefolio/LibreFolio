@@ -139,5 +139,5 @@ I problemi quantitativi, invece, rendono inaffidabile l'intera ricostruzione, qu
 - 🧭 **[Risoluzione dei prezzi](../portfolio-engine/price-resolution.md)** — Livelli di valutazione usati dal servizio dei lotti
 - ⚙️ **[Motore di portafoglio](../index.md)** — Il motore complementare basato su aggregati/PMC, e come si relazionano i due
 - 📊 **[Prezzo medio di carico (PMC)](../weighted-average-cost.md)** — Costo di carico ponderato a livello di posizione
-- 🧬 **[Motore dei lotti FIFO (Manuale per sviluppatori)](../../../../developer/backend/transactions/fifo_lot_engine.md)** — Approfondimento sull'implementazione: classi, dispatch degli eventi, vincoli a livello di codice
+- 🧬 **[Motore dei lotti FIFO (Manuale per sviluppatori)](../../../../developer/backend/transactions/fifo_lot_engine/index.md)** — Approfondimento sull'implementazione: classi, dispatch degli eventi, vincoli a livello di codice
 - 📈 **[Panoramica delle metriche di performance](../index.md)** — Tutte le metriche di performance a colpo d'occhio

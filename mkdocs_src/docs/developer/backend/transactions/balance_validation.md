@@ -1,31 +1,26 @@
 # 🔒 Balance Validation
 
-Transaction batches perform a final **end-of-day balance replay** before the
-response is finalized. The stage wrapper is
-`transaction_batch_stages.validate_balances()`; the broker replay itself remains
-`TransactionService._validate_broker_balances()`.
+Transaction batches perform a final **end-of-day balance replay** before the response is finalized. The stage wrapper
+is `transaction_batch_stages.validate_balances()`; the broker replay itself is
+`TransactionService._validate_broker_balances()`, from `TransactionBalancesMixin` in `balances.py`.
 
-This is validation inside the caller's current database transaction. It is not a
-commit and it does not own rollback.
+This is validation inside the caller's current database transaction. It is not a commit and it does not own rollback.
 
 ---
 
 ## 🧭 Pipeline Boundary
 
-Balance replay runs after delete, split, update, updated-pair validation, create,
-promote, create-link resolution, charge links (`link_charges`), inline WAC/FX
-handling, and required-cost-basis validation.
+Balance replay is the last stage of `execute_batch()`. It runs after delete, split, update, updated-pair validation,
+create, promote, create-link resolution, charge links (`link_charges`), inline WAC/FX handling and required-cost-basis
+validation.
 
-`TransactionBatchContext.earliest_date_by_broker` is updated by successful
-mutation stages. For each broker, the context retains the minimum date reported
-by those operations; a moved update uses the earlier of its old and new dates.
-Immediately before replay, `validate_balances()`:
+`TransactionBatchContext.earliest_date_by_broker` is updated by successful mutation stages. For each broker, the
+context keeps the minimum date reported by those operations; a moved update uses the earlier of its old and new
+dates. Immediately before replay, `validate_balances()`:
 
 1. calls `session.flush()` so queries see the staged mutations;
-2. maps successful result IDs back to their operation and batch index for issue
-   attribution; and
-3. calls `_validate_broker_balances(broker_id, from_date, batch_tx_ids=...)` for
-   each affected broker.
+2. maps successful result IDs back to their operation and batch index, for issue attribution;
+3. calls `_validate_broker_balances(broker_id, from_date, batch_tx_ids=...)` for each affected broker.
 
 ---
 
@@ -45,20 +40,17 @@ Broker settings control each check:
 | `allow_cash_overdraft` | Negative cash is permitted |
 | `allow_asset_shorting` | Negative asset quantity is permitted |
 
-When both flags are true, `_validate_broker_balances()` returns without querying
-or replaying transactions.
+When both flags are true, `_validate_broker_balances()` returns without querying or replaying transactions.
 
 ---
 
 ## 📅 End-of-day Replay
 
-For an incremental replay beginning at `from_date`, the service first obtains
-cash and asset balances from all rows with `date < from_date`
-(`_get_balances_before_date()`, summed in Python, never in SQL: see
-[Balance Queries](service.md#balance-queries)). It then queries
-the broker's rows from `from_date` onward. The two dimensions are then checked
-by separate walks, each applying every row of a date before looking at its
-balances:
+For an incremental replay beginning at `from_date`, the service first obtains cash and asset balances from all rows
+with `date < from_date` (`_get_balances_before_date()`, summed in Python, never in SQL: see
+[Balance Queries](service/balances.md#balance-queries)). It then queries the broker's rows from `from_date` onward.
+
+The two dimensions are checked by separate walks, each applying every row of a date before looking at its balances:
 
 ```text
 balances = SUM(all rows before from_date)
@@ -71,41 +63,40 @@ asset_hit = _first_negative_asset(rows, asset_balances, from_date)
 raise the error of the lowest day; on a tie, cash wins (cash_hit.day <= asset_hit day)
 ```
 
-Cash is read by `financial_math.native_cash.first_negative_cash`, and the opening
-cash is checked on `from_date` even when no transaction follows it. Quantities are
-checked by `_first_negative_asset`, which visits `from_date` and every later
-transaction day. Only one error is raised per broker.
+- Cash is read by `financial_math.native_cash.first_negative_cash`. The opening cash is checked on `from_date` even
+  when no transaction follows it.
+- Quantities are checked by `_first_negative_asset`, which visits `from_date` and every later transaction day.
+- Only one error is raised per broker.
 
-The invariant is therefore **end-of-day**, not per-row or intraday. Opposing
-movements on the same date are netted before validation. A later date cannot
-repair an earlier negative close because each visited date is checked before
-replay advances.
+**End-of-day, not intraday.** Opposing movements on the same date are netted before validation. A later date cannot
+repair an earlier negative close, because each visited date is checked before replay advances.
 
-The replay visits only those dates (R13-SEC7-3): the days that hold a
-transaction, and `from_date`, because the balances carried into it may already be
-negative. No balance changes on a day without transactions, so the first negative
-close always falls on one of them, and the result is the one a walk over every
-calendar day gives. Without a `from_date` — the full replay `BrokerService` runs
-when an update turns `allow_cash_overdraft` or `allow_asset_shorting` off — the
-visited dates are the transaction days alone, from the broker's first row. The
-cost grows with the number of days that hold a transaction, not with the calendar
-span between them. Before, the replay stepped through every calendar day from its
-start to the broker's last row, on the event loop: about 740 000 days for a replay
-starting at a row dated `0001-01-01`, while a row dated `9999-12-31` made every
-later replay of its broker walk up to it, then fail on the date's overflow (a
-*Balance validation error* without a code). Such dates can no longer be written
-(see [Transaction dates](service.md#transaction-dates)).
+!!! example "Same day, later day"
 
-Starting at the earliest affected date preserves correctness for backdated
-creates, deletes, splits, promotions, and updates without replaying the broker's
-complete history on every batch.
+    A broker that does not allow overdraft has 0 EUR. On 3 March you buy for 100 EUR and deposit 100 EUR: the day closes at 0, valid. If the
+    deposit is dated 4 March instead, 3 March closes at −100 EUR and the batch is refused with
+    `balanceCashNegative`, although 4 March closes at 0.
+
+### 🗓️ Which days are visited {: #visited-days }
+
+The replay visits only the days that hold a transaction, plus `from_date`, because the balances carried into it may
+already be negative. No balance changes on a day without transactions, so the first negative close always falls on
+one of them: the result is the one a walk over every calendar day gives.
+
+Without a `from_date`, the visited dates are the transaction days alone, from the broker's first row. That is the full
+replay `BrokerService` runs when an update turns `allow_cash_overdraft` or `allow_asset_shorting` off.
+
+The cost grows with the number of days that hold a transaction, not with the calendar span between them. Dates outside
+the allowed range cannot be written (see [Transaction dates](service/input_limits.md#transaction-dates)).
+
+Starting at the earliest affected date keeps backdated creates, deletes, splits, promotions and updates correct
+without replaying the broker's complete history on every batch.
 
 ---
 
 ## 🚨 Issue Shape and Stop Condition
 
-`BalanceValidationError` is defined in
-`backend/app/services/transactions/transaction_batch_context.py` and carries:
+`BalanceValidationError` is defined in `backend/app/services/transactions/transaction_batch_context.py` and carries:
 
 ```python
 broker_id: int
@@ -125,67 +116,62 @@ The two stable validation codes are:
 | `balanceCashNegative` | A currency closes a day below zero |
 | `balanceAssetNegative` | An asset quantity closes a day below zero |
 
-Before either, the replay counts the broker's transactions whose quantity or amount
-cannot be read — a stored value that is no number reads `None` since W-B58 — with
-`count_unreadable_rows()` (`unreadable_rows.py`), every date included: the starting
-balances skipped such a row (a wrong balance, the batch checked against it) and the
-walk failed on it (a codeless error). Any such row stops the replay with a third
-code, at index −1 since it is the broker's and not a row's (W-B74):
+### 🧱 Unreadable rows stop the replay {: #unreadable-rows }
+
+Before either check, the replay counts the broker's transactions whose quantity or amount cannot be read, every date
+included, with `count_unreadable_rows()` (`unreadable_rows.py`). A stored value that is no number reads `None`.
+Replayed anyway, such a row would be skipped by the starting balances (a wrong balance, the batch checked against it)
+and break the walk (a codeless error).
+
+Any such row stops the replay with a third code, at index −1, since it is the broker's and not a row's:
 
 | Code | Condition |
 |------|-----------|
 | `ledgerUnreadable` | `params {brokerId, count}`: that many transactions of the broker hold a value that is not a number, so its balances cannot be checked |
 
-The broker's list cannot show such rows either; the way out is a data repair
-(W-B63). A broker that allows both overdraft and shorting is not replayed, so it
-is not refused either.
+The broker's list cannot show such rows either; the way out is a data repair. A broker that allows both overdraft and
+shorting is not replayed, so it is not refused either.
 
-The frontend turns each code into `transactions.errors.<code>`
-(`resolveIssueMessage()` in `lib/features/transactions/resolveValidationMessage.ts`):
-*Saving would cause … to go negative … on {date} at {brokerName}*. The bulk
-workspace groups these issues under *This configuration causes data
-inconsistencies* (`transactions.validate.balanceIssuesHeader`), each with the
-workspace rows that contribute to it.
+### 🖥️ What the user sees {: #balance-issue-messages }
 
-When possible, the replay attributes the issue to the last staged batch
-transaction that reduced that currency or asset on the failing date. Otherwise
-it uses operation `create` and index `-1` as a broker-level fallback.
+The frontend turns each code into `transactions.errors.<code>` (`resolveIssueMessage()` in
+`frontend/src/lib/features/transactions/resolveValidationMessage.ts`): *Saving would cause … to go negative … on
+{date} at {brokerName}*. The bulk workspace groups these issues under *This configuration causes data
+inconsistencies* (`transactions.validate.balanceIssuesHeader`), each with the workspace rows that contribute to it.
 
-`validate_balances()` wraps the broker loop in one `try` block. It catches the
-first `BalanceValidationError`, appends one `TXValidationIssue`, and exits the
-stage; it does not continue collecting later balance exceptions from other
-currencies, dates, or brokers. Unexpected replay exceptions likewise become one
-broker-level balance-validation issue.
+### 🎯 Attribution and stop {: #attribution-and-stop }
+
+When possible, the replay attributes the issue to the last staged batch transaction that reduced that currency or
+asset on the failing date. Otherwise it uses operation `create` and index `-1` as a broker-level fallback.
+
+`validate_balances()` wraps the broker loop in one `try` block. It catches the first `BalanceValidationError`, appends
+one `TXValidationIssue` and exits the stage: it does not collect later balance exceptions from other currencies, dates
+or brokers. An unexpected replay exception likewise becomes one broker-level balance-validation issue.
 
 ---
 
 ## 🔁 Transaction Ownership
 
-The replay only flushes the session. Neither the stage nor `execute_batch()`
-calls `commit()` or `rollback()`:
+The replay only flushes the session. Neither the stage nor `execute_batch()` calls `commit()` or `rollback()`:
 
 - `/transactions/validate` always rolls back after receiving the response;
 - `/transactions/commit` commits only when `response.committed` is true;
-- any balance issue makes `committed` false, so the commit route rolls back all
-  staged mutations.
+- any balance issue makes `committed` false, so the commit route rolls back all staged mutations.
 
-This caller-owned boundary is what makes a multi-broker batch atomic while still
-allowing the same service pipeline to power a dry run.
+This caller-owned boundary makes a multi-broker batch atomic, while the same service pipeline powers a dry run.
 
 ---
 
 ## ❓ Why End-of-day Instead of a DB Constraint?
 
-Running balances depend on the aggregate of all prior rows and cannot be
-expressed as a simple row constraint. Checking once after all rows for a date
-also avoids rejecting a valid same-day set merely because of insertion order,
-while still rejecting a negative close before a later day's deposit or
-acquisition can mask it.
+Running balances depend on the aggregate of all prior rows and cannot be expressed as a simple row constraint.
+Checking once after all rows of a date avoids rejecting a valid same-day set merely because of insertion order, while
+still rejecting a negative close before a later day's deposit or acquisition can mask it.
 
 ---
 
 ## 🔗 Related
 
-- 🏗️ **[Transaction Service](service.md)** — Ordered stages and response semantics
+- 🏗️ **[Transaction Service](service/index.md)** — Ordered stages and response semantics
 - ✂️ **[Split & Promote](split_promote.md)** — Mutations that feed the replay boundary
 - 📖 **[Access Control (RBAC)](../../architecture/access_control/broker_roles.md)** — Broker ownership model

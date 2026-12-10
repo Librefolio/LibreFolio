@@ -49,7 +49,7 @@ reliable. The panel **explains and hides**.
 
 **What `applyMain` keeps.** It takes no lot-derived section: `lots`, `gantt_segments`, `lot_events` and
 `income_events` become `[]` whatever the answer holds (`lotSection()`). The backend sends them `null` (its half of the
-contract is in [Lots Analysis Service](../../../../backend/transactions/lots_analysis_service.md)), but a cached answer
+contract is in [Lots Analysis Service](../../../../backend/transactions/lots_analysis_service/index.md)), but a cached answer
 may still carry them.
 
 - It keeps `market_price_history` — the asset's price, independent of the lots, read with `asArray` like the WAC lines

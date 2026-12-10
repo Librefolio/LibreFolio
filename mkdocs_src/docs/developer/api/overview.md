@@ -246,7 +246,7 @@ flowchart TD
 
 1. **Provider**: `get_current_value()`, at most five calls at a time, ten seconds each, answered with
    `source: "provider:<code>"`. A provider that reads in bulk is asked once per group of its assets
-   ([Current Values Read in Bulk](../backend/assets/architecture.md#bulk-current-reads)).
+   ([Current Values Read in Bulk](../backend/assets/architecture/current-quotes.md#bulk-current-reads)).
 2. **Fallback**: with no usable provider, when its call fails or times out, or when its quote is one no price column
    can keep, the latest close stored in `PriceHistory` that reads a number (one stored as ±inf is passed over), with
    `source: "db:last_known"`.
@@ -277,7 +277,7 @@ flowchart TD
 ??? info "A provider paused after «too many requests»"
 
     A paused provider is not called at all, and one that refuses is paused
-    ([Provider Pauses](../backend/assets/architecture.md#provider-pauses)). The item then also carries
+    ([Provider Pauses](../backend/assets/architecture/provider-calls.md#provider-pauses)). The item then also carries
     `error_code: "RATE_LIMITED"` and `retry_after`, the seconds until the provider may be called again (asset 2 above),
     whether it falls back to the database or ends with no price.
 
@@ -314,7 +314,7 @@ data: {"event": "done", "total_results": 12, "providers_queried": [...], "provid
 - The search box, `AssetSearchAutocomplete.svelte`, reads the stream and falls back to `/search` only when the stream
   is unavailable; for each provider not configured it shows a row with **Configure**.
 
-Details: [Interactive Search Stack](../backend/assets/architecture.md#interactive-search).
+Details: [Interactive Search Stack](../backend/assets/architecture/provider-calls.md#interactive-search).
 
 ---
 

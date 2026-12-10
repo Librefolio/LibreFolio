@@ -169,7 +169,7 @@ The labs: [Designer Lab](../designer-lab/index.md), [Buttons](../components/core
       `LotsAnalysisPanel` renders inline below, with a slide transition, and scrolls itself into
       view. Its `broker_ids` are the broker filter, or every owned broker with a share above 0%
     - architecture: [Lots Analysis](../components/features/lots-analysis/index.md) and the
-      [Lots Analysis Service](../../backend/transactions/lots_analysis_service.md)
+      [Lots Analysis Service](../../backend/transactions/lots_analysis_service/index.md)
 
 ## 🏦 Brokers (`/brokers`)
 
@@ -227,7 +227,7 @@ What writes on a broker's Transactions tab lives in `lib/features/portfolio-view
   its selection ([Selection on the Transactions page](../state/transaction-draft/workspace-intent.md#transactions-selection))
 - **Relink events** (`tx-reconcile-events-button`) opens `EventReconciliationModal`: the dividends, interest and
   adjustments without an asset event, each with the event of the same day the server found; see
-  [Event Reconciliation](../../backend/transactions/service.md#event-reconciliation)
+  [Event Reconciliation](../../backend/transactions/service/event_reconciliation.md#event-reconciliation)
 - **Linked charges** (`TransactionsTable`, rules in `lib/features/transactions/txTableRows.ts`): a FEE or TAX linked
   to a parent folds under it. The parent shows the badge «N charges» and a 🔗, and both open or close the group.
     - Each open charge shows `↳`; its 🔗 scrolls to the parent, or opens it read-only when the filters hide it.

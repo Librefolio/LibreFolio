@@ -179,6 +179,6 @@ Measure rows and their endpoint results are runtime-only. Each measure's summary
   by the window in `'calendar-return'` mode, then widened by `padSyncRange()` (7 days either side, the end capped at
   today).
 - In `'price'` mode, comparison points the backend could not convert stay in their native currency (see
-  [Price Query](../../../backend/assets/architecture.md#data-flow-price-query)).
+  [Price Query](../../../backend/assets/architecture/price-query.md#data-flow-price-query)).
 - `loadComparisonAssetsData()` (same file) drops them and flags the card with `_conversionFailed`, so a comparison line
   never mixes currencies.

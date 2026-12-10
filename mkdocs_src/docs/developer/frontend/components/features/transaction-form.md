@@ -233,12 +233,12 @@ show it.
   without the partner's outgoing leg; otherwise the WAC of the row's own broker as of the row's
   date, without the row. The batch's other Auto rows not yet costed are left out too, and the rows
   are costed in date order (W-B67; see
-  [Inline Batch Auto Modes](../../../backend/transactions/wac.md#inline-batch-auto-modes)). When that broker has no other row of
+  [Inline Batch Auto Modes](../../../backend/transactions/wac/auto_modes.md#inline-batch-auto-modes)). When that broker has no other row of
   the asset up to that date — the transfer's own outgoing leg aside — the WAC is `0`, and the row
   is saved with a zero cost basis. That is by design (developer decision of 2026-10-09): the user
   corrects that transaction later if needed. Auto rows skip the required-cost-basis check
   (`_auto_mode_indices()`); split-linked adjustments and missing FX are covered in
-  [WAC & Cost Basis](../../../backend/transactions/wac.md).
+  [WAC & Cost Basis](../../../backend/transactions/wac/index.md).
 - In Manual mode, a `TRANSFER` or `ADJUSTMENT` with a positive quantity and no
   `cost_basis_override` gets a `costBasisRequired` issue (`validate_cost_basis()`) when it is
   created, and when an update changes its type, quantity, cost basis or its asset event link.
@@ -265,8 +265,8 @@ show it.
 ## 💸 Linked charges {: #linked-charges }
 
 A FEE or a TAX can point at the transaction it belongs to (project 66; the backend side is in
-[Transaction Service, «Linked Charges»](../../../backend/transactions/service.md#linked-charges); the whole subsystem,
-with the reasons behind each window, is in [Linked Charges](../../../backend/transactions/linked_charges.md)).
+[Transaction Service, «Linked Charges»](../../../backend/transactions/service/charges.md#linked-charges); the whole subsystem,
+with the reasons behind each window, is in [Linked Charges](../../../backend/transactions/linked_charges/index.md)).
 
 - **The model** is `form/txCharges.ts`, pure: a `ChargeDraft` per row, with a state `linked`, `unlink` or `delete`; the
   rows from the API (`GET /transactions?parent_ids=…`, only the rows whose `parent_transaction_id` is the parent), a new
@@ -346,7 +346,7 @@ with the reasons behind each window, is in [Linked Charges](../../../backend/tra
   name (`_rowRef`, only a real one), the new parent's other charges (`_newParent.charges`), its drafts' names
   (`ChargeDraft.ref`) and its say on a saved parent's group (`bulkSavedGroup`); the form reads a saved parent's charges
   itself (`parent_ids`, only when `groupReads`). The blocks, the test ids, the footer rule and the reasons are on
-  [Linked Charges, «What a window shows»](../../../backend/transactions/linked_charges.md#window-anatomy).
+  [Linked Charges, «What a window shows»](../../../backend/transactions/linked_charges/windows.md#window-anatomy).
 - **The unsaved-changes baseline** (`baselineKey()`) includes the charges; a charge row without an amount is a local
   error that blocks «Apply».
 
@@ -357,5 +357,5 @@ with the reasons behind each window, is in [Linked Charges](../../../backend/tra
 - 📝 **[Transaction Staging State](../../state/transaction-draft.md)** — Staging area and bulk operations
 - 🧭 **[Import Wizard](import-wizard.md)** — Hands imported rows to the bulk workspace
 - 🔒 **[Backend Balance Validation](../../../backend/transactions/balance_validation.md)** — Balance walk validation rules
-- ⚖️ **[Backend WAC & Cost Basis](../../../backend/transactions/wac.md)** — Cost basis computation engine
+- ⚖️ **[Backend WAC & Cost Basis](../../../backend/transactions/wac/index.md)** — Cost basis computation engine
 - ✂️ **[Backend Split & Promote](../../../backend/transactions/split_promote.md)** — Linking and unlinking pairs

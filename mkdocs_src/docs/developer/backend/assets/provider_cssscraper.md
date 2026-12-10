@@ -79,7 +79,7 @@ The parser first removes whitespace and the symbols `€ $ £ ¥ %`. It then dro
 - **No Historical Data**: `supports_history = False`. It can only fetch the current value.
 - **Fragile**: If the website's layout changes, the CSS selector may break. Use the **probe** endpoint to test before saving.
 - **Requires Public Access**: It cannot access pages that require a login, nor read prices that JavaScript adds after the page loads.
-- **Rate limits**: No built-in rate limiting. High-frequency sync may trigger the target site's anti-bot protection. An HTTP 429 pauses that site only: `cooldown_scope()` returns the host of the identifier URL (lowercase, without the port), so the other scraped sites keep working ([Provider Pauses](architecture.md#provider-pauses)).
+- **Rate limits**: No built-in rate limiting. High-frequency sync may trigger the target site's anti-bot protection. An HTTP 429 pauses that site only: `cooldown_scope()` returns the host of the identifier URL (lowercase, without the port), so the other scraped sites keep working ([Provider Pauses](architecture/provider-calls.md#provider-pauses)).
 
 ---
 
@@ -87,6 +87,6 @@ The parser first removes whitespace and the symbols `€ $ £ ¥ %`. It then dro
 
 - 📖 [CSS Scraper — User Guide](../../../user/assets/providers/css-scraper.md) — End-user configuration guide
 - 📦 [Providers Overview](system_providers.md) — All available providers
-- 💰 [Asset Architecture](architecture.md) — Sync pipeline and price queries
+- 💰 [Asset Architecture](architecture/index.md) — Sync pipeline and price queries
 - 📈 [Asset Plugin Guide](../../architecture/patterns/asset_plugin_guide/index.md) — How to create a new provider
 

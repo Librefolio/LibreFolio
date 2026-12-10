@@ -78,7 +78,7 @@ Optional numeric columns flagged `erasable` render `ErasableNumberCell`.
 - The cell shows it as cleared, *Not set* in red italics. An erased cell sorts and filters as an
   empty one.
 - The asset wrapper sends `'clear'`, which the backend price upsert writes as `NULL`
-  ([the price write merge](../../../backend/assets/architecture.md#price-write-merge)).
+  ([the price write merge](../../../backend/assets/architecture/price-writes.md#price-write-merge)).
 - A number is always a number, `-1` included, shown in the field; a typed negative is clamped to the
   column's `min`, 0 for prices.
 - Only the eraser sets `'clear'`: the CSV parser refuses a text.
@@ -168,7 +168,7 @@ the coded refusals:
   brought, and the asset's otherwise. A line in another currency is refused with its row
   (`EVENT_CURRENCY_MISMATCH`), not relabelled with an amount that would be wrong.
 - **Auto events** (`is_auto`) are `readonly`: a provider rewrites them at its next sync (see
-  [Asset Events](../../../backend/assets/events.md#dedup-strategy)).
+  [Asset Events](../../../backend/assets/events/storage.md#dedup-strategy)).
 - **Refresh while editing**: a `chartData` or `events` refresh that lands while a tab has dirty
   rows is held back until it is clean, so pending edits are never discarded. The FX wrapper
   rebuilds its rows on every refresh.

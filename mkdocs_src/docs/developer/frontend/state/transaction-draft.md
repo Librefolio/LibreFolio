@@ -66,7 +66,7 @@ Pages open the workspace with a `WorkspaceIntent`:
 
 ## 🔗 Related
 
-- ⚖️ **[Backend Transactions Service](../../backend/transactions/service.md)** — Batch commit endpoint and execution pipeline
+- ⚖️ **[Backend Transactions Service](../../backend/transactions/service/index.md)** — Batch commit endpoint and execution pipeline
 - ✂️ **[Backend Split & Promote](../../backend/transactions/split_promote.md)** — Split and promote rules
 - 🔒 **[Backend Balance Validation](../../backend/transactions/balance_validation.md)** — Balance walk validation rules
 - ✏️ **[Transaction Form Feature](../components/features/transaction-form.md)** — Single item editor modal and form schemas

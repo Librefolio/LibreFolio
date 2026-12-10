@@ -58,7 +58,7 @@ A later `date_from` gets for its days exactly the states of the full replay.
 - a change in the rate of a foreign currency held as cash, its first rate included (`NativeCash.rate_change_days()`);
 - a change from the day before in a rate the day reads to value it (`_valuation_rate_change_days()`): the rate of every
   non-report currency of the assets and of their quotes, which values the securities, held and in transit, and the
-  exchange part of the [unrealized split](../transactions/wac.md#unrealized-split); and, on the days of its transit,
+  exchange part of the [unrealized split](../transactions/wac/callers.md#unrealized-split); and, on the days of its transit,
   the rate of the departure currency of cash in transit. A rate that appears or disappears counts;
 - the departure day of a transit, its last day in transit, or its arrival day;
 - a market quote, even one equal to the previous close: the mark may have come from a trade the day before, and a new

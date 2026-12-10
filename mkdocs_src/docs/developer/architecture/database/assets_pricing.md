@@ -188,7 +188,7 @@ it leaves the backend. Events are distinct from transactions:
   There is no unique constraint: a manual and a generated event can share a date and type.
 - **Manual events** are edited by id or matched on date and type. A `create` item (the transaction form's **+ New
   event**) is refused on a date and type the asset already has, instead of overwriting it. A sync never deletes them.
-  See [Asset Events](../../backend/assets/events.md#dedup-strategy).
+  See [Asset Events](../../backend/assets/events/storage.md#dedup-strategy).
 
 **Indexes**: `(asset_id, date)`, `(asset_id, type, date)`, `(provider_assignment_id)`.
 
@@ -240,5 +240,5 @@ decimals:
 
 - 📚 [Asset Types (Financial Theory)](../../../financial-theory/instruments/asset-types/index.md) — Stock, ETF, Bond,
   Crypto, etc.
-- ⚙️ [Asset Architecture](../../backend/assets/architecture.md) — how asset prices are fetched and managed
+- ⚙️ [Asset Architecture](../../backend/assets/architecture/index.md) — how asset prices are fetched and managed
 - 📋 [Asset Providers List](../../backend/assets/system_providers.md) — available pricing providers

@@ -144,7 +144,7 @@ assigning providers», and the error goes to the log with its exception (`logger
 adds `request_id` and `error_type`, and writes no line of its own.
 
 - **Where.** The price routes (`backend/app/api/v1/assets/prices.py`): the query, the
-  [current prices](../../backend/assets/architecture.md#current-quotes-and-todays-ohlc), the writes and the sync; the
+  [current prices](../../backend/assets/architecture/current-quotes.md#current-quotes-and-todays-ohlc), the writes and the sync; the
   FX rates' delete (`backend/app/api/v1/fx/currencies.py`); and 26 sites of six route files: `providers.py`, `crud.py`, `events.py` and `market_data.py`
   in `backend/app/api/v1/assets/`, `providers.py` and `currencies.py` (the sync's catch-all) in
   `backend/app/api/v1/fx/`. No `500` of theirs echoes the error (`detail=str(e)`, or `f"…: {e!s}"`); an authored refusal keeps its message.

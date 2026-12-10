@@ -76,7 +76,7 @@ in privacy mode) and the broker.
 
 **The broker rows.** An internal transfer reads **From** / **To**; the side a row does not carry is left out, never
 guessed, so an arrival row that names no origin shows only **To**. A transfer that left and arrived on one day has both
-rows, each with both ids (see [A Transfer That Leaves and Arrives the Same Day](../../../../backend/transactions/lots_analysis_service.md#same-day-transfer)).
+rows, each with both ids (see [A Transfer That Leaves and Arrives the Same Day](../../../../backend/transactions/lots_analysis_service/transfers.md#same-day-transfer)).
 Anything else reads **Broker**.
 
 **Hit targets.** `computeMarkerOverlayRects()` draws one invisible, focusable button per marker point

@@ -219,4 +219,4 @@ Questo impedisce quantità temporaneamente negative e assicura che la vendita le
 - 🔁 **[Acquisto e vendita](../../instruments/transaction-types/buy-sell.md)** — Transazioni che alimentano il pool PMC
 - 📈 **[NAV / Patrimonio netto](portfolio-engine/nav.md)** — In che modo il valore contabile basato sul PMC differisce dal NAV a prezzi di mercato
 - 📖 **[Valore contabile](portfolio-engine/book-value.md)** — Costo di carico delle posizioni aperte: la somma dei costi storici
-- ⚖️ **[PMC e costo di carico (Manuale per sviluppatori)](../../../developer/backend/transactions/wac.md)** — L'unica implementazione del prezzo medio di carico e i suoi chiamanti
+- ⚖️ **[PMC e costo di carico (Manuale per sviluppatori)](../../../developer/backend/transactions/wac/index.md)** — L'unica implementazione del prezzo medio di carico e i suoi chiamanti

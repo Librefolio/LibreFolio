@@ -71,4 +71,4 @@ avec $V_0$ la valeur initiale et $I(d)$ les intérêts courus à ce jour. Pour u
 - 🧮 **[Investissement programmé](../providers/scheduled-investment.md)** — Fournisseur qui génère des événements à partir des calendriers d'intérêts
 - 📚 **[Événements d'actif (théorie financière)](../../../financial-theory/instruments/asset-events/index.md)** — Analyse détaillée de chaque type d'événement
 - 💸 **[Types de transactions (théorie financière)](../../../financial-theory/instruments/transaction-types/index.md)** — Transactions vs événements
-- 🛠️ **[Événements d'actif (développeur)](../../../developer/backend/assets/events.md)** — Pour les développeurs : comment les événements sont stockés et actualisés
+- 🛠️ **[Événements d'actif (développeur)](../../../developer/backend/assets/events/index.md)** — Pour les développeurs : comment les événements sont stockés et actualisés

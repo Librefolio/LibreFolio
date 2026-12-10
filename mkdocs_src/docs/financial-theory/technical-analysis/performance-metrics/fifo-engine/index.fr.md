@@ -139,5 +139,5 @@ Les problèmes d'ordre quantitatif rendent au contraire toute la reconstruction 
 - 🧭 **[Résolution des prix](../portfolio-engine/price-resolution.md)** — Niveaux de valorisation utilisés par le service des lots
 - ⚙️ **[Moteur de portefeuille](../index.md)** — Le moteur complémentaire agrégé/basé sur le PRU, et comment les deux s'articulent
 - 📊 **[Prix de revient unitaire (PRU)](../weighted-average-cost.md)** — Coût de base lissé au niveau de la position
-- 🧬 **[Moteur de lots FIFO (manuel développeur)](../../../../developer/backend/transactions/fifo_lot_engine.md)** — Analyse approfondie de l'implémentation : classes, distribution des événements, contraintes au niveau du code
+- 🧬 **[Moteur de lots FIFO (manuel développeur)](../../../../developer/backend/transactions/fifo_lot_engine/index.md)** — Analyse approfondie de l'implémentation : classes, distribution des événements, contraintes au niveau du code
 - 📈 **[Vue d'ensemble des indicateurs de performance](../index.md)** — Tous les indicateurs de performance en un coup d'œil

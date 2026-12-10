@@ -502,4 +502,4 @@ La **Tabla unificada de lotes** lista exactamente las filas por lote $i$ sobre l
 - 🔁 **[Compra y venta](../../../instruments/transaction-types/buy-sell.md#fifo-matching)** — breve resumen del emparejamiento FIFO
 - 💸 **[Dividendos e intereses](../../../instruments/transaction-types/dividend-interest.md)** — origen de los eventos de ingresos vinculados a activos
 - 💰 **[Fiscalidad](../../../fundamentals/taxation.md)** — plusvalías, métodos de emparejamiento y la norma italiana (LIFO en el régimen autodeclarado)
-- ⚙️ **[Lots Analysis Service](../../../../developer/backend/transactions/lots_analysis_service.md)** — análisis en profundidad de la implementación para desarrolladores
+- ⚙️ **[Lots Analysis Service](../../../../developer/backend/transactions/lots_analysis_service/index.md)** — análisis en profundidad de la implementación para desarrolladores

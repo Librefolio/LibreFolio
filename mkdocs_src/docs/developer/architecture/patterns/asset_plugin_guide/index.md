@@ -152,7 +152,7 @@ directly on the application's main event loop.
 
 ## 🔗 Related Documentation
 
-- 🏗️ [Asset Architecture](../../../backend/assets/architecture.md) — Provider interface, caching, refresh logic
+- 🏗️ [Asset Architecture](../../../backend/assets/architecture/index.md) — Provider interface, caching, refresh logic
 - 🔌 [Asset Providers](../../../backend/assets/system_providers.md) — All providers (Yahoo Finance, JustETF, CoinGecko, CSS Scraper, Scheduled Investment, Borsa Italiana), with a summary table
 - 🔄 [Registry Pattern Overview](../registry_pattern.md) — How the plugin system works
 - 🎛️ [Plugin Settings](../plugin_settings/index.md) — Declared settings, secrets and the provider call boundary

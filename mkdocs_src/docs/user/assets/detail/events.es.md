@@ -71,4 +71,4 @@ donde $V_0$ es el valor inicial e $I(d)$ el interés devengado hasta la fecha. P
 - 🧮 **[Inversión programada](../providers/scheduled-investment.md)** — Proveedor que genera eventos a partir de calendarios de intereses
 - 📚 **[Eventos de activos (teoría financiera)](../../../financial-theory/instruments/asset-events/index.md)** — Análisis detallado de cada tipo de evento
 - 💸 **[Tipos de transacción (teoría financiera)](../../../financial-theory/instruments/transaction-types/index.md)** — Transacciones frente a eventos
-- 🛠️ **[Eventos de activos (desarrollador)](../../../developer/backend/assets/events.md)** — Para desarrolladores: cómo se almacenan y actualizan los eventos
+- 🛠️ **[Eventos de activos (desarrollador)](../../../developer/backend/assets/events/index.md)** — Para desarrolladores: cómo se almacenan y actualizan los eventos

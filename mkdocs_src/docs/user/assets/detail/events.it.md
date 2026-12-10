@@ -71,4 +71,4 @@ con $V_0$ il valore iniziale e $I(d)$ l'interesse maturato finora. Per un asset 
 - 🧮 **[Investimento programmato](../providers/scheduled-investment.md)** — Provider che genera eventi dai piani interessi
 - 📚 **[Eventi dell'asset (Teoria finanziaria)](../../../financial-theory/instruments/asset-events/index.md)** — Analisi dettagliata di ogni tipo di evento
 - 💸 **[Tipi di transazione (Teoria finanziaria)](../../../financial-theory/instruments/transaction-types/index.md)** — Transazioni vs eventi
-- 🛠️ **[Eventi dell'asset (sviluppatore)](../../../developer/backend/assets/events.md)** — Per gli sviluppatori: come vengono memorizzati e aggiornati gli eventi
+- 🛠️ **[Eventi dell'asset (sviluppatore)](../../../developer/backend/assets/events/index.md)** — Per gli sviluppatori: come vengono memorizzati e aggiornati gli eventi

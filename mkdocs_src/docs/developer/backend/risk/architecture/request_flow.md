@@ -55,7 +55,7 @@ prices, so `bounded_range()` (`risk/scope.py`) bounds them before anything reads
 - The range ends by `latest_range_end()` (tomorrow, `utils/datetime_utils.py`).
 - It starts no earlier than `range_span_floor()` of that end (`utils/date_range_limits.py`),
   `RANGE_SPAN_LIMIT_DAYS` (100 years) before it: the span limit of the
-  [price query](../../assets/architecture.md#price-query-range-ceiling).
+  [price query](../../assets/architecture/price-query.md#price-query-range-ceiling).
 - A start after that end moves to it; a range already within bounds is left as it is.
 
 The price query bounds only the end, and backward-fills a range from its start: without this

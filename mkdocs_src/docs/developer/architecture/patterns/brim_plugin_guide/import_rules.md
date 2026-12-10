@@ -151,12 +151,12 @@ Every figure a plugin emits must fit its `transactions` column (the types are in
 
 Any of them keeps at most 15 significant digits. A `cost_basis_override` is never negative (0 for a gift or the new
 shares of a split): below 0, the batch refuses its row when the user saves it (`costBasisNegative`, see
-[Cost basis sign](../../../backend/transactions/service.md#cost-basis-sign)).
+[Cost basis sign](../../../backend/transactions/service/input_limits.md#cost-basis-sign)).
 
 - **Read from the file: never rounded.** A figure the report states goes in as written (the verbatim rule). Over a
   limit, neither the plugin nor the import rounds it: the batch refuses its row when the user saves it
   (`decimalPlacesExceeded` or `significantDigitsExceeded`, with the maximum; see
-  [Decimal limits](../../../backend/transactions/service.md#decimal-limits)).
+  [Decimal limits](../../../backend/transactions/service/input_limits.md#decimal-limits)).
 - **Computed by the plugin: rounded, explicitly.** A derived figure can have any number of decimals: a per-unit cost
   as a total divided by the quantity (`1000 / 3`), a bond price divided by 100. Round it where it is computed, with
   the one helper `round_computed_value(value, model, column_name)` (`backend/app/db/precision.py`).

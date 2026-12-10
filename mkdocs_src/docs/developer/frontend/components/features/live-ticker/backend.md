@@ -47,7 +47,7 @@ once truncated to 12 decimal places (such as `1E-13`), or not above 0.
 - The asset falls back to the database exactly as after a provider failure, with no `error_code`, and the next poll
   asks the provider again.
 - The backend logs it once per asset, provider and value:
-  [Current Quotes and Today's OHLC](../../../../backend/assets/architecture.md#current-quotes-and-todays-ohlc).
+  [Current Quotes and Today's OHLC](../../../../backend/assets/architecture/current-quotes.md#current-quotes-and-todays-ohlc).
 
 ## 🗄️ The database fallback
 
@@ -62,7 +62,7 @@ this call, the answer is the last stored price (`source: "db:last_known"`, still
 `error_code: "RATE_LIMITED"` and `retry_after`, the seconds until the provider may be called again. With no stored
 price, the answer is an `error` and the same two fields.
 
-The pauses are the backend's: [Provider Pauses](../../../../backend/assets/architecture.md#provider-pauses). How the
+The pauses are the backend's: [Provider Pauses](../../../../backend/assets/architecture/provider-calls.md#provider-pauses). How the
 web app spaces its polls during a pause: [Failures and provider pauses](active-polling.md#backoff).
 
 ## ✍️ The write

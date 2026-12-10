@@ -1,7 +1,7 @@
 # ⚙️ The Portfolio Engine {: #portfolio-package }
 
 `PortfolioCalculationEngine` (`portfolio/engine.py`) replays a scope's transactions into one portfolio state per day:
-NAV, capital, P&L, per-broker contributions. Its cost side is in [WAC & Cost Basis](../transactions/wac.md#portfolio-engine),
+NAV, capital, P&L, per-broker contributions. Its cost side is in [WAC & Cost Basis](../transactions/wac/callers.md#portfolio-engine),
 its valuation in [Price Resolver](../transactions/price_resolver.md), and its model in the theory page
 [Portfolio Engine — Mathematical Model](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/index.md).
 

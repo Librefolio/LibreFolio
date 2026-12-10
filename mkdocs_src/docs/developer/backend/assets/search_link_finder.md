@@ -1,32 +1,26 @@
 # 🔎 Asset Search & Link-Finder
 
-LibreFolio resolves an interactive asset search through a **three-layer stack**. The goal is
-to turn whatever the user types — a name, a ticker, an ISIN, or a whole line copied from a
-broker report — into a concrete, priceable asset candidate, while keeping automated price
-fetches completely free of any web search.
+LibreFolio resolves an interactive asset search through a **three-layer stack**. It turns whatever the user types — a
+name, a ticker, an ISIN, or a whole line copied from a broker report — into a concrete, priceable asset candidate,
+while automated price fetches stay completely free of any web search.
 
-This page documents the **generic** machinery (the orchestration in `AssetSearchService`,
-the `web_link_finder` module, the `resolve_url` capability, the `hints` mechanism, and the
-identifier post-filter). Provider-specific behaviour lives on each provider page — see
-[Borsa Italiana](provider_borsa_italiana.md), which is currently the only provider that opts
-into layers 2 and 3.
+This page documents the **generic** machinery: the orchestration in `AssetSearchService`, the `web_link_finder`
+module, the `resolve_url` capability, the `hints` mechanism and the identifier post-filter. Provider-specific
+behaviour lives on each provider page: [Borsa Italiana](provider_borsa_italiana.md) is the only provider that opts into
+layers 2 and 3.
 
 ---
 
 ## 📂 Where it lives
 
-The system is **not** one function — it is a small **standalone module** (the engine) plus
-**service-layer orchestration** plus a thin **per-provider hook**:
+A small **standalone module** (the engine), **service-layer orchestration** and a thin **per-provider hook**:
 
 | Piece | File | Role |
 |-------|------|------|
 | **`web_link_finder` module** | `backend/app/services/assets/web_link_finder.py` | Self-contained subsystem: the external-engine client (**ddgs** metasearch by default), config, TTL cache, domain filter. Knows nothing about providers or assets. |
 | **Search orchestration** | `backend/app/services/assets/search.py` → `AssetSearchService` | Ties it together: `_augment_with_link_finder`, `_build_link_finder_queries`, `_filter_items_by_known_identifiers`, `_provider_url_for_item`. Decides *when* to fall back and *how* to narrow. |
-| **Provider hook** | each provider's `resolve_url` / `resolvable_url_domains` | Turns a resolved URL back into search-item(s). Only Borsa Italiana implements it today. |
+| **Provider hook** | each provider's `resolve_url` / `resolvable_url_domains` | Turns a resolved URL back into search-item(s). Only Borsa Italiana implements it. |
 | **Endpoints** | `backend/app/api/v1/assets/providers.py` | `/assets/provider/search[/stream]` accept the optional `hints` query param. |
-
-So the answer to "is it its own subsystem or just a service function?" is **both**: a dedicated
-module for the engine, orchestrated by the service layer, with a thin per-provider hook.
 
 ```mermaid
 graph LR
@@ -92,22 +86,20 @@ graph TD
 
 !!! warning "Invariant — external search is interactive-only"
 
-    Layers 2 and 3 are hit **only during interactive asset search**. Price fetches (frequent,
-    automated) must **never** touch `web_link_finder`. Once an asset exists it is priced by its
-    stored identifier and `provider_params` (for Borsa Italiana funds, `provider_params.codice_fondo`),
-    never by re-searching. This keeps scheduled syncs deterministic and independent from external
-    metasearch availability.
+    Layers 2 and 3 are hit **only during interactive asset search**. Price fetches (frequent, automated) must
+    **never** touch `web_link_finder`. An existing asset is priced by its stored identifier and `provider_params`
+    (for Borsa Italiana funds, `provider_params.codice_fondo`), never by re-searching. Scheduled syncs stay
+    deterministic and independent from external metasearch.
 
 ---
 
 ## 🎼 Orchestration (`AssetSearchService`)
 
-Both `search()` (batch) and `search_stream()` (SSE) query every eligible provider in parallel, each
-a `core.configured_provider(code, user_id=…)` that carries the searching user's
-[personal settings](../../architecture/patterns/plugin_settings/declaring.md#scopes). Each `provider.search()`
-call goes through `assets.core.call_provider()`, the boundary of every provider call, which runs it
-in `_run_provider_in_thread()`. After a provider yields its L1 results, the shared augment helper
-decides whether to fall back to the external stack:
+Both `search()` (batch) and `search_stream()` (SSE) query every eligible provider in parallel. Each is a
+`core.configured_provider(code, user_id=…)` carrying the searching user's
+[personal settings](../../architecture/patterns/plugin_settings/declaring.md#scopes). Each `provider.search()` call
+goes through `assets.core.call_provider()`, the boundary of every provider call, which runs it in
+`_run_provider_in_thread()`.
 
 ```python
 # backend/app/services/assets/search.py
@@ -115,17 +107,20 @@ async def search(query: str, provider_codes=None, hints: Optional[list[str]] = N
 async def search_stream(query: str, provider_codes=None, hints: Optional[list[str]] = None, *, user_id: int | None = None) -> AsyncGenerator[str]
 ```
 
-- **`_augment_with_link_finder(code, provider, query, hints=None)`** — invoked when a provider
-  returns 0 items **and** `provider.supports_url_resolution` **and** `web_link_finder.is_enabled()`.
-  It builds the candidate queries (see [Hints](#hints-the-two-stage-stringone)), calls
-  `find_candidate_urls`, then resolves each hit through `assets.core.call_provider()`
-  (`resolve_url` may do sync I/O). The helper
-  flattens one-item/list results, de-duplicates by `(identifier, language)`, and returns the
-  non-`None` items. Any failure is caught and yields `[]` — the search always completes and
-  emits `done`.
-- **`_provider_url_for_item(code, item)`** — DRY helper used during serialization so the
-  `provider_url` display link is (re)computed from the item's `provider_params` on every request.
-- Results are flagged as "found via web" for the UI.
+**`_augment_with_link_finder(code, provider, query, hints=None)`** runs when a provider returns 0 items **and**
+`provider.supports_url_resolution` **and** `web_link_finder.is_enabled()`.
+
+1. It builds the candidate queries (see [Hints](#hints-the-two-stage-stringone)) and calls `find_candidate_urls`.
+2. It resolves each hit through `assets.core.call_provider()`, since `resolve_url` may do sync I/O.
+3. It flattens one-item and list results, de-duplicates by `(identifier, language)`, and returns the non-`None`
+   items, marked `via_web` for the UI («found via web»).
+
+Any failure is caught and yields `[]`, so the search always completes and emits `done`. The augment path is
+time-boxed and best-effort: an SSE search reaches its terminal `done` even when the external engine is slow or
+blocked, and a provider with 0 results shows the No-Match state.
+
+**`_provider_url_for_item(code, item)`** recomputes the `provider_url` display link from the item's `provider_params`
+on every request, during serialization.
 
 The stream sends one event per provider, then a last one:
 
@@ -135,52 +130,46 @@ The stream sends one event per provider, then a last one:
 | `provider_error` | `provider_code`, `error` (the message), `error_code` for every `AssetSourceError` (`NOT_CONFIGURED`, `RATE_LIMITED`, or the provider's own code), `retry_after` with `RATE_LIMITED` |
 | `done` | `total_results`, `providers_queried`, `providers_with_errors` |
 
-The batch search lists every provider that failed in `providers_with_errors`, and those not called
-because a required setting has no value also in `providers_not_configured`: see the reasons in
-[Interactive Search Stack](architecture.md#interactive-search).
-
-!!! info "Why the fallback fixes the old \"searching… hangs\" bug"
-
-    Because the augment path is fully time-boxed and best-effort, an SSE search always reaches a
-    terminal `done` event even when the external engine is slow or blocked. A provider returning 0
-    results no longer leaves the stream open with no No-Match state.
+The batch search lists every provider that failed in `providers_with_errors`, and those not called because a required
+setting has no value also in `providers_not_configured`: see the reasons in
+[Interactive Search Stack](architecture/provider-calls.md#interactive-search).
 
 ---
 
 ## 🌐 `web_link_finder` module
 
-`backend/app/services/assets/web_link_finder.py` is a **LibreFolio-level** module, deliberately kept
-**out of** any scraping library — the choice of external engine is a LibreFolio concern, not a
-provider's.
+`backend/app/services/assets/web_link_finder.py` is a **LibreFolio-level** module, kept **out of** any scraping
+library: the choice of external engine is a LibreFolio concern, not a provider's.
 
 ```python
 async def find_candidate_urls(query: str, allowed_domains: list[str], *, max_results: int | None = None, path_hint: str | None = None) -> list[str]
 def is_enabled() -> bool
 ```
 
-- **Best-effort**: any failure (rate-limit, network error, missing optional
-  dependency) yields `[]` and is never fatal.
+- **Best-effort**: any failure (rate-limit, network error, missing optional dependency) yields `[]` and is never fatal.
 - **`max_results`**: `None`, the default, takes `LIBREFOLIO_WEB_LINK_FINDER_MAX` (5 when unset).
-- **Async-safe**: the engine's synchronous `search()` runs inside `asyncio.to_thread`; short
-  timeout, small TTL cache, domain-filtered hits, structured logs.
-- **Pluggable engine**: the default `DdgsEngine` wraps the [`ddgs`](https://pypi.org/project/ddgs/)
-  metasearch library (the maintained successor of `duckduckgo_search`), which aggregates ~10
-  upstream engines (bing / brave / google / duckduckgo / startpage / …) behind one
-  `text(query, backend="auto")` call. An `ApiKeyEngine` seam is in place for a paid API
-  (Brave / Bing / SerpAPI) later; the `searxng` engine name is **reserved** for the deferred
-  SearXNG adapter (see *Transport history* below).
-- **Defensive import**: `ddgs` is imported behind a `_DDGS_OK` guard, so a missing dependency
-  simply disables the module instead of breaking search.
+- **Async-safe**: the engine's synchronous `search()` runs inside `asyncio.to_thread`; short timeout, small TTL cache,
+  domain-filtered hits, structured logs.
+- **Defensive import**: `ddgs` is imported behind a `_DDGS_OK` guard, so a missing dependency disables the module
+  instead of breaking search.
+
+**Pluggable engine** (`_build_engine()`, behind the synchronous `_SearchEngine` seam):
+
+- The default `DdgsEngine` wraps the [`ddgs`](https://pypi.org/project/ddgs/) metasearch library, the maintained
+  successor of `duckduckgo_search`. It aggregates ~10 upstream engines (bing / brave / google / duckduckgo /
+  startpage / …) behind one `text(query, backend="auto")` call.
+- `ApiKeyEngine` is the seam for a paid API (Brave / Bing / SerpAPI).
+- The engine name `searxng` is accepted but has no adapter: `_build_engine()` logs it at debug level and uses `ddgs`.
 
 ### ⚙️ Configuration (env vars, all optional)
 
-The variables are read in `backend/app/config/plugins.py`, from the process environment only:
-`web_link_finder.py` calls its `web_link_finder_*()` accessors and reads no variable itself.
+The variables are read in `backend/app/config/plugins.py`, from the process environment only: `web_link_finder.py`
+calls its `web_link_finder_*()` accessors and reads no variable itself.
 
 | Variable | Default | Meaning |
 |----------|---------|---------|
 | `LIBREFOLIO_WEB_LINK_FINDER_ENABLED` | `1` | `1`/`0` master switch. |
-| `LIBREFOLIO_WEB_LINK_FINDER_ENGINE` | `ddgs` | `ddgs` \| `apikey` (`searxng` reserved for Fase B). |
+| `LIBREFOLIO_WEB_LINK_FINDER_ENGINE` | `ddgs` | `ddgs` \| `apikey` (`searxng` falls back to `ddgs`). |
 | `LIBREFOLIO_WEB_LINK_FINDER_API_KEY` | `""` | Key for the `apikey` engine (engine self-disables if absent). |
 | `LIBREFOLIO_WEB_LINK_FINDER_API_KEY_FILE` | `""` | Path of a file holding the API key instead: the key is a secret, read by `env_secret()` ([Secrets from Files](../../architecture/security/secrets.md#secrets-from-files)), so a blank value counts as unset. Read only when the `apikey` engine is built: a file that cannot give the key makes `_build_engine()` log `web_link_finder: <error>; disabling` and return no engine, so the search returns `[]` and the server keeps running. |
 | `LIBREFOLIO_WEB_LINK_FINDER_DDGS_REGION` | `wt-wt` | ddgs region (e.g. `wt-wt` worldwide, `it-it`). The worldwide default avoids US bias so IT pages aren't down-ranked. |
@@ -188,34 +177,21 @@ The variables are read in `backend/app/config/plugins.py`, from the process envi
 | `LIBREFOLIO_WEB_LINK_FINDER_TIMEOUT` | `6` | Per-request timeout, seconds, read as a `float`: at least 1. Unset, blank, not a number, not finite or below 1: the default. `ddgs` takes whole seconds, so a fraction is rounded up (`math.ceil`): `1.5` gives 2. |
 | `LIBREFOLIO_WEB_LINK_FINDER_MAX` | `5` | Max candidate URLs returned, read as an `int`: at least 1. Unset, blank, not a whole number or below 1: the default. |
 
-### 🕰️ Transport history (why `ddgs`)
+### 🕰️ Why `ddgs` {: #transport-history-why-ddgs }
 
-The **original** transport was a hand-rolled `DuckDuckGoEngine` that scraped the
-`html.duckduckgo.com` HTML endpoint. It proved fragile: under back-to-back backend queries DDG's
-bot-detection returns an **HTTP 202 "anomaly" page with zero results** (the *same* query works in a
-browser — a trusted human session). Because 202 is a 2xx, `raise_for_status()` never fired, so the
-empty page was parsed as "no hits" and — worse — cached for 15 minutes. Net effect: a query that
-Google/DDG resolve fine in a browser returned **nothing** from the backend.
+A single scraped engine is fragile. Under back-to-back backend queries, DuckDuckGo's HTML endpoint answers with an
+**HTTP 202 "anomaly" page with zero results**, while the same query works in a browser. A 202 is a 2xx, so
+`raise_for_status()` does not fire, and the empty page reads as "no hits".
 
-The scraper was retired in favour of the **`ddgs`** metasearch library (2026-07-28). By rotating
-and aggregating multiple upstream engines it sidesteps any single engine's rate-limiting, needs
-**no extra infrastructure** (a pure pip dependency), and drops straight into the existing
-synchronous `_SearchEngine` seam. DuckDuckGo remains *one* of its backends, so no coverage is lost.
-
-!!! note "Deferred: SearXNG (Fase B)"
-
-    A self-hosted, anonymized **SearXNG** metasearch container is planned as an optional
-    power-user upgrade, sitting *in front of* `ddgs` as the runtime chain `[searxng → ddgs]`. It is
-    **deferred** until search usage outgrows `ddgs`; the `searxng` engine name is already reserved
-    in `_build_engine`. See the plan under `Release_2/Phase_0/04_webSearchEngine/` and the backlog
-    note in `Release_2/todo_futuri.md`.
+`ddgs` rotates and aggregates several upstream engines, so it sidesteps any single engine's rate-limiting. It needs
+**no extra infrastructure** (a pure pip dependency), and DuckDuckGo stays one of its backends.
 
 ---
 
 ## 🔁 `resolve_url` — the generic URL → search-item capability
 
-Any provider can opt into turning a page URL back into search-item(s) (the inverse of
-`get_asset_url`). It is defined on the `AssetSourceProvider` base class:
+Any provider can opt into turning a page URL back into search-item(s), the inverse of `get_asset_url`. It is defined
+on the `AssetSourceProvider` base class:
 
 | Member | Default | Description |
 |--------|---------|-------------|
@@ -223,70 +199,63 @@ Any provider can opt into turning a page URL back into search-item(s) (the inver
 | `supports_url_resolution` | derived | `bool(resolvable_url_domains)`. |
 | `async resolve_url(url) -> dict \| list[dict] \| None` | `None` | Open → extract → return search-item(s), or `None` when the URL is not a recognisable asset page for this provider. |
 
-`resolve_url` is only an **alternative entry point** into search: it returns the **same shape
-`search` would** for that instrument. When a single page maps to several canonical rows — e.g.
-one item **per language** (Italian + English, with flags), exactly like an on-site `cerca` hit —
-return them **all as a list**. The orchestration flattens the result and **de-duplicates by
-`(identifier, language)`**, so sibling language-URLs of the same instrument don't pile up.
+`resolve_url` is only an **alternative entry point** into search: it returns the **same shape `search` would** for
+that instrument. When one page maps to several rows, such as one item **per language** (Italian + English, with flags)
+like an on-site `cerca` hit, it returns them **all as a list**. The orchestration flattens the result and
+**de-duplicates by `(identifier, language)`**.
 
-Each item must match the search-item shape
-(`identifier`, `identifier_type`, `display_name`, `currency`, `type`, `provider_params`) so the
-create-asset flow can consume it directly. `resolve_url` must be **best-effort** — parse/fetch
-errors return `None`, never raise. The one exception is a refusal for too many requests: raise it
-as `AssetRateLimitedError`, so that the core pauses the provider
-([Too Many Requests](../../architecture/patterns/asset_plugin_guide/calls.md#too-many-requests)); the
-link-finder then skips that URL without reporting an error.
+Each item matches the search-item shape (`identifier`, `identifier_type`, `display_name`, `currency`, `type`,
+`provider_params`), so the create-asset flow consumes it directly.
+
+`resolve_url` is **best-effort**: parse and fetch errors return `None`, never raise. The one exception is a refusal for
+too many requests, raised as `AssetRateLimitedError` so that the core pauses the provider
+([Too Many Requests](../../architecture/patterns/asset_plugin_guide/calls.md#too-many-requests)). The link-finder then
+skips that URL without reporting an error.
 
 !!! note "Scope"
 
-    The capability is generic in the base class, but **Borsa Italiana is the only provider that
-    implements it** in the current pass, for two page families. A **fund detail page**
-    (`/borsa/fondi/dettaglio/{code}.html`) resolves to the **IT + EN pair** (Italian first, with
-    flags), each carrying the fund's `codice_fondo`, or to the row of the searching user's
-    preferred language alone. A **stock, bond or ETF scheda page** (`…/scheda/{ISIN}[-{MIC}].html`)
-    is priced by ISIN: the ISIN and the optional MIC are read from the URL, the market platform
-    is rediscovered through a search by ISIN, and the items carry no `codice_fondo`.
+    Borsa Italiana implements it for two page families. A **fund detail page** (`/borsa/fondi/dettaglio/{code}.html`)
+    resolves to the **IT + EN pair** (Italian first, with flags), each with the fund's `codice_fondo`, or to the row of
+    the user's preferred language alone.
+
+    A **stock, bond or ETF scheda page** (`…/scheda/{ISIN}[-{MIC}].html`) is priced by ISIN. The ISIN and the optional
+    MIC come from the URL, the market platform from a search by ISIN, and the items carry no `codice_fondo`.
 
 ---
 
 ## 🧵 Hints — the two-stage "stringone"
 
-When the caller holds extra technical identifiers and names (typically extracted from a broker
-report during import), it passes them as **`hints`**. Hints do two things:
+When the caller holds extra identifiers and names, typically extracted from a broker report during import, it passes
+them as **`hints`**. Hints do two things.
 
 ### 1️⃣ Two-stage candidate query
 
 `_build_link_finder_queries(query, hints)` produces an ordered, de-duplicated candidate list:
 
-1. **Rich string** — every hint plus the base query concatenated
-   (whitespace-collapsed, not truncated or reordered). Example:
-   `"LU2178929613 EURIZON NEXT 2.0 DIVERSIFICATO 40 P"`.
-2. **Base query** — the bare query as a fallback.
+1. **Rich string**: every hint plus the base query, concatenated (whitespace-collapsed, not truncated or reordered).
+   Example: `"LU2178929613 EURIZON NEXT 2.0 DIVERSIFICATO 40 P"`.
+2. **Base query**: the bare query, as a fallback.
 
-`_augment_with_link_finder` tries them **in order** and returns items from the **first candidate
-that resolves anything**. The rich query narrows the external engine when the bare query is too
-ambiguous (a bare ISIN on a site-restricted external search often surfaces every sibling share class);
-if it is over-constrained and finds nothing, the base query still runs. With no hints, the list is
-just `[base]` (legacy behaviour).
+`_augment_with_link_finder` tries them **in order** and returns the items of the **first candidate that resolves
+anything**. The rich query narrows the external engine when the bare query is too ambiguous: a bare ISIN on a
+site-restricted search often surfaces every sibling share class. If it is over-constrained and finds nothing, the base
+query still runs. With no hints, the list is just `[base]`.
 
 !!! danger "Hints never touch the on-site `cerca`"
 
-    The stringone lives **only** in the link-finder stage. It must not be fed to the provider's
-    L1 on-site search, which is stricter and would return 0 for a concatenated blob — losing the
-    on-site path when the name alone would have matched.
+    The stringone lives **only** in the link-finder stage. Fed to the provider's L1 on-site search, which is stricter,
+    a concatenated blob would return 0, losing the on-site path where the name alone would have matched.
 
 ### 2️⃣ Identifier post-filter
 
-Even with the rich query, the external engine can still return sibling instruments. So resolved
-items are narrowed by `_filter_items_by_known_identifiers(items, [*hints, query])`:
+Even with the rich query, the external engine can return sibling instruments, so resolved items are narrowed by
+`_filter_items_by_known_identifiers(items, [*hints, query])`:
 
-- If **any** resolved item's `identifier` matches a known term (case-insensitive), only the
-  matching items are kept.
-- If **nothing** matches, **all** items are returned (the user chooses).
+- If **any** resolved item's `identifier` matches a known term (case-insensitive), only the matching items are kept.
+- If **nothing** matches, **all** items are returned, and the user chooses.
 
-Free-text name hints are inert here — a name never equals an ISIN/ticker identifier — so only real
-identifiers (ISIN, ticker) actually filter. This is what turns a bare-ISIN search that surfaced 5
-sibling funds into the single exact match.
+Free-text name hints are inert here, since a name never equals an ISIN or ticker: only real identifiers filter. So a
+bare-ISIN search that surfaces 5 sibling funds ends with the single exact match.
 
 ### 📥 Where hints come from
 
@@ -301,13 +270,13 @@ sibling funds into the single exact match.
 
 Both search endpoints accept an optional, repeatable `hints` query parameter:
 
-```
+```text
 GET /api/v1/assets/provider/search?q=LU2178929613&providers=borsa_italiana&hints=LU2178929613&hints=EURIZON+NEXT+2.0+DIVERSIFICATO+40+P
 GET /api/v1/assets/provider/search/stream?q=...&hints=...&hints=...
 ```
 
-`hints` is an optional nullable array in the generated client (`./dev.py api sync`). Omitting it
-preserves the legacy single-query behaviour.
+`hints` is an optional nullable array in the generated client (`./dev.py api sync`). Without it, the link-finder runs
+the single base query.
 
 ---
 
@@ -320,56 +289,62 @@ preserves the legacy single-query behaviour.
 | `AssetModal.svelte` | `searchHints?: string[]` | Forwarded to the autocomplete, with `searchReportContext` as its `reportContext`: the form's currency, type and the identifier rows that have a value. |
 | `ImportWizardModal.svelte` | `searchHints` | Built from the extracted ISIN + symbol + all candidate report names. |
 
-No UI change is required for the feature to work end-to-end — an asset created from a resolved
-result already carries its `provider_params`, so it is priceable immediately.
+An asset created from a resolved result already carries its `provider_params`, so it is priceable immediately, with no
+extra UI step.
 
-**«Can't find it? Let us know» (P20).** Once a search has finished, whatever its outcome, the
-dropdown shows a report row: at its bottom, or between the Premium and the community sections when
-they show (`reportPlacement`). `assetSearchReport.ts` holds its logic.
-`supportChannel(value, {githubFallback})` turns the instance's `support_url`
-(`GET /api/v1/system/instance`, through `instanceConfig`) into a channel, checking it again although
-the backend validated it, so that nothing but http(s) and `mailto:` with one address becomes a link:
-`mailto` (subject and CRLF body in the link), or `page` for an address that `new URL()` parses as
-http(s) with a host name and no user name or password (the page opens in a new tab, with the report
-in its query as `title` and `body`, encoded as for a GitHub issue, and the body still goes to the
-clipboard, with a toast either way). A `page` carries the parsed
-`url.href`, normalized and absolute, never the raw value: a spelling such as `https:host` would
-otherwise resolve, as an href, to a path on the instance itself. Anything else, user info included,
-counts as missing, like an unset value: `github` (a prefilled new issue) with `githubFallback`,
-`null` without it.
+### 📣 «Can't find it? Let us know» {: #report-row }
 
-N61: `AssetSearchAutocomplete.svelte` passes `githubFallback = selfHostedConfirmed()` (the helper of
-`lib/features/instance/profile.ts`: `loaded`, and `profile` is `selfhosted`; see
-[Instance configuration](../../frontend/state/app-state/instance-config.md#instance-config)), since a
-public issue would publish the profile, the provider codes and the identifiers. On a managed
-instance, or while `GET /api/v1/system/instance` has not answered on this page load (until then
-`instanceConfig` holds `DEFAULT_INSTANCE_CONFIG`, which says `selfhosted`: hence the `loaded`
-guard), a missing address gives a `null` channel: `reportPlacement` is then `null`, and the
-dropdown has no report row. A valid address works in both profiles.
+Once a search has finished, whatever its outcome, the dropdown shows a report row (`reportPlacement`): at its bottom,
+or between the Premium and the community sections when they show. Never while a search runs.
 
-`buildSearchReport()` writes the English subject and body, `reportHref()` the link.
-Each queried provider's outcome comes from the stream, `provider_results` (a count) or
-`provider_error` (its `error_code`, never the `error` message), or on the REST fallback from
-`providers_queried`, `providers_with_errors` and `providers_not_configured`; a provider still silent
-when the search ends is `no answer`. The report leaves from the browser, never from the server.
+- `buildSearchReport()` (`frontend/src/lib/features/assets/assetSearchReport.ts`) writes the English subject and body.
+- `supportChannel()` and `reportHref()` (`frontend/src/lib/features/support/supportChannel.ts`, shared with the other
+  reports) choose where it goes and build the link.
+
+**The outcome of each provider** comes from the stream: `provider_results` (a count) or `provider_error` (its
+`error_code`, never the `error` message). On the REST fallback it comes from `providers_queried`,
+`providers_with_errors` and `providers_not_configured`. A provider still silent when the search ends is `no answer`.
+The report leaves from the browser, never from the server.
+
+**The channel.** `supportChannel(value, {githubFallback})` turns the instance's `support_url` (`GET
+/api/v1/system/instance`, through `instanceConfig`) into a channel. It checks the value again, although the backend
+validated it, so that only http(s) and `mailto:` with one address become a link:
+
+- `mailto`: subject and CRLF body in the link.
+- `page`: an address `new URL()` parses as http(s), with a host name and no user name or password. The page opens in a
+  new tab with the report in its query as `title` and `body`, encoded as for a GitHub issue. The body also goes to the
+  clipboard, with a toast either way.
+- A `page` carries the parsed `url.href`, normalized and absolute, never the raw value: a spelling such as `https:host`
+  would otherwise resolve, as an href, to a path on the instance itself.
+- Anything else, user info included, counts as missing, like an unset value: `github` (a prefilled new issue) with
+  `githubFallback`, `null` without it.
+
+**The GitHub fallback only on a confirmed self-hosted instance.** `AssetSearchAutocomplete.svelte` passes
+`githubFallback = selfHostedConfirmed()` (`frontend/src/lib/features/instance/profile.ts`: `loaded`, and `profile` is
+`selfhosted`; see [Instance configuration](../../frontend/state/app-state/instance-config.md#instance-config)). A
+public issue would publish the profile, the provider codes and the identifiers.
+
+On a managed instance, or before `GET /api/v1/system/instance` answers on this page load, a missing address gives a
+`null` channel: `reportPlacement` is `null`, and the dropdown has no report row. The `loaded` guard is needed because
+`instanceConfig` holds `DEFAULT_INSTANCE_CONFIG`, which says `selfhosted`, until then. A valid address works in both
+profiles.
 
 ---
 
 ## 🐞 Fragility & limits
 
-- **External metasearch is keyless by default and best-effort** — treat L2 as a convenience, not a
-  guarantee. The current transport uses the `ddgs` library, not LibreFolio HTML scraping; upstream
-  engine failures, missing dependencies, or timeouts degrade to `[]`.
-- **L2/L3 only trigger on a 0-result L1** — a provider that returns *any* on-site result never
-  reaches the external stack (by design).
-- **Site-restricted ranking is fuzzy** — the identifier post-filter, not the engine, is what
-  guarantees precision when a known identifier is available.
+- **External metasearch is keyless by default and best-effort**: L2 is a convenience, not a guarantee. Upstream engine
+  failures, missing dependencies or timeouts degrade to `[]`.
+- **L2/L3 only trigger on a 0-result L1**: a provider that returns *any* on-site result never reaches the external
+  stack, by design.
+- **Site-restricted ranking is fuzzy**: the identifier post-filter, not the engine, guarantees precision when a known
+  identifier is available.
 - For a paid, reliable engine, implement the `ApiKeyEngine` and set `…_ENGINE=apikey` + `…_API_KEY`.
 
 ---
 
 ## 🔗 Related Documentation
 
-- 🏗️ [Asset Architecture](architecture.md) — Sync pipeline, caching, search endpoints
+- 🏗️ [Asset Architecture](architecture/index.md) — Sync pipeline, caching, search endpoints
 - 📈 [Asset Plugin Guide](../../architecture/patterns/asset_plugin_guide/index.md) — How to build a provider (incl. `resolve_url`)
 - 🇮🇹 [Borsa Italiana Provider](provider_borsa_italiana.md) — The reference implementer of L2/L3

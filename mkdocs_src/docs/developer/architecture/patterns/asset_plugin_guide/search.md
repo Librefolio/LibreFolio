@@ -198,7 +198,7 @@ POST /api/v1/assets/provider/probe
 ```
 
 This runs selectable operations (`current_price`, `history`, `metadata`) without persisting anything. See
-[Asset Architecture](../../../backend/assets/architecture.md#provider-probe) for details.
+[Asset Architecture](../../../backend/assets/architecture/provider-calls.md#provider-probe) for details.
 
 ---
 
@@ -256,7 +256,7 @@ suggestion from it.
 - **After the metadata, never in parallel**: through `call_provider()`, in your provider's thread and under the
   metadata's cooldown scope, with a timeout of its own, 5 s.
 - When a pause after «too many requests» ends, `call_provider()` lets one trial call through
-  ([Provider Pauses](../../../backend/assets/architecture.md#provider-pauses)), and that call goes to the metadata.
+  ([Provider Pauses](../../../backend/assets/architecture/provider-calls.md#provider-pauses)), and that call goes to the metadata.
 - **Not at all** when the metadata call failed (an error, a refusal, a timeout), or when your class keeps the base
   class's method.
 - **Best-effort**: an error, a refusal, a timeout or an answer that does not validate gives `null`, logged at info

@@ -79,7 +79,7 @@ cost_basis_override = Currency(code="EUR", amount=unit_cost)
   `_create_transaction()` refuses the row: a `costBasisNotAllowed` validation issue instead of a transaction (rule
   12b), or rule 12's `costBasisModeIncompatible` when the row names a `cost_basis_mode`.
 - **An `ADJUSTMENT` taking units out** is refused the same way, since it has no value (see
-  [Per-type rules](../../../backend/transactions/service.md#per-type-rules)).
+  [Per-type rules](../../../backend/transactions/service/type_rules.md#per-type-rules)).
 
 ---
 
@@ -179,7 +179,7 @@ too.
 A currency conversion is two transactions that only exist together: the cash that leaves one currency and the cash
 that arrives in another. A plugin emits both legs as `FX_CONVERSION` and gives them the same `link_uuid`; the batch
 turns the shared id into reciprocal `related_transaction_id`s and never stores the id itself (see
-[Transaction Service → Linked Pairs](../../../backend/transactions/service.md#linked-pairs)).
+[Transaction Service → Linked Pairs](../../../backend/transactions/service/pairs.md#linked-pairs)).
 
 - **Who emits pairs:** `broker_degiro/plugin.py` (`_pair_fx_legs`, `_fx_pair`) and `broker_swissquote/plugin.py`
   (the two forex legs of one `Order #`, a credit and a debit in two currencies with no costs; any other forex leg is

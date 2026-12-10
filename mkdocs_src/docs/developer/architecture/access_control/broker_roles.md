@@ -96,7 +96,7 @@ When a broker has a single `OWNER`:
   succeed. An OWNER leaves when another OWNER remains; the **last OWNER leaving deletes the broker**.
 - 🗑️ **What a deleted broker takes**: its transactions go through `TransactionService.delete_by_broker()`, not a
   database cascade; the API layer removes its BRIM report files. The other half of a pair held on another broker
-  stays, as a standalone row: see [Broker Deletion](../../backend/transactions/service.md#broker-deletion).
+  stays, as a standalone row: see [Broker Deletion](../../backend/transactions/service/broker_deletion.md#broker-deletion).
 - ⬇️ **Self-demotion** (`update_own_role()`): EDITOR → VIEWER always; OWNER → EDITOR or VIEWER only when another OWNER
   remains. Demoting from OWNER **zeroes the share**. Promotions go through the `PUT`, OWNER or administrator only.
 - 👤 **Deleting an account** applies `leave_broker()` to every broker of the account, in one commit: see

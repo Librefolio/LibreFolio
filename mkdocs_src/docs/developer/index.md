@@ -60,7 +60,7 @@ Set up the environment, then learn the daily commands:
 
 - 📥 **[BRIM (Broker Report Import Manager)](backend/brim/architecture/index.md)**: the CSV/Excel import pipeline and its
   plugins
-- 📈 **[Asset Pricing & Metadata](backend/assets/architecture.md)**: how asset prices and metadata are fetched and kept
+- 📈 **[Asset Pricing & Metadata](backend/assets/architecture/index.md)**: how asset prices and metadata are fetched and kept
 - 🧮 **[Financial Math Layer](backend/financial_math/index.md)**: the one home of financial calculations, its package map,
   layer rules and guards
 - 📏 **[Price Resolver](backend/transactions/price_resolver.md)**: the single daily valuation-mark source behind

@@ -39,7 +39,7 @@ plugin's folder and translations, and its settings and secrets.
 | `calls_external_service` | `True` | A class attribute: whether the provider reaches an external service, so its calls are counted against the instance's call limits ([Call Counting](#call-counting)). `False` for a provider that computes its answers with no network, such as `scheduled_investment` |
 | `bulk_current_max_items` | `100` | A class attribute: the most items one `get_current_values_bulk` call receives, a whole number of at least 1; the core splits a larger group |
 | `get_current_values_bulk(items)` | Raises `NOT_SUPPORTED` | The current value of many assets in one call, each answer under its item's `key`. See [Current Values in Bulk](calls.md#bulk-current) |
-| `current_min_refresh_seconds` | `None` | A property: how long a current value stays fresh, in seconds; `None` keeps two minutes, less than two minutes is ignored. For a source with a budget of calls, read it from a setting (`self.settings`): the core reads it on the configured instance only, before the call and outside the provider's thread, so no I/O here. See [Asset Architecture → Current Values Read in Bulk](../../../backend/assets/architecture.md#bulk-current-reads) |
+| `current_min_refresh_seconds` | `None` | A property: how long a current value stays fresh, in seconds; `None` keeps two minutes, less than two minutes is ignored. For a source with a budget of calls, read it from a setting (`self.settings`): the core reads it on the configured instance only, before the call and outside the provider's thread, so no I/O here. See [Asset Architecture → Current Values Read in Bulk](../../../backend/assets/architecture/current-quotes.md#bulk-current-reads) |
 | `params_schema` | `[]` | List of field definitions for `provider_params`, used by the frontend to generate dynamic forms. Never a secret there. See [Provider Parameters](#params-schema) |
 | `get_asset_url(identifier, type, params)` | `None` | Generate URL to the provider's page for this asset (e.g., Yahoo Finance quote page). Shown to the user: never a secret in it, see [Secrets](#secrets) |
 | `resolvable_url_domains` | `[]` | Domains this provider can turn a page URL back into a search-item for (opt-in). See [Asset Search & Link-Finder](../../../backend/assets/search_link_finder.md). |
@@ -67,12 +67,12 @@ The rules behind the shorter cells of the tables above.
 
 - **The exchange's day.** Date each point and event on its session's day in the exchange's timezone, not on the UTC
   date of a midnight timestamp: the refresh stores the dates as given
-  ([Dates on the Exchange's Own Day](../../../backend/assets/architecture.md#exchange-timezone)).
+  ([Dates on the Exchange's Own Day](../../../backend/assets/architecture/sync.md#exchange-timezone)).
 - **As the source gives it.** `FAPricePoint` checks no sign. The refresh discards a day with a close of 0 or less, or
   a negative open, high, low or volume, and names it in its result
-  ([Discarded Days](../../../backend/assets/architecture.md#discarded-provider-days)).
+  ([Discarded Days](../../../backend/assets/architecture/sync.md#discarded-provider-days)).
 - **The source's first day.** A source that has no prices before some day (a plan's window) sets `history_starts` to
-  that day, and the sync tells the user ([The Source's First Day](../../../backend/assets/architecture.md#history-starts)).
+  that day, and the sync tells the user ([The Source's First Day](../../../backend/assets/architecture/sync.md#history-starts)).
 
 ### 🧩 Provider Parameters (`params_schema`) {: #params-schema }
 

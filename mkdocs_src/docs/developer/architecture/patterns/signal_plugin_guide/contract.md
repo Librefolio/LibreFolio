@@ -77,7 +77,7 @@ The rule has one home per stack, tied by shared tests:
 
 The same module also holds `sample_signal_series()`, which reduces a whole series, not one
 bucket. It serves an item of `POST /assets/prices/query` that asks a weekly or monthly sample with
-`signals` (see [Sampled Price Series](../../../backend/assets/architecture.md#price-query-sampling)).
+`signals` (see [Sampled Price Series](../../../backend/assets/architecture/sampling.md#price-query-sampling)).
 
 - Each series of the item's signals comes back with one point per bucket, as the compact chart
   (`downsampleRenderedSignal()`, in the same `timeSeriesAggregation.ts`) draws it. A line or an area keeps its gaps.

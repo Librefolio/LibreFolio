@@ -75,7 +75,7 @@ the endpoint's: `convert_bulk()` itself, which the other callers use directly, h
 
 The ceiling bounds each conversion, not how many one request holds: 1,000 conversions of 100 years would build about
 36.5 million daily items. So the endpoint also caps each request, as `POST /assets/prices/query` does
-([bulk request limits](../../assets/architecture.md#bulk-request-limits)).
+([bulk request limits](../../assets/architecture/price-query.md#bulk-request-limits)).
 
 1. **Conversions.** More than `MAX_BULK_ITEMS` (1,000) get a 422 `{"code": "bulk_too_many_items", "message",
    "max_items", "items"}` before any work; exactly 1,000 pass.

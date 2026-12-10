@@ -320,7 +320,7 @@ Each subsystem has a plugin guide (ABC methods, flow diagrams, examples) and arc
 | Subsystem | Plugin guide | Architecture and reference |
 |-----------|--------------|----------------------------|
 | **📥 BRIM** (Broker Report Import Manager) | [BRIM Plugin Guide](brim_plugin_guide/index.md) | [Architecture](../../backend/brim/architecture/index.md) (parsing pipeline); [Generic CSV Provider](../../backend/brim/generic_csv.md) (user-configurable mapper); [Providers List](../../backend/brim/providers_list.md) (every broker) |
-| **📈 Assets** (pricing and metadata) | [Asset Plugin Guide](asset_plugin_guide/index.md) | [Architecture](../../backend/assets/architecture.md) (provider interface, caching, refresh); [Asset Providers](../../backend/assets/system_providers.md) (every provider and its features) |
+| **📈 Assets** (pricing and metadata) | [Asset Plugin Guide](asset_plugin_guide/index.md) | [Architecture](../../backend/assets/architecture/index.md) (provider interface, caching, refresh); [Asset Providers](../../backend/assets/system_providers.md) (every provider and its features) |
 | **💱 FX** | [FX Plugin Guide](fx_plugin_guide.md) | [Architecture](../../backend/fx/architecture/index.md) (multi-provider design, sync); [Configuration & Routing](../../backend/fx/configuration/index.md) (chain routing, fallback); [Providers](../../backend/fx/providers/index.md) (each central bank) |
 | **🔎 Enrichers** | [Enricher Plugin Guide](enricher_plugin_guide/index.md) | — |
 | **📊 Technical Signals** | [Signal Plugin Guide](signal_plugin_guide/index.md) (runtime, contracts, example, gates) | [Technical Analysis](../../../financial-theory/technical-analysis/index.md) (the built-in indicators' maths) |

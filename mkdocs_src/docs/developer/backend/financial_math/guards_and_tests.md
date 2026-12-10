@@ -42,7 +42,7 @@ The guard fails when:
 
 The sync builders of `LotsAnalysisService` that never touch the database are functions of `lots/`; the service keeps
 the orchestration, the database loaders, the response builders and the analysis' data-quality report (see
-[Lots Analysis Service](../transactions/lots_analysis_service.md#code-layout)).
+[Lots Analysis Service](../transactions/lots_analysis_service/index.md#code-layout)).
 
 ### 📆 The Interest Primitives {: #guard-interest }
 

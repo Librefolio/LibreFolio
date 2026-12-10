@@ -66,7 +66,7 @@ Defined on `BRIMProvider`: call these instead of re-implementing them.
 - the error's `code` and message;
 - the `field` of a field's error (a packed business rule's sub-errors name none);
 - `params` by the batch's rule, shared in `backend/app/utils/pydantic_errors.py` (`error_params()`, `loc_to_field()`;
-  [Per-type rules](../../../backend/transactions/service.md#per-type-rules)): every error's plain context, a business
+  [Per-type rules](../../../backend/transactions/service/type_rules.md#per-type-rules)): every error's plain context, a business
   rule's `{type}` as a field's `{max_length: 500}`, and `null` when the context is not plain data (a `value_error`)
   or there is none.
 

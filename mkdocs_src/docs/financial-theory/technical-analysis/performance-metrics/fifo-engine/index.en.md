@@ -139,5 +139,5 @@ Quantitative issues instead make the whole reconstruction unreliable, so the res
 - 🧭 **[Price Resolution](../portfolio-engine/price-resolution.md)** — Valuation tiers used by the lots service
 - ⚙️ **[Portfolio Engine](../index.md)** — The complementary aggregate/WAC-based engine, and how the two relate
 - 📊 **[Weighted Average Cost](../weighted-average-cost.md)** — Blended, position-level cost basis
-- 🧬 **[FIFO Lot Engine (Developer Manual)](../../../../developer/backend/transactions/fifo_lot_engine.md)** — Implementation deep-dive: classes, event dispatch, code-level constraints
+- 🧬 **[FIFO Lot Engine (Developer Manual)](../../../../developer/backend/transactions/fifo_lot_engine/index.md)** — Implementation deep-dive: classes, event dispatch, code-level constraints
 - 📈 **[Performance Metrics Overview](../index.md)** — All performance metrics at a glance

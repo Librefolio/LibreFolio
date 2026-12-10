@@ -1569,11 +1569,52 @@ nav:
           - cURL Testing: developer/api/curl-testing.md
       - 🐍 Backend Development:
           - "💸 Transactions (User Data)":
-              - Service Architecture: developer/backend/transactions/service.md
-              - "Linked Charges": developer/backend/transactions/linked_charges.md
-              - "WAC & Cost Basis": developer/backend/transactions/wac.md
-              - "FIFO Lot Engine": developer/backend/transactions/fifo_lot_engine.md
-              - "Lots Analysis Service": developer/backend/transactions/lots_analysis_service.md
+              - "Service Architecture":
+                  - Overview: developer/backend/transactions/service/index.md
+                  - Batch Pipeline: developer/backend/transactions/service/batch.md
+                  - Per-type Rules: developer/backend/transactions/service/type_rules.md
+                  - Limits, Signs and Dates: developer/backend/transactions/service/input_limits.md
+                  - Linked Pairs: developer/backend/transactions/service/pairs.md
+                  - Linked Charges: developer/backend/transactions/service/charges.md
+                  - Event Reconciliation: developer/backend/transactions/service/event_reconciliation.md
+                  - Broker Deletion: developer/backend/transactions/service/broker_deletion.md
+                  - Balance Queries: developer/backend/transactions/service/balances.md
+              - "Linked Charges":
+                  - Overview: developer/backend/transactions/linked_charges/index.md
+                  - The Link: developer/backend/transactions/linked_charges/link.md
+                  - Rules and Refusals: developer/backend/transactions/linked_charges/rules.md
+                  - Changing a Linked Row: developer/backend/transactions/linked_charges/changes.md
+                  - "The Form's Windows": developer/backend/transactions/linked_charges/windows.md
+                  - The Group: developer/backend/transactions/linked_charges/group.md
+                  - The Selection Bar: developer/backend/transactions/linked_charges/selection_bar.md
+                  - Clone and the Reward: developer/backend/transactions/linked_charges/clone.md
+              - "WAC & Cost Basis":
+                  - Overview: developer/backend/transactions/wac/index.md
+                  - Average-Cost Function: developer/backend/transactions/wac/average_cost.md
+                  - Native-Cash Function: developer/backend/transactions/wac/native_cash.md
+                  - Average-Cost Callers: developer/backend/transactions/wac/callers.md
+                  - WAC Facade: developer/backend/transactions/wac/facade.md
+                  - Persisted Cost Basis: developer/backend/transactions/wac/persisted_cost_basis.md
+                  - Inline Batch Auto Modes: developer/backend/transactions/wac/auto_modes.md
+              - "FIFO Lot Engine":
+                  - Overview: developer/backend/transactions/fifo_lot_engine/index.md
+                  - Architecture: developer/backend/transactions/fifo_lot_engine/architecture.md
+                  - Core Data Structures: developer/backend/transactions/fifo_lot_engine/data-structures.md
+                  - Event Handling: developer/backend/transactions/fifo_lot_engine/events.md
+                  - "Matching: FIFO or LIFO": developer/backend/transactions/fifo_lot_engine/matching.md
+                  - Splits and Transfers: developer/backend/transactions/fifo_lot_engine/splits-and-transfers.md
+                  - Economic Allocation: developer/backend/transactions/fifo_lot_engine/economic-allocation.md
+              - "Lots Analysis Service":
+                  - Overview: developer/backend/transactions/lots_analysis_service/index.md
+                  - API Contract: developer/backend/transactions/lots_analysis_service/api.md
+                  - Processing Pipeline: developer/backend/transactions/lots_analysis_service/pipeline.md
+                  - Transfers: developer/backend/transactions/lots_analysis_service/transfers.md
+                  - FX Conversion: developer/backend/transactions/lots_analysis_service/fx-conversion.md
+                  - Unified Price Resolver: developer/backend/transactions/lots_analysis_service/prices.md
+                  - Estimated-at-Cost Fallback: developer/backend/transactions/lots_analysis_service/estimated-at-cost.md
+                  - Economic Stage: developer/backend/transactions/lots_analysis_service/economics.md
+                  - History Builders: developer/backend/transactions/lots_analysis_service/histories.md
+                  - Change Days: developer/backend/transactions/lots_analysis_service/change-days.md
               - "Price Resolver": developer/backend/transactions/price_resolver.md
               - "Split & Promote": developer/backend/transactions/split_promote.md
               - Balance Validation: developer/backend/transactions/balance_validation.md
@@ -1603,7 +1644,17 @@ nav:
                   - Scalable Capital Importers: developer/backend/brim/scalable.md
                   - Providers List: developer/backend/brim/providers_list.md
           - "📈 Assets (Pricing)":
-              - Architecture: developer/backend/assets/architecture.md
+              - Architecture:
+                  - Overview: developer/backend/assets/architecture/index.md
+                  - Sync Pipeline: developer/backend/assets/architecture/sync.md
+                  - Price Writes: developer/backend/assets/architecture/price-writes.md
+                  - Price Query: developer/backend/assets/architecture/price-query.md
+                  - Sampled Price Series: developer/backend/assets/architecture/sampling.md
+                  - Fixed-Period Changes: developer/backend/assets/architecture/period-changes.md
+                  - Current Quotes: developer/backend/assets/architecture/current-quotes.md
+                  - Provider Calls: developer/backend/assets/architecture/provider-calls.md
+                  - Asset Patch: developer/backend/assets/architecture/asset-patch.md
+                  - API Endpoints: developer/backend/assets/architecture/endpoints.md
               - Search & Link-Finder: developer/backend/assets/search_link_finder.md
               - 🔌 Providers:
                   - Overview Providers: developer/backend/assets/system_providers.md
@@ -1613,7 +1664,13 @@ nav:
                   - Scheduled Investment Tech: developer/backend/assets/provider_scheduled_investment.md
                   - Borsa Italiana Tech: developer/backend/assets/provider_borsa_italiana.md
                   - CoinGecko Tech: developer/backend/assets/provider_coingecko.md
-              - Events: developer/backend/assets/events.md
+              - Events:
+                  - Overview: developer/backend/assets/events/index.md
+                  - Storing Events: developer/backend/assets/events/storage.md
+                  - Manual Events: developer/backend/assets/events/manual.md
+                  - Currency Change: developer/backend/assets/events/currency_change.md
+                  - Provider Change and Removal: developer/backend/assets/events/provider_change.md
+                  - Generated Events: developer/backend/assets/events/generated.md
           - "💱 FX (Currency)":
               - Architecture:
                   - Overview: developer/backend/fx/architecture/index.md

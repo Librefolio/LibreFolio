@@ -9,7 +9,7 @@ Every call to an FX provider goes through `call_fx_provider()` (`backend/app/ser
 `sync_pairs_bulk()`, those of the unwired `ensure_rates_multi_source()`, and the supported-currency catalogue.
 
 - A provider that refused for too many requests is paused, as the asset providers are
-  ([Provider Pauses](../../assets/architecture.md#provider-pauses)).
+  ([Provider Pauses](../../assets/architecture/provider-calls.md#provider-pauses)).
 - Until the pause ends, the boundary raises `FXRateLimitedError` (`error_code = "RATE_LIMITED"`, `retry_after` = the
   seconds left) without calling the provider.
 - A refusal met during a fetch pauses the provider the same way, and the error carries the pause decided. An answer
@@ -63,4 +63,4 @@ shared group whose credits it spends (`call_counter.call_owner(provider, "fx")`,
 A full limit refuses the call without making it: `FXCallLimitError`, an `FXRateLimitedError` whose `details` name the
 window and the limit. The sync answers it as a refusal (a failed leg, the next route, the pair's `retry_after`). The
 provider is paused exactly until the window ends, on a key of its own that carries the settings fingerprint, as for
-the asset providers ([Provider Pauses](../../assets/architecture.md#provider-pauses)).
+the asset providers ([Provider Pauses](../../assets/architecture/provider-calls.md#provider-pauses)).

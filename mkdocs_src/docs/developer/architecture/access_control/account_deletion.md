@@ -74,7 +74,7 @@ link and becomes the standalone row a split of the pair leaves.
 - A `CASH_TRANSFER` or `FX_CONVERSION` becomes a `DEPOSIT` or a `WITHDRAWAL`, by its sign.
 - The giving leg of a `TRANSFER` becomes an outgoing `ADJUSTMENT` without a value: its units only leave the quantity.
 
-See [Broker Deletion](../../backend/transactions/service.md#broker-deletion).
+See [Broker Deletion](../../backend/transactions/service/broker_deletion.md#broker-deletion).
 
 ---
 

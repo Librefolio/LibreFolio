@@ -223,7 +223,7 @@ both detail pages the `pageBusy` token is taken **only when a load asks the serv
 
 `POST /api/v1/assets/prices/query` and `POST /api/v1/fx/currencies/convert` refuse more than 1,000 items or more than
 1,000,000 item-days (422 `bulk_too_many_items`, `bulk_too_many_days`: see
-[Bulk request limits](../../backend/assets/architecture.md#bulk-request-limits)), and the assets list and the FX list
+[Bulk request limits](../../backend/assets/architecture/price-query.md#bulk-request-limits)), and the assets list and the FX list
 send one item per asset or pair. `frontend/src/lib/api/bulkBatches.ts` keeps their requests under both caps:
 
 - **Caps**: `BULK_MAX_ITEMS` (1,000) mirrors the backend's `MAX_BULK_ITEMS`. `BULK_ITEM_DAYS_BUDGET` (800,000) is 80 %
@@ -258,7 +258,7 @@ failure answered (the prices and signals of those assets, the rates of those pai
     - Assets left without an answer keep their cached prices and signals, reported as not updated, the error in the
       console. «All» resolves its start date only from a complete load.
     - The cards ask for the points their plot takes, not a full daily history
-      ([Sampled Price Series](../../backend/assets/architecture.md#price-query-sampling)).
+      ([Sampled Price Series](../../backend/assets/architecture/sampling.md#price-query-sampling)).
 - **FX list**: `loadFxRatesAndSignalsBulk()` estimates an entry as its range's days, or twice that plus the same margin
   when it carries signals (its daily items, then its signal items with their warm-up).
     - A `signal_results[].request_index` points into its own batch (`batch.items[request_index]`).
@@ -275,7 +275,7 @@ all or nothing: a failed batch rejects the call with its own error, and nothing 
   `POST /api/v1/assets/prices/period-changes` and `POST /api/v1/fx/currencies/period-changes`.
     - The periods are taken from the first item that has any.
     - On a failure the answers of the batches before it are dropped; what stays on screen follows the list's
-      `PeriodChangesLedger` ([Assets](../../backend/assets/architecture.md#fixed-period-changes),
+      `PeriodChangesLedger` ([Assets](../../backend/assets/architecture/period-changes.md#fixed-period-changes),
       [FX](../../backend/fx/architecture/period-changes.md#fixed-period-changes)).
 - **Live poll of the Assets list**: `fetchCurrentPrices()` (`lib/services/livePriceService.ts`) sends the poll's ids to
   `POST /api/v1/assets/prices/current`, which refuses more than 1,000, through `sendBulkBatches(ids, () => 0, send)`.

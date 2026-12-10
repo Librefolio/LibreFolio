@@ -136,7 +136,7 @@ plus the gaps, against the room they have. The same three buttons can fit in Eng
   focused button keeps the focus.
 - With two buttons the footer has no layout.
 
-The linked-charge windows use it: [Linked Charges, «The buttons»](../../../backend/transactions/linked_charges.md#window-buttons).
+The linked-charge windows use it: [Linked Charges, «The buttons»](../../../backend/transactions/linked_charges/windows.md#window-buttons).
 
 ### 📊 Results mode
 
