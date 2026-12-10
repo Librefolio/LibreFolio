@@ -172,7 +172,7 @@ Les autres variables et le fichier `.env` : [Configuration](configuration.md).
 
 La méthode recommandée est une archive de sauvegarde, réalisée pendant que LibreFolio continue de fonctionner : [Sauvegarde, restauration et déplacement de votre instance](backup_restore/index.md).
 
-- **En ligne de commande**, `./dev.py backup create` : un zip de la base de données, des fichiers téléversés, des rapports de courtier et des scénarios de stress, par défaut dans un dossier qui lui est propre dans `<data>/backups/`. Voir [Sauvegarder l'instance](cli_backup.md#backup) et, pour la commande dans le conteneur, [Sauvegarder avec Docker](cli_backup.md#backup-docker).
+- **En ligne de commande**, `./dev.py backup create` : un zip de la base de données, des fichiers téléversés, des rapports de courtier et des scénarios de stress, par défaut dans un dossier qui lui est propre dans `<data>/backups/`. Voir [Sauvegarder l'instance](cli_backup/index.md#backup) et, pour la commande dans le conteneur, [Sauvegarder avec Docker](cli_backup/docker.md#backup-docker).
 - L'archive **exclut `secrets/`**, que vous sauvegardez séparément ([Ce qu'il faut sauvegarder](#what-to-back-up)), sauf si vous la rendez [sécurisée](backup_restore/secure.md#secure) avec `--encrypt` : une archive sécurisée contient la clé d'instance générée par LibreFolio.
 - L'alternative consiste à copier le répertoire de données à la main, comme ci-dessous.
 

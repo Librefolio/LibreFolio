@@ -206,7 +206,7 @@ A setting saved inside LibreFolio is kept in the database. A secret one is first
 | --- | --- |
 | You still have the old key | Put it back, before anyone enters the secrets again ([The Instance Key](#instance-key) explains why). |
 | You no longer have it | Enter every secret again in **Settings › Plugins**. |
-| You want to bring them into another installation, which keeps its own key | **From a terminal, on that installation**, restore a backup with the old key: `backup restore` with `--instance-key-file` re-encrypts them with that installation's key ([The Instance Key of Another Installation](cli_backup.md#backup-restore-instance-key)). |
+| You want to bring them into another installation, which keeps its own key | **From a terminal, on that installation**, restore a backup with the old key: `backup restore` with `--instance-key-file` re-encrypts them with that installation's key ([The Instance Key of Another Installation](cli_backup/instance_key.md#backup-restore-instance-key)). |
 
 **If `secrets/instance.key` is damaged or out of reach**, LibreFolio starts anyway, with an error from the [startup checks](configuration_security.md#startup-checks); a key you set yourself that cannot be used stops the start instead. Until you fix it:
 

@@ -18,4 +18,4 @@ docker compose exec librefolio python dev.py backup pending
 - ⏳ Con LibreFolio de nuevo en marcha, `backup pending` indica `✅ The last restore was applied on …`. Antes del reinicio, `backup pending --cancel` descarta la restauración en espera, junto con su copia comprobada.
 - 🤖 En un script, `--yes` confirma sin preguntar.
 - 🔐 Copia de seguridad segura (`.lfbk`): `backup restore` pide la contraseña antes de la comprobación, o la lee con `--password-file` o `--password-stdin`, como hace `inspect` ([Comprobar una copia de seguridad](check.md#check)): en un script, una de las dos junto con `--yes`.
-- 📖 Más: [Restaurar una copia de seguridad](../cli_backup.md#backup-restore) y [Seguir o cancelar una restauración](../cli_backup.md#backup-pending) en Herramientas de administración de la CLI: copias de seguridad.
+- 📖 Más: [Restaurar una copia de seguridad](../cli_backup/restore.md#backup-restore) y [Seguir o cancelar una restauración](../cli_backup/pending.md#backup-pending) en Herramientas de administración de la CLI: copias de seguridad.

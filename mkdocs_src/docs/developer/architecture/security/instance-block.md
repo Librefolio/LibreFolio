@@ -271,7 +271,7 @@ Tests:
 When the state of the restore, `.restore/restore.json`, cannot be read (its owner or permissions changed, a disk
 error, a link or a folder in its place, content no LibreFolio wrote), a restore may have stopped half way. LibreFolio
 cannot tell which data it holds, so it serves none. The command-line side is
-[An Unreadable Restore State](../../../admin/cli_backup.md#backup-pending-unreadable).
+[An Unreadable Restore State](../../../admin/cli_backup/pending.md#backup-pending-unreadable).
 
 **The probe.** `backend/app/services/platform/restore_guard.py` owns it. The startup step `restore-state`, right after
 `pending-restore`, calls `probe_restore_state()` in a thread. It asks `apply.restore_state_problem()`
@@ -324,7 +324,7 @@ the prop `selfHosted` (default `selfHostedConfirmed()`, `frontend/src/lib/featur
 
 | Profile | Recovery guide | Support |
 |---------|----------------|---------|
-| **Self-hosted**: the administrator runs the server | «How to recover», `data-testid="instance-restore-interrupted-docs"`, to `admin/cli_backup/#backup-pending-unreadable` (1) | The support link when the instance has one; never the «contact whoever provides the service» line |
+| **Self-hosted**: the administrator runs the server | «How to recover», `data-testid="instance-restore-interrupted-docs"`, to `admin/cli_backup/pending/#backup-pending-unreadable` (1) | The support link when the instance has one; never the «contact whoever provides the service» line |
 | **Managed**: the customer cannot run the command | None | «Contact support» (`data-testid="instance-restore-interrupted-support"`) when the address is usable, otherwise a line (2) |
 
 1. Not for the owner's-account reason ([below](#restore-interrupted-owner)), which has no guide.

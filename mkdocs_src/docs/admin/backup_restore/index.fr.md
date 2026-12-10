@@ -11,7 +11,7 @@ Vous trouverez ici :
 - comment en [créer une](#create), depuis l'application ou la ligne de commande, et comment [conserver des copies hors du serveur](off_server.md#keep-copies) ;
 - comment la [vérifier](check.md#check) et comment la [restaurer](#restore), depuis l'application ou la ligne de commande.
 
-Toutes les options et tous les messages des commandes : [Outils d’administration en ligne de commande : sauvegardes](../cli_backup.md#backup).
+Toutes les options et tous les messages des commandes : [Outils d’administration en ligne de commande : sauvegardes](../cli_backup/index.md#backup).
 
 !!! tip "🗓️ Faites-en une avant chaque mise à jour"
 
@@ -107,7 +107,7 @@ Sur une instance hébergée par quelqu'un d'autre, la ligne de commande se trouv
 
 - 📄 **[Sauvegardes : sauvegardes scellées](../backup_sealed.md)** — Sauvegardes scellées : une clé au lieu d'un mot de passe
 - 📄 **[Sauvegardes : déplacement et dépannage](../backup_moving.md)** — Ramenez votre LibreFolio chez vous, quand quelque chose ne va pas
-- 🛠️ **[Outils d’administration en ligne de commande : sauvegardes](../cli_backup.md)** — « Sauvegarder l'instance » : toutes les options et tous les messages de `backup create`, `inspect`, `restore`, `decrypt` et `pending`, et « Sauvegarder avec Docker »
+- 🛠️ **[Outils d’administration en ligne de commande : sauvegardes](../cli_backup/index.md)** — « Sauvegarder l'instance » : toutes les options et tous les messages de `backup create`, `inspect`, `restore`, `decrypt` et `pending`, et « Sauvegarder avec Docker »
 - 📂 **[Structure du système de fichiers](../filesystem.md)** — Le répertoire de données, `secrets/` et une copie faite à la main
 - 🐳 **[Installation avec Docker](../../user/installation.md)** — Installer LibreFolio et le mettre à jour
 - 👥 **[Utilisateurs et invitations](../users.md)** — Réactiver ou supprimer des comptes et envoyer de nouveaux liens

@@ -206,7 +206,7 @@ Una configuración guardada dentro de LibreFolio se conserva en la base de datos
 | --- | --- |
 | Aún tienes la clave antigua | Vuelve a ponerla, antes de que alguien introduzca los secretos de nuevo ([La clave de instancia](#instance-key) explica por qué). |
 | Ya no la tienes | Vuelve a introducir cada secreto en **Configuración › Plugins**. |
-| Quieres llevarlos a otra instalación, que mantiene su propia clave | **Desde un terminal, en esa instalación**, restaura una copia de seguridad con la clave antigua: `backup restore` con `--instance-key-file` los vuelve a cifrar con la clave de esa instalación ([La clave de instancia de otra instalación](cli_backup.md#backup-restore-instance-key)). |
+| Quieres llevarlos a otra instalación, que mantiene su propia clave | **Desde un terminal, en esa instalación**, restaura una copia de seguridad con la clave antigua: `backup restore` con `--instance-key-file` los vuelve a cifrar con la clave de esa instalación ([La clave de instancia de otra instalación](cli_backup/instance_key.md#backup-restore-instance-key)). |
 
 **Si `secrets/instance.key` está dañado o es inaccesible**, LibreFolio se inicia de todos modos, con un error de las [comprobaciones de inicio](configuration_security.md#startup-checks); en cambio, una clave que hayas definido tú y que no se pueda usar detiene el inicio. Hasta que lo corrijas:
 

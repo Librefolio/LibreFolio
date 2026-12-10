@@ -266,7 +266,7 @@ Un simple `docker compose exec librefolio python dev.py <cmd>` se ejecuta como r
 
 | Comando | En la imagen |
 | --- | --- |
-| `user`, `db`, `info`, `backup` | Funcionan ([Copia de seguridad con Docker](cli_backup.md#backup-docker)) |
+| `user`, `db`, `info`, `backup` | Funcionan ([Copia de seguridad con Docker](cli_backup/docker.md#backup-docker)) |
 | `test`, `i18n`, `mkdocs translate`, `mkdocs translate-validate` | Aparecen listados, pero solo responden que *no están disponibles en esta instalación*: la imagen contiene la aplicación, no el árbol de desarrollo |
 | `./dev.py docker exec test db populate` | La misma respuesta *no disponible* que todos los comandos `test` |
 | `./dev.py docker exec server --test` | Se detiene con `Frontend build failed. Server not started.`: el modo de pruebas recompila la aplicación web en depuración, lo que necesita Node.js y las fuentes; la imagen solo tiene la compilación de producción, sin Node.js. Como `./dev.py mkdocs gallery`, pertenece a una copia de desarrollo |
@@ -413,7 +413,7 @@ sqlite3 ./LibreFolio-data/sqlite/app.db ".backup '/path/to/backups/app.db-$(date
 docker compose exec librefolio python dev.py backup create
 ```
 
-Resultado: una copia consistente de la base de datos, los archivos subidos, los informes de brókers y los escenarios de estrés en un solo archivo, en su propia carpeta de `LibreFolio-data/backups/`, con el servidor en marcha ([Copia de seguridad con Docker](cli_backup.md#backup-docker)).
+Resultado: una copia consistente de la base de datos, los archivos subidos, los informes de brókers y los escenarios de estrés en un solo archivo, en su propia carpeta de `LibreFolio-data/backups/`, con el servidor en marcha ([Copia de seguridad con Docker](cli_backup/docker.md#backup-docker)).
 Un archivo claro deja fuera `secrets/`, que contiene la clave de instancia: respalda esa carpeta como explica [Qué respaldar](filesystem.md#what-to-back-up). Un [archivo seguro](backup_restore/secure.md#secure), con `--encrypt`, contiene la clave, cifrada con tu contraseña.
 
 Lista completa de lo que conviene respaldar (archivos subidos, informes originales de brókers): [Estructura del sistema de archivos](filesystem.md).
@@ -468,6 +468,6 @@ La atestación cubre cada etiqueta que apunta al mismo digest (`1.3.0`, `latest`
 
 - 📄 **[Guía de instalación](../user/installation.md)** — Primera instalación, variantes de la imagen
 - 📄 **[Herramientas de línea de comandos](cli_tools.md)** — Aplicar migraciones, correcciones posteriores a la migración
-- 📄 **[Copias de seguridad](cli_backup.md#backup-docker)** — Copia de seguridad con Docker
+- 📄 **[Copias de seguridad](cli_backup/docker.md#backup-docker)** — Copia de seguridad con Docker
 - 📄 **[Estructura del sistema de archivos](filesystem.md)** — Qué respaldar
 - 📄 **[Comprobar la seguridad de la conexión](connection_checks.md)** — Detrás de un proxy inverso, la dirección del visitante

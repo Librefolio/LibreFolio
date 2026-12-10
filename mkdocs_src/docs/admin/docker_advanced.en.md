@@ -266,7 +266,7 @@ A plain `docker compose exec librefolio python dev.py <cmd>` runs as root: what 
 
 | Command | In the image |
 | --- | --- |
-| `user`, `db`, `info`, `backup` | They work ([Back Up with Docker](cli_backup.md#backup-docker)) |
+| `user`, `db`, `info`, `backup` | They work ([Back Up with Docker](cli_backup/docker.md#backup-docker)) |
 | `test`, `i18n`, `mkdocs translate`, `mkdocs translate-validate` | Listed, but they only answer that they are *not available in this installation*: the image contains the application, not the development tree |
 | `./dev.py docker exec test db populate` | The same *not available* answer as every `test` command |
 | `./dev.py docker exec server --test` | Stops with `Frontend build failed. Server not started.`: test mode rebuilds the web app in debug, which needs Node.js and the sources; the image has only the production build, without Node.js. Like `./dev.py mkdocs gallery`, it belongs to a development checkout |
@@ -413,7 +413,7 @@ sqlite3 ./LibreFolio-data/sqlite/app.db ".backup '/path/to/backups/app.db-$(date
 docker compose exec librefolio python dev.py backup create
 ```
 
-Result: a consistent copy of the database, uploaded files, broker reports and stress scenarios in one archive, in its own folder of `LibreFolio-data/backups/`, with the server running ([Back Up with Docker](cli_backup.md#backup-docker)).
+Result: a consistent copy of the database, uploaded files, broker reports and stress scenarios in one archive, in its own folder of `LibreFolio-data/backups/`, with the server running ([Back Up with Docker](cli_backup/docker.md#backup-docker)).
 A clear archive leaves out `secrets/`, which holds the instance key: back that folder up as [What to Back Up](filesystem.md#what-to-back-up) explains. A [secure archive](backup_restore/secure.md#secure), with `--encrypt`, contains the key, encrypted with your password.
 
 Full list of what is worth backing up (uploaded files, original broker reports): [Filesystem Layout](filesystem.md).
@@ -468,6 +468,6 @@ The attestation covers every tag that points to the same digest (`1.3.0`, `lates
 
 - 📄 **[Installation guide](../user/installation.md)** — First installation, Image Variants
 - 📄 **[Command-Line Tools](cli_tools.md)** — Apply Migrations, Post-Migration Fixes
-- 📄 **[Backups](cli_backup.md#backup-docker)** — Back Up with Docker
+- 📄 **[Backups](cli_backup/docker.md#backup-docker)** — Back Up with Docker
 - 📄 **[Filesystem Layout](filesystem.md)** — What to Back Up
 - 📄 **[Checking Connection Security](connection_checks.md)** — Behind a Reverse Proxy, The Visitor's Address

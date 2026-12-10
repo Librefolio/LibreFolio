@@ -172,6 +172,26 @@
    "start-the-server",
    "use-an-archive-on-another-installation",
    "what-the-archive-holds"
+  ],
+  "cli_backup": [
+   "backup",
+   "backup-decrypt",
+   "backup-docker",
+   "backup-kept",
+   "backup-pending",
+   "backup-pending-json",
+   "backup-pending-unreadable",
+   "backup-restore",
+   "backup-restore-dry-run",
+   "backup-restore-instance-key",
+   "backup-sealed",
+   "backup-secure",
+   "check-an-archive",
+   "cli-admin-tools-backups",
+   "create-an-archive",
+   "related",
+   "use-an-archive-on-another-installation",
+   "what-the-archive-holds"
   ]
  }
 }

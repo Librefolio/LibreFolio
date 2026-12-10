@@ -23,7 +23,7 @@
  *         support link with the report, or the `instance-restore-interrupted-support-missing` line without an address;
  *       - `selfHosted: true`: the docs link is BACK, `<a data-testid="instance-restore-interrupted-docs" target="_blank"
  *         rel="noopener noreferrer">` named `instance.restoreInterrupted.docs`, to `/mkdocs/<lang prefix>admin/<anchor>`
- *         (prefix `it/`, `fr/`, `es/`, none in English, from `currentLanguage`; anchor `cli_backup/#backup-pending-unreadable`
+ *         (prefix `it/`, `fr/`, `es/`, none in English, from `currentLanguage`; anchor `cli_backup/pending/#backup-pending-unreadable`
  *         for reason restore_state / null / absent, no link for owner_assignment: that case has no guide).
  *         The support link with the report is still there when the instance has a usable address; there is NEVER the
  *         support-missing line (the administrator IS the host);
@@ -73,7 +73,7 @@
  * Lot H5-3 (the owner's choice after a restore from the app on a managed instance): `GET /system/instance` also answers
  * `restore_interrupted_reason: 'restore_state' | 'owner_assignment' | null`. The page gains the prop
  * `reason?: 'restore_state' | 'owner_assignment' | null`. Absent, null and `'restore_state'` are today's page (same keys,
- * same docs link `admin/cli_backup/#backup-pending-unreadable`). `'owner_assignment'` reads
+ * same docs link `admin/cli_backup/pending/#backup-pending-unreadable`). `'owner_assignment'` reads
  * `instance.restoreInterrupted.ownerTitle` (the h1), `.ownerMessage` (`instance-restore-interrupted-message`) and
  * `.ownerAdminHint` (`instance-restore-interrupted-admin`), and it has no docs link
  * (the owner's account has no guide). Support link, retry button and the polling are the
@@ -265,7 +265,7 @@ function expectSupportMissing(root: HTMLElement): void {
 /** The app's docs-URL rule (`DocsLink`): `/mkdocs/`, the language prefix (none in English), the path. */
 const docsUrl = (lang: string, path: string): string => `/mkdocs/${lang && lang !== 'en' ? `${lang}/` : ''}${path}`;
 /** The guide's section on an unreadable restore state (reason restore_state, null or absent). The owner's account has no guide. */
-const RESTORE_STATE_DOCS_PATH = 'admin/cli_backup/#backup-pending-unreadable';
+const RESTORE_STATE_DOCS_PATH = 'admin/cli_backup/pending/#backup-pending-unreadable';
 const DOCS_LANGUAGES = ['en', 'it', 'fr', 'es'] as const;
 
 /** The docs link of the self-hosted page: an anchor to `href`, in a new tab, without a window.opener nor a referrer. */

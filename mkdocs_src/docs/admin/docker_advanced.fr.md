@@ -266,7 +266,7 @@ Un simple `docker compose exec librefolio python dev.py <cmd>` s’exécute en r
 
 | Commande | Dans l’image |
 | --- | --- |
-| `user`, `db`, `info`, `backup` | Elles fonctionnent ([Sauvegarder avec Docker](cli_backup.md#backup-docker)) |
+| `user`, `db`, `info`, `backup` | Elles fonctionnent ([Sauvegarder avec Docker](cli_backup/docker.md#backup-docker)) |
 | `test`, `i18n`, `mkdocs translate`, `mkdocs translate-validate` | Listées, mais elles répondent seulement qu’elles ne sont *pas disponibles dans cette installation* : l’image contient l’application, pas l’arborescence de développement |
 | `./dev.py docker exec test db populate` | La même réponse *non disponible* que toute commande `test` |
 | `./dev.py docker exec server --test` | S’arrête avec `Frontend build failed. Server not started.` : le mode test reconstruit l’application web en débogage, ce qui exige Node.js et les sources ; l’image n’a que la construction de production, sans Node.js. Comme `./dev.py mkdocs gallery`, il relève d’une copie de développement du dépôt |
@@ -413,7 +413,7 @@ sqlite3 ./LibreFolio-data/sqlite/app.db ".backup '/path/to/backups/app.db-$(date
 docker compose exec librefolio python dev.py backup create
 ```
 
-Résultat : une copie cohérente de la base de données, des fichiers téléversés, des rapports de courtiers et des scénarios de stress dans une seule archive, dans son propre dossier de `LibreFolio-data/backups/`, serveur en marche ([Sauvegarder avec Docker](cli_backup.md#backup-docker)).
+Résultat : une copie cohérente de la base de données, des fichiers téléversés, des rapports de courtiers et des scénarios de stress dans une seule archive, dans son propre dossier de `LibreFolio-data/backups/`, serveur en marche ([Sauvegarder avec Docker](cli_backup/docker.md#backup-docker)).
 Une archive en clair omet `secrets/`, qui contient la clé d’instance : sauvegardez ce dossier comme l’explique [Ce qu’il faut sauvegarder](filesystem.md#what-to-back-up). Une [archive sécurisée](backup_restore/secure.md#secure), avec `--encrypt`, contient la clé, chiffrée avec votre mot de passe.
 
 Liste complète de ce qui vaut la peine d’être sauvegardé (fichiers téléversés, rapports d’origine des courtiers) : [Organisation du système de fichiers](filesystem.md).
@@ -468,6 +468,6 @@ L’attestation couvre tous les tags qui pointent vers le même digest (`1.3.0`,
 
 - 📄 **[Guide d’installation](../user/installation.md)** — Première installation, Variantes d’image
 - 📄 **[Outils en ligne de commande](cli_tools.md)** — Appliquer les migrations, Correctifs post-migration
-- 📄 **[Sauvegardes](cli_backup.md#backup-docker)** — Sauvegarder avec Docker
+- 📄 **[Sauvegardes](cli_backup/docker.md#backup-docker)** — Sauvegarder avec Docker
 - 📄 **[Organisation du système de fichiers](filesystem.md)** — Ce qu’il faut sauvegarder
 - 📄 **[Vérifier la sécurité de la connexion](connection_checks.md)** — Derrière un proxy inverse, L’adresse du visiteur

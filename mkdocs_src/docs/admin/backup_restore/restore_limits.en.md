@@ -1,6 +1,6 @@
 # 📤 Restore Size Limits {: #restore-upload-limit }
 
-An administrator uploads the archive from [Settings › Administration › Backup](restore_app.md#restore-settings), through `PUT /api/v1/backup/restore/upload`, and the instance checks it on a copy, as `backup restore --dry-run` does on the [command line](../cli_backup.md#backup-restore-dry-run). Two variables limit how large an archive can be; both are off by default.
+An administrator uploads the archive from [Settings › Administration › Backup](restore_app.md#restore-settings), through `PUT /api/v1/backup/restore/upload`, and the instance checks it on a copy, as `backup restore --dry-run` does on the [command line](../cli_backup/dry_run.md#backup-restore-dry-run). Two variables limit how large an archive can be; both are off by default.
 
 | Variable | What it limits | Off |
 | --- | --- | --- |
@@ -45,7 +45,7 @@ LIBREFOLIO_BACKUP_MAX_RESTORE_MB=16384
 ```
 
 - 🚫 An archive over the limit is refused before anything is unpacked: the check fails with the code `unpacked_too_large`, and nothing of the copy is left. A secure archive is decrypted first (about its size), then measured the same way.
-- ⌨️ `backup restore` on the command line follows the same limit. A value you set always wins, `0` included: whoever runs the server lifts the limit for one command with `LIBREFOLIO_BACKUP_MAX_RESTORE_MB=0` in front of it ([Try a Restore on a Copy](../cli_backup.md#backup-restore-dry-run)).
+- ⌨️ `backup restore` on the command line follows the same limit. A value you set always wins, `0` included: whoever runs the server lifts the limit for one command with `LIBREFOLIO_BACKUP_MAX_RESTORE_MB=0` in front of it ([Try a Restore on a Copy](../cli_backup/dry_run.md#backup-restore-dry-run)).
 
 ??? info "⚠️ A value that is not a whole number"
 

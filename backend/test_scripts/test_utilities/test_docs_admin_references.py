@@ -17,7 +17,7 @@ the README), and a split moves anchors from one page to another without any comp
     defines is an id of the render: a reader that accepts everything fails there). A control: the scan finds at least 20
     references, those of ``checkGuides.json`` among them.
 A page split into a folder keeps its address: ``admin/<page>/`` is ``<page>/index.en.md``, and ``admin/<page>/<sub>/`` its
-sub-page ``<page>/<sub>.en.md`` (``backup_restore`` since the guide was split by subject).
+sub-page ``<page>/<sub>.en.md`` (``backup_restore`` and ``cli_backup`` since the guide was split by subject).
 (b) **The anchors that moved.** ``backend/test_scripts/fixtures/docs_admin/old_anchors.json`` lists every anchor the eight
     old pages had before the split. Each is still defined by its page, or ``MOVED_ANCHORS[page][anchor]`` of
     ``mkdocs_src/docs/javascripts/moved-anchors.js`` names a page that exists and defines it; no entry for an anchor the old
@@ -83,6 +83,18 @@ NEW_PAGES = [
     "backup_restore/restore_limits",
     "backup_restore/restore_cli",
     "backup_restore/next_start",
+    # The backup commands, one sub-page per command or family: the old address admin/cli_backup/ is their index.
+    "cli_backup/create",
+    "cli_backup/secure",
+    "cli_backup/inspect",
+    "cli_backup/sealed",
+    "cli_backup/dry_run",
+    "cli_backup/restore",
+    "cli_backup/instance_key",
+    "cli_backup/pending",
+    "cli_backup/pending_scripts",
+    "cli_backup/other_installation",
+    "cli_backup/docker",
 ]
 
 # ---------------------------------------------------------------------------
@@ -516,7 +528,7 @@ class TestMovedAnchors:
         assert all(isinstance(target, str) for entries in moved.values() for target in entries.values())
 
     def test_the_fixture_is_the_eight_old_pages(self) -> None:
-        assert sorted(FIXTURE_PAGES) == ["backup_restore", "cli_tools", "configuration", "connection_checks", "email", "service_exposure"]
+        assert sorted(FIXTURE_PAGES) == ["backup_restore", "cli_backup", "cli_tools", "configuration", "connection_checks", "email", "service_exposure"]
         assert all(anchors == sorted(anchors) and len(anchors) == len(set(anchors)) for anchors in FIXTURE_PAGES.values())
         assert sum(len(anchors) for anchors in FIXTURE_PAGES.values()) >= 100, "the fixture lists the old anchors, not a sample"
 

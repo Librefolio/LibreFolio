@@ -37,4 +37,4 @@ backups/librefolio-backup-20261015-121500-ui-1a2b3c4d/librefolio-backup-20261015
 - ⏰ Le nettoyage s'exécute après chaque sauvegarde et au démarrage de LibreFolio, au plus une fois par heure : une modification enregistrée s'applique dans l'heure.
 - 🏠 **Auto-hébergé :** les deux limites sont désactivées tant que vous ne les définissez pas.
 - 🔍 Seules les sauvegardes de la liste sont nettoyées : jamais les anciennes archives isolées dans `backups/`, une sauvegarde en cours ou une sauvegarde échouée.
-- ⌨️ Les sauvegardes de la ligne de commande restent au même endroit et suivent les mêmes limites : [Où restent les sauvegardes](../cli_backup.md#backup-kept).
+- ⌨️ Les sauvegardes de la ligne de commande restent au même endroit et suivent les mêmes limites : [Où restent les sauvegardes](../cli_backup/create.md#backup-kept).

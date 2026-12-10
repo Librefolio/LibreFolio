@@ -48,7 +48,7 @@
     },
     "backup.restore_limit": {
       "kind": "guide",
-      "path": "admin/cli_backup/#backup-restore-dry-run"
+      "path": "admin/backup_restore/restore_limits/#restore-size-limit"
     },
     "backup.recipients": {
       "kind": "guide",

@@ -22,7 +22,7 @@ Il comando stampa il percorso dell'archivio e il suo `SHA-256:`.
 - 🙈 Non esiste `--password`: ogni utente del server legge i comandi in esecuzione (`ps`) e la shell li conserva nella cronologia.
 - 📏 Regole della password, come in Impostazioni › Amministrazione › Backup: almeno 12 caratteri, una lettera maiuscola, una lettera minuscola, una cifra e un simbolo. Altrimenti il comando si arresta prima di scrivere qualsiasi cosa: `❌ The password of a backup needs at least 12 characters, with an uppercase and a lowercase letter, a digit and a symbol (password_too_weak: min_length, digit)`.
 - 🤖 Senza un terminale (cron, script), `--encrypt` da solo si arresta: `❌ A password is needed: give it with --password-file or --password-stdin, or run the command at a terminal (password_required)`.
-- 📖 Ogni opzione, avviso ed errore: [Eseguire il backup dell'istanza](../cli_backup.md#backup) e [Eseguire il backup con Docker](../cli_backup.md#backup-docker) in Strumenti di amministrazione CLI: Backup.
+- 📖 Ogni opzione, avviso ed errore: [Eseguire il backup dell'istanza](../cli_backup/index.md#backup) e [Eseguire il backup con Docker](../cli_backup/docker.md#backup-docker) in Strumenti di amministrazione CLI: Backup.
 
 ??? example "🐳 La password dei backup come secret Docker"
 
