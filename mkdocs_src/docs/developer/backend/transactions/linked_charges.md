@@ -493,6 +493,12 @@ There the panels read nothing: the workspace read the charges of its saved paren
 (`linkedOf`), and the delete panel marks the saved rows «already saved» (`markSaved`), since new and saved rows mix.
 The workspace's «Unlink» has no panel: nothing is saved before «Save All».
 
+The two pickers of a row's form read the workspace by the same «Link» rule: «Link an existing charge…» of a parent
+(`bulkChargeCandidates`) and «Link to a transaction…» of a charge (`bulkParentCandidates`). Both offer the workspace's
+new rows besides the saved ones, and drop the saved rows the workspace changed (marked «del», paired, retyped, linked
+elsewhere). A new parent picked in a charge's form comes back as `_parent_link_key` (`op-<tempId>`) and is linked as
+«Link» does (`linkInBulk`); from then on the charge and that parent are one all-new group, which moves together.
+
 ---
 
 ## 🧬 Clone: correcting type, asset and broker {: #clone }
