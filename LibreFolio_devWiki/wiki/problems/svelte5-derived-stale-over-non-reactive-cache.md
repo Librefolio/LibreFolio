@@ -17,7 +17,7 @@ related:
 
 ## Symptom
 
-On his nightly (`v1.2.1-2591-g5e1a7c3af`, Italian UI), the developer clicked the version under the logo in
+On their nightly (`v1.2.1-2591-g5e1a7c3af`, Italian UI), the developer clicked the version under the logo in
 Settings › About: the changelog window opened and stayed on «loading» for good. The version under the sidebar opened the
 same changelog at once (lot A-CL1, 19/10/2026).
 
@@ -113,7 +113,7 @@ Two side notes found on the way:
 - **Users**: the changelog from Settings › About could stay on «loading» in any translated language until a reload.
   No data effect.
 - **Effort**: about 1 h of analysis and 1.5 h for the lot (Vitest reds and greens, an E2E slot red → green).
-- **Side effects of the developer's decision**, passed on to him:
+- **Side effects of the developer's decision**, passed on to them:
   - from About, the manual update check now reports the app's version, not the backend's (equal within one image);
   - the window opened from About now stays open on browser back, as the sidebar's always did.
 
@@ -132,4 +132,4 @@ Two side notes found on the way:
 | The bundle imports a jsdom test replaces (the seam) | `frontend/src/lib/features/changelog/changelogSources.ts` |
 | Vitest: one window, bound to the shared state | `frontend/src/lib/components/layout/Sidebar.changelog.test.ts` |
 | E2E E1, E2 | `frontend/e2e/layout/changelog-locale.spec.ts` |
-| The plan (analysis, lot, slot) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/02_accounts/plan-phase01Accounts.prompt.md` |
+| The plan (analysis, lot, slot) | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/02_accounts/plan-phase01Accounts.prompt.md` |

@@ -40,6 +40,6 @@ the September plan; where later work kept a tool, the binding list is [[concepts
 
 | Role | Path |
 |------|------|
-| Contracts (TE and IR still present) | `backend/app/schemas/risk.py` |
+| Contracts (TE and IR still present) | `backend/app/schemas/risk/` |
 | Optimization plugin | `backend/app/services/risk_plugins/portfolio_optimization/plugin.py` |
 | Journal | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/02-verdetti-per-strumento.md` |

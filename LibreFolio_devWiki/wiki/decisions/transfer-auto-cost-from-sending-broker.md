@@ -38,7 +38,7 @@ The third defect — a promote skipped the cost check — is [[problems/promote-
 The developer first asked: «chat il punto 1 mi pareva che avvenisse già, gli altri 2 riguardano dati modificati dopo
 il salvataggio, quindi più che altro la ui deve ricordarlo e chiedere di metterlo, o sbaglio?» ("I thought point 1
 already happened; the other two concern data changed after saving, so isn't it rather the UI that should remind and
-ask for it?"). After the explanation he chose: **«Correggere 1 e 2 nel backend con una sola cura, e 3 facendo chiedere
+ask for it?"). After the explanation they chose: **«Correggere 1 e 2 nel backend con una sola cura, e 3 facendo chiedere
 il costo anche col promote (Consigliato)»** ("fix 1 and 2 in the backend with one cure, and 3 by asking for the cost on
 a promote too").
 
@@ -89,7 +89,7 @@ at 300 on 3 April, the receiving side on 5 April:
 | Role | Path |
 |------|------|
 | `_auto_cost_source`, `_compute_wac_for_auto_items` | `backend/app/services/transactions/auto_cost.py` |
-| The facade, `compute_wac_iterative` | `backend/app/services/portfolio_service.py` |
+| The facade, `compute_wac_iterative` | `backend/app/services/portfolio/portfolio_service.py` |
 | The average-cost function (unchanged) | `backend/app/services/financial_math/average_cost.py` |
 | P30–P35 | `backend/test_scripts/test_api/test_wac_inline.py` |
 | Developer doc | `mkdocs_src/docs/developer/backend/transactions/wac/index.md` |

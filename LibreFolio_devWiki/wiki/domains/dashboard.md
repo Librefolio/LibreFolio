@@ -120,7 +120,7 @@ Later ideas:
 | Dashboard page (mounts `PortfolioView`) | `frontend/src/routes/(app)/dashboard/+page.svelte` |
 | Page body shared with the broker page | `frontend/src/lib/features/portfolio-view/PortfolioView.svelte` |
 | API endpoint | `backend/app/api/v1/portfolio_api.py` |
-| Service | `backend/app/services/portfolio_service.py` |
+| Service | `backend/app/services/portfolio/portfolio_service.py` |
 | Engine | `backend/app/services/financial_math/portfolio/engine.py` |
 | ROI utilities | `backend/app/services/financial_math/returns.py` |
 | Frontend store | `frontend/src/lib/stores/portfolio/portfolioStore.svelte.ts` |

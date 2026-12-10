@@ -59,7 +59,7 @@ Measured on two equally clean lanes:
 | S5's, just repopulated | 2 (`18:45:52` → 1 331 · `18:45:53` → 1 284) | ~0.1 s | **CONTAMINATED** ❌ |
 
 The only difference is where the populate crossed a second boundary: the coordinator's 2 615
-rows fell inside one label by chance. His measurement, read without S5's, would have
+rows fell inside one label by chance. The coordinator's measurement, read without S5's, would have
 "confirmed" v1 — **ratifying a broken gate with a lucky sample**.
 
 The asymmetry decided retirement over calibration:

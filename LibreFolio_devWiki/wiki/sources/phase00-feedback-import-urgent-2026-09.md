@@ -30,7 +30,7 @@ first, added a "recommend LibreFolio" share feature, and replaced the browser-si
 - **E3** — the hidden FX destination broker was unset when the broker was chosen before the FX layout; it is now
   derived from the source broker (the two legs may legitimately carry different dates: `to.date || from.date`).
 - **E4** — asset matching had no backend bug: the frontend overrode the backend's ambiguity rule and was realigned.
-- **E5** — creating a broker with an existing name answers **409** with a recovery hint (`backend/app/api/v1/brokers.py`).
+- **E5** — creating a broker with an existing name answers **409** with a recovery hint (`backend/app/api/v1/brokers/`).
 - **E7/E8** — the bulk shortfall warning points to every affected row; rows are sorted chronologically for display.
 - **E9** — the "up to date" toast shows the remote version, not the installed one.
 - **U4** — a sortable uploader column with an avatar/name filter on the Files page: the delivered form of
@@ -67,5 +67,5 @@ The backlog these jobs came from, and where its other areas went: [[sources/phas
 | Round 5 — GHCR auth | `LibreFolio_developer_journal/librefolio/Release_2/phases/14_feedbackImportUrgent/plan-phase00FeedbackImportUrgentRound5-GHCRAuth.prompt.md` |
 | Integration manifest | `LibreFolio_developer_journal/librefolio/Release_2/phases/14_feedbackImportUrgent/manifest-integrazione-E.md` |
 | Asset PATCH | `backend/app/services/assets/crud.py` |
-| Broker 409 | `backend/app/api/v1/brokers.py` |
+| Broker 409 | `backend/app/api/v1/brokers/` |
 | Share feature | `frontend/src/lib/features/support/SocialShareModal.svelte` |

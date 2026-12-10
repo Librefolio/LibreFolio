@@ -78,4 +78,4 @@ English file's md5.
 | `code-block-indent` check | `mkdocs_src/aphra-pipeline/validate_translations.py` |
 | Tests | `backend/test_scripts/test_utilities/test_translation_code_blocks.py` |
 | Developer page | `mkdocs_src/docs/developer/docs/translation-pipeline/aphra-customisations.md` |
-| Journal | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/27_releaseImages/plan-phase00TranslatedCodeIndent.prompt.md` |
+| Journal | `LibreFolio_developer_journal/librefolio/Release_2/phases/27_releaseImages/plan-phase00TranslatedCodeIndent.prompt.md` |

@@ -82,4 +82,4 @@ charts in `2a48d6529`). The backlog entry T-EVW, the same defect seen in the cod
 | Tests (T4) | `frontend/src/lib/components/charts/priceChartHelpers.test.ts` |
 | The chart | `frontend/src/lib/components/charts/PriceChartFull.svelte` |
 | The tooltip span (`bucketSpanUpTo`), candles | `frontend/src/lib/components/charts/CandlestickChart.svelte` |
-| I's lot 51 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/51_narrowFitFixes/plan-phase00NarrowFitFixes.prompt.md` |
+| I's lot 51 | `LibreFolio_developer_journal/librefolio/Release_2/phases/51_narrowFitFixes/plan-phase00NarrowFitFixes.prompt.md` |

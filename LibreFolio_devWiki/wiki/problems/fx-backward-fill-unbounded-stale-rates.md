@@ -137,11 +137,11 @@ repairs it.
 | Dashboard `STALE_FX` issue | `frontend/src/lib/features/dashboard/staleFxIssue.ts` |
 | Carried-forward FX count for Risk and Signals | `backend/app/services/market_series.py` |
 | Staleness threshold (7 days) | `backend/app/services/platform/data_quality_thresholds.py` |
-| `DataQualityReport.carried_forward_fx_*`, `MISSING_FX_RATES` | `backend/app/schemas/portfolio.py` |
+| `DataQualityReport.carried_forward_fx_*`, `MISSING_FX_RATES` | `backend/app/schemas/portfolio/` |
 | Risk surfacing of carried-forward pairs | `backend/app/services/risk/data_quality.py` |
 | `POST /fx/currencies/convert` with `BackwardFillInfo` | `backend/app/api/v1/fx/currencies.py` |
 | Banner sync range (±7 days, capped at today) | `frontend/src/lib/utils/sync/syncRange.ts` |
 | Full history on pair creation (D1) | `frontend/src/lib/services/fxCreationSync.ts` |
 | User doc: provider as the authority on sync | `mkdocs_src/docs/user/fx/sync.en.md` |
 | Plan, decisions D1-D7 and §11 | `LibreFolio_developer_journal/librefolio/Release_2/phases/28_fxDashboardSync/plan-phase00FxDashboardSync.prompt.md` |
-| Backlog item N-9 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/38_postReleaseBacklog/README.md` |
+| Backlog item N-9 | `LibreFolio_developer_journal/librefolio/Release_2/phases/38_postReleaseBacklog/README.md` |

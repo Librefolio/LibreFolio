@@ -94,4 +94,4 @@ pages** (13,992 ids). `check-links` gave the same 95 valid links before and afte
 | Site configuration the render loads | `mkdocs_src/mkdocs.yml` |
 | Validator tests | `backend/test_scripts/test_utilities/test_translation_validator.py` |
 | Link gate tests | `backend/test_scripts/test_utilities/test_docs_links_gate.py` |
-| Journal (steps 5.7 and 5.8) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |
+| Journal (steps 5.7 and 5.8) | `LibreFolio_developer_journal/librefolio/Release_2/phases/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |

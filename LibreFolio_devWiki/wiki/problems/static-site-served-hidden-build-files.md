@@ -66,4 +66,4 @@ in the 1.3 CHANGELOG under «Fixed».
 | Confinement and hidden-file tests (raw ASGI, fresh app for `/_app`) | `backend/test_scripts/test_utilities/test_static_route_confinement.py` |
 | The sampler that no longer takes a hidden file | `backend/test_scripts/test_utilities/test_nosniff_content_types.py` |
 | What each route serves («Server Startup») | `mkdocs_src/docs/developer/architecture/overview/static_site.md` |
-| The lots (H-28, «H-29 e H-30») and the real check | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/01_platform/plan-phase01Platform.prompt.md` |
+| The lots (H-28, «H-29 e H-30») and the real check | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/01_platform/plan-phase01Platform.prompt.md` |

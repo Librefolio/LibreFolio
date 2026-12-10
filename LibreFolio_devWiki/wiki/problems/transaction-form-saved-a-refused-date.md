@@ -68,4 +68,4 @@ user sees in red is the state, whatever the payload says.
 | The form (`hasLocalErrors`, `validateNow`) | `frontend/src/lib/features/transactions/form/TransactionFormModal.svelte` |
 | E2E | `frontend/e2e/transactions/transactions-modals.spec.ts` |
 | User guide | `mkdocs_src/docs/user/transactions/form.en.md` |
-| V's lot (§12.15) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/46_dataQualityE2E/plan-phase00DataQualityE2E.prompt.md` |
+| V's lot (§12.15) | `LibreFolio_developer_journal/librefolio/Release_2/phases/46_dataQualityE2E/plan-phase00DataQualityE2E.prompt.md` |

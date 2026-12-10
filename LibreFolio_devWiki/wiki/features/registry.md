@@ -24,7 +24,7 @@
 | Code | Title | Layer | Status | mkdocs |
 |------|-------|-------|--------|--------|
 | [[F-001]] | User Authentication & Sessions | fullstack | `implemented` | [`dev/arch/access_control.md`](developer/architecture/access_control/index.md) |
-| [[F-002]] | User Management (Users tab and CLI for administrators; self-service account deletion) | fullstack | `documented` | `admin/users.en.md` |
+| [[F-002]] | User Management (Users tab and CLI for administrators; self-service account deletion) | fullstack | `documented` | `admin/users/index.en.md` |
 | [[F-003]] | Multi-User Role System (admin/user; last-active-admin guard) | fullstack | `implemented` | [`dev/arch/access_control.md`](developer/architecture/access_control/index.md) |
 | [[F-102]] | Connection Security Indicator (+ login without account enumeration) | fullstack | `documented` | `user/connection-security.en.md` |
 
@@ -36,7 +36,7 @@
 |------|-------|-------|--------|--------|
 | [[F-004]] | App Shell & Navigation (sidebar, header) | frontend | `implemented` | [`dev/fe/styling.md`](developer/frontend/styling.md) |
 | [[F-005]] | User Settings (language, theme) | fullstack | `documented` | `user/settings/preferences.en.md` |
-| [[F-006]] | Global Settings (admin-managed app config) | fullstack | `documented` | `admin/settings.en.md` |
+| [[F-006]] | Global Settings (admin-managed app config) | fullstack | `documented` | `admin/settings/index.en.md` |
 | [[F-007]] | Theme System (dark/light/auto) | frontend | `implemented` | — |
 | [[F-008]] | i18n System (EN/IT/FR/ES, 4 215 keys) | frontend | `implemented` | [`dev/fe/i18n.md`](developer/frontend/i18n/index.md) |
 | [[F-101]] | Global Privacy Mode (hide values) | frontend | `documented` | `user/settings/preferences.en.md` |
@@ -84,15 +84,15 @@
 | [[F-025]] | Asset Provider Registry (yfinance, JustETF, CSS Scraper, Scheduled Investment) | backend | `documented` | `user/assets/providers/` |
 | [[F-026]] | Asset Provider Assignment (dynamic params form) | fullstack | `implemented` | [`dev/be/assets/architecture.md`](developer/backend/assets/architecture/index.md) |
 | [[F-027]] | Asset Data Sync (price fetch from providers) | fullstack | `implemented` | [`dev/be/assets/architecture.md`](developer/backend/assets/architecture/index.md) |
-| [[F-028]] | Asset Search Autocomplete (multi-provider parallel) | frontend | `documented` | `user/assets/create-edit.en.md` |
-| [[F-029]] | Asset Metadata Refresh | fullstack | `documented` | `user/assets/create-edit.en.md` |
+| [[F-028]] | Asset Search Autocomplete (multi-provider parallel) | frontend | `documented` | `user/assets/create-edit/index.en.md` |
+| [[F-029]] | Asset Metadata Refresh | fullstack | `documented` | `user/assets/create-edit/index.en.md` |
 | [[F-030]] | Asset Price History (OHLCV store/query) | backend | `implemented` | [`dev/arch/database/assets_pricing.md`](developer/architecture/database/assets_pricing.md) |
 | [[F-031]] | Asset Events (DIVIDEND, SPLIT, INTEREST, etc.) | fullstack | `implemented` | [`dev/be/assets/events.md`](developer/backend/assets/events/index.md) |
 | [[F-032]] | Asset List View (dual view: card + table) | frontend | `documented` | `user/assets/index.en.md` |
 | [[F-033]] | Asset Detail Page (chart, signals, editor) | frontend | `documented` | `user/assets/detail/index.en.md` |
 | [[F-034]] | Scheduled Investment Provider (synthetic yield) | backend | `documented` | `user/assets/providers/scheduled-investment.en.md` |
 | [[F-035]] | CSS Scraper Provider (arbitrary web scraping) | backend | `documented` | `user/assets/providers/css-scraper.en.md` |
-| [[F-036]] | Provider Comparison Modal (diff provider vs DB) | frontend | `documented` | `user/assets/create-edit.en.md` |
+| [[F-036]] | Provider Comparison Modal (diff provider vs DB) | frontend | `documented` | `user/assets/create-edit/index.en.md` |
 | [[F-114]] | Benchmark assets — a switch that offers an asset as a comparison benchmark | fullstack | `implemented` | — |
 
 ---
@@ -131,7 +131,7 @@
 | Code | Title | Layer | Status | mkdocs |
 |------|-------|-------|--------|--------|
 | [[F-052]] | Market Data Scheduler (embedded asyncio daemon) | backend | `documented` | [`dev/be/scheduler.md`](developer/backend/scheduler/index.md) |
-| [[F-053]] | Scheduler Settings UI (admin Global settings) | frontend | `documented` | `admin/settings.en.md` |
+| [[F-053]] | Scheduler Settings UI (admin Global settings) | frontend | `documented` | `admin/settings/scheduler.en.md` |
 
 ---
 
@@ -140,8 +140,8 @@
 | Code | Title | Layer | Status | mkdocs |
 |------|-------|-------|--------|--------|
 | [[F-054]] | Dashboard KPI & Overview | fullstack | `documented` | `user/dashboard/kpi-cards.en.md` |
-| [[F-055]] | Portfolio Charts (Holdings/Performance panel, GrowthChart with P&L modes, Allocation) | frontend | `documented` | `user/dashboard/charts.en.md` |
-| [[F-100]] | Yield on Cost (YOC) per position | fullstack | `documented` | `user/dashboard/positions.en.md` |
+| [[F-055]] | Portfolio Charts (Holdings/Performance panel, GrowthChart with P&L modes, Allocation) | frontend | `documented` | `user/dashboard/charts/index.en.md` |
+| [[F-100]] | Yield on Cost (YOC) per position | fullstack | `documented` | `user/dashboard/positions/index.en.md` |
 | [[F-111]] | Risk tab of the Dashboard and broker pages (four levels L1–L4) | frontend | `documented` | `user/dashboard/risk.en.md` |
 | [[F-112]] | Risk Lab of Asset Global (correlation, losses, risk–return, replay) | frontend | `documented` | `user/assets/correlation.en.md` |
 | [[F-113]] | Risk tab of Asset Detail (legacy panel, beta) | frontend | `implemented` | — |
@@ -168,7 +168,7 @@
 | [[F-060]] | Thread Isolation for Providers | backend | `implemented` | [`dev/arch/overview.md`](developer/architecture/overview/index.md) |
 | [[F-061]] | 5-layer Provider Cache | backend | `implemented` | — |
 | [[F-062]] | Docker Single-Image Deploy | infra | `documented` | `admin/docker_advanced.en.md` |
-| [[F-063]] | dev.py CLI (single entry point) | infra | `documented` | `admin/cli_tools.en.md` |
+| [[F-063]] | dev.py CLI (single entry point) | infra | `documented` | `admin/cli_tools/index.en.md` |
 | [[F-064]] | Data Separation prod/test (isolated SQLite) | backend | `implemented` | [`dev/arch/database/index.md`](developer/architecture/database/index.md) |
 | [[F-065]] | JWT Cookie Auth (stateless, multi-worker) | backend | `implemented` | — |
 | [[F-066]] | Zodios API Client (OpenAPI types + Zod validation) | frontend | `implemented` | — |
@@ -178,7 +178,7 @@
 | [[F-070]] | Aphra LLM Translation Pipeline | infra | `implemented` | [`dev/docs/translation-pipeline/index.md`](developer/docs/translation-pipeline/index.md) |
 | [[F-071]] | EditBuffer Pattern (bidirectional inline editor) | frontend | `implemented` | [`developer/frontend/components/core-ui/data-editor.md`](developer/frontend/components/core-ui/data-editor.md) |
 | [[F-072]] | TimeSeriesStore Pattern (delta-fetching client cache) | frontend | `implemented` | [`dev/fe/state/index.md`](developer/frontend/state/index.md) |
-| [[F-073]] | Backup & Restore | fullstack | `documented` | [`admin/backup_restore.en.md`](admin/backup_restore.en.md) |
+| [[F-073]] | Backup & Restore | fullstack | `documented` | [`admin/backup_restore/index.en.md`](admin/backup_restore/index.en.md) |
 | [[F-074]] | E2E Test Gallery (auto-screenshots for docs) | infra | `implemented` | — |
 | [[F-106]] | Tool platform (atomic Tool plugins, an owned process per item, compiled renderers) | fullstack | `documented` | [`dev/arch/patterns/tool_plugins/index.md`](developer/architecture/patterns/tool_plugins/index.md) |
 
@@ -205,7 +205,7 @@
 | [[F-089]] | FX Provider Per-Plugin Documentation | infra | `documented` | `user/fx/providers/index.en.md` |
 | [[F-090]] | AssetEvent → Transaction Link (Enrichment) | backend | `planned` | — |
 | [[F-091]] | Multi-Worker Cache Server | backend | `planned` | — |
-| [[F-092]] | Default Language/Currency for New Users | backend | `documented` | `admin/settings.en.md` |
+| [[F-092]] | Default Language/Currency for New Users | backend | `documented` | `admin/settings/index.en.md` |
 | [[F-093]] | Coupon Policy Field | backend | `idea` | — |
 | [[F-094]] | Sync Date Range Dialog | frontend | `documented` | `user/fx/sync.en.md` |
 | [[F-095]] | Asset Delete — Transaction Count Link | fullstack | `documented` | `user/assets/index.en.md` |

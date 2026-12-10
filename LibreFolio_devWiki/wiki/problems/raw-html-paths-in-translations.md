@@ -72,4 +72,4 @@ counted only WARNING/ERROR lines did not see it.
 | `check_html_asset_depth`, `_translated_file_url` | `mkdocs_src/aphra-pipeline/validate_translations.py` |
 | The build check's tests | `backend/test_scripts/test_utilities/test_docs_links_gate.py` |
 | The validator check's tests | `backend/test_scripts/test_utilities/test_translation_validator.py` |
-| Journal (step 5.9b) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |
+| Journal (step 5.9b) | `LibreFolio_developer_journal/librefolio/Release_2/phases/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |

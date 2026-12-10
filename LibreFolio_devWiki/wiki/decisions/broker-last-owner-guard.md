@@ -82,6 +82,6 @@ tell them that the five-minute fix was considered and **rejected**, and why.
 | Removal guard (`lastOwnerRemovalWarning`) | `frontend/src/lib/features/brokers/BrokerSharingPanel.svelte` (~368) |
 | Role change, unguarded on 30/08, guarded since `11c4d70b1` (`lastOwnerDemotionWarning`) | `frontend/src/lib/features/brokers/BrokerSharingPanel.svelte` (~339) |
 | The test that pins both refusals | `frontend/src/lib/features/brokers/BrokerSharingPanel.test.ts` |
-| Broker delete endpoint (`force`) | `backend/app/api/v1/brokers.py` |
+| Broker delete endpoint (`force`) | `backend/app/api/v1/brokers/` |
 | Sharing service | `backend/app/services/brokers/access.py` |
 | mkdocs | `mkdocs_src/docs/user/brokers/index.en.md` |

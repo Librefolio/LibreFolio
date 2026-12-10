@@ -54,4 +54,4 @@ writes: a rule on key names turns a ratio into a wrong figure without a sound.
 | Its tests | `backend/test_scripts/test_utilities/test_normalize_dashboard_fixture.py` |
 | Runner entry | `scripts/test_runner/_backend_utils.py` |
 | The fixture and its guard | `frontend/e2e/dashboard-report.json`, `frontend/src/lib/api/dashboardReportFixture.test.ts` |
-| Plan 54 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/54_galleryFixtureShares/plan-phase00GalleryFixtureShares.prompt.md` |
+| Plan 54 | `LibreFolio_developer_journal/librefolio/Release_2/phases/54_galleryFixtureShares/plan-phase00GalleryFixtureShares.prompt.md` |

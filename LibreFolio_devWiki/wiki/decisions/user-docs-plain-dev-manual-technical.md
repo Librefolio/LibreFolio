@@ -81,4 +81,4 @@ translated.
 | New developer page (Risk UI) | `mkdocs_src/docs/developer/frontend/components/features/risk-lab/index.md` |
 | New developer page (Danske Bank) | `mkdocs_src/docs/developer/backend/brim/danske_bank/index.md` |
 | New developer page (Crédit Agricole) | `mkdocs_src/docs/developer/backend/brim/credit_agricole/index.md` |
-| Journal | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/32_docsEnglish12/plan-phase00DocsEnglish12.prompt.md` |
+| Journal | `LibreFolio_developer_journal/librefolio/Release_2/phases/32_docsEnglish12/plan-phase00DocsEnglish12.prompt.md` |

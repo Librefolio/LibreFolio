@@ -69,5 +69,5 @@ the saved name · L7 a forced set plugin on an unreadable file · L8 `auto` fall
 | Danske Bank plugin | `backend/app/services/brim_providers/broker_danske_bank/plugin.py` |
 | File preview (400 on a damaged workbook) | `backend/app/services/files/file_preview.py` |
 | Plugin tests | `backend/test_scripts/test_external/test_brim_danske_bank.py` |
-| User doc | `mkdocs_src/docs/user/transactions/import/danske-bank.en.md` |
+| User doc | `mkdocs_src/docs/user/transactions/import/danske-bank/index.en.md` |
 | Developer doc | `mkdocs_src/docs/developer/backend/brim/danske_bank/index.md` |

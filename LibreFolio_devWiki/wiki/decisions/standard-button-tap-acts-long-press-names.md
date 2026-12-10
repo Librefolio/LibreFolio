@@ -12,7 +12,7 @@ related: [decisions/labels-explain-themselves-no-info-icon, decisions/bulk-and-r
 ## Context
 
 On 24/11/2026 the developer saw that the icon-only buttons of the planner's «Targets» step named themselves only in
-a mouse tooltip: a finger never saw the name. He asked for «a custom standard button that covers every need of the
+a mouse tooltip: a finger never saw the name. They asked for «a custom standard button that covers every need of the
 app», reused everywhere. The UI consultant's inventory (project 85) counted about 1 100 buttons, 637 different class
 combinations (498 used once), four ways of giving an icon its name (`Tooltip`, `title`, `aria-label`, nothing — only
 the first reached a finger, and badly: the tap acted **and** left the name open), about 25 phone icons with no name at
