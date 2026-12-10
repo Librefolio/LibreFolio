@@ -286,7 +286,6 @@
       "intro": "Le même titre peut apparaître dans plusieurs fichiers sous des noms ou des codes différents. Décidez ici combien d'instruments distincts existent réellement : tous les choix suivants se feront sur cette liste.",
       "stateConfirmed": "unifié",
       "stateProposed": "à confirmer",
-      "confirm": "Confirmer",
       "split": "Séparer",
       "mergeWith": "Fusionner avec…",
       "extract": "Retirer du groupe",
@@ -395,7 +394,7 @@
         "invalid": "invalides",
         "not_yet_settled": "pas encore réglées",
         "outside_cash_coverage": "réglées avant le début du relevé",
-        "superseded": "remplacées par un fichier plus récent",
+        "superseded": "remplacées par un autre fichier qui couvre les mêmes jours",
         "reservation": "réservées, non comptabilisées"
       },
       "downloadCombined": "Télécharger le fichier combiné",
@@ -408,7 +407,7 @@
         "before_history_segment": "La période {start} – {end} est antérieure à l'historique déjà présent dans LibreFolio : elle ne sera pas importée.",
         "covers_gap_fix": "Une correction gap-fix du {date} tombe dans cette période : supprimez-la après l'import, sinon les espèces comptent deux fois.",
         "gap": "Aucun export de titres ne couvre {start} – {end} : les opérations de cette période sont résumées. Si la banque l'a encore, exportez-le.",
-        "overlap_mismatch": "Deux exports « {role} » diffèrent sur {days} jour(s) entre le {first} et le {last} : le plus récent est utilisé pour ces jours.",
+        "overlap_mismatch": "Deux exports « {role} » diffèrent sur {days} jour(s) entre le {first} et le {last} : un seul des deux est utilisé pour ces jours.",
         "balance_chain_broken": "Le solde progressif du relevé ne concorde plus à partir du {date} : les soldes sont seulement comparés, pas utilisés pour les corrections.",
         "empty_member": "Un export « {role} » ne contient aucune ligne.",
         "mixed_accounts_in_file": "Un export de titres contient plusieurs comptes-titres.",
@@ -596,6 +595,7 @@
     },
     "reviewPossibleSplitNote": "{n, plural, one {# ligne ressemble à un split : les actions nouvelles entrent à coût nul.} other {# lignes ressemblent à des splits : les actions nouvelles entrent à coût nul.}} Dans l'éditeur, vous pouvez lier ou créer l'événement SPLIT.",
     "reviewPreFloorNote": "{n} lignes sélectionnées ont une date antérieure au 1er janvier 1900. Vérifiez l'année : c'est souvent une faute de frappe. Une confirmation vous sera demandée à l'enregistrement.",
-    "viewDetailReading": "Le fichier est encore en cours de lecture"
+    "viewDetailReading": "Le fichier est encore en cours de lecture",
+    "dupLoadFailed": "Impossible de charger la transaction n°{id}"
   }
 }

@@ -286,7 +286,6 @@
       "intro": "The same security can appear in several files under different names or codes. Decide here how many distinct instruments there really are: every later choice is made on this list.",
       "stateConfirmed": "unified",
       "stateProposed": "needs confirmation",
-      "confirm": "Confirm",
       "split": "Split",
       "mergeWith": "Merge with…",
       "extract": "Remove from group",
@@ -395,7 +394,7 @@
         "invalid": "invalid",
         "not_yet_settled": "not settled yet",
         "outside_cash_coverage": "settled before the cash statement starts",
-        "superseded": "replaced by a newer file",
+        "superseded": "replaced by another file that covers the same days",
         "reservation": "reserved, not booked"
       },
       "downloadCombined": "Download the combined file",
@@ -408,7 +407,7 @@
         "before_history_segment": "The period {start} – {end} is older than the history already in LibreFolio: it will not be imported.",
         "covers_gap_fix": "A gap-fix correction of {date} falls inside this period: remove it after the import, or the cash counts twice.",
         "gap": "No securities export covers {start} – {end}: the trades of that period are summarised. If the bank still has it, export it.",
-        "overlap_mismatch": "Two “{role}” exports disagree on {days} day(s) between {first} and {last}: the newer one is used for those days.",
+        "overlap_mismatch": "Two “{role}” exports disagree on {days} day(s) between {first} and {last}: only one of them is used for those days.",
         "balance_chain_broken": "The running balance of the cash statement does not add up from {date}: the balances are only compared, not used for corrections.",
         "empty_member": "A “{role}” export has no rows.",
         "mixed_accounts_in_file": "A securities export contains several custody accounts.",
@@ -596,6 +595,7 @@
     },
     "reviewPossibleSplitNote": "{n, plural, one {# row looks like a stock split: the new shares come in at no cost.} other {# rows look like stock splits: the new shares come in at no cost.}} In the editor you can link or create the SPLIT event.",
     "reviewPreFloorNote": "{n} selected rows are dated before 1 January 1900. Check the year: it is often a typo. You will be asked to confirm them when you save.",
-    "viewDetailReading": "The file is still being read"
+    "viewDetailReading": "The file is still being read",
+    "dupLoadFailed": "Could not load transaction #{id}"
   }
 }
