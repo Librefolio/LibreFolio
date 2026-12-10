@@ -8,7 +8,11 @@
  * Nothing is ever invented: every number starts hidden and is shown only once it was read and checked. Offline, a
  * blocked request, an error, a changed CSV or a reading older than STALE_DAYS leave the box as it is without them.
  *
- * When the box is half on screen the two counters rise and the 30 daily bars grow, once; with
+ * Downloads by version come from a third file of the same branch, `data/by_band.csv`: the rows of the reading's day,
+ * newest release first, the six newest one row each and the rest in one «older» row. They show only when their sum is
+ * the reading's total; otherwise the strip shows without them.
+ *
+ * When the box is half on screen the counters rise and the bars grow, once; with
  * `prefers-reduced-motion: reduce` the final numbers show at once. Text comes from the page's markup (one per
  * language); numbers and dates are formatted in the page's language.
  */
@@ -61,7 +65,11 @@
 
     function readDownloads() {
         return withTimeout(function (signal) {
-            return Promise.all([get(STATS_BASE + 'data/totals.csv', signal), get(STATS_BASE + 'data/daily.csv', signal)]);
+            return Promise.all([
+                get(STATS_BASE + 'data/totals.csv', signal),
+                get(STATS_BASE + 'data/daily.csv', signal),
+                get(STATS_BASE + 'data/by_band.csv', signal).catch(function () { return null; }),
+            ]);
         }).then(function (texts) {
             var totals = parseCsv(texts[0], ['date', 'total']);
             var last = totals[totals.length - 1];
@@ -75,13 +83,86 @@
             // the day still open is neither drawn nor added up
             var closed = days.filter(function (day) { return day.complete; }).slice(-30);
             if (!closed.length) throw new Error('no closed day');
+            var total = count(last.total);
+            var versions = null;
+            try {
+                versions = texts[2] === null ? null : readVersions(texts[2], last.date, total);
+            } catch (err) {
+                console.info('Downloads by version not shown:', err.message);
+            }
             return {
                 asOf: asOf,
-                total: count(last.total),
+                total: total,
+                versions: versions,
                 month: closed.reduce(function (sum, day) { return sum + day.downloads; }, 0),
                 days: closed,
             };
         });
+    }
+
+    var NEWEST_SHOWN = 6;
+
+    function release(value) {
+        var match = /^(\d+)\.(\d+)\.(\d+)$/.exec(value);
+        return match ? match.slice(1).map(Number) : null;
+    }
+
+    /**
+     * The reading's day of `by_band.csv`, newest release first: { name, released, downloads, older }. A band is a
+     * release `X.Y.Z` or `before X.Y.Z`; anything else, or a sum that is not the total, is an error.
+     */
+    function readVersions(text, date, total) {
+        var rows = parseCsv(text, ['date', 'band', 'released', 'downloads']).filter(function (row) { return row.date === date; });
+        var releases = [];
+        var before = 0;
+        rows.forEach(function (row) {
+            var downloads = count(row.downloads);
+            var parts = release(row.band);
+            if (parts) releases.push({ name: row.band, parts: parts, released: row.released ? utcDay(row.released) : null, downloads: downloads });
+            else if (/^before \d+\.\d+\.\d+$/.test(row.band)) before += downloads;
+            else throw new Error('unexpected band: ' + row.band);
+        });
+        var sum = releases.reduce(function (acc, r) { return acc + r.downloads; }, before);
+        if (sum !== total) throw new Error('versions add up to ' + sum + ', not ' + total);
+        releases.sort(function (a, b) { return b.parts[0] - a.parts[0] || b.parts[1] - a.parts[1] || b.parts[2] - a.parts[2]; });
+        var shown = releases.slice(0, NEWEST_SHOWN);
+        var older = releases.slice(NEWEST_SHOWN).reduce(function (acc, r) { return acc + r.downloads; }, before);
+        if (older > 0) shown.push({ name: null, released: null, downloads: older, older: true });
+        return shown.length ? shown : null;
+    }
+
+    function el(name, className, text) {
+        var node = document.createElement(name);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+    }
+
+    /** One row per version: name and release day, a bar as long as its share of the most downloaded, the count. */
+    function fillVersions(strip, versions, format, day) {
+        var box = strip.querySelector('.lf-dl-versions');
+        if (!box || !versions) return;
+        var list = box.querySelector('ol');
+        var peak = Math.max.apply(null, versions.map(function (v) { return v.downloads; })) || 1;
+        versions.forEach(function (v, i) {
+            var item = el('li', i === 0 && !v.older ? 'is-newest' : '');
+            var name = el('span', 'lf-dl-versions__name');
+            name.appendChild(el('b', '', v.older ? box.dataset.older : v.name));
+            if (v.released) name.appendChild(el('small', '', day.format(v.released)));
+            var track = el('span', 'lf-dl-versions__track');
+            track.setAttribute('aria-hidden', 'true');
+            var bar = el('span', 'lf-dl-versions__bar');
+            bar.style.width = Math.max(1, (v.downloads / peak) * 100) + '%';
+            bar.style.transitionDelay = 150 + i * 60 + 'ms';
+            track.appendChild(bar);
+            var number = el('span', 'lf-dl-versions__count', format.format(0));
+            number.dataset.target = v.downloads;
+            item.appendChild(name);
+            item.appendChild(track);
+            item.appendChild(number);
+            list.appendChild(item);
+        });
+        box.hidden = false;
     }
 
     function svg(name, attributes) {
@@ -111,11 +192,12 @@
             chart.appendChild(bar);
         });
         strip.querySelector('.lf-dl-stats__chart').appendChild(chart);
+        fillVersions(strip, stats.versions, format, day);
         strip.hidden = false;
     }
 
     function play(strip, format) {
-        var counters = strip.querySelectorAll('[data-count]');
+        var counters = strip.querySelectorAll('[data-target]');
         function show(progress) {
             counters.forEach(function (node) { node.textContent = format.format(Math.round(Number(node.dataset.target) * progress)); });
         }

@@ -126,6 +126,10 @@ description: Free to understand, free to act. LibreFolio brings all your investm
           <div><span class="lf-dl-stats__value" data-count="total"></span><span class="lf-dl-stats__label">downloads</span></div>
           <div><span class="lf-dl-stats__value" data-count="month"></span><span class="lf-dl-stats__label">in the last 30 days</span></div>
           <div class="lf-dl-stats__chart" role="img" aria-label="Downloads per day, last 30 days"></div>
+          <div class="lf-dl-versions" data-older="older" hidden>
+            <p class="lf-dl-versions__title">Downloads by version</p>
+            <ol aria-label="Downloads by version, newest first"></ol>
+          </div>
           <p class="lf-dl-stats__as-of"><span data-as-of="Docker image, as counted by GitHub · {date}"></span> · <a href="https://github.com/Librefolio/LibreFolio/tree/stats" target="_blank" rel="noopener noreferrer">details</a></p>
         </div>
         <style>
