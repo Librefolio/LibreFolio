@@ -21,6 +21,17 @@ related: [problems/zero-purchase-cost-foreign-asset-paid-in-report-currency, dec
 > last stored rate is old is now reported. An **interior** hole of a past period is still filled silently — the
 > report reads only the valuation day — which is why the status stays `accepted`. The tables below describe the code
 > of 2026-10-09.
+>
+> **Update (1.4):** the lots analysis shows the same out-of-date rate notice as the Dashboard, and the Yield on Cost
+> tooltip marks the old rate (`981f4c1f4`, `0e61f5de5`, «one stale-rate rule, one missing-pairs list»). An interior
+> hole is still filled silently: status stays `accepted`.
+>
+> **CP-11 (lane 63, 11/11/2026), what it covers and what it does not:** a *gap* — no stored rate on or before the day —
+> excludes the amount and warns, never forward-fills (the behaviour of the report aggregates, now the rule for every
+> caller, with structured `fx_issues`); a *stale* rate warns wherever the engine's valuation-day `stale_fx_pairs` is
+> read (lots, Yield on Cost: the commits above), with **no limit** on its age — the developer confirmed «warning yes,
+> limit no». The interior hole of a past period, this page's case, is not touched by CP-11 —
+> [[decisions/fx-gap-exclude-and-warn-fx-issues]].
 
 ## Symptom
 

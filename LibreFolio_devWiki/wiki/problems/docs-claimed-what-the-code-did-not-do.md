@@ -57,6 +57,8 @@ migrations need no command.
 - Not every drift was in the pages: with `mkdocs serve`, MkDocs rewrote `site_url` to the local address and the gallery
   images fell back to the local server instead of the online site; `overrides/main.html` now reads the canonical URL
   (`01ed5bd04`).
+- 1.4 made the check systematic: a swarm of light agents compared every manual page with the code, and stronger
+  agents fixed the pages from the code (some 450 statements) — [[concepts/manual-audit-cheap-swarm-strong-fixers]].
 
 ## Source files
 

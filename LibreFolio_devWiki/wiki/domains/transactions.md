@@ -20,6 +20,10 @@ Transactions are the financial heart of LibreFolio. A transaction records a fina
 > ([[decisions/unified-batch-pipeline]]), and the staging, matching wizard and modals have shipped ([[F-048]], [[F-049]]
 > `documented`).
 
+> 2026-12-10 ingest: since 1.4 there are thirteen types. **REWARD** (issue #90) records units received as income in
+> kind, at their value on receipt, with no cash: [[decisions/reward-income-in-kind]]. The lists show Deposit and
+> Withdrawal first, then Buy, Sell, Dividend, Interest, Reward, Fee, Tax and the others.
+
 The backend model and bulk API ([[F-046]]) were implemented in Phase 7. The bulk API (`POST /transactions/bulk`) is **multi-broker atomic**: all transactions across any number of brokers in a single call succeed or fail together, with a `validate=true` dry-run mode for previewing without committing. This cross-broker atomicity was required by the DEFERRABLE FK constraint on `link_uuid → related_transaction_id` (TRANSFER pairs can span brokers). Access control is enforced at the API level: GET/PATCH/DELETE are filtered to transactions belonging to brokers the user has access to; creating transactions requires EDITOR role.
 
 The primary user-facing flow for entering transactions is through the BRIM pipeline: upload a broker export file, the system parses it with the appropriate plugin, the user reviews the extracted transactions in a staging area (F-049, in-progress), resolves any unknown assets via the matching wizard, and commits. The staging modal (F-048, in-progress) now supports manual transaction entry (`create-many`/`edit-many`); BRIM mode (`create-brim`) arrives in Part 5. The transaction list page (F-047, implemented in Phase 7 Part 4) provides a DataTable view with client-side filters (multi-enum, currency-stack sliders, date pickers) and always-pair-adjacent rendering for TRANSFER/FX_CONVERSION pairs.
@@ -60,6 +64,10 @@ graph TD
 - **FIFO at runtime** (see [[decisions/fifo-runtime-decision]] and [[features/F-056]]) — cost basis is computed on demand, never stored. This decision was made to support retroactive edits: correcting a BRIM import error (wrong price, wrong quantity) immediately corrects all downstream P&L without cache invalidation.
 - **Multi-broker atomic bulk API** — all transactions across brokers in a bulk call are committed or rolled back together in a single DB session (see [[decisions/multi-broker-atomic-tx]]). A `validate=true` dry-run allows preview without committing. A single DEFERRABLE FK constraint (`link_uuid → related_transaction_id`) enables TRANSFER pairs that span different brokers to be inserted atomically.
 - **Fake asset ID flow** (see [[decisions/brim-fake-asset-id]]) — BRIM parsers emit reserved positive-high placeholder asset IDs, decoupling parse from the asset catalog. The import wizard remaps them across files and resolves them to real asset IDs before bulk handoff.
+- **Linked charges (1.4, issue #25)** — a FEE/TAX points at its parent (`parent_transaction_id`); every row is only
+  itself; the service is the guard; saved rows never break a link, new rows ask at once; imports link only one certain
+  parent — [[decisions/linked-charges-child-to-parent]], [[decisions/linked-row-change-asks-in-one-window]],
+  [[decisions/linked-charge-import-linking]], [[decisions/linked-charge-lots-step-zero]].
 
 ## Known problems / limitations
 
@@ -83,13 +91,16 @@ have been filed:
 
 - [[problems/assets-wipe-error-attr-mismatch]] — `e.code` → `e.error_code`
 - [[problems/babel-currency-symbol-echo]] — `normalize_currency` strict pycountry lookup
+- 1.4 fixes found by project 66 in the bulk editor and the list: [[problems/bulk-reset-left-queued-pair-operations]],
+  [[problems/bulk-split-half-type-lost]], [[problems/grouped-list-selection-took-only-the-page]]; the invariant behind
+  them: [[concepts/bulk-queue-matches-the-grid]].
 
 ## What comes next
 
 - Complete Phase 7: F-048 Staging Modal, F-050 File Preview, F-051 TX↔AssetEvent link. *(F-050 delivered on 2026-06-04 — lint 2026-10-12.)*
   *(F-048 shipped in 1.0.0; its residuals K-1 … K-4 are low, after 1.2 — C-64, 2026-10-12.)*
   *(F-051 shipped too — `implemented` since 2026-04-25; lint 2026-11-07.)*
-- [[F-081]] Fiscal Sale Method (FIFO/LIFO/PMC/SelectID) — user selects accounting method for realized gain calculation; FIFO is the Phase 7 default.
+- [[F-081]] Fiscal Sale Method (FIFO/LIFO/PMC/SelectID) — user selects accounting method for realized gain calculation; FIFO is the Phase 7 default. *1.4: FIFO and LIFO shipped side by side in the lots panel ([[decisions/lots-fifo-and-lifo-one-request]]); a saved preference and SelectID are what still comes.*
 - [[F-082]] Cash Split Transactions — represent cash from dividends as a separate CASH asset.
 - [[F-083]] Multi-File Multi-Broker Import — batch upload and parse multiple files in one workflow. *2026-11-07 lint: delivered — `documented`.*
 - [[F-084]] Transaction Gain Chart — per-asset gain/loss visualization over time.

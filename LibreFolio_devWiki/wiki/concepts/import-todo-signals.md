@@ -41,6 +41,9 @@ Backend BRIM plugins emit `field_todos` inside `BRIMParseResponse` for each row 
 - A stock merger/spin-off where the cost basis of the new position is unknown
 - A transaction with a date ambiguity
 - A fee or tax that can't be attributed to a specific position
+- A REWARD whose file gives no value (Bitvavo, CoinTracking, the Generic CSV, Revolut X): the `reward_value` todo on
+  `cost_basis_override` (`_brim_io.py`), filled by hand or by the bulk «Fill from price history»:
+  [[decisions/reward-income-in-kind]].
 
 ## Lifecycle in the Import Wizard
 
