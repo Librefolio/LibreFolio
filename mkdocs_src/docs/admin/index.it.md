@@ -20,7 +20,7 @@ Per chi installa e gestisce LibreFolio. Quasi tutto si fa in uno di tre posti: d
     - 🛡️ **[Configurazione: controlli e protezioni](configuration_security/index.md)**: i controlli all'avvio, la Content-Security-Policy, la protezione dai frame e l'arresto del server.
     - 👥 **[Configurazione: account e ricerca degli asset](configuration_accounts.md)**: chi può registrarsi, limiti su account e accessi non riusciti, amministratore iniziale, ordine dei provider di prezzi.
 - 📧 **[Email](email.md)**: SMTP opzionale: le variabili, esempi per i server più comuni, la scheda **Email** di Impostazioni › Amministrazione e l'email di prova.
-    - 📬 **[Email: link e messaggi](email_flows.md)**: inviti e reimpostazioni della password, password dimenticate e relativi limiti, verifica dell'email, avviso di modifica dell'email.
+    - 📬 **[Email: link e messaggi](email_flows/index.md)**: inviti e reimpostazioni della password, password dimenticate e relativi limiti, verifica dell'email, avviso di modifica dell'email.
     - 🛠️ **[Email: quando non funziona](email_troubleshooting.md)**: gli errori, cosa dice il log, note di sicurezza SMTP.
 - ⚙️ **[Impostazioni globali](settings.md)**: le impostazioni di runtime (TTL della sessione, limiti di caricamento, intervalli di sincronizzazione dei dati di mercato), le schede **Amministrazione** e i controlli **Sicurezza** dell'istanza.
 - 👥 **[Utenti e inviti](users/index.md)**: la scheda **Utenti** dell'app: inviti, link di reimpostazione della password, diritti di amministratore, disattivazione ed eliminazione.

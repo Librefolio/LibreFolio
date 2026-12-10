@@ -1,6 +1,6 @@
 # 🔑 Liens de réinitialisation du mot de passe {: #reset-links }
 
-Lorsque quelqu'un a oublié son mot de passe, envoyez-lui un lien pour en choisir un nouveau lui-même. Avec l'e-mail, il peut aussi en demander un depuis la page de connexion : [Mots de passe oubliés](../email_flows.md#forgot-password).
+Lorsque quelqu'un a oublié son mot de passe, envoyez-lui un lien pour en choisir un nouveau lui-même. Avec l'e-mail, il peut aussi en demander un depuis la page de connexion : [Mots de passe oubliés](../email_flows/forgot_password.md#forgot-password).
 
 **Où :** la ligne du compte, bouton **Lien de réinitialisation du mot de passe**. Sur le serveur : `pipenv run ./dev.py user reset-link <username>` ([ligne de commande](command_line.md)).
 

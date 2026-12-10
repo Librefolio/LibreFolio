@@ -51,7 +51,7 @@ Whatever the result, except an address that is not one, you can copy the link: t
 
 ## 📧 Send by Email {: #send-by-email }
 
-Condition: email **Ready** and `LIBREFOLIO_PUBLIC_URL` set to an address LibreFolio can use ([Emails with a Link](../email_flows.md#public-url)). Then both link dialogs have **Send by email** under the link. Without email the button is not there: copy the link.
+Condition: email **Ready** and `LIBREFOLIO_PUBLIC_URL` set to an address LibreFolio can use ([Emails with a Link](../email_flows/public_url.md#public-url)). Then both link dialogs have **Send by email** under the link. Without email the button is not there: copy the link.
 
 | | Invitation | Password-reset link |
 |---|---|---|
@@ -61,4 +61,4 @@ Condition: email **Ready** and `LIBREFOLIO_PUBLIC_URL` set to an address LibreFo
 - 🌐 **The link in the email starts with `LIBREFOLIO_PUBLIC_URL`**, whatever the **Server address** above shows: the dialog says so.
 - 📨 **The result** is in the dialog: *Sent to …* with the address and the language of the email, and a reminder that the recipient should check the spam folder too if it does not arrive; or why the email did not go out ([Sending Errors](../email_troubleshooting.md#sending-errors)).
 
-Rules and limits: [Links Sent by an Administrator](../email_flows.md#admin-links).
+Rules and limits: [Links Sent by an Administrator](../email_flows/admin_links.md#admin-links).

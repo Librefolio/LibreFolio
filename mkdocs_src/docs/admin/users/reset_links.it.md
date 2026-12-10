@@ -1,6 +1,6 @@
 # 🔑 Link di reimpostazione password {: #reset-links }
 
-Quando qualcuno ha dimenticato la password, inviagli un link per sceglierne una nuova da solo. Con l'email, può anche richiederne uno dalla pagina di accesso: [Password dimenticate](../email_flows.md#forgot-password).
+Quando qualcuno ha dimenticato la password, inviagli un link per sceglierne una nuova da solo. Con l'email, può anche richiederne uno dalla pagina di accesso: [Password dimenticate](../email_flows/forgot_password.md#forgot-password).
 
 **Dove:** la riga dell'account, pulsante **Link di reimpostazione password**. Sul server: `pipenv run ./dev.py user reset-link <username>` ([riga di comando](command_line.md)).
 

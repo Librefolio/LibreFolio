@@ -20,7 +20,7 @@ Para las personas que instalan y ejecutan LibreFolio. Casi todo se hace en uno d
     - 🛡️ **[Configuración: comprobaciones y protecciones](configuration_security/index.md)**: las comprobaciones al iniciar, la Content-Security-Policy, la protección de marcos y cómo se detiene el servidor.
     - 👥 **[Configuración: cuentas y búsqueda de activos](configuration_accounts.md)**: quién puede registrarse, límites en las cuentas y en los inicios de sesión fallidos, el administrador inicial, el orden de los proveedores de precios.
 - 📧 **[Correo electrónico](email.md)**: SMTP opcional: las variables, ejemplos para los servidores más habituales, la pestaña **Correo** de Configuración › Administración y el correo de prueba.
-    - 📬 **[Correo electrónico: enlaces y mensajes](email_flows.md)**: invitaciones y restablecimientos de contraseña, contraseñas olvidadas y sus límites, verificación del correo, el aviso de un cambio de correo.
+    - 📬 **[Correo electrónico: enlaces y mensajes](email_flows/index.md)**: invitaciones y restablecimientos de contraseña, contraseñas olvidadas y sus límites, verificación del correo, el aviso de un cambio de correo.
     - 🛠️ **[Correo electrónico: cuando no funciona](email_troubleshooting.md)**: los errores, lo que dice el registro, notas de seguridad de SMTP.
 - ⚙️ **[Configuración global](settings.md)**: los ajustes de ejecución (TTL de sesión, límites de subida, intervalos de sincronización de datos de mercado), las pestañas de **Administración** y las comprobaciones de **Seguridad** de la instancia.
 - 👥 **[Usuarios e invitaciones](users/index.md)**: la pestaña **Usuarios** de la aplicación: invitaciones, enlaces de restablecimiento de contraseña, derechos de administrador, desactivación y eliminación.

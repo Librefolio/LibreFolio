@@ -139,7 +139,7 @@ password until one works. The limit is on unless you turn it off.
 
 | Limit | Past it |
 | --- | --- |
-| 10 failed sign-ins every 15 minutes with the same username or email address, whether an account has it or not | Every sign-in with that username or email address is refused, the right password included, until the oldest failure is 15 minutes old. |
+| 10 failed sign-ins every 15 minutes with the same username or email address from the same address, whether an account has it or not | Every sign-in with that username or email address from that address is refused, the right password included, until the oldest failure is 15 minutes old. From another address it still signs in, so nobody can lock a user out just by knowing their email. |
 | 50 failed sign-ins every 15 minutes from the same address, whatever username or email address they use; an IPv6 address counts by its /64, the block one subscriber usually holds. Not counted are the sign-ins that come through a proxy LibreFolio does not trust, on a local address: see *Behind a reverse proxy* below | Every sign-in from that address is refused, for any account, until the oldest failure is 15 minutes old. |
 
 **What the user sees**: the login page says *Too many login attempts: wait a few minutes and try again.*
@@ -153,23 +153,21 @@ reveal which accounts exist.
   Profile tab ([Profile](../user/settings/profile.md)): it counts as a failed sign-in with the account's
   username, from the same address.
 
-    So 10 wrong current passwords also block signing in with that username,
-  and failed sign-ins with the username block those two checks: **Change Password** and the Profile tab then
-  say *Too many wrong passwords: wait a few minutes and try again.*
+    So 10 wrong current passwords also block signing in with that username from that address,
+    and failed sign-ins with the username from an address block those two checks from it: **Change Password**
+    and the Profile tab then say *Too many wrong passwords: wait a few minutes and try again.*
 
-    Deleting one's own account asks for no
-  password: nothing to limit there;
+    Deleting one's own account asks for no password: nothing to limit there;
 - **a wrong password in Send the link again**: on the login page, an account waiting for its email
   verification gets **Send the link again**, which checks the username or email address and the password as a
-  sign-in does ([Email Verification](email_flows.md#verification)).
+  sign-in does ([Email Verification](email_flows/verification.md#verification)).
 
-    It counts as a failed sign-in with what
-  was typed, from the same address; past the limit, it is refused before the password is checked, and the
-  page says in how many minutes to try again.
+    It counts as a failed sign-in with what was typed, from the same address; past the limit, it is refused
+    before the password is checked, and the page says in how many minutes to try again.
 
-    The right password clears the failures of what was typed, as a
-  successful sign-in does. Its own limits still apply
-  ([Limits of the Verification Emails](email_flows.md#verification-limits)).
+    The right password clears the failures of what was typed from that address, as a
+    successful sign-in does. Its own limits still apply
+    ([Limits of the Verification Emails](email_flows/verification_limits.md#verification-limits)).
 
 **What does not count**:
 
@@ -180,15 +178,15 @@ reveal which accounts exist.
 - the invitation and password-reset links: their tokens are long random values nobody can guess, and a limit
   per address could refuse them to every user behind the same router.
   **Forgot Password?** asks for no password and has limits of its own: see
-  [Forgotten Passwords](email_flows.md#forgot-password).
+  [Forgotten Passwords](email_flows/forgot_password.md#forgot-password).
 
 **How they are counted**:
 
-- **a successful sign-in** clears the failures of the username or email address it used, not those of the
-  address it came from;
+- **a successful sign-in** clears the failures of the username or email address it used from its own address:
+  not those of the same username from other addresses, nor those of the address;
 - **the username and the email address count apart**, even for one account: someone guessing its password
-  gets 10 tries with the username and 10 with the email address every 15 minutes, still within the 50 of
-  their own address. Capitals A to Z do not matter: `Alice` and `alice` share one count;
+  gets, from each address, 10 tries with the username and 10 with the email address every 15 minutes, still
+  within the 50 of that address. Capitals A to Z do not matter: `Alice` and `alice` share one count;
 - **kept in memory**, by each server process: a restart forgets every count, which also lets a user who
   cannot wait back in at once. With several server processes (`./dev.py server --workers N`), each keeps its
   own counts, so the limits are N times these; the Docker image runs one.
@@ -201,7 +199,7 @@ proxy is:
 
 | Proxy LibreFolio does not trust | What happens |
 | --- | --- |
-| On a **local address** (a Docker network, your own network or your VPN), such as a proxy container in front of the Docker image, the usual setup | LibreFolio leaves the sign-ins through it out of the limit per address, so that 50 failed sign-ins from anyone cannot refuse every sign-in. The limit per username or email address still counts them. The log has a [warning](#untrusted-proxy-warning). |
+| On a **local address** (a Docker network, your own network or your VPN), such as a proxy container in front of the Docker image, the usual setup | LibreFolio leaves the sign-ins through it out of the limit per address, so that 50 failed sign-ins from anyone cannot refuse every sign-in.<br>The limit per username or email address still counts them, as one count for everyone behind the proxy: 10 failed sign-ins through it with one username refuse that username to everyone behind it, not to whoever signs in with an address of their own. The log has a [warning](#untrusted-proxy-warning). |
 | On a **public address**, such as a CDN | Every visitor shares the proxy's address and its count: 50 failed sign-ins from anyone refuse every sign-in through the proxy, the right passwords included, for up to 15 minutes |
 
 #### ⚠️ The Untrusted-Proxy Warning {: #untrusted-proxy-warning }

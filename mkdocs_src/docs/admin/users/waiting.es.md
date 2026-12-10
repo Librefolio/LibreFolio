@@ -10,7 +10,7 @@ Con **Requerir verificación de correo electrónico** activado ([Configuración 
 - 🗑️ **Eliminar** la borra, como cualquier cuenta;
 - ⛔ la pestaña no ofrece **Desactivar** para una cuenta que no está activa. En el servidor, `user deactivate`, o la API de administración (`PATCH /api/v1/users/{id}` con `is_active: false`), la conserva pero termina la espera: sus enlaces dejan de funcionar, su plaza queda libre, la fila vuelve a mostrar **Desactivada** y solo puede iniciar sesión una vez reactivada.
 
-Cómo funciona la verificación y sus límites: [Verificación de correo electrónico](../email_flows.md#verification).
+Cómo funciona la verificación y sus límites: [Verificación de correo electrónico](../email_flows/verification.md#verification).
 
 ---
 
