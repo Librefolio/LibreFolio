@@ -15,7 +15,7 @@
  *   - `checkGuides.ts`, next to it, new: `CHECK_GUIDES`, the two halves merged and frozen; `checkGuidePath(checkId)`,
  *     the guide of an own key only (`Object.hasOwn`), so `undefined` for an unknown id and for `constructor`,
  *     `__proto__`, `toString` and `hasOwnProperty`.
- *   - A guide is `admin/<page>/#<anchor>`, matching `^admin/[a-z0-9_]+/#[a-z0-9-]+$`: no language prefix (`DocsLink`
+ *   - A guide is `admin/<page>/#<anchor>`, matching `GUIDE_SHAPE` (a page may sit in a folder): no language prefix (`DocsLink`
  *     adds it), no leading `/`, no `.md`, a folder URL, an explicit anchor. The 23 guides are `EXPECTED_GUIDES` below.
  *
  * The cases: §2's five — the shape, the anchors exist, the lookup, the browser half, the translation ratchet — and §1's
@@ -135,7 +135,7 @@ const EXPECTED_HELP: Readonly<Record<string, Help>> = {
     'platform.test_mode': {kind: 'guide', path: 'admin/configuration_security/#startup-checks'},
     'backup.panel_token': {kind: 'support'},
     'backup.upload_limit': {kind: 'guide', path: 'admin/configuration/#main-options'},
-    'backup.restore_limit': {kind: 'guide', path: 'admin/cli_backup/#backup-restore-dry-run'},
+    'backup.restore_limit': {kind: 'guide', path: 'admin/backup_restore/restore_limits/#restore-size-limit'},
     // L3 (B, 22/10): the recipients of the hosting panel's sealed backups.
     'backup.recipients': {kind: 'guide', path: 'admin/backup_sealed/#sealed'},
     'accounts.login_limit': {kind: 'guide', path: 'admin/configuration_accounts/#login-limit'},
@@ -262,8 +262,8 @@ type Lang = (typeof LANGUAGES)[number];
 /** The translations of a page, which the ratchet reads; English is the source. */
 const TRANSLATIONS: readonly Lang[] = ['it', 'fr', 'es'];
 
-/** §1's shape, `^admin/[a-z0-9_]+/#[a-z0-9-]+$`, with the page and the anchor captured. */
-const GUIDE_SHAPE = /^admin\/([a-z0-9_]+)\/#([a-z0-9-]+)$/;
+/** §1's shape, `^admin/<page>/#<anchor>`, with the page and the anchor captured; a page may sit in a folder (`backup_restore/restore_limits`). */
+const GUIDE_SHAPE = /^admin\/([a-z0-9_]+(?:\/[a-z0-9_]+)*)\/#([a-z0-9-]+)$/;
 
 /** The section a guide opens: the page `<page>.<lang>.md`, at `{: #<anchor> }`. */
 interface Section {
@@ -290,8 +290,10 @@ function sectionsOf(guides: readonly string[]): Section[] {
     return sections;
 }
 
-const docFile = (page: string, lang: Lang): URL => new URL(`${page}.${lang}.md`, DOCS_ADMIN);
-const docName = (page: string, lang: Lang): string => `mkdocs_src/docs/admin/${page}.${lang}.md`;
+/** The source of a page: `<page>.<lang>.md`, or `<page>/index.<lang>.md` when the page is a folder (same URL). */
+const docPath = (page: string, lang: Lang): string => (existsSync(new URL(`${page}.${lang}.md`, DOCS_ADMIN)) || !existsSync(new URL(`${page}/index.${lang}.md`, DOCS_ADMIN)) ? `${page}.${lang}.md` : `${page}/index.${lang}.md`);
+const docFile = (page: string, lang: Lang): URL => new URL(docPath(page, lang), DOCS_ADMIN);
+const docName = (page: string, lang: Lang): string => `mkdocs_src/docs/admin/${docPath(page, lang)}`;
 
 /** The reader: how many times a page writes the explicit attribute `{: #<anchor> }`, exactly so. */
 function anchorCount(text: string, anchor: string): number {
@@ -466,7 +468,7 @@ describe('checkGuides — the guide of each finding of the Security tab (N69d)',
         }
         for (const [id, path] of [
             ['backup.upload_limit', 'admin/configuration/#main-options'],
-            ['backup.restore_limit', 'admin/cli_backup/#backup-restore-dry-run'],
+            ['backup.restore_limit', 'admin/backup_restore/restore_limits/#restore-size-limit'],
         ] as const) {
             expect(checkHelp(id), `${id} stays a guide: it applies to a self-hosted instance`).toEqual({kind: 'guide', path});
             expect(checkGuidePath(id)).toBe(path);

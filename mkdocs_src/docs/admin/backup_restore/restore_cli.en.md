@@ -1,6 +1,6 @@
 # ⌨️ Restore from the Command Line {: #restore-command }
 
-`backup restore` runs the same check as the app, shows the same report and asks you to confirm; you choose when to restart. Every option and message: [Restore an Archive](../cli_backup.md#backup-restore) and [Follow or Cancel a Restore](../cli_backup.md#backup-pending) in CLI Admin Tools: Backups.
+`backup restore` runs the same check as the app, shows the same report and asks you to confirm; you choose when to restart. Every option and message: [Restore an Archive](../cli_backup/restore.md#backup-restore) and [Follow or Cancel a Restore](../cli_backup/pending.md#backup-pending) in CLI Admin Tools: Backups.
 
 ---
 

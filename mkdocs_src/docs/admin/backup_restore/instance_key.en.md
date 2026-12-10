@@ -31,7 +31,7 @@ Do it **before** anyone enters a secret again: a secret entered under the new ke
 
 ## 🔁 Keep This Installation's Key {: #keep-own-key }
 
-When the installation keeps its own key, or already has secrets encrypted with it, give the old key to the restore instead: **from the command line**, restore with `--instance-key-file` and your copy of the old key. The check re-encrypts those secrets with this installation's key ([The Instance Key of Another Installation](../cli_backup.md#backup-restore-instance-key)).
+When the installation keeps its own key, or already has secrets encrypted with it, give the old key to the restore instead: **from the command line**, restore with `--instance-key-file` and your copy of the old key. The check re-encrypts those secrets with this installation's key ([The Instance Key of Another Installation](../cli_backup/instance_key.md#backup-restore-instance-key)).
 
 ??? info "🧾 Secrets of the whole instance"
 

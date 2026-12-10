@@ -11,7 +11,7 @@ Qui trovi:
 - come [crearne uno](#create), dall'app o dalla riga di comando, e come [tenere copie fuori dal server](off_server.md#keep-copies);
 - come [verificarlo](check.md#check) e come [ripristinarlo](#restore), dall'app o dalla riga di comando.
 
-Ogni opzione e messaggio dei comandi: [Strumenti di amministrazione CLI: Backup](../cli_backup.md#backup).
+Ogni opzione e messaggio dei comandi: [Strumenti di amministrazione CLI: Backup](../cli_backup/index.md#backup).
 
 !!! tip "🗓️ Creane uno prima di ogni aggiornamento"
 
@@ -107,7 +107,7 @@ Su un'istanza che qualcuno ospita per te, la riga di comando è sul loro server:
 
 - 📄 **[Backup: backup sigillati](../backup_sealed.md)** — Backup sigillati: una chiave invece di una password
 - 📄 **[Backup: spostamento e risoluzione dei problemi](../backup_moving.md)** — Porta LibreFolio a casa tua, quando qualcosa va storto
-- 🛠️ **[Strumenti di amministrazione CLI: Backup](../cli_backup.md)** — «Esegui il backup dell'istanza»: ogni opzione e messaggio di `backup create`, `inspect`, `restore`, `decrypt` e `pending`, e «Esegui il backup con Docker»
+- 🛠️ **[Strumenti di amministrazione CLI: Backup](../cli_backup/index.md)** — «Esegui il backup dell'istanza»: ogni opzione e messaggio di `backup create`, `inspect`, `restore`, `decrypt` e `pending`, e «Esegui il backup con Docker»
 - 📂 **[Struttura del filesystem](../filesystem.md)** — La directory dei dati, `secrets/` e una copia fatta a mano
 - 🐳 **[Installazione con Docker](../../user/installation.md)** — Installare LibreFolio e aggiornarlo
 - 👥 **[Utenti e inviti](../users/index.md)** — Riattiva o elimina account e invia nuovi link

@@ -206,7 +206,7 @@ Un'impostazione salvata all'interno di LibreFolio è conservata nel database. Un
 | --- | --- |
 | Hai ancora la vecchia chiave | Rimettila, prima che qualcuno inserisca di nuovo i segreti ([La chiave dell'istanza](#instance-key) spiega perché). |
 | Non ce l'hai più | Inserisci di nuovo ogni segreto in **Impostazioni › Plugin**. |
-| Vuoi trasferirli in un'altra installazione, che mantiene la propria chiave | **Da un terminale, su quell'installazione**, ripristina un backup con la vecchia chiave: `backup restore` con `--instance-key-file` li ricifra con la chiave di quell'installazione ([La chiave dell'istanza di un'altra installazione](cli_backup.md#backup-restore-instance-key)). |
+| Vuoi trasferirli in un'altra installazione, che mantiene la propria chiave | **Da un terminale, su quell'installazione**, ripristina un backup con la vecchia chiave: `backup restore` con `--instance-key-file` li ricifra con la chiave di quell'installazione ([La chiave dell'istanza di un'altra installazione](cli_backup/instance_key.md#backup-restore-instance-key)). |
 
 **Se `secrets/instance.key` è danneggiata o non accessibile**, LibreFolio si avvia comunque, con un errore dai [controlli all'avvio](configuration_security.md#startup-checks); una chiave impostata da te che non può essere usata fa invece arrestare l'avvio. Finché non la correggi:
 

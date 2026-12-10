@@ -12,11 +12,11 @@
 
     - Nel contenitore `pipenv run` non esiste: l'immagine installa le dipendenze a livello globale.
     - `docker compose exec` esegue il comando come root. Da un checkout dei sorgenti, `./dev.py docker exec <command>` lo esegue invece come l'utente del server ([dettagli](docker_advanced.md#docker-exec)).
-    - I comandi `user`, `db current`, `db check`, `db currencies`, `backup create`, `backup inspect`, `backup restore`, `backup decrypt` e `backup pending` funzionano nell'immagine ([Backup con Docker](cli_backup.md#backup-docker)). `db upgrade` e `db downgrade` richiedono che il server sia fermo, quindi serve la terza forma ([Applicare le migrazioni](#apply-migrations)). I comandi di sviluppo come `test` non fanno parte dell'immagine.
+    - I comandi `user`, `db current`, `db check`, `db currencies`, `backup create`, `backup inspect`, `backup restore`, `backup decrypt` e `backup pending` funzionano nell'immagine ([Backup con Docker](cli_backup/docker.md#backup-docker)). `db upgrade` e `db downgrade` richiedono che il server sia fermo, quindi serve la terza forma ([Applicare le migrazioni](#apply-migrations)). I comandi di sviluppo come `test` non fanno parte dell'immagine.
 
 !!! info "📚 Questa guida è su più pagine"
 
-    Oltre a questa pagina: [Strumenti di amministrazione CLI: backup](cli_backup.md), [Utenti dalla riga di comando](users/command_line.md).
+    Oltre a questa pagina: [Strumenti di amministrazione CLI: backup](cli_backup/index.md), [Utenti dalla riga di comando](users/command_line.md).
 
 ---
 
@@ -243,4 +243,4 @@ pipenv run ./dev.py server --help
 
 ## 🔗 Correlati
 
-- 📄 **[Strumenti di amministrazione CLI: backup](cli_backup.md)** — Eseguire il backup dell'istanza
+- 📄 **[Strumenti di amministrazione CLI: backup](cli_backup/index.md)** — Eseguire il backup dell'istanza

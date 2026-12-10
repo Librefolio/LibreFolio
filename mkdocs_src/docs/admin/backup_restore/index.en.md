@@ -94,7 +94,7 @@ Never in the archive:
 
 ## 🔗 Related
 
-- 🛠️ **[CLI Admin Tools: Backups](../cli_backup.md)** — every option and message of `backup create`, `inspect`, `restore`, `decrypt` and `pending`
+- 🛠️ **[CLI Admin Tools: Backups](../cli_backup/index.md)** — every option and message of `backup create`, `inspect`, `restore`, `decrypt` and `pending`
 - 📂 **[Filesystem Structure](../filesystem.md)** — The data directory, `secrets/` and a copy made by hand
 - 🐳 **[Installation with Docker](../../user/installation.md)** — Installing LibreFolio and updating it
 - 📝 **[Environment Variables](../configuration.md)** — «The Instance Key» and every option of `.env`

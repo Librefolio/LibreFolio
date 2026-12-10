@@ -1,6 +1,6 @@
 # ⌨️ Make a Backup from the Command Line {: #command-line }
 
-`backup create` writes the same archive as the app, from a terminal on the server: the way for scripts and backups on a schedule. Every option, warning and error: [Back Up the Instance](../cli_backup.md#backup) and [Back Up with Docker](../cli_backup.md#backup-docker) in CLI Admin Tools: Backups.
+`backup create` writes the same archive as the app, from a terminal on the server: the way for scripts and backups on a schedule. Every option, warning and error: [Back Up the Instance](../cli_backup/index.md#backup) and [Back Up with Docker](../cli_backup/docker.md#backup-docker) in CLI Admin Tools: Backups.
 
 ---
 

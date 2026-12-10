@@ -15,7 +15,7 @@
 | **Database** | The database and the files it keeps beside it |
 | **Uploaded files** | The files uploaded in the app, such as those of the **Files** page |
 | **Broker reports** | The statements uploaded to import transactions |
-| **Backups** | Everything in `backups/`: the [backups kept on the server](kept.md#kept-backups), a backup in progress and a failed one |
+| **Backups** | Everything in `backups/`: the [backups kept on the server](kept.md#kept-backups), a backup in progress, a failed one and a hosting panel's backup not deleted yet |
 | **Restore under way** | A [restore](index.md#restore) not finished or dropped yet: the uploaded archive and its unpacked version |
 | **Other LibreFolio files** | The rest of the data directory: logs, state and the like |
 
@@ -47,7 +47,7 @@ It is the most space LibreFolio may take in all. The same field is in **Settings
 
 LibreFolio refuses what would add data: an uploaded file, a broker report, a backup started by hand (after trying the [automatic clean-up](kept.md#backup-cleanup)) and a [restore](index.md#restore) whose result would pass the limit. The limit deletes nothing by itself.
 
-- ✅ **Never stopped**: transactions, prices and the database, the backups of a hosting panel and of the command line (the clean-up follows them), and a restore already confirmed.
+- ✅ **Never stopped**: transactions, prices and the database, the backups of the command line (the clean-up follows them) and of a hosting panel, and a restore already confirmed.
 - 💬 **The refusal is told where you are**: in the upload or import window, or on the backup card. It says what to raise the total space to and, if the disk lacks room, how much more it needs free.
 - ⚙️ An administrator finds **Open the settings**, which opens **Global Settings** with the **LibreFolio total space (MB)** row in view and highlighted: unlock the tab to change it. A user reads how much space to free, or to ask an administrator; with a limit set by whoever hosts the instance, the message says to ask them.
 - ⚠️ The bar warns that the limit is exceeded and becomes your data, so that no part is left out: a *Limit 20 MB* tick shows where the limit falls, the red lines after it by how much you pass it.
