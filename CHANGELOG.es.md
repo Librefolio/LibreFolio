@@ -506,6 +506,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Sitio de la documentación: las versiones en otros idiomas de cada página (`hreflang`) apuntan a la página correcta dentro del sitio; antes perdían la carpeta del sitio.
 - **Guía de usuario: las banderas de los países se ven como banderas también en Windows** (mostraban dos letras), dibujadas con la misma fuente de banderas autoalojada que la aplicación; la guía ya no carga la fuente de emoji desde Google Fonts.
 - **Los emoji se ven igual en la aplicación y en la guía de usuario en Windows, Linux y Android**: LibreFolio incluye su propia fuente de emoji (Noto, solo los emoji que usa, unos 300 KB, descargada una vez). Los dispositivos Apple mantienen sus propios emoji.
+- `./dev.py backup pending --recover` sin una restauración pendiente ahora dice que no hay ningún estado de restauración, en lugar de un mensaje que hablaba también de un estado legible.
 
 ### ⚠️ Cambios incompatibles
 
