@@ -68,4 +68,4 @@ Any other type is skipped with a warning.
 
 ## 🔗 Developer Reference
 
-→ [BRIM Architecture — eToro notes](../../../developer/backend/brim/architecture.md#plugin-etoro)
+→ [BRIM Architecture — eToro notes](../../../developer/backend/brim/architecture/plugin_notes.md#plugin-etoro)

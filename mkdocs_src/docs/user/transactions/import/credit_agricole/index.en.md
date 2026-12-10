@@ -114,4 +114,4 @@ When no row matches, or more than one could (an incoming payment of that day tha
 
 ## 🔗 Developer Reference
 
-→ [Crédit Agricole Importer — Implementation details](../../../../developer/backend/brim/credit_agricole.md)
+→ [Crédit Agricole Importer — Implementation details](../../../../developer/backend/brim/credit_agricole/index.md)

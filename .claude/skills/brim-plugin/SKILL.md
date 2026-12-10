@@ -190,8 +190,8 @@ worked examples — **always read the developer guide**, which is the source of 
 - **BRIM Plugin Guide** — the folder `mkdocs_src/docs/developer/architecture/patterns/brim_plugin_guide/`: `index.md` (flow, lifecycle, reference
   plugins) and one page per subject — `import_rules.md`, `contract.md`, `refusals.md`, `signs_and_pairs.md`,
   `wizard.md`, `report_sets.md`, `report_set_zones.md`, `registration.md`
-- **BRIM Architecture** (charges and their parent, deduplication, row skips) —
-  `mkdocs_src/docs/developer/backend/brim/architecture.md`
+- **BRIM Architecture** — `mkdocs_src/docs/developer/backend/brim/architecture/`: charges and their parent and row
+  skips in `parse_contract.md`, deduplication in `workflow.md`, settings in `settings.md`
 - **Generic CSV reference** — `mkdocs_src/docs/developer/backend/brim/generic_csv.md`
 - **Providers list** — `mkdocs_src/docs/developer/backend/brim/providers_list.md`
 - **Reference implementations** — `broker_directa/plugin.py` (Italian broker) and

@@ -118,7 +118,7 @@ Async-native provider clients remain valid; they simply run on the worker thread
 
     Long CPU-bound work holds the loop as well: the portfolio engine's daily replay runs on a dedicated executor, not
     on the default one every `asyncio.to_thread()` call shares, so its own two workers bound how many replays run at
-    once ([Off the Event Loop](../../backend/financial_math.md#off-the-event-loop)).
+    once ([Off the Event Loop](../../backend/financial_math/portfolio_engine.md#off-the-event-loop)).
 
     Symptoms of event loop blocking:
 

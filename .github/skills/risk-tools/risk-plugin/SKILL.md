@@ -67,9 +67,8 @@ analytic never opens a session or fetches prices.
 This skill is intentionally **high-level and durable**. For the precise, current contract,
 **always read the developer guide**, the source of truth:
 
-- **Risk Engine** — `mkdocs_src/docs/developer/backend/risk/architecture.md`, sections
-  "The Plugin Contract" (`#plugin-contract`) and "Adding a Risk Analytic"
-  (`#adding-an-analytic`), with the test map (`#tests`)
+- **Risk Engine** — `mkdocs_src/docs/developer/backend/risk/architecture/`: "The Plugin Contract" (`plugin_contract.md`) and
+  "Adding a Risk Analytic" (`adding_an_analytic.md`, with the test map `#tests`)
 - **Registry Pattern** — `mkdocs_src/docs/developer/architecture/patterns/registry_pattern.md`
 - **Instructions** — `.github/instructions/backend-risk.instructions.md`
 - **Reference code** — `backend/app/services/risk/base.py`, `risk/analytic_helpers.py`, and

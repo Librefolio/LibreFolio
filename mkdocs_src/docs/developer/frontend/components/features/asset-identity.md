@@ -332,5 +332,5 @@ the user saved on purpose would be invisible in the very field where they would 
 ## 🔗 Related
 
 - **[Import Wizard](import-wizard.md)** — the flow these components live in.
-- **[BRIM Architecture](../../../backend/brim/architecture.md)** — parsing and candidate search.
+- **[BRIM Architecture](../../../backend/brim/architecture/index.md)** — parsing and candidate search.
 - **[Assets Architecture](../../../backend/assets/architecture.md)** — the backend model behind identifiers and providers.

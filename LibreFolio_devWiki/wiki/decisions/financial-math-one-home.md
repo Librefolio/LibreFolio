@@ -135,7 +135,7 @@ take the common math from the layer.
   name of `portfolio_service`; `lots_analysis_service.py` fell from 2 274 to 1 172 lines.
 - **Rules and docs**: D-11 (`.github/instructions/financial-math.instructions.md`), the «Financial Math — One Home»
   table in `backend.instructions.md`, one line in `frontend.instructions.md`, the new developer page
-  `developer/backend/financial_math.md` (nav between Scheduler and Risk Engine) and 13 developer pages realigned.
+  `developer/backend/financial_math/index.md` (nav between Scheduler and Risk Engine) and 13 developer pages realigned.
   The devWiki's 58 «Source files» rows were repointed in `aea95390d`; the old paths left in the prose (T-W1) were
   realigned on 2026-10-12 by the step-3 ingest.
 - **Left untouched on purpose**: contract identifiers that contain an old module name —
@@ -175,6 +175,6 @@ take the common math from the layer.
 | The guard | `backend/test_scripts/test_services/test_financial_math/test_layer_boundaries.py` |
 | Rules of the layer (D-11) | `.github/instructions/financial-math.instructions.md` |
 | Map of where each calculation lives | `.github/instructions/backend.instructions.md` |
-| Developer guide | `mkdocs_src/docs/developer/backend/financial_math.md` |
+| Developer guide | `mkdocs_src/docs/developer/backend/financial_math/index.md` |
 | Runner entry `services financial-math` | `scripts/test_runner/_backend_services.py` |
 | Plan (§1, §3, §4, §8, §10 T-1) | `LibreFolio_developer_journal/Release_2/Phase_0/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |

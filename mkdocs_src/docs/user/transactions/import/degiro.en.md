@@ -58,4 +58,4 @@ Skipped without a warning: information lines without an amount, DEGIRO's interna
 
 ## 🔗 Developer Reference
 
-→ [BRIM Architecture — DEGIRO notes](../../../developer/backend/brim/architecture.md#plugin-degiro)
+→ [BRIM Architecture — DEGIRO notes](../../../developer/backend/brim/architecture/plugin_notes.md#plugin-degiro)

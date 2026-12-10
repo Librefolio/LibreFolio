@@ -81,4 +81,4 @@ Depuis l'**instantané de portefeuille** : un **Ajustement** par position (sa qu
 
 ## 🔗 Référence développeur
 
-→ [BRIM Architecture — notes Intesa Sanpaolo](../../../developer/backend/brim/architecture.md#plugin-intesa)
+→ [BRIM Architecture — notes Intesa Sanpaolo](../../../developer/backend/brim/architecture/plugin_notes.md#plugin-intesa)

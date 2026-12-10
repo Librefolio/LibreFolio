@@ -105,5 +105,5 @@ others.
 ## 🔗 Related
 
 - 📥 **[Danske Bank](index.md)** — what to export, how to upload the set, what is imported
-- 🛠️ **[Danske Bank Importer](../../../../developer/backend/brim/danske_bank.md)** — for developers: how the set is
+- 🛠️ **[Danske Bank Importer](../../../../developer/backend/brim/danske_bank/index.md)** — for developers: how the set is
   read and the starting point is built

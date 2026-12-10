@@ -83,4 +83,4 @@ y un **Depósito** por el saldo de efectivo cuando no es cero, todos en la fecha
 
 ## 🔗 Referencia para desarrolladores
 
-→ [Arquitectura BRIM — notas de Intesa Sanpaolo](../../../developer/backend/brim/architecture.md#plugin-intesa)
+→ [Arquitectura BRIM — notas de Intesa Sanpaolo](../../../developer/backend/brim/architecture/plugin_notes.md#plugin-intesa)

@@ -1578,10 +1578,28 @@ nav:
               - "Split & Promote": developer/backend/transactions/split_promote.md
               - Balance Validation: developer/backend/transactions/balance_validation.md
               - 📥 Import (BRIM):
-                  - Architecture: developer/backend/brim/architecture.md
+                  - Architecture:
+                      - Overview: developer/backend/brim/architecture/index.md
+                      - Workflow: developer/backend/brim/architecture/workflow.md
+                      - Files: developer/backend/brim/architecture/files.md
+                      - Concurrency: developer/backend/brim/architecture/concurrency.md
+                      - Parse Contract: developer/backend/brim/architecture/parse_contract.md
+                      - Settings: developer/backend/brim/architecture/settings.md
+                      - Plugin Notes: developer/backend/brim/architecture/plugin_notes.md
+                      - Fineco: developer/backend/brim/architecture/fineco.md
                   - Generic CSV Provider: developer/backend/brim/generic_csv.md
-                  - Danske Bank Importer: developer/backend/brim/danske_bank.md
-                  - Crédit Agricole Importer: developer/backend/brim/credit_agricole.md
+                  - Danske Bank Importer:
+                      - Overview: developer/backend/brim/danske_bank/index.md
+                      - Detection and Rows: developer/backend/brim/danske_bank/detection_and_rows.md
+                      - Pairing and Zones: developer/backend/brim/danske_bank/pairing_and_zones.md
+                      - Truth Points: developer/backend/brim/danske_bank/truth_points.md
+                      - Charges and Notices: developer/backend/brim/danske_bank/charges_and_notices.md
+                  - Crédit Agricole Importer:
+                      - Overview: developer/backend/brim/credit_agricole/index.md
+                      - Detection and Rows: developer/backend/brim/credit_agricole/detection.md
+                      - Pairing and Balances: developer/backend/brim/credit_agricole/pairing_and_balances.md
+                      - What the Parse Writes: developer/backend/brim/credit_agricole/parse.md
+                      - Account Rows: developer/backend/brim/credit_agricole/account_rows.md
                   - Scalable Capital Importers: developer/backend/brim/scalable.md
                   - Providers List: developer/backend/brim/providers_list.md
           - "📈 Assets (Pricing)":
@@ -1639,7 +1657,13 @@ nav:
                   - BOK Tech: developer/backend/fx/providers/bok.md
                   - BDI Tech: developer/backend/fx/providers/bdi.md
                   - BCB Tech: developer/backend/fx/providers/bcb.md
-          - "🕐 Scheduler (Daemon)": developer/backend/scheduler.md
+          - "🕐 Scheduler (Daemon)":
+              - Overview: developer/backend/scheduler/index.md
+              - Run Loop: developer/backend/scheduler/run_loop.md
+              - Provider Pauses and Failures: developer/backend/scheduler/pauses_and_failures.md
+              - Catch-up Progress: developer/backend/scheduler/catch_up_progress.md
+              - Several Workers: developer/backend/scheduler/workers.md
+              - Jobs and Logs: developer/backend/scheduler/jobs.md
           - "📧 Email (SMTP)":
               - Overview: developer/backend/email/index.md
               - Configuration & Checks: developer/backend/email/configuration.md
@@ -1654,9 +1678,33 @@ nav:
               - Verification Frontend: developer/backend/email/verification-frontend.md
               - Rate Limits: developer/backend/email/limits.md
               - Testing: developer/backend/email/testing.md
-          - "🧮 Financial Math Layer": developer/backend/financial_math.md
-          - "📉 Risk Engine": developer/backend/risk/architecture.md
-          - "🧮 Planner Engine (PAC allocator and Portfolio rebalancer)": developer/backend/pac_allocator.md
+          - "🧮 Financial Math Layer":
+              - Overview: developer/backend/financial_math/index.md
+              - Package Map: developer/backend/financial_math/package_map.md
+              - Layer Rules: developer/backend/financial_math/layer_rules.md
+              - Returns and Price Changes: developer/backend/financial_math/returns.md
+              - Portfolio Engine: developer/backend/financial_math/portfolio_engine.md
+              - Recomputed Days: developer/backend/financial_math/recomputed_days.md
+              - Engine Outputs: developer/backend/financial_math/portfolio_outputs.md
+              - Cash and Ledger Checks: developer/backend/financial_math/ledger_totals.md
+              - Guards and Tests: developer/backend/financial_math/guards_and_tests.md
+          - "📉 Risk Engine":
+              - Overview: developer/backend/risk/architecture/index.md
+              - Source Map: developer/backend/risk/architecture/source_map.md
+              - Request Flow: developer/backend/risk/architecture/request_flow.md
+              - Plugin Contract: developer/backend/risk/architecture/plugin_contract.md
+              - Data Quality: developer/backend/risk/architecture/data_quality.md
+              - Simulation and Optimization: developer/backend/risk/architecture/quant_workers.md
+              - API and Localization: developer/backend/risk/architecture/api.md
+              - Frontend Contract: developer/backend/risk/architecture/frontend.md
+              - Adding an Analytic: developer/backend/risk/architecture/adding_an_analytic.md
+          - "🧮 Planner Engine (PAC allocator and Portfolio rebalancer)":
+              - Overview: developer/backend/pac_allocator/index.md
+              - Tool Envelope: developer/backend/pac_allocator/tool_envelope.md
+              - Pipeline: developer/backend/pac_allocator/pipeline.md
+              - Solving and Proof: developer/backend/pac_allocator/solving.md
+              - Inputs and Outputs: developer/backend/pac_allocator/contract.md
+              - Edge Cases and Tests: developer/backend/pac_allocator/edge_cases_and_tests.md
       - 🎨 Frontend Development:
           - Overview: developer/frontend/index.md
           - "🧠 Core Architecture & State":

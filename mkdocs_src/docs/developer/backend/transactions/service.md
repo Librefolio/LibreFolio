@@ -765,7 +765,7 @@ row), leaving out the rows of `exclude_tx_ids`.
   movements cancel out keeps its line, at zero.
 - **Holdings** come from the layer too: `financial_math.ledger_totals.position_quantities()`
   sums the `quantity` of the broker's rows per asset, with the same date cut (see
-  [Ledger Control Totals](../financial_math.md#ledger-totals)). It skips a row of
+  [Ledger Control Totals](../financial_math/ledger_totals.md#ledger-totals)). It skips a row of
   quantity 0, so an asset whose rows all have quantity 0 has no line: read a missing
   line as zero.
 

@@ -33,7 +33,7 @@ not ingested here, except where a wiki page was stale because of them (the lots'
 - **T-1** ([[decisions/financial-math-one-home]]): renames first (`5dcfdec4f`), the cut second (`94901d98a`), so
   `git log --follow` stays continuous on the renamed files; no shims and no re-exports, because the tests patch module
   globals; an AST guard (`test_layer_boundaries.py`) for the boundaries, the docstring-only `__init__.py` files and
-  the old homes; D-11, the `financial-math.instructions.md` rules file; `developer/backend/financial_math.md`.
+  the old homes; D-11, the `financial-math.instructions.md` rules file; `developer/backend/financial_math/index.md`.
   Merged in train 45 (`d0d7e5e9f`); `all-backend` 12 390 passed, the base plus the 37 guard tests.
 - **devWiki**: the historian, working for workstream T, repointed the 58 «Source files» rows that cited moved modules
   (`aea95390d`); the 50 old paths left in the prose became backlog T-W1, realigned by this ingest on 2026-10-12.
@@ -99,4 +99,4 @@ was deleted. Pages: [[features/F-109]] (registered in step B8) and [[decisions/c
 | The layer | `backend/app/services/financial_math/__init__.py` |
 | The guard | `backend/test_scripts/test_services/test_financial_math/test_layer_boundaries.py` |
 | Rules (D-11) and the map | `.github/instructions/financial-math.instructions.md`, `.github/instructions/backend.instructions.md` |
-| Developer guide | `mkdocs_src/docs/developer/backend/financial_math.md` |
+| Developer guide | `mkdocs_src/docs/developer/backend/financial_math/index.md` |
