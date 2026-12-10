@@ -267,7 +267,7 @@ average cost comes from this one function.
 | Engine / service / lots tests (#32, breakdown) | `backend/test_scripts/test_services/test_financial/test_portfolio_cost_currency.py` |
 | Shared test helper for `average_costs` | `backend/test_scripts/test_services/_engine_average_costs.py` |
 | API regression (`TestIssue32PurchaseCostInReportCurrency`) | `backend/test_scripts/test_api/test_portfolio_api.py` |
-| Developer docs (layer rule, function, callers) | `mkdocs_src/docs/developer/backend/transactions/wac.md` |
+| Developer docs (layer rule, function, callers) | `mkdocs_src/docs/developer/backend/transactions/wac/index.md` |
 | Theory | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/weighted-average-cost.en.md` |
 | Theory — unrealized split by currency | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.en.md` |
 | Plan (decisions D1–D12, measurements) | `LibreFolio_developer_journal/Release_2/phases/30_wacUnification/plan-phase00WacUnification.prompt.md` |

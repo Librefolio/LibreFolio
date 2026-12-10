@@ -62,5 +62,5 @@ in 1.3 after this page was written; a negative cost basis does not stop the batc
 | Stages | `backend/app/services/transactions/transaction_batch_stages.py`, `backend/app/services/transactions/batch_edits.py`, `backend/app/services/transactions/batch_creates.py`, `backend/app/services/transactions/batch_costs.py` |
 | Service tests | `backend/test_scripts/test_services/test_transaction_service.py` |
 | Validate API tests | `backend/test_scripts/test_api/test_transactions_validate.py` |
-| Developer doc (service) | `mkdocs_src/docs/developer/backend/transactions/service.md` |
+| Developer doc (service) | `mkdocs_src/docs/developer/backend/transactions/service/index.md` |
 | Developer doc (balance validation) | `mkdocs_src/docs/developer/backend/transactions/balance_validation.md` |

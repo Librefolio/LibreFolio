@@ -86,4 +86,4 @@ recognised: the user deletes them once and imports again (the changelog and the 
 | Refusal codes | `backend/app/schemas/transactions/batch.py` |
 | Frontend link rules | `frontend/src/lib/features/transactions/chargeLinkRules.ts` |
 | Danske Bank split | `backend/app/services/brim_providers/broker_danske_bank/plugin.py` |
-| Developer manual | `mkdocs_src/docs/developer/backend/transactions/linked_charges.md` |
+| Developer manual | `mkdocs_src/docs/developer/backend/transactions/linked_charges/index.md` |

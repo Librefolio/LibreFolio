@@ -71,4 +71,4 @@ API test files.
 | Layer rule (D1) | `backend/app/services/financial_math/__init__.py` |
 | `MISSING_COST_BASIS` issue with `navigate_asset` | `backend/app/services/financial_math/portfolio/data_quality.py` |
 | Settings validation | `backend/app/schemas/settings.py` |
-| Developer doc (WAC) | `mkdocs_src/docs/developer/backend/transactions/wac.md` |
+| Developer doc (WAC) | `mkdocs_src/docs/developer/backend/transactions/wac/index.md` |

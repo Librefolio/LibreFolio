@@ -259,7 +259,7 @@ The provider-event test had to date its event yesterday: [[problems/provider-eve
 | Vitest | `frontend/src/lib/features/transactions/events/EventExistsPanel.test.ts` |
 | E2E, the window | `frontend/e2e/transactions/tx-event-create-exists.spec.ts` |
 | E2E, the editor's save | `frontend/e2e/assets/asset-event-editor-save.spec.ts` |
-| Developer docs | `mkdocs_src/docs/developer/backend/assets/events.md` |
+| Developer docs | `mkdocs_src/docs/developer/backend/assets/events/index.md` |
 | Developer docs, the post-migration fixes | `mkdocs_src/docs/developer/architecture/database/index.md` |
 | User guide, the data editor | `mkdocs_src/docs/user/assets/detail/data-editor.en.md` |
 | User guide, events and «+ New event» | `mkdocs_src/docs/user/assets/detail/events.en.md` |

@@ -108,5 +108,5 @@ T-1's rename commit (`5dcfdec4f`, so `git log --follow` on `fifo/engine.py` keep
 | Orchestration service (calls the engine) | `backend/app/services/lots_analysis_service.py` |
 | Public DTO | `backend/app/schemas/portfolio.py` |
 | Engine-level tests | `backend/test_scripts/test_services/test_financial/test_fifo_lot_engine.py` |
-| Developer docs | `mkdocs_src/docs/developer/backend/transactions/fifo_lot_engine.md` |
+| Developer docs | `mkdocs_src/docs/developer/backend/transactions/fifo_lot_engine/index.md` |
 | User-facing doc | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.en.md` |

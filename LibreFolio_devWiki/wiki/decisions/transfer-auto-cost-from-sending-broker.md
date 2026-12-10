@@ -70,7 +70,7 @@ at 300 on 3 April, the receiving side on 5 April:
   E2E specs on WAC and promotes.
 - Unchanged: Auto with no position stays 0, by decision P-1 ([[decisions/auto-cost-basis-zero-without-position]]);
   the facade's other callers (`POST /portfolio/wac`, removed since in `d5e467847`; the PAC); the frontend.
-- The docs were aligned: `developer/backend/transactions/wac.md`, `developer/backend/transactions/split_promote.md`,
+- The docs were aligned: `developer/backend/transactions/wac/index.md`, `developer/backend/transactions/split_promote.md`,
   and `developer/architecture/database/brokers_transactions.md`, where an older error was corrected too —
   `_compute_wac_for_auto_items()` writes the cost, `compute_wac_iterative()` only reads it. The theory page says it in
   all four languages: the sending position when the units left, before the outgoing leg.
@@ -92,7 +92,7 @@ at 300 on 3 April, the receiving side on 5 April:
 | The facade, `compute_wac_iterative` | `backend/app/services/portfolio_service.py` |
 | The average-cost function (unchanged) | `backend/app/services/financial_math/average_cost.py` |
 | P30–P35 | `backend/test_scripts/test_api/test_wac_inline.py` |
-| Developer doc | `mkdocs_src/docs/developer/backend/transactions/wac.md` |
+| Developer doc | `mkdocs_src/docs/developer/backend/transactions/wac/index.md` |
 | Data model doc | `mkdocs_src/docs/developer/architecture/database/brokers_transactions.md` |
 | Theory | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/weighted-average-cost.en.md` |
 | Plan 40 | `LibreFolio_developer_journal/Release_2/phases/40_transferCostBasis/plan-phase00TransferCostBasis.prompt.md` |

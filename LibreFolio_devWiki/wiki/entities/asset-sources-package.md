@@ -96,4 +96,4 @@ responsibility with **no contract change**.
 | Web link finder | `backend/app/services/assets/web_link_finder.py` |
 | Market calendar | `backend/app/services/assets/market_calendar.py` |
 | Yahoo provider | `backend/app/services/asset_source_providers/yahoo_finance/plugin.py` |
-| Developer doc | `mkdocs_src/docs/developer/backend/assets/architecture.md` |
+| Developer doc | `mkdocs_src/docs/developer/backend/assets/architecture/index.md` |
