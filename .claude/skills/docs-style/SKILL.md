@@ -319,8 +319,8 @@ it, **where** it runs (host terminal, inside the container, `.env`).
 A page about something the user sees **shows it**. The gallery holds about 190 shots per language and theme
 (`mkdocs_src/docs/gallery/<viewport>/<lang>/<theme>/<category>/`): before writing a page about a screen, a dialog or a chart, look for its shots
 (`ls mkdocs_src/docs/gallery/desktop/en/light/<category>/`) and put the main one under the first heading. A user or
-admin page about a screen with no image at all is a page to fix. Models: `user/fx/detail/` (one shot per sub-page),
-`user/dashboard/charts`, `admin/email_flows` (one diagram per flow).
+admin page about a screen with no image at all is a page to fix. Models: `user/fx/detail/` and
+`user/dashboard/charts/` (one shot per sub-page), `admin/email_flows` (one diagram per flow).
 
 **An image replaces text, it does not illustrate it.** The text tells the **idea** and leans on the image to show it;
 it never describes, cell by cell, what the image already shows.
@@ -356,9 +356,9 @@ One image per subject the reader sees: a screen, a dialog, a block of a screen, 
 paragraph. Measured on the pages the developer praised (10/12/2026): `user/fx/detail/` has one shot per sub-page
 (380–800 words each); `user/dashboard/risk` one per `##` (5 in 2700 words); `user/dashboard/kpi-cards` one per card.
 
-- **Never the same shot twice on a page.** ❌ `user/transactions/import/how-to` opened with a carousel of seven wizard
-  steps, then showed five of them again in their own sections: the carousel added nothing. ✅ Each step's shot once,
-  under its step.
+- **Never the same shot twice on a page.** ❌ `user/transactions/import/how-to`, before its split, opened with a
+  carousel of seven wizard steps, then showed five of them again in their own sections: the carousel added
+  nothing. ✅ Each step's shot once, under its step.
 - **A split takes the shots along.** Each sub-page gets the shot of its subject, as `user/fx/detail/` does. ❌ After
   the `user/dashboard/positions/` split all its shots sat in the index carousel, and `holdings`, `period` and
   `lot-blocks` had none, though the gallery holds `positions-holdings-table`, `positions-performance-table` and
@@ -367,11 +367,11 @@ paragraph. Measured on the pages the developer praised (10/12/2026): `user/fx/de
 #### Carousel or single image
 
 - **Carousel** (`lf-screenshot-carousel`): several states of **one** thing, which the reader compares by flipping —
-  the **Abs** and **%** modes of one chart (`user/dashboard/charts`), the Type, Sector and Area tabs of one panel
+  the **Abs** and **%** modes of one chart (`user/dashboard/charts/growth`), the Type, Sector and Area tabs of one panel
   in **Now** and **History**, the transaction form for each type (`user/transactions/form`). `data-title` names the
   state, so the text does not list them.
 - **Single image**: one screen or one dialog, which the text below talks about. When a section talks about one state
-  only, it gets that state as a single image: `user/dashboard/charts` gives **Line**, **Candles** and **Income** one
+  only, it gets that state as a single image: `user/dashboard/charts/pnl` gives **Line**, **Candles** and **Income** one
   shot each, under their own headings.
 
 #### Mermaid or screenshot
@@ -386,7 +386,7 @@ paragraph. Measured on the pages the developer praised (10/12/2026): `user/fx/de
 #### What to write under a chart or a diagram
 
 The picture shows the shape; the text says what the shape **means**, which the picture cannot say. The models, all
-from `user/dashboard/charts` and `fifo-lot-analysis`:
+from `user/dashboard/charts/` and `fifo-lot-analysis`:
 
 | The text says | Example |
 |---|---|
@@ -403,10 +403,10 @@ Require Email Verification cannot be turned on»*, and a `!!! info "🛡️ Why"
 The text never says: the colour of a series the legend already names, which button sits in which corner, the columns
 of a table on screen, the list of what a screen holds.
 
-- ❌ `user/dashboard/charts`, P&L **Line**: *«The line is green above zero and red below. A dashed grey line marks the
+- ❌ `user/dashboard/charts/pnl`, **Line**: *«The line is green above zero and red below. A dashed grey line marks the
   P&L of the first day in view: the gap to it is what you gained or lost since the left edge.»*
 - ✅ *«The gap to the dashed line is what you gained or lost since the left edge of the chart.»*
-- ❌ `user/dashboard/charts`, Allocation, under a carousel of its six charts: *«the pie for Now, the area chart for
+- ❌ `user/dashboard/charts/allocation-panel`, under a carousel of its six charts: *«the pie for Now, the area chart for
   History»*, and further down *«a donut for Type, Sector and Asset, a world map for Area»*.
 - ✅ *«**Now** is the split on the last day of the range; **History** shows how it shifted, handy to see
   rebalancing.»*
@@ -414,14 +414,14 @@ of a table on screen, the list of what a screen holds.
   (AGPL-3.0); Links to the GitHub repository and documentation; A Support LibreFolio card…»*
 - ✅ *«Which version runs here, under which license, and where to get help.»* + the shot; then only what the shot does
   not show, such as the system information below it and its copy-for-issue button.
-- ❌ `user/transactions/import/how-to`, Review: *«Every row to import in one grid — status, date, type, security,
+- ❌ `user/transactions/import/how-to/review`: *«Every row to import in one grid — status, date, type, security,
   broker, quantity, cash and tags»*, right above the grid.
 - ✅ *«The last check before anything is saved: match each security, then read the status badges.»*
 
 #### The `alt` describes, the prose explains
 
 The `alt` attribute says what the image shows, in full, for a screen reader and for a reader whose image does not
-load. `user/dashboard/charts`: *«The Portfolio Growth chart in P&L mode, Line view: the Total P&L line in green, the
+load. `user/dashboard/charts/pnl`: *«The Portfolio Growth chart in P&L mode, Line view: the Total P&L line in green, the
 dashed grey line at the P&L of the first day in view, and a dashed line per broker»*. The description lives there,
 once; the prose does not repeat it.
 
@@ -463,7 +463,7 @@ then the public site's. The loader picks the reader's language and theme.
 
 - **A part of a screen.** `kpi-card-crop-container`, `chart-crop-container` and `alloc-crop-container`
   (`static/extra.css`) show a part of a full-screen shot, with pixel offsets for the 1280 px desktop viewport
-  (`user/dashboard/kpi-cards`, `user/dashboard/charts`). A change of layout moves them; for a new part of a screen,
+  (`user/dashboard/kpi-cards`, `user/dashboard/charts/`). A change of layout moves them; for a new part of a screen,
   prefer a gallery shot of the element itself.
 - **A shot that does not exist yet** is added to the gallery spec (`frontend/e2e/gallery.spec.ts`, fixtures
   `frontend/e2e/fixtures/gallery*.ts`) and generated with `./dev.py mkdocs gallery -f "<name>"`; until then, the
