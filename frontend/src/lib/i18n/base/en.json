@@ -157,7 +157,8 @@
     "warning": "Warning",
     "switchOn": "ON",
     "switchOff": "OFF",
-    "clipboardSizeK": "({count}K characters)"
+    "clipboardSizeK": "({count}K characters)",
+    "tryAgain": "Try again"
   },
   "csvImport": {
     "title": "Import CSV Data",

@@ -1016,7 +1016,6 @@
           "failed": {
             "title": "Impossible de relire les données copiées",
             "body": "Rien n’a été calculé. Réessayez, ou calculez avec les valeurs copiées précédemment.",
-            "retry": "Réessayer",
             "proceed": "Calculer avec les données copiées"
           },
           "notice": {

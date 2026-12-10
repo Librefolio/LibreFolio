@@ -73,8 +73,7 @@
     "awaitingRestore": {
       "title": "Restoring your data",
       "message": "We are putting your data back in place: try again in a few minutes.",
-      "autoReload": "This page reloads by itself when your data is ready.",
-      "retry": "Try again"
+      "autoReload": "This page reloads by itself when your data is ready."
     },
     "restoreInterrupted": {
       "title": "The restore stopped half way",

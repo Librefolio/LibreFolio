@@ -135,7 +135,6 @@
       "label": "LibreFolio total space (MB)",
       "hint": "The most space LibreFolio may take in total: database, files, reports, backups, and a restore under way (the uploaded archive and its opened version). Past it, files, reports and backups made by hand are refused; your data and automatic backups are never stopped. Enter 0 for no limit.",
       "locked": "The space limit is set by whoever hosts this instance.",
-      "save": "Save",
       "saved": "Saved.",
       "errors": {
         "invalid": "Enter a whole number of 0 or more.",
@@ -156,7 +155,6 @@
     "errors": {
       "load": "The space used could not be loaded. Try again."
     },
-    "retry": "Try again",
     "advanced": {
       "title": "Advanced"
     }

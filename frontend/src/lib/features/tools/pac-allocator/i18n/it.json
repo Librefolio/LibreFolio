@@ -1016,7 +1016,6 @@
           "failed": {
             "title": "Non è stato possibile rileggere i dati copiati",
             "body": "Non è stato calcolato nulla. Riprova, oppure calcola con i valori copiati in precedenza.",
-            "retry": "Riprova",
             "proceed": "Calcola con i dati copiati"
           },
           "notice": {

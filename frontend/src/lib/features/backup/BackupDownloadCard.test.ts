@@ -414,7 +414,7 @@ describe('BackupDownloadCard — failures', () => {
         const error = screen.getByTestId('backup-error');
         expect(error).toHaveAttribute('data-error-code', code);
         expect(error).toHaveTextContent(exactly(`backup.download.errors.${code}`));
-        expect(screen.getByTestId('backup-create'), 'a new attempt is always offered').toHaveTextContent(exactly('backup.download.retry'));
+        expect(screen.getByTestId('backup-create'), 'a new attempt is always offered').toHaveTextContent(exactly('common.tryAgain'));
         expect(screen.queryByTestId('backup-progress')).toBeNull();
         expect(screen.queryByTestId('backup-ready')).toBeNull();
 

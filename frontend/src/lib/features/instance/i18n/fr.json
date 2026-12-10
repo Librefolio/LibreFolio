@@ -73,8 +73,7 @@
     "awaitingRestore": {
       "title": "Restauration de vos données",
       "message": "Nous remettons vos données en place : réessayez dans quelques minutes.",
-      "autoReload": "Cette page se recharge d'elle-même quand vos données sont prêtes.",
-      "retry": "Réessayer"
+      "autoReload": "Cette page se recharge d'elle-même quand vos données sont prêtes."
     },
     "restoreInterrupted": {
       "title": "La restauration s'est arrêtée à mi-chemin",

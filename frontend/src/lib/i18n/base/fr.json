@@ -157,7 +157,8 @@
     "warning": "Avertissement",
     "switchOn": "OUI",
     "switchOff": "NON",
-    "clipboardSizeK": "({count}K caractères)"
+    "clipboardSizeK": "({count}K caractères)",
+    "tryAgain": "Réessayer"
   },
   "csvImport": {
     "title": "Importer des données CSV",

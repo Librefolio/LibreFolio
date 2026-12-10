@@ -70,7 +70,7 @@
         <div class={FINDING_CLASSES.error} role="alert" data-testid="security-load-error">
             <AlertCircle class={ICON_CLASSES.error} aria-hidden="true" />
             <p class="flex-1">{$_('settings.securityTab.loadError')}</p>
-            <Button label={$_('settings.securityTab.retry')} variant="chip" tone="danger" size="sm" onclick={() => void checks.reload()} data-testid="security-retry" />
+            <Button label={$_('common.tryAgain')} variant="chip" tone="danger" size="sm" onclick={() => void checks.reload()} data-testid="security-retry" />
         </div>
     {/if}
 
