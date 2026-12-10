@@ -23,7 +23,7 @@ Pour les personnes qui installent et exploitent LibreFolio. Presque tout se fait
     - 📬 **[E-mail : liens et messages](email_flows.md)** : invitations et réinitialisations de mot de passe, mots de passe oubliés et leurs limites, vérification de l'adresse e-mail, avis de changement d'adresse e-mail.
     - 🛠️ **[E-mail : quand cela ne fonctionne pas](email_troubleshooting.md)** : les erreurs, ce que dit le journal, notes de sécurité SMTP.
 - ⚙️ **[Paramètres globaux](settings.md)** : les paramètres d'exécution (TTL de session, limites de téléversement, intervalles de synchronisation des données de marché), les onglets **Administration** et les vérifications de **Sécurité** de l'instance.
-- 👥 **[Utilisateurs et invitations](users.md)** : l'onglet **Utilisateurs** de l'application : invitations, liens de réinitialisation du mot de passe, droits d'administrateur, désactivation et suppression.
+- 👥 **[Utilisateurs et invitations](users/index.md)** : l'onglet **Utilisateurs** de l'application : invitations, liens de réinitialisation du mot de passe, droits d'administrateur, désactivation et suppression.
 
 ### 🧹 Maintenance et exploitation
 - 🛠️ **[Outils d'administration en ligne de commande](cli_tools.md)** : le script `dev.py` pour la gestion des utilisateurs, les mises à niveau de la base de données et les sauvegardes de l'instance.

@@ -110,7 +110,7 @@ Sur une instance hébergée par quelqu'un d'autre, la ligne de commande se trouv
 - 🛠️ **[Outils d’administration en ligne de commande : sauvegardes](../cli_backup.md)** — « Sauvegarder l'instance » : toutes les options et tous les messages de `backup create`, `inspect`, `restore`, `decrypt` et `pending`, et « Sauvegarder avec Docker »
 - 📂 **[Structure du système de fichiers](../filesystem.md)** — Le répertoire de données, `secrets/` et une copie faite à la main
 - 🐳 **[Installation avec Docker](../../user/installation.md)** — Installer LibreFolio et le mettre à jour
-- 👥 **[Utilisateurs et invitations](../users.md)** — Réactiver ou supprimer des comptes et envoyer de nouveaux liens
+- 👥 **[Utilisateurs et invitations](../users/index.md)** — Réactiver ou supprimer des comptes et envoyer de nouveaux liens
 - 📧 **[E-mail](../email.md)** — Les variables d'e-mail, qu'aucune archive ne contient
 - 📝 **[Variables d'environnement](../configuration.md)** — « La clé d'instance » et toutes les options de `.env`
 - 🧑‍💻 Pour les développeurs : **[Restaurer une sauvegarde](../../developer/architecture/security/backup-restore.md#backup-restore)** — L'échange, le journal, le retour en arrière et le redémarrage

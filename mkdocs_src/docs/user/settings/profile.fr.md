@@ -16,7 +16,7 @@ Lorsque l'onglet est déverrouillé, chaque champ modifié affiche ses propres b
 
 Survolez votre avatar (une fois l'onglet déverrouillé) et cliquez sur la superposition d'appareil photo 📷 pour ouvrir le sélecteur d'image : choisissez une image existante dans la [bibliothèque de fichiers](../files/index.md), une image partagée ou l'une des vôtres, ou téléversez-en une nouvelle. Les téléversements passent par l'**[outil de recadrage d'image](../misc/image-crop.md)** avec le préréglage *avatar* (recadrage carré, aperçu circulaire).
 
-L'avatar est enregistré immédiatement et est utilisé dans toute l'application partout où votre identité apparaît — barre latérale, partage de courtier et listes de collaborateurs. Les administrateurs le voient également dans **[Paramètres › Administration › Utilisateurs](../../admin/users.md#accounts)**, à côté de votre nom d'utilisateur.
+L'avatar est enregistré immédiatement et est utilisé dans toute l'application partout où votre identité apparaît — barre latérale, partage de courtier et listes de collaborateurs. Les administrateurs le voient également dans **[Paramètres › Administration › Utilisateurs](../../admin/users/accounts.md#accounts)**, à côté de votre nom d'utilisateur.
 
 Étant donné que les autres utilisateurs voient votre avatar, son image est **partagée** : une image que vous téléversez ici est stockée en tant que partagée, et l'une de vos images personnelles devient partagée lorsque vous la choisissez, avec un avis (voir [Partagée ou personnelle](../files/index.md#visibility)).
 
@@ -105,7 +105,7 @@ Si la boîte de dialogue ne peut pas charger cette liste, elle ne vous laisse pa
 
 !!! warning "Irréversible"
 
-    La suppression de votre compte est irréversible. Si vous êtes le **seul administrateur actif** de l'instance, la suppression est refusée : commencez par faire d'un autre compte un administrateur, depuis l'onglet [Utilisateurs](../../admin/users.md).
+    La suppression de votre compte est irréversible. Si vous êtes le **seul administrateur actif** de l'instance, la suppression est refusée : commencez par faire d'un autre compte un administrateur, depuis l'onglet [Utilisateurs](../../admin/users/index.md).
 
 ---
 

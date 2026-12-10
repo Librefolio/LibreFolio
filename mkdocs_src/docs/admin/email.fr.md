@@ -315,7 +315,7 @@ le voient. L'icône de livre en haut ouvre cette page.
 
 Avec l'état **Prêt** et une `LIBREFOLIO_PUBLIC_URL` utilisable, l'onglet affiche *Les liens des e-mails commencent
 par …*, suivi de cette adresse, et vérifie depuis ce navigateur que **cette** instance y répond. C'est la même
-vérification signée que dans les boîtes de dialogue d'invitation et de réinitialisation ([L'adresse serveur d'un lien](users.md#server-address)).
+vérification signée que dans les boîtes de dialogue d'invitation et de réinitialisation ([L'adresse serveur d'un lien](users/share_link.md#server-address)).
 
 | Message | Ce que cela signifie |
 | --- | --- |
@@ -370,7 +370,7 @@ répond pas met du temps à échouer.
   comme le mot de passe SMTP
 - 🩺 **[Configuration : contrôles et protections](configuration_security.md)** — Les contrôles au démarrage
 - ⚙️ **[Paramètres globaux](settings.md)** — L'interrupteur **Vérification Email Requise**
-- 👥 **[Utilisateurs et invitations](users.md)** — Comptes en attente et comment en laisser entrer un
+- 👥 **[Utilisateurs et invitations](users/index.md)** — Comptes en attente et comment en laisser entrer un
 - 🛠️ **[Outils en ligne de commande](cli_tools.md)** — Liens d'invitation et de réinitialisation de mot de passe depuis la ligne
   de commande
 - 🐳 **[Docker avancé](docker_advanced.md)** — Le fichier Compose et l'utilisateur qui exécute LibreFolio

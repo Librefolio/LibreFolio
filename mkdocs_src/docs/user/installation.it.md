@@ -135,7 +135,7 @@ Docker scarica l'immagine ufficiale da GHCR e avvia LibreFolio. Il tag `latest` 
 
 Apri il browser all'indirizzo **`http://localhost:6040`**.
 
-Alla prima visita, LibreFolio mostra la pagina di accesso: clicca su **Registrati qui** per creare il tuo account. Il primo account diventa automaticamente **amministratore**; per consentire l'accesso ad altre persone, invia loro un [link di invito](../admin/users.md#invitations).
+Alla prima visita, LibreFolio mostra la pagina di accesso: clicca su **Registrati qui** per creare il tuo account. Il primo account diventa automaticamente **amministratore**; per consentire l'accesso ad altre persone, invia loro un [link di invito](../admin/users/invitations.md#invitations).
 
 ??? tip "🖥️ Monitora lo stato e i log (opzionale)"
 

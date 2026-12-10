@@ -87,7 +87,7 @@ Es la misma variable que la línea de comandos pone delante de los enlaces que i
 Un enlace de invitación o de restablecimiento de contraseña creado por un administrador se puede enviar por correo electrónico, en lugar de copiarlo a mano.
 
 Condición: correo electrónico **Listo** y una `LIBREFOLIO_PUBLIC_URL` utilizable ([Correos electrónicos con un enlace](#public-url)).
-Entonces los diálogos de invitación y de restablecimiento de contraseña de [Usuarios e invitaciones](users.md#send-by-email) muestran **Enviar por correo electrónico** bajo el enlace.
+Entonces los diálogos de invitación y de restablecimiento de contraseña de [Usuarios e invitaciones](users/share_link.md#send-by-email) muestran **Enviar por correo electrónico** bajo el enlace.
 
 ```mermaid
 ---
@@ -216,11 +216,11 @@ Es seguro porque cambiar la dirección de correo de una cuenta pide la contrase�
 
 | Estado de la instancia | Qué muestra la página |
 | --- | --- |
-| Correo electrónico **Listo** y una `LIBREFOLIO_PUBLIC_URL` utilizable | **¿Olvidaste tu contraseña?** abre el formulario para ello, sin los comandos del servidor (se quedan en [Herramientas de línea de comandos](cli_tools.md#reset-a-password-or-lock-an-account)). Tras una solicitud, el formulario dice *Correo enviado: revisa también la carpeta de spam.*, lo mismo para todos, y su botón hace una cuenta atrás de 5 minutos, el intervalo por cuenta, antes de la siguiente solicitud; recargar la página mantiene la cuenta atrás. En una instancia gestionada, el consejo de la última fila aparece también bajo el formulario. |
+| Correo electrónico **Listo** y una `LIBREFOLIO_PUBLIC_URL` utilizable | **¿Olvidaste tu contraseña?** abre el formulario para ello, sin los comandos del servidor (se quedan en [Herramientas de línea de comandos](users/command_line.md#reset-a-password-or-lock-an-account)). Tras una solicitud, el formulario dice *Correo enviado: revisa también la carpeta de spam.*, lo mismo para todos, y su botón hace una cuenta atrás de 5 minutos, el intervalo por cuenta, antes de la siguiente solicitud; recargar la página mantiene la cuenta atrás. En una instancia gestionada, el consejo de la última fila aparece también bajo el formulario. |
 | En caso contrario, en tu propia instalación | Ese comando, abierto, bajo la advertencia: *La recuperación por correo electrónico no está disponible en esta instancia. Restablece tu contraseña desde la terminal del servidor o pide a tu administrador un enlace de restablecimiento de contraseña.* |
 | En caso contrario, en una instancia gestionada, o cuando la página no puede leer la configuración de la instancia desde el servidor | Solo el consejo: *Pide a tu administrador un enlace de restablecimiento de contraseña: puede crear uno para tu cuenta.* |
 
-Un administrador crea ese enlace en **Configuración › Administración › Usuarios**, incluso sin correo electrónico ([Enlaces de restablecimiento de contraseña](users.md#reset-links)).
+Un administrador crea ese enlace en **Configuración › Administración › Usuarios**, incluso sin correo electrónico ([Enlaces de restablecimiento de contraseña](users/reset_links.md#reset-links)).
 
 **Los límites:**
 
@@ -547,8 +547,8 @@ Pasa el cursor sobre la insignia, o abre la fila, para ver la indicación: el pr
 | Paso | Hechos que el diagrama no dice |
 | --- | --- |
 | El lugar del límite de usuarios (`LIBREFOLIO_MAX_USERS`) | Se ocupa como si fuera una invitación abierta. El lugar vuelve a estar libre cuando caduca el último enlace enviado, 24 horas después; en una instancia llena, **Enviar el enlace de nuevo** le dice al propietario que te lo pida. |
-| **Reactivar** ([Cuentas en espera de su correo](users.md#waiting)), o `user activate` en la [línea de comandos](cli_tools.md) | Deja entrar a la cuenta sin el correo: puede iniciar sesión de inmediato, y los enlaces ya enviados dejan de funcionar. Mientras el enlace es válido, el lugar ya está contado, así que **Reactivar** funciona incluso en una instancia llena y `user activate` no imprime ninguna advertencia de límite. Una vez caducado el enlace, se necesita un lugar libre, como para cualquier cuenta desactivada. |
-| **Eliminar** ([Eliminar una cuenta](users.md#delete)) | Para rechazarla. La propia pestaña Usuarios no ofrece **Desactivar** para una cuenta que no está activa: allí, **Eliminar** es la forma. |
+| **Reactivar** ([Cuentas en espera de su correo](users/waiting.md#waiting)), o `user activate` en la [línea de comandos](cli_tools.md) | Deja entrar a la cuenta sin el correo: puede iniciar sesión de inmediato, y los enlaces ya enviados dejan de funcionar. Mientras el enlace es válido, el lugar ya está contado, así que **Reactivar** funciona incluso en una instancia llena y `user activate` no imprime ninguna advertencia de límite. Una vez caducado el enlace, se necesita un lugar libre, como para cualquier cuenta desactivada. |
+| **Eliminar** ([Eliminar una cuenta](users/delete.md#delete)) | Para rechazarla. La propia pestaña Usuarios no ofrece **Desactivar** para una cuenta que no está activa: allí, **Eliminar** es la forma. |
 | `user deactivate` en la línea de comandos, o la API de administrador con `is_active: false` | Para rechazarla. Desactivada, deja de esperar: sus enlaces dejan de funcionar, su lugar queda libre, su fila muestra **Desactivada** desde entonces, e iniciar sesión le dice al propietario que la cuenta está deshabilitada. |
 
 El endpoint de la API de administrador:
@@ -625,14 +625,14 @@ flowchart TD
 | | El cambio que espera |
 | --- | --- |
 | **Los dos correos** | Una **confirmación** con el enlace a la dirección nueva, y un **aviso** «se solicitó un cambio» a la dirección que la cuenta tiene ahora, enviado después de la respuesta. Ambos abren con un simple «Hola:» y no dicen nada de la otra dirección; el aviso no tiene enlace. La confirmación también escribe el enlace completo bajo su botón, para los programas de correo que eliminan enlaces de los botones. |
-| **El enlace** | 24 horas, una vez. Se sustituye, nunca se acumula: una solicitud nueva, un «Enviar de nuevo» o una cancelación dejan válido solo el más reciente; un cambio o restablecimiento de contraseña, una desactivación o una revocación de un administrador ([Enlaces de cuenta](users.md#account-links)) lo terminan. |
+| **El enlace** | 24 horas, una vez. Se sustituye, nunca se acumula: una solicitud nueva, un «Enviar de nuevo» o una cancelación dejan válido solo el más reciente; un cambio o restablecimiento de contraseña, una desactivación o una revocación de un administrador ([Enlaces de cuenta](users/account_links.md#account-links)) lo terminan. |
 | **Quién puede confirmar** | Solo la cuenta que lo solicitó, con la sesión iniciada. En cuanto se abre el enlace, la página lo comprueba sin gastarlo: sin esa sesión pide iniciar sesión; con la de otra cuenta dice que el enlace no es de esa cuenta, nunca de quién es; un enlace que ya no es válido dice por qué a cualquiera. Solo el clic en **Confirmar** cambia algo, así que un programa de correo que abre enlaces por sí mismo no confirma nada. |
 | **Una dirección ocupada** | No se reserva mientras espera. Si otra cuenta la toma primero, el enlace deja de funcionar, y se rechaza un «Enviar de nuevo». La página se lo dice a esta cuenta al hacer clic en **Confirmar**: la comprobación al abrir no mira la dirección. |
 | **Límites** | Por cuenta: 5 correos de confirmación por hora, y «Enviar de nuevo» no antes de 60 segundos desde el último. Por bandeja de entrada nueva: 3 por hora, se escriba como se escriba la dirección ([Contraseñas olvidadas](#forgot-password)). Por bandeja de entrada antigua: 3 avisos «se solicitó un cambio» por hora, aparte de los avisos de un cambio completado. Y el [límite por hora](email.md) de la instancia. Superado un límite, se rechaza la solicitud (`429`, con la espera) y no se escribe nada. |
 | **Cuando el correo no sale** | El rechazo o el silencio del servidor termina la solicitud: el enlace se revoca y nada espera (`502`); un límite agotado es un `429`. **Nunca** un fallback al cambio inmediato: eso se saltaría la comprobación. Los correos que no salieron no cuentan para ningún límite. |
 | **El propietario de una instancia gestionada** | Sin cambios: no puede cambiar su dirección desde Perfil, y el cambio del host se confirma con un enlace que recibe en la dirección nueva, sin necesidad de sesión ([Cambios de dirección de correo electrónico](#email-change-notice)). |
 
-El administrador ve la cuenta marcada como **Cambio de correo pendiente** en la pestaña [Usuarios](users.md), y puede revocar el enlace. Los correos de un cambio **completado** se envían cuando se confirma con el clic: consulta más abajo.
+El administrador ve la cuenta marcada como **Cambio de correo pendiente** en la pestaña [Usuarios](users/index.md), y puede revocar el enlace. Los correos de un cambio **completado** se envían cuando se confirma con el clic: consulta más abajo.
 
 ---
 

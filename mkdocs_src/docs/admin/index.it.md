@@ -23,7 +23,7 @@ Per chi installa e gestisce LibreFolio. Quasi tutto si fa in uno di tre posti: d
     - 📬 **[Email: link e messaggi](email_flows.md)**: inviti e reimpostazioni della password, password dimenticate e relativi limiti, verifica dell'email, avviso di modifica dell'email.
     - 🛠️ **[Email: quando non funziona](email_troubleshooting.md)**: gli errori, cosa dice il log, note di sicurezza SMTP.
 - ⚙️ **[Impostazioni globali](settings.md)**: le impostazioni di runtime (TTL della sessione, limiti di caricamento, intervalli di sincronizzazione dei dati di mercato), le schede **Amministrazione** e i controlli **Sicurezza** dell'istanza.
-- 👥 **[Utenti e inviti](users.md)**: la scheda **Utenti** dell'app: inviti, link di reimpostazione della password, diritti di amministratore, disattivazione ed eliminazione.
+- 👥 **[Utenti e inviti](users/index.md)**: la scheda **Utenti** dell'app: inviti, link di reimpostazione della password, diritti di amministratore, disattivazione ed eliminazione.
 
 ### 🧹 Manutenzione e operazioni
 - 🛠️ **[Strumenti di amministrazione CLI](cli_tools.md)**: lo script `dev.py` per gestione utenti, aggiornamenti del database e backup dell'istanza.

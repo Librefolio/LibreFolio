@@ -110,7 +110,7 @@ Su un'istanza che qualcuno ospita per te, la riga di comando è sul loro server:
 - 🛠️ **[Strumenti di amministrazione CLI: Backup](../cli_backup.md)** — «Esegui il backup dell'istanza»: ogni opzione e messaggio di `backup create`, `inspect`, `restore`, `decrypt` e `pending`, e «Esegui il backup con Docker»
 - 📂 **[Struttura del filesystem](../filesystem.md)** — La directory dei dati, `secrets/` e una copia fatta a mano
 - 🐳 **[Installazione con Docker](../../user/installation.md)** — Installare LibreFolio e aggiornarlo
-- 👥 **[Utenti e inviti](../users.md)** — Riattiva o elimina account e invia nuovi link
+- 👥 **[Utenti e inviti](../users/index.md)** — Riattiva o elimina account e invia nuovi link
 - 📧 **[Email](../email.md)** — Le variabili email, che nessun archivio contiene
 - 📝 **[Variabili d'ambiente](../configuration.md)** — «La chiave dell'istanza» e ogni opzione di `.env`
 - 🧑‍💻 Per gli sviluppatori: **[Ripristinare un backup](../../developer/architecture/security/backup-restore.md#backup-restore)** — Lo scambio, il journal, il rollback e il riavvio

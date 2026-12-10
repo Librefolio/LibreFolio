@@ -188,7 +188,7 @@ Reinicia LibreFolio. Con Docker Compose, ejecuta `docker compose up -d`.
 #### 📡 La comprobación de dirección de un enlace para compartir {: #csp-address-check }
 
 El campo **Dirección del servidor** de los diálogos de invitación y de restablecimiento de contraseña de la pestaña
-[Usuarios](users.md#server-address) no pide datos a la dirección: la política lo impediría. Carga una imagen
+[Usuarios](users/share_link.md#server-address) no pide datos a la dirección: la política lo impediría. Carga una imagen
 diminuta y transparente desde la dirección que escribiste, `/api/v1/auth/address-probe.png`, que la política permite, y
 lee su tamaño: un tamaño dice que **esta** instancia responde ahí, otro dice que responde otra cosa.
 

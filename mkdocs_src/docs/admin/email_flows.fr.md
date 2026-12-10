@@ -87,7 +87,7 @@ C'est la même variable que la ligne de commande place devant les liens qu'elle 
 Un lien d'invitation ou de réinitialisation de mot de passe créé par un administrateur peut être envoyé par e-mail, au lieu d'être copié à la main.
 
 Condition : e-mail **Prêt** et un `LIBREFOLIO_PUBLIC_URL` utilisable ([E-mails avec un lien](#public-url)).
-Alors les boîtes de dialogue d'invitation et de réinitialisation de mot de passe de [Utilisateurs & invitations](users.md#send-by-email) affichent **Envoyer par e-mail** sous le lien.
+Alors les boîtes de dialogue d'invitation et de réinitialisation de mot de passe de [Utilisateurs & invitations](users/share_link.md#send-by-email) affichent **Envoyer par e-mail** sous le lien.
 
 ```mermaid
 ---
@@ -216,11 +216,11 @@ C'est sûr car modifier l'adresse e-mail d'un compte demande le mot de passe act
 
 | État de l'instance | Ce que la page affiche |
 | --- | --- |
-| E-mail **Prêt** et un `LIBREFOLIO_PUBLIC_URL` utilisable | **Mot de passe oublié ?** ouvre le formulaire correspondant, sans les commandes serveur (elles restent dans [Outils en ligne de commande](cli_tools.md#reset-a-password-or-lock-an-account)). Après une demande, le formulaire indique *E-mail envoyé : vérifiez aussi votre dossier de spam.*, le même message pour tous, et son bouton décompte 5 minutes, l'intervalle pour un compte, avant la prochaine demande ; un rechargement de la page conserve le décompte. Sur une instance gérée, le conseil de la dernière ligne s'affiche aussi sous le formulaire. |
+| E-mail **Prêt** et un `LIBREFOLIO_PUBLIC_URL` utilisable | **Mot de passe oublié ?** ouvre le formulaire correspondant, sans les commandes serveur (elles restent dans [Outils en ligne de commande](users/command_line.md#reset-a-password-or-lock-an-account)). Après une demande, le formulaire indique *E-mail envoyé : vérifiez aussi votre dossier de spam.*, le même message pour tous, et son bouton décompte 5 minutes, l'intervalle pour un compte, avant la prochaine demande ; un rechargement de la page conserve le décompte. Sur une instance gérée, le conseil de la dernière ligne s'affiche aussi sous le formulaire. |
 | Sinon, sur votre propre installation | Cette commande, ouverte, sous l'avertissement : *La récupération par e-mail n'est pas disponible sur cette instance. Réinitialisez votre mot de passe depuis le terminal du serveur, ou demandez à votre administrateur un lien de réinitialisation de mot de passe.* |
 | Sinon, sur une instance gérée, ou lorsque la page ne peut pas lire la configuration de l'instance depuis le serveur | Seul le conseil : *Demandez à votre administrateur un lien de réinitialisation de mot de passe : il peut en créer un pour votre compte.* |
 
-Un administrateur crée ce lien dans **Paramètres › Administration › Utilisateurs**, même sans e-mail ([Liens de réinitialisation de mot de passe](users.md#reset-links)).
+Un administrateur crée ce lien dans **Paramètres › Administration › Utilisateurs**, même sans e-mail ([Liens de réinitialisation de mot de passe](users/reset_links.md#reset-links)).
 
 **Les limites :**
 
@@ -547,8 +547,8 @@ Survolez le badge, ou ouvrez la ligne, pour obtenir l'indication : le propriéta
 | Étape | Faits que le diagramme ne dit pas |
 | --- | --- |
 | La place de la limite d'utilisateurs (`LIBREFOLIO_MAX_USERS`) | Prise comme par une invitation ouverte. La place se libère lorsque le dernier lien envoyé expire, 24 heures plus tard ; sur une instance pleine, **Renvoyer le lien** dit au propriétaire de s'adresser à vous. |
-| **Réactiver** ([Comptes en attente de leur e-mail](users.md#waiting)), ou `user activate` en [ligne de commande](cli_tools.md) | Laisse entrer le compte sans l'e-mail : il peut se connecter immédiatement, et les liens déjà envoyés cessent de fonctionner. Tant que le lien est valide, la place est déjà comptée, donc **Réactiver** fonctionne même sur une instance pleine et `user activate` n'affiche aucun avertissement de limite. Une fois le lien expiré, une place libre est nécessaire, comme pour tout compte désactivé. |
-| **Supprimer** ([Supprimer un compte](users.md#delete)) | Pour l'écarter. L'onglet Utilisateurs n'offre lui-même pas de **Désactiver** pour un compte qui n'est pas actif : là, **Supprimer** est la façon de faire. |
+| **Réactiver** ([Comptes en attente de leur e-mail](users/waiting.md#waiting)), ou `user activate` en [ligne de commande](cli_tools.md) | Laisse entrer le compte sans l'e-mail : il peut se connecter immédiatement, et les liens déjà envoyés cessent de fonctionner. Tant que le lien est valide, la place est déjà comptée, donc **Réactiver** fonctionne même sur une instance pleine et `user activate` n'affiche aucun avertissement de limite. Une fois le lien expiré, une place libre est nécessaire, comme pour tout compte désactivé. |
+| **Supprimer** ([Supprimer un compte](users/delete.md#delete)) | Pour l'écarter. L'onglet Utilisateurs n'offre lui-même pas de **Désactiver** pour un compte qui n'est pas actif : là, **Supprimer** est la façon de faire. |
 | `user deactivate` en ligne de commande, ou l'API administrateur avec `is_active: false` | Pour l'écarter. Désactivé, il cesse d'attendre : ses liens cessent de fonctionner, sa place est libre, sa ligne affiche **Désactivé** à partir de là, et la connexion indique au propriétaire que le compte est désactivé. |
 
 Le point de terminaison de l'API administrateur :
@@ -625,14 +625,14 @@ flowchart TD
 | | Le changement qui attend |
 | --- | --- |
 | **Les deux e-mails** | Une **confirmation** avec le lien vers la nouvelle adresse, et un **avis** « un changement a été demandé » à l'adresse que le compte possède maintenant, envoyé après la réponse. Les deux commencent par un simple « Bonjour, » et ne disent rien de l'autre adresse ; l'avis n'a pas de lien. La confirmation écrit aussi le lien en entier sous son bouton, pour les programmes de courrier qui retirent les liens des boutons. |
-| **Le lien** | 24 heures, une fois. Il est remplacé, jamais accumulé : une nouvelle demande, un « Renvoyer » ou une annulation ne laisse valide que le plus récent ; un changement ou une réinitialisation de mot de passe, une désactivation ou une révocation par un administrateur ([Liens de compte](users.md#account-links)) y mettent fin. |
+| **Le lien** | 24 heures, une fois. Il est remplacé, jamais accumulé : une nouvelle demande, un « Renvoyer » ou une annulation ne laisse valide que le plus récent ; un changement ou une réinitialisation de mot de passe, une désactivation ou une révocation par un administrateur ([Liens de compte](users/account_links.md#account-links)) y mettent fin. |
 | **Qui peut confirmer** | Uniquement le compte qui a fait la demande, connecté. Dès que le lien s'ouvre, la page le vérifie sans le consommer : sans cette session, elle demande de se connecter ; avec celle d'un autre compte, elle indique que le lien n'est pas celui de ce compte, jamais de qui il est ; un lien qui n'est plus valide indique pourquoi à quiconque. Seul le clic sur **Confirmer** change quoi que ce soit, donc un programme de courrier qui ouvre les liens de lui-même ne confirme rien. |
 | **Une adresse prise** | Non réservée pendant l'attente. Si un autre compte la prend d'abord, le lien cesse de fonctionner, et un « Renvoyer » est refusé. La page le signale à celui-ci au clic sur **Confirmer** : la vérification à l'ouverture ne regarde pas l'adresse. |
 | **Limites** | Par compte : 5 e-mails de confirmation par heure, et « Renvoyer » pas dans les 60 secondes suivant le dernier. Par nouvelle boîte aux lettres : 3 par heure, quelle que soit l'écriture de l'adresse ([Mots de passe oubliés](#forgot-password)). Par ancienne boîte aux lettres : 3 avis « un changement a été demandé » par heure, en dehors des avis d'un changement terminé. Et la [limite horaire](email.md) de l'instance. Au-delà d'une limite, la demande est refusée (`429`, avec le délai) et rien n'est écrit. |
 | **Quand l'e-mail ne part pas** | Le refus ou le silence du serveur met fin à la demande : le lien est révoqué et rien n'attend (`502`) ; une limite épuisée est un `429`. **Jamais** de fallback vers le changement immédiat : cela sauterait la vérification. Les e-mails qui ne sont pas partis ne comptent pour aucune limite. |
 | **Le propriétaire d'une instance gérée** | Inchangé : il ne peut pas changer son adresse depuis le Profil, et le changement de l'hôte est confirmé par un lien qu'il reçoit à la nouvelle adresse, sans session nécessaire ([Changements d'adresse e-mail](#email-change-notice)). |
 
-L'administrateur voit le compte marqué **Changement d'e-mail en attente** dans l'onglet [Utilisateurs](users.md), et peut révoquer le lien. Les e-mails d'un changement **terminé** sont envoyés lorsque le clic confirme : voir ci-dessous.
+L'administrateur voit le compte marqué **Changement d'e-mail en attente** dans l'onglet [Utilisateurs](users/index.md), et peut révoquer le lien. Les e-mails d'un changement **terminé** sont envoyés lorsque le clic confirme : voir ci-dessous.
 
 ---
 

@@ -25,7 +25,7 @@ Où intervenir, dans les tableaux de cette page :
 | --- | --- | --- |
 | **`.env`** — le fichier `.env` de LibreFolio ([où il se trouve](email.md#where-it-lives)) | Les variables `LIBREFOLIO_SMTP_…` et `LIBREFOLIO_PUBLIC_URL` | Redémarrez LibreFolio. Avec Docker Compose, exécutez `docker compose up -d`. |
 | **Serveur SMTP** — le serveur ou le fournisseur | Authentification, expéditeurs autorisés, certificat, relais | Réessayez l'e-mail de test. |
-| **Interface** — **Paramètres › Administration › Email**, [Profil](../user/settings/profile.md), [Utilisateurs et invitations](users.md#actions) | État, e-mail de test, votre adresse, les comptes | Aucun redémarrage. |
+| **Interface** — **Paramètres › Administration › Email**, [Profil](../user/settings/profile.md), [Utilisateurs et invitations](users/accounts.md#actions) | État, e-mail de test, votre adresse, les comptes | Aucun redémarrage. |
 | **Journal** | La réponse exacte du serveur et le code | [Ce que dit le journal](#logs) : où le lire. |
 
 ### ⚙️ Problèmes de configuration {: #configuration-problems }
@@ -75,7 +75,7 @@ La réponse exacte du serveur se trouve dans le journal ([Ce que dit le journal]
 | L'e-mail est désactivé ou ne fonctionne pas sur cette instance. | `EMAIL_UNAVAILABLE` | La configuration a changé depuis que vous avez ouvert la boîte de dialogue, par exemple après un redémarrage | **Interface** : [Paramètres › Administration › Email](email.md#email-tab). |
 | Les e-mails ne peuvent pas contenir de liens : LIBREFOLIO_PUBLIC_URL n'est pas défini, ou ne peut pas servir de début à un lien. | `EMAIL_LINKS_UNAVAILABLE` | Le début des liens manque | **`.env`** : définissez `LIBREFOLIO_PUBLIC_URL`, puis redémarrez ([E-mails avec un lien](email_flows.md#public-url)). |
 | Ce lien ne fonctionne plus : créez-en un nouveau. | `EMAIL_LINK_INVALID` | Lien expiré, utilisé ou révoqué | **Interface** : créez un nouveau lien et envoyez celui-là. |
-| Le compte n'est pas actif : activez-le avant de lui envoyer un lien de réinitialisation. | `EMAIL_ACCOUNT_INACTIVE` | Compte désactivé | **Interface** : **Réactiver** dans [Utilisateurs et invitations](users.md#actions) ; ou **ligne de commande** : `user activate` ([CLI](cli_tools.md)). Envoyez ensuite le lien à nouveau. |
+| Le compte n'est pas actif : activez-le avant de lui envoyer un lien de réinitialisation. | `EMAIL_ACCOUNT_INACTIVE` | Compte désactivé | **Interface** : **Réactiver** dans [Utilisateurs et invitations](users/accounts.md#actions) ; ou **ligne de commande** : `user activate` ([CLI](cli_tools.md)). Envoyez ensuite le lien à nouveau. |
 | Saisissez l'adresse à laquelle envoyer l'invitation. | `EMAIL_RECIPIENT_REQUIRED` | L'invitation ne contient aucune adresse | **Interface** : saisissez-en une dans **Envoyer à**. |
 | Ce n'est pas une adresse e-mail valide. | `EMAIL_RECIPIENT_INVALID` | Adresse invalide. Pour une réinitialisation, c'est celle du compte | **Interface** : corrigez **Envoyer à**. Pour la réinitialisation, copiez plutôt le lien. |
 | La limite horaire d'e-mails est atteinte : réessayez dans … min. | `EMAIL_RATE_LIMITED` | Le maximum horaire est atteint | Attendez le nombre de minutes indiqué. Pour une limite plus élevée, **`.env`** : augmentez `LIBREFOLIO_SMTP_MAX_PER_HOUR` et redémarrez. |

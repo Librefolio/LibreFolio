@@ -23,7 +23,7 @@ Para las personas que instalan y ejecutan LibreFolio. Casi todo se hace en uno d
     - 📬 **[Correo electrónico: enlaces y mensajes](email_flows.md)**: invitaciones y restablecimientos de contraseña, contraseñas olvidadas y sus límites, verificación del correo, el aviso de un cambio de correo.
     - 🛠️ **[Correo electrónico: cuando no funciona](email_troubleshooting.md)**: los errores, lo que dice el registro, notas de seguridad de SMTP.
 - ⚙️ **[Configuración global](settings.md)**: los ajustes de ejecución (TTL de sesión, límites de subida, intervalos de sincronización de datos de mercado), las pestañas de **Administración** y las comprobaciones de **Seguridad** de la instancia.
-- 👥 **[Usuarios e invitaciones](users.md)**: la pestaña **Usuarios** de la aplicación: invitaciones, enlaces de restablecimiento de contraseña, derechos de administrador, desactivación y eliminación.
+- 👥 **[Usuarios e invitaciones](users/index.md)**: la pestaña **Usuarios** de la aplicación: invitaciones, enlaces de restablecimiento de contraseña, derechos de administrador, desactivación y eliminación.
 
 ### 🧹 Mantenimiento y operaciones
 - 🛠️ **[Herramientas de administración de CLI](cli_tools.md)**: el script `dev.py` para la gestión de usuarios, las actualizaciones de la base de datos y las copias de seguridad de la instancia.

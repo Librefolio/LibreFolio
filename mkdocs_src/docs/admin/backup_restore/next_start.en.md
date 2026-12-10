@@ -21,7 +21,7 @@ flowchart LR
 
 ??? info "👤 An account waiting for its email verification"
 
-    It stops waiting: when its owner asks the sign-in page for a new link, the page answers that the account is disabled. An administrator reactivates it with **Reactivate** ([What Each Action Does](../users.md#actions)) or deletes it ([Delete an Account](../users.md#delete)) so that its owner signs up again.
+    It stops waiting: when its owner asks the sign-in page for a new link, the page answers that the account is disabled. An administrator reactivates it with **Reactivate** ([What Each Action Does](../users/accounts.md#actions)) or deletes it ([Delete an Account](../users/delete.md#delete)) so that its owner signs up again.
 
 ---
 

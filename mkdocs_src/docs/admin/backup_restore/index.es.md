@@ -110,7 +110,7 @@ En una instancia que alguien aloja para ti, la línea de comandos está en su se
 - 🛠️ **[Herramientas de administración de la CLI: copias de seguridad](../cli_backup.md)** — «Hacer una copia de seguridad de la instancia»: todas las opciones y mensajes de `backup create`, `inspect`, `restore`, `decrypt` y `pending`, y «Hacer una copia de seguridad con Docker»
 - 📂 **[Estructura del sistema de archivos](../filesystem.md)** — El directorio de datos, `secrets/` y una copia hecha a mano
 - 🐳 **[Instalación con Docker](../../user/installation.md)** — Instalar LibreFolio y actualizarlo
-- 👥 **[Usuarios e invitaciones](../users.md)** — Reactivar o eliminar cuentas y enviar nuevos enlaces
+- 👥 **[Usuarios e invitaciones](../users/index.md)** — Reactivar o eliminar cuentas y enviar nuevos enlaces
 - 📧 **[Correo electrónico](../email.md)** — Las variables de correo electrónico, que ningún archivo contiene
 - 📝 **[Variables de entorno](../configuration.md)** — «La clave de instancia» y todas las opciones de `.env`
 - 🧑‍💻 Para desarrolladores: **[Restaurar una copia de seguridad](../../developer/architecture/security/backup-restore.md#backup-restore)** — El intercambio, el diario, la reversión y el reinicio

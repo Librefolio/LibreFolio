@@ -45,7 +45,7 @@ l'[amministratore iniziale](#initial-admin) di una nuova istanza.
   da quel primo salvataggio ha la precedenza il valore dell'amministratore, anche quando torna al predefinito (inglese, `EUR`,
   `UTC`). Lingua e valuta in ogni caso. Il server stesso lavora sempre in UTC.
 - **`LIBREFOLIO_PUBLIC_URL`** — chi la usa:
-    - la scheda [Utenti](users.md) di Impostazioni › Amministrazione: le finestre di dialogo di invito e di reimpostazione della password compilano
+    - la scheda [Utenti](users/index.md) di Impostazioni › Amministrazione: le finestre di dialogo di invito e di reimpostazione della password compilano
       il loro campo **Indirizzo del server** con l'indirizzo indicato; senza, con l'indirizzo usato dal browser dell'amministratore.
       L'amministratore può cambiarlo, e il browser verifica poi che questo LibreFolio risponda lì;
     - la [riga di comando](cli_tools.md): lo antepone ai link di invito e di reimpostazione della password che
@@ -67,7 +67,7 @@ l'[amministratore iniziale](#initial-admin) di una nuova istanza.
     | Valore errato | Cosa fa LibreFolio | `consequence` nel log |
     | --- | --- | --- |
     | `LIBREFOLIO_REGISTRATION` diversa dalle tre modalità | La registrazione è chiusa e l'impostazione globale resta bloccata | `registration stays closed until it is fixed` |
-    | `LIBREFOLIO_PUBLIC_URL` senza `http://` o `https://`, oppure con un nome utente o una password | Ignorata, come se non fosse impostata: la [riga di comando](cli_tools.md) stampa solo il percorso e spiega perché sotto ciascun link; le finestre di dialogo della scheda [Utenti](users.md) partono dall'indirizzo del browser; nessuna email con un link e, mentre l'email funziona, anche il log di avvio ha un [avviso](configuration_security.md#startup-checks) ([Email](email.md)) | `links show the bare path until it is fixed` |
+    | `LIBREFOLIO_PUBLIC_URL` senza `http://` o `https://`, oppure con un nome utente o una password | Ignorata, come se non fosse impostata: la [riga di comando](cli_tools.md) stampa solo il percorso e spiega perché sotto ciascun link; le finestre di dialogo della scheda [Utenti](users/index.md) partono dall'indirizzo del browser; nessuna email con un link e, mentre l'email funziona, anche il log di avvio ha un [avviso](configuration_security.md#startup-checks) ([Email](email.md)) | `links show the bare path until it is fixed` |
 
 - **Le altre cinque arrestano il server all'avvio** con un valore diverso da quelli consentiti nella tabella sopra
   (come fa un valore inutilizzabile dell'[amministratore iniziale](#initial-admin)). L'errore è nell'output della console del server
@@ -277,7 +277,7 @@ posti di `LIBREFOLIO_MAX_USERS`. Un riavvio non emette nulla di nuovo e non scri
 | Avviso nel log | Quando |
 | --- | --- |
 | `The initial administrator's setup link has expired: run ./dev.py user setup-link…` | Il link è scaduto |
-| `The initial administrator's setup link was withdrawn (cancelled, or its address changed): run ./dev.py user setup-link…` | Il link è stato [annullato](users.md#cancel-setup) o l'indirizzo dell'amministratore è cambiato |
+| `The initial administrator's setup link was withdrawn (cancelled, or its address changed): run ./dev.py user setup-link…` | Il link è stato [annullato](users/waiting.md#cancel-setup) o l'indirizzo dell'amministratore è cambiato |
 
 Quel comando stampa un nuovo link ([Un nuovo link di configurazione](cli_tools.md)). Un nuovo valore di
 `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` fornisce anch'esso un nuovo link, all'avvio successivo.
