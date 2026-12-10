@@ -1206,3 +1206,11 @@ div.lf-screenshot-carousel-item.alloc-crop-container img.gallery-img {
     border: 1px solid var(--lf-border-subtle);
     border-radius: 0.5rem;
 }
+
+/* In the dark theme the box keeps the light theme's panel and border (developer decision, 10/12/2026, on trial): the
+ * coloured icons were drawn for a light backdrop. The values are the light theme's --lf-surface-panel and
+ * --lf-border-subtle of lf-tokens.css, which the dark theme overrides. */
+[data-md-color-scheme="slate"] .md-typeset img[src*="icons/transactions/"] {
+    background: #e8ece9;
+    border-color: #d8e0dc;
+}
