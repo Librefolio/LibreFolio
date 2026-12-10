@@ -337,6 +337,94 @@ it never describes, cell by cell, what the image already shows.
 The same holds for Mermaid diagrams and for charts drawn from data: the text says what to notice and why, the picture
 shows the shape. If the text and the picture say the same thing, cut the text.
 
+#### Where the image goes
+
+- **Under the first heading, after one sentence on what the screen is for.** The reader sees the screen before any
+  detail. `user/fx/detail/chart.en.md`: *«The heart of the pair detail page: the pair's rate history over the selected
+  period.»*, then the chart, then the sections.
+- **A block of a screen: question, image, reading.** `user/dashboard/risk.en.md` does it in every `##`: the question
+  (*«How much could you lose, and how bad has it already been?»*), the shot `risk-hurt`, then **Tools shown** (each
+  figure with its theory link) and **How to read it**.
+- **In a theory page, after the idea it shows.** `fifo-lot-analysis`
+  (`financial-theory/technical-analysis/performance-metrics/fifo-engine/`) gives the formula of a lot's total return, then
+  the chart, then one sentence that ties the two: *«The Value / Return comparison chart, switched to Return mode, plots
+  exactly this percentage.»* The image is where the reader meets the formula on screen.
+
+#### How many
+
+One image per subject the reader sees: a screen, a dialog, a block of a screen, a mode of a chart. Not one per
+paragraph. Measured on the pages the developer praised (10/12/2026): `user/fx/detail/` has one shot per sub-page
+(380–800 words each); `user/dashboard/risk` one per `##` (5 in 2700 words); `user/dashboard/kpi-cards` one per card.
+
+- **Never the same shot twice on a page.** ❌ `user/transactions/import/how-to` opened with a carousel of seven wizard
+  steps, then showed five of them again in their own sections: the carousel added nothing. ✅ Each step's shot once,
+  under its step.
+- **A split takes the shots along.** Each sub-page gets the shot of its subject, as `user/fx/detail/` does. ❌ After
+  the `user/dashboard/positions/` split all its shots sat in the index carousel, and `holdings`, `period` and
+  `lot-blocks` had none, though the gallery holds `positions-holdings-table`, `positions-performance-table` and
+  `fifo-lots-wac-chart`.
+
+#### Carousel or single image
+
+- **Carousel** (`lf-screenshot-carousel`): several states of **one** thing, which the reader compares by flipping —
+  the **Abs** and **%** modes of one chart (`user/dashboard/charts`), the Type, Sector and Area tabs of one panel
+  in **Now** and **History**, the transaction form for each type (`user/transactions/form`). `data-title` names the
+  state, so the text does not list them.
+- **Single image**: one screen or one dialog, which the text below talks about. When a section talks about one state
+  only, it gets that state as a single image: `user/dashboard/charts` gives **Line**, **Candles** and **Income** one
+  shot each, under their own headings.
+
+#### Mermaid or screenshot
+
+- **Screenshot** for what the reader sees: a screen, a dialog, a chart drawn from data. Never draw a screen in
+  Mermaid.
+- **Mermaid** for what has no screen: a decision, a flow across steps or actors, the life of a request.
+  `admin/email_flows` has one flowchart per decision (*«`LIBREFOLIO_PUBLIC_URL` set and valid?»*) and a sequence
+  diagram for who sends what; each indicator of `financial-theory/technical-analysis/indicators/` has one small diagram
+  of its filter.
+
+#### What to write under a chart or a diagram
+
+The picture shows the shape; the text says what the shape **means**, which the picture cannot say. The models, all
+from `user/dashboard/charts` and `fifo-lot-analysis`:
+
+| The text says | Example |
+|---|---|
+| What a distance or a shape means | *«The gap between the two lines is your Total P&L»* (Abs view) |
+| What the chart cannot show | `!!! warning "Highs and lows are hypothetical"`: a candle adds up highs that were never reached together |
+| How it ties to a number elsewhere | *«Dividend, Interest and Reward add up exactly to the Income row of the Period P&L card»* |
+| A trap in reading it | `!!! warning "The purchase bars are not the Purchase Cost KPI"`: a flow per period, not a level |
+| What a colour or a size encodes, when the chart has no legend for it | *«bubble color marks the broker where the lot was opened, bubble size scales with the lot's opening value»* |
+
+Under a diagram the same: what the branch means for the reader. `admin/email_flows` names a branch and says what
+follows from it, which the diagram does not draw: *«The «no» branch of the diagram … the test email still works;
+Require Email Verification cannot be turned on»*, and a `!!! info "🛡️ Why"` for the reason of the shape.
+
+The text never says: the colour of a series the legend already names, which button sits in which corner, the columns
+of a table on screen, the list of what a screen holds.
+
+- ❌ `user/dashboard/charts`, P&L **Line**: *«The line is green above zero and red below. A dashed grey line marks the
+  P&L of the first day in view: the gap to it is what you gained or lost since the left edge.»*
+- ✅ *«The gap to the dashed line is what you gained or lost since the left edge of the chart.»*
+- ❌ `user/dashboard/charts`, Allocation, under a carousel of its six charts: *«the pie for Now, the area chart for
+  History»*, and further down *«a donut for Type, Sector and Asset, a world map for Area»*.
+- ✅ *«**Now** is the split on the last day of the range; **History** shows how it shifted, handy to see
+  rebalancing.»*
+- ❌ `user/settings/about`, under the shot of the tab: *«The About tab shows: Current LibreFolio version; License
+  (AGPL-3.0); Links to the GitHub repository and documentation; A Support LibreFolio card…»*
+- ✅ *«Which version runs here, under which license, and where to get help.»* + the shot; then only what the shot does
+  not show, such as the system information below it and its copy-for-issue button.
+- ❌ `user/transactions/import/how-to`, Review: *«Every row to import in one grid — status, date, type, security,
+  broker, quantity, cash and tags»*, right above the grid.
+- ✅ *«The last check before anything is saved: match each security, then read the status badges.»*
+
+#### The `alt` describes, the prose explains
+
+The `alt` attribute says what the image shows, in full, for a screen reader and for a reader whose image does not
+load. `user/dashboard/charts`: *«The Portfolio Growth chart in P&L mode, Line view: the Total P&L line in green, the
+dashed grey line at the P&L of the first day in view, and a dashed line per broker»*. The description lives there,
+once; the prose does not repeat it.
+
 ### Gallery images
 
 Never invent a screenshot: the gallery is generated (`./dev.py mkdocs gallery`). Reference an existing shot through
@@ -360,7 +448,26 @@ Several related shots: the `lf-screenshot-carousel` component.
 ```
 
 The path resolves to `{basePath}/gallery/{viewport}/{lang}/{theme}/{category}/{name}.webp`, then the same `.png`,
-then the public site's.
+then the public site's. The loader picks the reader's language and theme.
+
+- **A wrong name passes every check.** The strict build and `check-links` do not read `data-name`, and the loader
+  only falls back to other addresses: a misspelt shot is an empty frame. Every name must be in the gallery page
+  (`gallery/desktop.en.md`, which lists most shots) or in the spec that takes them; from `mkdocs_src/docs/`:
+
+    ```bash
+    for n in $(grep -ho 'data-name="[^"]*"' <your pages> | cut -d'"' -f2 | sort -u); do
+      grep -q "data-name=\"$n\"" gallery/desktop.en.md ||
+        grep -rqF "$n" ../../frontend/e2e/gallery.spec.ts ../../frontend/e2e/fixtures || echo "unknown: $n"
+    done
+    ```
+
+- **A part of a screen.** `kpi-card-crop-container`, `chart-crop-container` and `alloc-crop-container`
+  (`static/extra.css`) show a part of a full-screen shot, with pixel offsets for the 1280 px desktop viewport
+  (`user/dashboard/kpi-cards`, `user/dashboard/charts`). A change of layout moves them; for a new part of a screen,
+  prefer a gallery shot of the element itself.
+- **A shot that does not exist yet** is added to the gallery spec (`frontend/e2e/gallery.spec.ts`, fixtures
+  `frontend/e2e/fixtures/gallery*.ts`) and generated with `./dev.py mkdocs gallery -f "<name>"`; until then, the
+  placeholder comment above.
 
 ---
 
@@ -371,7 +478,8 @@ then the public site's.
       `grep -nE "no longer|now (shows|has|is)|used to|earlier version|(since|from|before) 1\.[0-9]|\blot [A-Z0-9]" <page>`.
 - [ ] Within budget; otherwise split (rule 3). No block over 60 words (rule 4).
 - [ ] One subject per page; a page with many subjects, or GUI and CLI mixed, is split (rule 3).
-- [ ] A page about a screen shows it; text under an image or diagram tells the idea, never repeats it (rule 10).
+- [ ] A page about a screen shows it, one shot per subject and none twice; text under an image or diagram tells
+      what it means, never what it shows; every `data-name` is known to the gallery (rule 10).
 - [ ] Each section opens with what the reader does (rule 5).
 - [ ] Nothing the reader never notices (rule 6); each fact once (rule 7).
 - [ ] An example with invented numbers for each non-obvious idea (rule 8).
