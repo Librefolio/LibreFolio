@@ -4,7 +4,6 @@
     "heading": "Where am I exposed, looking at only a part?",
     "loading": "Loading the allocation…",
     "failed": "The allocation could not be loaded.",
-    "retry": "Try again",
     "empty": "Nothing is held in this period.",
     "subtitle": {
       "all": "Whole portfolio",

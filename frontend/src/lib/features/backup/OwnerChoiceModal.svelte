@@ -122,7 +122,7 @@
         </div>
 
         <div class="flex flex-wrap justify-end gap-2">
-            <Button label={$_('backup.ownerChoice.cancel')} compact disabled={busy} onclick={onCancel} data-testid="owner-choice-cancel" />
+            <Button label={$_('common.cancel')} compact disabled={busy} onclick={onCancel} data-testid="owner-choice-cancel" />
             <Button label={$_('backup.ownerChoice.confirm')} variant="primary" compact disabled={busy || selected === null} onclick={confirm} data-testid="owner-choice-confirm" />
         </div>
     </div>

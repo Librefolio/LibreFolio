@@ -54,14 +54,15 @@ const LIST_KEYS = [
     'backup.list.sha.copied',
     'backup.list.sameDisk',
     'backup.list.errors.load',
-    'backup.list.retry',
+    'common.tryAgain',
     ...['date', 'origin', 'kind', 'size', 'restored', 'sha256'].map((column) => `backup.list.columns.${column}`),
     // A10 (T-10): the space a backup takes once restored.
     'backup.list.restored.header',
     'backup.list.restored.unknown',
     ...['ui', 'cli', 'pre-restore', 'panel'].map((origin) => `backup.list.origin.${origin}`),
     ...['clear', 'password', 'sealed'].map((kind) => `backup.list.kind.${kind}`),
-    ...['download', 'delete'].map((action) => `backup.list.actions.${action}`),
+    'backup.list.actions.download',
+    'common.delete',
 ];
 
 const CLEANUP_KEYS = [
@@ -71,7 +72,7 @@ const CLEANUP_KEYS = [
     'backup.cleanup.maxDays',
     'backup.cleanup.hintSelfhosted',
     'backup.cleanup.hintManaged',
-    'backup.cleanup.save',
+    'common.save',
     'backup.cleanup.saved',
     'backup.cleanup.latestKept',
     ...['invalid', 'forbidden', 'network', 'unexpected'].map((code) => `backup.cleanup.errors.${code}`),

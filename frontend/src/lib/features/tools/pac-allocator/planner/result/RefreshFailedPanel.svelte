@@ -29,7 +29,7 @@
     <p class="mt-3 {NOTICE.danger}" role="alert" data-testid={testId('refresh-failed-reason', profile)}>{$t(error.key, {default: error.fallback})}</p>
     <p class="mt-3 text-sm">{$t(`${KEY}.body`, {default: 'Nothing was calculated. Try again, or calculate with the values copied earlier.'})}</p>
     <div class="mt-4 flex flex-wrap gap-3">
-        <Button variant="primary" label={$t(`${KEY}.retry`, {default: 'Try again'})} data-testid={testId('refresh-retry', profile)} onclick={onretry} />
+        <Button variant="primary" label={$t('common.tryAgain')} data-testid={testId('refresh-retry', profile)} onclick={onretry} />
         <Button label={$t(`${KEY}.proceed`, {default: 'Calculate with the copied data'})} data-testid={testId('refresh-proceed', profile)} onclick={onproceed} />
         <Button label={$t('tools.pacAllocator.planner.actions.editConfiguration', {default: 'Edit configuration'})} data-testid={testId('refresh-edit', profile)} onclick={onedit} />
     </div>

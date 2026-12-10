@@ -135,7 +135,6 @@
       "label": "Espace total de LibreFolio (Mo)",
       "hint": "L'espace maximal que LibreFolio peut occuper au total : base de données, fichiers, rapports, sauvegardes et une restauration en cours (l'archive téléversée et sa version ouverte). Au-delà, les fichiers, les rapports et les sauvegardes faites à la main sont refusés ; vos données et les sauvegardes automatiques ne sont jamais arrêtées. Saisissez 0 pour aucune limite.",
       "locked": "La limite d'espace est fixée par l'hébergeur de cette instance.",
-      "save": "Enregistrer",
       "saved": "Enregistré.",
       "errors": {
         "invalid": "Saisissez un nombre entier d'au moins 0.",
@@ -156,7 +155,6 @@
     "errors": {
       "load": "L'espace occupé n'a pas pu être chargé. Réessayez."
     },
-    "retry": "Réessayer",
     "advanced": {
       "title": "Avancé"
     }

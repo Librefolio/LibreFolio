@@ -16,7 +16,7 @@ describe('the welcome page example chart (Y2 FB-3)', () => {
 
     it('has a signal on the same days as the price, drawn over it', () => {
         const price = previewPrice();
-        const signal = previewSignal(price);
+        const signal = previewSignal(price, 'Average');
         expect(signal.data.map((point) => point.date)).toEqual(price.map((point) => point.date));
         expect(signal.yAxisIndex).toBe(0);
     });

@@ -273,7 +273,6 @@
         "resetLink": "Link per reimpostare la password",
         "signOut": "Disconnetti ovunque",
         "restartGuides": "Riavvia le guide",
-        "delete": "Elimina",
         "cancelSetup": "Annulla il link di setup"
       },
       "reasons": {
@@ -448,7 +447,6 @@
       "allClear": "Niente richiede la tua attenzione.",
       "passed": "{count, plural, one {# controllo superato} other {# controlli superati}}",
       "loadError": "Non è stato possibile caricare i controlli di sicurezza.",
-      "retry": "Riprova",
       "refresh": "Controlla di nuovo",
       "openEmail": "Apri la scheda Email",
       "openPlugins": "Apri le impostazioni dei plugin",

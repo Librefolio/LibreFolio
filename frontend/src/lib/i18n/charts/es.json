@@ -33,7 +33,8 @@
     "typeCandlestickShort": "Velas",
     "viewGroup": "Valores",
     "viewAbsoluteShort": "Abs",
-    "viewPercentageShort": "%"
+    "viewPercentageShort": "%",
+    "previewAverage": "Promedio"
   },
   "chartSettings": {
     "title": "Ajustes del Gráfico",

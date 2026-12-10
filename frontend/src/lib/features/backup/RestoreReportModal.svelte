@@ -156,7 +156,7 @@
                     </p>
                 </div>
             </div>
-            <CloseButton label={$_('backup.restore.report.close')} onclick={onClose} data-testid="restore-report-close" />
+            <CloseButton onclick={onClose} data-testid="restore-report-close" />
         </header>
 
         <section class="space-y-2 text-sm" data-testid="restore-report-migrations" data-count={report.migrations.length}>
