@@ -22,7 +22,9 @@ The new charge takes the transaction's broker, asset and date. A charge without 
 this charge*, and **Apply** waits.
 
 To attach a charge you already have, click **Link an existing charge…**. It lists the Fees and Taxes of the same broker
-and asset that are not linked yet, the unsaved rows of the workspace included.
+and asset that are not linked yet. In the workspace it also lists the unsaved rows, named by their row, and the charges
+you unlinked there; it leaves out a row marked for deletion or linked to another transaction. Picking a row moves it
+under this transaction: it is never copied.
 
 !!! example "A purchase with a commission and a tax"
 
@@ -53,7 +55,9 @@ date and amount.
 
 - **Link to a transaction…** appears on a charge without a link. Pick a transaction of the same broker and asset. The
   section shows *Will be linked when saved*; **Undo** drops the choice.
-- A transaction not saved yet is named by its row in the workspace, such as *row 3*.
+- In the workspace the list also has the rows not saved yet, named by their row, such as *row 3*. It leaves out the
+  transactions you marked for deletion or changed there. Once linked, the charge and that new transaction keep the
+  same broker and asset.
 
 ---
 
@@ -73,7 +77,12 @@ saved before **Save All**.
 to its transaction highlights the charge in the list. If you changed something, the form asks first whether to
 discard it.
 
-In the workspace, **Open** also brings that transaction in as a row, ready to edit.
+From the Transactions list the window stays read-only. In the workspace, **Open** also:
+
+- brings that transaction in as a row, ready to edit. Bringing it in is not a change: closing the workspace afterwards
+  asks nothing;
+- asks first whether to restore a transaction marked for deletion;
+- moves between rows not saved yet.
 
 ---
 
