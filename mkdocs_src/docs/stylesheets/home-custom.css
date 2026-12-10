@@ -1674,6 +1674,76 @@
     text-decoration: underline;
     text-underline-offset: 2px;
 }
+/* Downloads by version: one row per release, newest first; name and release day | bar | count. On a narrow screen
+ * only the bar shrinks. The newest release has the full accent, the others a lighter mix of it. */
+.lf-dl-versions {
+    grid-column: 1 / -1;
+}
+.lf-dl-versions[hidden] {
+    display: none;
+}
+.lf-dl-versions__title {
+    margin: 0 0 0.4rem;
+    font-size: 0.72rem;
+    color: var(--md-default-fg-color--light);
+}
+.lf-dl-versions ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.35rem;
+}
+.lf-dl-versions li {
+    display: grid;
+    grid-template-columns: minmax(5.5rem, auto) 1fr auto;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0;
+}
+.lf-dl-versions__name {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+}
+.lf-dl-versions__name b {
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+}
+.lf-dl-versions__name small {
+    font-size: 0.65rem;
+    color: var(--md-default-fg-color--lighter);
+}
+.lf-dl-versions__track {
+    display: block;
+    height: 0.6rem;
+    border-radius: 999px;
+    background: var(--lf-surface-panel);
+    overflow: hidden;
+}
+.lf-dl-versions__bar {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--lf-dl-bar) 55%, var(--md-default-bg-color));
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.lf-dl-versions li.is-newest .lf-dl-versions__bar {
+    background: var(--lf-dl-bar);
+}
+.lf-dl-stats.is-drawn .lf-dl-versions__bar {
+    transform: scaleX(1);
+}
+.lf-dl-versions__count {
+    min-width: 3.5rem;
+    text-align: right;
+    font-size: 0.82rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--lf-dl-accent);
+}
 @keyframes lf-dl-in {
     from {
         opacity: 0;
@@ -1694,7 +1764,8 @@
     .lf-dl-stats {
         animation: none;
     }
-    .lf-dl-stats__chart rect {
+    .lf-dl-stats__chart rect,
+    .lf-dl-versions__bar {
         transition: none;
     }
 }
