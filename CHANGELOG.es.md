@@ -499,6 +499,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Elegir varias preferencias rápidamente (por ejemplo, dos formas de línea seguidas) ya no guarda una elección anterior: las preferencias se guardan una a una, y gana la última.
 - Las preferencias cambiadas al mismo tiempo desde dos pestañas o dos dispositivos, una el tema y la otra la forma de las líneas, se conservan las dos; antes, el último guardado podía borrar la otra. El defecto ya estaba en la 1.3.0.
 - **Configuración › Plugins** ya no salta tras cargar: la tarjeta de CoinGecko se dibuja entera desde el principio, con su línea «Powered by CoinGecko» y el campo **Moneda preferida** en una línea, y al volver a subir la cabecera ya no se oculta sola.
+- Quien conoce el nombre de usuario o el correo de un usuario ya no puede dejarlo fuera: diez inicios de sesión fallidos ahora bloquean ese nombre de usuario solo desde la dirección de la que llegaron, y el usuario sigue entrando desde cualquier otra. El límite de 50 fallos por dirección no cambia; detrás de un proxy inverso del que LibreFolio no se fía, el bloqueo sigue valiendo para todos los que están detrás.
 
 #### 🐳 Docker, copias de seguridad y documentación
 

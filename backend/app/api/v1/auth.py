@@ -171,7 +171,7 @@ async def login(
     Accepts username or email in the `username` field.
     Returns user info and sets session cookie.
     """
-    # Too many failures for this identifier or from this address: refused before the account is even looked up (F15)
+    # Too many failures for this identifier from this address, or from this address: refused before the account is even looked up (F15)
     address = rate_limit_address(http_request)
     _refuse_too_many_failures(request.username, address)
 
@@ -207,7 +207,7 @@ async def login(
     await session.commit()
 
     _issue_session_cookie(response, http_request, user, await _session_ttl_hours(session))
-    login_throttle.record_success(request.username)
+    login_throttle.record_success(request.username, address)
 
     logger.info("User logged in", user_id=user.id, username=user.username)
 
@@ -408,7 +408,7 @@ async def change_password(
     Requires the current password for verification. Every other session of the account ends; this one
     receives a new session cookie in the response, and carries on.
     """
-    # The current password is guessed no faster here than at the sign-in: the account's username, the same limit (F15)
+    # The current password is guessed no faster here than at the sign-in: the account's username from this address, the same limit (F15)
     address = rate_limit_address(http_request)
     _refuse_too_many_failures(current_user.username, address)
     _refuse_weak_password(request.new_password)
@@ -418,7 +418,7 @@ async def change_password(
         login_throttle.record_failure(current_user.username, address)
         logger.warning("Password change failed: wrong current password", user_id=current_user.id)
         raise HTTPException(status_code=400, detail="Current password is incorrect")
-    login_throttle.record_success(current_user.username)
+    login_throttle.record_success(current_user.username, address)
 
     # Check new password is different
     if request.current_password == request.new_password:
@@ -487,14 +487,14 @@ async def update_profile(
     if email_changes:
         if request.current_password is None:
             raise HTTPException(status_code=400, detail={"error_code": "CURRENT_PASSWORD_REQUIRED", "message": "Changing the email needs the current password"})
-        # The same limit as the sign-in, under the account's username (F15)
+        # The same limit as the sign-in, under the account's username from this address (F15)
         address = rate_limit_address(http_request)
         _refuse_too_many_failures(current_user.username, address)
         if not await asyncio.to_thread(verify_password, request.current_password, current_user.hashed_password):
             login_throttle.record_failure(current_user.username, address)
             logger.warning("Email change refused: wrong current password", user_id=current_user.id)
             raise HTTPException(status_code=400, detail={"error_code": "CURRENT_PASSWORD_INVALID", "message": "Current password is incorrect"})
-        login_throttle.record_success(current_user.username)
+        login_throttle.record_success(current_user.username, address)
         if await email_change.verification_mode() == "verified":
             return await _ask_for_email_change(request, current_user, old_email, background, session)
 

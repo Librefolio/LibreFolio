@@ -499,6 +499,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Choisir plusieurs préférences rapidement (par exemple deux formes de ligne à la suite) n'enregistre plus un choix précédent : les préférences sont enregistrées une à une, et la dernière l'emporte.
 - Des préférences modifiées au même moment depuis deux onglets ou deux appareils, l'une le thème, l'autre la forme des lignes, sont toutes deux conservées ; avant, le dernier enregistrement pouvait effacer l'autre. Le défaut existait déjà dans la 1.3.0.
 - **Paramètres › Plugins** ne saute plus une fois chargé : la carte de CoinGecko est dessinée entière dès le départ, avec sa ligne « Powered by CoinGecko » et le champ **Devise préférée** sur une ligne, et en remontant l'en-tête ne se cache plus tout seul.
+- Connaître le nom d'utilisateur ou l'e-mail d'un utilisateur ne permet plus de le bloquer : dix connexions échouées ne bloquent désormais ce nom d'utilisateur que depuis l'adresse d'où elles viennent, et l'utilisateur se connecte toujours depuis n'importe quelle autre. La limite de 50 échecs par adresse reste la même ; derrière un proxy inverse auquel LibreFolio ne fait pas confiance, le blocage s'applique encore à tous ceux qui sont derrière.
 
 #### 🐳 Docker, sauvegardes et documentation
 

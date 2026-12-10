@@ -499,6 +499,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Choosing several preferences quickly (for example two line shapes in a row) no longer saves an earlier choice: the preferences are saved one at a time, and the last one wins.
 - Preferences changed at the same time from two tabs or two devices — one the theme, the other the line shape — are both kept; before, the later save could drop the other one. The defect was already in 1.3.0.
 - **Settings › Plugins** no longer jumps once it has loaded: CoinGecko's card is drawn whole from the start, with its «Powered by CoinGecko» line and a one-line **Preferred currency** field, so scrolling back up no longer hides the header again.
+- Someone who knows a user's username or email can no longer lock that user out: ten failed sign-ins now block that username only from the address they came from, and the user still signs in from anywhere else. The 50 failures per address stay as they are; behind a reverse proxy LibreFolio does not trust, the block still applies to everyone behind it.
 
 #### 🐳 Docker, backups and documentation
 
