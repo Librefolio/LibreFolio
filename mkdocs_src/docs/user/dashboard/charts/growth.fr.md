@@ -31,7 +31,7 @@ Le graphique mémorise votre dernière vue, sous-vue P&L comprise, dans ce navig
 | Aire — **Rendements** | Émeraude | Rendements détenus en liquidités (dividendes, intérêts, plus-values réalisées non encore réinvesties, gains de change sur les liquidités que vous détenez dans une autre devise) |
 | Aire — **Capital** | Vert-gris | Dépôts pas encore investis, détenus en liquidités |
 | Ligne — **[Valeur nette](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)** | Vert foncé, trait plein | Valeur totale du portefeuille aux prix de marché actuels |
-| Ligne — **[Capital versé](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md)** | Gris, trait pointillé | Capital externe net apporté au fil du temps |
+| Ligne — **[Capital versé](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)** | Gris, trait pointillé | Capital externe net apporté au fil du temps |
 
 **L'écart entre les deux lignes est votre P&L total** : tous les gains engrangés depuis l'origine (latents, réalisés, intérêts, dividendes, et gains ou pertes de change sur les liquidités détenues dans une autre devise) moins les frais et les impôts. L'infobulle affiche les deux lignes, le P&L total en vert ou en rouge, et la décomposition : **Actifs au coût** (l'aire bleue, actifs transférés entre vos courtiers compris), **Rendements** et **Capital**.
 
@@ -39,7 +39,7 @@ Le graphique mémorise votre dernière vue, sous-vue P&L comprise, dans ce navig
 
 **Argent provenant d'un courtier hors de la vue.** Sur la page d'un courtier, ou avec le filtre de courtier activé, l'argent reçu d'un courtier hors de la vue est du **Capital**, comme le serait un dépôt — ou de nouveau des **Rendements**, s'il rapporte des rendements que vous aviez retirés auparavant. L'argent envoyé à un courtier hors de la vue sort d'abord du **Capital**, puis des **Rendements**, comme le ferait un retrait. Il en va de même pour la moitié d'un transfert dont l'autre moitié a été supprimée ou dissociée, dans toutes les vues.
 
-🔗 **Théorie** : [Capital versé et P&L total](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md) · [Décomposition des liquidités](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md#three-pool-cash-model)
+🔗 **Théorie** : [Capital versé et P&L total](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md) · [Décomposition des liquidités](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/cash-pools.md#three-pool-cash-model)
 
 ## 📉 % — taux de rendement
 
@@ -65,7 +65,7 @@ Chaque graphique relie ses points selon l'une de trois formes : **Segments** (pa
 
 - 💰 **[Cartes KPI](../kpi-cards.md)** — Valeur nette, P&L période, Rendements
 - 💼 **[NAV / Valeur nette](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)**
-- 💸 **[Capital versé et P&L total](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md)**
+- 💸 **[Capital versé et P&L total](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)**
 - 📈 **[TWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md)** · **[MWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)** · **[Effet timing](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/timing-effect.md)**
 - 🛠️ **[Fonctionnement interne des graphiques](../../../developer/frontend/components/charts/index.md)** — pour les développeurs : comment ces graphiques sont construits
 

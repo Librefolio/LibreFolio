@@ -58,7 +58,7 @@ La plage temporelle, le filtre de courtiers et la devise cible restent tels que 
 
 !!! tip "Le périmètre compte"
 
-    Lorsque vous filtrez sur un seul courtier, les virements *vers d'autres courtiers* deviennent des flux externes pour ce périmètre. Cela affecte les calculs du [Capital versé](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md) et du [P&L](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md).
+    Lorsque vous filtrez sur un seul courtier, les virements *vers d'autres courtiers* deviennent des flux externes pour ce périmètre. Cela affecte les calculs du [Capital versé](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md) et du [P&L](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md).
 
 !!! note "Le partage affecte ces chiffres"
 
@@ -99,6 +99,6 @@ Quand un prix ou un taux de change manque ou est ancien à la date de fin, une b
 
 - **[NAV / Valeur nette](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)**
 - **[Valeur comptable](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/book-value.md)**
-- **[P&L période](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md)**
-- **[Capital versé et P&L total](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md)**
+- **[P&L période](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md)**
+- **[Capital versé et P&L total](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)**
 - **[Présentation des indicateurs de performance](../../financial-theory/technical-analysis/performance-metrics/index.md)**

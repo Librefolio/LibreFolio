@@ -26,9 +26,9 @@ Las tres tarjetas de la parte superior del panel responden a tres preguntas de u
 
 **Métricas mostradas**
 
-- **P&L período** — la cifra grande: $\text{NAV}_{\text{fin}} - \text{NAV}_{\text{inicio}} - \text{Flujos netos}$, siendo los flujos netos el capital que moviste hacia dentro o hacia fuera → [P&L período](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md)
+- **P&L período** — la cifra grande: $\text{NAV}_{\text{fin}} - \text{NAV}_{\text{inicio}} - \text{Flujos netos}$, siendo los flujos netos el capital que moviste hacia dentro o hacia fuera → [P&L período](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md)
 - **La línea que hay debajo** — por ejemplo `-1,141 € (-1.95%)`: cuánto se movió tu P&L total desde ayer, y ese cambio como porcentaje del valor de la cartera de ayer (panel de abajo)
-- **Variación no realizada** — cómo se movió la ganancia o pérdida no realizada de tus posiciones durante el período, incluido el efecto del tipo de cambio → [P&L período](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md)
+- **Variación no realizada** — cómo se movió la ganancia o pérdida no realizada de tus posiciones durante el período, incluido el efecto del tipo de cambio → [P&L período](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md)
 - **Ventas** — la ganancia o pérdida realizada de las ventas del período, frente al coste medio de las unidades vendidas. Un ajuste que retira unidades no tiene valor: cuenta aquí como una venta por nada, una pérdida de lo que costaron esas unidades (consulta [Ajustes salientes](../../financial-theory/instruments/transaction-types/adjustment.md#outgoing-adjustments)) → [Precio medio de compra (PMC)](../../financial-theory/technical-analysis/performance-metrics/weighted-average-cost.md)
 - **Ingresos** — lo que te pagaron tus activos y tu efectivo: dividendos, intereses (cupones e intereses de P2P incluidos) y [Recompensas](../../financial-theory/instruments/transaction-types/reward.md) a su valor en el momento de recibirlos; su información emergente ofrece las tres cifras → [Dividendos e intereses](../../financial-theory/instruments/transaction-types/dividend-interest.md)
 - **Comisiones e impuestos** — comisiones e impuestos registrados como transacciones; pasa el ratón por la fila para ver el desglose → [Comisión e impuesto](../../financial-theory/instruments/transaction-types/fee.md)
@@ -36,7 +36,7 @@ Las tres tarjetas de la parte superior del panel responden a tres preguntas de u
 **Cómo leerlo**
 
 - **Verde es ganancia, rojo es pérdida** — y un depósito o un retiro no es ninguna de las dos cosas.
-- **Las cuatro filas explican la cifra grande.** Lo que no pueden ver va a la [vista Período](positions/period.md): lo que los tipos de cambio hicieron al efectivo que mantienes en otra divisa aparece allí como **Efecto del tipo de cambio sobre el efectivo**, una fila por cada bróker cuyo efectivo movieron los tipos de cambio. Cuando miras solo algunos de tus brókeres, los valores trasladados desde o hacia un bróker fuera de tu selección cuentan a su valor de mercado del día: la ganancia que obtuvieron en el otro bróker aparece como **Traspasos a valor de mercado**, una fila por cada bróker implicado ([cómo funciona](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md#transfers-at-market-value)). El resto — como activos que se mueven entre dos de tus brókeres el primer o el último día — es el **Residual de otros / conciliación**.
+- **Las cuatro filas explican la cifra grande.** Lo que no pueden ver va a la [vista Período](positions/period.md): lo que los tipos de cambio hicieron al efectivo que mantienes en otra divisa aparece allí como **Efecto del tipo de cambio sobre el efectivo**, una fila por cada bróker cuyo efectivo movieron los tipos de cambio. Cuando miras solo algunos de tus brókeres, los valores trasladados desde o hacia un bróker fuera de tu selección cuentan a su valor de mercado del día: la ganancia que obtuvieron en el otro bróker aparece como **Traspasos a valor de mercado**, una fila por cada bróker implicado ([cómo funciona](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/other-effects.md#transfers-at-market-value)). El resto — como activos que se mueven entre dos de tus brókeres el primer o el último día — es el **Residual de otros / conciliación**.
 - **La barra más larga** es la fila que más movió tu resultado.
 
 ??? info "📏 La línea bajo la cifra grande — cómo se calcula"
@@ -70,7 +70,7 @@ Hay una fila 📈 por cada divisa, incluido el euro, y una fila 💱 por cada di
     - 💱 **Tipo USD → EUR**: 500 × 0.75 − 400 = **−€25.00** — el dólar perdió valor frente al euro;
     - en conjunto, la **variación no realizada**: 550 × 0.75 − 400 = **+€12.50**.
 
-🔗 **Teoría**: [Variación no realizada por divisa](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md#unrealized-change-by-currency) — las fórmulas que hay detrás de cada fila
+🔗 **Teoría**: [Variación no realizada por divisa](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/by-currency.md#unrealized-change-by-currency) — las fórmulas que hay detrás de cada fila
 
 ---
 
@@ -112,8 +112,8 @@ Hay una fila 📈 por cada divisa, incluido el euro, y una fila 💱 por cada di
 - **La línea que hay debajo** — por ejemplo `-1,141 € (-1.95%)`: tu P&L total desde el inicio, y entre paréntesis el ROI, es decir, el P&L total como porcentaje del capital que aportaste (panel de abajo)
 - **Valor de mercado** — cuánto valen los activos que posees a precios de mercado → [NAV / Patrimonio neto](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)
 - **Coste de compra** — lo que te costaron las posiciones que aún mantienes, cada compra al tipo de cambio de su propia fecha → [Valor contable](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/book-value.md)
-- **Efectivo** — el efectivo en tus brókeres; pasa el ratón para separar el capital que depositaste de las rentabilidades que obtuviste → [Grupos de efectivo](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md#three-pool-cash-model)
-- **Capital depositado (período)** — depósitos menos retiros en el período, en verde a la derecha y en rojo a la izquierda; pasa el ratón para ver los totales → [Capital depositado](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md)
+- **Efectivo** — el efectivo en tus brókeres; pasa el ratón para separar el capital que depositaste de las rentabilidades que obtuviste → [Grupos de efectivo](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/cash-pools.md#three-pool-cash-model)
+- **Capital depositado (período)** — depósitos menos retiros en el período, en verde a la derecha y en rojo a la izquierda; pasa el ratón para ver los totales → [Capital depositado](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)
 
 $$
 \text{P}\&\text{L total} = \text{Patrimonio neto} - \text{Capital aportado desde el inicio}

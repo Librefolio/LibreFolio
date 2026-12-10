@@ -74,4 +74,4 @@ name from the module that defines it:
 - 🧮 **[Financial Math Layer](../../financial_math/index.md)** — the layer this package belongs to
 - 🧪 `backend/test_scripts/test_services/test_financial/test_fifo_lot_engine.py` and `test_lifo_lot_engine.py` (`./dev.py test services roi-fifo-utils`, `services lifo-lot-engine`)
 - 🧬 **[FIFO Engine Theory](../../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/index.md)** — lot lifecycle, matching, splits, transfers in financial terms
-- 📖 **[FIFO Lot Analysis Theory](../../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md)** — the meaning of lot-level analysis
+- 📖 **[FIFO Lot Analysis Theory](../../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md)** — the meaning of lot-level analysis

@@ -498,6 +498,22 @@ plugins:
             "Deposited Capital & Total P&L": "Capitale versato & P&L totale"
             "Net Annualized Return": "Rendimento annualizzato netto"
             "Yield on Cost": "Rendimento sul costo"
+            # 92 FIN-A
+            "Return per Lot": "Rendimento per lotto"
+            "Lots in Another Currency": "Lotti in un'altra valuta"
+            "Estimated at Cost": "Stimato al costo"
+            "Income Allocation": "Ripartizione dei proventi"
+            "Costs and Net Metrics": "Costi e metriche nette"
+            "Valuation & Position State": "Valorizzazione e stato della posizione"
+            "Portfolio Aggregation": "Aggregazione del portafoglio"
+            "Three-Pool Cash Model": "Modello di liquidità a tre pool"
+            "Period Contribution & Realized": "Contributo di periodo e realizzato"
+            "Daily Replay": "Replay giornaliero"
+            "Other Period Effects": "Altri effetti del periodo"
+            "Unrealized Change by Currency": "Variazione non realizzata per valuta"
+            "Per-Position Contribution": "Contributo per posizione"
+            "Outgoing Adjustments": "Rettifiche in uscita"
+            "Transfers in the Broker Lines": "Trasferimenti nelle linee dei broker"
             "Drawdown at Risk": "Drawdown a rischio"
             "Conditional Drawdown at Risk": "Drawdown a rischio condizionale"
             "Ulcer Index": "Indice di Ulcer"
@@ -923,6 +939,22 @@ plugins:
             "Deposited Capital & Total P&L": "Capital versé et P&L total"
             "Net Annualized Return": "Rendement annualisé net"
             "Yield on Cost": "Rendement sur coût"
+            # 92 FIN-A
+            "Return per Lot": "Rendement par lot"
+            "Lots in Another Currency": "Lots dans une autre devise"
+            "Estimated at Cost": "Estimé au coût"
+            "Income Allocation": "Répartition des revenus"
+            "Costs and Net Metrics": "Coûts et métriques nettes"
+            "Valuation & Position State": "Valorisation et état de la position"
+            "Portfolio Aggregation": "Agrégation du portefeuille"
+            "Three-Pool Cash Model": "Modèle de liquidités à trois pools"
+            "Period Contribution & Realized": "Contribution de période et réalisé"
+            "Daily Replay": "Rejeu quotidien"
+            "Other Period Effects": "Autres effets de la période"
+            "Unrealized Change by Currency": "Variation latente par devise"
+            "Per-Position Contribution": "Contribution par position"
+            "Outgoing Adjustments": "Ajustements sortants"
+            "Transfers in the Broker Lines": "Transferts dans les lignes des courtiers"
             "Drawdown at Risk": "Repli à risque"
             "Conditional Drawdown at Risk": "Repli à risque conditionnel"
             "Ulcer Index": "Indice d'Ulcer"
@@ -1348,6 +1380,22 @@ plugins:
             "Deposited Capital & Total P&L": "Capital depositado y P&L total"
             "Net Annualized Return": "Rendimiento neto anualizado"
             "Yield on Cost": "Rendimiento sobre coste"
+            # 92 FIN-A
+            "Return per Lot": "Rendimiento por lote"
+            "Lots in Another Currency": "Lotes en otra divisa"
+            "Estimated at Cost": "Estimado al coste"
+            "Income Allocation": "Reparto de ingresos"
+            "Costs and Net Metrics": "Costes y métricas netas"
+            "Valuation & Position State": "Valoración y estado de la posición"
+            "Portfolio Aggregation": "Agregación de la cartera"
+            "Three-Pool Cash Model": "Modelo de liquidez de tres pools"
+            "Period Contribution & Realized": "Contribución del período y realizado"
+            "Daily Replay": "Reproducción diaria"
+            "Other Period Effects": "Otros efectos del período"
+            "Unrealized Change by Currency": "Variación no realizada por divisa"
+            "Per-Position Contribution": "Contribución por posición"
+            "Outgoing Adjustments": "Ajustes salientes"
+            "Transfers in the Broker Lines": "Transferencias en las líneas de los brókers"
             "Drawdown at Risk": "Caída en riesgo"
             "Conditional Drawdown at Risk": "Caída en riesgo condicional"
             "Ulcer Index": "Índice de Ulcer"
@@ -1758,11 +1806,23 @@ nav:
               - Overview: financial-theory/technical-analysis/performance-metrics/index.md
               - ⚙️ Portfolio Engine:
                   - Overview: financial-theory/technical-analysis/performance-metrics/portfolio-engine/index.md
+                  - Valuation & Position State: financial-theory/technical-analysis/performance-metrics/portfolio-engine/position-state.md
+                  - Portfolio Aggregation: financial-theory/technical-analysis/performance-metrics/portfolio-engine/portfolio-aggregation.md
+                  - Three-Pool Cash Model: financial-theory/technical-analysis/performance-metrics/portfolio-engine/cash-pools.md
+                  - Period Contribution & Realized: financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-contribution.md
+                  - Daily Replay: financial-theory/technical-analysis/performance-metrics/portfolio-engine/daily-replay.md
                   - Price Resolution: financial-theory/technical-analysis/performance-metrics/portfolio-engine/price-resolution.md
                   - NAV / Net Worth: financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md
                   - Book Value: financial-theory/technical-analysis/performance-metrics/portfolio-engine/book-value.md
-                  - Period P&L: financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md
-                  - Deposited Capital & Total P&L: financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md
+                  - Period P&L:
+                      - Overview: financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md
+                      - Other Period Effects: financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/other-effects.md
+                      - Unrealized Change by Currency: financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/by-currency.md
+                      - Per-Position Contribution: financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/per-position.md
+                  - Deposited Capital & Total P&L:
+                      - Overview: financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md
+                      - Outgoing Adjustments: financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/outgoing-adjustments.md
+                      - Transfers in the Broker Lines: financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/broker-lines.md
                   - Timing Effect: financial-theory/technical-analysis/performance-metrics/portfolio-engine/timing-effect.md
                   - ROI: financial-theory/technical-analysis/performance-metrics/portfolio-engine/roi.md
                   - TWRR: financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md
@@ -1771,7 +1831,13 @@ nav:
                   - Yield on Cost: financial-theory/technical-analysis/performance-metrics/portfolio-engine/yield-on-cost.md
               - 🔬 FIFO Engine:
                   - Overview: financial-theory/technical-analysis/performance-metrics/fifo-engine/index.md
-                  - FIFO Lot Analysis: financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md
+                  - FIFO Lot Analysis:
+                      - Overview: financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md
+                      - Return per Lot: financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/lot-returns.md
+                      - Lots in Another Currency: financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/lots-in-another-currency.md
+                      - Estimated at Cost: financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/estimated-at-cost.md
+                      - Income Allocation: financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/income-allocation.md
+                      - Costs and Net Metrics: financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/costs.md
               - Weighted Average Cost: financial-theory/technical-analysis/performance-metrics/weighted-average-cost.md
           - ⚠️ Risk Metrics:
               - Overview: financial-theory/technical-analysis/risk-metrics/index.md

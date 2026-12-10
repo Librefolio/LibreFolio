@@ -30,7 +30,7 @@ Un secondo interruttore, in alto a sinistra nel grafico, sceglie come disegnarlo
 
 Con un solo broker, o nella pagina di un broker, viene disegnato solo il totale.
 
-🔗 **Teoria**: [Trasferimenti interni nelle linee dei broker](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md#internal-transfers-broker-lines)
+🔗 **Teoria**: [Trasferimenti interni nelle linee dei broker](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/broker-lines.md#internal-transfers-broker-lines)
 
 ## Candele — l'oscillazione all'interno del periodo {: #pnl-candles }
 
@@ -98,7 +98,7 @@ In **Candele** e **Entrate**, i pulsanti nell'angolo in alto a destra del grafic
 
 - 💰 **[Schede KPI](../kpi-cards.md)** — Patrimonio netto, P&L periodo, Rendimenti
 - 💼 **[NAV / Patrimonio netto](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)**
-- 💸 **[Capitale versato e P&L totale](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md)**
+- 💸 **[Capitale versato e P&L totale](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)**
 - 📈 **[TWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md)** · **[MWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)** · **[effetto timing](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/timing-effect.md)**
 - 🛠️ **[Dettagli interni dei grafici](../../../developer/frontend/components/charts/index.md)** — per gli sviluppatori: come sono costruiti questi grafici
 

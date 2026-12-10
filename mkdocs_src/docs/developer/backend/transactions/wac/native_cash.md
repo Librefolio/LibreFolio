@@ -137,7 +137,7 @@ In `financial_math/portfolio/engine.py`, step 10c:
 included, after the day's cash movements and before its transactions. For each `foreign_cash_broker_ids` broker it
 books `value_at(day)` minus the replayed cash into that broker's cash and `R_b`. A negative `R_b` drains into `K_b`,
 like a `FEE`; nothing goes into the capital baseline. See
-[Portfolio Engine — §6 Three-Pool Cash Model](../../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/index.md#6-three-pool-cash-model-per-broker-k_b-r_b-w).
+[Portfolio Engine — §6 Three-Pool Cash Model](../../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/cash-pools.md#6-three-pool-cash-model-per-broker-k_b-r_b-w).
 
 **`_valuation_rate_change_days()`** calls `change_days()` with `_read_rate()`, the exact day's rate in `fx_rate_map`:
 
