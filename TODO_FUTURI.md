@@ -84,9 +84,9 @@ pagamento vedi `RESIDUO_CLOUD.md`.
 ### Collegamenti
 
 - Piano della 1.4: `Release_2/Phase_2/68_assetProfile/plan-phase02AssetProfile.prompt.md`.
-- Piano in pausa: `LibreFolio_developer_journal/Release_2/phases/06_betaTestingReportAndFixing/plan-phase00AssetIdentityAndIdentifiers.prompt.md`
+- Piano in pausa: `LibreFolio_developer_journal/librefolio/Release_2/phases/06_betaTestingReportAndFixing/plan-phase00AssetIdentityAndIdentifiers.prompt.md`
   (identità asset, identificativi).
-- `LibreFolio_developer_journal/Release_2/Phase_1/PROSSIMI_LAVORI.md` (#50, #51, #52).
+- `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/PROSSIMI_LAVORI.md` (#50, #51, #52).
 - «💱 Settlement multicurrency ed esposizione»: F-MC-1 e F-MC-2 restano lì.
 
 ## 🗓️ Profilo: le versioni su un asse del tempo, al posto del selettore (1.5, 02/12/2026)
@@ -776,7 +776,7 @@ raggiungibile», mai «irraggiungibile». I 110 siti ora loggano: conviene parti
 Salvare la configurazione di un piano (PAC, Ribilanciatore) e riprenderla: un bottone alla fine, la scelta all'inizio,
 anche più di uno scenario. Il calcolo resta senza stato: lo scenario è un documento dell'utente che la pagina rimanda per
 intero. Tre strade (file esportato, memoria del browser, tabella sul server) e i punti aperti (dati copiati che
-invecchiano, versione del contratto) in `LibreFolio_developer_journal/Release_2/Phase_2/67_rebalancer/idea-scenari-salvati-REB.md`.
+invecchiano, versione del contratto) in `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/idea-scenari-salvati-REB.md`.
 Non è nel giro della 1.4.
 
 ## 💸 PAC/Rebalancer — Profili Commissionali Avanzati per Broker e Mercato
@@ -1077,7 +1077,7 @@ avviare e trovare un servizio locale.
 **Prerequisiti** (del consulente): «pausa e riprendi» costruita, così il gestore si disegna sul protocollo
 definitivo; e un bisogno reale di più processi.
 
-**Dove sta il dettaglio**: `LibreFolio_developer_journal/Release_2/Phase_2/67_rebalancer/plan-phase02Step7SearchTime.prompt.md`,
+**Dove sta il dettaglio**: `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/plan-phase02Step7SearchTime.prompt.md`,
 §3 punto 2 (le risposte del developer) e lotto PAUSA-2.
 
 ## ⚡ Migrazione a ORJSONResponse per performance JSON
