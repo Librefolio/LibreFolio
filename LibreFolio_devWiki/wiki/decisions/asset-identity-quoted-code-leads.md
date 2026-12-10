@@ -109,4 +109,4 @@ section «🔁 Import flow & asset identity (post-beta)», line «Instrument uni
 | Merge tests | `backend/test_scripts/test_db/test_asset_merge.py` |
 | Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/06_betaTestingReportAndFixing/plan-phase00AssetIdentityAndIdentifiers.prompt.md` |
 | Developer docs | `mkdocs_src/docs/developer/frontend/components/features/asset-identity.md` |
-| User docs | `mkdocs_src/docs/user/assets/create-edit.en.md` |
+| User docs | `mkdocs_src/docs/user/assets/create-edit/index.en.md` |

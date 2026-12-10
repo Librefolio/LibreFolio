@@ -17,11 +17,11 @@ related:
 
 ## Symptom
 
-The developer, during his checks on the server (2026-10-12): «su moltissimi grafici nell'asse x è scomparso il numero
+The developer, during their checks on the server (2026-10-12): «su moltissimi grafici nell'asse x è scomparso il numero
 del giorno! anche se lo spazio c'è, l'ho visto in abs e % in dashboard, in asset detail e forex detail, mentre è
 corretto in candele e proventi del P&L. La differenza è che lì sono dei bucket e quindi cerchiamo di dare un nome
 significativo al cestino, gli altri sono grafici a linee e se si riesce, con lo spazio, a mettere più riferimenti
-temporali è una cosa buona!». His screenshot: the Growth chart, July to October, about 800 px wide, «lug lug ago ago
+temporali è una cosa buona!». Their screenshot: the Growth chart, July to October, about 800 px wide, «lug lug ago ago
 ago ago set set set set ott ott ott».
 
 ## Root Cause
@@ -75,7 +75,7 @@ etichette» and «Sì, procedi; e sistema anche il percorso non compatto nello s
 | Growth chart | `frontend/src/lib/features/dashboard/GrowthChart.svelte` |
 | Line and price charts | `frontend/src/lib/components/charts/LineChart.svelte` |
 | Zoomed category axes (47-1), with `LineChart` | `frontend/src/lib/components/charts/CandlestickChart.svelte`, `frontend/src/lib/components/charts/PriceChartFull.svelte` |
-| Lot Y8 (47-1) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/09_dashboardCharts/plan-phase01DashboardCharts.prompt.md` |
+| Lot Y8 (47-1) | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/09_dashboardCharts/plan-phase01DashboardCharts.prompt.md` |
 | Allocation history | `frontend/src/lib/features/dashboard/AllocationHistoryChart.svelte` |
 | Lots charts (formatter replaced) | `frontend/src/lib/features/brokers/lots/LotWacPriceChart.svelte` |
-| Journal | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/47_chartAxisDayLabels/plan-phase00ChartAxisDayLabels.prompt.md` |
+| Journal | `LibreFolio_developer_journal/librefolio/Release_2/phases/47_chartAxisDayLabels/plan-phase00ChartAxisDayLabels.prompt.md` |

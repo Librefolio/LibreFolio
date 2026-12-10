@@ -183,7 +183,7 @@ later purchases.
 |------|------|
 | Engine implementation (positions, replay of the cost steps) | `backend/app/services/financial_math/portfolio/derived_views.py`, `backend/app/services/financial_math/portfolio/daily_state.py` |
 | Average-cost function (pool rules, conversions) — since 2026-10-07 | `backend/app/services/financial_math/average_cost.py` |
-| WAC facade (`compute_wac_iterative`) and realized P&L from `realized_sales` | `backend/app/services/portfolio_service.py` |
+| WAC facade (`compute_wac_iterative`) and realized P&L from `realized_sales` | `backend/app/services/portfolio/portfolio_service.py` |
 | vNext unit tests (20 at creation, 40 test functions by 2026-10-07) | `backend/test_scripts/test_services/test_portfolio_engine_vnext.py` |
 | Average-cost unit tests | `backend/test_scripts/test_services/test_financial_math/test_average_cost.py` |
 | Builder replay of the cost steps (`TestCostConversionThroughAverageCosts`) | `backend/test_scripts/test_services/test_financial/test_portfolio_engine/test_daily_state_builder.py` |

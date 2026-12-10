@@ -77,8 +77,8 @@ YOC(asset, broker, T) =  Σ gross income per eligible unit, over [T − 364, T]
 |------|------|
 | Calculation, dependency identity | `backend/app/services/financial_math/yield_on_cost.py` |
 | D-1 eligible quantity (shared) | `backend/app/services/financial_math/fifo/eligibility.py` |
-| `YieldOnCostResult`, reasons, `PortfolioHolding.yield_on_cost` | `backend/app/schemas/portfolio.py` |
-| Caller (holdings, cache identity) | `backend/app/services/portfolio_service.py` |
+| `YieldOnCostResult`, reasons, `PortfolioHolding.yield_on_cost` | `backend/app/schemas/portfolio/` |
+| Caller (holdings, cache identity) | `backend/app/services/portfolio/portfolio_service.py` |
 | Tests | `backend/test_scripts/test_services/test_financial/test_yield_on_cost.py` |
 | Theory page | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/yield-on-cost.en.md` |
 | Plan (§1–2, rejected alternatives §2.1) | `LibreFolio_developer_journal/librefolio/Release_2/phases/19_yieldOnCost/plan-phase00YieldOnCost.prompt.md` |

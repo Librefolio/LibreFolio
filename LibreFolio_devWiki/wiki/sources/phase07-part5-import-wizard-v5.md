@@ -55,4 +55,4 @@ This is the complete v5 redesign of the BRIM Import Wizard, superseding the v4 "
 | BRIM providers dir | `backend/app/services/brim_providers/` |
 | Schwab plugin | `backend/app/services/brim_providers/broker_schwab/plugin.py` |
 | Coinbase plugin (fixed) | `backend/app/services/brim_providers/broker_coinbase/plugin.py` |
-| BRIM API (`brim_router`, mounted under `/brokers/import`) | `backend/app/api/v1/brokers.py` |
+| BRIM API (`brim_router`, mounted under `/brokers/import`) | `backend/app/api/v1/brokers/` |

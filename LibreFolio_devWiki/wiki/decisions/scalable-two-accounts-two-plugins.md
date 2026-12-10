@@ -76,7 +76,7 @@ The developer's decisions of 2026-10-09 (plan 37, §1):
 
 ## Consequences
 
-- The developer's test with his real exports, kept outside the repository: 7 of 7 (2026-10-09/10).
+- The developer's test with their real exports, kept outside the repository: 7 of 7 (2026-10-09/10).
 - The internal transfers are paired after the import, together or months apart —
   [[decisions/bulk-pairs-new-with-saved]]; a transfer already merged is recognised when exported again —
   [[problems/merged-transfer-not-seen-as-duplicate]].
@@ -102,11 +102,11 @@ The developer's decisions of 2026-10-09 (plan 37, §1):
 | Shared module (detection, mapping, notices, refusals) | `backend/app/services/brim_providers/_scalable.py` |
 | Broker plugin | `backend/app/services/brim_providers/broker_scalable/plugin.py` |
 | Overnight-account plugin | `backend/app/services/brim_providers/broker_scalable_deposit/plugin.py` |
-| Synthetic samples (PRIME, broker, overnight) | `backend/app/services/brim_providers/sample_reports/scalable-prime-export.csv`, `backend/app/services/brim_providers/sample_reports/scalable-broker-export.csv`, `backend/app/services/brim_providers/sample_reports/scalable-deposit-export.csv` |
-| The plugins' icons and their generator | `backend/app/services/brim_providers/static/scalable/`, `scripts/compose_broker_icons.py` |
+| Synthetic samples (PRIME, broker, overnight) | `backend/app/services/brim_providers/broker_scalable/sample_reports/scalable-prime-export.csv`, `backend/app/services/brim_providers/broker_scalable/sample_reports/scalable-broker-export.csv`, `backend/app/services/brim_providers/broker_scalable_deposit/sample_reports/scalable-deposit-export.csv` |
+| The plugins' icons and their generator | `backend/app/services/brim_providers/broker_scalable/static/`, `backend/app/services/brim_providers/broker_scalable_deposit/static/`, `scripts/compose_broker_icons.py` |
 | Plugin tests; the two-broker API flow | `backend/test_scripts/test_external/test_brim_scalable.py`, `backend/test_scripts/test_api/test_brim_scalable_api.py` |
 | User guide | `mkdocs_src/docs/user/transactions/import/scalable.en.md` |
 | Developer page (what is imported) | `mkdocs_src/docs/developer/backend/brim/scalable.md` |
 | Providers list | `mkdocs_src/docs/developer/backend/brim/providers_list.md` |
-| Plan 37 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/37_brimScalable/plan-phase00BrimScalable.prompt.md` |
-| The exporter's recap | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/37_brimScalable/recap-phase00ScalableExporter.md` |
+| Plan 37 | `LibreFolio_developer_journal/librefolio/Release_2/phases/37_brimScalable/plan-phase00BrimScalable.prompt.md` |
+| The exporter's recap | `LibreFolio_developer_journal/librefolio/Release_2/phases/37_brimScalable/recap-phase00ScalableExporter.md` |

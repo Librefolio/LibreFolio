@@ -53,5 +53,5 @@ None.
 | Distributions CSV import | `frontend/src/lib/features/assets/DistributionDataImportModal.svelte` |
 | Distribution editor | `frontend/src/lib/components/ui/input/DistributionEditor.svelte` |
 | Delete with counts | `backend/app/services/assets/crud.py` |
-| User doc (distributions) | `mkdocs_src/docs/user/assets/create-edit.en.md` |
+| User doc (distributions) | `mkdocs_src/docs/user/assets/create-edit/index.en.md` |
 | User doc (delete) | `mkdocs_src/docs/user/assets/index.en.md` |

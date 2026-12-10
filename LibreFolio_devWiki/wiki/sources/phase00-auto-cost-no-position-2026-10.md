@@ -52,6 +52,6 @@ P-11 — three texts promise a zero-cost lot when a Manual cost basis is left em
 | Role | Path |
 |------|------|
 | Plan (§1 state, §2 dropped design, §10 decision) | `LibreFolio_developer_journal/librefolio/Release_2/phases/39_autoCostNoPosition/plan-phase00AutoCostNoPosition.prompt.md` |
-| Backlog (P-1 closed, P-10, P-11) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/38_postReleaseBacklog/README.md` |
+| Backlog (P-1 closed, P-10, P-11) | `LibreFolio_developer_journal/librefolio/Release_2/phases/38_postReleaseBacklog/README.md` |
 | Test pinning the behaviour | `backend/test_scripts/test_api/test_wac_inline.py` |
 | E2E W9 (Auto blur keeps the value) | `frontend/e2e/transactions/tx-wac-mode.spec.ts` |

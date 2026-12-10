@@ -76,7 +76,7 @@ while its Zod schema is a nullable scalar; `correlationHelpers.ts` still narrows
 
 | Role | Path |
 |------|------|
-| Backend schema — the authority | `backend/app/schemas/risk.py` |
+| Backend schema — the authority | `backend/app/schemas/risk/` |
 | Emits the N x N matrix | `backend/app/services/risk_plugins/correlation/plugin.py` |
 | Narrows at the boundary | `frontend/src/lib/features/risk/correlationHelpers.ts` |
 | Consumer that previously trusted the wide type | `frontend/src/lib/features/risk/CorrelationHeatmap.svelte` |

@@ -114,7 +114,7 @@ invent balancing rows.
 
 | Role | Path |
 |------|------|
-| Upload, list, access, parse, and duplicate endpoints | `backend/app/api/v1/brokers.py` |
+| Upload, list, access, parse, and duplicate endpoints | `backend/app/api/v1/brokers/` |
 | File metadata and broker-specific storage | `backend/app/services/brim/brim_provider.py` |
 | Upload/parse DTOs and fake-ID contract | `backend/app/schemas/brim.py` |
 | Multi-file broker assignment UI | `frontend/src/lib/features/transactions/import/UploadStep.svelte` (the state and handlers in `frontend/src/lib/features/transactions/import/ImportWizardModal.svelte`) |

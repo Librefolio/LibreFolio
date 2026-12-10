@@ -58,7 +58,7 @@ The report also lists the steps of a move: `python_version` in the `Pipfile`, ev
 
 | Role | Path |
 |------|------|
-| The research report (12/10), the baseline | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/38_postReleaseBacklog/research-python-3.15-20261012.md` |
+| The research report (12/10), the baseline | `LibreFolio_developer_journal/librefolio/Release_2/phases/38_postReleaseBacklog/research-python-3.15-20261012.md` |
 | Backlog C-60, with the decision | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
 | Python pin | `Pipfile` |
 | Image stages | `Dockerfile` |

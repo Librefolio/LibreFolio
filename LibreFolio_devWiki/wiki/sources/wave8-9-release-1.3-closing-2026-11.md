@@ -25,7 +25,7 @@ related:
 ## Summary
 
 The last two waves of release 1.3 came from the developer's test lists of 06 and 07/11/2026. The coordinator wrote
-one decision file per round, with answers, proposals and questions; the developer answered in the same file, and his
+one decision file per round, with answers, proposals and questions; the developer answered in the same file, and their
 answers win over the proposals. Wave 8 (lots B8, C8, F8, E8) fixed the colours by asset, enforced the space limit,
 reshaped the risk loss cards and moved the gallery to WebP. Wave 9 (lots C9, E9, G9, R9, P9) let a restore wait and start
 from a kept backup, added the logo to emails and clarified `LIBREFOLIO_PUBLIC_URL`, and closed most of the developer's

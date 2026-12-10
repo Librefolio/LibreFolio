@@ -68,4 +68,4 @@ compressed, what must be left alone (small bodies, PNG, SSE, `Range`) and the ca
 |------|------|
 | Middleware | `backend/app/services/platform/middleware.py` |
 | Contract tests | `backend/test_scripts/test_api/test_http_compression_api.py` |
-| Journal (§0, steps 2 and 4) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/27_releaseImages/plan-phase00ReleaseImages.prompt.md` |
+| Journal (§0, steps 2 and 4) | `LibreFolio_developer_journal/librefolio/Release_2/phases/27_releaseImages/plan-phase00ReleaseImages.prompt.md` |

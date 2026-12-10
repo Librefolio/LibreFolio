@@ -38,4 +38,4 @@ A default must be the safe answer: never let a missing value stand for the user'
 |------|------|
 | The handler | `frontend/src/routes/(app)/assets/[id]/+page.svelte` |
 | The modal that emits the detail | `frontend/src/lib/components/ui/modals/PageSyncModal.svelte` |
-| Journal (§2.5) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/09_feedbackJobs/09_reperti_analisi_statica_20260922.md` |
+| Journal (§2.5) | `LibreFolio_developer_journal/librefolio/Release_2/phases/09_feedbackJobs/09_reperti_analisi_statica_20260922.md` |

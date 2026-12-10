@@ -4248,3 +4248,24 @@ nodes, 118 133 → 121 261 edges, 199 → 221 hyperedges, 1 131 → 1 057 commun
 Of the 60 hand-chosen community names 43 still apply; 30 names given to the largest communities (73 in all).
 `check_source_paths.py` now reports 68 missing paths: the 4 new ones are guide pages split into folders
 (`admin/backup_restore`, `admin/configuration`, `admin/users`, `user/dashboard/charts`), left to `wiki-lint`.
+
+## [2026-12-10] lint | Health check after release 1.4 (paths, guide pages, pronouns)
+Graph: 51 157 nodes, 121 261 edges, 1 057 communities (built at `380a59ea`).
+Repaired (mechanical, 230 pages and `index.md`, one line for one line; each new path checked on disk first):
+- `check_source_paths.py` 70 → 6 missing paths. 41 journal plans archived from `Release_2/Phase_0|Phase_1/` to
+  `Release_2/phases/`; 10 guide pages that became folders (`…/index.en.md`); modules that became packages
+  (`api/v1/brokers/`, `schemas/portfolio/`, `schemas/risk/`, `schemas/signals/`, `pac_allocator/constraints/`); files
+  moved (`services/portfolio/lots_analysis_service.py`, `services/portfolio/portfolio_service.py`,
+  `services/platform/provider_registry.py`, the Scalable samples and icons into their plugin folders);
+  `restoreRequest.svelte.ts`, removed by `9eb0712f2`, replaced by `RestoreKeptModal.svelte`.
+- The same moves outside the `## Source files` tables: prose, the feature registry, the `mkdocs:` and source
+  frontmatter of 26 pages, 3 rows of `index.md`; the scheduler anchor of F-053 now points at
+  `admin/settings/scheduler.en.md`, where it lives.
+- 32 he/his/him about the developer or the coordinator rewritten as they/their/them.
+Checked, nothing to fix: `[[links]]` and frontmatter `related` all resolve; every page is reached (features from the
+registry, sources from the index); no absolute path or host.
+Deferred, need a decision: the 6 remaining paths are build or data artifacts ignored by Git (`frontend/build/`,
+`mkdocs_src/site/`, `backend/data/prod/`, the generated client and `openapi.json`, the vendored `mermaid.min.js`);
+`raw/ingest-registry.md` keeps the old journal paths (75 rows, each bound to the hash of its time); entity pages for
+much-cited components (`TransactionBulkModal`, `TransactionFormModal`, `AssetModal`, `ExactRatio`); the 230 edited
+pages are now newer than the graph.

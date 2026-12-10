@@ -80,4 +80,4 @@ confirmed by a red test enters 1.2:
 | R42a, R42b, G42 | `backend/test_scripts/test_api/test_transactions_batch_split_promote.py` |
 | The editor's rule, tested | `frontend/src/lib/features/transactions/transactionTypeStore.test.ts` |
 | PC5 | `frontend/e2e/transactions/tx-bulk-promote-cost-basis.spec.ts` |
-| Plan 42 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/42_promotePairChecks/plan-phase00PromotePairChecks.prompt.md` |
+| Plan 42 | `LibreFolio_developer_journal/librefolio/Release_2/phases/42_promotePairChecks/plan-phase00PromotePairChecks.prompt.md` |

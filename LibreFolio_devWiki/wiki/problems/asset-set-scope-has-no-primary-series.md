@@ -111,7 +111,7 @@ cancelled the first plan is unchanged.
 | Observation gate counts the prepared set for `asset_set_*` | `backend/app/services/risk/results.py` |
 | Supports ASSET_SET; consumes many series | `backend/app/services/risk_plugins/correlation/plugin.py` |
 | Supports ASSET_SET; returns no amount without weights | `backend/app/services/risk_plugins/stress/plugin.py` |
-| Scope and payload schemas; `RiskAssetSet*Output` | `backend/app/schemas/risk.py` |
+| Scope and payload schemas; `RiskAssetSet*Output` | `backend/app/schemas/risk/` |
 | Per-asset KPIs on one prepared set (21/09) | `backend/app/services/risk_plugins/asset_set_kpi/plugin.py` |
 | Per-asset VaR/CVaR | `backend/app/services/risk_plugins/asset_set_var/plugin.py` |
 | Per-asset drawdown | `backend/app/services/risk_plugins/asset_set_drawdown/plugin.py` |

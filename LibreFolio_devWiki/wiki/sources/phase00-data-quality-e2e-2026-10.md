@@ -3,7 +3,7 @@ title: "Phase 0 / 46 — data-quality E2E on real data (workstream V): items 21�
 category: source
 source_type: plan
 date_ingested: 2026-10-12
-original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_0/46_dataQualityE2E/plan-phase00DataQualityE2E.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/46_dataQualityE2E/plan-phase00DataQualityE2E.prompt.md
 tags: [phase0, release2, workstream-v, testing, e2e, data-quality, dashboard, fx, mockfx, cost-basis]
 related:
   - decisions/data-quality-proved-on-real-data
@@ -133,7 +133,7 @@ The two budgets of R's run, and the leaks next to them:
 
 | Role | Path |
 |------|------|
-| The plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/46_dataQualityE2E/plan-phase00DataQualityE2E.prompt.md` |
+| The plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/46_dataQualityE2E/plan-phase00DataQualityE2E.prompt.md` |
 | Backlog section V (V-1 … V-7) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
 | The real-data spec | `frontend/e2e/portfolio/data-quality-real.spec.ts` |
 | The legacy-rows spec and its helper | `frontend/e2e/portfolio/data-quality-legacy.spec.ts`, `backend/test_scripts/test_db/legacy_cost_rows.py` |

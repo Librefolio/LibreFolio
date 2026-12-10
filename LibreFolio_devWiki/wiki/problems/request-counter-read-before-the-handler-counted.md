@@ -44,4 +44,4 @@ read-only scan of the other specs found no real race.
 |------|------|
 | The spec (`waitForCountedRequest`) | `frontend/e2e/assets/asset-detail.spec.ts` |
 | The triage skill | `.github/skills/devpy-tools/test-triage/SKILL.md` |
-| Plan 49 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/49_requestCountRace/plan-phase00RequestCountRace.prompt.md` |
+| Plan 49 | `LibreFolio_developer_journal/librefolio/Release_2/phases/49_requestCountRace/plan-phase00RequestCountRace.prompt.md` |

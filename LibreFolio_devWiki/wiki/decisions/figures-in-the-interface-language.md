@@ -87,4 +87,4 @@ rischio sulla 1.2».
 | The en-GB rule, tested | `frontend/src/lib/stores/app/uiLocale.test.ts` |
 | The what-if signals' tracked catalogue (T-EN2) | `frontend/src/lib/features/signals/ChartSignal.ts` |
 | Developer guide | `mkdocs_src/docs/developer/frontend/i18n/index.md` |
-| Journal (M-18) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |
+| Journal (M-18) | `LibreFolio_developer_journal/librefolio/Release_2/phases/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |

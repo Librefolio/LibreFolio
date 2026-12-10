@@ -112,12 +112,12 @@ blocking issues fall back to the banner.
 | Status model | `.../v4-fee_tax_integration/hig-level-analysis-v5.md` §22; `implementation-plan-v5.md` Fase 8 |
 | Dead `net_metrics_status` finding | `.../v4-fee_tax_integration/post-implementation-review-v5.md` §5; `review-checklist-v5.md` D3/R4 |
 | Net-column visibility fix | `.../v4-fee_tax_integration/post-implementation-review-v5.md` §2; `review-checklist-v5.md` D1 |
-| Public DTO | `backend/app/schemas/portfolio.py` |
+| Public DTO | `backend/app/schemas/portfolio/` |
 | Engine | `backend/app/services/financial_math/fifo/engine.py` |
 | Frontend table | `frontend/src/lib/features/brokers/lots/UnifiedLotsTable.svelte` |
 | Frontend panel (FAILED: explain and hide, since 2026-10-17) | `frontend/src/lib/features/brokers/lots/LotsAnalysisPanel.svelte` |
 | Lot-free market price line (Y-30) | `backend/app/services/financial_math/lots/histories.py` (`build_market_price_history`), `frontend/src/lib/features/brokers/lots/lotWacPriceChartHelpers.ts` (`marketPriceLine`), `backend/test_scripts/test_services/test_financial/test_lots_market_price_history.py` |
 | Failure notice and its helpers | `frontend/src/lib/features/brokers/lots/LotAnalysisFailedNotice.svelte`, `frontend/src/lib/features/brokers/lots/lotDataQualityHelpers.ts` |
 | Blocking codes | `backend/app/services/financial_math/fifo/models.py` (`_QUANTITATIVE_FAILURE_CODES`) |
-| N81 / J-12 record | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/09_dashboardCharts/plan-phase01DashboardCharts.prompt.md` §«J-12, la metà del pannello» |
+| N81 / J-12 record | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/09_dashboardCharts/plan-phase01DashboardCharts.prompt.md` §«J-12, la metà del pannello» |
 | User-facing doc | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.en.md` §"Costs & Net Metrics" → "Gross vs net" |

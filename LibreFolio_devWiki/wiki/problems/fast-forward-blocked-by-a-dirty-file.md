@@ -56,4 +56,4 @@ history.
 | Role | Path |
 |------|------|
 | The shared file of the case | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
-| Journal (batch 25) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/27_releaseImages/plan-phase00ChangelogTranslation.prompt.md` |
+| Journal (batch 25) | `LibreFolio_developer_journal/librefolio/Release_2/phases/27_releaseImages/plan-phase00ChangelogTranslation.prompt.md` |

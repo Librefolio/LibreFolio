@@ -104,7 +104,7 @@ Broker List/Detail UI v2 (Phase 9 Milestone 3) is done — see
 | User brokers docs | `mkdocs_src/docs/user/brokers/index.en.md` |
 | Broker sharing docs | `mkdocs_src/docs/user/brokers/sharing.en.md` |
 | Files docs | `mkdocs_src/docs/user/files/index.en.md` |
-| Broker API | `backend/app/api/v1/brokers.py` |
+| Broker API | `backend/app/api/v1/brokers/` |
 | Broker service | `backend/app/services/brokers/broker_service.py` |
 | BRIM abstract base | `backend/app/services/brim/brim_provider.py` |
 | BRIM plugins | `backend/app/services/brim_providers/` |
