@@ -3588,7 +3588,7 @@ Note: No backend server required.
         "login-throttle",
         services_login_throttle,
         name="Login Throttle",
-        desc="F15 (A8a): 10 failed sign-ins per identifier (A–Z folded) and 50 per address (IPv6 by /64) in 15 minutes; a refusal is not counted, a success forgets the identifier only, the longer wait wins; LIBREFOLIO_LOGIN_LIMIT=off records and refuses nothing",
+        desc="F15 (A8a): 10 failed sign-ins per identifier (A–Z folded) from one address and 50 per address (IPv6 by /64) in 15 minutes, no address one count of its own; a refusal is not counted, a success forgets its own pair only, the longer wait wins; LIBREFOLIO_LOGIN_LIMIT=off records and refuses nothing",
         # PURE: module limiters replaced by fresh ones on an injected clock; no DB, no server, no network.
         isolation="pure",
     )
