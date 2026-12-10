@@ -86,7 +86,7 @@ outcomes*.
 The wizard's **Matching securities ↔ cash** reads the combined summary: the outcomes as chips
 (*pairs*, *standalone rows*, *summarised in a checkpoint*, *with the next import*, *excluded*) and
 one row per reason
-([Import Wizard → Step analyze](../../../frontend/components/features/import-wizard.md#set-analysis)):
+([Import Wizard → Step analyze](../../../frontend/components/features/import-wizard/report-sets.md#set-analysis)):
 
 | `lf_reason` | Wizard label | For Danske |
 |---|---|---|

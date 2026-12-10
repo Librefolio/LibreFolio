@@ -150,7 +150,7 @@ A gap (`SeriesGap`: `start_date`, `end_date`, `calendar_days`, `last_value`, `la
 contiguous empty buckets (no observed point) that holds at least one market-open day.
 
 - **Market-open day.** Monday to Friday and not in the union of the main exchanges' holidays of the
-  [Market Calendar](../../../backend/risk/architecture.md#market-calendar) (weekends alone after a failed build of that
+  [Market Calendar](../../../backend/risk/architecture/data_quality.md#market-calendar) (weekends alone after a failed build of that
   table). A weekend or a holiday alone is never a gap.
 - **The snapshot day.** A run that reaches the snapshot day (`snapshot_as_of`, the plan's end) is no gap when that day
   is its only market-open day: that is the day's price not yet synchronized, noise on every asset. A historical period

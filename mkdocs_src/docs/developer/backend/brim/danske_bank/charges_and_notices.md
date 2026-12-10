@@ -85,7 +85,7 @@ are in Finnish. Evidence tables are titled `Arvopaperitapahtumat` (custody colum
 | `danske_trade_charges_split` | info | The trades whose commission was split from the sum and linked to them ([the commission split](#danske-commission-split)) |
 
 Two rules of the plugin guide's
-[Import philosophy](../../../architecture/patterns/brim_plugin_guide.md#import-philosophy-currency-rules)
+[Import philosophy](../../../architecture/patterns/brim_plugin_guide/import_rules.md#import-philosophy-currency-rules)
 shape this table:
 
 - *Known rows quietly, unknown rows loudly* — `excluded_status` asks the user to open an issue if

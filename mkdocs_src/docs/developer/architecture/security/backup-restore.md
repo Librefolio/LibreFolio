@@ -30,7 +30,7 @@ The administrator's side is «Restore an Archive» in [Command-Line Tools](../..
 ## 🧮 The Control Totals of the Copy {: #backup-restore-totals }
 
 Once the copy is up to date, the check compares the ledger's control totals
-([Ledger Control Totals](../../backend/financial_math.md#ledger-totals)) that the backup recorded in its manifest with
+([Ledger Control Totals](../../backend/financial_math/ledger_totals.md#ledger-totals)) that the backup recorded in its manifest with
 the copy's (`instance_backup/totals.py`). A difference is a warning (`control_totals_changed`), never a refusal, since a
 migration may correct data.
 

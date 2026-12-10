@@ -39,7 +39,7 @@ erDiagram
 
 BRIM report files have their own rules: the administrator (`is_superuser`) needs no role, a file with no broker
 belongs to its uploader and the administrator only, and a parse needs EDITOR or OWNER on the broker it imports into.
-See [Who reaches a report file](../../backend/brim/architecture.md#file-access).
+See [Who reaches a report file](../../backend/brim/architecture/files.md#file-access).
 
 ---
 
@@ -63,7 +63,7 @@ through `broker_shares()`, called by `financial_math/portfolio/engine.py` and, i
 - A role or share edit changes every scaled figure but not the data, so the role and share of each broker are part of
   the engine's cache key (`access_fingerprint` in `engine.py`).
 - `apply_ownership_share=False`, used by the report and the positions series of the broker page, skips the scaling:
-  every broker counts whole, as an EDITOR sees it ([the whole broker](../../backend/financial_math.md#whole-broker)).
+  every broker counts whole, as an EDITOR sees it ([the whole broker](../../backend/financial_math/portfolio_engine.md#whole-broker)).
 
 !!! example "Two co-owners"
 

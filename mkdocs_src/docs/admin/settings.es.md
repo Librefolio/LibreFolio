@@ -343,5 +343,5 @@ Sin ningún hallazgo, la pestaña dice *Nada requiere tu atención.* Debajo de l
 - 👤 **[Preferencias del usuario](../user/settings/preferences.md)** — Lo que cada usuario puede cambiar por sí mismo
 - 🧑‍💻 Para desarrolladores: **[Sistema de configuración](../developer/architecture/settings/index.md)**,
   **[Catálogo de cachés](../developer/architecture/settings_cache.md)**,
-  **[Planificador de datos de mercado](../developer/backend/scheduler.md)** y
+  **[Planificador de datos de mercado](../developer/backend/scheduler/index.md)** y
   **[Comprobaciones de configuración](../developer/architecture/security/configuration-checks.md#configuration-checks)**

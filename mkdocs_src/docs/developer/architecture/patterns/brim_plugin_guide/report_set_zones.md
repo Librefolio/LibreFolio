@@ -170,7 +170,7 @@ instead of failing the whole parse.
 ## 🧭 Where Crédit Agricole differs from Danske {: #report-set-ca }
 
 The second plugin shows which parts of the pattern are the plugin's own. Details:
-[Crédit Agricole Importer](../../../backend/brim/credit_agricole.md).
+[Crédit Agricole Importer](../../../backend/brim/credit_agricole/index.md).
 
 | | Danske Bank | Crédit Agricole |
 |---|---|---|

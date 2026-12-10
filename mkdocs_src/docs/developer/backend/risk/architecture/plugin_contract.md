@@ -129,7 +129,7 @@ The result also carries one `total_loss_no_recovery` warning (key
   `risk.warnings.total_loss_no_recovery_assets`, listing the assets in `details.asset_ids`; the
   service turns them into the sentence's `count` and `names`.
 - AI Export's drawdown sections carry the `null` and the warning instead of failing
-  ([AI Export Composition](../../../architecture/patterns/ai_export_composition.md#drawdown-risk-context)).
+  ([AI Export Composition](../../../architecture/patterns/ai_export_composition/risk_evidence.md#drawdown-risk-context)).
 
 ---
 

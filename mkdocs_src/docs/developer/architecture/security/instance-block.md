@@ -172,7 +172,7 @@ The browser still loads the app, which turns the first `423` into the block page
 [Instance block](../../frontend/state/app-state/instance-block.md#instance-block)).
 
 The scheduler does not go through HTTP, so the guard does not reach it: `run_due_jobs()` checks `instance_blocked()`
-itself and runs no job on a blocked instance ([Scheduler](../../backend/scheduler.md#run-checks)).
+itself and runs no job on a blocked instance ([Scheduler](../../backend/scheduler/run_loop.md#run-checks)).
 
 ## ⏳ Awaiting Restore {: #await-restore }
 

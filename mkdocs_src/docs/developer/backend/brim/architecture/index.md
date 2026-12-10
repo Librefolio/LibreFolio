@@ -51,5 +51,5 @@ is a three-click flow. What each step does: [Workflow](workflow.md).
 - **[Crédit Agricole Importer](../credit_agricole/index.md)** — Report set (securities + account), pairing, balances and holes, causale registry, account trades and maturities
 - **[Generic CSV Provider](../generic_csv.md)** — Format reference + sign conventions + LLM tip
 - **[Providers List](../providers_list.md)** — All currently supported brokers
-- **[BRIM Plugin Guide](../../../architecture/patterns/brim_plugin_guide.md)** — How to write a new broker plugin
-- **[Multi-report plugins (report sets)](../../../architecture/patterns/brim_plugin_guide.md#report-sets)** — The report-set contract, its API and the gap-fix
+- **[BRIM Plugin Guide](../../../architecture/patterns/brim_plugin_guide/index.md)** — How to write a new broker plugin
+- **[Multi-report plugins (report sets)](../../../architecture/patterns/brim_plugin_guide/report_sets.md#report-sets)** — The report-set contract, its API and the gap-fix

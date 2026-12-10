@@ -1,7 +1,7 @@
 # 🧰 Planner Tool Envelope
 
 How the two planner services sit on the Tool platform. The generic transport (executor, worker process, codecs,
-`tools.py` routes) is in [Tool plugins](../../architecture/patterns/tool_plugins.en.md).
+`tools.py` routes) is in [Tool plugins](../../architecture/patterns/tool_plugins/index.md).
 
 ---
 
@@ -19,7 +19,7 @@ How the two planner services sit on the Tool platform. The generic transport (ex
 
 Each service answers two operations, `plan` and `preview`. Both are declared `pure`, with no deduplication, 262 144
 bytes of parameters and 512 KiB of result. The platform clamps the byte limits to its own (see
-[Tool plugins](../../architecture/patterns/tool_plugins.en.md)).
+[Tool plugins](../../architecture/patterns/tool_plugins/index.md)).
 
 - **`plan`**: the optimization. Its limits come from `plan_policy(turns)`, below. It is declared **not**
   `deterministic`: every request draws fresh seeds (see [Seeded runs](solving.md#seeded-runs)). Among plans that reach

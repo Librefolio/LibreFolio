@@ -102,7 +102,7 @@ flowchart LR
 - An operation lists its phases, in order, in `ToolOperationPolicy.progress_phases` (`backend/app/schemas/tools.py`).
 - Each name follows the Tool code format, at most 32 characters, declared once. An operation declares at most `TOOL_MAX_PROGRESS_PHASES` (16) of them, and none by default.
 - `effective_operation` copies the list into the effective policy, so the catalogue publishes it.
-- The planner's `plan` declares `validate`, `model`, `search`, `verify`, `report` (`PLANNER_PHASES`, explained on the [planner engine](../../../backend/pac_allocator.md#progress) page); `preview` declares none.
+- The planner's `plan` declares `validate`, `model`, `search`, `verify`, `report` (`PLANNER_PHASES`, explained on the [planner engine](../../../backend/pac_allocator/tool_envelope.md#progress) page); `preview` declares none.
 
 ### 📣 Reporting
 

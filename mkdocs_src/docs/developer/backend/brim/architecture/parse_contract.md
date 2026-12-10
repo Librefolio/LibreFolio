@@ -2,7 +2,7 @@
 
 Every BRIM plugin is a `BRIMProvider` subclass registered through the provider registry. This page is what a parse
 gives back, which rows it may leave out, how it links charges, and the plugin folder. Writing a plugin, step by step:
-the [BRIM Plugin Guide](../../../architecture/patterns/brim_plugin_guide.md).
+the [BRIM Plugin Guide](../../../architecture/patterns/brim_plugin_guide/index.md).
 
 ```python
 class MyBrokerProvider(BRIMProvider):
@@ -45,14 +45,14 @@ Plugins are discovered once per process, the first time the registry is used
   issue on GitHub under its message.
 
 The full contract, with worked examples from `broker_credit_agricole/plugin.py`:
-[Talking to the import wizard](../../../architecture/patterns/brim_plugin_guide.md#talking-to-the-import-wizard).
+[Talking to the import wizard](../../../architecture/patterns/brim_plugin_guide/wizard.md#talking-to-the-import-wizard).
 
 ---
 
 ## 🚮 Rows left out {: #brim-row-skips }
 
 A plugin leaves a row out only for a reason it can name: *known rows quietly, unknown rows loudly* (the rule and the
-helper: [BRIM Plugin Guide → Rows left out](../../../architecture/patterns/brim_plugin_guide.md#row-skips)).
+helper: [BRIM Plugin Guide → Rows left out](../../../architecture/patterns/brim_plugin_guide/wizard.md#row-skips)).
 
 - **A row the plugin knows it may drop** gets no notice, at most one log line (Scalable, Revolut and Trading 212 write
   one).
@@ -151,7 +151,7 @@ free, with the values the plugin passed.
 The link is not part of the [duplicate key](workflow.md#deduplication-logic): a row emitted with a link meets the same
 row saved without one, so a file imported before is recognised as before. A reimport never links rows already saved: a
 charge whose parent is skipped as a duplicate arrives as a row of its own
-([Import Wizard, linked charges](../../../frontend/components/features/import-wizard.md#review-linked-charges)).
+([Import Wizard, linked charges](../../../frontend/components/features/import-wizard/step-components.md#review-linked-charges)).
 
 !!! warning "A version that changes a trade's amount"
 
@@ -207,5 +207,5 @@ backend/app/services/brim_providers/
   `importWizard` subsystem.
 
 How to write the folder and its keys:
-[BRIM Plugin Guide → Auto-Discovery](../../../architecture/patterns/brim_plugin_guide.md#auto-discovery) and
-[Register the name and description](../../../architecture/patterns/brim_plugin_guide.md#plugin-name-i18n).
+[BRIM Plugin Guide → Auto-Discovery](../../../architecture/patterns/brim_plugin_guide/contract.md#auto-discovery) and
+[Register the name and description](../../../architecture/patterns/brim_plugin_guide/registration.md#plugin-name-i18n).

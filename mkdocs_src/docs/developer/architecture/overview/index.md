@@ -65,7 +65,7 @@ graph TD
 3. 🗄️ **Database (SQLite)**: one file with all user data: transactions, assets, user settings and cached data.
 4. 🔌 **Provider Plugins**: pluggable modules behind each external data source. A new broker, pricing API or FX
    provider is a new plugin, with no change to the core. The same registry also discovers plugins that call no
-   external service: the [risk analytics](../../backend/risk/architecture.md) and the [Tools](../patterns/tool_plugins/index.md).
+   external service: the [risk analytics](../../backend/risk/architecture/index.md) and the [Tools](../patterns/tool_plugins/index.md).
 
 ---
 
@@ -75,25 +75,25 @@ graph TD
 - 👤 **[Users & Brokers](../users_and_brokers.md)**: authentication and multi-user access.
 - 🔐 **[Access Control (RBAC)](../access_control/index.md)**: role-based broker access (Owner/Editor/Viewer).
 - ⚙️ **[Settings System](../settings/index.md)**: user preferences and global settings.
-- 📥 **[BRIM Architecture](../../backend/brim/architecture.md)**: Broker Report Import Manager.
+- 📥 **[BRIM Architecture](../../backend/brim/architecture/index.md)**: Broker Report Import Manager.
 - 📈 **[Asset Pricing](../../backend/assets/architecture.md)**: asset data fetching and metadata.
     - 🔎 **[Asset Search & Link-Finder](../../backend/assets/search_link_finder.md)**: the three-layer interactive
       search (on-site → `ddgs` web link-finder → `resolve_url`). Best-effort, last resort, and **never** used on
       automated price fetches.
 - 💱 **[FX Architecture](../../backend/fx/architecture/index.md)**: the foreign exchange system.
     - 🔀 **[FX Configuration & Routing](../../backend/fx/configuration/index.md)**: the multi-provider setup.
-- 🧮 **[Financial Math Layer](../../backend/financial_math.md)**: `backend/app/services/financial_math/`, the one home
+- 🧮 **[Financial Math Layer](../../backend/financial_math/index.md)**: `backend/app/services/financial_math/`, the one home
   of financial calculations — package map, layer rules, guards.
-- 📉 **[Risk Engine](../../backend/risk/architecture.md)**: bulk risk analytics over a portfolio, a broker, an asset or
+- 📉 **[Risk Engine](../../backend/risk/architecture/index.md)**: bulk risk analytics over a portfolio, a broker, an asset or
   a selection of assets — plugin catalogue, eligibility verdicts, simulation and optimization in spawned worker pools.
 - 🧰 **[Tool Plugins](../patterns/tool_plugins/index.md)**: atomic, typed calculations behind a versioned catalogue, each
-  computed in a spawned process the executor owns. Two Tools share one [planner engine](../../backend/pac_allocator.md):
+  computed in a spawned process the executor owns. Two Tools share one [planner engine](../../backend/pac_allocator/index.md):
   the PAC allocator and the Portfolio rebalancer.
 - 🧭 **[Onboarding Guides](../../frontend/onboarding/index.md)**: welcome setup, intro tour and contextual guides, with
   versioned per-user progress kept by the backend.
 - 📁 **File uploads**: custom uploads are stored with a JSON metadata sidecar; the default avatars are seeded at
   startup (`backend/app/services/files/static_uploads.py`). Broker report files belong to
-  [BRIM](../../backend/brim/architecture.md). Where all these files live:
+  [BRIM](../../backend/brim/architecture/index.md). Where all these files live:
   [Data Directory on Disk](../database/data_directory.md#data-directory).
 - 🖼️ **Image previews** go through an in-memory cache (`PreviewCache` in `backend/app/api/v1/uploads.py`): 50 MB by
   default (`PREVIEW_CACHE_MAX_MB`), entries expire after 1 hour.

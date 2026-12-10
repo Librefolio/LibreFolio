@@ -2,7 +2,7 @@
 
 A run at startup, on a return or for a wake-up is a **catch-up** (`CATCH_UP_REASONS`): the run a user may be waiting
 for, after the server started, woke up or went a minute without requests. While one of its jobs runs, the web app shows
-the notice **Updating prices…** ([the web app's side](../../frontend/components/features/live-ticker.md#price-refresh)).
+the notice **Updating prices…** ([the web app's side](../../frontend/components/features/live-ticker/price-refresh.md#price-refresh)).
 A `tick` is never a catch-up: the notice would come back every few minutes.
 
 The server tells the web app in two ways, both read from one tracker, `PRICE_REFRESH`:
@@ -111,8 +111,8 @@ web app is served from the same origin, so it reads the header without any CORS 
 
 - **Signed-in users only**, any role: `get_current_user` answers `401` without a valid session, and the answer tells
   nothing about anyone's data. On a blocked instance the route is not on the allow-list: a signed-in user gets the `423`
-  of the [Instance Block](../../architecture/security.md#instance-block). The web app stops asking at the first `4xx`
-  ([After a 4xx](../../frontend/components/features/live-ticker.md#price-refresh-4xx)).
+  of the [Instance Block](../../architecture/security/instance-block.md#instance-block). The web app stops asking at the first `4xx`
+  ([After a 4xx](../../frontend/components/features/live-ticker/price-refresh.md#price-refresh-4xx)).
 - **A user's request** for the activity record: while the web app asks, the idle suspension sees a user.
 
 | Field | What it holds |

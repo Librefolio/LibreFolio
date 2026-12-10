@@ -40,7 +40,7 @@ date;time;status;reference;description;assetType;type;isin;shares;price;amount;f
 - **Refusals** (`refusal`): each plugin refuses the other account's file, and both refuse a mixed
   one, with a code and — except for the mixed file — the plugin that reads it. The codes are
   listed in
-  [Saying why with a code](../../architecture/patterns/brim_plugin_guide.md#cannot-parse-detail).
+  [Saying why with a code](../../architecture/patterns/brim_plugin_guide/refusals.md#cannot-parse-detail).
   Any other file gets no refusal.
 - **Values** are read by column name. The 14 columns use the decimal comma (`to_decimal_it`) and
   `date` is `YYYY-MM-DD`. Of the exporter's own columns, described in its
@@ -80,7 +80,7 @@ what each status gets), and so is a row without a readable `date`, `amount` or `
   again with 1.0.1 or later.
 - **Only executed rows** are imported (`status` `Executed` or `Settled`, compared lower-case). The others follow
   the rule *known rows quietly, unknown rows loudly*
-  ([plugin guide](../../architecture/patterns/brim_plugin_guide.md#row-skips)), in `_Reader._not_executed`:
+  ([plugin guide](../../architecture/patterns/brim_plugin_guide/wizard.md#row-skips)), in `_Reader._not_executed`:
     - A `Pending` row with `lf_ordered_shares` and some `shares` already executed is an order filled
       in part (`scalable_open_partial`): it comes, executed, with a later export.
     - `pending`, `cancelled`, `canceled`, `expired` and `rejected` (`_NOT_EXECUTED`) are known, and
@@ -127,7 +127,7 @@ and the comment of its evidence table.
   header, with their line numbers and an empty `title`, so the wizard captions the table itself.
 - The wizard words the message as `importWizard.brimNotice.<code>` and the comment as
   `importWizard.brimEvidence.<code>`, keys present in the four catalogues; the English texts are the fallback
-  ([Talking to the import wizard](../../architecture/patterns/brim_plugin_guide.md#talking-to-the-import-wizard)).
+  ([Talking to the import wizard](../../architecture/patterns/brim_plugin_guide/wizard.md#talking-to-the-import-wizard)).
 
 | Code | Severity | Rows |
 |---|---|---|
@@ -139,7 +139,7 @@ and the comment of its evidence table.
 | `scalable_several_overnight_accounts` | warning | The first row of each overnight account (`lf_account_index`), when the file holds more than one: they all go into one broker |
 | `scalable_internal_transfers` | info | Transfers between the two accounts: imported, to be merged |
 | `scalable_dividends_net` | info | Dividends without `tax`: imported net |
-| `scalable_tax_refund` | info | Tax refunds: imported as `INTEREST` («Tax refund»), the BRIM rule [a tax refund is interest](../../architecture/patterns/brim_plugin_guide.md#tax-refund-interest) |
+| `scalable_tax_refund` | info | Tax refunds: imported as `INTEREST` («Tax refund»), the BRIM rule [a tax refund is interest](../../architecture/patterns/brim_plugin_guide/signs_and_pairs.md#tax-refund-interest) |
 | `scalable_cash_by_sign` | info | Cash rows of an unknown type, or with an unexpected sign: booked by the sign of `amount` |
 
 The two warnings marked `report_issue` carry `context.report_issue = True`: the wizard shows the link
@@ -168,6 +168,6 @@ Their texts are written once for every plugin ([BRIM Architecture → Rows left 
 - [Scalable Capital — user guide](../../../user/transactions/import/scalable.md)
 - [BRIM Providers List](providers_list.md)
 - [BRIM Architecture → Deduplication Logic](architecture/workflow.md#deduplication-logic)
-- [BRIM Plugin Guide → Saying why with a code](../../architecture/patterns/brim_plugin_guide.md#cannot-parse-detail)
+- [BRIM Plugin Guide → Saying why with a code](../../architecture/patterns/brim_plugin_guide/refusals.md#cannot-parse-detail)
 - [LibreFolio exporter](https://github.com/Librefolio/librefolio-exporter), and its
   [CSV format](https://github.com/Librefolio/librefolio-exporter/blob/main/docs/formats/scalable.md)

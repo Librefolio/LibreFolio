@@ -10,7 +10,7 @@ wake-up — the web app:
 
 `lib/features/price-refresh/priceRefresh.ts` does it, on the [`startActivePolling()`](active-polling.md#active-polling)
 of the live prices. The server's side — what a catch-up is, the header, the route — is in
-[Catch-up Progress](../../../../backend/scheduler.md#price-refresh).
+[Catch-up Progress](../../../../backend/scheduler/catch_up_progress.md#price-refresh).
 
 ```mermaid
 flowchart LR

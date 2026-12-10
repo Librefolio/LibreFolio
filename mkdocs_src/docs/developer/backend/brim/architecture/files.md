@@ -54,7 +54,7 @@ Deleting a combined file removes it from its originals' `combined_into`.
 
 Every per-file route, `/api/v1/brokers/import/files/{file_id}…`, starts with `get_brim_file_with_access`
 (`backend/app/api/v1/brokers/guards.py`). It reads the file's sidecar and lets through only the users of the table
-below; the roles are those of [Broker Access Control](../../../architecture/access_control.md). The administrator
+below; the roles are those of [Broker Access Control](../../../architecture/access_control/index.md). The administrator
 (`is_superuser`) reaches every file; anyone else gets 403.
 
 | Route | A file of a broker | A file with no broker |

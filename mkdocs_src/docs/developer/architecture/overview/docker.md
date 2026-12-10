@@ -53,7 +53,7 @@ The stages of the `Dockerfile`:
 
     `zoneinfo` reads the system's time zone database first; the PyPI `tzdata` package (a dependency in the `Pipfile`)
     is only a fallback. Debian keeps old names such as `Asia/Calcutta` and `US/Eastern` in `tzdata-legacy`: without
-    it, a [scheduler](../../backend/scheduler.md#configuration-integration) time zone saved under such a name would
+    it, a [scheduler](../../backend/scheduler/index.md#configuration-integration) time zone saved under such a name would
     fall back to UTC.
 
 ---

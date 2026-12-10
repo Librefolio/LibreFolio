@@ -32,7 +32,7 @@ flowchart TD
   one awaiting its restore, or whose restore stopped half way (`_serving_no_data()`).
 - **Stop.** The `scheduler` step of `SHUTDOWN_STEPS`, right after `idle-monitor` at its head, sets
   `shutdown_event` and awaits the task before the providers are shut down. When the shutdown deadline cuts the step, the
-  task is cancelled ([lifecycle contract](../../architecture/overview.md#lifecycle-contract)).
+  task is cancelled ([lifecycle contract](../../architecture/overview/startup.md#lifecycle-contract)).
 - **The shutdown event.** The loop waits on `shutdown_event`, its timer and the return nudge at once, so a shutdown ends
   a wait at once. It does not interrupt a run: the loop stops once the run in progress is over.
 - **Clean exit.** As it stops, the loop removes its return listener and its response header, and resets the

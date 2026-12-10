@@ -12,7 +12,7 @@ One checkpoint per segment, on its eve: the first is `opening`, the others `gap`
 them *Starting point · ‹date›* and *After the gap · ‹date›*. On a later import, `apply_history()`
 drops the checkpoints before the eve of H0, turns the ones from H0 on into `gap` checkpoints and
 removes what H0 already represents
-([The history start (H0)](../../../architecture/patterns/brim_plugin_guide.md#report-set-history)).
+([The history start (H0)](../../../architecture/patterns/brim_plugin_guide/report_set_zones.md#report-set-history)).
 
 **Cash** — the cash statement's running balance at the end of the checkpoint day, plus:
 
@@ -147,8 +147,8 @@ trade date, so the opening must come before every one of them.
 ## 🧮 The `gap_fix` corrections
 
 `compute_gap_fix()` (`backend/app/services/brim/brim_gap_fix.py`) is generic
-([Plugin Guide → report sets](../../../architecture/patterns/brim_plugin_guide.md#report-sets),
-[Import Wizard → Step gapFix](../../../frontend/components/features/import-wizard.md#gapfix-step)).
+([Plugin Guide → report sets](../../../architecture/patterns/brim_plugin_guide/report_sets.md#report-sets),
+[Import Wizard → Step gapFix](../../../frontend/components/features/import-wizard/gap-fix.md#gapfix-step)).
 With this plugin's truth points it gives:
 
 - **The state compared** — for each checkpoint in date order, LibreFolio's state at the end of the

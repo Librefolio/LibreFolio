@@ -62,7 +62,7 @@ Every rung is capped at `MAX_SELECTED_ASSETS` (100), the API's limit for the sco
 
 The rules behind `POST /api/v1/risk/eligibility` — the reasons, the 20-quote floor, the seven-day lateness,
 `common_range` and `suggested_range` — are in
-[Analysis Eligibility](../../../../backend/risk/architecture.md#eligibility). The lab uses the verdicts in three ways:
+[Analysis Eligibility](../../../../backend/risk/architecture/data_quality.md#eligibility). The lab uses the verdicts in three ways:
 
 - **The whole list is asked**, in batches of `ELIGIBILITY_BATCH` (500, `eligibility.ts`), after a 300 ms debounce
   (`ELIGIBILITY_DEBOUNCE_MS`). It is asked again when the list, the period or the currency changes; a superseded
@@ -84,7 +84,7 @@ The ranges survive only a single-batch answer, which a selection of at most 100 
 
 Each section owns a controller (`createRiskPanelController`). The sections mount only under
 `{#if analysedIds.length > 0 && eligibilityKnown}`, so an empty selection never reaches the API. Which analytics each
-section asks for is the table in [By Level](../../../../backend/risk/architecture.md#by-level).
+section asks for is the table in [By Level](../../../../backend/risk/architecture/plugin_contract.md#by-level).
 
 | Section | Controller | Benchmark |
 |---|---|---|
@@ -105,7 +105,7 @@ section asks for is the table in [By Level](../../../../backend/risk/architectur
   observations at the observed frequency — about 21 on a trading-day calendar, 30 on an every-day one — as explained in
   [Value at Risk](../../../../../financial-theory/technical-analysis/risk-metrics/value-at-risk.md#the-observation-count-is-not-the-history-length).
 - **One calendar per request.** The engine prepares one joint calendar per request from the scope, the window and the
-  currency ([Request Flow](../../../../backend/risk/architecture.md#request-flow), step 4). Requests that agree on
+  currency ([Request Flow](../../../../backend/risk/architecture/request_flow.md#request-flow), step 6). Requests that agree on
   those three share it, so a matrix cell, an L1° row and an L3° dot cover the same dates.
 - **The benchmark's window.** A benchmark joins only L3°'s request, so only L3°'s window can move with it; its period line says so. How a short
   history narrows the calendar is in

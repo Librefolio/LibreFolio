@@ -54,8 +54,8 @@ What each view reloads, in silence, once the catch-up is over: see
 - 🛠️ [Provider Pauses](../../../../admin/settings.md) — The administrator's side: the two variables, and what
   each page shows during a pause
 - 🧠 [Domain state](../../state/domain-state.md) — The portfolio caches and the mutation signal
-- ⏱️ [Scheduler](../../../backend/scheduler.md) — The server-side current-price refresh
-- ⏳ [Catch-up Progress](../../../backend/scheduler.md#price-refresh) — The server's side of **Updating prices…**:
+- ⏱️ [Scheduler](../../../backend/scheduler/index.md) — The server-side current-price refresh
+- ⏳ [Catch-up Progress](../../../backend/scheduler/catch_up_progress.md#price-refresh) — The server's side of **Updating prices…**:
   the tracker, the header and the route
 - 📢 [Instance notices](../../state/app-state/instance-notices.md#instance-notices) — The registry that shows the notice
 - 🎨 [Styling](../../styling.md#utility-classes) — The `.lf-price-flash-*` classes

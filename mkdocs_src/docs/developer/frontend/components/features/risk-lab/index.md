@@ -2,7 +2,7 @@
 
 These pages cover the **UI rules** of the risk surfaces. They do not repeat the engine: the request flow, the analytics,
 the eligibility rules, the panel controller and the benchmark store are in
-[Risk Engine](../../../../backend/risk/architecture.md); the mathematics is in
+[Risk Engine](../../../../backend/risk/architecture/index.md); the mathematics is in
 [Risk Metrics](../../../../../financial-theory/technical-analysis/risk-metrics/index.md).
 
 | Surface | Scope sent | Component |
@@ -35,7 +35,7 @@ flowchart LR
 
 - 📘 **[Correlation Tab](../../../../../user/assets/correlation.md)** — the user page
 - 📗 **[Risk Tab](../../../../../user/dashboard/risk.md)** — the Dashboard's user page
-- 📉 **[Risk Engine](../../../../backend/risk/architecture.md)** — request flow, analytics, eligibility, controller and benchmark store
+- 📉 **[Risk Engine](../../../../backend/risk/architecture/index.md)** — request flow, analytics, eligibility, controller and benchmark store
 - 🧺 **[AssetPickerPanel](../../core-ui/select/asset-picker-panel.md#assetpickerpanel)** — the panel behind the lab's **+**
 - 🛡️ **[DataQualityBanner](../../../data-quality-banner/index.md)** — the banner above the sections
 - 📊 **[Risk Metrics](../../../../../financial-theory/technical-analysis/risk-metrics/index.md)** — the mathematics

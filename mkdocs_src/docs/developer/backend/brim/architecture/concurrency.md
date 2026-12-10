@@ -28,7 +28,7 @@ entered, and the write it guards does not run.
 
 `combine_set` holds it, in a worker thread, from the reuse check to the save of the combined file. Analysing one set
 twice (a double click, two tabs) reuses the first combined file instead of building a second one. See
-[The broker metadata lock](../../../architecture/patterns/brim_plugin_guide.md#broker-metadata-lock).
+[The broker metadata lock](../../../architecture/patterns/brim_plugin_guide/index.md#broker-metadata-lock).
 
 ### 🔎 The bulk candidate search {: #the-bulk-candidate-search }
 
@@ -90,7 +90,7 @@ server always warms up. For operators the variable is one line of
 
 ### ✅ With the warm-up on
 
-1. The `brim-parse-pool` step of the [startup sequence](../../../architecture/overview.md#server-startup) runs
+1. The `brim-parse-pool` step of the [startup sequence](../../../architecture/overview/startup.md#server-startup) runs
    `prewarm()` in a worker thread, in the background.
 2. `prewarm()` sets the forkserver preload, `brim_parse_preload` (`set_forkserver_preload`), calls
    `multiprocessing.forkserver.ensure_running()` and returns at once. `_get_pool()` sets the preload too, which counts

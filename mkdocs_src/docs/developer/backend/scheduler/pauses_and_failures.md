@@ -19,7 +19,7 @@ without reaching the provider.
 - **Tuning.** `LIBREFOLIO_PROVIDER_COOLDOWN_BASE_SECONDS` and `LIBREFOLIO_PROVIDER_COOLDOWN_MAX_SECONDS` (`.env.example`,
   section «Sleep and Wake»; for administrators, [Provider Pauses](../../../admin/settings.md#provider-pauses)).
 - **The rest** is in [Provider Pauses](../assets/architecture.md#provider-pauses) and
-  [Paused Providers](../fx/configuration.md#paused-providers).
+  [Paused Providers](../fx/configuration/paused-providers.md#paused-providers).
 
 An item refused that way comes back with `error_code="RATE_LIMITED"` and `retry_after`, the seconds until the provider
 may be called again. The jobs (`jobs.py`) count it as **deferred**, whatever its status or value: neither ok nor failed.

@@ -86,7 +86,7 @@ every pair with at least one route without a `MANUAL` step, and calls `sync_pair
 Each pair starts at today minus `scheduler_history_sync_horizon_days` (default 14), or earlier when its last saved rate
 is older: the day after it, at most `HISTORY_CATCH_UP_MAX_DAYS` (365) back. The call starts at the earliest of these
 days. A pair with no saved rate starts at the horizon: fetching a whole history stays a manual sync (see
-[History Sync](../../scheduler.md#history-sync)).
+[History Sync](../../scheduler/jobs.md#history-sync)).
 
 !!! example "A server off for a month"
 

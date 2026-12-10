@@ -1,7 +1,7 @@
 # 🎨 Frontend Contract {: #frontend }
 
 Panels change; the plumbing below them, under `frontend/src/lib/features/risk/`, is the stable
-part. The panels are in [Risk UI](../../../frontend/components/features/risk-lab.md).
+part. The panels are in [Risk UI](../../../frontend/components/features/risk-lab/index.md).
 
 ## 🧾 Requests and the Session Cache {: #risk-store }
 

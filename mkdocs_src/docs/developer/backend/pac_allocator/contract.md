@@ -35,7 +35,7 @@ Per Tool:
 - **The wire is compact**: defaults live in the schema as `Field(default=…)`, and the normalizer and evaluator see the
   request with every default filled.
 - **Codecs** are generated from the Pydantic models (see
-  [Tool plugins](../../architecture/patterns/tool_plugins.en.md)).
+  [Tool plugins](../../architecture/patterns/tool_plugins/index.md)).
 
 ---
 

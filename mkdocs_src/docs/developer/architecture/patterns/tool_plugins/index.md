@@ -9,7 +9,7 @@ Tools package an **atomic calculation** behind a typed, versioned contract. The 
 
 The platform covers transport models, multi-service discovery, schema export and generated codecs, authenticated API routes, a per-process executor, worker and process-tree ownership, catalogue cards, per-service frontend routes, and compiled custom renderers. Source integration does **not** replace runtime evidence for every cancellation race or kernel-level descendant-cleanup scenario.
 
-The bundled `PacAllocatorTool` exposes two services on the same [planner engine](../../../backend/pac_allocator.md): `pac_allocator` (the PAC allocator) and `portfolio_rebalancer` (the Portfolio rebalancer).
+The bundled `PacAllocatorTool` exposes two services on the same [planner engine](../../../backend/pac_allocator/index.md): `pac_allocator` (the PAC allocator) and `portfolio_rebalancer` (the Portfolio rebalancer).
 
 ## 📚 In this guide
 

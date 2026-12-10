@@ -66,7 +66,7 @@ writes nothing.
 
 `zoneinfo` reads the system's time zone database first. The Docker image installs Debian's `tzdata` and
 `tzdata-legacy`, which holds old names such as `Asia/Calcutta` and `US/Eastern`
-([Docker Image](../../architecture/overview.md#docker-image)).
+([Docker Image](../../architecture/overview/docker.md#docker-image)).
 
 ---
 
@@ -86,7 +86,7 @@ writes nothing.
 
 - 📡 **[Live Prices](../../frontend/components/features/live-ticker.md)** — how the Assets list and the asset detail
   page poll current prices
-- ⏳ **[Updating prices…](../../frontend/components/features/live-ticker.md#price-refresh)** — how the web app follows a
+- ⏳ **[Updating prices…](../../frontend/components/features/live-ticker/price-refresh.md#price-refresh)** — how the web app follows a
   catch-up, and its notice
 - 💰 **[Asset Architecture](../assets/architecture.md)** — pricing provider pipelines and sync steps
-- ⚙️ **[Settings System](../../architecture/settings.md)** — dynamic global configuration
+- ⚙️ **[Settings System](../../architecture/settings/index.md)** — dynamic global configuration

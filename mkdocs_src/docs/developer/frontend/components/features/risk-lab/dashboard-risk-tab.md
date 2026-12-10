@@ -4,7 +4,7 @@ The **Risk** tab of the Dashboard and of Broker Detail mounts `levels/RiskLevels
 `createRiskPanelController`, a header (`levels/RiskPanelHeader.svelte`), the shared notice and the levels L1–L4, with
 the *How does it move?* block between L1 and L2. What users see is in the
 [Risk Tab](../../../../../user/dashboard/risk.md) user page; which analytics each level asks for is in
-[By Level](../../../../backend/risk/architecture.md#by-level).
+[By Level](../../../../backend/risk/architecture/plugin_contract.md#by-level).
 
 Paths are relative to `frontend/src/lib/features/risk/` unless stated otherwise.
 
@@ -28,9 +28,9 @@ mounted by `PortfolioView.svelte`. The two branches pass the same props with a d
   edge.
 - **Waves.** The controller opts into `includeDrawdownSummary`, `includeMonthlyVar`, `includeRateShock` and, except on
   one asset, `includeCurrentCompositionRiskReturn` (options in
-  [The Panel Controller](../../../../backend/risk/architecture.md#panel-controller)).
+  [The Panel Controller](../../../../backend/risk/architecture/frontend.md#panel-controller)).
 - The historical wave reads the portfolio's TWRR
-  ([The Primary Series](../../../../backend/risk/architecture.md#primary-series)), which is why deposits and
+  ([The Primary Series](../../../../backend/risk/architecture/request_flow.md#primary-series)), which is why deposits and
   withdrawals are neither gains nor losses here. Neither host sends a slice, so the backtest notice
   (`backtestDeclared()`) never shows on these pages.
 
@@ -55,7 +55,7 @@ mounted by `PortfolioView.svelte`. The two branches pass the same props with a d
   `historical_kpi` has no recovery. A `null` omits the line, as L1 omits every absent sub-measure.
 - A total loss has no recovery either: the backend leaves the ratio `null` and states the `total_loss_no_recovery`
   warning, which does not degrade the result
-  ([The Drawdown Episode](../../../../backend/risk/architecture.md#drawdown-episode)).
+  ([The Drawdown Episode](../../../../backend/risk/architecture/plugin_contract.md#drawdown-episode)).
 - **Current drawdown.** `buildCurrentDrawdown()` returns `null` at a peak, so the card exists only below one. Its
   *recovery needed* line is the backend's `remaining_to_peak_ratio`, read as it comes; it is `null` for a total loss,
   and the line is then omitted.
@@ -80,7 +80,7 @@ mounted by `PortfolioView.svelte`. The two branches pass the same props with a d
 ## 🧩 Diversification {: #dashboard-diversification }
 
 `levels/L2Diversification.svelte`, over `risk_contribution` (current composition, portfolio scope only:
-[The Analytics](../../../../backend/risk/architecture.md#analytics)) and `correlation` (historical wave).
+[The Analytics](../../../../backend/risk/architecture/plugin_contract.md#analytics)) and `correlation` (historical wave).
 
 - **Rows.** `buildDivergenceRows()` (`levels/levelHelpers.ts`) drops a row without weight or contribution and sorts on
   the signed gap `contribution − weight`. Eight rows show before *Show all* (`visibleRows`).
@@ -106,7 +106,7 @@ current-composition `historical_kpi` and `asset_risk_return` and the on-demand `
   falling back to the historical one. The title appends `risk.levels.l3.perimeter.*` from the answer's
   `metadata.mode`.
 - **Benchmark.** Picker and store are in
-  [Benchmark and Eligibility](../../../../backend/risk/architecture.md#benchmark). Instead of the lab's
+  [Benchmark and Eligibility](../../../../backend/risk/architecture/frontend.md#benchmark). Instead of the lab's
   `labL3Waits()`, `measuredAssetIds={[]}`, so a held asset may be the benchmark.
 - An effect asks the comparison once per `baseEpoch|benchmark` when the picker reports `set` and the catalogue is
   `ready`. It asks also when the answer on screen is `comparisonStale`, kept across a change of the risk-free rate
@@ -137,7 +137,7 @@ current-composition `historical_kpi` and `asset_risk_return` and the on-demand `
 scenario (`L4Rates`). That one is passed as the `rates` snippet when `rate_shock` answers `ok`, or as a `notes` snippet
 pointing to the profile tab when a bond's duration is missing (`rateShockAvailability()`, `levels/l4/scenarioHelpers.ts`).
 The catalogue offers `rate_shock` on one asset only, so the Dashboard and Broker Detail show three tools. The frame is collapsible and loads the
-[scenario catalogue](../../../../backend/risk/architecture.md#scenario-catalog) on first open.
+[scenario catalogue](../../../../backend/risk/architecture/data_quality.md#scenario-catalog) on first open.
 
 - **Tool selector.** With more than one snippet the level is `selectable`: one *Add:* button per tool, always in
   `L4_TOOLS` order (replay, shock, rates, simulation).
@@ -145,7 +145,7 @@ The catalogue offers `rate_shock` on one asset only, so the Dashboard and Broker
   it, and written by `add()` and `close()`; `close()` also resets that tool's analysis. Folding the frame unmounts the
   body (`levels/RiskLevelSection.svelte`) and keeps the controller's answers.
 - **Replay.** Controls and lifetime are the lab's ([Replay (L4°)](lab-sections.md#replay)); coverage, exclusions and
-  the suggested period are in [Replay Coverage](../../../../backend/risk/architecture.md#replay-coverage).
+  the suggested period are in [Replay Coverage](../../../../backend/risk/architecture/data_quality.md#replay-coverage).
 - On a weighted scope the excluded weight becomes a zero-return residual
   (`backend/app/services/risk_plugins/stress/plugin.py`), worded by `excludedHeader()` (`levels/l4/L4Replay.svelte`).
   `showMoney` follows the result's scope (`scopeKind === 'portfolio'`) unless the parent passes it, so the total
@@ -154,7 +154,7 @@ The catalogue offers `rate_shock` on one asset only, so the Dashboard and Broker
   Nothing runs without buckets; editing a bucket clears the preset and the answer. A note shows when
   `classification_coverage < 1`.
 - **Simulation.** Defaults and the five modes are in
-  [Simulation Parameters](../../../../backend/risk/architecture.md#simulation-parameters). In the UI the sampling
+  [Simulation Parameters](../../../../backend/risk/architecture/quant_workers.md#simulation-parameters). In the UI the sampling
   select exists for GBM only (`levels/l4/L4Simulation.svelte`), the seed input is hidden on QMC, and
   `SOBOL_START_INDEX` is fixed at 0.
 - The answer shows the terminal mean, the probability of loss and the P5–P95 band, the drift-uncertainty note and
@@ -188,13 +188,13 @@ The catalogue offers `rate_shock` on one asset only, so the Dashboard and Broker
   `PortfolioView.svelte`) bumps `refreshVersion`, which the controller turns into `loadBase(true)`
   (`frontend/src/lib/features/risk/riskPanelController.svelte.ts`).
 - Re-asks, `answer_discarded`, the page cache and `loadError` are in
-  [The Panel Controller](../../../../backend/risk/architecture.md#panel-controller). A price catch-up reloads the base
+  [The Panel Controller](../../../../backend/risk/architecture/frontend.md#panel-controller). A price catch-up reloads the base
   waves on screen by itself, in silence (`loadBase(false, true)`), not through `refreshVersion`; the on-demand analyses
   are left alone.
 - Here `onrefreshfailed` toasts `risk.states.loadFailed`, `setTweenHydration()` stops cached cards from counting up,
   and `loadError` replaces the notice and the levels.
 - **Signature.** A new period, currency or scope discards the on-demand answers and relaunches only those in flight
-  ([The Panel Controller](../../../../backend/risk/architecture.md#panel-controller)). L3's comparison is asked again
+  ([The Panel Controller](../../../../backend/risk/architecture/frontend.md#panel-controller)). L3's comparison is asked again
   by its own effect (`levels/L3Benchmark.svelte`).
 - **Manual links.** Every level's book icon opens the risk-metrics index without an anchor, which would break on the
   translated sites (`levels/RiskLevelsPanel.svelte`). Cards and second rows link their own metric pages

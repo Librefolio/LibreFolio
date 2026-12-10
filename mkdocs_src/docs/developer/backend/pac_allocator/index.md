@@ -7,7 +7,7 @@ result closest to the target.
 The **Portfolio rebalancer** does the same for a portfolio already invested. It starts from the user's holdings and
 cash and plans the purchases, deposits, conversions and transfers that bring the whole portfolio towards its targets.
 
-Neither places an order or reads the database: each is an atomic [Tool](../../architecture/patterns/tool_plugins.en.md)
+Neither places an order or reads the database: each is an atomic [Tool](../../architecture/patterns/tool_plugins/index.md)
 that computes a plan, a proposal to evaluate, from the scenario it is handed. What the user sees is in the user guides
 ([Related](#related)).
 
@@ -125,7 +125,7 @@ Two boundaries shape the design:
 
 ## 🔗 Related {: #related }
 
-- 🧰 [Tool plugins](../../architecture/patterns/tool_plugins.en.md): the generic Tool platform
+- 🧰 [Tool plugins](../../architecture/patterns/tool_plugins/index.md): the generic Tool platform
 - 🧮 [Financial Math Layer](../financial_math/index.md): the one-home rule
 - 📘 User manual: [PAC allocator](../../../user/tools/pac-allocator/index.md),
   [Portfolio rebalancer](../../../user/tools/portfolio-rebalancer/index.md)

@@ -107,7 +107,7 @@ stale or missing FX rates, missing prices, incomplete dates. Which results inher
 is described in [Exclusions](../../../../financial-theory/technical-analysis/risk-metrics/data-quality.md#exclusions).
 
 For an `asset_set` scope the service also builds the `data_quality.issues` of the lab's
-[banner](../../../frontend/data-quality-banner.md), with its *Sync* actions: one issue per
+[banner](../../../frontend/data-quality-banner/index.md), with its *Sync* actions: one issue per
 category, as on the Dashboard's banner. It reads the configured FX routes with
 `load_configured_fx_pair_sets()` (`financial_math/portfolio/data_quality.py`), as the portfolio
 report does, so a missing pair falls in the same category on both banners.

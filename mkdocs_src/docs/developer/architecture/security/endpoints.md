@@ -141,7 +141,7 @@ Every other endpoint requires a valid session cookie. Among them:
   none of them, it reads `/system/instance`.
 - **System**: diagnostics (`/system/plugin-diagnostics`), the block page (`/system/block`, see
   [Instance Block](instance-block.md#instance-block)), the price catch-up (`/system/price-refresh`, see
-  [Catch-up Progress](../../backend/scheduler.md#price-refresh)).
+  [Catch-up Progress](../../backend/scheduler/catch_up_progress.md#price-refresh)).
 - **Data**: Brokers, BRIM (files and plugins), Transactions, **Uploads** (CRUD, file serving, plugin assets), FX,
   Assets, Risk, Tools, Backup, Users.
 

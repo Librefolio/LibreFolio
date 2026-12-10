@@ -55,7 +55,7 @@ Both services declare the same two operations and the same table of rows by usab
 - `plan` — the optimization, built by `plan_policy`;
 - `preview` — the numbers the screen shows before a calculation, `_PREVIEW_POLICY`.
 
-The synchronous dispatcher resolves on the service code **and** the declared operation, not on the shape of the submitted parameters, so the two services cannot confuse their model pairs. What each operation computes is on the [planner engine](../../../backend/pac_allocator.md#tool-envelope) page.
+The synchronous dispatcher resolves on the service code **and** the declared operation, not on the shape of the submitted parameters, so the two services cannot confuse their model pairs. What each operation computes is on the [planner engine](../../../backend/pac_allocator/tool_envelope.md#tool-envelope) page.
 
 ### 🔗 Component keys and documentation paths
 
@@ -104,7 +104,7 @@ A calculation that hands its work to a long-running engine, such as a solver, fi
 
 - The claim runs a checkpoint, then raises the same `execution_limit` error unless the remaining soft window still holds the engine budget plus the reserve the caller needs for its own post-processing.
 - It returns a `ToolEngineWindow` whose `deadline` and `timeout_ms` the engine must honour.
-- For `plan`, `PacAllocatorTool` gives the planner the whole `window.timeout_ms` as the window of its search turns, and `min(30 s, window.timeout_ms)` as the limit of each search ([The plan's time limits](../../../backend/pac_allocator.md#time-limits)). `preview` claims no engine window.
+- For `plan`, `PacAllocatorTool` gives the planner the whole `window.timeout_ms` as the window of its search turns, and `min(30 s, window.timeout_ms)` as the limit of each search ([The plan's time limits](../../../backend/pac_allocator/tool_envelope.md#time-limits)). `preview` claims no engine window.
 
 !!! example "An engine window that does not fit"
 

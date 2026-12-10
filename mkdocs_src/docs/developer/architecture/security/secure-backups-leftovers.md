@@ -25,7 +25,7 @@ thread. Four parts, in this order:
 2. **`decrypt_folders`.** `remove_stale_decrypt_folders()` on `backups/` (below).
 3. **`jobs`.** `jobs.end_interrupted_jobs()`, then `jobs.remove_expired_jobs()` (below).
 4. **`kept_backups`.** `retention.apply_cleanup()`: the kept backups the clean-up rules take, as the scheduler applies
-   them ([Scheduler](../../backend/scheduler.md)).
+   them ([Scheduler](../../backend/scheduler/index.md)).
 
 **`prune()`.** While no check runs, a check still recorded as `running` is ended `failed`, `restore_interrupted`, its
 copy and its upload removed; `prune()` returns how many it ended. What is older than `STAGE_LIFETIME` (24 hours) is

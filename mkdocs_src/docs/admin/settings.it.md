@@ -343,5 +343,5 @@ Senza rilevamenti, la scheda dice *Nulla richiede la tua attenzione.* Sotto i ri
 - 👤 **[Preferenze utente](../user/settings/preferences.md)** — Cosa può cambiare ogni utente per sé
 - 🧑‍💻 Per gli sviluppatori: **[Sistema delle impostazioni](../developer/architecture/settings/index.md)**,
   **[Registro delle cache](../developer/architecture/settings_cache.md)**,
-  **[Scheduler dei dati di mercato](../developer/backend/scheduler.md)** e
+  **[Scheduler dei dati di mercato](../developer/backend/scheduler/index.md)** e
   **[Controlli di configurazione](../developer/architecture/security/configuration-checks.md#configuration-checks)**

@@ -53,7 +53,7 @@ linked to it: `BUY + FEE = −Controvalore`, `SELL + FEE = +Controvalore`.
 - **The operation date.** Every transaction of a row is dated with `Operazione`, or with `Data valuta` when
   `Operazione` is empty or unreadable (`DD/MM/YYYY`). The commission `FEE` and the maturity `INTEREST` take the row's
   date. This is the plugin guide's rule *The operation date, and only settled rows*
-  ([Import philosophy](../../../architecture/patterns/brim_plugin_guide.md#import-philosophy-currency-rules)).
+  ([Import philosophy](../../../architecture/patterns/brim_plugin_guide/import_rules.md#import-philosophy-currency-rules)).
 - **Only settled rows.** `Data valuta` only decides whether the row has settled. A row whose `Data valuta` (or
   `Operazione`, when `Data valuta` is empty or unreadable) comes after the server's today (`server_today()`) has not
   settled yet.
@@ -78,7 +78,7 @@ A column the row's transaction is built from gives no number, blank or unreadabl
   evidence adds a last column, `Campo vuoto`, naming the empty field(s). A row left out for its date is not counted.
 - **The message** says the import may be wrong and asks the user to check the rows and, if the file is right, to open
   an issue on GitHub: `report_issue` puts the link under it
-  ([`context` keys](../../../architecture/patterns/brim_plugin_guide.md#context-keys-the-frontend-understands)).
+  ([`context` keys](../../../architecture/patterns/brim_plugin_guide/wizard.md#context-keys-the-frontend-understands)).
 
 ## 📈 Above par
 
@@ -99,7 +99,7 @@ an `INTEREST` for the surplus (tag `maturity_premium`).
   The evidence is the file's header, a last column *Reason* and the rows' line numbers.
 
 Adopting `RowSkips` is what leaving the beta requires
-([BRIM Plugin Guide → Rows left out](../../../architecture/patterns/brim_plugin_guide.md#row-skips)). The rows left out
+([BRIM Plugin Guide → Rows left out](../../../architecture/patterns/brim_plugin_guide/wizard.md#row-skips)). The rows left out
 for their date (not settled yet) keep their info note.
 
 ## 🌐 Language

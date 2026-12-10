@@ -59,7 +59,7 @@ one-unit items runs from the start of their warm-up to the same end.
 - **An amount of 0** is converted as one unit, so its results answer 0 with the day's real `rate` instead of dividing
   0 by 0.
 - **The end** is cut at tomorrow by the server's calendar (`latest_range_end()` in
-  `backend/app/utils/datetime_utils.py`, the helper the [portfolio package](../../financial_math.md#portfolio-package)
+  `backend/app/utils/datetime_utils.py`, the helper the [portfolio package](../../financial_math/portfolio_engine.md#portfolio-package)
   also uses): a day of margin for a user whose today is already the server's tomorrow.
 - **The start**, the warm-up included, goes back at most `RANGE_SPAN_LIMIT_DAYS` (36,525 days, 100 years) before that
   end (`range_span_floor()`, never before `date.min`; both limits in `backend/app/utils/date_range_limits.py`).

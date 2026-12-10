@@ -113,7 +113,7 @@ Each uploaded static file (`<data directory>/custom-uploads/<uuid>.<ext>`, with 
   atomically (a temporary file in the same folder, then `os.replace`): a scope changed through one worker holds at once
   in the others, and no reader sees half a file.
 
-The broker report files of [BRIM](../../backend/brim/architecture.md) answer differently, and deliberately so: their
+The broker report files of [BRIM](../../backend/brim/architecture/index.md) answer differently, and deliberately so: their
 routes (`/brokers/import/files/…`) give `403` to a user without access to the file's broker.
 
 **Tests:** `./dev.py test services static-uploads`, `./dev.py test api uploads` and

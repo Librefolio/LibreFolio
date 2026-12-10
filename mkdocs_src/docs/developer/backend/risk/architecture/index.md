@@ -42,7 +42,7 @@ Step by step: [Request Flow](request_flow.md#request-flow).
 | AI Export recent volatility | The risk evidence's portfolio scope, `current_composition`, the last 60 calendar days: `risk_contribution`; `{kind: "asset_set", asset_ids}` of the holdings measured over 12 months, `historical`, both windows: `asset_set_kpi`; and `asset_eligibility` over both windows | `RiskService.execute()` and `RiskService.asset_eligibility()` in `backend/app/services/ai_export/components/recent_volatility.py` |
 
 Svelte entry points are under `frontend/src/lib/features/risk/`. The AI Export components call
-the service in-process ([AI Export Composition](../../../architecture/patterns/ai_export_composition.md)).
+the service in-process ([AI Export Composition](../../../architecture/patterns/ai_export_composition/index.md)).
 
 **The Dashboard's brokers.** The Dashboard sends the brokers the user **owns** with a positive
 share, a share never set counting as 100 % (`getOwnedBrokers()`, `frontend/src/lib/stores/reference/brokerStore.ts`),
@@ -72,6 +72,6 @@ without `broker_ids` the backend would add the editor and viewer brokers too.
 - 🔌 [Registry Pattern](../../../architecture/patterns/registry_pattern.md) — the shared plugin discovery
 - 🧹 [Cache Registry & Admin](../../../architecture/settings_cache.md) — the `risk_simulation` and `risk_optimization` caches
 - 🗃️ [Domain State](../../../frontend/state/domain-state.md) — `riskStore` among the frontend caches
-- 🛡️ [Data Quality Banner](../../../frontend/data-quality-banner.md) — the banner the lab feeds
-- 🖥️ [Risk UI](../../../frontend/components/features/risk-lab.md) — the frontend of the Correlation tab and of the Dashboard's Risk tab
+- 🛡️ [Data Quality Banner](../../../frontend/data-quality-banner/index.md) — the banner the lab feeds
+- 🖥️ [Risk UI](../../../frontend/components/features/risk-lab/index.md) — the frontend of the Correlation tab and of the Dashboard's Risk tab
 - 📘 User manual: [Dashboard Risk tab](../../../../user/dashboard/risk.md) · [Correlation tab](../../../../user/assets/correlation.md) · [Asset detail](../../../../user/assets/detail/index.md)
