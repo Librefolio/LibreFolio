@@ -11,6 +11,7 @@ related:
   - decisions/docs-anchors-from-the-render
   - decisions/gallery-is-a-release-gate-with-real-data
   - sources/phase00-docs-english-12-2026-10
+  - decisions/docs-style-photo-of-today-short-pages
 ---
 
 # Decision: simple for the user, exact for the developer
@@ -66,6 +67,8 @@ translated.
   in the translated page, where a heading's slug differs ([[decisions/docs-anchors-from-the-render]]).
 - The eight broker-portal screenshots stay hidden placeholders after 1.2, by the developer's decision; the translation
   round ran afterwards, in M's batch 11 (train 29, `90997fa46`).
+- On 09/12/2026 the same complaint came back about the pages written since; the rules became the `docs-style` skill
+  and the developer manual was rewritten in short pages: [[decisions/docs-style-photo-of-today-short-pages]].
 
 ## Source files
 

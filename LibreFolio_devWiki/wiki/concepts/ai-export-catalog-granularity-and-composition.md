@@ -19,7 +19,9 @@ related:
 
 The released AI Export V1 catalog is a modular composition system with **67 reusable
 components**, **40 internal datasets**, **8 public Export Data choices**, and
-**11 public Request Analysis choices** across Portfolio, Broker, Asset, and FX.
+**11 public Request Analysis choices** across Portfolio, Broker, Asset, and FX (1.4: 72 components, 42 internal
+datasets, 8 public Export Data, 13 Request Analysis — the two risk analyses added by project 78,
+[[decisions/ai-export-protection-and-market-regime]]).
 Analyses request only facts material to the task, components build once per
 request, and internal projections remain available for composition without
 exposing implementation-level fragmentation in the UI.

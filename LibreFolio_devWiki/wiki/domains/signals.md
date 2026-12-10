@@ -30,7 +30,9 @@ The frontend consumes backend catalog JSON Schema to build controls and uses one
 > axis, a 1× reference line, undefined windows like the Sharpe). Both are the one home's scalar measures
 > (`risk/metrics.py`) window by window, vectorised in `signals/risk_adapters.py` with each window summed afresh, and
 > take `target_annual_return` — the parameter RN-21 fills from the user's common rate. AI Export curates no risk
-> signal, so neither declares temporal rules.
+> signal, so neither declares temporal rules. The three rate signals (`rolling_sharpe`, `rolling_omega`,
+> `rolling_downside_deviation`) declare `x-control: risk_free_rate` and read the reader's rate
+> ([[decisions/risk-free-rate-one-per-reader]]); ASSET only.
 
 ## Feature cluster
 

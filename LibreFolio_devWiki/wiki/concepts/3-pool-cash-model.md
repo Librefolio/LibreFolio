@@ -106,6 +106,13 @@ K_new = K_old - remaining
 R_new = R_mid
 ```
 
+### Order inside a day (since 2026-11-24)
+
+A day's rows are replayed as: cash income (DIVIDEND, INTEREST) first, then position additions, reductions, and the
+other non-position rows (a linked cash arrival after its same-day departure). So an income spent the same day reaches R
+before the BUY drains it. Before, a same-day DRIP was counted as new capital:
+[[problems/same-day-income-counted-as-new-capital]]. A REWARD moves no cash, so K and R stay unchanged.
+
 ### FEE / TAX (F > 0)
 Reduce returns first; if deficit, absorb into capital:
 ```

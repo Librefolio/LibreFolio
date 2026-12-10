@@ -68,8 +68,14 @@
       "output_tokens": 0,
       "files": 2668,
       "note": "full rebuild from zero, repo-root scan; input_tokens = total subagent tokens (in+out not split)"
+    },
+    {
+      "date": "2026-12-10T16:43:35.738508+00:00",
+      "input_tokens": 12917640,
+      "output_tokens": 0,
+      "files": 2638
     }
   ],
-  "total_input_tokens": 9657738,
+  "total_input_tokens": 22575378,
   "total_output_tokens": 0
 }

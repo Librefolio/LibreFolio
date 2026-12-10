@@ -2,7 +2,7 @@
 title: "Stale-while-revalidate page cache: a write marks answers stale, it never deletes them"
 category: concept
 tags: [frontend, stores, cache, portfolio, risk, ux, svelte5, stale-while-revalidate]
-related: [concepts/portfolio-report-unified, concepts/entity-store-pattern, concepts/timeseries-store-pattern, concepts/discard-the-answer-not-the-question, concepts/prices-current-side-effect, sources/phase00-fx-dashboard-sync-2026-10]
+related: [concepts/portfolio-report-unified, concepts/entity-store-pattern, concepts/timeseries-store-pattern, concepts/discard-the-answer-not-the-question, concepts/prices-current-side-effect, sources/phase00-fx-dashboard-sync-2026-10, concepts/frontend-session-cache-map, decisions/transactions-trusted-ten-minutes]
 ---
 
 # Concept: stale-while-revalidate page cache
@@ -14,6 +14,9 @@ for the session and follows one rule: **invalidation marks data stale, it does n
 already has at once, asks again in background, and moves to the fresh figures when they land — the KPIs animate the
 correction instead of counting up from zero. There is no time-based TTL: only a write, or the user's «Refresh»,
 makes an answer stale.
+
+> 2026-12-10 (1.4, PERF lanes): still the rule for every cache; the one exception is transaction rows, trusted ten
+> minutes at most ([[decisions/transactions-trusted-ten-minutes]]).
 
 The developer's words of 2026-10-06 set the scope wider than what shipped: *"also for assets and FX, files,
 everything"*. Phase 1 covers the portfolio views; phase 2 (assets, FX, files, transactions, which still clear their
@@ -27,7 +30,7 @@ data and show a spinner) is backlog item **N-1**.
 | `riskStore` | `markRiskStale()` marks query and eligibility answers stale and keeps them; the risk catalogs are not marked |
 | `lotsAnalysisStore` | new: the lots analysis is cached per key like the report |
 | `dashboardViewStore` | the Dashboard's currency and broker filter are kept per session |
-| `portfolioMutation` | the signal bus: a successful response is a *write* only when it changed something — a sync counts only if `points_changed`/`events_changed` > 0, so an empty sync and the live-price poll no longer refresh every view (an empty delta is the expected answer after `/prices/current`, [[problems/prices-current-sync-chain-empty-delta]]); `/prices/current` stays a write ([[concepts/prices-current-side-effect]]) but its effect is now "mark stale", not "throw away" |
+| `portfolioMutation` | the signal bus: a successful response is a *write* only when it changed something — a sync counts only if `points_changed`/`events_changed` > 0, so an empty sync and the live-price poll no longer refresh every view (an empty delta is the expected answer after `/prices/current`, [[problems/prices-current-sync-chain-empty-delta]]); `/prices/current` stays a write ([[concepts/prices-current-side-effect]]) but its effect is now "mark stale", not "throw away"; since `fe94bbb19` (09/12/2026) it is a write only when a quote changed since the last one seen ([[problems/live-price-poll-aged-every-cache]]) |
 | «Refresh» (`requestPortfolioRefresh`) | forces report, risk and lots |
 | Session change | `resetPortfolioCache()` forgets everything, in-flight requests included — another account's data is never shown |
 
@@ -56,6 +59,10 @@ Page Cache") but not in the frontend instructions, and the broker contribution i
 > catch-up calls `TimeSeriesStore.markStale()` on every asset-price and FX store (`assetPriceStoreRegistry.ts`,
 > `fxStoreRegistry.ts`, driven by `onPricesCaughtUp.ts`): the points stay readable, a page shows them and asks again in
 > background. `invalidateAll()` itself still clears.
+> 2026-12-10: phase 2 (N-1) was largely delivered in 1.4 by the PERF lanes: asset catalogue (`entityStore.markStale()`),
+> plugin, route and user catalogues, FX answers, rolling returns, the positions chart, Allocation and Transactions. The
+> map is [[concepts/frontend-session-cache-map]]. Still clearing: `TimeSeriesStore.invalidateAll()`. Not cached on
+> purpose: asset Edit, the global settings editor, the form and Bulk by-id reads, and the Files tabs.
 
 ## Source files
 

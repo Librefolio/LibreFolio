@@ -46,6 +46,17 @@ goes further: seventeen subsystem catalogues plus a `base`, and each plugin's tr
 > keys in its own `backend/app/services/brim_providers/<plugin>/i18n/<lang>.json`; `en.json`… are the generated
 > catalogue (skill `devpy-i18n`).
 
+## Since 1.4: info notes in four languages, figures written by the wizard
+
+- An info note the user must read (a tax refund as interest, rows not settled, rows of another account, Revolut X's
+  near-midnight rows) gets `importWizard.brimNotice.<code>` and `brimEvidence.<code>` in EN/IT/FR/ES whatever the
+  file's language (the developer, 11/11/2026, `33fe84540`); the plugin's English stays the fallback. Danske Bank's
+  commission notes followed (`c96c354ad`).
+- Figures inside a keyed notice are sent as plain numbers in `context`; `resolveBrimNotice.ts` names which params are
+  money, price or quantity (`BRIM_FIGURES`) and `utils/currency/messageFigures.ts` writes them like the rest of the
+  app, masked under «Hide amounts» (project 66 IMP-AMT). Codes without a key keep the plugin's text —
+  [[sources/release14-broker-imports]].
+
 ## Source files
 
 | Role | Path |
@@ -57,3 +68,4 @@ goes further: seventeen subsystem catalogues plus a `base`, and each plugin's tr
 | A plugin's own translations (example) | `backend/app/services/brim_providers/broker_scalable/i18n/en.json` |
 | `TestPluginTextCatalogues` | `backend/test_scripts/test_external/test_brim_providers.py` |
 | `TestWhatTheWizardWords` | `backend/test_scripts/test_external/test_brim_scalable.py` |
+| Notice figures | `frontend/src/lib/features/transactions/resolveBrimNotice.ts`, `frontend/src/lib/utils/currency/messageFigures.ts` |

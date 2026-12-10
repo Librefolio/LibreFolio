@@ -134,7 +134,8 @@ provider URLs instead of treating a summary projection as complete edit data.
 
 Classification edits preserve PATCH intent:
 
-- an omitted `classification_params` field means no classification change;
+- an omitted `classification_params` field means no classification change *(2026-12-10: since 1.4 the wizard writes
+  no `classification_params`, and no file names into a new asset's description — they stay generic identifiers)*;
 - an explicit top-level `null` clears all classification;
 - inside a partial classification patch, omitted blocks remain unchanged and explicit
   `null` clears only that block;

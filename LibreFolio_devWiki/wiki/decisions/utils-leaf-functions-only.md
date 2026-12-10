@@ -94,6 +94,8 @@ ordered layers that use one another.")
   BU2 one present-tense mention of the truncation ([[features/F-017]]) and this page's own rows followed.
 - The method held for both lots, as for T-1: one commit of renames only, then one for what is not a rename, with the
   backend suite identical as the gate.
+- 2026-11-11: the lane-63 analysis of `utils/` found nothing more safe to move; `merged_spans` became one leaf,
+  `utils/day_spans.py` (`50b9be4fa`) — [[decisions/code-reorder-1-4-pure-moves]].
 
 ## Links
 

@@ -4130,3 +4130,111 @@ developer. His answers of 04/12/2026 (project 67, D-7 and D-7b) changed the text
 plan, and the flag, `plan` is `deterministic=False`. The problem goes `open` → `accepted` with that solution and its commits;
 F-108 moves the point from «Still open» to its own section; the index row follows.
 Updated: [[problems/planner-same-request-different-plans]], [[features/F-108]].
+
+
+## [2026-12-10] ingest | Interface standards of 1.4: one button, explaining labels, one rule for row actions, moving figures
+Projects 85 (standard button, BTN-0…9, FIX-1d), 77 (selection panel, lane 70 SEL-A…M), 81 (testlist UX: U15 gate, U20),
+86 ANIM and 57, checked on `dev_release2` @ `b807ad21c`: the button ratchet baseline is empty (BTN-1 and BTN-R landed
+after the 04/12 closing), the planner's labels are `ExplainLabel`, the help is always `aria-describedby`.
+Created: [[decisions/standard-button-tap-acts-long-press-names]], [[decisions/labels-explain-themselves-no-info-icon]],
+[[decisions/bulk-and-row-actions-hidden-or-off-with-reason]], [[concepts/tweened-figures-keyed-and-bounded]],
+[[problems/tooltip-unplaced-body-holds-pointer]], [[sources/project85-77-ui-standards-2026-12]].
+Updated: [[decisions/context-menu-all-tables]] (SEL-M and U15), [[features/F-048]] (viewer-only guard), [[decisions/datatable-tooltip-custom-cell]],
+[[problems/tooltip-click-pins-over-modal]], [[problems/modal-layers-escape-and-backdrop]] (a pinned help is a layer).
+
+
+## [2026-12-10] ingest | Release 1.4 — broker imports (BRIM plugins)
+Lanes 73 (Trade Republic export), 83 (XTB workbook, signs 83-B), 82 (Revolut X, Deblock, label review) and project 66's
+import fixes (Investimental INV-1/INV-2, Directa «Rit.», Danske split, IMP-AMT), checked on `dev_release2` @ `b807ad21c`.
+Five rules settled by the release filed as decisions and a concept; two defects with root cause.
+Created: [[decisions/brim-tax-refund-is-interest]], [[decisions/brim-file-time-zone-unknown]], [[decisions/brim-maturity-labels-by-data-origin]], [[decisions/broker-new-export-same-plugin]], [[concepts/brim-unknown-rows-listed-not-guessed]], [[problems/investimental-only-last-fill-imported]], [[problems/directa-withholding-read-as-dividend]], [[sources/release14-broker-imports]].
+Updated: [[features/F-013]] (1.4 plugin notes, status row, source rows), [[decisions/scalable-two-accounts-two-plugins]] (tax refund as interest), [[concepts/brim-texts-translated-by-code]] (info notes, figures), [[domains/brokers]] (key decisions; the stale «negative fake asset IDs» corrected).
+
+
+## [2026-12-10] ingest | Documentation and its style in 1.4 (projects 84, 88, F-3, download statistics)
+The docs work of 1.4, checked on the code at `b807ad21c`. Style: the `docs-style` skill and why (pages grew one lot at a
+time), the user splits and the developer manual rewritten from 144 to 471 files, how a split keeps its addresses.
+Weight: site HTML 387 → ~55 MB through three hooks, the hreflang defect, avatars as WebP in the image. Truth: the F-3
+audit method (cheap swarm finds, strong agents fix from the code). Also the self-hosted emoji subset shared by app and
+guide, the GHCR download numbers on the docs home, and the translation policy (light now, Aphra at the end).
+Created: [[decisions/docs-style-photo-of-today-short-pages]], [[concepts/docs-page-split-keeps-addresses]], [[decisions/docs-site-html-one-menu-per-language]], [[problems/hreflang-alternates-left-the-site-folder]], [[decisions/lf-emoji-self-hosted-subset]], [[decisions/default-avatars-webp-in-image]], [[decisions/docs-home-download-stats-from-stats-branch]], [[concepts/manual-audit-cheap-swarm-strong-fixers]], [[decisions/doc-translations-light-now-aphra-at-release-end]], [[sources/project88-docs-style-site-weight-2026-12]].
+Updated: [[problems/flag-emoji-windows]], [[decisions/gallery-webp-with-png-fallback]], [[decisions/docs-home-badges-match-project-site]], [[decisions/user-docs-plain-dev-manual-technical]], [[problems/stamps-hide-stale-translations]], [[concepts/mkdocs-suffix-i18n]], [[decisions/docs-anchors-from-the-render]], [[problems/docs-claimed-what-the-code-did-not-do]].
+
+
+## [2026-12-10] ingest | Asset profile, enrichers and bulk asset edit (projects 68, 82, 87, 62, 65)
+Completes the 19/11 filing of the profile entity with 1.4's delivered rules: the classification moves into the profile
+(006 legacy copy on the asset's first day, the column dropped), a row only for a change and once per day per source,
+freshness from the last confirmation, the read paths with a one-hour cache and joined reads, recognition seeded by the
+price source, and the all-or-nothing asset PATCH with its dry run.
+Created: [[decisions/profile-replaces-classification-params]], [[decisions/profile-row-rules-one-datum-per-day]], [[decisions/enricher-reads-realign-sync-and-join]], [[decisions/enricher-recognition-seeded-by-price-source]], [[decisions/asset-patch-all-or-nothing-with-validate]], [[problems/read-join-green-by-chance-across-workers]], [[sources/projects-68-82-87-62-65-asset-profile-2026-12]].
+Updated: [[entities/asset-profile-enrichers]] (ESMA, CoinGecko, row rules, one-hour cache and joined reads, Realign, recognition, new components and paths; the user-guide path replaced by the section index), [[domains/assets]] (1.4 note, decisions, problem, paths), [[entities/db-models]] (`classification_params` gone; `AssetProfileUpdate`, `AssetEnrichers`), [[problems/asset-classification-wiped-by-partial-save]], [[problems/portfolio-cache-ignored-role-and-share]], [[features/F-024]], [[features/F-029]], [[features/F-036]], [[entities/import-wizard-modal]] (dated notes).
+
+
+## [2026-12-10] ingest | Projects 78 and 71: AI Export prompts for 1.4, the verified email change, login reuse
+Project 78 rewrote how an analysis prompt asks: answer first, the user's question last, the planners do the arithmetic,
+two risk analyses on Risk's own measures with a notice before Market Regime, the owned-broker scope, lots at the owner's
+share and one volatility definition — checked on the code, both closures of 04/12. Project 71's email change waits for a
+signed-in confirmation; E2E login reuses the worker's cookie. Coverage (block 3) was already filed on 13/11.
+Created: [[decisions/ai-export-prompts-answer-first]], [[decisions/ai-export-owned-brokers-scope]], [[decisions/ai-export-protection-and-market-regime]], [[concepts/ai-export-prompt-trials-with-agents]], [[decisions/lots-at-the-owners-share]], [[problems/ai-export-two-volatility-definitions]], [[decisions/email-change-waits-for-confirmation]], [[decisions/e2e-login-reuse-per-worker]], [[sources/project78-71-ai-export-prompts-and-open-decisions]].
+Updated: [[entities/ai-export-snapshot-service]], [[concepts/ai-export-catalog-granularity-and-composition]], [[decisions/ai-export-version-bump-once-per-release]], [[decisions/ai-export-technical-series-and-density-contract]], [[problems/ai-export-clipboard-fallback-unreachable]], [[entities/lots-analysis-service]], [[domains/email]].
+
+
+## [2026-12-10] ingest | Release 1.4 performance lanes PERF-A / PERF-B: session caches
+The PERF inventory (23 repeated reads), the PERF-5 analysis and checkpoints, and the lane notes of PERF-A, PERF-B and
+ALLOC-2/3; every cache module and commit verified on `b807ad21c`. Rule E1 now covers almost every frontend read;
+transaction rows are the one exception (ten minutes). The live-price poll stopped aging caches (`fe94bbb19`). PPO was
+fixed to EMA.
+Created: [[concepts/frontend-session-cache-map]], [[decisions/transactions-trusted-ten-minutes]], [[problems/live-price-poll-aged-every-cache]], [[problems/ppo-computed-on-simple-averages]], [[sources/perf-lanes-1-4-2026-12]].
+Updated: [[concepts/stale-while-revalidate-page-cache]], [[concepts/prices-current-side-effect]], [[concepts/entity-store-pattern]], [[problems/portfolio-cache-ignored-role-and-share]] («Seen again»: asset type in the engine key, project 80).
+
+
+## [2026-12-10] ingest | Rewards in kind, LIFO lots, the Dashboard's Global view (projects 79, 69, 74)
+Three 1.4 projects, checked on the code at `b807ad21c`. A REWARD is a dividend reinvested the same day with no cash; the
+merged view of the rewards is a view of the lots panel, never the model; the lots analysis computes FIFO and LIFO from
+one load and one engine, inflows before outflows in a day; the Global positions row is the sum of its brokers. The
+comparison REWARD vs DIVIDEND+BUY exposed the same-day income order of the cash pools, fixed in 1.4.
+Created: [[decisions/reward-income-in-kind]], [[decisions/rewards-apart-or-in-lots]], [[decisions/lots-fifo-and-lifo-one-request]], [[decisions/dashboard-global-view-sum-of-brokers]], [[problems/same-day-income-counted-as-new-capital]], [[sources/release14-rewards-lifo-global-view-2026-11]].
+Updated: [[entities/lots-analysis-service]] (paths moved by T-SG, methods, rewards), [[entities/fifo-lot-engine]] (LIFO, day phases), [[features/F-081]] (planned → documented), [[features/registry]], [[domains/calculations]], [[domains/transactions]], [[domains/dashboard]], [[concepts/3-pool-cash-model]], [[concepts/d1-income-eligibility-window]], [[decisions/yield-on-cost-definition]], [[concepts/holdings-performance-panel]], [[concepts/portfolio-report-unified]], [[concepts/import-todo-signals]], [[concepts/fifo-lot-tracking]], [[entities/portfolio-engine]].
+
+
+## [2026-12-10] ingest | Project 66: linked charges, the rest of the subsystem
+Completes the 03/12 filing of the link itself, from the project-66 folder, the lane notes and the code at `b807ad21c`:
+the lots' step 0 and its orphan cases, the import linking rules, the reasons behind the six principles and the one
+window, and the bulk editor's queue invariant; three Fixed lines with their root causes, two already in 1.3.0.
+Created: [[decisions/linked-charge-lots-step-zero]], [[decisions/linked-charge-import-linking]], [[decisions/linked-row-change-asks-in-one-window]], [[concepts/bulk-queue-matches-the-grid]], [[problems/bulk-reset-left-queued-pair-operations]], [[problems/bulk-split-half-type-lost]], [[problems/grouped-list-selection-took-only-the-page]], [[sources/project66-linked-charges-2026-11]].
+Updated: [[decisions/linked-charges-child-to-parent]], [[entities/transaction-batch-pipeline]], [[entities/lots-analysis-service]], [[entities/fifo-lot-engine]], [[concepts/deterministic-cost-matching-ladder]], [[decisions/fifo-v4-cost-allocation-ladder]], [[domains/transactions]], [[decisions/tx-link-uuid-semantics]], [[decisions/import-row-split-legs-sum-to-the-row]].
+
+
+## [2026-12-10] ingest | Projects 75 and 76 — FX central banks and price sources (1.4)
+Project 75 added 20 central-bank FX providers as self-contained plugins under common rules, repaired FED (16 currencies
+upside down) and BOE (dead address, wrong euro series), served XDR where a bank publishes it, and made the route search
+«shortest plus next length» in a Web Worker. Project 76 brought CoinGecko and the core pieces every plugin family now
+has: bulk live prices per provider, call counters with limits, shared settings groups, one readiness check, instance
+allow-lists; on the way it found a 1.3.0 defect where a route stored another route's rate.
+Created: [[sources/project75-76-fx-and-price-sources-1-4]], [[concepts/central-bank-fx-plugin-rules]], [[problems/fed-boe-fx-rates-wrong-direction-and-series]], [[problems/fx-route-stored-another-providers-rate]], [[decisions/fx-route-search-shortest-plus-next-level]], [[decisions/live-prices-read-in-bulk-per-provider]], [[decisions/plugin-call-counters-calendar-windows]], [[decisions/plugin-settings-groups-readiness-allow-lists]], [[decisions/coingecko-price-source-choices]].
+Updated: [[domains/fx]], [[features/F-015]], [[features/F-017]], [[features/F-018]], [[features/F-061]], [[problems/fx-multi-route-no-fallback]], [[problems/fx-backward-fill-unbounded-stale-rates]], [[concepts/prices-current-side-effect]], [[decisions/manual-fx-sentinel]].
+
+
+## [2026-12-10] ingest | Project 67, full: cash, rounding, limits, proof, search time, broker profile, SLIP
+The rest of `67_rebalancer/` after the F-108 filing, checked on `b807ad21c`: the Rebalancer's cash rule; continuous money
+with a reserve per posting and a wide model (the reserve's removal measured and reversed on 02/12); cash with no road
+(`trapped_loss`); limits and the removal of «Required purchase»; «Local optimum (within X)»; the false «time limit
+reached»; 30 s per search in turns by usable CPUs; the broker's operating profile; the PAC on the common engine.
+Created: [[decisions/rebalancer-cash-rule-one-balance-per-cell]], [[decisions/planner-continuous-money-reserve-and-wide-model]], [[problems/planner-cash-with-no-road-stopped-the-plan]], [[decisions/planner-limits-on-target-entries]], [[decisions/planner-proof-labels-local-optimum-margin]], [[problems/planner-proven-plan-read-as-time-limit]], [[decisions/planner-search-time-turns-by-usable-cpus]], [[decisions/pac-on-the-common-planner-engine]], [[decisions/broker-operating-profile-json-document]], [[sources/project67-rebalancer-ingest-2026-12]].
+Updated: [[sources/project67-rebalancer-2026-11]], [[problems/planner-same-request-different-plans]], [[features/F-108]], [[features/F-107]], [[decisions/pac-scip-searches-exact-replay-certifies]], [[decisions/pac-rounding-against-the-plan]], [[decisions/planner-one-score-objective]], [[entities/db-models]].
+
+
+## [2026-12-10] ingest | Risk and Allocation completed, mechanical lanes 57–64 and 72, lane 58's backup changes (1.4)
+Project 70 finished (RN-21 rate per reader, RSK-F broker filter, RN-23 list columns, RN-25 rates scenario, SIM1 period,
+RN-14 measures); project 86 reshaped the Allocation tab. Lanes 58, 63 and 64: D-UTC, CP-11 `fx_issues`, the pure-move
+reorder, H-47 secret files read on one open, FB-24 kept backups on a blocked instance. Lane 90 (backup) left out: in
+progress.
+Created: [[decisions/risk-free-rate-one-per-reader]], [[decisions/dashboard-risk-follows-applied-broker-filter]], [[decisions/asset-list-risk-columns-one-request-per-asset]], [[decisions/rates-scenario-from-profile-duration]], [[decisions/utc-datetime-column-refuses-naive]], [[decisions/fx-gap-exclude-and-warn-fx-issues]], [[decisions/code-reorder-1-4-pure-moves]], [[decisions/allocation-tab-layout-and-pointing]], [[problems/store-getter-writes-state-in-derived]], [[problems/secret-file-checked-then-reopened]], [[problems/sticky-column-painted-over-by-positioned-cells]], [[sources/project70-80-risk-allocation-mechanical-1-4]].
+Updated: [[features/F-111]], [[features/F-113]], [[features/F-110]], [[features/F-112]], [[features/F-073]], [[concepts/risk-binding-decisions]], [[problems/fx-backward-fill-unbounded-stale-rates]], [[decisions/allocation-filter-by-content-own-endpoint]], [[decisions/broker-page-is-a-portfolio-view]], [[decisions/utils-leaf-functions-only]], [[domains/signals]].
+Common to the eleven 2026-12-10 entries: `index.md` had 16 rows above their table headers (Decisions, Problems,
+Sources), left there by earlier ingests; they were moved under the headers, text unchanged.
+Graph updated (`--update` from the repository root, commit `b807ad21`): 2 638 changed files since the graph of 05/12,
+1 338 code files by AST and 1 300 documents by the semantic pass (171 of this ingest, 452 other wiki pages, 676 MkDocs
+pages; 60 chunks, every file read to its last line), 48 deleted files pruned. 47 177 → 50 003 nodes,
+128 121 → 118 133 edges, 156 → 199 hyperedges, 820 → 1 131 communities; doc↔code edges 2 573 → 3 234. Of the 44
+hand-chosen community names 22 still apply; 38 new names given to the largest communities (60 in all).
