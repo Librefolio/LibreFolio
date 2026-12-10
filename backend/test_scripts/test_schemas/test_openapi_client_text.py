@@ -111,7 +111,7 @@ from backend.test_scripts.test_utils import print_info, print_section, print_suc
 REPO_ROOT = Path(__file__).resolve().parents[3]
 PACKAGE_JSON = REPO_ROOT / "frontend" / "package.json"
 PACKAGE_LOCK = REPO_ROOT / "frontend" / "package-lock.json"
-PLAN = "LibreFolio_developer_journal/Release_2/Phase_1/08_email/plan-phase01Email.prompt.md"
+PLAN = "LibreFolio_developer_journal/librefolio/Release_2/Phase_1/08_email/plan-phase01Email.prompt.md"
 
 GENERATOR = "openapi-zod-client"
 #: The generator the rule was verified on, as frontend/package-lock.json pins it: what `npm ci` installs.
