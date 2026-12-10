@@ -33,7 +33,7 @@ Con el interruptor activado:
 
 Es la comprobación `platform.frame_protection` de las [comprobaciones al arrancar](startup_checks.md#startup-checks). Siempre pasa, y
 el registro no dice nada al respecto; **Configuración › Administración › Seguridad** la incluye entre las
-[comprobaciones superadas](../settings.md#security-passed):
+[comprobaciones superadas](../settings/security_tab.md#security-passed):
 
 | Interruptor | La pestaña dice |
 | --- | --- |

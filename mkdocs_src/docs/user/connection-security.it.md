@@ -175,7 +175,7 @@ con nulla, non c'è alcun punto. LibreFolio legge i controlli una volta sola, qu
 dopo aver corretto qualcosa sul server e averlo riavviato, ricarica la pagina o fai clic su **Controlla di nuovo** nella
 scheda. Gli altri utenti non vedono mai il punto o il link, e il loro browser non richiede mai i controlli.
 Cosa significa ogni controllo e come risolverlo: «Sicurezza» in
-[Impostazioni globali](../admin/settings.md#security-tab).
+[Impostazioni globali](../admin/settings/security_tab.md#security-tab).
 
 ---
 

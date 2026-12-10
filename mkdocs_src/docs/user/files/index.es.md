@@ -134,7 +134,7 @@ Solo los administradores ven lo que sigue; los demás usuarios no encuentran nin
 
 ### 📊 El espacio utilizado {: #space-used }
 
-Encima de las pestañas, una barra muestra cuánto espacio ocupa la instancia, desglosado en la **base de datos**, los **archivos subidos**, los **informes del bróker**, las **copias de seguridad** y los **demás archivos de LibreFolio**. Si no se ha establecido un límite, se dibuja respecto al disco, con los demás archivos del disco en gris; si hay un límite, respecto a ese límite. Debajo de la barra, en el panel **Avanzado** cerrado, estableces **Espacio total de LibreFolio (MB)**, `0` para no tener límite; el mismo campo está en la [Configuración global](../../admin/settings.md) de un administrador. Al superar el límite, la barra te avisa y LibreFolio rechaza un nuevo archivo o informe que lo aumentaría, indicando cuánto hay que ampliar el espacio total; no se elimina nada. La barra se vuelve a cargar con el botón **Recargar** (el icono de flechas circulares) del encabezado de la página. Cómo interpretarla y qué establece el límite: [La barra de espacio](../../admin/backup_restore/space.md#space-used).
+Encima de las pestañas, una barra muestra cuánto espacio ocupa la instancia, desglosado en la **base de datos**, los **archivos subidos**, los **informes del bróker**, las **copias de seguridad** y los **demás archivos de LibreFolio**. Si no se ha establecido un límite, se dibuja respecto al disco, con los demás archivos del disco en gris; si hay un límite, respecto a ese límite. Debajo de la barra, en el panel **Avanzado** cerrado, estableces **Espacio total de LibreFolio (MB)**, `0` para no tener límite; el mismo campo está en la [Configuración global](../../admin/settings/index.md) de un administrador. Al superar el límite, la barra te avisa y LibreFolio rechaza un nuevo archivo o informe que lo aumentaría, indicando cuánto hay que ampliar el espacio total; no se elimina nada. La barra se vuelve a cargar con el botón **Recargar** (el icono de flechas circulares) del encabezado de la página. Cómo interpretarla y qué establece el límite: [La barra de espacio](../../admin/backup_restore/space.md#space-used).
 
 ### 🗃️ La pestaña Copias de seguridad {: #backups-tab }
 
@@ -146,7 +146,7 @@ La pestaña **Copias de seguridad** enumera las copias de seguridad que LibreFol
 
 - 🌐 **Recursos estáticos** — todo usuario que haya iniciado sesión puede ver los compartidos; un archivo personal, solo la persona que lo subió y los administradores (consulta [Compartido o personal](#visibility)). Eliminar un archivo y cambiar su visibilidad corresponde a quien lo subió y a un administrador.
 - 🔐 **Informes del bróker** — solo los usuarios con acceso al bróker pueden verlos; subir y eliminar requiere acceso de Propietario o Editor. Un administrador puede ver y eliminar todos los informes.
-- 📏 **Tamaño** — hasta el límite que el administrador establece en la [Configuración global](../../admin/settings.md): 10 MB salvo que se cambie.
+- 📏 **Tamaño** — hasta el límite que el administrador establece en la [Configuración global](../../admin/settings/index.md): 10 MB salvo que se cambie.
 - 🚫 **Tipos de archivo** — los programas y scripts (como archivos `.exe`, `.sh` o `.py`) se rechazan como recursos estáticos; los informes del bróker deben ser archivos CSV o Excel.
 
 El lugar donde se alojan los archivos en el servidor se describe en [Estructura del sistema de archivos](../../admin/filesystem.md).

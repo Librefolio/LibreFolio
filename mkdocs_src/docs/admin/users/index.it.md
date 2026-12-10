@@ -36,7 +36,7 @@ La scheda ha tre parti: i **posti** occupati, in alto; gli **Account**; i **Link
 ## 🔗 Correlati {: #related }
 
 - 📝 **[Variabili d'ambiente](../configuration_accounts.md#accounts)** — «Account e registrazioni»: `LIBREFOLIO_MAX_USERS`, `LIBREFOLIO_REGISTRATION` e `LIBREFOLIO_PUBLIC_URL`
-- ⚙️ **[Impostazioni globali](../settings.md)** — «Chi può registrarsi»: l'impostazione **Registrazione**
+- ⚙️ **[Impostazioni globali](../settings/index.md)** — «Chi può registrarsi»: l'impostazione **Registrazione**
 - 🛠️ **[Strumenti da riga di comando](../cli_tools.md)** — «Gestisci utenti»: la maggior parte di queste operazioni, senza browser
 - 👤 **[Profilo](../../user/settings/profile.md)** — Il tuo account e come eliminarlo
 - 🧑‍💻 Per gli sviluppatori: **[API amministratore](../../developer/architecture/access_control/admin_api.md#admin-user-api)** e **[Componenti delle impostazioni](../../developer/frontend/components/features/settings/users.md#userstab)**

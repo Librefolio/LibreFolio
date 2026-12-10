@@ -50,7 +50,7 @@ flowchart TD
 
 | Choix de langue | Effet |
 | --- | --- |
-| **La langue de l'instance** | L'e-mail est dans la **langue par défaut** de l'instance ([Paramètres globaux](../settings.md)). |
+| **La langue de l'instance** | L'e-mail est dans la **langue par défaut** de l'instance ([Paramètres globaux](../settings/index.md)). |
 | English, Italiano, Français, Español | Pour quelqu'un qui en lit une autre. |
 
 La langue de l'e-mail est celle de l'e-mail uniquement : elle ne devient pas la langue du compte que crée l'invitation.

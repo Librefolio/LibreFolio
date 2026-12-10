@@ -22,7 +22,7 @@ For the people who install and run LibreFolio. Almost everything is done in one 
 - 📧 **[Email](email.md)**: optional SMTP: the variables, examples for the most common servers, the **Email** tab of Settings › Administration and the test email.
     - 📬 **[Email: Links and Messages](email_flows/index.md)**: invitations and password resets, forgotten passwords and their limits, email verification, the notice of an email change.
     - 🛠️ **[Email: When It Does Not Work](email_troubleshooting.md)**: the errors, what the log says, SMTP security notes.
-- ⚙️ **[Global Settings](settings.md)**: the runtime settings (session TTL, upload limits, market data sync intervals), the **Administration** tabs and the **Security** checks of the instance.
+- ⚙️ **[Global Settings](settings/index.md)**: the runtime settings (session TTL, upload limits, market data sync intervals), the **Administration** tabs and the **Security** checks of the instance.
 - 👥 **[Users & Invitations](users/index.md)**: the app's **Users** tab: invitations, password-reset links, administrator rights, deactivation and deletion.
 
 ### 🧹 Maintenance & Operations
@@ -95,5 +95,5 @@ To set it:
     Save the key in a file, such as a Docker secret, and set `JWT_SECRET_FILE` to its path instead of `JWT_SECRET`: for example `JWT_SECRET_FILE=/run/secrets/jwt_secret`. The rules and a Docker Compose example are in [Secrets](configuration_secrets/secrets.md#secrets).
 
 - The workers of a single `./dev.py server --workers …` share one key on their own.
-- How long a session lasts is the **Session Duration** in [Global Settings](settings.md).
+- How long a session lasts is the **Session Duration** in [Global Settings](settings/index.md).
 - Details for developers: [Security Architecture](../developer/architecture/security/index.md).

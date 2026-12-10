@@ -346,7 +346,7 @@ sends an email to yourself.
 - **To your address**: the email of your account, as in [Profile](../user/settings/profile.md). There is no field
   to type another one.
 - **In your language**: the one in your [Preferences](../user/settings/preferences.md), otherwise the instance's
-  **Default Language** ([Global Settings](settings.md)), otherwise English.
+  **Default Language** ([Global Settings](settings/index.md)), otherwise English.
 - **What it says**: the subject is **LibreFolio test email** in English. The message names your instance by the
   address the browser reached it at, not by `LIBREFOLIO_PUBLIC_URL`, and says that, if you can
   read it, LibreFolio can send emails. It comes as plain text with an HTML version.
@@ -369,7 +369,7 @@ answer takes a while to fail.
 - 🔐 **[Configuration: Secrets and Plugin Settings](configuration_secrets/index.md)** — Secrets in files,
   such as the SMTP password
 - 🩺 **[Configuration: Checks and Protections](configuration_security/index.md)** — The startup checks
-- ⚙️ **[Global Settings](settings.md)** — The **Require Email Verification** switch
+- ⚙️ **[Global Settings](settings/index.md)** — The **Require Email Verification** switch
 - 👥 **[Users & Invitations](users/index.md)** — Waiting accounts and how to let one in
 - 🛠️ **[Command-Line Tools](cli_tools.md)** — Invitation and password-reset links from the command
   line

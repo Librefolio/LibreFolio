@@ -170,7 +170,7 @@ rien du tout, il n'y a pas de point. LibreFolio lit les contrôles une fois, lor
 après avoir corrigé quelque chose sur le serveur et l'avoir redémarré, rechargez la page, ou cliquez sur **Vérifier à nouveau** dans
 l'onglet. Les autres utilisateurs ne voient jamais le point ni le lien, et leur navigateur ne demande jamais les contrôles.
 Ce que signifie chaque contrôle, et comment le corriger : « Sécurité » dans
-[Paramètres globaux](../admin/settings.md#security-tab).
+[Paramètres globaux](../admin/settings/security_tab.md#security-tab).
 
 ---
 

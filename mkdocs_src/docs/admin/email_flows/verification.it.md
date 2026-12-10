@@ -2,7 +2,7 @@
 
 Con **Richiedi verifica email** attivo, un nuovo account non può accedere finché il suo proprietario non conferma l'indirizzo con un link che LibreFolio invia per email all'account.
 
-**Dove:** l'interruttore è in **Impostazioni › Amministrazione › Impostazioni globali**, categoria **Sicurezza** ([Impostazioni globali](../settings.md)). È disattivato per impostazione predefinita.
+**Dove:** l'interruttore è in **Impostazioni › Amministrazione › Impostazioni globali**, categoria **Sicurezza** ([Impostazioni globali](../settings/index.md)). È disattivato per impostazione predefinita.
 
 **La registrazione:**
 

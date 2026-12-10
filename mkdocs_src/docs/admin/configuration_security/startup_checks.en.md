@@ -7,7 +7,7 @@ Right after the `Starting LibreFolio` line, the server checks its own configurat
 | Where | How |
 | --- | --- |
 | The server log | One line per finding, at the matching level, with the name of the check in `check` (e.g. `platform.jwt_secret`). |
-| **Settings › Administration › Security** (administrators only) | The same checks, in the language of the app; a number on the tab counts errors and warnings. Once you have fixed and restarted, click **Check again** ([Security](../settings.md#security-tab)). |
+| **Settings › Administration › Security** (administrators only) | The same checks, in the language of the app; a number on the tab counts errors and warnings. Once you have fixed and restarted, click **Check again** ([Security](../settings/security_tab.md#security-tab)). |
 
 <div class="screenshot-container" style="max-width: 800px; margin: 1rem auto;">
     <img class="gallery-img" data-category="settings" data-name="security" alt="The Security tab: the findings of the checks, the most serious first, each with its Guide link, then the folded list of passed checks"

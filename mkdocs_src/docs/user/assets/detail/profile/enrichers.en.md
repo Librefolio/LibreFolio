@@ -98,7 +98,7 @@ the **Enrichers** window asks once, as for an asset that exists.
 
 - **Once a week**, on its own: by default on **Saturday at 03:00**, for every active asset with at least one enricher.
   The administrator sets the day and the time
-  ([Market Data Scheduler](../../../../admin/settings.md#market-data-scheduler)).
+  ([Market Data Scheduler](../../../../admin/settings/scheduler.md#market-data-scheduler)).
 - **Right after a save** that creates an asset with enrichers, or changes an asset's enrichers, from the asset's page or
   from the Assets page. **Realign** on the **Profile** tab is busy meanwhile, and a notice says *Profile read from the
   enrichers* when the read ends (or which sources did not answer).
@@ -115,4 +115,4 @@ On the asset's page, the **Sync** of the **Overview** reads the prices only.
 - 🗂️ **[Classification](../classification.md)** — The sector and geographic distribution in detail
 - ➕ **[Create & Edit](../../create-edit/index.md)** — The asset form, where the enrichers are chosen
 - 🔌 **[Providers](../../providers/index.md)** — justETF, Yahoo Finance, Borsa Italiana, CoinGecko and the other sources
-- 🕐 **[Market Data Scheduler](../../../../admin/settings.md#market-data-scheduler)** — For administrators: the day and time of the weekly read
+- 🕐 **[Market Data Scheduler](../../../../admin/settings/scheduler.md#market-data-scheduler)** — For administrators: the day and time of the weekly read

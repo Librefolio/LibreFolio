@@ -189,4 +189,4 @@ relativa alla versione attualmente in esecuzione.
 - ⚙️ **[Panoramica delle impostazioni](index.md)** — Riepilogo delle impostazioni generali
 - 👤 **[Profilo](profile.md)** — Nome utente, email, avatar, password
 - 🎛️ **[Preferenze utente](preferences.md)** — Lingua, valuta di base e tema
-- 🛡️ **[Impostazioni globali](../../admin/settings.md)** — Opzioni per amministratori e scheduler
+- 🛡️ **[Impostazioni globali](../../admin/settings/index.md)** — Opzioni per amministratori e scheduler

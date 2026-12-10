@@ -7,7 +7,7 @@ Juste après la ligne `Starting LibreFolio`, le serveur vérifie sa propre confi
 | Où | Comment |
 | --- | --- |
 | Le journal du serveur | Une ligne par constat, au niveau correspondant, avec le nom de la vérification dans `check` (par exemple `platform.jwt_secret`). |
-| **Paramètres › Administration › Sécurité** (administrateurs uniquement) | Les mêmes vérifications, dans la langue de l'application ; un nombre sur l'onglet compte les erreurs et les avertissements. Une fois que vous avez corrigé et redémarré, cliquez sur **Vérifier à nouveau** ([Sécurité](../settings.md#security-tab)). |
+| **Paramètres › Administration › Sécurité** (administrateurs uniquement) | Les mêmes vérifications, dans la langue de l'application ; un nombre sur l'onglet compte les erreurs et les avertissements. Une fois que vous avez corrigé et redémarré, cliquez sur **Vérifier à nouveau** ([Sécurité](../settings/security_tab.md#security-tab)). |
 
 **Où les corriger :** sauf indication contraire du tableau, dans le **fichier `.env`** de LibreFolio.
 Redémarrez ensuite LibreFolio. Avec Docker Compose, exécutez `docker compose up -d`.

@@ -35,7 +35,7 @@ What the bar is drawn against:
 2. Type **LibreFolio total space (MB)**: a whole number of megabytes, `0` for no limit.
 3. Click **Save**; a green notice confirms.
 
-It is the most space LibreFolio may take in all. The same field is in **Settings › Administration › [Global Settings](../settings.md)**, category **Memory**: either place changes it.
+It is the most space LibreFolio may take in all. The same field is in **Settings › Administration › [Global Settings](../settings/index.md)**, category **Memory**: either place changes it.
 
 !!! info "🔒 A limit set in the server's configuration"
 

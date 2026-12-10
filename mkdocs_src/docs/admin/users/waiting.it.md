@@ -2,7 +2,7 @@
 
 ## ⏳ Account in attesa della loro email {: #waiting }
 
-Con **Richiedi verifica email** attivo ([Impostazioni globali](../settings.md)), un nuovo account resta in attesa finché il suo proprietario non conferma l'indirizzo con il link che LibreFolio gli invia via email. Fino ad allora:
+Con **Richiedi verifica email** attivo ([Impostazioni globali](../settings/index.md)), un nuovo account resta in attesa finché il suo proprietario non conferma l'indirizzo con il link che LibreFolio gli invia via email. Fino ad allora:
 
 - 🏷️ la riga mostra **In attesa di verifica** invece di **Disattivato**, anche dopo la scadenza del link. Passa il mouse sull'icona di informazioni accanto al badge, o fai clic su di essa, per il suggerimento: *Il suo proprietario non ha ancora aperto il link di verifica: l'accesso propone di inviarne uno nuovo. Riattiva lascia entrare subito l'account, senza l'email*;
 - 📏 occupa un posto finché il suo link è attivo, cioè per 24 ore dall'invio dell'ultimo link;

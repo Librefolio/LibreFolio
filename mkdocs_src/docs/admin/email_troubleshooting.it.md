@@ -96,7 +96,7 @@ La risposta esatta del server è nel log ([Cosa dice il log](#logs)).
 
 A ogni avvio, subito dopo `Starting LibreFolio`, il server controlla la configurazione, email inclusa ([Controlli all'avvio](configuration_security/startup_checks.md#startup-checks)): una configurazione che non può essere usata (le prime due righe sotto), `none` verso un server fuori dalla tua rete locale (una riga), `LIBREFOLIO_PUBLIC_URL` mancante o non valida (una riga).
 Nessuna di queste ferma l'avvio.
-Gli stessi tre controlli sono in **Impostazioni › Amministrazione › Sicurezza**, riletti quando ne fai richiesta; un esito rimanda alla [scheda Email](email.md#email-tab) (vedi «Sicurezza» in [Impostazioni globali](settings.md)).
+Gli stessi tre controlli sono in **Impostazioni › Amministrazione › Sicurezza**, riletti quando ne fai richiesta; un esito rimanda alla [scheda Email](email.md#email-tab) (vedi «Sicurezza» in [Impostazioni globali](settings/index.md)).
 
 **Avvio e invio**
 

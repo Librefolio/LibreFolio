@@ -37,7 +37,7 @@ shows as **Updating prices…**.
 ## ⚙️ Configuration Integration {: #configuration-integration }
 
 The scheduler's options are global settings, stored in the `GlobalSetting` table. An administrator changes them in the
-admin panel ([Market Data Scheduler](../../../admin/settings.md#market-data-scheduler)), which saves them with
+admin panel ([Market Data Scheduler](../../../admin/settings/scheduler.md#market-data-scheduler)), which saves them with
 `PATCH /api/v1/settings/global/bulk`. A run reads them again (`load_scheduler_settings()`) once it passes its
 [first checks](run_loop.md#run-checks), so a change applies at the next run, within a minute, without a restart.
 

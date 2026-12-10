@@ -25,7 +25,7 @@ the single source for both seeding and metadata. Each namespace has an `all()` c
 ## 🗂️ The global keys {: #global-keys }
 
 Nineteen global keys are declared. The table shows where the **Global Settings** tab shows each one
-([admin view](../../../admin/settings.md)). The values a save accepts come from `GLOBAL_SETTINGS_CONSTRAINTS`, in the
+([admin view](../../../admin/settings/index.md)). The values a save accepts come from `GLOBAL_SETTINGS_CONSTRAINTS`, in the
 same file.
 
 | Key | Type | Default | In the Global Settings tab |

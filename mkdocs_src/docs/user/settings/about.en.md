@@ -190,4 +190,4 @@ the version now running.
 - ⚙️ **[Settings Overview](index.md)** — General settings summary
 - 👤 **[Profile](profile.md)** — Username, email, avatar, password
 - 🎛️ **[User Preferences](preferences.md)** — Language, base currency, and theme
-- 🛡️ **[Global Settings](../../admin/settings.md)** — Administrator options and scheduler
+- 🛡️ **[Global Settings](../../admin/settings/index.md)** — Administrator options and scheduler

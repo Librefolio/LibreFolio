@@ -22,7 +22,7 @@ Para las personas que instalan y ejecutan LibreFolio. Casi todo se hace en uno d
 - 📧 **[Correo electrónico](email.md)**: SMTP opcional: las variables, ejemplos para los servidores más habituales, la pestaña **Correo** de Configuración › Administración y el correo de prueba.
     - 📬 **[Correo electrónico: enlaces y mensajes](email_flows/index.md)**: invitaciones y restablecimientos de contraseña, contraseñas olvidadas y sus límites, verificación del correo, el aviso de un cambio de correo.
     - 🛠️ **[Correo electrónico: cuando no funciona](email_troubleshooting.md)**: los errores, lo que dice el registro, notas de seguridad de SMTP.
-- ⚙️ **[Configuración global](settings.md)**: los ajustes de ejecución (TTL de sesión, límites de subida, intervalos de sincronización de datos de mercado), las pestañas de **Administración** y las comprobaciones de **Seguridad** de la instancia.
+- ⚙️ **[Configuración global](settings/index.md)**: los ajustes de ejecución (TTL de sesión, límites de subida, intervalos de sincronización de datos de mercado), las pestañas de **Administración** y las comprobaciones de **Seguridad** de la instancia.
 - 👥 **[Usuarios e invitaciones](users/index.md)**: la pestaña **Usuarios** de la aplicación: invitaciones, enlaces de restablecimiento de contraseña, derechos de administrador, desactivación y eliminación.
 
 ### 🧹 Mantenimiento y operaciones
@@ -95,5 +95,5 @@ Para definirla:
     Guarda la clave en un archivo, como un secreto de Docker, y define `JWT_SECRET_FILE` con su ruta en lugar de `JWT_SECRET`: por ejemplo `JWT_SECRET_FILE=/run/secrets/jwt_secret`. Las reglas y un ejemplo de Docker Compose están en [Secretos](configuration_secrets/secrets.md#secrets).
 
 - Los workers de un único `./dev.py server --workers …` comparten una sola clave por su cuenta.
-- Cuánto dura una sesión lo determina la **Duración de Sesión** en [Configuración global](settings.md).
+- Cuánto dura una sesión lo determina la **Duración de Sesión** en [Configuración global](settings/index.md).
 - Detalles para desarrolladores: [Arquitectura de seguridad](../developer/architecture/security/index.md).

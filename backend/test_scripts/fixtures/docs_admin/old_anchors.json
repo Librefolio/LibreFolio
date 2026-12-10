@@ -254,6 +254,31 @@
    "verification-limits",
    "verification-switch",
    "verification-waiting"
+  ],
+  "settings": [
+   "1-unlock-the-tab",
+   "2-edit-and-save",
+   "administration",
+   "change-a-setting",
+   "configure-the-schedule",
+   "global-settings",
+   "market-data-scheduler",
+   "open-registration-warning",
+   "provider-pauses",
+   "provider-pauses-effects",
+   "provider-pauses-length",
+   "provider-pauses-log",
+   "provider-pauses-memory",
+   "read-the-scheduler-log",
+   "registration",
+   "related",
+   "security-badge",
+   "security-findings",
+   "security-passed",
+   "security-refresh",
+   "security-tab",
+   "server-caches",
+   "what-each-setting-does"
   ]
  }
 }

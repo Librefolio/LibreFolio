@@ -134,7 +134,7 @@ Only administrators see what follows; other users find neither on the page.
 
 ### 📊 The space used {: #space-used }
 
-Above the tabs, a bar shows how much room the instance takes, split into the **database**, the **uploaded files**, the **broker reports**, the **backups** and the **other LibreFolio files**. With no limit set it is drawn against the disk, with the other files of the disk in grey; with a limit, against that limit. Under the bar, in the closed **Advanced** panel, you set **LibreFolio total space (MB)**, `0` for no limit; the same field is in the [Global Settings](../../admin/settings.md) of an administrator. Past the limit the bar warns you, and LibreFolio refuses a new file or report that would add to it, saying how much to raise the total space to; nothing is deleted. The bar reads again with the **Reload** button (the circular-arrows icon) in the page header. How to read it, and what sets the limit: [The Space Bar](../../admin/backup_restore/space.md#space-used).
+Above the tabs, a bar shows how much room the instance takes, split into the **database**, the **uploaded files**, the **broker reports**, the **backups** and the **other LibreFolio files**. With no limit set it is drawn against the disk, with the other files of the disk in grey; with a limit, against that limit. Under the bar, in the closed **Advanced** panel, you set **LibreFolio total space (MB)**, `0` for no limit; the same field is in the [Global Settings](../../admin/settings/index.md) of an administrator. Past the limit the bar warns you, and LibreFolio refuses a new file or report that would add to it, saying how much to raise the total space to; nothing is deleted. The bar reads again with the **Reload** button (the circular-arrows icon) in the page header. How to read it, and what sets the limit: [The Space Bar](../../admin/backup_restore/space.md#space-used).
 
 ### 🗃️ The Backups tab {: #backups-tab }
 
@@ -146,7 +146,7 @@ The **Backups** tab lists the backups LibreFolio keeps on the server, with their
 
 - 🌐 **Static resources** — every signed-in user can see the shared ones; a personal file, only the person who uploaded it and the administrators (see [Shared or personal](#visibility)). Deleting a file and changing its visibility belong to whoever uploaded it, and to an administrator.
 - 🔐 **Broker reports** — only the users with access to the broker can see them; uploading and deleting need Owner or Editor access. An administrator can see and delete every report.
-- 📏 **Size** — up to the limit the administrator sets in [Global Settings](../../admin/settings.md): 10 MB unless changed.
+- 📏 **Size** — up to the limit the administrator sets in [Global Settings](../../admin/settings/index.md): 10 MB unless changed.
 - 🚫 **File types** — programs and scripts (such as `.exe`, `.sh` or `.py` files) are refused as static resources; broker reports must be CSV or Excel files.
 
 Where the files live on the server is described in [Filesystem Structure](../../admin/filesystem.md).

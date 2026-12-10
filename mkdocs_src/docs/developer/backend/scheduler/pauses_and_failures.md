@@ -17,7 +17,7 @@ without reaching the provider.
 - **Length.** 60 s by default, doubling at each refusal in a row, up to 1 h. A `Retry-After` sent by the provider is
   honoured, up to one day.
 - **Tuning.** `LIBREFOLIO_PROVIDER_COOLDOWN_BASE_SECONDS` and `LIBREFOLIO_PROVIDER_COOLDOWN_MAX_SECONDS` (`.env.example`,
-  section «Sleep and Wake»; for administrators, [Provider Pauses](../../../admin/settings.md#provider-pauses)).
+  section «Sleep and Wake»; for administrators, [Provider Pauses](../../../admin/settings/provider_pauses.md#provider-pauses)).
 - **The rest** is in [Provider Pauses](../assets/architecture/provider-calls.md#provider-pauses) and
   [Paused Providers](../fx/configuration/paused-providers.md#paused-providers).
 

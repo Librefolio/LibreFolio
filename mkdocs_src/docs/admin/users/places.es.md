@@ -17,14 +17,14 @@ Cuando **Invitar** está desactivado:
 | Motivo | Lo que dice la pestaña | Qué puedes hacer |
 |---|---|---|
 | 🚫 La instancia está llena | Un aviso: *La instancia está llena: no se pueden crear nuevas invitaciones hasta que desactives o elimines una cuenta, o revoques una invitación.* Ni siquiera se puede reactivar una cuenta desactivada, a menos que esté [esperando su correo electrónico](waiting.md#waiting) con un enlace vigente | Desactivar o eliminar una cuenta, o revocar una invitación |
-| 🔒 La configuración global **Registro** está en **Cerrado** | Te indica que la cambies en [Configuración global](../settings.md), «Quién puede registrarse» | Cámbiala allí o en [Quién puede registrarse](#registration) más abajo |
+| 🔒 La configuración global **Registro** está en **Cerrado** | Te indica que la cambies en [Configuración global](../settings/index.md), «Quién puede registrarse» | Cámbiala allí o en [Quién puede registrarse](#registration) más abajo |
 | 🔒 El servidor cierra el registro con `LIBREFOLIO_REGISTRATION` | Indica el nombre de la variable | Solo la configuración del servidor puede volver a abrirlo |
 
 ---
 
 ## 🚪 Quién puede registrarse {: #registration }
 
-**Dónde:** el selector **Quién puede registrarse**, junto a **Invitar**. Es la configuración global **Registro**, la misma que en [Configuración global](../settings.md) («Quién puede registrarse»).
+**Dónde:** el selector **Quién puede registrarse**, junto a **Invitar**. Es la configuración global **Registro**, la misma que en [Configuración global](../settings/index.md) («Quién puede registrarse»).
 
 1. Elige **Abierto**, **Por invitación** o **Cerrado**.
 

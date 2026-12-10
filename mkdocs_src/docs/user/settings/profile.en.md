@@ -4,7 +4,7 @@
     <img class="gallery-img" data-category="settings" data-name="profile" alt="Profile">
 </div>
 
-The **Profile** tab manages your **identity** in LibreFolio — who you are and how you log in. Display choices (language, currency, theme) live in **[Preferences](preferences.md)** instead; instance-wide options live in **[Settings › Administration › Global Settings](../../admin/settings.md)**.
+The **Profile** tab manages your **identity** in LibreFolio — who you are and how you log in. Display choices (language, currency, theme) live in **[Preferences](preferences.md)** instead; instance-wide options live in **[Settings › Administration › Global Settings](../../admin/settings/index.md)**.
 
 ## 🔒 Edit Lock
 
@@ -114,4 +114,4 @@ If the dialog cannot load that list, it does not let you delete: close it and tr
 - 🎛️ **[User Preferences](preferences.md)** — Language, base currency, and theme
 - ⚙️ **[Settings Overview](index.md)** — General settings summary
 - ℹ️ **[About](about.md)** — Version info, plugins, and changelog
-- 🛡️ **[Global Settings](../../admin/settings.md)** — Instance-wide options (admin)
+- 🛡️ **[Global Settings](../../admin/settings/index.md)** — Instance-wide options (admin)

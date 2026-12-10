@@ -22,7 +22,7 @@ Pour les personnes qui installent et exploitent LibreFolio. Presque tout se fait
 - 📧 **[E-mail](email.md)** : SMTP facultatif : les variables, des exemples pour les serveurs les plus courants, l'onglet **E-mail** de Paramètres › Administration et l'e-mail de test.
     - 📬 **[E-mail : liens et messages](email_flows/index.md)** : invitations et réinitialisations de mot de passe, mots de passe oubliés et leurs limites, vérification de l'adresse e-mail, avis de changement d'adresse e-mail.
     - 🛠️ **[E-mail : quand cela ne fonctionne pas](email_troubleshooting.md)** : les erreurs, ce que dit le journal, notes de sécurité SMTP.
-- ⚙️ **[Paramètres globaux](settings.md)** : les paramètres d'exécution (TTL de session, limites de téléversement, intervalles de synchronisation des données de marché), les onglets **Administration** et les vérifications de **Sécurité** de l'instance.
+- ⚙️ **[Paramètres globaux](settings/index.md)** : les paramètres d'exécution (TTL de session, limites de téléversement, intervalles de synchronisation des données de marché), les onglets **Administration** et les vérifications de **Sécurité** de l'instance.
 - 👥 **[Utilisateurs et invitations](users/index.md)** : l'onglet **Utilisateurs** de l'application : invitations, liens de réinitialisation du mot de passe, droits d'administrateur, désactivation et suppression.
 
 ### 🧹 Maintenance et exploitation
@@ -95,5 +95,5 @@ Pour le définir :
     Enregistrez la clé dans un fichier, par exemple un secret Docker, et définissez `JWT_SECRET_FILE` sur son chemin au lieu de `JWT_SECRET` : par exemple `JWT_SECRET_FILE=/run/secrets/jwt_secret`. Les règles et un exemple Docker Compose se trouvent dans [Secrets](configuration_secrets/secrets.md#secrets).
 
 - Les workers d'un même `./dev.py server --workers …` partagent une clé d'eux-mêmes.
-- La durée d'une session correspond à la **Durée de Session** dans les [Paramètres globaux](settings.md).
+- La durée d'une session correspond à la **Durée de Session** dans les [Paramètres globaux](settings/index.md).
 - Détails pour les développeurs : [Architecture de sécurité](../developer/architecture/security/index.md).

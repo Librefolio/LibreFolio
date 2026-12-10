@@ -2,7 +2,7 @@
 
 ## ⏳ Comptes en attente de leur e-mail {: #waiting }
 
-Avec **Exiger la vérification de l'e-mail** activé ([Paramètres globaux](../settings.md)), un nouveau compte attend que son propriétaire confirme l'adresse avec le lien que LibreFolio lui envoie par e-mail. Jusque-là :
+Avec **Exiger la vérification de l'e-mail** activé ([Paramètres globaux](../settings/index.md)), un nouveau compte attend que son propriétaire confirme l'adresse avec le lien que LibreFolio lui envoie par e-mail. Jusque-là :
 
 - 🏷️ la ligne affiche **En attente de vérification** au lieu de **Désactivé**, même après l'expiration du lien. Survolez l'icône d'information à côté du badge, ou cliquez dessus, pour l'indice : *Son propriétaire n'a pas encore ouvert le lien de vérification : la connexion propose d'en envoyer un nouveau. Réactiver laisse le compte entrer immédiatement, sans l'e-mail* ;
 - 📏 il prend une place tant que son lien est actif, soit pendant les 24 heures suivant l'envoi du dernier lien ;

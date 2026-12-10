@@ -56,7 +56,7 @@ autre élément que LibreFolio n'a pas envoyé.
 
     `<source>` est l'origine de l'adresse du script (comme `https://cdn.example.com`), `inline` pour un script écrit dans la page, ou `eval` ;
 
-- dans **Paramètres › Administration › Sécurité** ([Sécurité](../settings.md#security-tab)), le navigateur qui l'a
+- dans **Paramètres › Administration › Sécurité** ([Sécurité](../settings/security_tab.md#security-tab)), le navigateur qui l'a
   rencontré affiche l'avertissement *Cet onglet du navigateur a bloqué un script que LibreFolio n'a pas envoyé (…)*, avec les sources. L'avertissement appartient à cet
   onglet du navigateur et disparaît à sa fermeture.
 

@@ -346,7 +346,7 @@ vous envoie un e-mail.
 - **À votre adresse** : l'e-mail de votre compte, comme dans [Profil](../user/settings/profile.md). Aucun champ
   ne permet d'en saisir une autre.
 - **Dans votre langue** : celle de vos [Préférences](../user/settings/preferences.md), sinon la
-  **Langue par Défaut** de l'instance ([Paramètres globaux](settings.md)), sinon l'anglais.
+  **Langue par Défaut** de l'instance ([Paramètres globaux](settings/index.md)), sinon l'anglais.
 - **Ce qu'il contient** : son objet est **LibreFolio test email** en anglais. Le message nomme votre instance par
   l'adresse avec laquelle votre navigateur l'a atteinte, et non par `LIBREFOLIO_PUBLIC_URL`, et indique que, si vous pouvez le
   lire, LibreFolio peut envoyer des e-mails. Il est fourni en texte brut avec une version HTML.
@@ -369,7 +369,7 @@ répond pas met du temps à échouer.
 - 🔐 **[Configuration : secrets et paramètres des plugins](configuration_secrets/index.md)** — Secrets dans des fichiers,
   comme le mot de passe SMTP
 - 🩺 **[Configuration : contrôles et protections](configuration_security/index.md)** — Les contrôles au démarrage
-- ⚙️ **[Paramètres globaux](settings.md)** — L'interrupteur **Vérification Email Requise**
+- ⚙️ **[Paramètres globaux](settings/index.md)** — L'interrupteur **Vérification Email Requise**
 - 👥 **[Utilisateurs et invitations](users/index.md)** — Comptes en attente et comment en laisser entrer un
 - 🛠️ **[Outils en ligne de commande](cli_tools.md)** — Liens d'invitation et de réinitialisation de mot de passe depuis la ligne
   de commande

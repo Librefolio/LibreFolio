@@ -2,7 +2,7 @@
 
 Con **Requerir verificación de correo electrónico** activado, una cuenta nueva no puede iniciar sesión hasta que su propietario confirme la dirección con un enlace que LibreFolio envía por correo a la cuenta.
 
-**Dónde:** el interruptor está en **Configuración › Administración › Configuración global**, categoría **Seguridad** ([Configuración global](../settings.md)). Está desactivado de forma predeterminada.
+**Dónde:** el interruptor está en **Configuración › Administración › Configuración global**, categoría **Seguridad** ([Configuración global](../settings/index.md)). Está desactivado de forma predeterminada.
 
 **El registro:**
 

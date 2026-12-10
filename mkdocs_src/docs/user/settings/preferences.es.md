@@ -47,7 +47,7 @@ Cada campo mantiene su propio estado:
 - Al cambiar un campo, aparecen **Guardar** y **Deshacer**; la cabecera ofrece **Guardar todo** y **Deshacer todo**
   para todos los campos modificados.
 - Cuando un valor guardado difiere del **valor predeterminado de la instancia** (establecido por tu administrador en
-  [Configuración global](../../admin/settings.md)), aparece un botón naranja **Restablecer al valor predeterminado**: devuelve
+  [Configuración global](../../admin/settings/index.md)), aparece un botón naranja **Restablecer al valor predeterminado**: devuelve
   el valor predeterminado al campo, listo para guardar. **Restablecer todo a los valores predeterminados** lo hace para todos
   los campos.
 
@@ -192,5 +192,5 @@ estar mirando.
 - 👤 **[Perfil](profile.md)** — Nombre de usuario, correo electrónico, avatar, contraseña, eliminar cuenta
 - ⚙️ **[Resumen de configuración](index.md)** — Resumen de la configuración general
 - ℹ️ **[Acerca de](about.md)** — Información de versión, plugins y registro de cambios
-- 🛡️ **[Configuración global](../../admin/settings.md)** — Opciones del administrador y planificador
+- 🛡️ **[Configuración global](../../admin/settings/index.md)** — Opciones del administrador y planificador
 - 🛠️ **[Componentes de configuración](../../developer/frontend/components/features/settings/index.md)** — Cómo se construyen esta pestaña y su lista de Introducción (para desarrolladores)

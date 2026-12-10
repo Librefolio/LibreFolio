@@ -74,7 +74,7 @@ The same holds across browser tabs and users: the server refuses a second sync o
 
 When your administrator turns on the background scheduler, LibreFolio refreshes the recent rates of
 every pair with a provider on its own, at the times they choose: see
-[Market Data Scheduler](../../admin/settings.md#market-data-scheduler).
+[Market Data Scheduler](../../admin/settings/scheduler.md#market-data-scheduler).
 
 ---
 
