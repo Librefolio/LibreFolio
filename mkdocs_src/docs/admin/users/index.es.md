@@ -16,7 +16,7 @@ La pestaña tiene tres partes: las **plazas** ocupadas, arriba; las **Cuentas**;
 
 !!! tip "💻 En un servidor sin navegador"
 
-    La [línea de comandos](../cli_tools.md) hace la mayoría de estas cosas, en el servidor, en la carpeta de LibreFolio:
+    La [línea de comandos](../cli_tools/index.md) hace la mayoría de estas cosas, en el servidor, en la carpeta de LibreFolio:
 
     ```bash
     pipenv run ./dev.py user invite
@@ -28,7 +28,7 @@ La pestaña tiene tres partes: las **plazas** ocupadas, arriba; las **Cuentas**;
     pipenv run ./dev.py user reset-onboarding <username>
     ```
 
-    Con Docker, el comando se ejecuta en el contenedor: «Dónde ejecutar los comandos» en [Herramientas de línea de comandos](../cli_tools.md).
+    Con Docker, el comando se ejecuta en el contenedor: «Dónde ejecutar los comandos» en [Herramientas de línea de comandos](../cli_tools/index.md).
     La línea de comandos también omite el límite de usuarios. No puede eliminar una cuenta ni revocar una invitación.
 
 ---
@@ -37,6 +37,6 @@ La pestaña tiene tres partes: las **plazas** ocupadas, arriba; las **Cuentas**;
 
 - 📝 **[Variables de entorno](../configuration_accounts.md#accounts)** — «Cuentas y registros»: `LIBREFOLIO_MAX_USERS`, `LIBREFOLIO_REGISTRATION` y `LIBREFOLIO_PUBLIC_URL`
 - ⚙️ **[Configuración global](../settings/index.md)** — «Quién puede registrarse»: la configuración **Registro**
-- 🛠️ **[Herramientas de línea de comandos](../cli_tools.md)** — «Gestionar usuarios»: la mayoría de estas tareas, sin navegador
+- 🛠️ **[Herramientas de línea de comandos](../cli_tools/index.md)** — «Gestionar usuarios»: la mayoría de estas tareas, sin navegador
 - 👤 **[Perfil](../../user/settings/profile.md)** — Tu propia cuenta y cómo eliminarla
 - 🧑‍💻 Para desarrolladores: **[API de administración](../../developer/architecture/access_control/admin_api.md#admin-user-api)** y **[Componentes de configuración](../../developer/frontend/components/features/settings/users.md#userstab)**

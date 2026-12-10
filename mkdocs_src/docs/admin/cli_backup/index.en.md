@@ -1,6 +1,6 @@
 # 💾 CLI Admin Tools: Backups
 
-`dev.py backup` makes, checks and restores the archives of the instance from a terminal: one page per command below. The rest of the command guide starts on [Command-Line Tools](../cli_tools.md).
+`dev.py backup` makes, checks and restores the archives of the instance from a terminal: one page per command below. The rest of the command guide starts on [Command-Line Tools](../cli_tools/index.md).
 
 !!! tip "🖱️ Prefer buttons to commands?"
 
@@ -42,5 +42,5 @@
 
 ## 🔗 Related
 
-- 📄 **[Command-Line Tools](../cli_tools.md)** — Start the Server, Manage Users, Maintain the Database, …
+- 📄 **[Command-Line Tools](../cli_tools/index.md)** — Start the Server, Manage Users, Maintain the Database, …
 - 💾 **[Backup, Restore and Moving Your Instance](../backup_restore/index.md)** — The same backups from the app, and what to do with them

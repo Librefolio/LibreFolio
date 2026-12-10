@@ -27,7 +27,7 @@
 
     Rien n’a encore changé : le serveur continue de fonctionner sur ses données, et la copie vérifiée attend dans `.restore/stage/<id>/`, quel que soit le temps que cela prend.
 
-3. **Redémarrez LibreFolio** quand cela vous convient : arrêtez tout le serveur, puis [redémarrez-le](../cli_tools.md#start-the-server) ; avec Docker, `docker compose restart librefolio` ([Sauvegarder avec Docker](docker.md#backup-docker)). Si le serveur est arrêté, son démarrage suivant applique la restauration.
+3. **Redémarrez LibreFolio** quand cela vous convient : arrêtez tout le serveur, puis [redémarrez-le](../cli_tools/server.md#start-the-server) ; avec Docker, `docker compose restart librefolio` ([Sauvegarder avec Docker](docker.md#backup-docker)). Si le serveur est arrêté, son démarrage suivant applique la restauration.
 
     Résultat : ce démarrage applique la restauration avant de lire la moindre donnée (ci-dessous).
 

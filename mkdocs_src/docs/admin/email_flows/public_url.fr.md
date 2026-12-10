@@ -45,7 +45,7 @@ C'est la même variable que la ligne de commande place devant les liens qu'elle 
 
 - l'e-mail de test fonctionne toujours ;
 - **Exiger la vérification de l'e-mail** ne peut pas être activé ([Vérification de l'e-mail](verification.md#verification)) ;
-- les liens que vous copiez, depuis la [ligne de commande](../cli_tools.md) par exemple, restent tels quels.
+- les liens que vous copiez, depuis la [ligne de commande](../cli_tools/index.md) par exemple, restent tels quels.
 
 **Durée de validité des liens**, indiquée dans l'e-mail :
 

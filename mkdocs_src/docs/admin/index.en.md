@@ -26,7 +26,7 @@ For the people who install and run LibreFolio. Almost everything is done in one 
 - 👥 **[Users & Invitations](users/index.md)**: the app's **Users** tab: invitations, password-reset links, administrator rights, deactivation and deletion.
 
 ### 🧹 Maintenance & Operations
-- 🛠️ **[CLI Admin Tools](cli_tools.md)**: the `dev.py` script for user management, database upgrades and instance backups.
+- 🛠️ **[CLI Admin Tools](cli_tools/index.md)**: the `dev.py` script for user management, database upgrades and instance backups.
 - 💾 **[Backup, Restore & Moving](backup_restore/index.md)**: one archive with the whole instance, from Settings › Administration › Backup or from the command line: make it, check it, restore it, move LibreFolio between two installations.
 - 📂 **[Filesystem Structure](filesystem.md)**: where databases, logs, uploads and temporary folders live, and how to perform backups.
 

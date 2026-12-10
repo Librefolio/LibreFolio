@@ -35,7 +35,7 @@ L'archivio ha la struttura della directory dei dati e contiene solo:
 | `scenario_catalog/` | I tuoi scenari di stress, se ne hai aggiunti |
 | `secrets/instance.key` | Solo in un [archivio sicuro](secure.md#backup-secure), quando LibreFolio ha generato la chiave dell'istanza: il suo testo, fuori dall'elenco dei file del manifest. Un ripristino lo legge per cifrare nuovamente i segreti salvati, e non lo estrae mai |
 
-Tutto il resto resta fuori: `secrets/` (ma `secrets/instance.key` in un archivio sicuro), `logs/`, `scheduler_state.json`, la cartella `backups/`, il marcatore `.librefolio-production-data` e i file di lavoro di SQLite accanto al database: `app.db-wal`, `app.db-shm`, `app.db.post-migration.lock` e le copie `.bak` delle [correzioni post-migrazione](../cli_tools.md#post-migration-fixes). La copia del database contiene già ciò che era in attesa in `app.db-wal`. I collegamenti simbolici e i file speciali non vengono mai seguiti né archiviati.
+Tutto il resto resta fuori: `secrets/` (ma `secrets/instance.key` in un archivio sicuro), `logs/`, `scheduler_state.json`, la cartella `backups/`, il marcatore `.librefolio-production-data` e i file di lavoro di SQLite accanto al database: `app.db-wal`, `app.db-shm`, `app.db.post-migration.lock` e le copie `.bak` delle [correzioni post-migrazione](../cli_tools/post_migration_fixes.md#post-migration-fixes). La copia del database contiene già ciò che era in attesa in `app.db-wal`. I collegamenti simbolici e i file speciali non vengono mai seguiti né archiviati.
 
 !!! warning "🔑 La chiave dell'istanza è solo in un archivio sicuro"
 

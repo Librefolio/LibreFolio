@@ -86,7 +86,7 @@ variables can stay: without a server, LibreFolio ignores them.
 - **The hourly limits count per server process**, over the last 60 minutes, in memory:
   `LIBREFOLIO_SMTP_MAX_PER_HOUR` and `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` alike. A restart
   starts again from zero. `./dev.py server --workers 4` runs four processes, each with its own count:
-  the instance can send up to four times the limit ([Start the Server](cli_tools.md#start-the-server)).
+  the instance can send up to four times the limit ([Start the Server](cli_tools/server.md#start-the-server)).
   The Docker image runs a single process.
 
 ### 🔑 Encryption Modes {: #encryption-modes }
@@ -371,7 +371,7 @@ answer takes a while to fail.
 - 🩺 **[Configuration: Checks and Protections](configuration_security/index.md)** — The startup checks
 - ⚙️ **[Global Settings](settings/index.md)** — The **Require Email Verification** switch
 - 👥 **[Users & Invitations](users/index.md)** — Waiting accounts and how to let one in
-- 🛠️ **[Command-Line Tools](cli_tools.md)** — Invitation and password-reset links from the command
+- 🛠️ **[Command-Line Tools](cli_tools/index.md)** — Invitation and password-reset links from the command
   line
 - 🐳 **[Advanced Docker](docker_advanced.md)** — The Compose file and the user that runs LibreFolio
   in the container

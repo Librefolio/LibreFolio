@@ -88,7 +88,7 @@ For the `${…}` placeholders of the Compose file, such as `${PORT:-6040}`, a va
         | `migrations` | `ahead` | The database is at a migration this version does not know: the data comes from a newer LibreFolio. Use that version or a newer one: [Never Backwards](backup_moving.md#never-backwards) |
         | `migrations` | `unknown` | It cannot tell, for example while the database is `unreachable` |
 
-    The answer never includes details or paths: LibreFolio writes them to its own log (`docker compose logs librefolio`) as `Instance not ready`, once for each change of state. `db current` shows the migration of the database ([Apply Migrations](cli_tools.md#apply-migrations)).
+    The answer never includes details or paths: LibreFolio writes them to its own log (`docker compose logs librefolio`) as `Instance not ready`, once for each change of state. `db current` shows the migration of the database ([Apply Migrations](cli_tools/database.md#apply-migrations)).
 
 ### 💾 Data Directory: `LibreFolio-data/`
 
@@ -272,12 +272,12 @@ A plain `docker compose exec librefolio python dev.py <cmd>` runs as root: what 
 | `./dev.py docker exec server --test` | Stops with `Frontend build failed. Server not started.`: test mode rebuilds the web app in debug, which needs Node.js and the sources; the image has only the production build, without Node.js. Like `./dev.py mkdocs gallery`, it belongs to a development checkout |
 
 **Database migrations need no command.** The server applies the pending ones at every start: after `docker compose pull` and `docker compose up -d` there is nothing else to do; `docker compose restart librefolio` retries them after a failure.
-The restart does not help when the upgrade to 1.3 stops because two accounts have the same email address apart from capitals: separate the two accounts first, as «Two Accounts with the Same Email Address» in [Command-Line Tools](cli_tools.md) explains.
+The restart does not help when the upgrade to 1.3 stops because two accounts have the same email address apart from capitals: separate the two accounts first, as «Two Accounts with the Same Email Address» in [Command-Line Tools](cli_tools/index.md) explains.
 Do not use `./dev.py docker exec db upgrade`: `db upgrade` needs the server stopped, and in the container the server is the main process, always running.
 
 ## 🩹 Post-Migration Fixes {: #post-migration-fixes }
 
-At every start, right after the pending migrations, the server runs the **post-migration fixes**: repairs that a migration cannot make. What they repair and what the log says: [Command-Line Tools → Post-Migration Fixes](cli_tools.md#post-migration-fixes). In Docker:
+At every start, right after the pending migrations, the server runs the **post-migration fixes**: repairs that a migration cannot make. What they repair and what the log says: [Command-Line Tools → Post-Migration Fixes](cli_tools/post_migration_fixes.md#post-migration-fixes). In Docker:
 
 - the log is the container output (`./dev.py docker logs` or `docker compose logs`), also saved in `LibreFolio-data/logs/`;
 - the copy kept by a failed fix sits next to the database, in `LibreFolio-data/sqlite/`, for example `app.db.pre-autoincrement-20261008T101500Z.bak`.
@@ -305,7 +305,7 @@ Fix autoincrement: would_apply
 Orphan broker folder: broker_reports/uploaded/broker_7
 ```
 
-Each fix is `clean` (nothing to do), `would_apply` (dry run), `applied` or `failed`; it also lists a kept backup, the errors and each transfer of securities sent to a deleted broker, with the cost it takes or the reason it stays as it is ([details](cli_tools.md#post-migration-fixes)).
+Each fix is `clean` (nothing to do), `would_apply` (dry run), `applied` or `failed`; it also lists a kept backup, the errors and each transfer of securities sent to a deleted broker, with the cost it takes or the reason it stays as it is ([details](cli_tools/post_migration_fixes.md#post-migration-fixes)).
 Exit code `0` when nothing failed, dry run included; `1` if a fix, the integrity check or the conversion of those transfers failed.
 
 ## 🧪 Test Mode
@@ -467,7 +467,7 @@ The attestation covers every tag that points to the same digest (`1.3.0`, `lates
 ## 🔗 Related
 
 - 📄 **[Installation guide](../user/installation.md)** — First installation, Image Variants
-- 📄 **[Command-Line Tools](cli_tools.md)** — Apply Migrations, Post-Migration Fixes
+- 📄 **[Command-Line Tools](cli_tools/index.md)** — Apply Migrations, Post-Migration Fixes
 - 📄 **[Backups](cli_backup/docker.md#backup-docker)** — Back Up with Docker
 - 📄 **[Filesystem Layout](filesystem.md)** — What to Back Up
 - 📄 **[Checking Connection Security](connection_checks.md)** — Behind a Reverse Proxy, The Visitor's Address

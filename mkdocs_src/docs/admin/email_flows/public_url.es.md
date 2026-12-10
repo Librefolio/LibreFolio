@@ -45,7 +45,7 @@ Es la misma variable que la línea de comandos pone delante de los enlaces que i
 
 - el correo de prueba sigue funcionando;
 - **Requerir verificación de correo electrónico** no se puede activar ([Verificación de correo electrónico](verification.md#verification));
-- los enlaces que copias, por ejemplo desde la [línea de comandos](../cli_tools.md), se quedan como están.
+- los enlaces que copias, por ejemplo desde la [línea de comandos](../cli_tools/index.md), se quedan como están.
 
 **Cuánto tiempo son válidos los enlaces**, escrito en el correo:
 

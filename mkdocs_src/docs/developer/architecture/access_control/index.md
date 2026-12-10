@@ -45,4 +45,4 @@ flowchart LR
 
 The administrator's side is in [Global Settings](../../../admin/settings/index.md), section «Who Can Sign Up»;
 [Configuration](../../../admin/configuration/index.md), section «Accounts and Sign-ups»; and
-[Command-Line Tools](../../../admin/cli_tools.md), section «Manage Users».
+[Command-Line Tools](../../../admin/cli_tools/index.md), section «Manage Users».

@@ -11,7 +11,7 @@
 - 👑 La primera cuenta de una instancia nueva siempre se puede crear, sea cual sea el modo: consulta la advertencia de más abajo.
 - 🆕 Una instancia nueva empieza en **Por invitación**.
 - ✉️ Un enlace de invitación funciona una vez, durante 7 días, y puede hacer que la nueva cuenta sea administradora. Con **Abierto**, nadie necesita uno, pero un enlace sigue otorgando su rol.
-- 💻 Sea cual sea el modo, la [línea de comandos](../cli_tools.md) puede crear cuentas con `user create`.
+- 💻 Sea cual sea el modo, la [línea de comandos](../cli_tools/index.md) puede crear cuentas con `user create`.
 - 📏 Con un límite de usuarios, nadie puede registrarse sin una invitación una vez que la instancia está llena: [Cuando la instancia está llena](../configuration_accounts.md#user-limit).
 - 🔒 **En el archivo `.env`**, `LIBREFOLIO_REGISTRATION` fija el modo: el campo lo muestra en ambos lugares, no se puede cambiar y dice *Establecido en el servidor por LIBREFOLIO_REGISTRATION: cámbialo allí*. **Restablecer todo a los valores predeterminados** no lo toca. Consulta [Cuentas y registros](../configuration_accounts.md#accounts).
 
@@ -23,7 +23,7 @@
 
     Hasta que exista la primera cuenta, cualquiera que llegue a la página de inicio de sesión puede crearla con **Regístrate aquí**, sea cual sea el modo, incluido `LIBREFOLIO_REGISTRATION`, y esa cuenta pasa a ser la administradora. Regístrate en cuanto el servidor esté en marcha, antes de hacerlo accesible desde internet. A partir de la segunda cuenta, se aplica el modo: con **Por invitación**, el valor predeterminado, la página de inicio de sesión ya no muestra **Regístrate aquí**.
 
-    O crea el primer administrador **en la terminal del servidor**, sin navegador ([línea de comandos](../cli_tools.md)):
+    O crea el primer administrador **en la terminal del servidor**, sin navegador ([línea de comandos](../cli_tools/index.md)):
 
     ```bash
     pipenv run ./dev.py user create <username> <email> <password>

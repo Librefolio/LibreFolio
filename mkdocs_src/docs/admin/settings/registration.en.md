@@ -11,7 +11,7 @@
 - 👑 The first account of a new instance can always be created, whatever the mode: see the warning below.
 - 🆕 A new instance starts **By invitation**.
 - ✉️ An invitation link works once, for 7 days, and can make the new account an administrator. With **Open**, nobody needs one, but a link still gives its role.
-- 💻 Whatever the mode, the [command line](../cli_tools.md) can create accounts with `user create`.
+- 💻 Whatever the mode, the [command line](../cli_tools/index.md) can create accounts with `user create`.
 - 📏 With a user limit, nobody can sign up without an invitation once the instance is full: [When the Instance Is Full](../configuration_accounts.md#user-limit).
 - 🔒 **In the `.env` file**, `LIBREFOLIO_REGISTRATION` fixes the mode: the field shows it in both places, cannot be changed and says *Set on the server by LIBREFOLIO_REGISTRATION: change it there*. **Reset All to Defaults** leaves it alone. See [Accounts and Sign-ups](../configuration_accounts.md#accounts).
 
@@ -25,7 +25,7 @@
 
     Register as soon as the server is up, before you make it reachable from the internet. From the second account on, the mode applies: with **By invitation**, the default, the login page no longer shows **Register here**.
 
-    Or create the first administrator **in the server's terminal**, without a browser ([command line](../cli_tools.md)):
+    Or create the first administrator **in the server's terminal**, without a browser ([command line](../cli_tools/index.md)):
 
     ```bash
     pipenv run ./dev.py user create <username> <email> <password>

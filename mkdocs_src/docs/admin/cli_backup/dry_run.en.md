@@ -24,7 +24,7 @@ Result: the archive is unpacked into a copy, `.restore/stage/<id>/` in the data 
         - older: the copy is upgraded to this LibreFolio's revision, in a separate process, stopped after an hour;
         - unknown, most likely newer: `revision_unknown`. Update LibreFolio first: a database is never downgraded.
 
-        Then the [post-migration fixes](../cli_tools.md#post-migration-fixes) run on the copy, as at every start.
+        Then the [post-migration fixes](../cli_tools/post_migration_fixes.md#post-migration-fixes) run on the copy, as at every start.
 
     4. **Checked before and after**: before the upgrade the copy passes SQLite's integrity check, holds exactly the rows the manifest counted and no text that is not UTF-8 (LibreFolio writes none, and the server could not read it); after, it passes the integrity check again. Rows changed by a migration and broken references (foreign keys), kept as they are, are warnings, not refusals.
     5. **Administrators**: without an active administrator in the backup, the restore is blocked: nobody could manage the instance afterwards.
@@ -45,7 +45,7 @@ Result: the archive is unpacked into a copy, `.restore/stage/<id>/` in the data 
         - `Ledger totals: recorded by another version of the method, not compared`;
         - `⚠️ Ledger totals: could not be read on the copy`.
     - 👑 The administrators, and what a restore will mean for everyone: `After a restore you sign in with one of them, with the password of then; every session open now ends.` and `Invitations and links sent before the restore will have expired: send them again if needed.`
-    - ⚠️ The warnings, which let the restore go on: `The upgrade changed the rows of some tables (listed above)`, `The backup's database has broken references: they are kept as they are`, `The upgrade added broken references to the copy`, `The ledger's totals differ from those the backup recorded (listed above)`, `The ledger's totals could not be read on the copy` or `Some currency codes in the backup are not ISO 4217 codes, names or numbers an earlier version saved: an edit of their rows is refused until they are corrected (./dev.py db currencies lists them after the restore)`, as [Currency Codes That Are Not ISO Codes](../cli_tools.md) explains.
+    - ⚠️ The warnings, which let the restore go on: `The upgrade changed the rows of some tables (listed above)`, `The backup's database has broken references: they are kept as they are`, `The upgrade added broken references to the copy`, `The ledger's totals differ from those the backup recorded (listed above)`, `The ledger's totals could not be read on the copy` or `Some currency codes in the backup are not ISO 4217 codes, names or numbers an earlier version saved: an edit of their rows is refused until they are corrected (./dev.py db currencies lists them after the restore)`, as [Currency Codes That Are Not ISO Codes](../cli_tools/index.md) explains.
     - 👥 A backup with more active accounts than `LIBREFOLIO_MAX_USERS` allows adds one line, once, with no names nor addresses: `⚠️ The backup holds <n> active accounts; this instance accepts <m> (LIBREFOLIO_MAX_USERS): at the first sign-in the administrator chooses who keeps access, the others are deactivated (not deleted)`. It only informs: `backup restore --yes` confirms and `--dry-run` exits with `0`, as for any backup.
     - ⛔ The blockers:
         - `❌ The backup has no active administrator: after a restore nobody could manage the instance`;

@@ -2,7 +2,7 @@
 
 Esta página de la guía de comandos cubre `dev.py backup`: crear, comprobar y restaurar una copia de seguridad, seguir una restauración y trabajar con Docker.
 
-El resto de la guía comienza en [Herramientas de línea de comandos](../cli_tools.md).
+El resto de la guía comienza en [Herramientas de línea de comandos](../cli_tools/index.md).
 
 !!! tip "🖱️ ¿Prefieres botones a comandos?"
 
@@ -38,4 +38,4 @@ Una ruta relativa (`-o`, copias de seguridad, archivos de contraseña) empieza e
 
 ## 🔗 Relacionado
 
-- 📄 **[Herramientas de línea de comandos](../cli_tools.md)** — Iniciar el servidor, gestionar usuarios, mantener la base de datos, …
+- 📄 **[Herramientas de línea de comandos](../cli_tools/index.md)** — Iniciar el servidor, gestionar usuarios, mantener la base de datos, …

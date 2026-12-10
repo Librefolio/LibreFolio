@@ -25,7 +25,7 @@ Haz clic en el **icono de candado** (🔒) de la cabecera.
 
 ??? tip "💻 Configuraciones faltantes — recréalas desde la línea de comandos"
 
-    Cada inicio del servidor recrea las configuraciones faltantes con su valor predeterminado. Para hacerlo sin reiniciar, **en la terminal del servidor**, con la [herramienta de línea de comandos](../cli_tools.md):
+    Cada inicio del servidor recrea las configuraciones faltantes con su valor predeterminado. Para hacerlo sin reiniciar, **en la terminal del servidor**, con la [herramienta de línea de comandos](../cli_tools/index.md):
 
     ```bash
     pipenv run ./dev.py user init-settings

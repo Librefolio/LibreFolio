@@ -283,6 +283,12 @@ plugins:
             "Secrets and Plugins": "Segreti e plugin"
             "Checks and Protections": "Controlli e protezioni"
             "Accounts and Asset Search": "Account e ricerca asset"
+            # 89 ADMIN-CFG: the pages of CLI Admin Tools
+            "Start the Server": "Avviare il server"
+            "Maintain the Database": "Mantenere il database"
+            "Two Accounts with the Same Email Address": "Due account con lo stesso indirizzo email"
+            "Post-Migration Fixes": "Correzioni post-migrazione"
+            "Currency Codes That Are Not ISO Codes": "Codici valuta che non sono codici ISO"
             # 89 ADMIN-CFG: the pages of Global Settings
             "Change a Setting": "Modificare un'impostazione"
             "What Each Setting Does": "Cosa fa ogni impostazione"
@@ -702,6 +708,12 @@ plugins:
             "Secrets and Plugins": "Secrets et plugins"
             "Checks and Protections": "Contrôles et protections"
             "Accounts and Asset Search": "Comptes et recherche d'actifs"
+            # 89 ADMIN-CFG: the pages of CLI Admin Tools
+            "Start the Server": "Démarrer le serveur"
+            "Maintain the Database": "Maintenir la base de données"
+            "Two Accounts with the Same Email Address": "Deux comptes avec la même adresse e-mail"
+            "Post-Migration Fixes": "Corrections post-migration"
+            "Currency Codes That Are Not ISO Codes": "Codes de devise qui ne sont pas des codes ISO"
             # 89 ADMIN-CFG: the pages of Global Settings
             "Change a Setting": "Modifier un paramètre"
             "What Each Setting Does": "Ce que fait chaque paramètre"
@@ -1121,6 +1133,12 @@ plugins:
             "Secrets and Plugins": "Secretos y plugins"
             "Checks and Protections": "Comprobaciones y protecciones"
             "Accounts and Asset Search": "Cuentas y búsqueda de activos"
+            # 89 ADMIN-CFG: the pages of CLI Admin Tools
+            "Start the Server": "Iniciar el servidor"
+            "Maintain the Database": "Mantener la base de datos"
+            "Two Accounts with the Same Email Address": "Dos cuentas con la misma dirección de email"
+            "Post-Migration Fixes": "Correcciones posteriores a las migraciones"
+            "Currency Codes That Are Not ISO Codes": "Códigos de divisa que no son códigos ISO"
             # 89 ADMIN-CFG: the pages of Global Settings
             "Change a Setting": "Cambiar una configuración"
             "What Each Setting Does": "Qué hace cada configuración"
@@ -1628,7 +1646,12 @@ nav:
               - From the Command Line: admin/users/command_line.md
       - 🧹 Maintenance & Operations:
           - CLI Admin Tools:
-              - Overview: admin/cli_tools.md
+              - Overview: admin/cli_tools/index.md
+              - Start the Server: admin/cli_tools/server.md
+              - Maintain the Database: admin/cli_tools/database.md
+              - Two Accounts with the Same Email Address: admin/cli_tools/email_case_conflict.md
+              - Post-Migration Fixes: admin/cli_tools/post_migration_fixes.md
+              - Currency Codes That Are Not ISO Codes: admin/cli_tools/currency_codes.md
               - Backups:
                   - Overview: admin/cli_backup/index.md
                   - Create an Archive: admin/cli_backup/create.md

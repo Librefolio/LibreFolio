@@ -119,7 +119,7 @@ it stops with a `RuntimeError`:
 
 - it names them as `#id 'username'`, never by address (no address in a log);
 - it gives the remedy: `./dev.py user set-email <username> <address>` on all but one account of each group
-  ([Command-Line Tools](../../../admin/cli_tools.md), «Two Accounts with the Same Email Address»);
+  ([Command-Line Tools](../../../admin/cli_tools/index.md), «Two Accounts with the Same Email Address»);
 - no account is changed, and accounts are never merged.
 
 The database stays at `004_release_1_2_0_schema`, yet it holds what `set-email` needs. pysqlite opens a transaction
