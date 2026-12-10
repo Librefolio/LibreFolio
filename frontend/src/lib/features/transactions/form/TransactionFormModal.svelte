@@ -2267,7 +2267,7 @@
                         {:else if mainRow?.id != null}
                             #{mainRow.id}
                         {:else}
-                            (new pair)
+                            {$t('transactions.form.newPair')}
                         {/if}
                     {:else if mode === 'view'}
                         👁 {dualTitle}

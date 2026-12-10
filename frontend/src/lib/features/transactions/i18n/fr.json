@@ -178,7 +178,8 @@
           "chargeSaved": "{n, plural, one {Un frais est déjà enregistré} other {# frais sont déjà enregistrés}} : d'ici, on peut seulement délier.",
           "chargePicked": "Un frais est une ligne de l'éditeur liée à l'instant : d'ici, on peut seulement délier."
         }
-      }
+      },
+      "newPair": "(nouvelle paire)"
     },
     "bulk": {
       "resetRow": "Réinitialiser la ligne",
@@ -247,7 +248,7 @@
       "cloneChargesReadFailed": "Impossible de lire les frais liés de {ids} : la copie a été faite sans eux.",
       "unlinkSelected": "Délier les frais",
       "context": {
-        "status": "Lecture",
+        "status": "Lecture seule",
         "tip": "Pas dans ce lot : affichée parce qu'elle perd ici des frais liés. Rien n'est envoyé pour elle."
       },
       "lostCharges": "perd {n, plural, one {# frais} other {# frais}}",
@@ -324,7 +325,8 @@
       "mergeAllLeftTooLong": "{count, plural, one {# paire est restée} other {# paires sont restées}} à fusionner à la main : la description fusionnée dépasserait {max} caractères.",
       "chargesBlock": "{type} {ref} a des frais liés : déliez-les d'abord",
       "useSideDescription": "Utiliser la description de la transaction {label}",
-      "useSideTags": "Utiliser les tags de la transaction {label}"
+      "useSideTags": "Utiliser les tags de la transaction {label}",
+      "transactionLabel": "Transaction {label}"
     },
     "validate": {
       "now": "Valider maintenant",

@@ -286,7 +286,6 @@
       "intro": "El mismo valor puede aparecer en varios archivos con nombres o códigos distintos. Aquí decides cuántos instrumentos diferentes hay realmente: todas las decisiones posteriores se tomarán sobre esta lista.",
       "stateConfirmed": "unificado",
       "stateProposed": "por confirmar",
-      "confirm": "Confirmar",
       "split": "Separar",
       "mergeWith": "Unir con…",
       "extract": "Sacar del grupo",
@@ -395,7 +394,7 @@
         "invalid": "no válidas",
         "not_yet_settled": "aún no liquidadas",
         "outside_cash_coverage": "liquidadas antes del inicio del extracto",
-        "superseded": "sustituidas por un archivo más reciente",
+        "superseded": "sustituidas por otro archivo que cubre los mismos días",
         "reservation": "reservadas, no contabilizadas"
       },
       "downloadCombined": "Descargar el archivo combinado",
@@ -408,7 +407,7 @@
         "before_history_segment": "El periodo {start} – {end} es anterior al historial ya presente en LibreFolio: no se importará.",
         "covers_gap_fix": "Una corrección gap-fix del {date} cae dentro de este periodo: elimínala después de la importación, o el efectivo contará dos veces.",
         "gap": "Ninguna exportación de valores cubre {start} – {end}: las operaciones de ese periodo se resumen. Si el banco aún la tiene, expórtala.",
-        "overlap_mismatch": "Dos exportaciones «{role}» no coinciden en {days} día(s) entre el {first} y el {last}: para esos días se usa la más reciente.",
+        "overlap_mismatch": "Dos exportaciones «{role}» no coinciden en {days} día(s) entre el {first} y el {last}: para esos días se usa solo una de ellas.",
         "balance_chain_broken": "El saldo acumulado del extracto no cuadra desde el {date}: los saldos solo se comparan, no se usan para las correcciones.",
         "empty_member": "Una exportación «{role}» no tiene filas.",
         "mixed_accounts_in_file": "Una exportación de valores contiene varias cuentas de custodia.",
@@ -596,6 +595,7 @@
     },
     "reviewPossibleSplitNote": "{n, plural, one {# fila parece un split: las acciones nuevas entran a coste cero.} other {# filas parecen splits: las acciones nuevas entran a coste cero.}} En el editor puedes vincular o crear el evento SPLIT.",
     "reviewPreFloorNote": "{n} filas seleccionadas tienen una fecha anterior al 1 de enero de 1900. Comprueba el año: suele ser un error de escritura. Se te pedirá confirmarlas al guardar.",
-    "viewDetailReading": "El archivo todavía se está leyendo"
+    "viewDetailReading": "El archivo todavía se está leyendo",
+    "dupLoadFailed": "No se pudo cargar la transacción n.º {id}"
   }
 }

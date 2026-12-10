@@ -178,7 +178,8 @@
           "chargeSaved": "{n, plural, one {A charge is already saved} other {# charges are already saved}}: from here you can only unlink.",
           "chargePicked": "A charge is an editor row linked just now: from here you can only unlink."
         }
-      }
+      },
+      "newPair": "(new pair)"
     },
     "bulk": {
       "resetRow": "Reset row",
@@ -324,7 +325,8 @@
       "mergeAllLeftTooLong": "{count, plural, one {# pair was left} other {# pairs were left}} to merge by hand: the combined description would be over {max} characters.",
       "chargesBlock": "{type} {ref} has linked charges: unlink them first",
       "useSideDescription": "Use the description of transaction {label}",
-      "useSideTags": "Use the tags of transaction {label}"
+      "useSideTags": "Use the tags of transaction {label}",
+      "transactionLabel": "Transaction {label}"
     },
     "validate": {
       "now": "Validate now",

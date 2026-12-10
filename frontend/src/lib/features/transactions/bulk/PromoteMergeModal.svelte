@@ -159,7 +159,7 @@
                                         }}
                                         data-testid="promote-merge-desc-left"
                                     >
-                                        <span class="text-[10px] text-lf-muted block mb-0.5">Transaction {txA.label}</span>
+                                        <span class="text-[10px] text-lf-muted block mb-0.5">{$t('transactions.promote.transactionLabel', {values: {label: txA.label}})}</span>
                                         <span class="block break-words whitespace-pre-wrap font-normal">{txA.description || '—'}</span>
                                     </Button>
                                 </div>
@@ -177,7 +177,7 @@
                                         }}
                                         data-testid="promote-merge-desc-right"
                                     >
-                                        <span class="text-[10px] text-lf-muted block mb-0.5">Transaction {txB.label}</span>
+                                        <span class="text-[10px] text-lf-muted block mb-0.5">{$t('transactions.promote.transactionLabel', {values: {label: txB.label}})}</span>
                                         <span class="block break-words whitespace-pre-wrap font-normal">{txB.description || '—'}</span>
                                     </Button>
                                 </div>
@@ -236,7 +236,7 @@
                                         }}
                                         data-testid="promote-merge-tags-left"
                                     >
-                                        <span class="text-[10px] text-lf-muted block mb-0.5">Transaction {txA.label}</span>
+                                        <span class="text-[10px] text-lf-muted block mb-0.5">{$t('transactions.promote.transactionLabel', {values: {label: txA.label}})}</span>
                                         {#if (txA.tags ?? []).length > 0}
                                             <span class="flex flex-wrap gap-1 font-normal"
                                                 >{#each txA.tags as tag}<span class="merge-tag-badge inline-block px-1.5 py-0.5 text-[10px] rounded" style={getStringBadgeStyle(tag)}>{tag}</span>{/each}</span
@@ -260,7 +260,7 @@
                                         }}
                                         data-testid="promote-merge-tags-right"
                                     >
-                                        <span class="text-[10px] text-lf-muted block mb-0.5">Transaction {txB.label}</span>
+                                        <span class="text-[10px] text-lf-muted block mb-0.5">{$t('transactions.promote.transactionLabel', {values: {label: txB.label}})}</span>
                                         {#if (txB.tags ?? []).length > 0}
                                             <span class="flex flex-wrap gap-1 font-normal"
                                                 >{#each txB.tags as tag}<span class="merge-tag-badge inline-block px-1.5 py-0.5 text-[10px] rounded" style={getStringBadgeStyle(tag)}>{tag}</span>{/each}</span
