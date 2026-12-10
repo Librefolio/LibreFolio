@@ -1,0 +1,76 @@
+# ⏳ Seguire o annullare un ripristino {: #backup-pending }
+
+**Dove: terminale del server, cartella di LibreFolio** (Docker: [all'interno del container](docker.md#backup-docker)); `--recover previous` solo con LibreFolio fermo.
+
+```bash
+# The restore waiting for the next start, or the last one
+pipenv run ./dev.py backup pending
+
+# Drop the restore waiting, and its checked copy (the same as --recover cancel)
+pipenv run ./dev.py backup pending --cancel
+
+# When the state of the restore cannot be read: put the data of before back (LibreFolio stopped)
+pipenv run ./dev.py backup pending --recover previous
+
+# For a script: the state as one JSON line, and the same actions with fixed exit codes
+pipenv run ./dev.py backup pending --json
+pipenv run ./dev.py backup pending --recover cancel --json
+```
+
+Risultato: `backup pending` non cambia nulla ed esce con `0`, tranne quando non riesce a leggere lo stato del ripristino ([Uno stato del ripristino illeggibile](#backup-pending-unreadable)). Mostra una di queste righe:
+
+| Stampa | Cosa significa |
+| --- | --- |
+| `ℹ️ No restore waits for the next start` | Nessun ripristino confermato, o l'ultimo annullato |
+| `⏳ A restore waits for the next start of the server`, poi `backup made by LibreFolio <version> on <date> UTC; confirmed by <who> on <date> UTC` | Confermato, non ancora applicato. `<who>` è `cli` per questo comando, altrimenti il nome utente dell'amministratore che lo ha confermato |
+| `⏳ A restore is being applied by the server` | Un avvio lo ha applicato e non è ancora completato. Se quel processo è terminato in modo anomalo, il successivo riporta i dati indietro |
+| `✅ The last restore was applied on <date> UTC: backup made by LibreFolio <version> on <date> UTC` | Completato |
+| `⚠️ The last restore was rolled back on <date> UTC, the data is as it was before: <reason> (<code>)` | Annullato, per la motivazione nella tabella sotto |
+
+| Opzione | Effetto |
+| --- | --- |
+| `--cancel` | Annulla il ripristino in attesa, con la sua copia: [sotto](#backup-pending-unreadable) |
+| `--json` | Lo stato come una riga JSON, per gli script: [Per gli script](pending_scripts.md#backup-pending-json) |
+| `--recover CHOICE` | `previous`, `cancel` o `owner`, con codici di uscita fissi: [Per gli script](pending_scripts.md#backup-pending-json) |
+
+Quando un avvio ha trovato un ripristino in attesa senza applicarlo, una riga in più ne dice il motivo, e il ripristino continua ad attendere:
+
+- `⚠️ At the last start a backup was running: the next start applies it (backup_running)`: all'avvio era in corso un backup, ad esempio un `backup create` dalla riga di comando.
+- `⚠️ It was confirmed for another data directory (<path>): this one does not apply it (other_data_directory)`: il server ha trovato la propria directory dei dati sotto un percorso diverso da quello della conferma, ad esempio una copia della directory dei dati. Annullalo con `--cancel`, poi esegui `backup restore` dove viene eseguito il server.
+- `⚠️ At the last start another server process was serving the data directory: restart the whole server to apply it (server_running)`: un worker è stato riavviato mentre gli altri servivano (`--workers`), oppure un altro server sulla stessa directory dei dati. Riavvia l'intero server.
+- `⚠️ The hosting provider blocked this instance: the restore waits until it is unblocked (instance_blocked)`: l'istanza è bloccata dal suo provider di hosting. La riga compare anche quando il blocco viene rilevato dal comando stesso, non solo all'ultimo avvio.
+- Su un'istanza gestita, l'account del proprietario del ripristino ha la sua riga: `✉️ The owner's account is set: a link to choose its password went to the owner's address`, `🔑 The owner's account kept its password and its open sessions (restore from the hosting panel)`, oppure, quando è fallito, `❌ The owner's account could not be set (<cause>)`: `backup pending --recover owner` riprova. Senza alcun account da prendere, `⚠️ No owner was assigned at the restore` dice di nominarne uno con `./dev.py user reassign-owner <username>`.
+
+| Codice | `<reason>` | Cosa fare |
+| --- | --- | --- |
+| `first_start_failed` | `the first start after it did not complete` | Il log di quell'avvio ne indica la causa |
+| `swap_interrupted` | `the start that applied it was interrupted` | Nulla: un avvio si è fermato durante lo scambio, e il successivo lo ha annullato |
+| `swap_failed` | `its folders could not be moved into place` | Rendi le quattro cartelle cartelle reali della directory dei dati, né collegamenti né mount separati |
+| `stage_missing` | `its checked copy was gone` | La copia in `.restore/stage/` è stata rimossa o modificata: verifica di nuovo l'archivio |
+
+Un rollback rimuove anche i dati ripristinati e la copia: per riprovare, esegui di nuovo `backup restore`. Se anche il ritorno ai dati precedenti fallisce (disco, permessi), LibreFolio non si avvia: il log contiene `The data directory is half restored: the restore could not be undone, and LibreFolio does not start on it`, e ogni avvio riprova.
+
+## 🧩 Uno stato del ripristino illeggibile {: #backup-pending-unreadable }
+
+Lo stato del ripristino, `.restore/restore.json`, può diventare illeggibile: proprietario o permessi cambiati, un errore del disco, un collegamento o una cartella al suo posto, contenuto che LibreFolio non ha scritto. Un ripristino potrebbe essersi fermato a metà, e LibreFolio non sa quali dati contiene. `backup pending` lo dice ed esce con `1`:
+
+```text
+❌ The state of the restore cannot be read: <why>: a restore may have stopped half way. LibreFolio serves no data until you choose (restore_state_unreadable: <reason>)
+   The data of before is kept in .restore/previous/: sqlite, custom-uploads, broker_reports, scenario_catalog
+   Checked copies kept: 1 (none is removed while the state cannot be read)
+👉 Stop LibreFolio, then run ./dev.py backup pending --recover previous: it puts the data of before back.
+```
+
+`<reason>` è `io` (il file system lo rifiuta: restituisci `.restore/` e i suoi file all'utente che esegue LibreFolio, poi esegui di nuovo `backup pending`, il che potrebbe bastare), `not_a_file` o `invalid`. Finché lo stato non può essere letto, nessuna copia verificata viene rimossa, né dalla pulizia del server né da Impostazioni › Amministrazione › Backup, e nessun ripristino può essere confermato.
+
+**`--recover previous`**, con LibreFolio fermo, riporta indietro i dati precedenti dalle cartelle: ogni cartella conservata in `.restore/previous/` torna al suo posto, e quella che sostituisce va in `.restore/failed/`. Un ripristino completato non ha conservato dati precedenti: i suoi dati restano. Lo stato illeggibile viene conservato come `.restore/restore.json.unreadable-<date>` per uno sguardo, e mai più letto. Poi avvia LibreFolio sui dati precedenti, oppure ripristina di nuovo un backup con `backup restore`. Con LibreFolio in esecuzione si ferma con `(restore_in_use)`, codice di uscita `5`; senza stato di ripristino, con `(restore_nothing_to_recover)`, codice di uscita `3`; con uno stato leggibile, con `(choice_not_valid)`, codice di uscita `4` ([Per gli script](pending_scripts.md#backup-pending-json)). Eseguito due volte, la seconda esecuzione non cambia nulla.
+
+**`--cancel`**, come `--recover cancel` ma con i codici di uscita sotto, annulla il ripristino in attesa con la sua copia verificata, chiunque lo abbia confermato:
+
+| Esito | Stampa | Uscita |
+| --- | --- | --- |
+| Annullato | `✅ The restore waiting for the next start was dropped, with its copy: the data stays as it is` | `0` |
+| Annullato, copia non rimossa (permessi, disco) | `✅ The restore waiting for the next start was dropped: the data stays as it is` e `⚠️ Its checked copy could not be removed: it goes when its check expires`. In caso di errore, il log sopra contiene `The copy of a cancelled restore could not be removed: it goes when its check expires`; una copia lasciata senza errore, ad esempio una con una cartella di sola lettura, non ne ha. LibreFolio riprova al suo primo avvio una volta che il controllo ha 24 ore | `0` |
+| Non annullabile, per un errore del file system precedente (il lock, o la rimozione dello stato) | `❌ The restore could not be cancelled: <reason>. It still waits for the next start (restore_cancel_failed)` | `1` |
+| Stato illeggibile | La riga `restore_state_unreadable` di `backup pending` | `1` |
+| Nessun ripristino in attesa, o uno già in applicazione | `❌ No restore waits for the next start: nothing to cancel (restore_not_pending)` | `1` |

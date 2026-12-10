@@ -172,7 +172,7 @@ Le altre variabili e il file `.env`: [Configurazione](configuration.md).
 
 Il modo consigliato è un archivio di backup, creato mentre LibreFolio continua a funzionare: [Backup, ripristino e spostamento dell'istanza](backup_restore/index.md).
 
-- **Dalla riga di comando**, `./dev.py backup create`: uno zip di database, file caricati, report del broker e scenari di stress, per impostazione predefinita in una cartella dedicata dentro `<data>/backups/`. Vedi [Eseguire il backup dell'istanza](cli_backup.md#backup) e, per il comando nel container, [Eseguire il backup con Docker](cli_backup.md#backup-docker).
+- **Dalla riga di comando**, `./dev.py backup create`: uno zip di database, file caricati, report del broker e scenari di stress, per impostazione predefinita in una cartella dedicata dentro `<data>/backups/`. Vedi [Eseguire il backup dell'istanza](cli_backup/index.md#backup) e, per il comando nel container, [Eseguire il backup con Docker](cli_backup/docker.md#backup-docker).
 - L'archivio **esclude `secrets/`**, di cui esegui il backup separatamente ([Cosa includere nel backup](#what-to-back-up)), a meno che tu non lo renda [sicuro](backup_restore/secure.md#secure) con `--encrypt`: un archivio sicuro contiene la chiave dell'istanza generata da LibreFolio.
 - L'alternativa è copiare manualmente la directory dati, come qui sotto.
 

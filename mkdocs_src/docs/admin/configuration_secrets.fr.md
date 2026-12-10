@@ -206,7 +206,7 @@ Un paramètre enregistré dans LibreFolio est conservé dans la base de données
 | --- | --- |
 | Vous avez encore l'ancienne clé | Remettez-la, avant que quiconque ne saisisse à nouveau les secrets ([La clé d'instance](#instance-key) explique pourquoi). |
 | Vous ne l'avez plus | Saisissez à nouveau chaque secret dans **Paramètres › Plugins**. |
-| Vous voulez les transférer vers une autre installation, qui conserve sa propre clé | **Depuis un terminal, sur cette installation**, restaurez une sauvegarde avec l'ancienne clé : `backup restore` avec `--instance-key-file` les rechiffre avec la clé de cette installation ([La clé d'instance d'une autre installation](cli_backup.md#backup-restore-instance-key)). |
+| Vous voulez les transférer vers une autre installation, qui conserve sa propre clé | **Depuis un terminal, sur cette installation**, restaurez une sauvegarde avec l'ancienne clé : `backup restore` avec `--instance-key-file` les rechiffre avec la clé de cette installation ([La clé d'instance d'une autre installation](cli_backup/instance_key.md#backup-restore-instance-key)). |
 
 **Si `secrets/instance.key` est endommagé ou inaccessible**, LibreFolio démarre quand même, avec une erreur issue des [contrôles au démarrage](configuration_security.md#startup-checks) ; une clé que vous avez définie vous-même et qui ne peut pas être utilisée arrête en revanche le démarrage. Jusqu'à ce que vous le corrigiez :
 

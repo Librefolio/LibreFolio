@@ -306,7 +306,7 @@ describe('AwaitingRestoreGate — an unreadable restore state (B-33)', () => {
 describe('AwaitingRestoreGate — the reason of an interrupted restore (H5-3)', () => {
     const INTERRUPTED = 'instance-restore-interrupted';
     const DOCS = 'instance-restore-interrupted-docs';
-    const RESTORE_STATE_HREF = '/mkdocs/admin/cli_backup/#backup-pending-unreadable';
+    const RESTORE_STATE_HREF = '/mkdocs/admin/cli_backup/pending/#backup-pending-unreadable';
 
     type Reason = 'restore_state' | 'owner_assignment' | null | undefined;
 
@@ -489,7 +489,7 @@ describe('AwaitingRestoreGate — a managed instance: support is the help, not t
         render(AwaitingRestoreGate, {props: {children}});
         flushSync();
 
-        expect(screen.getByTestId(DOCS).getAttribute('href')).toBe('/mkdocs/admin/cli_backup/#backup-pending-unreadable');
+        expect(screen.getByTestId(DOCS).getAttribute('href')).toBe('/mkdocs/admin/cli_backup/pending/#backup-pending-unreadable');
         expect(screen.queryByTestId(SUPPORT_MISSING), 'the administrator is the host: no missing line').toBeNull();
     });
 });

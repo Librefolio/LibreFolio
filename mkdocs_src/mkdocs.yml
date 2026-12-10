@@ -292,6 +292,18 @@ plugins:
             "Backups": "Backup"
             "Sealed Backups": "Backup sigillati"
             "Moving and Troubleshooting": "Trasloco e risoluzione dei problemi"
+            # The nav labels of the cli_backup folder
+            "Create an Archive": "Creare un archivio"
+            "A Secure Archive": "Un archivio sicuro"
+            "A Sealed Archive": "Un archivio sigillato"
+            "Check an Archive": "Verificare un archivio"
+            "Try a Restore on a Copy": "Provare un ripristino su una copia"
+            "Restore an Archive": "Ripristinare un archivio"
+            "Another Installation's Key": "La chiave di un'altra installazione"
+            "Follow or Cancel a Restore": "Seguire o annullare un ripristino"
+            "Restore State for Scripts": "Lo stato del ripristino per gli script"
+            "Use an Archive Elsewhere": "Usare un archivio altrove"
+            "Back Up with Docker": "Backup con Docker"
             # The nav labels of the backup_restore folder
             "Make a Backup": "Fare un backup"
             "Backup from the App": "Backup dall'app"
@@ -665,6 +677,18 @@ plugins:
             "Backups": "Sauvegardes"
             "Sealed Backups": "Sauvegardes scellées"
             "Moving and Troubleshooting": "Déménagement et dépannage"
+            # The nav labels of the cli_backup folder
+            "Create an Archive": "Créer une archive"
+            "A Secure Archive": "Une archive sécurisée"
+            "A Sealed Archive": "Une archive scellée"
+            "Check an Archive": "Vérifier une archive"
+            "Try a Restore on a Copy": "Essayer une restauration sur une copie"
+            "Restore an Archive": "Restaurer une archive"
+            "Another Installation's Key": "La clé d'une autre installation"
+            "Follow or Cancel a Restore": "Suivre ou annuler une restauration"
+            "Restore State for Scripts": "L'état de la restauration pour les scripts"
+            "Use an Archive Elsewhere": "Utiliser une archive ailleurs"
+            "Back Up with Docker": "Sauvegarder avec Docker"
             # The nav labels of the backup_restore folder
             "Make a Backup": "Faire une sauvegarde"
             "Backup from the App": "Sauvegarde depuis l'application"
@@ -1038,6 +1062,18 @@ plugins:
             "Backups": "Copias de seguridad"
             "Sealed Backups": "Copias selladas"
             "Moving and Troubleshooting": "Traslado y solución de problemas"
+            # The nav labels of the cli_backup folder
+            "Create an Archive": "Crear un archivo"
+            "A Secure Archive": "Un archivo seguro"
+            "A Sealed Archive": "Un archivo sellado"
+            "Check an Archive": "Comprobar un archivo"
+            "Try a Restore on a Copy": "Probar una restauración en una copia"
+            "Restore an Archive": "Restaurar un archivo"
+            "Another Installation's Key": "La clave de otra instalación"
+            "Follow or Cancel a Restore": "Seguir o cancelar una restauración"
+            "Restore State for Scripts": "El estado de la restauración para scripts"
+            "Use an Archive Elsewhere": "Usar un archivo en otro lugar"
+            "Back Up with Docker": "Copia de seguridad con Docker"
             # The nav labels of the backup_restore folder
             "Make a Backup": "Hacer una copia"
             "Backup from the App": "Copia desde la aplicación"
@@ -1454,7 +1490,19 @@ nav:
       - 🧹 Maintenance & Operations:
           - CLI Admin Tools:
               - Overview: admin/cli_tools.md
-              - Backups: admin/cli_backup.md
+              - Backups:
+                  - Overview: admin/cli_backup/index.md
+                  - Create an Archive: admin/cli_backup/create.md
+                  - A Secure Archive: admin/cli_backup/secure.md
+                  - A Sealed Archive: admin/cli_backup/sealed.md
+                  - Check an Archive: admin/cli_backup/inspect.md
+                  - Try a Restore on a Copy: admin/cli_backup/dry_run.md
+                  - Restore an Archive: admin/cli_backup/restore.md
+                  - "Another Installation's Key": admin/cli_backup/instance_key.md
+                  - Follow or Cancel a Restore: admin/cli_backup/pending.md
+                  - Restore State for Scripts: admin/cli_backup/pending_scripts.md
+                  - Use an Archive Elsewhere: admin/cli_backup/other_installation.md
+                  - Back Up with Docker: admin/cli_backup/docker.md
           - Backup, Restore & Moving:
               - Overview: admin/backup_restore/index.md
               - Make a Backup:

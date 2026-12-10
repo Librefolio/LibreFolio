@@ -12,11 +12,11 @@
 
     - En el contenedor no existe `pipenv run`: la imagen instala las dependencias de forma global.
     - `docker compose exec` ejecuta el comando como root. Desde una copia del código fuente, `./dev.py docker exec <command>` lo ejecuta como el usuario del servidor ([detalles](docker_advanced.md#docker-exec)).
-    - Los comandos `user`, `db current`, `db check`, `db currencies`, `backup create`, `backup inspect`, `backup restore`, `backup decrypt` y `backup pending` funcionan en la imagen ([Copias de seguridad con Docker](cli_backup.md#backup-docker)). `db upgrade` y `db downgrade` necesitan el servidor detenido, así que se usa la tercera forma ([Aplicar migraciones](#apply-migrations)). Los comandos de desarrollo como `test` no forman parte de la imagen.
+    - Los comandos `user`, `db current`, `db check`, `db currencies`, `backup create`, `backup inspect`, `backup restore`, `backup decrypt` y `backup pending` funcionan en la imagen ([Copias de seguridad con Docker](cli_backup/docker.md#backup-docker)). `db upgrade` y `db downgrade` necesitan el servidor detenido, así que se usa la tercera forma ([Aplicar migraciones](#apply-migrations)). Los comandos de desarrollo como `test` no forman parte de la imagen.
 
 !!! info "📚 Esta guía está repartida en varias páginas"
 
-    Además de esta página: [Herramientas de administración de la CLI: Copias de seguridad](cli_backup.md), [Usuarios desde la línea de comandos](users/command_line.md).
+    Además de esta página: [Herramientas de administración de la CLI: Copias de seguridad](cli_backup/index.md), [Usuarios desde la línea de comandos](users/command_line.md).
 
 ---
 
@@ -243,4 +243,4 @@ pipenv run ./dev.py server --help
 
 ## 🔗 Relacionado
 
-- 📄 **[Herramientas de administración de la CLI: Copias de seguridad](cli_backup.md)** — Hacer copias de seguridad de la instancia
+- 📄 **[Herramientas de administración de la CLI: Copias de seguridad](cli_backup/index.md)** — Hacer copias de seguridad de la instancia

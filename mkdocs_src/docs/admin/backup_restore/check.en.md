@@ -34,7 +34,7 @@ Host installation: `pipenv run ./dev.py backup …` with the path of the archive
 | It ends with | `✅ Every entry matches the manifest` | `✅ The archive can be restored. Dry run: the instance was left as it is, and the copy removed.` |
 
 - 🗝️ `--dry-run` says what becomes of the saved keys of the data providers: `Saved provider keys: 2 re-encrypted with this instance's key` when the backup carries the key that encrypted them, `⚠️ 1 saved provider key cannot be read with this instance's key: enter it again after the restore` for those it cannot read ([The Instance Key](instance_key.md#instance-key)).
-- ❌ A refusal ends with a code in parentheses: [When Something Goes Wrong](../backup_moving.md#troubleshooting). Full lists in «Check an Archive» and [Try a Restore on a Copy](../cli_backup.md#backup-restore-dry-run), in CLI Admin Tools: Backups.
+- ❌ A refusal ends with a code in parentheses: [When Something Goes Wrong](../backup_moving.md#troubleshooting). Full lists in «Check an Archive» and [Try a Restore on a Copy](../cli_backup/dry_run.md#backup-restore-dry-run), in CLI Admin Tools: Backups.
 
 ---
 
