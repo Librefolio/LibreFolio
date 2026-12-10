@@ -11,6 +11,9 @@
  * rows held: a transaction is asked by id, and its view offers no edit. The transaction store, which the editors read
  * outside the inert wrapper, then holds no row of that list, nor what another table had left: only a row just read by
  * id, with its partner. The fresh answer fills it. A page left before the answer lands writes nothing into it.
+ * The list is current for ten minutes from the request that read it, whatever else happened (PERF-5a/5c): a return one
+ * millisecond past them draws the held rows locked and reads again, as after a write; a return within them asks nothing.
+ * Only `Date` is faked in those cases, so the page, the table and the testing library run on their own clocks.
  * While the list stays old with no request on the way, a standing warning (`tx-list-stale-notice`) says so above the
  * table, outside the inert wrapper.
  *
@@ -1243,5 +1246,130 @@ describe('a page left before the answer lands', () => {
         forgetCalls();
         await openWith(AFTER);
         expectNothingAsked();
+    });
+});
+
+describe('ten minutes from the request', () => {
+    const T0 = new Date('2026-12-09T10:00:00.000Z').getTime();
+    const TEN_MINUTES = 600_000;
+    /** Just past the ten minutes. */
+    const PAST = T0 + TEN_MINUTES + 1;
+
+    beforeEach(() => {
+        vi.useFakeTimers({toFake: ['Date']});
+        vi.setSystemTime(T0);
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('a return one millisecond past them draws the held rows locked, reads again, and frees the new ones', async () => {
+        await visitAndLeave();
+        vi.setSystemTime(PAST);
+        server.rows = AFTER;
+        const held = holdList();
+
+        await returnToOldList();
+        await turns();
+
+        expectOld();
+        expect(screen.queryByTestId('tx-loading'), 'rows to show: no loading box').toBeNull();
+        expect(root()).toHaveAttribute('data-busy', 'true');
+        expect(screen.getByTestId('tx-list')).toHaveAttribute('data-stale', 'true');
+        expect(txStoreGetAll(), 'the editors read nothing from rows known old').toEqual([]);
+
+        held.answer();
+        await eventually(() => expectRows(AFTER));
+        await idle();
+
+        expectUsable();
+        expect(screen.getByTestId('tx-list')).toHaveAttribute('data-stale', 'false');
+        expect(listCalls()).toBe(1);
+        expect(txStoreGet(NEW.id)).toBeDefined();
+        expect(reloadFailures()).toEqual([]);
+    });
+
+    it('a return after exactly ten minutes asks nothing and leaves the rows usable', async () => {
+        await visitAndLeave();
+        vi.setSystemTime(T0 + TEN_MINUTES);
+
+        await openWith(BEFORE);
+        await turns();
+
+        expectNothingAsked();
+        expect(screen.queryByTestId('tx-loading')).toBeNull();
+        expect(screen.getByTestId('tx-list')).toHaveAttribute('data-stale', 'false');
+        expectUsable();
+        expectNoNotice();
+    });
+
+    it('a page that stays open does not ask again when the ten minutes pass: time moves nothing by itself', async () => {
+        await openWith(BEFORE);
+        forgetCalls();
+
+        vi.setSystemTime(PAST + TEN_MINUTES);
+        await turns(8);
+
+        expectNothingAsked();
+        expectUsable();
+        expectNoNotice();
+    });
+
+    it('a refresh that fails past the ten minutes keeps the rows locked and says so, as after a write', async () => {
+        await visitAndLeave();
+        vi.setSystemTime(PAST);
+        const held = holdList();
+        await returnToOldList();
+
+        held.fail();
+        await idle();
+        await turns();
+
+        expectRows(BEFORE);
+        expectOld();
+        expectNotice();
+        expect(reloadFailures()).toHaveLength(1);
+    });
+
+    it('the refreshed list is current for ten minutes from the request that read it', async () => {
+        await visitAndLeave();
+        vi.setSystemTime(PAST);
+        server.rows = AFTER;
+        const held = holdList();
+        const first = await returnToOldList();
+        held.answer();
+        await eventually(() => expectRows(AFTER));
+        await idle();
+        first.unmount();
+        await turns();
+
+        vi.setSystemTime(PAST + TEN_MINUTES);
+        forgetCalls();
+        const within = await openWith(AFTER);
+        await turns();
+        expectNothingAsked();
+        expect(screen.getByTestId('tx-list')).toHaveAttribute('data-stale', 'false');
+        within.unmount();
+        await turns();
+
+        vi.setSystemTime(PAST + TEN_MINUTES + 1);
+        holdList();
+        openPage();
+        await eventually(() => expectRows(AFTER));
+        await eventually(() => expect(listCalls(), 'ten minutes and a millisecond after the refresh: asked again').toBe(1));
+        expectOld();
+    });
+
+    it('a return after a write, inside the ten minutes, is old too (a guard of what stays)', async () => {
+        await visitAndLeave();
+        vi.setSystemTime(T0 + 60_000);
+        commitSignal();
+        server.rows = AFTER;
+        holdList();
+
+        await returnToOldList();
+
+        expectOld();
     });
 });

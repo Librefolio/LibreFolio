@@ -7,6 +7,10 @@
  * answer landing late never replaces a newer one, a failed list read keeps what was held, and another account starts
  * empty.
  *
+ * Ten minutes (PERF-5a/5c): the list is current only while its stamp is (`isCurrentStamp`: the mark has not moved and
+ * the request left no more than `TRANSACTIONS_FRESH_MS` ago). The stamp is taken when the request leaves, not when the
+ * answer lands, and the latest read refreshes it. Only `Date` is faked in those cases.
+ *
  * The same file pins the two readers the cache needs: `fetchPartnerRows` and `fetchEventTooltipMap` say that a read
  * failed, while `loadPartnerRows` and `loadEventTooltipMap`, which the other tables use, keep answering empty.
  *
@@ -392,5 +396,154 @@ describe('another account', () => {
         await reading;
 
         expect(heldTransactionsList()).toBeNull();
+    });
+});
+
+describe('ten minutes from the request', () => {
+    const T0 = new Date('2026-12-09T10:00:00.000Z').getTime();
+    const MINUTE = 60_000;
+    const TEN_MINUTES = 10 * MINUTE;
+
+    beforeEach(() => {
+        vi.useFakeTimers({toFake: ['Date']});
+        vi.setSystemTime(T0);
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('is current while nothing moved and the read is no more than ten minutes old: guard of what stays', async () => {
+        const list = await readTransactionsList();
+
+        vi.setSystemTime(T0 + TEN_MINUTES);
+
+        expect(heldTransactionsList(), 'exactly ten minutes is current').toEqual({list, current: true});
+    });
+
+    it('is old ten minutes and a millisecond after the read, and keeps the list', async () => {
+        const list = await readTransactionsList();
+
+        vi.setSystemTime(T0 + TEN_MINUTES + 1);
+
+        expect(heldTransactionsList()).toEqual({list, current: false});
+    });
+
+    it('stays old later, and asks nothing to say it', async () => {
+        const list = await readTransactionsList();
+        boundary.query.mockClear();
+        boundary.events.mockClear();
+
+        vi.setSystemTime(T0 + 3_600_000);
+
+        expect(heldTransactionsList()).toEqual({list, current: false});
+        expect(boundary.query).not.toHaveBeenCalled();
+        expect(boundary.events).not.toHaveBeenCalled();
+    });
+
+    it('the stamp leaves with the request: a slow read landing nine minutes later is already near its limit', async () => {
+        const held = holdList();
+        const reading = readTransactionsList();
+        vi.setSystemTime(T0 + 9 * MINUTE);
+        held.answer();
+        const list = await reading;
+
+        expect(heldTransactionsList(), 'nine minutes after it left').toEqual({list, current: true});
+        vi.setSystemTime(T0 + TEN_MINUTES);
+        expect(heldTransactionsList()!.current, 'ten minutes after it left, one minute after it landed').toBe(true);
+        vi.setSystemTime(T0 + TEN_MINUTES + 1);
+        expect(heldTransactionsList(), 'counted from the departure, not from the landing').toEqual({list, current: false});
+    });
+
+    it('a read that lands already past its ten minutes is held, born old', async () => {
+        const held = holdList();
+        const reading = readTransactionsList();
+        vi.setSystemTime(T0 + TEN_MINUTES + 5);
+        held.answer();
+        const list = await reading;
+
+        expect(heldTransactionsList()).toEqual({list, current: false});
+    });
+
+    it('a newer read refreshes the stamp', async () => {
+        await readTransactionsList();
+        vi.setSystemTime(T0 + 8 * MINUTE);
+        const next = await readTransactionsList();
+
+        vi.setSystemTime(T0 + 12 * MINUTE);
+
+        expect(heldTransactionsList(), 'four minutes after the second read').toEqual({list: next, current: true});
+        vi.setSystemTime(T0 + 8 * MINUTE + TEN_MINUTES + 1);
+        expect(heldTransactionsList()!.current, 'and old ten minutes after it').toBe(false);
+    });
+
+    it('a read after the ten minutes makes it current again', async () => {
+        await readTransactionsList();
+        vi.setSystemTime(T0 + TEN_MINUTES + 1);
+        expect(heldTransactionsList()!.current, 'precondition: it is old').toBe(false);
+
+        const next = await readTransactionsList();
+
+        expect(heldTransactionsList()).toEqual({list: next, current: true});
+    });
+
+    it('a failed read does not refresh the stamp: what was held stays old', async () => {
+        const list = await readTransactionsList();
+        vi.setSystemTime(T0 + TEN_MINUTES + 1);
+        server.listDown = new Error('list-down');
+
+        await expect(readTransactionsList()).rejects.toBe(server.listDown);
+
+        expect(heldTransactionsList()).toEqual({list, current: false});
+    });
+
+    it('a signal makes it old within the ten minutes', async () => {
+        const list = await readTransactionsList();
+        vi.setSystemTime(T0 + MINUTE);
+
+        signal(WRITES[0]);
+
+        expect(heldTransactionsList()).toEqual({list, current: false});
+    });
+
+    it('a left-out write does not, and does not give the time back either', async () => {
+        const list = await readTransactionsList();
+        vi.setSystemTime(T0 + 5 * MINUTE);
+
+        signal(LEFT_OUT[0]);
+        expect(heldTransactionsList()).toEqual({list, current: true});
+
+        vi.setSystemTime(T0 + TEN_MINUTES + 1);
+        signal(LEFT_OUT[0]);
+        expect(heldTransactionsList()!.current).toBe(false);
+    });
+
+    it('a clock set back makes it old: an age below zero is not current', async () => {
+        const list = await readTransactionsList();
+
+        vi.setSystemTime(T0 - 1);
+
+        expect(heldTransactionsList()).toEqual({list, current: false});
+    });
+
+    it('«Aggiorna» on the page ages it within the ten minutes, and the next read makes it current', async () => {
+        const list = await readTransactionsList();
+        vi.setSystemTime(T0 + MINUTE);
+
+        ageTransactionsList();
+        expect(heldTransactionsList()).toEqual({list, current: false});
+
+        const next = await readTransactionsList();
+        expect(heldTransactionsList()).toEqual({list: next, current: true});
+    });
+
+    it('an incomplete list is never current, young or not', async () => {
+        server.partnersDown = new Error('partners-down');
+        server.rows = [PLAIN, PAIRED];
+
+        const list = await readTransactionsList();
+        vi.setSystemTime(T0 + MINUTE);
+
+        expect(heldTransactionsList()).toEqual({list, current: false});
     });
 });
