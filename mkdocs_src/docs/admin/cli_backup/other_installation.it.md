@@ -1,4 +1,4 @@
-# 🚚 Usare un archivio su un'altra installazione
+# 🚚 Usare un archivio su un'altra installazione {: #use-an-archive-on-another-installation }
 
 [`backup restore`](restore.md#backup-restore) ripristina un archivio sull'installazione in cui lo esegui, con i `secrets/` di quell'installazione. Per avviare invece a mano un'altra installazione sui dati di un archivio, con i `secrets/` dell'installazione che lo ha creato, ad esempio quando sposti LibreFolio:
 

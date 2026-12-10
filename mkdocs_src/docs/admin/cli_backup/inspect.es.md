@@ -1,4 +1,4 @@
-# 🔍 Comprobar una copia de seguridad
+# 🔍 Comprobar una copia de seguridad {: #check-an-archive }
 
 **Dónde: cualquier instalación**, con el servidor en marcha o detenido; no necesita directorio de datos, excepto para un archivo seguro (más abajo). Docker: [dentro del contenedor](docker.md#backup-docker), con la ruta del contenedor.
 
@@ -22,7 +22,7 @@ Resultado: el informe de la copia de seguridad, y `✅ Every entry matches the m
 - 🔐 Un archivo seguro, reconocido por sus primeros bytes sea cual sea su nombre, pide la contraseña primero, una vez. Se descifra (`🔓 Decrypting <path>`) en una carpeta privada `.decrypt-…` dentro de `backups/` del directorio de datos, que se elimina al final incluso si el comando falla: se necesita ese directorio y espacio para la copia de seguridad descifrada, aproximadamente el tamaño del `.lfbk`. Una carpeta dejada por un `inspect` interrumpido abruptamente (corte de corriente, `kill -9`) la elimina el siguiente `inspect`, o el siguiente inicio de LibreFolio, cuando tiene una hora: una más reciente puede ser de otro `inspect` que sigue en ejecución. El informe añade `Secure backup: decrypted with its password`. Contraseña incorrecta: `❌ The password does not open this backup (wrong_password)`; `password_required`, `envelope_damaged` y `envelope_unsupported` están entre los rechazos de [Probar una restauración sobre una copia](dry_run.md#backup-restore-dry-run).
 - ❌ Sale con `1` cuando faltan entradas, difieren del manifiesto o no están en él (las cinco primeras de cada tipo), y cuando el archivo no es una copia de seguridad legible: el mensaje termina con un código, como `archive_unreadable` (no es un zip, o está cortado), `manifest_missing`, `manifest_unknown_format` (no es una copia de seguridad de LibreFolio) o `manifest_newer_format` (hecho por un LibreFolio más reciente: compruébalo con esa versión o una más reciente).
 
-## 🗂️ Qué contiene la copia de seguridad
+## 🗂️ Qué contiene la copia de seguridad {: #what-the-archive-holds }
 
 La copia de seguridad tiene la estructura del directorio de datos y solo contiene:
 
