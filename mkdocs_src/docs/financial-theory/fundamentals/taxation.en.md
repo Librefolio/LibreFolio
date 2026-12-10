@@ -141,11 +141,20 @@ With $P = 10{,}000$, $r = 7\%$, $\tau = 26\%$, $n = 20$ years:
 
 | Scenario | Final Value | Effective Return |
 |----------|------------|-----------------|
-| Tax annually | €28,398 | 5.18% p.a. |
-| Tax at end | €31,616 | 5.93% p.a. |
-| **Deferral advantage** | **+€3,218** | **+0.75% p.a.** |
+| Tax annually | €27,458 | 5.18% p.a. |
+| Tax at end | €31,236 | 5.86% p.a. |
+| **Deferral advantage** | **+€3,778** | **+0.68% p.a.** |
 
-The advantage grows exponentially with time — over 30 years, the gap widens to over €8,000 on the same €10,000 investment.
+```mermaid
+xychart-beta
+    title "€10,000 at 7 %, tax 26 %"
+    x-axis "Years" [0, 5, 10, 15, 20, 25, 30]
+    y-axis "Final value (€)" 10000 --> 60000
+    line [10000, 12873, 16570, 21330, 27458, 35345, 45498]
+    line [10000, 12979, 17157, 23017, 31236, 42763, 58931]
+```
+
+The upper line is the tax paid at the end, the lower one the tax paid every year. The gap is small for a decade, then grows faster than either line: over 30 years it passes €13,000 on the same €10,000 investment.
 
 ---
 
