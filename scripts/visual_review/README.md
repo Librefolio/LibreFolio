@@ -207,7 +207,7 @@ pipenv run python -m scripts.visual_review.gallery_tool mixed $W/snapshots/cand 
 Three full runs at 6 workers, all on 18/10 after 02:00, so with the same local and UTC date. They are the reference
 after A8b (the Administration group of Settings), A9 (the legal notice) and the designer's round 3. The record is in
 G's plan, «Galleria del giro 3»:
-[plan-phase00GalleryDeterminism.prompt.md](../../LibreFolio_developer_journal/Release_2/Phase_1/10_colorSystem/G-galleryDeterminism/plan-phase00GalleryDeterminism.prompt.md).
+[plan-phase00GalleryDeterminism.prompt.md](../../LibreFolio_developer_journal/librefolio/Release_2/Phase_1/10_colorSystem/G-galleryDeterminism/plan-phase00GalleryDeterminism.prompt.md).
 
 | Snapshot | Commit | Captured | Tests |
 |---|---|---|---|
@@ -245,7 +245,7 @@ History: the snapshots and diffs named in this section and in the next one were 
 in G's evidence remain.
 
 Three full runs of the same commit at 6 workers (`g-ref13-r1`/`r2`/`r3`). The analysis is in G's evidence:
-[analysis-g13-2026-10-16.md](../../LibreFolio_developer_journal/Release_2/Phase_1/10_colorSystem/G-galleryDeterminism/evidence/analysis-g13-2026-10-16.md).
+[analysis-g13-2026-10-16.md](../../LibreFolio_developer_journal/librefolio/Release_2/Phase_1/10_colorSystem/G-galleryDeterminism/evidence/analysis-g13-2026-10-16.md).
 
 - **Red tests come from load.**
   - r1 ran at load 35–45, beside other lanes' builds. It had 6 red tests: `page.screenshot` waiting for fonts, and
@@ -270,7 +270,7 @@ Three full runs of the same commit at 6 workers (`g-ref13-r1`/`r2`/`r3`). The an
 
 Two full runs of the same commit (`g-final3-r1`/`r2`, 6 workers, both clean for `live_price_check`). The analysis of
 every unstable and medium shot is in G's evidence:
-[analysis-final-2026-10-15.md](../../LibreFolio_developer_journal/Release_2/Phase_1/10_colorSystem/G-galleryDeterminism/evidence/analysis-final-2026-10-15.md).
+[analysis-final-2026-10-15.md](../../LibreFolio_developer_journal/librefolio/Release_2/Phase_1/10_colorSystem/G-galleryDeterminism/evidence/analysis-final-2026-10-15.md).
 
 - **No red test at 6 workers.** The failures of the 14/10 full runs did not recur: login stuck on «auth-loading», three
   transaction modals, `Dashboard Risk › what-if crisis replay`. At 10 workers the machine saturates (see above).
