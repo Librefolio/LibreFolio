@@ -111,8 +111,8 @@ de votre instance.
 
 !!! note "Trop de tentatives de connexion"
 
-    Après 10 mots de passe erronés en 15 minutes pour le même nom d'utilisateur ou la même adresse e-mail, ou 50 depuis la même adresse IP,
-    la page de connexion indique *Trop de tentatives de connexion : attendez quelques minutes et réessayez.*
+    Après 10 mots de passe erronés en 15 minutes pour le même nom d'utilisateur ou la même adresse e-mail depuis une adresse IP, ou 50 depuis cette adresse IP,
+    la page de connexion depuis celle-ci indique *Trop de tentatives de connexion : attendez quelques minutes et réessayez.*
     Jusqu'à la fin de l'attente, même le bon mot de passe est refusé : attendez jusqu'à 15 minutes, puis
     connectez-vous. Votre administrateur peut aussi vous laisser entrer immédiatement en redémarrant LibreFolio.
 

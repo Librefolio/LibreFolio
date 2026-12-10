@@ -73,7 +73,7 @@ Debajo de la tarjeta, como en todas las páginas de inicio de sesión, una líne
 
 !!! note "Demasiados intentos de inicio de sesión"
 
-    Tras 10 contraseñas incorrectas en 15 minutos para el mismo nombre de usuario o dirección de correo electrónico, o 50 desde la misma dirección IP, la página de inicio de sesión dice *Demasiados intentos de inicio de sesión: espera unos minutos e inténtalo de nuevo.* Hasta que termine la espera, se rechaza incluso la contraseña correcta: espera hasta 15 minutos y luego inicia sesión. Tu administrador también puede permitirte entrar de inmediato reiniciando LibreFolio.
+    Tras 10 contraseñas incorrectas en 15 minutos para el mismo nombre de usuario o dirección de correo electrónico desde una dirección IP, o 50 desde esa dirección IP, la página de inicio de sesión desde ella dice *Demasiados intentos de inicio de sesión: espera unos minutos e inténtalo de nuevo.* Hasta que termine la espera, se rechaza incluso la contraseña correcta: espera hasta 15 minutos y luego inicia sesión. Tu administrador también puede permitirte entrar de inmediato reiniciando LibreFolio.
 
 ### 📧 Si has olvidado tu contraseña {: #forgot-password }
 
