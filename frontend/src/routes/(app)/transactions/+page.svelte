@@ -35,16 +35,18 @@
     import TransactionFormModal from '$lib/features/transactions/form/TransactionFormModal.svelte';
     import TransactionsTable from '$lib/features/transactions/TransactionsTable.svelte';
     import {resolveFormItemsForView, type FormModalItems} from '$lib/features/transactions/resolveFormItems';
-    import {loadPartnerRows, loadEventTooltipMap} from '$lib/features/transactions/loadTransactionRows';
+    import {ageTransactionsList, heldTransactionsList, readTransactionsList, type TransactionsList} from '$lib/features/transactions/transactionsListCache';
+    import {withRequestId} from '$lib/api/requestIdMessage';
     import type {BulkAction} from '$lib/components/table/types';
     import ColumnVisibilityToggle from '$lib/components/table/ColumnVisibilityToggle.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
+    import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import {canEditBroker, canEditPaired} from '$lib/stores/reference/brokerStore';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
     import {getBrokerRole} from '$lib/stores/reference/brokerStore';
-    import {txStoreSetAll, txStoreGet, txStoreCanEdit, txStoreAddExtras} from '$lib/features/transactions/txStore.svelte';
+    import {txStoreSetAll, txStoreGet, txStoreCanEdit, txStoreAddExtras, txStoreInvalidate} from '$lib/features/transactions/txStore.svelte';
     import {guardEditableRows} from '$lib/features/transactions/bulk/selectionGuards';
     import {promoteNotesDiverge} from '$lib/features/transactions/bulk/promoteHelpers';
     import {invalidate as invalidatePortfolioCache} from '$lib/stores/portfolio/portfolioStore.svelte';
@@ -137,16 +139,6 @@
     // Data loading
     // =========================================================================
 
-    async function loadMainRows(): Promise<TXReadItem[]> {
-        // Architectural decision (Round 1.2 / W28): the backend always returns
-        // the full set of transactions visible to the current user. Filtering,
-        // sorting and pagination happen 100% client-side via DataTable. This
-        // keeps the network surface minimal and the URL filter state
-        // purely presentational. No limit/offset — we pull everything.
-        const res = (await zodiosApi.query_transactions_api_v1_transactions_get({} as never)) as TXReadItem[];
-        return res ?? [];
-    }
-
     async function loadBrokers(): Promise<void> {
         // Sourced from the shared brokerStore cache. `ensureBrokersLoaded` is
         // a no-op after the first successful load (until invalidated); the
@@ -161,31 +153,74 @@
     /** «Relink events» (N68): the transactions without their asset event, with the event of the same day to link. */
     let reconcileOpen = $state(false);
 
-    async function reload(opts?: {soft?: boolean}): Promise<void> {
+    /** The rows on screen are known old (PERF-5): the session's list, whose refresh has not been applied. Seen, not
+     *  acted on: the commit has no precondition on the row, so an edit opened on an old one would write it back. */
+    let listStale = $state(false);
+    /** A request that will replace them is on the way. */
+    let refreshing = $state(false);
+    /** Only the latest request lands: an older one answering late changes nothing. */
+    let listRequest = 0;
+    let pageAlive = true;
+
+    /** `old`: the list is only looked at. `txStore`, which the editors read their rows from (the Bulk's «Search and add»,
+     *  its «Open», the import's comparison), then holds none of it: they ask the server by id instead. */
+    function showList(list: TransactionsList, old = false): void {
+        mainRows = list.main;
+        partnerRows = list.partners;
+        eventTooltipMap = list.eventTooltipMap;
+        // Populate txStore (single source of truth for modals).
+        if (old) txStoreInvalidate();
+        else txStoreSetAll(list.main, list.partners);
+    }
+
+    /** `soft`: after a save, the rows stay on screen; `background`: they were drawn from the session's list, and a
+     *  failure keeps them and says so. */
+    async function reload(opts?: {soft?: boolean; background?: boolean}): Promise<void> {
         const sessionGeneration = getClientSessionGeneration();
-        if (!opts?.soft) loading = true;
+        const request = ++listRequest;
+        if (!opts?.soft && !opts?.background) loading = true;
+        refreshing = listStale;
         error = null;
         // Any soft reload means a transaction mutation succeeded — bust the portfolio cache.
         if (opts?.soft) invalidatePortfolioCache();
         try {
-            // Stage 1: main filtered rows.
-            const main = await loadMainRows();
-            if (!isClientSessionCurrent(sessionGeneration)) return;
-            mainRows = main;
-
-            // Stage 2: partners + tooltip + asset hydration in parallel.
-            const [partner, tooltipMap] = await Promise.all([loadPartnerRows(main), loadEventTooltipMap(main), ensureAssetsLoaded()]);
-            if (!isClientSessionCurrent(sessionGeneration)) return;
-            partnerRows = partner;
-            eventTooltipMap = tooltipMap;
-
-            // Populate txStore (single source of truth for modals).
-            txStoreSetAll(main, partner);
+            const [list] = await Promise.all([readTransactionsList(), ensureAssetsLoaded()]);
+            // A page already left draws nothing: the table on screen now owns `txStore`. The session's list has the answer.
+            if (request !== listRequest || !pageAlive || !isClientSessionCurrent(sessionGeneration)) return;
+            showList(list);
+            listStale = false;
         } catch (e) {
-            error = e instanceof Error ? e.message : String(e);
+            if (request !== listRequest) return;
+            if (!opts?.background) error = e instanceof Error ? e.message : String(e);
+            else if (pageAlive && isClientSessionCurrent(sessionGeneration)) sayListNotRefreshed(e);
         } finally {
-            loading = false;
+            if (request === listRequest) {
+                loading = false;
+                refreshing = false;
+            }
         }
+    }
+
+    function sayListNotRefreshed(failure: unknown): void {
+        notify({name: 'tx.list.reload-failed', detail: {}, toast: {variant: 'error', message: withRequestId($_, $_('transactions.reloadFailed'), failure)}});
+    }
+
+    /** The list at mount (PERF-5, rule E1): what the session holds is drawn at once, and the server is asked only when
+     *  that may have changed. */
+    async function openList(): Promise<void> {
+        if (!heldTransactionsList()) return reload();
+        try {
+            await ensureAssetsLoaded();
+        } catch {
+            return reload();
+        }
+        if (!pageAlive) return;
+        const held = heldTransactionsList();
+        if (!held) return reload();
+        listStale = !held.current;
+        showList(held.list, listStale);
+        loading = false;
+        if (listStale) await reload({background: true});
     }
 
     // =========================================================================
@@ -204,7 +239,7 @@
         // The first load holds the page's Refresh button (Y11): the reference lists, then the transactions.
         await pageBusy.track('tx-first-load', async () => {
             await Promise.all([ensureTypesLoaded(), loadBrokers(), ensureCurrenciesLoaded($currentLanguage)]);
-            await reload();
+            await openList();
         });
         urlInitialized = true;
         onboardingGuide.maybeStartContextual('transactions_page_guide');
@@ -585,6 +620,7 @@
     }
 
     onDestroy(() => {
+        pageAlive = false;
         markedRow?.removeAttribute('data-highlighted');
         markedRow = null;
     });
@@ -605,6 +641,8 @@
     }
 
     function findLoadedTransaction(txId: number): TXReadItem | null {
+        // A list known old (its refresh has not landed) is not read from: the row is asked by id.
+        if (listStale) return null;
         return mainRows.find((r) => r.id === txId) ?? partnerRows.find((r) => r.id === txId) ?? txStoreGet(txId) ?? null;
     }
 
@@ -653,14 +691,20 @@
         if (mainRows.some((r) => r.id === row.id) || partnerRows.some((r) => r.id === row.id)) return;
         mainRows = [row, ...mainRows];
 
+        const justRead = [row];
         const partnerId = row.related_transaction_id;
         if (partnerId != null && !mainRows.some((r) => r.id === partnerId) && !partnerRows.some((r) => r.id === partnerId)) {
             const partner = await fetchTransactionById(partnerId);
             if (!isClientSessionCurrent(sessionGeneration)) return;
-            if (partner) partnerRows = [...partnerRows, partner];
+            if (partner) {
+                partnerRows = [...partnerRows, partner];
+                justRead.push(partner);
+            }
         }
 
-        txStoreSetAll(mainRows, partnerRows);
+        // On a list known old the store takes only the rows just read.
+        if (listStale) txStoreAddExtras(justRead);
+        else txStoreSetAll(mainRows, partnerRows);
         await waitForDomFrame();
     }
 
@@ -803,6 +847,8 @@
 
     /** Bug3-fix: determine if the view→edit switch should be allowed. */
     let formCanEdit = $derived.by(() => {
+        // The window is outside the inert list: on a list known old it shows, and offers no edit (PERF-5).
+        if (listStale) return false;
         const row = formItems?.[0] ?? null;
         if (!row) return true;
         if (row.related_transaction_id == null) return canEditBroker(row.broker_id);
@@ -849,7 +895,7 @@
     });
 </script>
 
-<div class="space-y-6 text-lf-primary" aria-busy={loading} data-busy={loading ? 'true' : 'false'} data-testid="transactions-page">
+<div class="space-y-6 text-lf-primary" aria-busy={loading || refreshing} data-busy={loading || refreshing ? 'true' : 'false'} data-testid="transactions-page">
     <!-- Header -->
     <div class="flex items-center justify-between flex-wrap gap-4">
         <div class="flex items-center gap-3">
@@ -881,6 +927,7 @@
                     transactionsTableComponent?.resetFilters();
                     clearSelection();
                     filters = {...filters, types: undefined, tags: undefined, broker_id: undefined, asset_id: undefined, without_asset: undefined, date_start: undefined, date_end: undefined, cash: undefined, page: 1};
+                    ageTransactionsList();
                     void pageBusy.track('tx-refresh', () => reload());
                 }}
             />
@@ -903,27 +950,36 @@
             <p class="text-lf-danger-on-soft text-sm">{error}</p>
         </div>
     {:else}
-        <TransactionsTable
-            bind:this={transactionsTableComponent}
-            {mainRows}
-            {partnerRows}
-            {brokers}
-            {eventTooltipMap}
-            currentPage={filters.page ?? 1}
-            pageSize={filters.page_size ?? 50}
-            initialFilters={toTransactionColumnFilters(filters)}
-            onSelectionChange={handleSelectionChange}
-            onLinkedPairClick={handleLinkedPairClick}
-            onEditRow={handleEditRow}
-            onCloneRow={handleCloneRow}
-            onDeleteRow={handleDeleteRow}
-            onViewRow={handleViewRow}
-            onSplitRow={handleSplitRow}
-            onPageChange={handlePageChange}
-            onPageSizeChange={handlePageSizeChange}
-            onFiltersChange={handleColumnFiltersChange}
-            {selectionActions}
-        />
+        <!-- PERF-5: an old list that nothing on the way will replace (its refresh failed) says so for as long as it stays. -->
+        {#if listStale && !refreshing}
+            <div data-testid="tx-list-stale-notice">
+                <InfoBanner variant="warning" message={$_('transactions.reloadFailed')} />
+            </div>
+        {/if}
+        <!-- PERF-5: a list known old is seen and not acted on until the fresh one is applied. -->
+        <div data-testid="tx-list" data-stale={listStale ? 'true' : 'false'} inert={listStale}>
+            <TransactionsTable
+                bind:this={transactionsTableComponent}
+                {mainRows}
+                {partnerRows}
+                {brokers}
+                {eventTooltipMap}
+                currentPage={filters.page ?? 1}
+                pageSize={filters.page_size ?? 50}
+                initialFilters={toTransactionColumnFilters(filters)}
+                onSelectionChange={handleSelectionChange}
+                onLinkedPairClick={handleLinkedPairClick}
+                onEditRow={handleEditRow}
+                onCloneRow={handleCloneRow}
+                onDeleteRow={handleDeleteRow}
+                onViewRow={handleViewRow}
+                onSplitRow={handleSplitRow}
+                onPageChange={handlePageChange}
+                onPageSizeChange={handlePageSizeChange}
+                onFiltersChange={handleColumnFiltersChange}
+                {selectionActions}
+            />
+        </div>
     {/if}
 </div>
 

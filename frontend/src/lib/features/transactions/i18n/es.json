@@ -570,6 +570,7 @@
       "failed": "No se pudieron desenlazar los gastos",
       "target": "{n, plural, one {# gasto ya no enlazado: queda como transacción propia} other {# gastos ya no enlazados: cada uno queda como transacción propia}}"
     },
+    "reloadFailed": "No se han podido actualizar las transacciones: la lista mostrada puede estar desfasada. Pulsa «Recargar desde el servidor».",
     "links": {
       "group": "El grupo",
       "thisRow": "esta fila",

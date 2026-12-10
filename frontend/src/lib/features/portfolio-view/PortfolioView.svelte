@@ -16,6 +16,8 @@
     import {onDestroy, onMount, untrack, type ComponentProps, type Snippet} from 'svelte';
     import {page} from '$app/stores';
     import {_} from '$lib/i18n';
+    import {notify} from '$lib/stores/app/notify.svelte';
+    import {withRequestId} from '$lib/api/requestIdMessage';
     import type {AiExportRequestContext} from '$lib/features/ai-export/aiExportClipboard';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
@@ -340,6 +342,8 @@
         pageAlive = false;
         scopeReload.dispose();
         data.dispose();
+        // A transactions answer landing after the page left fills no other page's store (PERF-5c).
+        txCtl.dispose();
     });
 
     /** The Transazioni tab's rows: kept here, not in the tab, so leaving the tab and coming back asks nothing again. */
@@ -349,6 +353,7 @@
         period: () => ({historyStart: dateRangeCtl.historyStart, start: dateRangeCtl.start, end: dateRangeCtl.end, isMaxPending: dateRangeCtl.isMaxPending}),
         busyKey: busy('transactions'),
         onLoaded: (mainRows, partnerRows) => transactionsWriter?.onLoaded(mainRows, partnerRows),
+        onReloadFailed: (failure) => notify({name: 'tx.list.reload-failed', detail: {}, toast: {variant: 'error', message: withRequestId($_, $_('transactions.reloadFailed'), failure)}}),
     });
     $effect(() => {
         txCtl.sync(activeTab === 'transazioni');
