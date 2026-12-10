@@ -121,7 +121,7 @@
                     <LifeBuoy class="h-4 w-4" aria-hidden="true" />
                 </a>
             {/if}
-            <Button label={$_('instance.awaitingRestore.retry')} variant="primary" onclick={() => onretry()} data-testid="instance-restore-interrupted-retry" />
+            <Button label={$_('common.tryAgain')} variant="primary" onclick={() => onretry()} data-testid="instance-restore-interrupted-retry" />
         </div>
     </div>
 </div>

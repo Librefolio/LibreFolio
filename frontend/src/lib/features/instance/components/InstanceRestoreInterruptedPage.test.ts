@@ -14,7 +14,7 @@
  *     reading `instance.restoreInterrupted.message`; the root also holds the paragraph `instance-restore-interrupted-admin`
  *     (`instance.restoreInterrupted.adminHint`), the note `instance-restore-interrupted-auto`
  *     (`instance.restoreInterrupted.autoReload`) and the button `instance-restore-interrupted-retry` named
- *     `instance.awaitingRestore.retry` (the key of the awaiting page, reused);
+ *     `common.tryAgain` (the key of the awaiting page, reused);
  *   - FB-27 + checkpoint 2 triage (who can solve an interrupted restore alone?): the recovery is a CLI command on the
  *     server, so the help depends on WHO reads the page. The prop `selfHosted?: boolean`, by default
  *     `selfHostedConfirmed()` (`$lib/features/instance/profile`: true only once the server answered `selfhosted`), picks it:
@@ -138,7 +138,7 @@ const OWNER_KEYS = {
 /** The label of the docs link, shown to the administrator of a self-hosted instance. */
 const DOCS_KEY = 'instance.restoreInterrupted.docs';
 /** The retry label: the awaiting page's key, reused. */
-const RETRY_KEY = 'instance.awaitingRestore.retry';
+const RETRY_KEY = 'common.tryAgain';
 /** D7: the label of the support link, a sixth key of this page. */
 const SUPPORT_KEY = 'instance.restoreInterrupted.support';
 /** FB-27: the note shown instead of the support link when the instance names no usable address. */

@@ -1016,7 +1016,6 @@
           "failed": {
             "title": "The copied data could not be read again",
             "body": "Nothing was calculated. Try again, or calculate with the values copied earlier.",
-            "retry": "Try again",
             "proceed": "Calculate with the copied data"
           },
           "notice": {

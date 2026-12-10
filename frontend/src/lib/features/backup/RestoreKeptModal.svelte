@@ -126,7 +126,7 @@
                     <span>{$_(restoreErrorKey(controller.errorCode), {values: {limit: controller.errorLimitMb ?? ''}})}</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <Button label={$_('backup.restore.retry')} icon={RefreshCw} onclick={() => void start()} data-testid="restore-kept-retry" />
+                    <Button label={$_('common.tryAgain')} icon={RefreshCw} onclick={() => void start()} data-testid="restore-kept-retry" />
                 </div>
             {/if}
         </div>

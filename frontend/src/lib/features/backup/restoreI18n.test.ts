@@ -335,7 +335,7 @@ const B4_KEYS: Array<[string, string[]]> = [
     ['the password of a secure archive, asked twice', ['backup.download.password.label', 'backup.download.password.confirmLabel', 'backup.download.password.mismatch']],
     ['the phase that encrypts the archive', ['backup.download.phase.encrypting']],
     ['a password the server refuses for an archive', ['backup.download.errors.password_too_weak']],
-    ['the password of an envelope to restore', ['backup.restore.password.label', 'backup.restore.password.submit', 'backup.restore.password.cancel']],
+    ['the password of an envelope to restore', ['backup.restore.password.label', 'backup.restore.password.submit', 'common.cancel']],
     ['the phase that decrypts the envelope on the server', ['backup.restore.phase.decrypting']],
     ['the refusals of an envelope', ['backup.restore.errors.wrong_password', 'backup.restore.errors.password_required', 'backup.restore.errors.envelope_damaged', 'backup.restore.errors.envelope_unsupported']],
     ['the plugin secrets of the checked copy', ['backup.restore.report.secretsRekeyed', 'backup.restore.report.secretsUnreadable']],
