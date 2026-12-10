@@ -35,7 +35,7 @@ chronology built from `EVENT_HISTORY`, with navigation to the active transaction
 - "Value handed over" (`brokers.lots.modal.historyDetail.handedOver`) on an `ADJUSTMENT_OUT` row. Nothing was sold:
   the units left at 0, an `ADJUSTMENT` having no value, or, for a transfer leg leaving the lots' scope, at that day's
   market value or at their own FIFO cost on a day without a price
-  ([Transfers Across the Scope's Edge](../../../../backend/transactions/lots_analysis_service.md#scope-edge-transfers)).
+  ([Transfers Across the Scope's Edge](../../../../backend/transactions/lots_analysis_service/transfers.md#scope-edge-transfers)).
 - "Proceeds" (`brokers.lots.modal.historyDetail.proceeds`) on every other closure.
 
 **The net breakdown.** When the lot carries allocated FEE/TAX — or its fees or taxes could not be valued (`null`, shown
@@ -49,7 +49,7 @@ carries is not shown.
 
 A transfer leg whose partner sits at a broker outside the analysis scope arrives as an `ADJUSTMENT_IN` or
 `ADJUSTMENT_OUT` row with `scope_boundary` set to `IN` or `OUT`
-([Transfers Across the Scope's Edge](../../../../backend/transactions/lots_analysis_service.md#scope-edge-transfers)).
+([Transfers Across the Scope's Edge](../../../../backend/transactions/lots_analysis_service/transfers.md#scope-edge-transfers)).
 
 Two helpers of `lotChartShared.ts` read it:
 

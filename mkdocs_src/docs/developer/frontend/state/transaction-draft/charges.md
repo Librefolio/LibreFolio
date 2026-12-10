@@ -4,7 +4,7 @@ A charge (a `FEE` or a `TAX`) brought into the workspace is a `PendingOp` of its
 `chargeOf`, the parent's `tempId`. It never uses `pairedWith`, so the pairs' code is untouched. The pure half lives in
 `bulk/bulkCharges.ts`. What the user does with charges — group sync, clone, delete, open, link — is in
 [Charge Actions in the Workspace](charge-actions.md); the backend's rules are in
-[Linked Charges](../../../backend/transactions/linked_charges.md).
+[Linked Charges](../../../backend/transactions/linked_charges/index.md).
 
 ---
 

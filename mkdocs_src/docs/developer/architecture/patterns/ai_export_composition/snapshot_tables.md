@@ -114,7 +114,7 @@ held — has wrong lot figures, so the lot components declare it instead of expo
   `failure_codes`; a `FAILED` reconstruction exports no lot.
 
 The codes are those of the analysis' issues that carry `fails_analysis` (`analysis_failure_codes()`, see
-[A Failed Reconstruction](../../../backend/transactions/lots_analysis_service.md#failed-reconstruction)). The compact
+[A Failed Reconstruction](../../../backend/transactions/lots_analysis_service/pipeline.md#failed-reconstruction)). The compact
 renderer prints the failed Asset by its prompt ref, in the Broker FIFO components from version 3, the Portfolio ones
 from version 4 and `asset.lot_detail` from version 5.
 

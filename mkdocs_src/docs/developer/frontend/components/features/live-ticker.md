@@ -48,8 +48,8 @@ What each view reloads, in silence, once the catch-up is over: see
 ## 🔗 Related
 
 - 📡 [Bulk Current Price Endpoint](../../../api/overview.md#post-apiv1assetspricescurrent-bulk-current-price)
-- 💰 [Asset Architecture](../../../backend/assets/architecture.md) — Sync pipeline and pricing
-- ⏸️ [Provider Pauses](../../../backend/assets/architecture.md#provider-pauses) — The backend's pauses after «too
+- 💰 [Asset Architecture](../../../backend/assets/architecture/index.md) — Sync pipeline and pricing
+- ⏸️ [Provider Pauses](../../../backend/assets/architecture/provider-calls.md#provider-pauses) — The backend's pauses after «too
   many requests», behind `RATE_LIMITED`
 - 🛠️ [Provider Pauses](../../../../admin/settings.md) — The administrator's side: the two variables, and what
   each page shows during a pause

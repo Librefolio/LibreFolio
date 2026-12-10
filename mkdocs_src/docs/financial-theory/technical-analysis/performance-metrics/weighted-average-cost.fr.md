@@ -219,4 +219,4 @@ Cela évite les quantités négatives temporaires et garantit que la VENTE lit t
 - 🔁 **[Achat et vente](../../instruments/transaction-types/buy-sell.md)** — Transactions qui alimentent le pool de PRU
 - 📈 **[NAV / Valeur nette](portfolio-engine/nav.md)** — En quoi la valeur comptable basée sur le PRU diffère de la NAV au prix de marché
 - 📖 **[Valeur comptable](portfolio-engine/book-value.md)** — Coût de base ouvert : la somme des coûts historiques
-- ⚖️ **[PRU et coût de base (manuel du développeur)](../../../developer/backend/transactions/wac.md)** — L'implémentation unique du coût moyen et ses appelants
+- ⚖️ **[PRU et coût de base (manuel du développeur)](../../../developer/backend/transactions/wac/index.md)** — L'implémentation unique du coût moyen et ses appelants

@@ -126,7 +126,7 @@ Indexes: `idx_transactions_broker_date (broker_id, date, id)`, `idx_transactions
   commit.
 - A charge points **one way** at its parent (`parent_transaction_id`): many charges, one parent, no chains.
   `related_transaction_id` stays the link of the three pairs. The rules of the link:
-  [Linked Charges](../../backend/transactions/linked_charges.md).
+  [Linked Charges](../../backend/transactions/linked_charges/index.md).
 - `link_uuid` is accepted by create payloads only as transient batch correlation; it is not a `transactions` column.
 - Tags are stored as CSV for simple `LIKE` queries without a join table.
 
@@ -173,7 +173,7 @@ for the formula, the effects of each transaction type, and examples.
 - **An `ADJUSTMENT` taking units out has no value.** The API refuses a cost on it (`costBasisNotAllowed`, rule 12b),
   and every engine ignores one a row still stores (`FifoInputTransaction.from_transaction()`).
 - **A split of a `TRANSFER` pair or a broker deletion** clears it on the former sender
-  ([Broker Deletion](../../backend/transactions/service.md#broker-deletion)).
+  ([Broker Deletion](../../backend/transactions/service/broker_deletion.md#broker-deletion)).
 
 ### 🧮 How batch Auto-WAC is staged
 

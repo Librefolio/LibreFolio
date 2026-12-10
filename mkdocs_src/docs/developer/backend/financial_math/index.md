@@ -73,9 +73,9 @@ for the conversions. The twins run on the float return series of the risk analyt
 
 | Modules | Developer page | Theory |
 |---------|----------------|--------|
-| `average_cost.py`, `native_cash.py` | [WAC & Cost Basis](../transactions/wac.md) | [Weighted Average Cost](../../../financial-theory/technical-analysis/performance-metrics/weighted-average-cost.md) |
-| `fifo/` | [FIFO Lot Engine](../transactions/fifo_lot_engine.md) | [FIFO Engine](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/index.md) |
-| `lots/` | [Lots Analysis Service](../transactions/lots_analysis_service.md) | [FIFO Lot Analysis](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md) |
+| `average_cost.py`, `native_cash.py` | [WAC & Cost Basis](../transactions/wac/index.md) | [Weighted Average Cost](../../../financial-theory/technical-analysis/performance-metrics/weighted-average-cost.md) |
+| `fifo/` | [FIFO Lot Engine](../transactions/fifo_lot_engine/index.md) | [FIFO Engine](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/index.md) |
+| `lots/` | [Lots Analysis Service](../transactions/lots_analysis_service/index.md) | [FIFO Lot Analysis](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md) |
 | `price_marks.py` | [Price Resolver](../transactions/price_resolver.md) | [Price Resolution](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/price-resolution.md) |
 | `portfolio/` | [The Portfolio Engine](portfolio_engine.md); its data-quality report in [Data Quality Banner](../../frontend/data-quality-banner/index.md); its cache in [FX Architecture](../fx/architecture/storage.md#portfolio-cache-invalidation) | [Portfolio Engine — Mathematical Model](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/index.md) |
 | `returns.py` | [Returns and Price Changes](returns.md) | [ROI](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/roi.md), [TWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md), [MWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md); the gain that recovers a drawdown in [Max Drawdown](../../../financial-theory/technical-analysis/risk-metrics/max-drawdown.md#recovery-time) and [Current Drawdown](../../../financial-theory/technical-analysis/risk-metrics/current-drawdown.md#what-it-takes-to-get-back); the factor of a return series in [Observed Annualization](../../../financial-theory/technical-analysis/risk-metrics/observed-annualization.md) |
@@ -88,8 +88,8 @@ for the conversions. The twins run on the float return series of the risk analyt
 
 ## 🔗 Related
 
-- ⚖️ **[WAC & Cost Basis](../transactions/wac.md)** — The average-cost and native-cash functions, and every caller
-- 🧬 **[FIFO Lot Engine](../transactions/fifo_lot_engine.md)** — The event-sourced lot replay
-- 📊 **[Lots Analysis Service](../transactions/lots_analysis_service.md)** — The orchestration over `fifo/` and `lots/`
+- ⚖️ **[WAC & Cost Basis](../transactions/wac/index.md)** — The average-cost and native-cash functions, and every caller
+- 🧬 **[FIFO Lot Engine](../transactions/fifo_lot_engine/index.md)** — The event-sourced lot replay
+- 📊 **[Lots Analysis Service](../transactions/lots_analysis_service/index.md)** — The orchestration over `fifo/` and `lots/`
 - 📈 **[Price Resolver](../transactions/price_resolver.md)** — The single daily valuation mark
 - 📉 **[Risk Engine](../risk/architecture/index.md)** — Risk analytics, a caller of the layer

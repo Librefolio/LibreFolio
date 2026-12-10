@@ -96,7 +96,7 @@ flowchart TD
    `lambda: provider.search(query)`.
 6. The boundary refuses the call when a required field has no value
    ([`NOT_CONFIGURED`](runtime.md#not-configured)), and during a pause after «too many requests»
-   (`RATE_LIMITED`, [Provider Pauses](../../../backend/assets/architecture.md#provider-pauses)).
+   (`RATE_LIMITED`, [Provider Pauses](../../../backend/assets/architecture/provider-calls.md#provider-pauses)).
 7. Otherwise the operation runs with the plugin's secrets in flight, masked in the log lines and in
    the exception it raises. The exception's texts are hidden whole when the call carries a personal
    secret ([Secrets](secrets.md#secrets)).

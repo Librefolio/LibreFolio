@@ -98,7 +98,7 @@ other.
 
 A FEE or a TAX can name the transaction it was paid for, its **parent** (`parent_transaction_id`). The link, the
 rules the service enforces and the import's review table are on
-[Linked Charges](../../transactions/linked_charges.md); this section is the plugin's side: what to emit, and when to
+[Linked Charges](../../transactions/linked_charges/index.md); this section is the plugin's side: what to emit, and when to
 link.
 
 ### ✂️ Every item is only itself

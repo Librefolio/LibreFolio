@@ -2,7 +2,7 @@
 
 A card of the FX list draws a few hundred points at most. `POST /api/v1/fx/currencies/convert` can answer a conversion
 with the results of one day a week or a month instead of every day, with the rule of the asset price query
-([Sampled Price Series](../../assets/architecture.md#price-query-sampling)).
+([Sampled Price Series](../../assets/architecture/sampling.md#price-query-sampling)).
 
 ## 📝 The fields
 

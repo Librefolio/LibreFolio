@@ -219,4 +219,4 @@ Esto evita cantidades negativas transitorias y garantiza que la VENTA siempre le
 - 🔁 **[Compra y venta](../../instruments/transaction-types/buy-sell.md)** — Transacciones que alimentan el pool del PMC
 - 📈 **[NAV / Patrimonio neto](portfolio-engine/nav.md)** — En qué se diferencia el valor contable basado en el PMC del NAV a precio de mercado
 - 📖 **[Valor contable](portfolio-engine/book-value.md)** — Coste base abierto: la suma de los costes históricos
-- ⚖️ **[PMC y coste base (Manual del desarrollador)](../../../developer/backend/transactions/wac.md)** — La única implementación de coste promedio y sus invocadores
+- ⚖️ **[PMC y coste base (Manual del desarrollador)](../../../developer/backend/transactions/wac/index.md)** — La única implementación de coste promedio y sus invocadores

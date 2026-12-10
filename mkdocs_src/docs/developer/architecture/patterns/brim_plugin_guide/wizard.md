@@ -355,7 +355,7 @@ return info !== null && txDate !== '' && txDate < info.openedAt;
 
 Do not re-check the batch's date range either. The import confirms through the transaction batch, whose `check_dates()`
 refuses a date after tomorrow by the server's calendar (`latest_range_end()`) with `dateOutOfRange` on `date`, and the
-batch is not saved ([Transaction dates](../../../backend/transactions/service.md#transaction-dates)). There is no
+batch is not saved ([Transaction dates](../../../backend/transactions/service/input_limits.md#transaction-dates)). There is no
 earliest date; the wizard asks for a confirmation before a date earlier than 1900.
 
 For the rows it keeps, a plugin emits the operation date the report states. A row whose value or settlement date is

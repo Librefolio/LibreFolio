@@ -108,7 +108,7 @@ Every test entry point goes through `configure_test_runtime()`: `dev.py test`, a
   before each test that lost it. The modules that configure the lane at collection remove it, so a value set only
   once at import would leave the limit on in a combined run.
 - `dev.py server --test` also sets `LIBREFOLIO_PROBE_RATE_LIMIT=0`: the per-user limit of the
-  [provider probe](../../backend/assets/architecture.md#provider-probe) is off, since the E2E suites probe many times
+  [provider probe](../../backend/assets/architecture/provider-calls.md#provider-probe) is off, since the E2E suites probe many times
   as one user. Its own tests build their limiters in-process.
 - `--lane-setting NAME=VALUE` lets a lane set `LIBREFOLIO_PROFILE`, `LIBREFOLIO_FRAME_PROTECTION` and
   `LIBREFOLIO_CSP_REPORT_ONLY` (`TEST_LANE_SETTABLE`), none of them a secret, so a suite can run on the managed

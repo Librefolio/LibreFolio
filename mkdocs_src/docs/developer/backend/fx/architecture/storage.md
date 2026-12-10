@@ -20,7 +20,7 @@ One row per pair and day is enough: a reader that wants the other direction divi
 
 ## 📅 The dates a rate may have {: #stored-rate-dates }
 
-A rate keeps to the [last storable date](../../assets/architecture.md#stored-date-bounds) of the prices: tomorrow by
+A rate keeps to the [last storable date](../../assets/architecture/price-writes.md#stored-date-bounds) of the prices: tomorrow by
 the server's calendar (`latest_stored_date()`, `backend/app/utils/date_range_limits.py`). There is no first date:
 0001-01-01 is a valid rate date.
 

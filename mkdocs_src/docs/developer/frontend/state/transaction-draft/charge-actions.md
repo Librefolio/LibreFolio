@@ -173,4 +173,4 @@ One helper in `chargeLinkRules.ts` names a row in the texts of the charges: `#12
 - the panel's title and the reference badge of each row of its group trees (`parentRefs` / `chargeRefs`, which the
   workspace passes for both of its panels, and `linkedRefs` for «Link»);
 - the names the workspace hands the Form for its windows (`_rowRef`, `ChargeDraft.ref`,
-  [Linked Charges](../../../backend/transactions/linked_charges.md#group-data)).
+  [Linked Charges](../../../backend/transactions/linked_charges/group.md#group-data)).

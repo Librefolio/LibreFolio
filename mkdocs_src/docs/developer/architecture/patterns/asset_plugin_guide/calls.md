@@ -75,7 +75,7 @@ provider: `call_provider()` stops calling it for a while. Meanwhile it answers e
 | A `Retry-After` the source sent | honoured, up to 24 h |
 
 A cached value is still served meanwhile. What each caller returns during a pause is in
-[Asset Architecture → Provider Pauses](../../../backend/assets/architecture.md#provider-pauses).
+[Asset Architecture → Provider Pauses](../../../backend/assets/architecture/provider-calls.md#provider-pauses).
 
 !!! example "Three refusals in a row"
 

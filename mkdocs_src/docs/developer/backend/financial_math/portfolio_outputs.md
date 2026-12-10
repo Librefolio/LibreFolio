@@ -148,7 +148,7 @@ The seven daily series of `POST /portfolio/lots/analysis` follow the same idea. 
 `through`, both included, inside the response's `range`, and the analysis never walks the calendar: the builders run
 only on the days the converted market price or an event can change (`lots/change_days.py`), and `history_steps` merges
 identical rows, with the exponent of every Decimal. Expanding the steps gives the daily answer field for field; a
-missing rate is a gap. Details: [Change Days](../transactions/lots_analysis_service.md#change-days).
+missing rate is a gap. Details: [Change Days](../transactions/lots_analysis_service/change-days.md#change-days).
 
 ---
 

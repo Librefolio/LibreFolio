@@ -1,0 +1,149 @@
+# 💸 Economic Allocation Stage
+
+After the replay loop, `run()` calls `_allocate_economics()`. The stage is **read-only** on inventory: quantities,
+fragments and closures never change. It reads `economic_events` — `DIVIDEND`, `INTEREST`, `REWARD`, `FEE`, `TAX`, each
+with a `native_amount` and a `target_amount` — and produces:
+
+- per-lot accumulators (`economic_accumulators_by_lot`);
+- an audit trail (`economic_allocation_groups`);
+- asset-level orphans (`asset_orphan_income`, `asset_orphan_fees`, `asset_orphan_taxes`).
+
+!!! info "Costs without an asset are out of scope here"
+
+    A `FEE` / `TAX` with `asset_id = null` never reaches `economic_events`: the Portfolio Engine accounts for it.
+
+---
+
+## 💵 Income (`DIVIDEND` / `INTEREST` / `REWARD`)
+
+`_allocate_income_pools()` groups income by pool key `(broker, date, economic_type, native_currency, target_currency)`
+and shares each pool among the eligible lots.
+
+- **Eligibility is D-1.** A lot is eligible if it has open **LONG** quantity at the end of `date - 1`, at the paying
+  broker, quantity that left it `IN_TRANSIT` included (`eligible_income_quantity()`, `eligibility.py`). A `BUY` on the
+  income date is not eligible; a lot closed by the end of `date - 1` is not either.
+- **One eligibility rule.** Yield on Cost (`backend/app/services/financial_math/yield_on_cost.py`) counts eligible
+  quantity with the same public function.
+- **Weights.** `w_i = EligibleQty_i / Σ EligibleQty_j`, shared with a running remainder so the pool total is kept
+  exactly.
+- **Signed amounts.** A pool sums its amounts with their sign, as the Dashboard does (`NativeCash.flows()` keeps income
+  signed): a negative correction lowers the lots' income, and an orphan pool can be negative.
+- **No eligible lot.** The whole pool becomes `asset_orphan_income`, with an `ASSET_INCOME_NO_ELIGIBLE_LOTS` issue and
+  an audit group tagged `ASSET_INCOME_HOLDINGS`.
+- **`REWARD`.** Its income is its value on receipt, shared like a dividend among the lots held the day before. With
+  none (an airdrop, a learning reward) it goes to the `LONG` lot the reward opened, audit rule `REWARD_OWN_LOT`, never
+  to orphan income.
+
+!!! example "A dividend over two lots"
+
+    At the end of 9 May an older lot holds 30 units and a newer one 10 at the paying broker. A dividend of 40.00 on
+    10 May gives 30.00 to the first and 10.00 to the second. A lot bought on 10 May gets nothing.
+
+---
+
+## 💸 FEE / TAX
+
+`_allocate_cost_pools()` first serves the **linked charges** (a `FEE` or `TAX` with a `parent_transaction_id`), then
+pools the rest.
+
+```mermaid
+flowchart TD
+  C[FEE / TAX] --> W{parent dated after<br/>replay_until?}
+  W -->|yes| O1[orphan:<br/>PARENT_AFTER_RANGE]
+  W -->|no| P{parent kind}
+  P -->|replayed BUY / SELL| T[LINKED_TRADE]
+  P -->|DIVIDEND / INTEREST| I[LINKED_INCOME<br/>or orphan]
+  P -->|none of these| L[day's pool:<br/>the ladder]
+```
+
+### 🔗 A charge linked to a trade
+
+A charge whose parent is a `BUY` / `SELL` of its broker that the engine replayed goes, alone, to `_split_trade_cost` of
+that trade, whatever the charge's date. That trade's lots are those it opened and those it closed, in the run's
+matching order. The audit group has rule `LINKED_TRADE` and the charge's date (`_linked_trade_operations`).
+
+### 💰 A charge linked to an income
+
+A charge whose parent is a `DIVIDEND` / `INTEREST` of its broker, not after `replay_until` (`_linked_income_parent`),
+goes alone to the lots that earned that income.
+
+- **Lots and weights.** `_holding_operations(income broker, day before the income, …, "INCOME")`: the same D-1
+  eligibility and quantity weights as the income's `ASSET_INCOME_HOLDINGS` group and as a `SAME_DAY_INCOME` tax.
+- **Audit.** Rule `LINKED_INCOME`, the charge's date; its `INCOME` operation carries the income's id as
+  `operation_transaction_id`. A same-day tax linked to its income takes this branch too.
+- **No lot earned the income.** The charge is an orphan with it: an empty `LINKED_INCOME` group, the whole charge as
+  `native_orphan` / `target_orphan`, and `ASSET_COST_LINKED_INCOME_NO_ELIGIBLE_LOTS`, dated on the charge, with
+  `parent_transaction_id` and `parent_date` in its params.
+
+**An income of amount 0** has no engine event: the service's income loader keeps `amount != 0` only, while the API
+accepts one (a dividend whose tax was withheld with nothing paid out). A charge linked to it reads the parent's facts
+instead: `event.parent`, loaded by `_load_linked_parents` with no amount filter. The same branch then applies; the
+income's amount plays no part in the weights. When the engine has an event for the parent, the event wins.
+
+### ⏳ A charge waiting for its parent
+
+With `replay_until` set, a charge whose parent of its broker — a `BUY` / `SELL` or a `DIVIDEND` / `INTEREST` — is dated
+after it goes on no lot (`_waiting_parent`). The parent is found in the replayed rows, then in the income events, then
+in the event's `parent` facts (`LinkedParent`: date, type, broker).
+
+- It is an orphan with its own group, `LINKED_TRADE` or `LINKED_INCOME` by the parent's kind, no operations, the
+  whole charge as `native_orphan` / `target_orphan`.
+- Its issue is `ASSET_COST_LINKED_PARENT_AFTER_RANGE`, with `parent_transaction_id` and `parent_date`.
+- It stays so until the analysis reaches the parent.
+
+**Joins the day's pool instead:** a charge linked to a parent the engine knows nothing about (no event, no facts), to
+another broker's row, or to a trade that opened and closed nothing; and a trade parent after the last replayed
+transaction when `replay_until` is `None`.
+
+### 🪜 The pool ladder
+
+The rest is pooled and matched to operations by `_match_cost_operations`, weighting by `target_amount`. The weights
+keep every same-day trade, also one a linked charge already served, so an unlinked charge lands where it would without
+the link. A cost pool sums its amounts in absolute value, as the Dashboard counts fees and taxes.
+
+| Cost | Matching order (the first non-empty wins) |
+|------|----------------------------------------|
+| `FEE` | same-day trades → previous-day trades → holdings fallback → orphan |
+| `TAX` | same-day income → same-day trades → previous-day income → previous-day trades → holdings fallback → orphan |
+
+- **Rule per group:** `LINKED_TRADE`, `LINKED_INCOME`, `SAME_DAY_MIXED_TRADES`, `SAME_DAY_TRADES`,
+  `PREVIOUS_DAY_TRADES`, `OPEN_LOTS_FALLBACK`, and the income variants (`SAME_DAY_INCOME`, `PREVIOUS_DAY_INCOME`).
+- **Order:** within each cost type the linked groups (`LINKED_TRADE` and `LINKED_INCOME` in one list) come first, by
+  charge date and id.
+- **Crossing to lots:** a cost on a matched trade goes to the lots that trade touched — the lot a `BUY` opened, the lots
+  a `SELL` consumed — so it follows the lots the matching already chose.
+- **No target:** the cost becomes `asset_orphan_fees` / `asset_orphan_taxes`, with `ASSET_COST_NO_ELIGIBLE_LOTS`.
+
+!!! tip "Per-pool conservation (locked by tests)"
+
+    For every pool: `Σ allocated_to_lots + orphan == converted pool total`. `TestEconomicConservation` asserts it, so
+    income, fees and taxes are never lost or counted twice.
+
+---
+
+## 🔎 Three-level audit
+
+Each pool emits:
+
+1. an `EconomicAllocationGroup`;
+2. its `operation_allocations`, one per matched `BUY` / `SELL` / income;
+3. their `lot_allocations`, one per lot.
+
+Each level carries `source_transaction_ids`, `rule`, `weight`, and both `native_*` and `target_*` amounts. The service
+maps them to `economic_allocation_groups` in the response. The frontend does not draw this provenance; it shows the net
+breakdown only.
+
+---
+
+## 📈 Net annualization handoff
+
+The engine returns realized P&L and the economic accumulators. `lot_summary_figures()`
+(`financial_math/lots/summary.py`), called by `LotsAnalysisService._build_lot_summaries()`:
+
+1. derives `total_pnl`;
+2. subtracts the allocated FEE / TAX into `net_total_pnl`;
+3. computes `net_total_return`;
+4. annualizes **that net figure** over `opening_date → closing_date` (closed lots) or `opening_date → analysis_end`
+   (open lots).
+
+So `LotSummarySchema.annualized_return` annualizes `net_total_return`, not the gross `total_return`.

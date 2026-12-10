@@ -537,4 +537,4 @@ The **Unified Lots Table** lists exactly the per-lot rows $i$ that the aggregate
 - 🔁 **[Buy & Sell](../../../instruments/transaction-types/buy-sell.md#fifo-matching)** — brief FIFO matching overview
 - 💸 **[Dividend & Interest](../../../instruments/transaction-types/dividend-interest.md)** — source of asset-linked income events
 - 💰 **[Taxation](../../../fundamentals/taxation.md)** — capital gains, matching methods, and the Italian rule (LIFO in the self-declared regime)
-- ⚙️ **[Lots Analysis Service](../../../../developer/backend/transactions/lots_analysis_service.md)** — developer implementation deep-dive
+- ⚙️ **[Lots Analysis Service](../../../../developer/backend/transactions/lots_analysis_service/index.md)** — developer implementation deep-dive

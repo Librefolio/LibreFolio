@@ -43,7 +43,7 @@ flowchart LR
 its daily and signal blocks: the expansion into one item per day is unchanged while `convert_bulk()` receives fewer
 items.
 
-The [price query](../../assets/architecture.md#price-query-observation) applies the same idea to a price series
+The [price query](../../assets/architecture/price-query.md#price-query-observation) applies the same idea to a price series
 through `backend/app/services/assets/observed_prices.py`, which asks `convert_bulk()` itself for each (price row, rate
 row) pair.
 

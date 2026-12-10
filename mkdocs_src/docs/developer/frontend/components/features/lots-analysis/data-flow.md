@@ -26,7 +26,7 @@ When the panel opens or the asset / broker / date-range scope changes, `LotsAnal
 - `INCOME_EVENTS`
 
 and `matching_methods: ['FIFO', 'LIFO']`: both methods in one answer, the common parts once and one block per method
-under `methods` (see [Response Shape](../../../../backend/transactions/lots_analysis_service.md#response-shape)).
+under `methods` (see [Response Shape](../../../../backend/transactions/lots_analysis_service/api.md#response-shape)).
 
 When the reward allocation is **MERGED**, the body also carries `reward_allocation: 'MERGED'`
 (see [Reward allocation](panel.md#lots-reward-allocation)); with `OWN_LOT` the field is left out.

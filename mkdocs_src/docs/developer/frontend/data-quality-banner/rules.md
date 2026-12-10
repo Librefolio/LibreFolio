@@ -112,7 +112,7 @@ portfolio risk results that read it can turn `PARTIAL`.
 `PortfolioService._missing_cost_basis_assets()` lists the assets whose average cost, in the engine run behind the report,
 has an acquisition of unknown cost (`AverageCost.unknown_cost_movement_ids`): a `TRANSFER` or `ADJUSTMENT` adding
 quantity, not split-linked, without `cost_basis_override` (see
-[WAC & Cost Basis](../../backend/transactions/wac.md#diagnostics)).
+[WAC & Cost Basis](../../backend/transactions/wac/callers.md#diagnostics)).
 
 - The engine replays the whole history up to the end date, so the position need not be open any more.
 - Each asset appears once, as `(asset_id, name)`, whatever the number of brokers.
@@ -158,9 +158,9 @@ ratio counts as missing, and only the ratio is dropped:
 
 `PortfolioService._invalid_split_assets()` turns them into one `(asset_id, name)` per asset, ids ascending, in
 `get_summary()` and in `get_report()` without a summary. The CTA opens the first asset: the user fixes the ratio in its
-events, where the API refuses a ratio not above 0 (see [Asset Events](../../backend/assets/events.md)). The FIFO lots
+events, where the API refuses a ratio not above 0 (see [Asset Events](../../backend/assets/events/index.md)). The FIFO lots
 analysis skips the split and reports nothing for it (see
-[Lots Analysis Service](../../backend/transactions/lots_analysis_service.md)).
+[Lots Analysis Service](../../backend/transactions/lots_analysis_service/index.md)).
 
 ---
 
@@ -253,5 +253,5 @@ the engine only, and still reports `MISSING_COST_BASIS`, `INVALID_SPLIT_RATIO` a
 The FIFO lots analysis reports in its own `data_quality` every conversion it could not make — in its WAC lines, its
 daily valuation and every other figure it returns, merged per pair — and the WAC lines' acquisitions of unknown cost.
 Any such gap turns a `COMPLETE` analysis `DEGRADED`; see
-[Lots Analysis Service — FX Conversion](../../backend/transactions/lots_analysis_service.md#fx-conversion) and
-[WAC Lines](../../backend/transactions/lots_analysis_service.md#wac-lines).
+[Lots Analysis Service — FX Conversion](../../backend/transactions/lots_analysis_service/fx-conversion.md#fx-conversion) and
+[WAC Lines](../../backend/transactions/lots_analysis_service/histories.md#wac-lines).

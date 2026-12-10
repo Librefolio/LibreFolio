@@ -39,8 +39,8 @@ requests)` answers the same values as steps, with far fewer items. Its callers:
 | Caller | Reads the steps through |
 |:-------|:------------------------|
 | [Portfolio engine](../../financial_math/portfolio_engine.md#portfolio-package) (`_preload_fx_rates()`) | `AskedDayRates` (`financial_math/fx_rates.py`): answers on the asked days only |
-| [Native cash](../../transactions/wac.md#compute-native-cash) (`compute_native_cash()`) | the steps themselves |
-| [Lots analysis](../../transactions/lots_analysis_service.md#fx-conversion) (`FxRateResolver`) | one window per currency of the market price series, kept in `AskedDayRates` |
+| [Native cash](../../transactions/wac/native_cash.md#compute-native-cash) (`compute_native_cash()`) | the steps themselves |
+| [Lots analysis](../../transactions/lots_analysis_service/fx-conversion.md#fx-conversion) (`FxRateResolver`) | one window per currency of the market price series, kept in `AskedDayRates` |
 | Price query (`backend/app/services/assets/observed_prices.py`), [stretch conversion](stretch-conversion.md) | the rate row of each day |
 
 ### 📥 Input and output

@@ -2,7 +2,7 @@
 
 The CoinGecko provider prices cryptocurrencies from [CoinGecko](https://www.coingecko.com/), through its official
 Python SDK, `coingecko-sdk`, pinned at **5.1.0** in the `Pipfile`. It gives the current price, in bulk too, the daily
-history, search, metadata and the coin's page. It needs an API key: the free Demo plan is enough (project 76).
+history, search, metadata and the coin's page. It needs an API key: the free Demo plan is enough.
 
 📖 **User Guide**: [CoinGecko — User Manual](../../../user/assets/providers/coingecko.md)
 
@@ -50,7 +50,7 @@ never imports another:
 
 ## 🚪 The SDK's Door (`services/coingecko/sdk.py`)
 
-The P0 trial (journal `76_cryptoPrices/prove/`) fixed four rules:
+Four rules hold for every call:
 
 1. **No retry, no sleep.** The SDK retries twice by default and sleeps a 429's `Retry-After` (60 s measured) inside the
    provider's thread. `max_retries=0`: a refusal leaves at once as `AssetRateLimitedError` with its `Retry-After`, and
@@ -109,7 +109,7 @@ flowchart LR
   request never meets 10012. A range wholly before that day asks nothing.
     - The answer says that first day in `FAHistoricalData.history_starts`. The refresh reports it when the range asked
         started earlier, and the interface tells the user to load the days before with *Import CSV* in the asset's price
-        editor ([The Source's First Day](architecture.md#history-starts)).
+        editor ([The Source's First Day](architecture/sync.md#history-starts)).
     - The Pro plan asks from the start it was given; `"min"` is 28/04/2013, CoinGecko's first day (`COINGECKO_FIRST_DAY`).
 - **Very small prices.** The `close` column keeps 12 decimal places, so PEPE (3.5e-06 €) keeps 7 significant digits:
   an error under 0.1 % down to about 1e-9. A price below 1e-12 becomes 0 and is discarded.
@@ -118,11 +118,12 @@ flowchart LR
 
 - **Search** (`search`): `/search?query=…`. Only its coins are kept, never its NFTs, exchanges or categories.
     - The coins are ordered by `market_cap_rank`; a coin without a rank comes last, in CoinGecko's order.
-    - A row is `identifier=<id>`, `identifier_type=OTHER`, the coin's name alone (TL40: the name its metadata gives,
-        so «Ask the provider» offers no rename; the symbol is the ticker), `type` CRYPTO, with the user's
-        `preferred_currency` as `currency` and as `vs_currency`. A blank query asks nothing.
-    - The row's `icon_url` is the coin's logo, `large` of the answer (S3): the very image the metadata gives the asset,
-        so the browser asks it once.
+    - A row is `identifier=<id>`, `identifier_type=OTHER`, `type` CRYPTO, with the user's `preferred_currency` as
+        `currency` and as `vs_currency`. A blank query asks nothing.
+    - Its name is the coin's name alone, the one its metadata gives, so «Ask the provider» offers no rename; the symbol
+        is the ticker.
+    - The row's `icon_url` is the coin's logo, `large` of the answer: the very image the metadata gives the asset, so
+        the browser asks it once.
     - `test_search_query` is `"bitcoin"`, so search is on. Without a key it answers `NOT_CONFIGURED`.
 - **Metadata** (`fetch_asset_metadata`): `/coins/{id}` with no localization, tickers, market data, community or
   developer data, and no sparkline. It gives:
@@ -136,7 +137,7 @@ flowchart LR
 ## 🖼️ The Provider's Icon
 
 `get_icon` is CoinGecko's own favicon by URL, `https://www.coingecko.com/favicon.ico`, as Yahoo's, justETF's and Borsa
-Italiana's icons are theirs: it follows CoinGecko's own updates, and no file is bundled (the developer's choice, P1b-b).
+Italiana's icons are theirs: it follows CoinGecko's own updates, and no file is bundled.
 
 - **What it costs:** a browser that shows the icon asks coingecko.com for that image, as it asks the other providers'
   hosts for theirs.
@@ -149,17 +150,19 @@ Italiana's icons are theirs: it follows CoinGecko's own updates, and no file is 
 CoinGecko's terms ask for its data to be shown with «Powered by CoinGecko», linked to its site. `attribution` returns
 it as a constant `FAProviderAttribution`. `GET /assets/provider` exposes it.
 
-Where it is shown is the developer's decision (TL42, 23/11/2026): on CoinGecko's own pages only, its card in Settings ›
-Plugins (`ProviderAttributionNote`) and its user-guide page. The screens that show its prices or its profile (the asset page, its Profile tab, the asset
-list, the Dashboard positions, the search, «Provider Data Comparison») carry no line: the asset shows CoinGecko's icon,
-and its page links to the coin on coingecko.com.
+It is shown on CoinGecko's own pages only: its card in Settings › Plugins (`ProviderAttributionNote`) and its
+user-guide page.
+
+The screens that show its prices or its profile carry no line: the asset page, its Profile tab, the asset list, the
+Dashboard positions, the search, «Provider Data Comparison». There the asset shows CoinGecko's icon, and its page links
+to the coin on coingecko.com.
 
 The brand phrase is shown as CoinGecko writes it, in every language.
 
 ## 🧪 Tests
 
-No suite a lane runs reaches the real CoinGecko: the real SDK runs on an `httpx.MockTransport` with the P0 trial's
-recorded bodies (`backend/test_scripts/fixtures/coingecko/`, no key in them). Only the generic external tests can, with
+No local suite reaches the real CoinGecko: the real SDK runs on an `httpx.MockTransport` with recorded bodies
+(`backend/test_scripts/fixtures/coingecko/`, no key in them). Only the generic external tests can, with
 the key in the environment.
 
 | Suite | What it pins |

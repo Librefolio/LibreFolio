@@ -70,7 +70,7 @@ in `process_bind_param()`, whoever writes it. No ±inf reaches a `RealDecimal` c
 
 A `SUM` adds the stored doubles, not the decimals. Sum the values read back in Python, with `financial_math`
 (`position_quantities()`, `native_balances()`), as the
-[balance queries](../../backend/transactions/service.md#balance-queries) do.
+[balance queries](../../backend/transactions/service/balances.md#balance-queries) do.
 
 ## 🚧 Decimal Input Limits {: #decimal-input-limits }
 
@@ -95,9 +95,9 @@ one failed, with its maximum. Trailing zeros do not count.
 - **A manual volume** is checked for its size only (`integer_digits_issue()`): its decimals pass, and read back
   rounded.
 
-See [Decimal limits](../../backend/transactions/service.md#decimal-limits),
-[Asset Architecture](../../backend/assets/architecture.md) for prices and
-[Asset Events](../../backend/assets/events.md) (`EVENT_TOO_MANY_DIGITS`).
+See [Decimal limits](../../backend/transactions/service/input_limits.md#decimal-limits),
+[Asset Architecture](../../backend/assets/architecture/index.md) for prices and
+[Asset Events](../../backend/assets/events/index.md) (`EVENT_TOO_MANY_DIGITS`).
 
 !!! example "A quantity over its limits"
 
@@ -162,7 +162,7 @@ Every timestamp column (`created_at`, `updated_at`, `fetched_at`, `expires_at`, 
 
 `price_history.fetched_at` is the time of the row's last change, not of its last read: a live quote equal to today's
 row stamps nothing
-([Current Quotes and Today's OHLC](../../backend/assets/architecture.md#current-quotes-and-todays-ohlc)).
+([Current Quotes and Today's OHLC](../../backend/assets/architecture/current-quotes.md#current-quotes-and-todays-ohlc)).
 
 - **Column type.** Every `datetime` field of a model declares `sa_type=UtcDateTime`
   (`backend/app/db/utc_datetime.py`): a column over `DateTime` that keeps the text above on disk and speaks aware UTC

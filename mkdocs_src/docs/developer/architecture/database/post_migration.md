@@ -133,7 +133,7 @@ another broker as a `TRANSFER`, `CASH_TRANSFER` or `FX_CONVERSION` without its p
 `TRANSFER` (`TRANSFER_PAIR_MISSING`), and the Dashboard counts it as capital at its market value on its date.
 
 `delete_by_broker()` converts that half as it deletes the broker
-([Broker Deletion](../../backend/transactions/service.md#broker-deletion)); this fix converts, once, the halves
+([Broker Deletion](../../backend/transactions/service/broker_deletion.md#broker-deletion)); this fix converts, once, the halves
 already in a database.
 
 - **Detect.** `detect()` writes nothing. It selects the rows of the three paired types whose link is NULL or names a
@@ -212,7 +212,7 @@ and refuses one that is still unknown (422); this fix repairs the rows already s
 A database may hold the giving leg of a `TRANSFER` without its partner: a broker deletion in releases up to 1.2 left it so
 when the deleted broker had received units through it. `delete_by_broker()` turns such a leg into an `ADJUSTMENT`
 taking its units out, with no value: its units only leave the quantity, and the FIFO lots and the Dashboard realize
-their cost as a loss ([Broker Deletion](../../backend/transactions/service.md#broker-deletion)).
+their cost as a loss ([Broker Deletion](../../backend/transactions/service/broker_deletion.md#broker-deletion)).
 
 The legs already in a database get the same from `backend/app/services/transactions/lone_transfer_legs.py`, a step
 that runs right after the fixes, in two places.

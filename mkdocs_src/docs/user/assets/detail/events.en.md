@@ -71,4 +71,4 @@ with $V_0$ the initial value and $I(d)$ the interest accrued so far. For a marke
 - 🧮 **[Scheduled Investment](../providers/scheduled-investment.md)** — Provider that generates events from interest schedules
 - 📚 **[Asset Events (Financial Theory)](../../../financial-theory/instruments/asset-events/index.md)** — Detailed analysis of each event type
 - 💸 **[Transaction Types (Financial Theory)](../../../financial-theory/instruments/transaction-types/index.md)** — Transactions vs events
-- 🛠️ **[Asset Events (developer)](../../../developer/backend/assets/events.md)** — For developers: how events are stored and refreshed
+- 🛠️ **[Asset Events (developer)](../../../developer/backend/assets/events/index.md)** — For developers: how events are stored and refreshed

@@ -76,7 +76,7 @@ graph TD
 - 🔐 **[Access Control (RBAC)](../access_control/index.md)**: role-based broker access (Owner/Editor/Viewer).
 - ⚙️ **[Settings System](../settings/index.md)**: user preferences and global settings.
 - 📥 **[BRIM Architecture](../../backend/brim/architecture/index.md)**: Broker Report Import Manager.
-- 📈 **[Asset Pricing](../../backend/assets/architecture.md)**: asset data fetching and metadata.
+- 📈 **[Asset Pricing](../../backend/assets/architecture/index.md)**: asset data fetching and metadata.
     - 🔎 **[Asset Search & Link-Finder](../../backend/assets/search_link_finder.md)**: the three-layer interactive
       search (on-site → `ddgs` web link-finder → `resolve_url`). Best-effort, last resort, and **never** used on
       automated price fetches.

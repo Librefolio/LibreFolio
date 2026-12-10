@@ -499,4 +499,4 @@ La **Tabella Unificata dei Lotti** elenca esattamente le righe per lotto $i$ che
 - 🔁 **[Acquisto e Vendita](../../../instruments/transaction-types/buy-sell.md#fifo-matching)** — breve panoramica dell'abbinamento FIFO
 - 💸 **[Dividendi e Interessi](../../../instruments/transaction-types/dividend-interest.md)** — fonte degli eventi di reddito collegati all'asset
 - 💰 **[Tassazione](../../../fundamentals/taxation.md)** — plusvalenze, metodi di abbinamento e la regola italiana (LIFO nel regime autodichiarato)
-- ⚙️ **[Lots Analysis Service](../../../../developer/backend/transactions/lots_analysis_service.md)** — approfondimento sull'implementazione per sviluppatori
+- ⚙️ **[Lots Analysis Service](../../../../developer/backend/transactions/lots_analysis_service/index.md)** — approfondimento sull'implementazione per sviluppatori

@@ -108,7 +108,7 @@ Assets and FX tables. `FIXED_PERIODS` lists their keys and calendar days, in dis
 
 1. `fixed_period_dates(as_of)` names the days to value: `as_of`, then `as_of − days` for each period.
 2. The caller values those days: the last stored price on or before each
-   ([`POST /assets/prices/period-changes`](../assets/architecture.md#fixed-period-changes)), or the rate
+   ([`POST /assets/prices/period-changes`](../assets/architecture/period-changes.md#fixed-period-changes)), or the rate
    `convert_bulk()` gives on it ([`POST /fx/currencies/period-changes`](../fx/architecture/period-changes.md#fixed-period-changes)).
 3. `fixed_period_changes(values, as_of)` gives each period both orientations, as fractions: `change_ratio`,
    `value(as_of) / value(as_of − days) − 1`, and `inverse_change_ratio`, `value(as_of − days) / value(as_of) − 1`, the
@@ -146,7 +146,7 @@ It returns a frozen `RangeChange` of unrounded Decimals:
 The asset detail page reads it from `POST /assets/prices/period-changes` for its stored series, and from
 `POST /assets/prices/current?range_start=…` for a page whose range ends on a live quote: that call applies the same
 function with the current price, live or stored, as the anchor
-([Current Quotes and Today's OHLC](../assets/architecture.md#current-quotes-range-change)).
+([Current Quotes and Today's OHLC](../assets/architecture/current-quotes.md#current-quotes-range-change)).
 
 !!! example "A share written down to nothing"
 

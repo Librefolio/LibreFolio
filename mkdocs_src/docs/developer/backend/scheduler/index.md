@@ -88,5 +88,5 @@ writes nothing.
   page poll current prices
 - ⏳ **[Updating prices…](../../frontend/components/features/live-ticker/price-refresh.md#price-refresh)** — how the web app follows a
   catch-up, and its notice
-- 💰 **[Asset Architecture](../assets/architecture.md)** — pricing provider pipelines and sync steps
+- 💰 **[Asset Architecture](../assets/architecture/index.md)** — pricing provider pipelines and sync steps
 - ⚙️ **[Settings System](../../architecture/settings/index.md)** — dynamic global configuration
