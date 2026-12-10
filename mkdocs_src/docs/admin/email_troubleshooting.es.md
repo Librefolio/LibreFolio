@@ -25,7 +25,7 @@ Dónde actúas, en las tablas de esta página:
 | --- | --- | --- |
 | **`.env`** — el archivo `.env` de LibreFolio ([dónde se encuentra](email.md#where-it-lives)) | Las variables `LIBREFOLIO_SMTP_…` y `LIBREFOLIO_PUBLIC_URL` | Reinicia LibreFolio. Con Docker Compose, ejecuta `docker compose up -d`. |
 | **Servidor SMTP** — el servidor o el proveedor | Inicio de sesión, remitentes permitidos, certificado, servidor de retransmisión | Vuelve a enviar el correo de prueba. |
-| **Interfaz** — **Configuración › Administración › Correo electrónico**, [Perfil](../user/settings/profile.md), [Usuarios e invitaciones](users.md#actions) | Estado, correo de prueba, tu dirección, las cuentas | Sin reinicio. |
+| **Interfaz** — **Configuración › Administración › Correo electrónico**, [Perfil](../user/settings/profile.md), [Usuarios e invitaciones](users/accounts.md#actions) | Estado, correo de prueba, tu dirección, las cuentas | Sin reinicio. |
 | **Registro** | La respuesta exacta del servidor y el código | [Qué dice el registro](#logs): dónde leerlo. |
 
 ### ⚙️ Problemas de configuración {: #configuration-problems }
@@ -75,7 +75,7 @@ La respuesta exacta del servidor está en el registro ([Qué dice el registro](#
 | El correo está desactivado o no funciona en esta instancia. | `EMAIL_UNAVAILABLE` | La configuración cambió desde que abriste el diálogo, por ejemplo tras un reinicio | **Interfaz**: [Configuración › Administración › Correo electrónico](email.md#email-tab). |
 | Los correos no pueden llevar enlaces: LIBREFOLIO_PUBLIC_URL no está definido, o no puede iniciar un enlace. | `EMAIL_LINKS_UNAVAILABLE` | Falta el inicio de los enlaces | **`.env`**: define `LIBREFOLIO_PUBLIC_URL`, luego reinicia ([Correos con un enlace](email_flows.md#public-url)). |
 | Este enlace ya no funciona: crea uno nuevo. | `EMAIL_LINK_INVALID` | Enlace caducado, usado o revocado | **Interfaz**: crea un enlace nuevo y envía ese. |
-| La cuenta no está activa: actívala antes de enviarle un enlace de restablecimiento. | `EMAIL_ACCOUNT_INACTIVE` | Cuenta desactivada | **Interfaz**: **Reactivar** en [Usuarios e invitaciones](users.md#actions); o **línea de comandos**: `user activate` ([CLI](cli_tools.md)). Luego envía el enlace de nuevo. |
+| La cuenta no está activa: actívala antes de enviarle un enlace de restablecimiento. | `EMAIL_ACCOUNT_INACTIVE` | Cuenta desactivada | **Interfaz**: **Reactivar** en [Usuarios e invitaciones](users/accounts.md#actions); o **línea de comandos**: `user activate` ([CLI](cli_tools.md)). Luego envía el enlace de nuevo. |
 | Introduce la dirección a la que enviar la invitación. | `EMAIL_RECIPIENT_REQUIRED` | La invitación no contiene ninguna dirección | **Interfaz**: escribe una en **Enviar a**. |
 | Esta no es una dirección de correo válida. | `EMAIL_RECIPIENT_INVALID` | Dirección no válida. Para un restablecimiento, es la de la propia cuenta | **Interfaz**: corrige **Enviar a**. Para el restablecimiento, copia el enlace en su lugar. |
 | Se alcanzó el límite de correos por hora: vuelve a intentarlo en … min. | `EMAIL_RATE_LIMITED` | Se alcanzó el máximo por hora | Espera los minutos indicados. Para más, **`.env`**: aumenta `LIBREFOLIO_SMTP_MAX_PER_HOUR` y reinicia. |

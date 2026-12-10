@@ -10,7 +10,7 @@ Tutti gli utenti hanno quattro schede; gli amministratori hanno anche il gruppo 
 - ℹ️ **[Informazioni](about.md)** — Informazioni sulla licenza, numeri di versione, plugin installati e changelog integrato nell'app.
 - 🗂️ **Amministrazione** — Le schede dell'istanza, solo per gli amministratori, sulla destra della barra, su schermi ampi:
     - ⚙️ **[Impostazioni globali](../../admin/settings.md)** — Configurazione a livello di istanza, che si applica a ogni utente.
-    - 👥 **[Utenti](../../admin/users.md)** — Gli account dell'istanza, gli inviti e i link per reimpostare la password.
+    - 👥 **[Utenti](../../admin/users/index.md)** — Gli account dell'istanza, gli inviti e i link per reimpostare la password.
     - 💾 **[Backup](../../admin/backup_restore/create_app.md#settings-backup)** — I dati dell'intera istanza in un unico archivio, creato e scaricato dall'app.
     - ✉️ **[Email](../../admin/email.md#email-tab)** — Se LibreFolio può inviare email e consente di inviare un'email di prova.
     - 🛡️ **Sicurezza** — Come è configurata l'istanza, e cosa richiede attenzione per primo: vedi «Sicurezza» in [Impostazioni globali](../../admin/settings.md).

@@ -246,6 +246,16 @@ plugins:
             "CLI Admin Tools": "Strumenti CLI di amministrazione"
             Global Settings: Impostazioni Globali
             "Users & Invitations": "Utenti e inviti"
+            # 89 ADMIN-CFG: the pages of Users & Invitations
+            "Places and Sign-ups": "Posti e registrazioni"
+            "Accounts": "Account"
+            "Waiting Accounts": "Account in attesa"
+            "Invitations": "Inviti"
+            "Password-Reset Links": "Link di reimpostazione password"
+            "Share a Link": "Condividere un link"
+            "Account Links": "Link degli account"
+            "Delete an Account": "Eliminare un account"
+            "From the Command Line": "Dalla riga di comando"
             Filesystem Structure: Struttura Filesystem
             Backup, Restore & Moving: Backup, ripristino e trasloco
             Advanced Docker: Docker Avanzato
@@ -596,6 +606,16 @@ plugins:
             "CLI Admin Tools": "Outils CLI d'administration"
             Global Settings: Paramètres Globaux
             "Users & Invitations": "Utilisateurs et invitations"
+            # 89 ADMIN-CFG: the pages of Users & Invitations
+            "Places and Sign-ups": "Places et inscriptions"
+            "Accounts": "Comptes"
+            "Waiting Accounts": "Comptes en attente"
+            "Invitations": "Invitations"
+            "Password-Reset Links": "Liens de réinitialisation"
+            "Share a Link": "Partager un lien"
+            "Account Links": "Liens de compte"
+            "Delete an Account": "Supprimer un compte"
+            "From the Command Line": "En ligne de commande"
             Filesystem Structure: Structure du Système de Fichiers
             Backup, Restore & Moving: Sauvegarde, restauration et déménagement
             Advanced Docker: Docker Avancé
@@ -946,6 +966,16 @@ plugins:
             "CLI Admin Tools": "Herramientas CLI de administración"
             Global Settings: Configuración Global
             "Users & Invitations": "Usuarios e invitaciones"
+            # 89 ADMIN-CFG: the pages of Users & Invitations
+            "Places and Sign-ups": "Plazas y registros"
+            "Accounts": "Cuentas"
+            "Waiting Accounts": "Cuentas en espera"
+            "Invitations": "Invitaciones"
+            "Password-Reset Links": "Enlaces de restablecimiento"
+            "Share a Link": "Compartir un enlace"
+            "Account Links": "Enlaces de cuenta"
+            "Delete an Account": "Eliminar una cuenta"
+            "From the Command Line": "Desde la línea de comandos"
             Filesystem Structure: Estructura del Sistema de Archivos
             Backup, Restore & Moving: Copia de seguridad, restauración y traslado
             Advanced Docker: Docker Avanzado
@@ -1351,7 +1381,17 @@ nav:
               - Links and Messages: admin/email_flows.md
               - Troubleshooting: admin/email_troubleshooting.md
           - Global Settings: admin/settings.md
-          - Users & Invitations: admin/users.md
+          - Users & Invitations:
+              - Overview: admin/users/index.md
+              - Places and Sign-ups: admin/users/places.md
+              - Accounts: admin/users/accounts.md
+              - Waiting Accounts: admin/users/waiting.md
+              - Invitations: admin/users/invitations.md
+              - Password-Reset Links: admin/users/reset_links.md
+              - Share a Link: admin/users/share_link.md
+              - Account Links: admin/users/account_links.md
+              - Delete an Account: admin/users/delete.md
+              - From the Command Line: admin/users/command_line.md
       - 🧹 Maintenance & Operations:
           - CLI Admin Tools:
               - Overview: admin/cli_tools.md

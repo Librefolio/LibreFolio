@@ -16,7 +16,7 @@ Mientras está desbloqueada, cada campo modificado muestra sus propios botones d
 
 Pasa el cursor sobre tu avatar (con la pestaña desbloqueada) y haz clic en la superposición de cámara 📷 para abrir el selector de imágenes: elige una imagen existente de la [Biblioteca de archivos](../files/index.md), una compartida o una tuya, o sube una nueva. Las imágenes subidas pasan por la **[herramienta de recorte de imagen](../misc/image-crop.md)** con el preajuste *avatar* (recorte cuadrado, vista previa circular).
 
-El avatar se guarda de inmediato y se usa en toda la aplicación allí donde se muestra tu identidad: la barra lateral, el uso compartido de brókers y las listas de colaboradores. Los administradores también lo ven en **[Configuración › Administración › Usuarios](../../admin/users.md#accounts)**, junto a tu nombre de usuario.
+El avatar se guarda de inmediato y se usa en toda la aplicación allí donde se muestra tu identidad: la barra lateral, el uso compartido de brókers y las listas de colaboradores. Los administradores también lo ven en **[Configuración › Administración › Usuarios](../../admin/users/accounts.md#accounts)**, junto a tu nombre de usuario.
 
 Como los demás usuarios ven tu avatar, su imagen es **compartida**: una imagen que subas aquí se guarda como compartida, y una de tus imágenes personales pasa a ser compartida cuando la eliges, con un aviso (consulta [Compartida o personal](../files/index.md#visibility)).
 
@@ -105,7 +105,7 @@ Si el diálogo no puede cargar esa lista, no te permite eliminar: ciérralo e in
 
 !!! warning "Irreversible"
 
-    La eliminación de tu cuenta no se puede deshacer. Si eres el **único administrador activo** de la instancia, la eliminación se rechaza: primero haz que otra cuenta sea administradora, desde la pestaña [Usuarios](../../admin/users.md).
+    La eliminación de tu cuenta no se puede deshacer. Si eres el **único administrador activo** de la instancia, la eliminación se rechaza: primero haz que otra cuenta sea administradora, desde la pestaña [Usuarios](../../admin/users/index.md).
 
 ---
 

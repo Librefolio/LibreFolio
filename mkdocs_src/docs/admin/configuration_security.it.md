@@ -185,7 +185,7 @@ Riavvia LibreFolio. Con Docker Compose, esegui `docker compose up -d`.
 #### 📡 Il controllo dell'indirizzo di un link di condivisione {: #csp-address-check }
 
 Il campo **Indirizzo del server** nei dialoghi di invito e reimpostazione della password della scheda
-[Utenti](users.md#server-address) non chiede dati all'indirizzo: la policy lo impedirebbe. Carica una piccola immagine
+[Utenti](users/share_link.md#server-address) non chiede dati all'indirizzo: la policy lo impedirebbe. Carica una piccola immagine
 trasparente dall'indirizzo digitato, `/api/v1/auth/address-probe.png`, consentita dalla policy, e ne legge la
 dimensione: una dimensione dice che **questa** istanza risponde lì, un'altra che risponde qualcos'altro.
 

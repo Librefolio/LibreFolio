@@ -189,7 +189,7 @@ Redémarrez LibreFolio. Avec Docker Compose, exécutez `docker compose up -d`.
 #### 📡 La vérification d'adresse d'un lien de partage {: #csp-address-check }
 
 Le champ **Adresse du serveur** des dialogues d'invitation et de réinitialisation de mot de passe de l'onglet
-[Utilisateurs](users.md#server-address) ne demande pas de données à l'adresse : la politique l'en empêcherait. Il
+[Utilisateurs](users/share_link.md#server-address) ne demande pas de données à l'adresse : la politique l'en empêcherait. Il
 charge une minuscule image transparente depuis l'adresse que vous avez saisie, `/api/v1/auth/address-probe.png`, que la
 politique autorise, et lit sa taille : une taille indique que **cette** instance répond à cette adresse, une autre
 qu'autre chose y répond.

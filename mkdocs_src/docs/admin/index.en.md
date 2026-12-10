@@ -23,7 +23,7 @@ For the people who install and run LibreFolio. Almost everything is done in one 
     - 📬 **[Email: Links and Messages](email_flows.md)**: invitations and password resets, forgotten passwords and their limits, email verification, the notice of an email change.
     - 🛠️ **[Email: When It Does Not Work](email_troubleshooting.md)**: the errors, what the log says, SMTP security notes.
 - ⚙️ **[Global Settings](settings.md)**: the runtime settings (session TTL, upload limits, market data sync intervals), the **Administration** tabs and the **Security** checks of the instance.
-- 👥 **[Users & Invitations](users.md)**: the app's **Users** tab: invitations, password-reset links, administrator rights, deactivation and deletion.
+- 👥 **[Users & Invitations](users/index.md)**: the app's **Users** tab: invitations, password-reset links, administrator rights, deactivation and deletion.
 
 ### 🧹 Maintenance & Operations
 - 🛠️ **[CLI Admin Tools](cli_tools.md)**: the `dev.py` script for user management, database upgrades and instance backups.

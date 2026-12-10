@@ -1,7 +1,7 @@
 # 👥 Users Tab
 
 The accounts of the instance, every account link and the places taken, for administrators. User side:
-[Users & Invitations](../../../../../admin/users.md); backend:
+[Users & Invitations](../../../../../admin/users/index.md); backend:
 [Administrator API](../../../../architecture/access_control/admin_api.md#admin-user-api).
 
 ```mermaid

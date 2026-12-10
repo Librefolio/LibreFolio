@@ -10,7 +10,7 @@ Todos los usuarios disponen de cuatro pestañas; los administradores también ti
 - ℹ️ **[Acerca de](about.md)** — Información de licencia, números de versión, plugins instalados y el registro de cambios dentro de la aplicación.
 - 🗂️ **Administración** — Las pestañas de la instancia, solo para administradores, a la derecha de la barra en una pantalla ancha:
     - ⚙️ **[Configuración global](../../admin/settings.md)** — Configuración de toda la instancia, que se aplica a todos los usuarios.
-    - 👥 **[Usuarios](../../admin/users.md)** — Las cuentas de la instancia, las invitaciones y los enlaces de restablecimiento de contraseña.
+    - 👥 **[Usuarios](../../admin/users/index.md)** — Las cuentas de la instancia, las invitaciones y los enlaces de restablecimiento de contraseña.
     - 💾 **[Copia de seguridad](../../admin/backup_restore/create_app.md#settings-backup)** — Los datos de toda la instancia en un único archivo, creado y descargado desde la aplicación.
     - ✉️ **[Correo electrónico](../../admin/email.md#email-tab)** — Si LibreFolio puede enviar correos y un correo de prueba.
     - 🛡️ **Seguridad** — Cómo está configurada la instancia y qué necesita atención primero: consulta «Seguridad» en [Configuración global](../../admin/settings.md).

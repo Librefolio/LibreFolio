@@ -315,7 +315,7 @@ la ven. El icono de libro de la parte superior abre esta página.
 
 Con el estado **Listo** y un `LIBREFOLIO_PUBLIC_URL` utilizable, la pestaña muestra *Los enlaces de los correos empiezan
 por …*, seguido de esa dirección, y comprueba desde este navegador que **esta** instancia responde allí. Es la misma
-comprobación firmada que la de los diálogos de invitación y restablecimiento ([La dirección del servidor de un enlace](users.md#server-address)).
+comprobación firmada que la de los diálogos de invitación y restablecimiento ([La dirección del servidor de un enlace](users/share_link.md#server-address)).
 
 | Mensaje | Qué significa |
 | --- | --- |
@@ -370,7 +370,7 @@ responde tarda un poco en fallar.
   como la contraseña SMTP
 - 🩺 **[Configuración: comprobaciones y protecciones](configuration_security.md)** — Las comprobaciones de arranque
 - ⚙️ **[Configuración Global](settings.md)** — El interruptor **Verificación Email Requerida**
-- 👥 **[Usuarios e invitaciones](users.md)** — Cuentas en espera y cómo dejar entrar a una
+- 👥 **[Usuarios e invitaciones](users/index.md)** — Cuentas en espera y cómo dejar entrar a una
 - 🛠️ **[Herramientas de línea de comandos](cli_tools.md)** — Enlaces de invitación y de restablecimiento de contraseña desde la línea
   de comandos
 - 🐳 **[Docker avanzado](docker_advanced.md)** — El archivo Compose y el usuario que ejecuta LibreFolio

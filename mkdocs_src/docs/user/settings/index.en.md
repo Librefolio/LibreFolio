@@ -10,7 +10,7 @@ Everyone has four tabs; administrators also have the **Administration** group, w
 - ℹ️ **[About](about.md)** — License info, version numbers, installed plugins, and the in-app changelog.
 - 🗂️ **Administration** — The tabs of the instance, for administrators only, on the right of the bar on a wide screen:
     - ⚙️ **[Global Settings](../../admin/settings.md)** — Instance-wide configuration, which applies to every user.
-    - 👥 **[Users](../../admin/users.md)** — The accounts of the instance, invitations and password-reset links.
+    - 👥 **[Users](../../admin/users/index.md)** — The accounts of the instance, invitations and password-reset links.
     - 💾 **[Backup](../../admin/backup_restore/create_app.md#settings-backup)** — The data of the whole instance in one archive, made and downloaded from the app.
     - ✉️ **[Email](../../admin/email.md#email-tab)** — Whether LibreFolio can send emails, and a test email.
     - 🛡️ **Security** — How the instance is configured, with what needs attention first: see «Security» in [Global Settings](../../admin/settings.md).

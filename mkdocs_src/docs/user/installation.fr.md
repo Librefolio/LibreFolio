@@ -135,7 +135,7 @@ Docker télécharge l'image officielle depuis GHCR et démarre LibreFolio. Le ta
 
 Ouvrez votre navigateur à l'adresse **`http://localhost:6040`**.
 
-Lors de votre première visite, LibreFolio affiche la page de connexion : cliquez sur **S'inscrire ici** pour créer votre compte. Le premier compte devient automatiquement **administrateur** ; pour permettre à d'autres personnes d'accéder, envoyez-leur un [lien d'invitation](../admin/users.md#invitations).
+Lors de votre première visite, LibreFolio affiche la page de connexion : cliquez sur **S'inscrire ici** pour créer votre compte. Le premier compte devient automatiquement **administrateur** ; pour permettre à d'autres personnes d'accéder, envoyez-leur un [lien d'invitation](../admin/users/invitations.md#invitations).
 
 ??? tip "🖥️ Surveiller l'état et les journaux (facultatif)"
 

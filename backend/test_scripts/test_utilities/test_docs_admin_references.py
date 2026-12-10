@@ -334,6 +334,7 @@ class TestScanner:
             ("https://example.org/admin/docker_advanced/#a-b", "docker_advanced", "a-b"),
             ("`/mkdocs/${lang}/admin/users/#x`", "users", "x"),
             ("'admin/backup_restore/secure/#secure'", "backup_restore/secure", "secure"),  # a sub-page of a page split into a folder  # a template hole before the path: the literal tail is still an address (InstanceRestoreInterruptedPage)
+            ("'admin/users/command_line/#invite'", "users/command_line", "invite"),  # a sub-page of a page that became a folder  # a template hole before the path: the literal tail is still an address (InstanceRestoreInterruptedPage)
         ],
     )
     def test_forms_of_an_address(self, text: str, page: str | None, anchor: str | None) -> None:
@@ -385,6 +386,20 @@ class TestScanner:
         sources = "'admin/split/#kept' 'admin/split/sub/#moved-here' 'admin/split/sub/#kept' 'admin/split/gone/'"
         problems = reference_problems(scan_text(sources, "x"), reader)
         assert len(problems) == 2 and "defines no anchor kept" in problems[0] and "no page" in problems[1], problems
+
+    def test_a_page_that_became_a_folder(self, tmp_path: Path) -> None:
+        _write(tmp_path / "docs" / "split" / "index.en.md", "# Split\n\n## Kept {: #kept }\n")
+        _write(tmp_path / "docs" / "split" / "part.en.md", "# Part\n\n## Moved {: #moved }\n")
+        _write(tmp_path / "docs" / "flat.en.md", "# Flat\n")
+        reader = DocsReader(tmp_path / "docs")
+        assert reader.pages() == ["flat", "split", "split/part"]
+        assert reader.nav_path("split") == "admin/split/index.md" and reader.nav_path("split/part") == "admin/split/part.md"
+        assert reader.nav_path("flat") == "admin/flat.md"
+        refs = scan_text("'admin/split/#kept' 'admin/split/part/#moved' 'admin/split/#moved'", "x")
+        assert [(ref.page, ref.anchor) for ref in refs] == [("split", "kept"), ("split/part", "moved"), ("split", "moved")]
+        problems = reference_problems(refs, reader)
+        assert len(problems) == 1 and "defines no anchor moved" in problems[0], problems
+        assert anchor_problems({"split": ["kept", "moved"]}, {"split": {"moved": "split/part"}}, reader) == []
 
     def test_invented_page_and_anchor_are_both_reported(self, sample_docs: DocsReader) -> None:
         sources = """
@@ -516,7 +531,8 @@ class TestMovedAnchors:
         assert all(isinstance(target, str) for entries in moved.values() for target in entries.values())
 
     def test_the_fixture_is_the_eight_old_pages(self) -> None:
-        assert sorted(FIXTURE_PAGES) == ["backup_restore", "cli_tools", "configuration", "connection_checks", "email", "service_exposure"]
+        # The pages split by DOC-1 at least; a later split adds its own pages (a page that became a folder keeps its address).
+        assert {"backup_restore", "cli_tools", "configuration", "connection_checks", "email", "service_exposure"} <= set(FIXTURE_PAGES)
         assert all(anchors == sorted(anchors) and len(anchors) == len(set(anchors)) for anchors in FIXTURE_PAGES.values())
         assert sum(len(anchors) for anchors in FIXTURE_PAGES.values()) >= 100, "the fixture lists the old anchors, not a sample"
 

@@ -15,7 +15,7 @@ Click **Administration**: it opens **Global Settings** and a second row of tabs 
 | Tab | What it is for |
 |---|---|
 | ⚙️ **Global Settings** | The settings of this page |
-| 👥 **Users** | The accounts, the invitations and the password-reset links: [Users & Invitations](users.md) |
+| 👥 **Users** | The accounts, the invitations and the password-reset links: [Users & Invitations](users/index.md) |
 | 💾 **Backup** | The whole instance in one archive, and its restore: [Backup, Restore & Moving](backup_restore/index.md); to make one from the app, start from the [quick start](backup_restore/index.md#quick-start) |
 | ✉️ **Email** | Whether LibreFolio can send emails, and a test email: [Email](email.md) |
 | 🛡️ **Security** | How the instance is configured and what needs your attention: [Security](#security-tab), below |
@@ -91,12 +91,12 @@ New users start from the three defaults: the [Welcome setup](../user/getting-sta
 
 ## 🚪 Who Can Sign Up {: #registration }
 
-**Where:** **Global Settings › Security › Registration**, or the [Users](users.md#registration) tab, next to **Invite**: there the mode is saved at once, asking first only for **Open**.
+**Where:** **Global Settings › Security › Registration**, or the [Users](users/places.md#registration) tab, next to **Invite**: there the mode is saved at once, asking first only for **Open**.
 
 | Mode | Who can create an account |
 |---|---|
 | 🌐 **Open** | Anyone who reaches the login page, with **Register here**. |
-| ✉️ **By invitation** (default) | Only people with an invitation link. Create one link per person from the [Users](users.md#invitations) tab or from the [command line](cli_tools.md#invite), and send it. The login page shows no **Register here**. |
+| ✉️ **By invitation** (default) | Only people with an invitation link. Create one link per person from the [Users](users/invitations.md#invitations) tab or from the [command line](users/command_line.md#invite), and send it. The login page shows no **Register here**. |
 | 🔒 **Closed** | Nobody, not even with an invitation link. The login page shows no **Register here**. |
 
 - 👑 The first account of a new instance can always be created, whatever the mode: see the warning below.
@@ -339,7 +339,7 @@ With no finding, the tab says *Nothing needs your attention.* Below the findings
 ## 🔗 Related
 
 - 📝 **[Environment Variables](configuration.md)** — The settings that live in the `.env` file instead
-- 👥 **[Users & Invitations](users.md)** — The accounts of the instance, the invitations and the password-reset links
+- 👥 **[Users & Invitations](users/index.md)** — The accounts of the instance, the invitations and the password-reset links
 - 👤 **[User Preferences](../user/settings/preferences.md)** — What each user can change for themselves
 - 🧑‍💻 For developers: **[Settings System](../developer/architecture/settings/index.md)**,
   **[Cache Registry](../developer/architecture/settings_cache.md)**,

@@ -49,7 +49,7 @@ Si la página de inicio de sesión no muestra **Regístrate aquí**, este servid
 
 ### 🔑 Olvidé mi contraseña, ¿qué hago?
 
-En la página de inicio de sesión, haz clic en **¿Olvidaste tu contraseña?**. Si tu instancia puede enviar correos electrónicos, escribe ahí tu nombre de usuario o tu dirección de correo y recibes un enlace de restablecimiento válido durante 30 minutos ([cómo funciona](../user/getting-started.md#forgot-password)). Si no, pídeselo a tu administrador de instancia. Puede enviarte un enlace de restablecimiento de contraseña, con el que eliges tú mismo la nueva contraseña ([cómo funciona](../user/getting-started.md#password-reset-link)), o establecer una nueva contraseña por ti desde la línea de comandos ([Restablecer una contraseña](../admin/cli_tools.md#reset-a-password-or-lock-an-account)).
+En la página de inicio de sesión, haz clic en **¿Olvidaste tu contraseña?**. Si tu instancia puede enviar correos electrónicos, escribe ahí tu nombre de usuario o tu dirección de correo y recibes un enlace de restablecimiento válido durante 30 minutos ([cómo funciona](../user/getting-started.md#forgot-password)). Si no, pídeselo a tu administrador de instancia. Puede enviarte un enlace de restablecimiento de contraseña, con el que eliges tú mismo la nueva contraseña ([cómo funciona](../user/getting-started.md#password-reset-link)), o establecer una nueva contraseña por ti desde la línea de comandos ([Restablecer una contraseña](../admin/users/command_line.md#reset-a-password-or-lock-an-account)).
 
 ## 🔧 Solución de problemas
 

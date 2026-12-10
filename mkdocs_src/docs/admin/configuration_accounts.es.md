@@ -45,7 +45,7 @@ variables más, para instalaciones hechas con un script y Docker Compose, crean 
   desde ese primer guardado prevalece el valor del administrador, incluso cuando vuelve al predeterminado (inglés, `EUR`,
   `UTC`). Idioma y moneda en cualquier caso. El propio servidor siempre funciona en UTC.
 - **`LIBREFOLIO_PUBLIC_URL`** — quién la usa:
-    - la pestaña [Usuarios](users.md) de Configuración › Administración: los diálogos de invitación y de restablecimiento de contraseña rellenan
+    - la pestaña [Usuarios](users/index.md) de Configuración › Administración: los diálogos de invitación y de restablecimiento de contraseña rellenan
       su campo **Dirección del servidor** con ella; sin ella, con la dirección que está usando el navegador del administrador. El administrador puede cambiarla, y el navegador entonces comprueba que este LibreFolio responde allí;
     - la [línea de comandos](cli_tools.md): la antepone a los enlaces de invitación y de restablecimiento de contraseña que
       imprime; sin ella, imprime solo la ruta (`/invite#token=…`) y tú añades la dirección;
@@ -66,7 +66,7 @@ variables más, para instalaciones hechas con un script y Docker Compose, crean 
     | Valor incorrecto | Qué hace LibreFolio | `consequence` en el registro |
     | --- | --- | --- |
     | `LIBREFOLIO_REGISTRATION` distinto de los tres modos | El registro está cerrado y el ajuste global permanece bloqueado | `registration stays closed until it is fixed` |
-    | `LIBREFOLIO_PUBLIC_URL` sin `http://` o `https://`, o con un nombre de usuario o una contraseña | Ignorada, como si no estuviera definida: la [línea de comandos](cli_tools.md) imprime solo la ruta y explica por qué bajo cada enlace; los diálogos de la pestaña [Usuarios](users.md) parten de la dirección del navegador; ningún correo con un enlace y, mientras el correo funciona, el registro de inicio tiene también una [advertencia](configuration_security.md#startup-checks) ([Correo](email.md)) | `links show the bare path until it is fixed` |
+    | `LIBREFOLIO_PUBLIC_URL` sin `http://` o `https://`, o con un nombre de usuario o una contraseña | Ignorada, como si no estuviera definida: la [línea de comandos](cli_tools.md) imprime solo la ruta y explica por qué bajo cada enlace; los diálogos de la pestaña [Usuarios](users/index.md) parten de la dirección del navegador; ningún correo con un enlace y, mientras el correo funciona, el registro de inicio tiene también una [advertencia](configuration_security.md#startup-checks) ([Correo](email.md)) | `links show the bare path until it is fixed` |
 
 - **Las otras cinco detienen el servidor al iniciar** con un valor distinto de los permitidos en la tabla de arriba
   (igual que lo hace un valor inutilizable del [administrador inicial](#initial-admin)). El error está en la salida de consola del servidor
@@ -276,7 +276,7 @@ plaza de `LIBREFOLIO_MAX_USERS`. Un reinicio no emite nada nuevo ni vuelve a esc
 | Advertencia en el registro | Cuándo |
 | --- | --- |
 | `The initial administrator's setup link has expired: run ./dev.py user setup-link…` | El enlace ha caducado |
-| `The initial administrator's setup link was withdrawn (cancelled, or its address changed): run ./dev.py user setup-link…` | El enlace se [canceló](users.md#cancel-setup) o cambió la dirección del administrador |
+| `The initial administrator's setup link was withdrawn (cancelled, or its address changed): run ./dev.py user setup-link…` | El enlace se [canceló](users/waiting.md#cancel-setup) o cambió la dirección del administrador |
 
 Ese comando imprime un nuevo enlace ([Un nuevo enlace de configuración](cli_tools.md)). Un nuevo valor de
 `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` también da un nuevo enlace, en el siguiente inicio.
