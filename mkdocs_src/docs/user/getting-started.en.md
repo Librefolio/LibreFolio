@@ -35,7 +35,7 @@ Fill in your details:
 !!! info "First User = Admin"
 
     The very first account to register becomes the **administrator**: it manages the instance-wide
-    **[Global Settings](../admin/settings.md)** and every admin feature.
+    **[Global Settings](../admin/settings/index.md)** and every admin feature.
 
 ### ✉️ If You Received an Invitation Link {: #invitation-link }
 
@@ -288,6 +288,6 @@ Now that your portfolio is populated, you can:
 
 - 🤝 **[Share your broker](brokers/sharing.md)** — Give access to family members or advisors.
 - 💱 **[Set up FX rates](fx/index.md)** — Configure currency conversion for multi-currency portfolios.
-- ⚙️ **[Customize your preferences](settings/preferences.md)** — Adjust your language, default currency, and theme. Administrators also manage the system-wide **[Global Settings](../admin/settings.md)**.
+- ⚙️ **[Customize your preferences](settings/preferences.md)** — Adjust your language, default currency, and theme. Administrators also manage the system-wide **[Global Settings](../admin/settings/index.md)**.
 - 🧭 **[Replay the welcome setup or guided tours](settings/preferences.md#onboarding-and-guides)** — Revisit the welcome screen, quick tour, or import guide any time from Settings → Preferences.
 - 📱 **[Install LibreFolio as an app](pwa.md)** — Put it on your phone's home screen or in its own desktop window.

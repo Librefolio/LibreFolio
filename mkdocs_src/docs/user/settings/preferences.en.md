@@ -47,7 +47,7 @@ Each field keeps its own state:
 - Change a field and it shows **Save** and **Undo**; the header offers **Save All** and **Undo All**
   for every changed field.
 - When a saved value differs from the **instance default** (set by your administrator in
-  [Global Settings](../../admin/settings.md)), an orange **Reset to Default** button appears: it
+  [Global Settings](../../admin/settings/index.md)), an orange **Reset to Default** button appears: it
   puts the default back in the field, ready to save. **Reset All to Defaults** does it for every
   field.
 
@@ -192,5 +192,5 @@ be looking at.
 - 👤 **[Profile](profile.md)** — Username, email, avatar, password, delete account
 - ⚙️ **[Settings Overview](index.md)** — General settings summary
 - ℹ️ **[About](about.md)** — Version info, plugins, and changelog
-- 🛡️ **[Global Settings](../../admin/settings.md)** — Administrator options and scheduler
+- 🛡️ **[Global Settings](../../admin/settings/index.md)** — Administrator options and scheduler
 - 🛠️ **[Settings components](../../developer/frontend/components/features/settings/index.md)** — How this tab and its Onboarding list are built (for developers)

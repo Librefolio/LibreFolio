@@ -238,7 +238,7 @@ Tests: `./dev.py test services config-audit` (the order of `CONFIG_CHECKS`; the 
 `LIBREFOLIO_ADMIN_*` value); `./dev.py test services accounts-checks` (`accounts.login_limit` and the stop on a
 `LIBREFOLIO_LOGIN_LIMIT` value). What the administrator sees and does is in
 [Configuration](../../../admin/configuration_security/startup_checks.md#startup-checks), section «Startup Checks», and in the app in
-«Security» of [Global Settings](../../../admin/settings.md).
+«Security» of [Global Settings](../../../admin/settings/index.md).
 
 ## 🧩 Plugin Secrets Check {: #plugin-secrets-check }
 

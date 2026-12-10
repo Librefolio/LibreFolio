@@ -4,7 +4,7 @@ Les options de démarrage de LibreFolio se trouvent dans un fichier `.env` : por
 
 **Où le placer** : dans le fichier `.env` du dossier de LibreFolio (la racine du projet ; avec Docker, le dossier de `docker-compose.yml`). Avec Docker, les mêmes variables fonctionnent aussi dans le bloc `environment:` de `docker-compose.yml`, qui l'emporte sur `.env`. LibreFolio lit `.env` à son démarrage.
 
-Les options que vous modifiez depuis l'application sont quant à elles les [Paramètres globaux](../settings.md).
+Les options que vous modifiez depuis l'application sont quant à elles les [Paramètres globaux](../settings/index.md).
 
 !!! info "📚 Ce guide est réparti sur plusieurs pages"
 
@@ -38,7 +38,7 @@ Les options que vous modifiez depuis l'application sont quant à elles les [Para
 
 Une valeur du mauvais type ou hors plage arrête le serveur au démarrage avec une erreur. Les exceptions sont indiquées sous chaque option, avec ce qui apparaît dans le journal.
 
-Une ligne `PORTFOLIO_BASE_CURRENCY` dans le fichier `.env` est ignorée : les nouveaux utilisateurs partent de la **Devise par défaut** dans les [Paramètres globaux](../settings.md).
+Une ligne `PORTFOLIO_BASE_CURRENCY` dans le fichier `.env` est ignorée : les nouveaux utilisateurs partent de la **Devise par défaut** dans les [Paramètres globaux](../settings/index.md).
 
 ---
 
@@ -77,7 +77,7 @@ Une variable dont la valeur est incorrecte l'emporte quand même et laisse le pl
 - 📄 **[Configuration : secrets et paramètres des plugins](../configuration_secrets/index.md)** — Secrets, paramètres des plugins
 - 📄 **[Configuration : contrôles et protections](../configuration_security/index.md)** — Contrôles au démarrage, protections du navigateur, arrêt du serveur
 - 📄 **[Configuration : comptes et recherche d'actifs](../configuration_accounts.md)** — Comptes et inscriptions, l'ordre des fournisseurs de prix dans la recherche, facultatif : recherche web pour les nouveaux actifs
-- ⚙️ **[Paramètres globaux](../settings.md)** — Options modifiées depuis l'application
+- ⚙️ **[Paramètres globaux](../settings/index.md)** — Options modifiées depuis l'application
 - 🐳 **[Docker avancé](../docker_advanced.md)** — Fichier Compose, volumes, ID d'utilisateur et de groupe
 - 🧑‍💻 Pour les développeurs : **[Système de paramètres](../../developer/architecture/settings/index.md)** — Comment ces valeurs sont chargées
 - 🔒 Pour les développeurs : **[Architecture de sécurité](../../developer/architecture/security/index.md)** — Secrets, clé d'instance, contrôles au démarrage et limite des connexions échouées

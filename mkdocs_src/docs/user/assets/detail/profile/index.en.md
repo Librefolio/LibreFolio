@@ -88,4 +88,4 @@ an order you choose. They read once a week, and whenever you ask.
 - 🗂️ **[Classification](../classification.md)** — The sector and geographic distribution in detail
 - ➕ **[Create & Edit](../../create-edit/index.md)** — The asset form, where the enrichers are chosen
 - 🔌 **[Providers](../../providers/index.md)** — justETF, Yahoo Finance, Borsa Italiana, CoinGecko and the other sources
-- 🕐 **[Market Data Scheduler](../../../../admin/settings.md#market-data-scheduler)** — For administrators: the day and time of the weekly read
+- 🕐 **[Market Data Scheduler](../../../../admin/settings/scheduler.md#market-data-scheduler)** — For administrators: the day and time of the weekly read

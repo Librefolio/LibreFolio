@@ -50,7 +50,7 @@ flowchart TD
 
 | Language choice | Effect |
 | --- | --- |
-| **The instance's language** | The email is in the instance's **Default Language** ([Global Settings](../settings.md)). |
+| **The instance's language** | The email is in the instance's **Default Language** ([Global Settings](../settings/index.md)). |
 | English, Italiano, Français, Español | For someone who reads another one. |
 
 The language of the email is the email's only: it does not become the language of the account the invitation creates.

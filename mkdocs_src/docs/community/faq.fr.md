@@ -45,7 +45,7 @@ Suivez le [Guide d'installation Docker](../user/installation.md), la méthode re
 2. Remplissez vos informations, puis cliquez sur **S'inscrire**.
 3. Vous revenez sur la page de connexion : connectez-vous avec votre nouveau compte.
 
-Si la page de connexion n'affiche pas **Inscrivez-vous ici**, ce serveur n'accepte de nouveaux comptes que par un lien d'invitation, ou pas du tout : demandez à l'administrateur. Sur une nouvelle instance, le premier compte créé devient l'administrateur. Détails : [Premiers pas](../user/getting-started.md#invitation-link) et, pour les administrateurs, [Qui peut s'inscrire](../admin/settings.md#registration).
+Si la page de connexion n'affiche pas **Inscrivez-vous ici**, ce serveur n'accepte de nouveaux comptes que par un lien d'invitation, ou pas du tout : demandez à l'administrateur. Sur une nouvelle instance, le premier compte créé devient l'administrateur. Détails : [Premiers pas](../user/getting-started.md#invitation-link) et, pour les administrateurs, [Qui peut s'inscrire](../admin/settings/registration.md#registration).
 
 ### 🔑 J'ai oublié mon mot de passe, que faire ?
 
@@ -57,7 +57,7 @@ Sur la page de connexion, cliquez sur **Mot de passe oublié ?**. Si votre insta
 
 Vérifiez que :
 
-1. L'option **Planificateur activé** est activée dans les [Paramètres globaux](../admin/settings.md#market-data-scheduler) : c'est elle qui exécute les mises à jour automatiques. Seuls les administrateurs ont cet onglet : si ce n'est pas votre cas, demandez à votre administrateur de le vérifier
+1. L'option **Planificateur activé** est activée dans les [Paramètres globaux](../admin/settings/scheduler.md#market-data-scheduler) : c'est elle qui exécute les mises à jour automatiques. Seuls les administrateurs ont cet onglet : si ce n'est pas votre cas, demandez à votre administrateur de le vérifier
 2. Vos actifs ont des codes ISIN ou des symboles valides reconnus par le **fournisseur de données** configuré (par ex., [yfinance](https://pypi.org/project/yfinance/) pour les actions et les ETF)
 3. Le service du fournisseur est disponible (consultez les journaux du serveur pour les erreurs)
 
@@ -65,7 +65,7 @@ Vérifiez que :
 
 Vérifiez que :
 
-1. L'option **Planificateur activé** est activée dans les [Paramètres globaux](../admin/settings.md#market-data-scheduler). Seuls les administrateurs ont cet onglet : si ce n'est pas votre cas, demandez à votre administrateur de le vérifier
+1. L'option **Planificateur activé** est activée dans les [Paramètres globaux](../admin/settings/scheduler.md#market-data-scheduler). Seuls les administrateurs ont cet onglet : si ce n'est pas votre cas, demandez à votre administrateur de le vérifier
 2. La paire de devises a au moins un [fournisseur de données configuré](../user/fx/detail/provider.md)
 3. L'API du fournisseur est accessible (BCE, Fed, BoE, BNS)
 4. Vous avez exécuté une [synchronisation](../user/fx/sync.md) pour la plage de dates souhaitée

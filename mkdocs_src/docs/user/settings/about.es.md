@@ -188,4 +188,4 @@ la versión que se está ejecutando actualmente.
 - ⚙️ **[Resumen de configuración](index.md)** — Resumen de la configuración general
 - 👤 **[Perfil](profile.md)** — Nombre de usuario, correo electrónico, avatar, contraseña
 - 🎛️ **[Preferencias del usuario](preferences.md)** — Idioma, moneda base y tema
-- 🛡️ **[Configuración global](../../admin/settings.md)** — Opciones de administrador y planificador
+- 🛡️ **[Configuración global](../../admin/settings/index.md)** — Opciones de administrador y planificador

@@ -50,7 +50,7 @@ flowchart TD
 
 | Elección de idioma | Efecto |
 | --- | --- |
-| **El idioma de la instancia** | El correo está en el **Idioma predeterminado** de la instancia ([Configuración global](../settings.md)). |
+| **El idioma de la instancia** | El correo está en el **Idioma predeterminado** de la instancia ([Configuración global](../settings/index.md)). |
 | Inglés, Italiano, Francés, Español | Para alguien que lee otro idioma. |
 
 El idioma del correo es solo el del correo: no pasa a ser el idioma de la cuenta creada por la invitación.

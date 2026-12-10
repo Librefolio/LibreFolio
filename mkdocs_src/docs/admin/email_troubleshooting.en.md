@@ -96,7 +96,7 @@ The server's exact reply is in the log ([What the Log Says](#logs)).
 
 At every start, right after `Starting LibreFolio`, the server checks the configuration, email included ([Startup Checks](configuration_security/startup_checks.md#startup-checks)): a configuration that cannot be used (the first two lines below), `none` towards a server outside your local network (one line), `LIBREFOLIO_PUBLIC_URL` missing or invalid (one line).
 None of them stops the start.
-The same three checks are in **Settings › Administration › Security**, read again when you ask; a finding links to the [Email tab](email.md#email-tab) (see «Security» in [Global Settings](settings.md)).
+The same three checks are in **Settings › Administration › Security**, read again when you ask; a finding links to the [Email tab](email.md#email-tab) (see «Security» in [Global Settings](settings/index.md)).
 
 **Start and sending**
 

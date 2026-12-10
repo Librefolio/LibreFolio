@@ -4,7 +4,7 @@
     <img class="gallery-img" data-category="settings" data-name="profile" alt="Profilo">
 </div>
 
-La scheda **Profilo** gestisce la tua **identità** in LibreFolio — chi sei e come accedi. Le scelte di visualizzazione (lingua, valuta, tema) si trovano invece in **[Preferenze](preferences.md)**; le opzioni valide per l'intera istanza si trovano in **[Impostazioni › Amministrazione › Impostazioni globali](../../admin/settings.md)**.
+La scheda **Profilo** gestisce la tua **identità** in LibreFolio — chi sei e come accedi. Le scelte di visualizzazione (lingua, valuta, tema) si trovano invece in **[Preferenze](preferences.md)**; le opzioni valide per l'intera istanza si trovano in **[Impostazioni › Amministrazione › Impostazioni globali](../../admin/settings/index.md)**.
 
 ## 🔒 Blocco delle modifiche
 
@@ -111,4 +111,4 @@ Se la finestra non riesce a caricare quell'elenco, non ti permette di eliminare:
 - 🎛️ **[Preferenze utente](preferences.md)** — Lingua, valuta di base e tema
 - ⚙️ **[Panoramica delle impostazioni](index.md)** — Riepilogo delle impostazioni generali
 - ℹ️ **[Informazioni](about.md)** — Info sulla versione, plugin e changelog
-- 🛡️ **[Impostazioni globali](../../admin/settings.md)** — Opzioni valide per l'intera istanza (amministratore)
+- 🛡️ **[Impostazioni globali](../../admin/settings/index.md)** — Opzioni valide per l'intera istanza (amministratore)

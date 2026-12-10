@@ -2,7 +2,7 @@
 
 Avec l'option **Exiger la vérification de l'e-mail** activée, un nouveau compte ne peut pas se connecter tant que son propriétaire n'a pas confirmé l'adresse au moyen d'un lien que LibreFolio envoie au compte par e-mail.
 
-**Où :** l'interrupteur se trouve dans **Paramètres › Administration › Paramètres globaux**, catégorie **Sécurité** ([Paramètres globaux](../settings.md)). Il est désactivé par défaut.
+**Où :** l'interrupteur se trouve dans **Paramètres › Administration › Paramètres globaux**, catégorie **Sécurité** ([Paramètres globaux](../settings/index.md)). Il est désactivé par défaut.
 
 **L'inscription :**
 

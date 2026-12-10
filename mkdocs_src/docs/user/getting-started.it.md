@@ -35,7 +35,7 @@ Compila i tuoi dati:
 !!! info "Primo utente = Amministratore"
 
     Il primissimo account a registrarsi diventa l'**amministratore**: gestisce le
-    **[Impostazioni globali](../admin/settings.md)** dell'istanza e ogni funzione di amministrazione.
+    **[Impostazioni globali](../admin/settings/index.md)** dell'istanza e ogni funzione di amministrazione.
 
 ### ✉️ Se hai ricevuto un link di invito {: #invitation-link }
 
@@ -287,6 +287,6 @@ Ora che il tuo portafoglio è popolato, puoi:
 
 - 🤝 **[Condividi il tuo broker](brokers/sharing.md)** — Dai accesso a familiari o consulenti.
 - 💱 **[Configura i tassi di cambio](fx/index.md)** — Configura la conversione di valuta per portafogli multivaluta.
-- ⚙️ **[Personalizza le tue preferenze](settings/preferences.md)** — Regola lingua, valuta predefinita e tema. Gli amministratori gestiscono anche le **[Impostazioni globali](../admin/settings.md)** a livello di sistema.
+- ⚙️ **[Personalizza le tue preferenze](settings/preferences.md)** — Regola lingua, valuta predefinita e tema. Gli amministratori gestiscono anche le **[Impostazioni globali](../admin/settings/index.md)** a livello di sistema.
 - 🧭 **[Ripeti la configurazione iniziale o i tour guidati](settings/preferences.md#onboarding-and-guides)** — Rivedi la schermata di benvenuto, il tour rapido o la guida all'importazione in qualsiasi momento da Impostazioni → Preferenze.
 - 📱 **[Installa LibreFolio come app](pwa.md)** — Mettilo nella schermata Home del telefono o in una finestra desktop dedicata.

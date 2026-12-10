@@ -33,4 +33,4 @@ Los dos interruptores se leen al arrancar: después de un cambio, reinicia Libre
 - 📄 **[Configuración](../configuration/index.md)** — Crear el archivo `.env`, opciones principales, parámetros establecidos por las herramientas, …
 - 📄 **[Configuración: secretos y configuración de plugins](../configuration_secrets/index.md)** — Secretos, configuración de plugins
 - 📄 **[Configuración: cuentas y búsqueda de activos](../configuration_accounts.md)** — Cuentas y registros, el orden de los proveedores de precios en la búsqueda, opcional: búsqueda web de nuevos activos
-- 📄 **[Configuración global](../settings.md#security-tab)** — La pestaña Seguridad
+- 📄 **[Configuración global](../settings/security_tab.md#security-tab)** — La pestaña Seguridad

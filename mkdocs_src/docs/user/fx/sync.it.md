@@ -74,7 +74,7 @@ Lo stesso vale tra schede del browser e utenti: il server rifiuta una seconda si
 
 Quando il tuo amministratore attiva lo scheduler in background, LibreFolio aggiorna da solo i tassi recenti di
 ogni coppia con un provider, agli orari scelti: vedi
-[Scheduler dati di mercato](../../admin/settings.md#market-data-scheduler).
+[Scheduler dati di mercato](../../admin/settings/scheduler.md#market-data-scheduler).
 
 ---
 

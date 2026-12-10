@@ -30,7 +30,7 @@ Ti servono un account amministratore e, per gli ultimi due controlli, un telefon
 2. **Cerca la riga del cookie.** Da amministratore, i dettagli mostrano:
 
     - quel motivo e il link **Come connettersi in sicurezza**;
-    - un link ai [controlli di sicurezza](settings.md#security-tab) quando elencano errori o avvisi, ad esempio **2 avvisi di sicurezza**.
+    - un link ai [controlli di sicurezza](settings/security_tab.md#security-tab) quando elencano errori o avvisi, ad esempio **2 avvisi di sicurezza**.
 
     Una riga in più sul cookie di sessione significa che LibreFolio non sa dell'HTTPS: vedi [Dietro un reverse proxy](connection_proxy.md#reverse-proxy).
 

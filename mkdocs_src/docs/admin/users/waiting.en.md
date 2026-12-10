@@ -8,7 +8,7 @@ hold their place.
 
 ## ⏳ Accounts Waiting for Their Email {: #waiting }
 
-With **Require Email Verification** on ([Global Settings](../settings.md)), a new account waits until its owner confirms the address with the link LibreFolio emails them. Until then:
+With **Require Email Verification** on ([Global Settings](../settings/index.md)), a new account waits until its owner confirms the address with the link LibreFolio emails them. Until then:
 
 - 🏷️ the row shows **Waiting for verification** instead of **Deactivated**, even after the link has expired. Point at or click the information icon next to the badge for the hint: *Its owner has not opened the verification link yet: signing in offers to send a new one. Reactivate lets the account in at once, without the email.*;
 - 📏 it takes a place while its link is live: 24 hours after the last link was sent;

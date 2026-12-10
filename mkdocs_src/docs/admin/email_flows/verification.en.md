@@ -2,7 +2,7 @@
 
 With **Require Email Verification** on, a new account cannot sign in until its owner confirms the address with a link that LibreFolio emails to the account.
 
-**Where:** the switch is in **Settings › Administration › Global Settings**, **Security** category ([Global Settings](../settings.md)). It is off by default.
+**Where:** the switch is in **Settings › Administration › Global Settings**, **Security** category ([Global Settings](../settings/index.md)). It is off by default.
 
 **The registration:**
 

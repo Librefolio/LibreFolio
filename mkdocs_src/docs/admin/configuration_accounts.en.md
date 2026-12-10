@@ -6,7 +6,7 @@ the results and the optional web search.
 
 - **Where to write it**: in LibreFolio's `.env` file ([Configuration](configuration/index.md), the guide's first page,
   explains the file and its other options). Then restart LibreFolio. With Docker Compose, run `docker compose up -d`.
-- **From inside the app**: the matching choices are in the [Global Settings](settings.md)
+- **From inside the app**: the matching choices are in the [Global Settings](settings/index.md)
   (**Settings › Administration**). A set variable wins: each line below says how.
 
 ---
@@ -14,7 +14,7 @@ the results and the optional web search.
 ## 👥 Accounts and Sign-ups {: #accounts }
 
 **Where**: in LibreFolio's `.env`, **Accounts** section of `.env.example`: uncomment a line to set it. All
-optional; an empty value counts as not set. Without them, the [Global Settings](settings.md) decide; three
+optional; an empty value counts as not set. Without them, the [Global Settings](settings/index.md) decide; three
 more variables, for installs made with a script and Docker Compose, create the
 [initial administrator](#initial-admin) of a new instance.
 
@@ -24,7 +24,7 @@ more variables, for installs made with a script and Docker Compose, create the
 | `LIBREFOLIO_MAX_USERS` | _not set_ (no limit) | The most accounts the instance may hold: a whole number, at least `1`; any other value (`0`, `abc`, `-3`, `1.5`) stops the server at startup. See [When the Instance Is Full](#user-limit). |
 | `LIBREFOLIO_DEFAULT_LANGUAGE` | _not set_ | The language of the accounts that have not chosen one, and of the emails to people who have no account yet: `en`, `it`, `fr` or `es`. Not set: the **Default Language** setting decides; on a new instance, English. |
 | `LIBREFOLIO_DEFAULT_CURRENCY` | _not set_ | The currency new accounts start with: an ISO 4217 code that LibreFolio knows, such as `EUR`, `USD` or `CHF`. Not set: the **Default Currency** setting decides; on a new instance, `EUR`. |
-| `LIBREFOLIO_DEFAULT_TIMEZONE` | _not set_ | The timezone of the app, the one the times of the [market data scheduler](settings.md#market-data-scheduler) are read in: an IANA name such as `Europe/Rome` or `America/New_York`. Not set: the **Timezone** setting decides; on a new instance, `UTC`. |
+| `LIBREFOLIO_DEFAULT_TIMEZONE` | _not set_ | The timezone of the app, the one the times of the [market data scheduler](settings/scheduler.md#market-data-scheduler) are read in: an IANA name such as `Europe/Rome` or `America/New_York`. Not set: the **Timezone** setting decides; on a new instance, `UTC`. |
 | `LIBREFOLIO_PUBLIC_URL` | _not set_ | The address your users open LibreFolio at, with `http://` or `https://`, such as `https://librefolio.example.com`: the start of the invitation and password-reset links, and of the links in the emails. |
 | `LIBREFOLIO_LOGIN_LIMIT` | `on` | The limit on failed sign-ins: `on` or `off`, in any case, spaces around the value included. `off` for a test instance only. Any other value, `true`, `1` and `yes` included, stops the server at startup. See [Failed Sign-ins](#login-limit). |
 
@@ -32,16 +32,16 @@ more variables, for installs made with a script and Docker Compose, create the
     - Not set: on a new instance it is **By invitation**, unless an administrator changed it. Set: this value wins,
       and the global setting cannot be changed from the app. Case and spaces around the value do not matter.
     - Whatever the value, the first account of a new instance can be created from the login page, with
-      **Register here**, and becomes the administrator ([Who Can Sign Up](settings.md)); with
+      **Register here**, and becomes the administrator ([Who Can Sign Up](settings/index.md)); with
       `LIBREFOLIO_ADMIN_EMAIL`, LibreFolio creates that administrator directly instead
       ([The Initial Administrator](#initial-admin)).
     - `open` also shows the administrators who open the app from an address outside the local network a warning
-      that names this variable ([The Open-Registration Warning](settings.md)).
+      that names this variable ([The Open-Registration Warning](settings/index.md)).
 - **`LIBREFOLIO_MAX_USERS`** — active accounts count, and so does each invitation until it is used, revoked or
   expires, each account waiting for its email verification while its link is live, and the
   [initial administrator](#initial-admin) while it waits for its setup; deactivated accounts do not.
 - **`LIBREFOLIO_DEFAULT_LANGUAGE`, `LIBREFOLIO_DEFAULT_CURRENCY`, `LIBREFOLIO_DEFAULT_TIMEZONE`** — in the app:
-  **Default Language** and **Default Currency** of the [Global Settings](settings.md), **Timezone** of the
+  **Default Language** and **Default Currency** of the [Global Settings](settings/index.md), **Timezone** of the
   scheduler's configuration.
     - The variable holds until an administrator saves that setting for the first time; from that first save the
       administrator's value wins, even when it goes back to the default (English, `EUR`, `UTC`).
@@ -87,7 +87,7 @@ Fix the value, then restart LibreFolio. With Docker Compose, run `docker compose
 When the active accounts, the pending invitations, the accounts waiting for their email verification and an
 [initial administrator](#initial-admin) waiting for its setup reach `LIBREFOLIO_MAX_USERS`:
 
-- nobody can sign up without an invitation, whatever the [Registration](settings.md) mode;
+- nobody can sign up without an invitation, whatever the [Registration](settings/index.md) mode;
 - an invitation link already sent still works: its place was counted when it was created;
 - administrators cannot create invitations or reactivate accounts, except from the
   [command line](users/command_line.md): `user create`, `user invite` and `user activate` print a warning,
@@ -229,7 +229,7 @@ pause.
 
     The same check, on demand, is in the **Security** tab of **Settings › Administration**: a warning,
     counted in the number on the tab, until the limit is back on («Security» in
-    [Global Settings](settings.md)).
+    [Global Settings](settings/index.md)).
 
 3. To turn the limit back on, remove the variable or set it to `on`, then restart: it holds from the next start.
    Any other value stops the server at startup ([Accounts and Sign-ups](#accounts)).
@@ -239,7 +239,7 @@ pause.
 LibreFolio can create the administrator of a new instance by itself, at its first start, for the address you
 give it: nobody can register first and take its place. It is meant for installs made with a script or Docker
 Compose. Without these variables nothing changes, and the first account registered becomes the administrator
-([Who Can Sign Up](settings.md)).
+([Who Can Sign Up](settings/index.md)).
 
 | Variable | Default | What it does |
 | --- | --- | --- |
@@ -264,7 +264,7 @@ exactly as written, so a space in it, even at the end, makes it unusable.
 
     1. creates the administrator, not yet active, with a random password nobody knows: nobody can sign in
        with it yet;
-    2. sets the **Registration** [global setting](settings.md) to **By invitation**; `LIBREFOLIO_REGISTRATION`,
+    2. sets the **Registration** [global setting](settings/index.md) to **By invitation**; `LIBREFOLIO_REGISTRATION`,
        when set, still decides;
     3. issues a **setup link**, `/setup#token=…`, that works once, for 72 hours.
 

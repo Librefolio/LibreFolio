@@ -54,7 +54,7 @@ that LibreFolio did not send.
     `<source>` is the origin of the script's address (such as `https://cdn.example.com`), `inline` for a script
     written into the page, or `eval`;
 
-- in **Settings › Administration › Security** ([Security](../settings.md#security-tab)), the browser that met it shows
+- in **Settings › Administration › Security** ([Security](../settings/security_tab.md#security-tab)), the browser that met it shows
   the warning *This browser tab blocked a script LibreFolio did not send (…)*, with the sources. The warning belongs to that browser tab and goes when you
   close it.
 

@@ -34,7 +34,7 @@ Lorsque l'interrupteur est activé :
 
 C'est la vérification `platform.frame_protection` des [vérifications au démarrage](startup_checks.md#startup-checks). Elle passe
 toujours, et le journal n'en dit rien ; **Paramètres › Administration › Sécurité** la liste parmi les
-[vérifications réussies](../settings.md#security-passed) :
+[vérifications réussies](../settings/security_tab.md#security-passed) :
 
 | Interrupteur | L'onglet dit |
 | --- | --- |

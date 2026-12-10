@@ -183,4 +183,4 @@ la version actuellement en cours d'exécution.
 - ⚙️ **[Vue d'ensemble des paramètres](index.md)** — Résumé des paramètres généraux
 - 👤 **[Profil](profile.md)** — Nom d'utilisateur, e-mail, avatar, mot de passe
 - 🎛️ **[Préférences utilisateur](preferences.md)** — Langue, devise de base et thème
-- 🛡️ **[Paramètres globaux](../../admin/settings.md)** — Options d'administrateur et planificateur
+- 🛡️ **[Paramètres globaux](../../admin/settings/index.md)** — Options d'administrateur et planificateur

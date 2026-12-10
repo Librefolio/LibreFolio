@@ -46,7 +46,7 @@ Ogni campo mantiene il proprio stato:
 - Modifica un campo e compaiono **Salva** e **Annulla**; l'intestazione offre **Salva tutto** e **Annulla tutto**
   per ogni campo modificato.
 - Quando un valore salvato differisce dal **predefinito dell'istanza** (impostato dal tuo amministratore in
-  [Impostazioni globali](../../admin/settings.md)), compare un pulsante arancione **Ripristina predefinito**: rimette
+  [Impostazioni globali](../../admin/settings/index.md)), compare un pulsante arancione **Ripristina predefinito**: rimette
   il valore predefinito nel campo, pronto per essere salvato. **Ripristina tutti ai valori predefiniti** lo fa per ogni
   campo.
 
@@ -191,5 +191,5 @@ guardare.
 - 👤 **[Profilo](profile.md)** — Nome utente, email, avatar, password, eliminazione account
 - ⚙️ **[Panoramica impostazioni](index.md)** — Riepilogo delle impostazioni generali
 - ℹ️ **[Informazioni](about.md)** — Informazioni sulla versione, plugin e changelog
-- 🛡️ **[Impostazioni globali](../../admin/settings.md)** — Opzioni amministratore e scheduler
+- 🛡️ **[Impostazioni globali](../../admin/settings/index.md)** — Opzioni amministratore e scheduler
 - 🛠️ **[Componenti delle impostazioni](../../developer/frontend/components/features/settings/index.md)** — Come sono costruite questa scheda e la sua lista Primo utilizzo (per gli sviluppatori)

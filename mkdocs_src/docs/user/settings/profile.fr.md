@@ -4,7 +4,7 @@
     <img class="gallery-img" data-category="settings" data-name="profile" alt="Profil">
 </div>
 
-L'onglet **Profil** gère votre **identité** dans LibreFolio — qui vous êtes et comment vous vous connectez. Les choix d'affichage (langue, devise, thème) se trouvent plutôt dans **[Préférences](preferences.md)** ; les options propres à l'instance se trouvent dans **[Paramètres › Administration › Paramètres globaux](../../admin/settings.md)**.
+L'onglet **Profil** gère votre **identité** dans LibreFolio — qui vous êtes et comment vous vous connectez. Les choix d'affichage (langue, devise, thème) se trouvent plutôt dans **[Préférences](preferences.md)** ; les options propres à l'instance se trouvent dans **[Paramètres › Administration › Paramètres globaux](../../admin/settings/index.md)**.
 
 ## 🔒 Verrouillage des modifications
 
@@ -114,4 +114,4 @@ Si la boîte de dialogue ne peut pas charger cette liste, elle ne vous laisse pa
 - 🎛️ **[Préférences utilisateur](preferences.md)** — Langue, devise de base et thème
 - ⚙️ **[Vue d'ensemble des paramètres](index.md)** — Résumé des paramètres généraux
 - ℹ️ **[À propos](about.md)** — Informations de version, plugins et journal des modifications
-- 🛡️ **[Paramètres globaux](../../admin/settings.md)** — Options propres à l'instance (admin)
+- 🛡️ **[Paramètres globaux](../../admin/settings/index.md)** — Options propres à l'instance (admin)

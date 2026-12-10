@@ -175,7 +175,7 @@ con nada, no hay punto. LibreFolio lee las comprobaciones una sola vez, cuando s
 después de corregir algo en el servidor y reiniciarlo, recarga la página o haz clic en **Volver a comprobar** en
 la pestaña. Los demás usuarios nunca ven el punto ni el enlace, y su navegador nunca pide las comprobaciones.
 Qué significa cada comprobación y cómo corregirla: «Seguridad» en
-[Configuración global](../admin/settings.md#security-tab).
+[Configuración global](../admin/settings/security_tab.md#security-tab).
 
 ---
 

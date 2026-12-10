@@ -62,7 +62,7 @@ recent slot is always found.
 
 `_history_sync_start(today, horizon_days, last_saved)` is the one place a window's start is decided. The window always
 covers the horizon, `scheduler_history_sync_horizon_days` (1–365, default 14: the **Lookback horizon** of the
-[schedule](../../../admin/settings.md#market-data-scheduler)).
+[schedule](../../../admin/settings/scheduler.md#market-data-scheduler)).
 
 | The item's last saved value | The window starts |
 |---|---|
@@ -164,7 +164,7 @@ both files through admin-only endpoints:
 Both response models are in `backend/app/schemas/settings.py`. A state file or a log entry without some of these fields
 gives their defaults: `0`, `false` or `null`.
 
-The panel shows them ([Market Data Scheduler](../../../admin/settings.md#market-data-scheduler)):
+The panel shows them ([Market Data Scheduler](../../../admin/settings/scheduler.md#market-data-scheduler)):
 
 - the **Scheduler Status** row adds a line with the current-price job's `next_attempt_at` if it is still ahead as the
   tab loads the state, else its `retry_at` if that one is (`pendingSchedulerRetry()`);

@@ -175,7 +175,7 @@ Tokens are signed with HS256 and one key per process, `_JWT_SECRET` in
 
 ## ⏰ Token Expiration {: #token-expiration }
 
-- Configurable via [Global Settings](../../../admin/settings.md): `session_ttl_hours` (default: 24 hours).
+- Configurable via [Global Settings](../../../admin/settings/index.md): `session_ttl_hours` (default: 24 hours).
 - It is read each time a session cookie is issued: at login, at the setup of the initial administrator, and when a
   password or email change re-issues it. It sets both the token's `exp` and the cookie's `max_age` (24 hours when the
   setting cannot be read), so a new value applies to the cookies issued after it.
