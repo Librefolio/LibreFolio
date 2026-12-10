@@ -168,6 +168,23 @@ describe('resolveIssueMessage — asset enrichment', () => {
     });
 });
 
+describe('resolveIssueMessage — the figures of a refused pair (66 IMP-AMT)', () => {
+    it('writes the quantities of pairQuantityMismatch without their trailing zeros', () => {
+        const t = makeT({'transactions.errors.pairQuantityMismatch': 'q={qtyA}|{qtyB}'});
+        expect(resolveIssueMessage({code: 'pairQuantityMismatch', params: {qtyA: '10.000000', qtyB: '-1250.500000'}}, t)).toBe('q=10|-1,250.5');
+    });
+
+    it('writes the amounts of pairAmountMismatch as money, never as sent', () => {
+        const t = makeT({'transactions.errors.pairAmountMismatch': 'a={amountA}|{amountB}'});
+        expect(resolveIssueMessage({code: 'pairAmountMismatch', params: {amountA: '-100.000000', amountB: '99.500000'}}, t)).toBe('a=-100.00|99.50');
+    });
+
+    it('leaves a value that is not a plain decimal as sent, escaped', () => {
+        const t = makeT({'transactions.errors.pairQuantityMismatch': 'q={qtyA}|{qtyB}'});
+        expect(resolveIssueMessage({code: 'pairQuantityMismatch', params: {qtyA: 'None', qtyB: '<b>'}}, t)).toBe('q=None|&lt;b&gt;');
+    });
+});
+
 describe('resolveIssueMessage — balance and currency formatting', () => {
     it('formats a cash balance with its currency when both are present', () => {
         const t = makeT({'transactions.errors.E': 'bal={formattedBalance}'});
