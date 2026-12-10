@@ -164,7 +164,7 @@
                                 </tr>
                                 {#if transaction.tags?.length || partner?.tags?.length}
                                     <tr class="border-b border-lf-subtle">
-                                        <td class="px-3 py-2 font-medium text-lf-muted">Tags</td>
+                                        <td class="px-3 py-2 font-medium text-lf-muted">{$t('common.tags')}</td>
                                         <td class="px-3 py-2"
                                             ><span class="flex flex-wrap gap-1"
                                                 >{#each transaction.tags ?? [] as tag}<span class="action-tag-badge inline-block px-1.5 py-0.5 text-[10px] rounded" style={getStringBadgeStyle(tag)}>{tag}</span>{/each}{#if !transaction.tags?.length}—{/if}</span
@@ -179,7 +179,7 @@
                                 {/if}
                                 {#if transaction.description || partner?.description}
                                     <tr>
-                                        <td class="px-3 py-2 font-medium text-lf-muted">Desc</td>
+                                        <td class="px-3 py-2 font-medium text-lf-muted">{$t('common.description')}</td>
                                         <td class="px-3 py-2 text-xs truncate max-w-[160px]">{transaction.description ?? '—'}</td>
                                         <td class="px-3 py-2 text-xs truncate max-w-[160px]">{partner?.description ?? '—'}</td>
                                     </tr>
@@ -244,7 +244,7 @@
                                 </tr>
                                 {#if transaction.tags?.length || partner?.tags?.length}
                                     <tr class="border-b border-lf-subtle">
-                                        <td class="px-3 py-2 font-medium text-lf-muted">Tags</td>
+                                        <td class="px-3 py-2 font-medium text-lf-muted">{$t('common.tags')}</td>
                                         <td class="px-3 py-2"
                                             ><span class="flex flex-wrap gap-1"
                                                 >{#each transaction.tags ?? [] as tag}<span class="action-tag-badge inline-block px-1.5 py-0.5 text-[10px] rounded" style={getStringBadgeStyle(tag)}>{tag}</span>{/each}{#if !transaction.tags?.length}—{/if}</span
@@ -259,7 +259,7 @@
                                 {/if}
                                 {#if transaction.description || partner?.description}
                                     <tr>
-                                        <td class="px-3 py-2 font-medium text-lf-muted">Desc</td>
+                                        <td class="px-3 py-2 font-medium text-lf-muted">{$t('common.description')}</td>
                                         <td class="px-3 py-2 text-xs truncate max-w-[160px]">{transaction.description ?? '—'}</td>
                                         <td class="px-3 py-2 text-xs truncate max-w-[160px]">{partner?.description ?? '—'}</td>
                                     </tr>
@@ -327,7 +327,7 @@
                                 </tr>
                                 {#if transaction.tags?.length || partner?.tags?.length}
                                     <tr class="border-b border-lf-subtle">
-                                        <td class="px-3 py-2 font-medium text-lf-muted">Tags</td>
+                                        <td class="px-3 py-2 font-medium text-lf-muted">{$t('common.tags')}</td>
                                         <td class="px-3 py-2"
                                             ><span class="flex flex-wrap gap-1"
                                                 >{#each transaction.tags ?? [] as tag}<span class="action-tag-badge inline-block px-1.5 py-0.5 text-[10px] rounded" style={getStringBadgeStyle(tag)}>{tag}</span>{/each}{#if !transaction.tags?.length}—{/if}</span
@@ -342,7 +342,7 @@
                                 {/if}
                                 {#if transaction.description || partner?.description}
                                     <tr>
-                                        <td class="px-3 py-2 font-medium text-lf-muted">Desc</td>
+                                        <td class="px-3 py-2 font-medium text-lf-muted">{$t('common.description')}</td>
                                         <td class="px-3 py-2 text-xs truncate max-w-[160px]">{transaction.description ?? '—'}</td>
                                         <td class="px-3 py-2 text-xs truncate max-w-[160px]">{partner?.description ?? '—'}</td>
                                     </tr>

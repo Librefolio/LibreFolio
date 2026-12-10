@@ -402,7 +402,7 @@
         <div class="flex items-center gap-3 px-5 py-4 border-b border-lf-subtle">
             <CalendarSync class="text-lf-link flex-shrink-0" size={20} />
             <h2 id="event-reconciliation-title" class="text-base font-semibold text-lf-primary">{$t('transactions.reconcile.title')}</h2>
-            <CloseButton label={$t('transactions.reconcile.close')} class="ml-auto" onclick={close} data-testid="event-reconciliation-close" />
+            <CloseButton class="ml-auto" onclick={close} data-testid="event-reconciliation-close" />
         </div>
 
         <div class="px-5 py-4 space-y-4 text-sm text-lf-primary overflow-y-auto" data-testid="event-reconciliation-body">
@@ -431,7 +431,7 @@
         </div>
 
         <div class="flex justify-end gap-2 px-5 py-3 border-t border-lf-subtle bg-lf-panel">
-            <Button label={$t('transactions.reconcile.close')} variant="secondary" onclick={close} data-testid="event-reconciliation-done" />
+            <Button label={$t('common.close')} variant="secondary" onclick={close} data-testid="event-reconciliation-done" />
         </div>
     </ModalBase>
 
