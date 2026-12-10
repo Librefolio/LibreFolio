@@ -315,7 +315,7 @@ see it. The book icon at the top opens this page.
 
 With the state **Ready** and a usable `LIBREFOLIO_PUBLIC_URL`, the tab shows *Links in emails start
 with …*, followed by that address, and checks from this browser that **this** instance answers there. It is the same
-signed check as the invitation and reset dialogs ([The Server Address of a Link](users.md#server-address)).
+signed check as the invitation and reset dialogs ([The Server Address of a Link](users/share_link.md#server-address)).
 
 | Message | What it means |
 | --- | --- |
@@ -370,7 +370,7 @@ answer takes a while to fail.
   such as the SMTP password
 - 🩺 **[Configuration: Checks and Protections](configuration_security.md)** — The startup checks
 - ⚙️ **[Global Settings](settings.md)** — The **Require Email Verification** switch
-- 👥 **[Users & Invitations](users.md)** — Waiting accounts and how to let one in
+- 👥 **[Users & Invitations](users/index.md)** — Waiting accounts and how to let one in
 - 🛠️ **[Command-Line Tools](cli_tools.md)** — Invitation and password-reset links from the command
   line
 - 🐳 **[Advanced Docker](docker_advanced.md)** — The Compose file and the user that runs LibreFolio

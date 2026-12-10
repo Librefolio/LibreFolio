@@ -145,14 +145,25 @@ def read_page_anchors(markdown: str) -> PageAnchors:
 
 
 class DocsReader:
-    """The English admin pages of a docs folder: ``<root>/<page>.en.md``, read once."""
+    """The English admin pages of a docs folder, read once.
+
+    A page is named by its address under ``admin/``: ``users`` is ``<root>/users.en.md``, or ``<root>/users/index.en.md``
+    once the page became a folder (the address ``admin/users/`` stays the same); ``users/accounts`` is
+    ``<root>/users/accounts.en.md``.
+    """
 
     def __init__(self, root: Path) -> None:
         self.root = root
         self._cache: dict[str, PageAnchors | None] = {}
 
     def page_file(self, page: str) -> Path:
-        return self.root / f"{page}.en.md"
+        flat = self.root / f"{page}.en.md"
+        folder = self.root / page / "index.en.md"
+        return folder if not flat.is_file() and folder.is_file() else flat
+
+    def nav_path(self, page: str) -> str:
+        """How ``mkdocs.yml`` names the page: ``admin/users.md``, or ``admin/users/index.md`` for a folder."""
+        return "admin/" + self.page_file(page).relative_to(self.root).as_posix().removesuffix(".en.md") + ".md"
 
     def page(self, page: str) -> PageAnchors | None:
         if page not in self._cache:
@@ -161,7 +172,11 @@ class DocsReader:
         return self._cache[page]
 
     def pages(self) -> list[str]:
-        return sorted(file.name.removesuffix(".en.md") for file in self.root.glob("*.en.md"))
+        names = set()
+        for file in self.root.rglob("*.en.md"):
+            name = file.relative_to(self.root).as_posix().removesuffix(".en.md")
+            names.add(name.removesuffix("/index") if name.endswith("/index") else name)
+        return sorted(names)
 
 
 REAL = DocsReader(ADMIN_DOCS)
@@ -171,7 +186,7 @@ REAL = DocsReader(ADMIN_DOCS)
 # ---------------------------------------------------------------------------
 
 #: A token that holds ``admin/<page>/`` with an optional ``#anchor``; ``pre`` is whatever of the token comes before it.
-REFERENCE = re.compile(r"(?P<pre>[A-Za-z0-9_.:/%~-]*?)admin/(?P<page>[a-z0-9_]+)/(?:#(?P<anchor>[A-Za-z0-9_-]+))?")
+REFERENCE = re.compile(r"(?P<pre>[A-Za-z0-9_.:/%~-]*?)admin/(?P<page>[a-z0-9_]+(?:/[a-z0-9_]+)*)/(?:#(?P<anchor>[A-Za-z0-9_-]+))?")
 #: What may stand before ``admin/``: nothing, ``/``, the ``/mkdocs/`` mount, the public ``…/LibreFolio/`` base, a language folder.
 PREFIX = re.compile(r"^(?:https?://[A-Za-z0-9.-]+(?::\d+)?)?/?(?:LibreFolio/)?(?:mkdocs/)?(?:(?:it|fr|es)/)?$")
 
@@ -306,7 +321,8 @@ class TestScanner:
             ("href=/mkdocs/it/admin/settings/#open-registration-warning", "settings", "open-registration-warning"),
             ("(https://librefolio.github.io/LibreFolio/admin/host_installation/)", "host_installation", None),
             ("https://example.org/admin/docker_advanced/#a-b", "docker_advanced", "a-b"),
-            ("`/mkdocs/${lang}/admin/users/#x`", "users", "x"),  # a template hole before the path: the literal tail is still an address (InstanceRestoreInterruptedPage)
+            ("`/mkdocs/${lang}/admin/users/#x`", "users", "x"),
+            ("'admin/users/command_line/#invite'", "users/command_line", "invite"),  # a sub-page of a page that became a folder  # a template hole before the path: the literal tail is still an address (InstanceRestoreInterruptedPage)
         ],
     )
     def test_forms_of_an_address(self, text: str, page: str | None, anchor: str | None) -> None:
@@ -342,6 +358,20 @@ class TestScanner:
         assert not page.defines("fenced-id") and not page.defines("fenced-heading"), "a code fence defines nothing"
         assert not page.defines("twice"), "an id written twice is not defined once"
         assert page.repeated() == ["twice"]
+
+    def test_a_page_that_became_a_folder(self, tmp_path: Path) -> None:
+        _write(tmp_path / "docs" / "split" / "index.en.md", "# Split\n\n## Kept {: #kept }\n")
+        _write(tmp_path / "docs" / "split" / "part.en.md", "# Part\n\n## Moved {: #moved }\n")
+        _write(tmp_path / "docs" / "flat.en.md", "# Flat\n")
+        reader = DocsReader(tmp_path / "docs")
+        assert reader.pages() == ["flat", "split", "split/part"]
+        assert reader.nav_path("split") == "admin/split/index.md" and reader.nav_path("split/part") == "admin/split/part.md"
+        assert reader.nav_path("flat") == "admin/flat.md"
+        refs = scan_text("'admin/split/#kept' 'admin/split/part/#moved' 'admin/split/#moved'", "x")
+        assert [(ref.page, ref.anchor) for ref in refs] == [("split", "kept"), ("split/part", "moved"), ("split", "moved")]
+        problems = reference_problems(refs, reader)
+        assert len(problems) == 1 and "defines no anchor moved" in problems[0], problems
+        assert anchor_problems({"split": ["kept", "moved"]}, {"split": {"moved": "split/part"}}, reader) == []
 
     def test_invented_page_and_anchor_are_both_reported(self, sample_docs: DocsReader) -> None:
         sources = """
@@ -405,7 +435,7 @@ class TestRepositoryReferences:
 
     def test_every_admin_page_is_in_the_navigation(self) -> None:
         nav = MKDOCS_YML.read_text(encoding="utf-8")
-        assert [page for page in REAL.pages() if f"admin/{page}.md" not in nav] == [], "an admin page the navigation does not list"
+        assert [page for page in REAL.pages() if REAL.nav_path(page) not in nav] == [], "an admin page the navigation does not list"
 
 
 # ---------------------------------------------------------------------------
@@ -473,7 +503,8 @@ class TestMovedAnchors:
         assert all(isinstance(target, str) for entries in moved.values() for target in entries.values())
 
     def test_the_fixture_is_the_eight_old_pages(self) -> None:
-        assert sorted(FIXTURE_PAGES) == ["backup_restore", "cli_tools", "configuration", "connection_checks", "email", "service_exposure"]
+        # The pages split by DOC-1 at least; a later split adds its own pages (a page that became a folder keeps its address).
+        assert {"backup_restore", "cli_tools", "configuration", "connection_checks", "email", "service_exposure"} <= set(FIXTURE_PAGES)
         assert all(anchors == sorted(anchors) and len(anchors) == len(set(anchors)) for anchors in FIXTURE_PAGES.values())
         assert sum(len(anchors) for anchors in FIXTURE_PAGES.values()) >= 100, "the fixture lists the old anchors, not a sample"
 

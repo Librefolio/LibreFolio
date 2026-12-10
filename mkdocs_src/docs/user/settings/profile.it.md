@@ -16,7 +16,7 @@ Quando è sbloccata, ogni campo modificato mostra i propri pulsanti **salva** / 
 
 Passa il mouse sul tuo avatar (quando la scheda è sbloccata) e fai clic sull'icona sovrapposta 📷 della fotocamera per aprire il selettore di immagini: scegli un'immagine esistente dalla [Libreria file](../files/index.md), una condivisa o una delle tue, oppure caricane una nuova. I caricamenti passano attraverso lo **[strumento di ritaglio immagini](../misc/image-crop.md)** con il preset *avatar* (ritaglio quadrato, anteprima circolare).
 
-L'avatar viene salvato immediatamente ed è usato in tutta l'app dove viene mostrata la tua identità — barra laterale, condivisione dei broker ed elenchi dei collaboratori. Gli amministratori lo vedono anche in **[Impostazioni › Amministrazione › Utenti](../../admin/users.md#accounts)**, accanto al tuo nome utente.
+L'avatar viene salvato immediatamente ed è usato in tutta l'app dove viene mostrata la tua identità — barra laterale, condivisione dei broker ed elenchi dei collaboratori. Gli amministratori lo vedono anche in **[Impostazioni › Amministrazione › Utenti](../../admin/users/accounts.md#accounts)**, accanto al tuo nome utente.
 
 Poiché gli altri utenti vedono il tuo avatar, la sua immagine è **condivisa**: un'immagine che carichi qui viene memorizzata come condivisa, e una delle tue immagini personali diventa condivisa quando la scegli, con un avviso (vedi [Condivisa o personale](../files/index.md#visibility)).
 
@@ -102,7 +102,7 @@ Se la finestra non riesce a caricare quell'elenco, non ti permette di eliminare:
 
 !!! warning "Irreversibile"
 
-    L'eliminazione del tuo account non può essere annullata. Se sei l'**unico amministratore attivo** dell'istanza, l'eliminazione viene rifiutata: rendi prima amministratore un altro account, dalla scheda [Utenti](../../admin/users.md).
+    L'eliminazione del tuo account non può essere annullata. Se sei l'**unico amministratore attivo** dell'istanza, l'eliminazione viene rifiutata: rendi prima amministratore un altro account, dalla scheda [Utenti](../../admin/users/index.md).
 
 ---
 

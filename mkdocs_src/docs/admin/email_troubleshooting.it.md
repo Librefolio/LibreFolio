@@ -25,7 +25,7 @@ Dove intervenire, nelle tabelle di questa pagina:
 | --- | --- | --- |
 | **`.env`** — il file `.env` di LibreFolio ([dove si trova](email.md#where-it-lives)) | Le variabili `LIBREFOLIO_SMTP_…` e `LIBREFOLIO_PUBLIC_URL` | Riavvia LibreFolio. Con Docker Compose, esegui `docker compose up -d`. |
 | **Server SMTP** — il server o il provider | Login, mittenti consentiti, certificato, relay | Prova di nuovo l'email di prova. |
-| **Interfaccia** — **Impostazioni › Amministrazione › Email**, [Profilo](../user/settings/profile.md), [Utenti e inviti](users.md#actions) | Stato, email di prova, il tuo indirizzo, gli account | Nessun riavvio. |
+| **Interfaccia** — **Impostazioni › Amministrazione › Email**, [Profilo](../user/settings/profile.md), [Utenti e inviti](users/accounts.md#actions) | Stato, email di prova, il tuo indirizzo, gli account | Nessun riavvio. |
 | **Log** | La risposta esatta del server e il codice | [Cosa dice il log](#logs): dove leggerlo. |
 
 ### ⚙️ Problemi di configurazione {: #configuration-problems }
@@ -75,7 +75,7 @@ La risposta esatta del server è nel log ([Cosa dice il log](#logs)).
 | L'email è disattivata o non funzionante su questa istanza. | `EMAIL_UNAVAILABLE` | La configurazione è cambiata da quando hai aperto la finestra, per esempio dopo un riavvio | **Interfaccia**: [Impostazioni › Amministrazione › Email](email.md#email-tab). |
 | Le email non possono portare collegamenti: LIBREFOLIO_PUBLIC_URL non è impostata, o non può iniziare un collegamento. | `EMAIL_LINKS_UNAVAILABLE` | Manca l'inizio dei collegamenti | **`.env`**: imposta `LIBREFOLIO_PUBLIC_URL`, poi riavvia ([Email con un collegamento](email_flows.md#public-url)). |
 | Questo collegamento non funziona più: creane uno nuovo. | `EMAIL_LINK_INVALID` | Collegamento scaduto, usato o revocato | **Interfaccia**: crea un nuovo collegamento e invia quello. |
-| L'account non è attivo: attivalo prima di inviargli un collegamento di reimpostazione. | `EMAIL_ACCOUNT_INACTIVE` | Account disattivato | **Interfaccia**: **Riattiva** in [Utenti e inviti](users.md#actions); oppure **riga di comando**: `user activate` ([CLI](cli_tools.md)). Poi invia di nuovo il collegamento. |
+| L'account non è attivo: attivalo prima di inviargli un collegamento di reimpostazione. | `EMAIL_ACCOUNT_INACTIVE` | Account disattivato | **Interfaccia**: **Riattiva** in [Utenti e inviti](users/accounts.md#actions); oppure **riga di comando**: `user activate` ([CLI](cli_tools.md)). Poi invia di nuovo il collegamento. |
 | Inserisci l'indirizzo a cui inviare l'invito. | `EMAIL_RECIPIENT_REQUIRED` | L'invito non contiene alcun indirizzo | **Interfaccia**: digitane uno in **Invia a**. |
 | Questo non è un singolo indirizzo email valido. | `EMAIL_RECIPIENT_INVALID` | Indirizzo non valido. Per una reimpostazione, è quello dell'account stesso | **Interfaccia**: correggi **Invia a**. Per la reimpostazione, copia invece il collegamento. |
 | Il limite orario delle email è raggiunto: riprova tra … min. | `EMAIL_RATE_LIMITED` | Massimo dell'ora raggiunto | Attendi i minuti mostrati. Per aumentare il limite, **`.env`**: alza `LIBREFOLIO_SMTP_MAX_PER_HOUR` e riavvia. |

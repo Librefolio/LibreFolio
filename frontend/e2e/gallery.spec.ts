@@ -2751,6 +2751,49 @@ test.describe('Gallery Screenshots', () => {
             });
         });
 
+        // The invitation dialog once its link is created: the server address, the link, Copy and its expiry. The guide's
+        // Invitations and Share a Link pages show it. The creation is answered on this page only, with a fixed body: a real
+        // invitation would take a place of the lane and change the Users tab of every later shot. Nothing else is mocked.
+        test('users invite link - all languages and themes', async ({page}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            await login(page, TEST_ADMIN);
+            // `InviteCreateResponse`: the token is invented, the path is the one the backend builds for an invitation.
+            // Created now, valid 7 days: the expiry the dialog shows stays after the creation dates of the list behind it.
+            const now = new Date();
+            const expires = new Date(now.getTime() + 7 * 24 * 3600 * 1000);
+            const created = schemas.InviteCreateResponse.parse({
+                invite: {id: 7301, grants_admin: false, email: 'luca@example.com', created_at: now.toISOString(), expires_at: expires.toISOString(), created_by_user_id: null},
+                token: 'gallery-invite-token',
+                path: '/invite#token=gallery-invite-token',
+                url: null,
+            });
+            await page.route(
+                (url) => url.pathname === '/api/v1/users/invites',
+                (route) => (route.request().method() === 'POST' ? route.fulfill({status: 201, json: created}) : route.fallback()),
+            );
+
+            await forEachLanguageAndTheme(page, async (lang, theme) => {
+                await navigateTo(page, '/settings?tab=users');
+                await expect(page.getByTestId('settings-tab-users')).toHaveAttribute('aria-selected', 'true', {timeout: 10_000});
+                const usersTab = page.getByTestId('users-tab');
+                await waitForSettled(usersTab, 15_000);
+                await freezeAnimations(page);
+                const invite = usersTab.getByTestId('users-invite-button');
+                await expect(invite, 'Invite is on: the lane has a free place and registration is not closed').not.toHaveAttribute('aria-disabled', 'true', {timeout: 5_000});
+                await invite.click();
+                const dialog = page.getByTestId('users-invite-dialog');
+                await expect(dialog).toBeVisible({timeout: 5_000});
+                await dialog.getByTestId('users-invite-email').fill('luca@example.com');
+                await dialog.getByTestId('users-invite-create').click();
+                // The link is drawn: the fixed answer arrived, and the address check is idle (the filled-in address is not checked).
+                await expect(dialog.getByTestId('link-share-link')).toHaveValue(/\/invite#token=gallery-invite-token$/, {timeout: 5_000});
+                await expect(dialog.getByTestId('link-share-probe')).toHaveAttribute('data-state', 'idle', {timeout: 5_000});
+                await screenshot(page, viewport, lang, theme, 'settings', 'users-invite-link');
+                await dialog.getByTestId('users-invite-done').click();
+                await expect(dialog).toBeHidden({timeout: 5_000});
+            });
+        });
+
         test('scheduler config modal - all languages and themes', async ({page}, testInfo) => {
             const viewport = getViewport(testInfo);
             await login(page, TEST_ADMIN);

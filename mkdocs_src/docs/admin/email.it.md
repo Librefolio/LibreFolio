@@ -315,7 +315,7 @@ vedono. L'icona del libro in alto apre questa pagina.
 
 Con lo stato **Pronto** e una `LIBREFOLIO_PUBLIC_URL` utilizzabile, la scheda mostra *I link nelle email iniziano
 con …*, seguito da quell'indirizzo, e verifica da questo browser che **questa** istanza risponda lì. È lo stesso
-controllo firmato dei dialoghi di invito e di reimpostazione ([L'indirizzo del server di un link](users.md#server-address)).
+controllo firmato dei dialoghi di invito e di reimpostazione ([L'indirizzo del server di un link](users/share_link.md#server-address)).
 
 | Messaggio | Cosa significa |
 | --- | --- |
@@ -370,7 +370,7 @@ risponde impiega un po' prima di fallire.
   come la password SMTP
 - 🩺 **[Configurazione: controlli e protezioni](configuration_security.md)** — I controlli all'avvio
 - ⚙️ **[Impostazioni globali](settings.md)** — L'interruttore **Richiedi verifica email**
-- 👥 **[Utenti e inviti](users.md)** — Account in attesa e come consentirne l'accesso a uno
+- 👥 **[Utenti e inviti](users/index.md)** — Account in attesa e come consentirne l'accesso a uno
 - 🛠️ **[Strumenti da riga di comando](cli_tools.md)** — Link di invito e di reimpostazione della password dalla riga
   di comando
 - 🐳 **[Docker avanzato](docker_advanced.md)** — Il file Compose e l'utente che esegue LibreFolio

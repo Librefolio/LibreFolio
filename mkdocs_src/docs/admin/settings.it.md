@@ -15,7 +15,7 @@ Fai clic su **Amministrazione**: apre **Impostazioni globali** e una seconda rig
 | Scheda | A cosa serve |
 |---|---|
 | ⚙️ **Impostazioni globali** | Le impostazioni di questa pagina |
-| 👥 **Utenti** | Gli account, gli inviti e i link di reimpostazione della password: [Utenti e inviti](users.md) |
+| 👥 **Utenti** | Gli account, gli inviti e i link di reimpostazione della password: [Utenti e inviti](users/index.md) |
 | 💾 **Backup** | L'intera istanza in un unico archivio e il suo ripristino: [Backup, ripristino e spostamento](backup_restore.md); per crearne uno dall'app, parti dalla [guida rapida](backup_restore.md#quick-start) |
 | ✉️ **Email** | Se LibreFolio può inviare email e un'email di prova: [Email](email.md) |
 | 🛡️ **Sicurezza** | Come è configurata l'istanza e cosa richiede la tua attenzione: [Sicurezza](#security-tab), sotto |
@@ -91,12 +91,12 @@ I nuovi utenti partono dai tre valori predefiniti: la [Configurazione iniziale](
 
 ## 🚪 Chi può registrarsi {: #registration }
 
-**Dove:** **Impostazioni globali › Sicurezza › Registrazione**, oppure la scheda [Utenti](users.md#registration), accanto a **Invita**: lì la modalità viene salvata subito, chiedendo prima conferma solo per **Aperta**.
+**Dove:** **Impostazioni globali › Sicurezza › Registrazione**, oppure la scheda [Utenti](users/places.md#registration), accanto a **Invita**: lì la modalità viene salvata subito, chiedendo prima conferma solo per **Aperta**.
 
 | Modalità | Chi può creare un account |
 |---|---|
 | 🌐 **Aperta** | Chiunque raggiunga la pagina di accesso, con **Registrati qui**. |
-| ✉️ **Su invito** (predefinita) | Solo le persone con un link di invito. Crea un link per persona dalla scheda [Utenti](users.md#invitations) o dalla [riga di comando](cli_tools.md#invite), e invialo. La pagina di accesso non mostra **Registrati qui**. |
+| ✉️ **Su invito** (predefinita) | Solo le persone con un link di invito. Crea un link per persona dalla scheda [Utenti](users/invitations.md#invitations) o dalla [riga di comando](users/command_line.md#invite), e invialo. La pagina di accesso non mostra **Registrati qui**. |
 | 🔒 **Chiusa** | Nessuno, nemmeno con un link di invito. La pagina di accesso non mostra **Registrati qui**. |
 
 - 👑 Il primo account di una nuova istanza può sempre essere creato, qualunque sia la modalità: vedi l'avviso sotto.
@@ -339,7 +339,7 @@ Senza rilevamenti, la scheda dice *Nulla richiede la tua attenzione.* Sotto i ri
 ## 🔗 Correlati
 
 - 📝 **[Variabili d'ambiente](configuration.md)** — Le impostazioni che risiedono invece nel file `.env`
-- 👥 **[Utenti e inviti](users.md)** — Gli account dell'istanza, gli inviti e i link di reimpostazione della password
+- 👥 **[Utenti e inviti](users/index.md)** — Gli account dell'istanza, gli inviti e i link di reimpostazione della password
 - 👤 **[Preferenze utente](../user/settings/preferences.md)** — Cosa può cambiare ogni utente per sé
 - 🧑‍💻 Per gli sviluppatori: **[Sistema delle impostazioni](../developer/architecture/settings/index.md)**,
   **[Registro delle cache](../developer/architecture/settings_cache.md)**,

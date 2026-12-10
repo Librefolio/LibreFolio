@@ -45,7 +45,7 @@ more variables, for installs made with a script and Docker Compose, create the
   from that first save the administrator's value wins, even when it goes back to the default (English, `EUR`,
   `UTC`). Language and currency in any case. The server itself always works in UTC.
 - **`LIBREFOLIO_PUBLIC_URL`** — who uses it:
-    - the [Users](users.md) tab of Settings › Administration: the invitation and password-reset dialogs fill in
+    - the [Users](users/index.md) tab of Settings › Administration: the invitation and password-reset dialogs fill in
       their **Server address** field with it; without it, with the address the administrator's browser is
       using. The administrator can change it, and the browser then checks that this LibreFolio answers there;
     - the [command line](cli_tools.md): it puts it in front of the invitation and password-reset links it
@@ -67,7 +67,7 @@ more variables, for installs made with a script and Docker Compose, create the
     | Wrong value | What LibreFolio does | `consequence` in the log |
     | --- | --- | --- |
     | `LIBREFOLIO_REGISTRATION` other than the three modes | Registration is closed and the global setting stays locked | `registration stays closed until it is fixed` |
-    | `LIBREFOLIO_PUBLIC_URL` without `http://` or `https://`, or with a user name or a password | Ignored, as if it were not set: the [command line](cli_tools.md) prints the path only and says why under each link; the dialogs of the [Users](users.md) tab start from the browser's address; no email with a link and, while email works, the start log has a [warning](configuration_security.md#startup-checks) too ([Email](email.md)) | `links show the bare path until it is fixed` |
+    | `LIBREFOLIO_PUBLIC_URL` without `http://` or `https://`, or with a user name or a password | Ignored, as if it were not set: the [command line](cli_tools.md) prints the path only and says why under each link; the dialogs of the [Users](users/index.md) tab start from the browser's address; no email with a link and, while email works, the start log has a [warning](configuration_security.md#startup-checks) too ([Email](email.md)) | `links show the bare path until it is fixed` |
 
 - **The other five stop the server at startup** with a value other than those allowed in the table above
   (as an unusable value of the [initial administrator](#initial-admin) does). The error is in the server's
@@ -277,7 +277,7 @@ place of `LIBREFOLIO_MAX_USERS`. A restart issues nothing new and does not write
 | Warning in the log | When |
 | --- | --- |
 | `The initial administrator's setup link has expired: run ./dev.py user setup-link…` | The link has expired |
-| `The initial administrator's setup link was withdrawn (cancelled, or its address changed): run ./dev.py user setup-link…` | The link was [cancelled](users.md#cancel-setup) or the administrator's address changed |
+| `The initial administrator's setup link was withdrawn (cancelled, or its address changed): run ./dev.py user setup-link…` | The link was [cancelled](users/waiting.md#cancel-setup) or the administrator's address changed |
 
 That command prints a new link ([A New Setup Link](cli_tools.md)). A new value of
 `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` also gives a new link, at the next start.

@@ -10,7 +10,7 @@ Chaque utilisateur dispose de quatre onglets ; les administrateurs disposent en 
 - ℹ️ **[À propos](about.md)** — Informations de licence, numéros de version, plugins installés et journal des modifications intégré à l’application.
 - 🗂️ **Administration** — Les onglets de l’instance, réservés aux administrateurs, à droite de la barre d’onglets sur un écran large :
     - ⚙️ **[Paramètres globaux](../../admin/settings.md)** — Configuration de l’instance, qui s’applique à tous les utilisateurs.
-    - 👥 **[Utilisateurs](../../admin/users.md)** — Les comptes de l’instance, les invitations et les liens de réinitialisation de mot de passe.
+    - 👥 **[Utilisateurs](../../admin/users/index.md)** — Les comptes de l’instance, les invitations et les liens de réinitialisation de mot de passe.
     - 💾 **[Sauvegarde](../../admin/backup_restore.md#settings-backup)** — Les données de toute l’instance dans une seule archive, créée et téléchargée depuis l’application.
     - ✉️ **[E-mail](../../admin/email.md#email-tab)** — La possibilité pour LibreFolio d’envoyer des e-mails, ainsi qu’un e-mail de test.
     - 🛡️ **Sécurité** — Comment l’instance est configurée, et ce qui demande attention en premier : voir « Sécurité » dans [Paramètres globaux](../../admin/settings.md).

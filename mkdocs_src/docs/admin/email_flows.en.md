@@ -87,7 +87,7 @@ It is the same variable the command line puts in front of the links it prints: [
 An invitation or password-reset link created by an administrator can be sent by email, instead of being copied by hand.
 
 Condition: email **Ready** and a usable `LIBREFOLIO_PUBLIC_URL` ([Emails with a Link](#public-url)).
-Then the invitation and password-reset dialogs of [Users & Invitations](users.md#send-by-email) show **Send by email** under the link.
+Then the invitation and password-reset dialogs of [Users & Invitations](users/share_link.md#send-by-email) show **Send by email** under the link.
 
 ```mermaid
 ---
@@ -216,11 +216,11 @@ It is safe because changing an account's email address asks for the current pass
 
 | State of the instance | What the page shows |
 | --- | --- |
-| Email **Ready** and a usable `LIBREFOLIO_PUBLIC_URL` | **Forgot Password?** opens the form for it, without the server commands (they stay in [Command-Line Tools](cli_tools.md#reset-a-password-or-lock-an-account)). After a request the form says *Email sent: check your spam folder too.*, the same for everyone, and its button counts down 5 minutes, the interval for one account, before the next request; a reload of the page keeps the countdown. On a managed instance, the advice of the last row shows under the form too. |
+| Email **Ready** and a usable `LIBREFOLIO_PUBLIC_URL` | **Forgot Password?** opens the form for it, without the server commands (they stay in [Command-Line Tools](users/command_line.md#reset-a-password-or-lock-an-account)). After a request the form says *Email sent: check your spam folder too.*, the same for everyone, and its button counts down 5 minutes, the interval for one account, before the next request; a reload of the page keeps the countdown. On a managed instance, the advice of the last row shows under the form too. |
 | Otherwise, on your own installation | That command, open, under the warning: *Email recovery is not available on this instance. Reset your password from the server terminal, or ask your administrator for a password-reset link.* |
 | Otherwise, on a managed instance, or when the page cannot read the instance's configuration from the server | Only the advice: *Ask your administrator for a password-reset link: they can create one for your account.* |
 
-An administrator creates that link in **Settings › Administration › Users**, even without email ([Password-Reset Links](users.md#reset-links)).
+An administrator creates that link in **Settings › Administration › Users**, even without email ([Password-Reset Links](users/reset_links.md#reset-links)).
 
 **The limits:**
 
@@ -547,8 +547,8 @@ Hover over the badge, or open the row, for the hint: the owner has not opened th
 | Step | Facts the diagram does not say |
 | --- | --- |
 | The place of the user limit (`LIBREFOLIO_MAX_USERS`) | Taken as by an open invitation. The place is free again when the last link sent expires, 24 hours later; on a full instance, **Send the link again** tells the owner to ask you. |
-| **Reactivate** ([Accounts Waiting for Their Email](users.md#waiting)), or `user activate` on the [command line](cli_tools.md) | Lets the account in without the email: it can sign in at once, and the links already sent stop working. While the link is valid the place is already counted, so **Reactivate** works even on a full instance and `user activate` prints no limit warning. Once the link has expired, a free place is needed, as for any deactivated account. |
-| **Delete** ([Delete an Account](users.md#delete)) | To turn it away. The Users tab itself offers no **Deactivate** for an account that is not active: there, **Delete** is the way. |
+| **Reactivate** ([Accounts Waiting for Their Email](users/waiting.md#waiting)), or `user activate` on the [command line](cli_tools.md) | Lets the account in without the email: it can sign in at once, and the links already sent stop working. While the link is valid the place is already counted, so **Reactivate** works even on a full instance and `user activate` prints no limit warning. Once the link has expired, a free place is needed, as for any deactivated account. |
+| **Delete** ([Delete an Account](users/delete.md#delete)) | To turn it away. The Users tab itself offers no **Deactivate** for an account that is not active: there, **Delete** is the way. |
 | `user deactivate` on the command line, or the administrator API with `is_active: false` | To turn it away. Deactivated, it stops waiting: its links stop working, its place is free, its row reads **Deactivated** from then on, and signing in tells the owner that the account is disabled. |
 
 The administrator API endpoint:
@@ -625,14 +625,14 @@ flowchart TD
 | | The change that waits |
 | --- | --- |
 | **The two emails** | A **confirmation** with the link to the new address, and a **notice** «a change was requested» to the address the account has now, sent after the answer. Both open with a plain «Hello,» and say nothing of the other address; the notice has no link. The confirmation also writes the link out in full under its button, for mail programs that remove links from buttons. |
-| **The link** | 24 hours, once. It is replaced, never accumulated: a new request, a «Send again» or a cancellation leaves only the newest valid; a password change or reset, a deactivation or an administrator's revocation ([Account Links](users.md#account-links)) ends it. |
+| **The link** | 24 hours, once. It is replaced, never accumulated: a new request, a «Send again» or a cancellation leaves only the newest valid; a password change or reset, a deactivation or an administrator's revocation ([Account Links](users/account_links.md#account-links)) ends it. |
 | **Who can confirm** | Only the account that asked, signed in. As soon as the link opens, the page checks it without spending it: without that session it asks to sign in; with another account's it says the link is not that account's, never whose; a link that is no longer valid says why to anyone. Only the click on **Confirm** changes anything, so a mail program that opens links by itself confirms nothing. |
 | **A taken address** | Not reserved while it waits. If another account takes it first, the link stops working, and a «Send again» is refused. The page tells this one at the click on **Confirm**: the check on opening does not look at the address. |
 | **Limits** | Per account: 5 confirmation emails an hour, and «Send again» not within 60 seconds of the last one. Per new mailbox: 3 an hour, however the address is written ([Forgotten Passwords](#forgot-password)). Per old mailbox: 3 notices «a change was requested» an hour, apart from the notices of a completed change. And the [hourly limit](email.md) of the instance. Past a limit the request is refused (`429`, with the wait) and nothing is written. |
 | **When the email does not go** | The server's refusal or silence ends the request: the link is revoked and nothing waits (`502`); a spent limit is a `429`. **Never** a fallback to the immediate change: that would skip the check. Emails that did not go count for no limit. |
 | **The owner of a managed instance** | Unchanged: it cannot change its address from Profile, and the host's change is confirmed with a link it receives at the new address, with no session needed ([Email Address Changes](#email-change-notice)). |
 
-The administrator sees the account marked **Email change pending** in the [Users](users.md) tab, and can revoke the link. The emails of a **completed** change follow when the click confirms: see below.
+The administrator sees the account marked **Email change pending** in the [Users](users/index.md) tab, and can revoke the link. The emails of a **completed** change follow when the click confirms: see below.
 
 ---
 

@@ -1,5 +1,5 @@
 {
- "_comment": "Every anchor (explicit {: #id } or the automatic slug of a heading) the English admin pages had BEFORE they were split (DOC-1), from the commit bfaac96f7 (pass 1) and 2d6c549dd (pass 2: hosting_providers, backup_restore, cli_tools). test_docs_admin_references.py: each is still on its page or in moved-anchors.js.",
+ "_comment": "Every anchor (explicit {: #id } or the automatic slug of a heading) the English admin pages had BEFORE they were split (DOC-1), from the commit bfaac96f7 (pass 1) and 2d6c549dd (pass 2: hosting_providers, backup_restore, cli_tools). test_docs_admin_references.py: each is still on its page or in moved-anchors.js. Later splits add their pages' anchors from before the split (89, 10/12/2026: users, cli_tools, configuration*, email_flows, settings).",
  "pages": {
   "configuration": [
    "accounts",
@@ -155,6 +155,8 @@
    "maintain-the-database",
    "manage-users",
    "post-migration-fixes",
+   "reassign-owner",
+   "related",
    "reset-a-password-or-lock-an-account",
    "reset-link",
    "reset-onboarding",
@@ -164,6 +166,26 @@
    "start-the-server",
    "use-an-archive-on-another-installation",
    "what-the-archive-holds"
+  ],
+  "users": [
+   "account-links",
+   "accounts",
+   "action-off",
+   "actions",
+   "cancel-setup",
+   "delete",
+   "invitations",
+   "open-the-tab",
+   "pending-setup",
+   "places",
+   "registration",
+   "related",
+   "reset-links",
+   "send-by-email",
+   "server-address",
+   "usernames-with-at",
+   "users-and-invitations",
+   "waiting"
   ]
  }
 }

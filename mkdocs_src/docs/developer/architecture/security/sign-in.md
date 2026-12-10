@@ -123,7 +123,7 @@ a `str` subclass holding the message, so a caller that prints or compares it wor
     A username written before these rules may hold an `@`, or be 2 or 51 characters long. Nothing renames it. Its
     account signs in with its email address, and with that exact name while no account has it as its address;
     `./dev.py user set-email` still finds the account by it. A rename follows the rules above. The administrator's
-    side: «Usernames with an @» in [Users & Invitations](../../../admin/users.md).
+    side: «Usernames with an @» in [Users & Invitations](../../../admin/users/index.md).
 
 ### 🧪 Tests of the identifier rules {: #username-tests }
 

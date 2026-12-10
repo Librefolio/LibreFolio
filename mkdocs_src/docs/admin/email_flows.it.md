@@ -87,7 +87,7 @@ LIBREFOLIO_PUBLIC_URL=https://librefolio.example.com
 Un link di invito o di reimpostazione della password creato da un amministratore può essere inviato per email, invece di essere copiato a mano.
 
 Condizione: email **Pronta** e un `LIBREFOLIO_PUBLIC_URL` utilizzabile ([Email con un link](#public-url)).
-Allora le finestre di invito e di reimpostazione della password di [Utenti e inviti](users.md#send-by-email) mostrano **Invia per email** sotto il link.
+Allora le finestre di invito e di reimpostazione della password di [Utenti e inviti](users/share_link.md#send-by-email) mostrano **Invia per email** sotto il link.
 
 ```mermaid
 ---
@@ -216,11 +216,11 @@ La ricerca dell'account e l'invio avvengono dopo la risposta: nessuno può usarl
 
 | Stato dell'istanza | Cosa mostra la pagina |
 | --- | --- |
-| Email **Pronta** e un `LIBREFOLIO_PUBLIC_URL` utilizzabile | **Password dimenticata?** apre il modulo per farlo, senza i comandi del server (restano in [Strumenti a riga di comando](cli_tools.md#reset-a-password-or-lock-an-account)). Dopo una richiesta il modulo dice *Email inviata: controlla anche la cartella spam.*, lo stesso per tutti, e il suo pulsante fa il conto alla rovescia di 5 minuti, l'intervallo per un account, prima della richiesta successiva; ricaricare la pagina mantiene il conto alla rovescia. Su un'istanza gestita, sotto il modulo compare anche il consiglio dell'ultima riga. |
+| Email **Pronta** e un `LIBREFOLIO_PUBLIC_URL` utilizzabile | **Password dimenticata?** apre il modulo per farlo, senza i comandi del server (restano in [Strumenti a riga di comando](users/command_line.md#reset-a-password-or-lock-an-account)). Dopo una richiesta il modulo dice *Email inviata: controlla anche la cartella spam.*, lo stesso per tutti, e il suo pulsante fa il conto alla rovescia di 5 minuti, l'intervallo per un account, prima della richiesta successiva; ricaricare la pagina mantiene il conto alla rovescia. Su un'istanza gestita, sotto il modulo compare anche il consiglio dell'ultima riga. |
 | Altrimenti, sulla tua installazione | Quel comando, aperto, sotto l'avviso: *Il recupero via email non è disponibile su questa istanza. Reimposta la password dal terminale del server, o chiedi al tuo amministratore un link di reimpostazione della password.* |
 | Altrimenti, su un'istanza gestita, o quando la pagina non riesce a leggere la configurazione dell'istanza dal server | Solo il consiglio: *Chiedi al tuo amministratore un link di reimpostazione della password: può crearne uno per il tuo account.* |
 
-Un amministratore crea quel link in **Impostazioni › Amministrazione › Utenti**, anche senza email ([Link di reimpostazione password](users.md#reset-links)).
+Un amministratore crea quel link in **Impostazioni › Amministrazione › Utenti**, anche senza email ([Link di reimpostazione password](users/reset_links.md#reset-links)).
 
 **I limiti:**
 
@@ -547,8 +547,8 @@ Passa il mouse sul badge, o apri la riga, per il suggerimento: il proprietario n
 | Passo | Fatti che il diagramma non dice |
 | --- | --- |
 | Il posto del limite utenti (`LIBREFOLIO_MAX_USERS`) | Occupato come se ci fosse un invito aperto. Il posto è di nuovo libero quando l'ultimo link inviato scade, 24 ore dopo; su un'istanza piena, **Invia di nuovo il link** dice al proprietario di chiedere a te. |
-| **Riattiva** ([Account in attesa della loro email](users.md#waiting)), o `user activate` sulla [riga di comando](cli_tools.md) | Fa entrare l'account senza l'email: può accedere subito, e i link già inviati smettono di funzionare. Mentre il link è valido il posto è già conteggiato, quindi **Riattiva** funziona anche su un'istanza piena e `user activate` non stampa alcun avviso di limite. Una volta scaduto il link, serve un posto libero, come per qualsiasi account disattivato. |
-| **Elimina** ([Eliminare un account](users.md#delete)) | Per respingerlo. La scheda Utenti stessa non offre **Disattiva** per un account che non è attivo: lì, **Elimina** è la via. |
+| **Riattiva** ([Account in attesa della loro email](users/waiting.md#waiting)), o `user activate` sulla [riga di comando](cli_tools.md) | Fa entrare l'account senza l'email: può accedere subito, e i link già inviati smettono di funzionare. Mentre il link è valido il posto è già conteggiato, quindi **Riattiva** funziona anche su un'istanza piena e `user activate` non stampa alcun avviso di limite. Una volta scaduto il link, serve un posto libero, come per qualsiasi account disattivato. |
+| **Elimina** ([Eliminare un account](users/delete.md#delete)) | Per respingerlo. La scheda Utenti stessa non offre **Disattiva** per un account che non è attivo: lì, **Elimina** è la via. |
 | `user deactivate` sulla riga di comando, o l'API amministratore con `is_active: false` | Per respingerlo. Disattivato, smette di attendere: i suoi link smettono di funzionare, il suo posto è libero, la sua riga mostra **Disattivato** da quel momento in poi, e l'accesso dice al proprietario che l'account è disabilitato. |
 
 L'endpoint dell'API amministratore:
@@ -625,14 +625,14 @@ flowchart TD
 | | Il cambio che attende |
 | --- | --- |
 | **Le due email** | Una **conferma** con il link al nuovo indirizzo, e un **avviso** «è stato richiesto un cambio» all'indirizzo che l'account ha ora, inviato dopo la risposta. Entrambe si aprono con un semplice «Salve,» e non dicono nulla dell'altro indirizzo; l'avviso non ha link. La conferma scrive anche il link per esteso sotto il suo pulsante, per i programmi di posta che rimuovono i link dai pulsanti. |
-| **Il link** | 24 ore, una volta. Viene sostituito, mai accumulato: una nuova richiesta, un «Invia di nuovo» o un annullamento lascia valido solo il più recente; un cambio o una reimpostazione della password, una disattivazione o una revoca da parte di un amministratore ([Link dell'account](users.md#account-links)) lo terminano. |
+| **Il link** | 24 ore, una volta. Viene sostituito, mai accumulato: una nuova richiesta, un «Invia di nuovo» o un annullamento lascia valido solo il più recente; un cambio o una reimpostazione della password, una disattivazione o una revoca da parte di un amministratore ([Link dell'account](users/account_links.md#account-links)) lo terminano. |
 | **Chi può confermare** | Solo l'account che l'ha chiesto, con accesso effettuato. Appena il link si apre, la pagina lo controlla senza spenderlo: senza quella sessione chiede di accedere; con quella di un altro account dice che il link non è di quell'account, mai di chi sia; un link non più valido dice perché a chiunque. Solo il clic su **Conferma** cambia qualcosa, quindi un programma di posta che apre i link da solo non conferma nulla. |
 | **Un indirizzo occupato** | Non riservato mentre attende. Se un altro account lo prende prima, il link smette di funzionare, e un «Invia di nuovo» è rifiutato. La pagina lo comunica al clic su **Conferma**: il controllo all'apertura non guarda l'indirizzo. |
 | **Limiti** | Per account: 5 email di conferma all'ora, e «Invia di nuovo» non prima di 60 secondi dall'ultima. Per la nuova casella: 3 all'ora, comunque sia scritto l'indirizzo ([Password dimenticate](#forgot-password)). Per la vecchia casella: 3 avvisi «è stato richiesto un cambio» all'ora, a parte gli avvisi di un cambio completato. E il [limite orario](email.md) dell'istanza. Superato un limite la richiesta è rifiutata (`429`, con l'attesa) e nulla viene scritto. |
 | **Quando l'email non parte** | Il rifiuto o il silenzio del server termina la richiesta: il link è revocato e nulla attende (`502`); un limite esaurito è un `429`. **Mai** un fallback al cambio immediato: salterebbe il controllo. Le email che non sono partite non contano per alcun limite. |
 | **Il proprietario di un'istanza gestita** | Invariato: non può cambiare il proprio indirizzo dal Profilo, e il cambio effettuato dall'host viene confermato con un link che riceve al nuovo indirizzo, senza bisogno di sessione ([Cambi di indirizzo email](#email-change-notice)). |
 
-L'amministratore vede l'account contrassegnato **Cambio email in sospeso** nella scheda [Utenti](users.md), e può revocare il link. Le email di un cambio **completato** vengono inviate quando il clic conferma: vedi sotto.
+L'amministratore vede l'account contrassegnato **Cambio email in sospeso** nella scheda [Utenti](users/index.md), e può revocare il link. Le email di un cambio **completato** vengono inviate quando il clic conferma: vedi sotto.
 
 ---
 

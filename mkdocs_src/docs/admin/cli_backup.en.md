@@ -408,8 +408,8 @@ Good to know:
 
 - 🔑 Everyone signs in again, on every device, with an account of the backup and the password of then. The report of the check names the administrators of the backup.
 - 🔗 No link sent before the restore works any more (invitations, password resets, email verifications), not even those still in the backup: send new ones.
-- 📧 An account the backup held waiting for its email verification loses its link and stops waiting: the sign-in page does not send it another one and answers that the account is disabled. An administrator activates it in [Users & Invitations](users.md#actions), with the address staying unverified, or deletes it ([Delete an Account](users.md#delete)), so that its owner signs up again and receives a new link. Such an account never signed in: it holds no data.
-- 🆘 If nobody remembers an administrator's password of then, whoever runs the server creates a reset link with [`user reset-link`](cli_tools.md), or sets a new password with `user reset`. Once in, an administrator sends reset links to the others from [Users & Invitations](users.md#reset-links).
+- 📧 An account the backup held waiting for its email verification loses its link and stops waiting: the sign-in page does not send it another one and answers that the account is disabled. An administrator activates it in [Users & Invitations](users/accounts.md#actions), with the address staying unverified, or deletes it ([Delete an Account](users/delete.md#delete)), so that its owner signs up again and receives a new link. Such an account never signed in: it holds no data.
+- 🆘 If nobody remembers an administrator's password of then, whoever runs the server creates a reset link with [`user reset-link`](cli_tools.md), or sets a new password with `user reset`. Once in, an administrator sends reset links to the others from [Users & Invitations](users/reset_links.md#reset-links).
 
 Good to know:
 

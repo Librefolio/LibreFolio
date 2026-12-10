@@ -15,7 +15,7 @@ Haz clic en **Administración**: se abren **Configuración global** y una segund
 | Pestaña | Para qué sirve |
 |---|---|
 | ⚙️ **Configuración global** | La configuración de esta página |
-| 👥 **Usuarios** | Las cuentas, las invitaciones y los enlaces de restablecimiento de contraseña: [Usuarios e invitaciones](users.md) |
+| 👥 **Usuarios** | Las cuentas, las invitaciones y los enlaces de restablecimiento de contraseña: [Usuarios e invitaciones](users/index.md) |
 | 💾 **Copia de seguridad** | Toda la instancia en un único archivo y su restauración: [Copia de seguridad, restauración y traslado](backup_restore.md); para crear una desde la aplicación, empieza por el [inicio rápido](backup_restore.md#quick-start) |
 | ✉️ **Correo electrónico** | Si LibreFolio puede enviar correos electrónicos y un correo de prueba: [Correo electrónico](email.md) |
 | 🛡️ **Seguridad** | Cómo está configurada la instancia y qué requiere tu atención: [Seguridad](#security-tab), más abajo |
@@ -91,12 +91,12 @@ Los usuarios nuevos parten de los tres valores predeterminados: la [Configuraci�
 
 ## 🚪 Quién puede registrarse {: #registration }
 
-**Dónde:** **Configuración global › Seguridad › Registro**, o la pestaña [Usuarios](users.md#registration), junto a **Invitar**: allí el modo se guarda de inmediato, y solo se pregunta antes para **Abierto**.
+**Dónde:** **Configuración global › Seguridad › Registro**, o la pestaña [Usuarios](users/places.md#registration), junto a **Invitar**: allí el modo se guarda de inmediato, y solo se pregunta antes para **Abierto**.
 
 | Modo | Quién puede crear una cuenta |
 |---|---|
 | 🌐 **Abierto** | Cualquiera que llegue a la página de inicio de sesión, con **Regístrate aquí**. |
-| ✉️ **Por invitación** (predeterminado) | Solo las personas con un enlace de invitación. Crea un enlace por persona desde la pestaña [Usuarios](users.md#invitations) o desde la [línea de comandos](cli_tools.md#invite), y envíalo. La página de inicio de sesión no muestra **Regístrate aquí**. |
+| ✉️ **Por invitación** (predeterminado) | Solo las personas con un enlace de invitación. Crea un enlace por persona desde la pestaña [Usuarios](users/invitations.md#invitations) o desde la [línea de comandos](users/command_line.md#invite), y envíalo. La página de inicio de sesión no muestra **Regístrate aquí**. |
 | 🔒 **Cerrado** | Nadie, ni siquiera con un enlace de invitación. La página de inicio de sesión no muestra **Regístrate aquí**. |
 
 - 👑 La primera cuenta de una instancia nueva siempre se puede crear, sea cual sea el modo: consulta la advertencia de más abajo.
@@ -339,7 +339,7 @@ Sin ningún hallazgo, la pestaña dice *Nada requiere tu atención.* Debajo de l
 ## 🔗 Relacionado
 
 - 📝 **[Variables de entorno](configuration.md)** — La configuración que, en su lugar, está en el archivo `.env`
-- 👥 **[Usuarios e invitaciones](users.md)** — Las cuentas de la instancia, las invitaciones y los enlaces de restablecimiento de contraseña
+- 👥 **[Usuarios e invitaciones](users/index.md)** — Las cuentas de la instancia, las invitaciones y los enlaces de restablecimiento de contraseña
 - 👤 **[Preferencias del usuario](../user/settings/preferences.md)** — Lo que cada usuario puede cambiar por sí mismo
 - 🧑‍💻 Para desarrolladores: **[Sistema de configuración](../developer/architecture/settings/index.md)**,
   **[Catálogo de cachés](../developer/architecture/settings_cache.md)**,

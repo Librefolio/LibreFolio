@@ -503,7 +503,7 @@ docker compose exec librefolio python dev.py backup pending
 
 - 🔀 **Lo scambio.** Il database e le tre cartelle di file cambiano posto con la copia verificata, in un istante qualunque sia la dimensione. `secrets/`, `logs/`, `scheduler_state.json` e `backups/` restano come sono: l'installazione mantiene la propria chiave dell'istanza. La chiave che un backup protetto contiene non viene mai messa al suo posto: la verifica ha già ricifrato le chiavi dei provider di dati sulla copia, con la chiave di questa installazione.
 - 🚪 **Ogni sessione termina.** Tutti accedono di nuovo, su ogni dispositivo, con un account del backup e la password che aveva allora.
-- 🔗 **I link monouso vengono revocati.** Nessun link di invito, reimpostazione password o verifica email inviato prima funziona più, nemmeno quelli nel backup: inviane di nuovi. Un account ancora in attesa della verifica email smette di attendere: quando il suo proprietario chiede alla pagina di accesso un nuovo link, la pagina risponde che l'account è disabilitato. Un amministratore lo riattiva con **Riattiva** ([Cosa fa ogni azione](users.md#actions)) o lo elimina ([Eliminare un account](users.md#delete)) così che il suo proprietario si registri di nuovo.
+- 🔗 **I link monouso vengono revocati.** Nessun link di invito, reimpostazione password o verifica email inviato prima funziona più, nemmeno quelli nel backup: inviane di nuovi. Un account ancora in attesa della verifica email smette di attendere: quando il suo proprietario chiede alla pagina di accesso un nuovo link, la pagina risponde che l'account è disabilitato. Un amministratore lo riattiva con **Riattiva** ([Cosa fa ogni azione](users/accounts.md#actions)) o lo elimina ([Eliminare un account](users/delete.md#delete)) così che il suo proprietario si registri di nuovo.
 - ✅ **Il primo avvio deve completarsi.** Solo allora il ripristino viene conservato e i dati precedenti rimossi. Se fallisce (migrazione fallita, file danneggiato), l'avvio successivo rimette da solo i dati precedenti, e `backup pending`, come la scheda in Impostazioni › Amministrazione › Backup, dice che il rollback è stato eseguito, con il motivo.
 
 ### 🔌 Chi riavvia LibreFolio {: #supervisors }
@@ -527,7 +527,7 @@ Avvii tu il ripristino: con il riavvio della riga di comando, o con **Ripristina
 - 🛠️ **[Strumenti di amministrazione CLI: Backup](cli_backup.md)** — «Esegui il backup dell'istanza»: ogni opzione e messaggio di `backup create`, `inspect`, `restore`, `decrypt` e `pending`, e «Esegui il backup con Docker»
 - 📂 **[Struttura del filesystem](filesystem.md)** — La directory dei dati, `secrets/` e una copia fatta a mano
 - 🐳 **[Installazione con Docker](../user/installation.md)** — Installare LibreFolio e aggiornarlo
-- 👥 **[Utenti e inviti](users.md)** — Riattiva o elimina account e invia nuovi link
+- 👥 **[Utenti e inviti](users/index.md)** — Riattiva o elimina account e invia nuovi link
 - 📧 **[Email](email.md)** — Le variabili email, che nessun archivio contiene
 - 📝 **[Variabili d'ambiente](configuration.md)** — «La chiave dell'istanza» e ogni opzione di `.env`
 - 🧑‍💻 Per gli sviluppatori: **[Ripristinare un backup](../developer/architecture/security/backup-restore.md#backup-restore)** — Lo scambio, il journal, il rollback e il riavvio
