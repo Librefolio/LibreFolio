@@ -344,7 +344,7 @@ are always configured; prices, history and metadata never see the field ([Scopes
 - 🔐 [Security → Instance Key](../../security/secrets.md#instance-key) — Where the key comes from and how keys
   are derived
 - ⚙️ [Settings System](../../settings/index.md) — User and global settings, a separate system
-- 🛠️ [Configuration](../../../../admin/configuration.md), section «Plugin Settings» — What the
+- 🛠️ [Configuration](../../../../admin/configuration/index.md), section «Plugin Settings» — What the
   administrator sees and does
 - 👤 [Plugin Settings](../../../../user/settings/plugins.md), in the user manual — The **Plugins** tab
   and **Configure**, as the user sees them

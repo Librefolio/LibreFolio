@@ -237,7 +237,7 @@ Tests: `./dev.py test services config-audit` (the order of `CONFIG_CHECKS`; the 
 `PROFILE_DEFAULTS` entry removed included, section (g)); `./dev.py test services admin-bootstrap` (the stop on a
 `LIBREFOLIO_ADMIN_*` value); `./dev.py test services accounts-checks` (`accounts.login_limit` and the stop on a
 `LIBREFOLIO_LOGIN_LIMIT` value). What the administrator sees and does is in
-[Configuration](../../../admin/configuration_security.md#startup-checks), section «Startup Checks», and in the app in
+[Configuration](../../../admin/configuration_security/startup_checks.md#startup-checks), section «Startup Checks», and in the app in
 «Security» of [Global Settings](../../../admin/settings.md).
 
 ## 🧩 Plugin Secrets Check {: #plugin-secrets-check }
@@ -285,7 +285,7 @@ unreadable, the check is `ok`.
 Tests: `./dev.py test services plugin-secrets-check`
 (`backend/test_scripts/test_services/test_plugin_secrets_check.py`), and the step's place in
 `./dev.py test services app-lifecycle`. What the administrator sees and does is in
-[Configuration](../../../admin/configuration_security.md#startup-checks), section «Startup Checks».
+[Configuration](../../../admin/configuration_security/startup_checks.md#startup-checks), section «Startup Checks».
 
 ## 📋 The Checks on Demand {: #security-checks-endpoint }
 

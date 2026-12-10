@@ -15,9 +15,9 @@ Per chi installa e gestisce LibreFolio. Quasi tutto si fa in uno di tre posti: d
     - 🧰 **[Verifica della sicurezza della connessione: dietro un proxy inverso](connection_proxy.md)**: Nginx, Caddy, Traefik o Tailscale: le intestazioni da inviare, il proxy di fiducia e l'indirizzo del visitatore.
 
 ### ⚙️ Configurazione di sistema
-- 📝 **[Variabili d'ambiente](configuration.md)**: il file `.env` e le variabili principali (`PORT`, `JWT_SECRET`, `LIBREFOLIO_DATA_DIR`, ecc.), con la precedenza tra i valori.
-    - 🔐 **[Configurazione: segreti e impostazioni dei plugin](configuration_secrets.md)**: segreti letti da file (come i segreti Docker), chiave dell'istanza, impostazioni e chiavi API dei plugin.
-    - 🛡️ **[Configurazione: controlli e protezioni](configuration_security.md)**: i controlli all'avvio, la Content-Security-Policy, la protezione dai frame e l'arresto del server.
+- 📝 **[Variabili d'ambiente](configuration/index.md)**: il file `.env` e le variabili principali (`PORT`, `JWT_SECRET`, `LIBREFOLIO_DATA_DIR`, ecc.), con la precedenza tra i valori.
+    - 🔐 **[Configurazione: segreti e impostazioni dei plugin](configuration_secrets/index.md)**: segreti letti da file (come i segreti Docker), chiave dell'istanza, impostazioni e chiavi API dei plugin.
+    - 🛡️ **[Configurazione: controlli e protezioni](configuration_security/index.md)**: i controlli all'avvio, la Content-Security-Policy, la protezione dai frame e l'arresto del server.
     - 👥 **[Configurazione: account e ricerca degli asset](configuration_accounts.md)**: chi può registrarsi, limiti su account e accessi non riusciti, amministratore iniziale, ordine dei provider di prezzi.
 - 📧 **[Email](email.md)**: SMTP opzionale: le variabili, esempi per i server più comuni, la scheda **Email** di Impostazioni › Amministrazione e l'email di prova.
     - 📬 **[Email: link e messaggi](email_flows.md)**: inviti e reimpostazioni della password, password dimenticate e relativi limiti, verifica dell'email, avviso di modifica dell'email.
@@ -60,7 +60,7 @@ Quando un amministratore accede, LibreFolio controlla su GitHub se esiste una ve
 `JWT_SECRET` è la chiave che firma ogni sessione di accesso.
 
 - **Non impostata** (predefinito): nuova chiave casuale a ogni avvio, quindi tutti accedono di nuovo dopo un riavvio o un aggiornamento.
-- **Impostata**: le sessioni sopravvivono ai riavvii. Impostala anche quando più server LibreFolio condividono gli stessi utenti dietro un bilanciatore di carico. Una chiave che scrivi tu ha bisogno di almeno 32 caratteri casuali: una più corta dà un avviso nei [controlli all'avvio](configuration_security.md#startup-checks).
+- **Impostata**: le sessioni sopravvivono ai riavvii. Impostala anche quando più server LibreFolio condividono gli stessi utenti dietro un bilanciatore di carico. Una chiave che scrivi tu ha bisogno di almeno 32 caratteri casuali: una più corta dà un avviso nei [controlli all'avvio](configuration_security/startup_checks.md#startup-checks).
 
 Per impostarla:
 
@@ -92,7 +92,7 @@ Per impostarla:
 
 ??? tip "🐳 Tieni la chiave fuori da `.env` — `JWT_SECRET_FILE`"
 
-    Salva la chiave in un file, ad esempio un segreto Docker, e imposta `JWT_SECRET_FILE` sul suo percorso invece di `JWT_SECRET`: per esempio `JWT_SECRET_FILE=/run/secrets/jwt_secret`. Le regole e un esempio di Docker Compose sono in [Segreti](configuration_secrets.md#secrets).
+    Salva la chiave in un file, ad esempio un segreto Docker, e imposta `JWT_SECRET_FILE` sul suo percorso invece di `JWT_SECRET`: per esempio `JWT_SECRET_FILE=/run/secrets/jwt_secret`. Le regole e un esempio di Docker Compose sono in [Segreti](configuration_secrets/secrets.md#secrets).
 
 - I worker di un singolo `./dev.py server --workers …` condividono da soli un'unica chiave.
 - La durata di una sessione è la **Durata della sessione** in [Impostazioni globali](settings.md).

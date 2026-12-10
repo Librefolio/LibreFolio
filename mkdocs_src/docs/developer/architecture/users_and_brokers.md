@@ -27,7 +27,7 @@ next change still raises by one ([Session Revocation](security/sessions.md#sessi
     - **`Secure`**: decided by `session_cookie_secure()` in `backend/app/api/v1/auth.py` from `SESSION_COOKIE_SECURE`.
       `auto`, the default, sets it on HTTPS, seen directly or as the first `X-Forwarded-Proto` value of a reverse
       proxy; `always` and `never` force it. Login, password change, email change, logout and account deletion use the
-      same rule ([Configuration](../../admin/configuration.md)).
+      same rule ([Configuration](../../admin/configuration/index.md)).
 4. **Authenticated requests**: the browser sends the session cookie with every request.
 5. **Validation**: on every request, `get_current_user()` verifies the token's signature and expiry, then loads the
    user. A missing or deactivated user gets `401` even with a valid token, and so does a token whose `sv` is not the

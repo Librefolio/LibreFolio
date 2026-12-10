@@ -64,7 +64,7 @@ El archivo es un zip con la estructura del [directorio de datos](filesystem.md):
 
 Nunca en el archivo:
 
-- 🔑 `secrets/`: una [copia de seguridad segura](#secure) solo incluye la clave que generó LibreFolio, `secrets/instance.key`, nunca una clave que hayas establecido tú con `LIBREFOLIO_INSTANCE_KEY` o `LIBREFOLIO_INSTANCE_KEY_FILE` («La clave de instancia» en [Variables de entorno](configuration.md));
+- 🔑 `secrets/`: una [copia de seguridad segura](#secure) solo incluye la clave que generó LibreFolio, `secrets/instance.key`, nunca una clave que hayas establecido tú con `LIBREFOLIO_INSTANCE_KEY` o `LIBREFOLIO_INSTANCE_KEY_FILE` («La clave de instancia» en [Variables de entorno](configuration/index.md));
 - 📝 `logs/` y `scheduler_state.json` (la última ejecución de las sincronizaciones programadas);
 - 💾 `backups/`, donde LibreFolio [guarda las copias de seguridad que crea](#kept-backups), y `.restore/`, la carpeta de trabajo de una restauración;
 - ⚙️ la configuración: `.env` y las variables de entorno, incluidos los ajustes de [correo electrónico](email.md), que solo existen en el entorno.
@@ -84,7 +84,7 @@ Nunca en el archivo:
 Si aún tienes la clave antigua, vuelve a ponerla **antes** de que nadie introduzca un secreto de nuevo: un secreto introducido con la clave nueva se volvería ilegible en cuanto volviera la antigua. Vuelve a introducir los secretos solo si la clave antigua se ha perdido.
 
 1. Detén LibreFolio.
-2. **En el servidor, en `secrets/` del directorio de datos**: coloca tu copia de `secrets/instance.key` en lugar de la generada. O bien, **en `.env`**, vuelve a establecer el valor antiguo de la variable («La clave de instancia» en [Variables de entorno](configuration.md)).
+2. **En el servidor, en `secrets/` del directorio de datos**: coloca tu copia de `secrets/instance.key` en lugar de la generada. O bien, **en `.env`**, vuelve a establecer el valor antiguo de la variable («La clave de instancia» en [Variables de entorno](configuration/index.md)).
 3. Vuelve a iniciar LibreFolio.
 
 Si la instalación conserva su propia clave, o sus secretos ya están cifrados con su clave, toma la clave antigua en la restauración: **desde la línea de comandos**, restaura con `--instance-key-file` y tu copia de la clave antigua; la comprobación vuelve a cifrar esos secretos con la clave de esta instalación ([La clave de instancia de otra instalación](cli_backup.md#backup-restore-instance-key)).
@@ -167,7 +167,7 @@ El comando imprime la ruta del archivo y su `SHA-256:`.
 ??? example "🐳 La contraseña de las copias de seguridad como secreto de Docker"
 
     1. **Junto a `docker-compose.yml`**, escribe la contraseña sola en un archivo, como `backup_password.txt`, nunca en `LibreFolio-data/` (quien tuviera los datos tendría también la contraseña). Luego `chmod 600 backup_password.txt` y guarda una copia de la contraseña en otro lugar: si se pierde, no se puede recuperar.
-    2. **En `docker-compose.yml`**, añade las líneas marcadas y deja el resto del servicio como está. Si el archivo ya tiene listas `secrets:`, como para `JWT_SECRET_FILE` («Secretos en archivos» en [Variables de entorno](configuration.md)), añade las líneas a ellas.
+    2. **En `docker-compose.yml`**, añade las líneas marcadas y deja el resto del servicio como está. Si el archivo ya tiene listas `secrets:`, como para `JWT_SECRET_FILE` («Secretos en archivos» en [Variables de entorno](configuration/index.md)), añade las líneas a ellas.
 
         ```yaml
         services:
@@ -254,7 +254,7 @@ Tres aspectos de la barra:
 - 🚧 **Superado el límite**, LibreFolio rechaza lo que añadiría datos: un archivo subido, un informe del bróker, una copia de seguridad iniciada a mano (después de intentar la [limpieza automática](#backup-cleanup)) y una [restauración](#restore) cuyo resultado lo superaría. El mensaje indica a cuánto hay que subir el espacio total y, si al disco le falta sitio, cuánto más necesita libre. Nunca se detienen: las transacciones, los precios y la base de datos, las copias de seguridad de un panel de alojamiento y de la línea de comandos (la limpieza las sigue) y una restauración ya confirmada. El límite no borra nada por sí mismo.
 - ⚠️ La barra avisa de que se ha superado el límite y sugiere eliminar copias de seguridad o archivos, o subir el límite. Entonces pasa a mostrar tus datos, para que no quede ninguna parte fuera: una marca *Límite 20 MB* muestra dónde cae el límite, y las líneas rojas posteriores, cuánto lo superas.
 - 💬 **Un rechazo se comunica donde estás**: en la ventana de subida o importación, o en la tarjeta de copia de seguridad. Un administrador encuentra **Abrir la configuración**, que abre **Configuración › Administración › Configuración global** con la fila **Espacio total de LibreFolio (MB)** a la vista y resaltada: desbloquea la pestaña para cambiarla; un usuario lee cuánto espacio debe liberar o que debe pedírselo a un administrador. Con un límite establecido por quien aloja la instancia, el mensaje indica que se lo pida a esa persona.
-- 🔒 **Establecido en la configuración del servidor**: con `LIBREFOLIO_STORAGE_LIMIT_MB` en el entorno, su valor es el límite, el campo es de solo lectura, aquí y en Configuración global, y una nota indica que lo establece quien aloja la instancia ([Variables de entorno](configuration.md)). Un valor que no sea un número entero se ignora y el campo funciona como se ha descrito.
+- 🔒 **Establecido en la configuración del servidor**: con `LIBREFOLIO_STORAGE_LIMIT_MB` en el entorno, su valor es el límite, el campo es de solo lectura, aquí y en Configuración global, y una nota indica que lo establece quien aloja la instancia ([Variables de entorno](configuration/index.md)). Un valor que no sea un número entero se ignora y el campo funciona como se ha descrito.
 - 🧹 **La limpieza y la barra trabajan juntas.** Normalmente las copias de seguridad crecen: la [limpieza automática](#backup-cleanup) las mantiene a raya, y cada copia de seguridad eliminada en **Configuración › Administración › Copia de seguridad** o en **Archivos › Copias de seguridad** acorta **Copias de seguridad** en la barra. Cerca del límite, empieza por ahí.
 
 ### 🗄️ Mantener copias fuera del servidor {: #keep-copies }
@@ -529,7 +529,7 @@ Tú inicias la restauración: con el reinicio de la línea de comandos, o con **
 - 🐳 **[Instalación con Docker](../user/installation.md)** — Instalar LibreFolio y actualizarlo
 - 👥 **[Usuarios e invitaciones](users/index.md)** — Reactivar o eliminar cuentas y enviar nuevos enlaces
 - 📧 **[Correo electrónico](email.md)** — Las variables de correo electrónico, que ningún archivo contiene
-- 📝 **[Variables de entorno](configuration.md)** — «La clave de instancia» y todas las opciones de `.env`
+- 📝 **[Variables de entorno](configuration/index.md)** — «La clave de instancia» y todas las opciones de `.env`
 - 🧑‍💻 Para desarrolladores: **[Restaurar una copia de seguridad](../developer/architecture/security/backup-restore.md#backup-restore)** — El intercambio, el diario, la reversión y el reinicio
 - 🧑‍💻 Para desarrolladores: **[Copias de seguridad seguras (`.lfbk`)](../developer/architecture/security/secure-backups.md#secure-backups)** — El sobre, la contraseña y la clave de instancia que incluye una copia de seguridad segura
 - 🧑‍💻 Para desarrolladores: **[Copias de seguridad selladas (`.tar`)](../developer/architecture/security/sealed-backups.md#sealed-backups)** — Los tres miembros, age mediante `pyrage` y el lector estricto

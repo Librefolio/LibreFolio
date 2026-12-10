@@ -64,7 +64,7 @@ L'archive est un zip avec l'arborescence du [répertoire de données](filesystem
 
 Jamais dans l'archive :
 
-- 🔑 `secrets/` : une [sauvegarde sécurisée](#secure) ne contient que la clé générée par LibreFolio, `secrets/instance.key`, jamais une clé que vous avez définie vous-même avec `LIBREFOLIO_INSTANCE_KEY` ou `LIBREFOLIO_INSTANCE_KEY_FILE` (« La clé d'instance » dans [Variables d'environnement](configuration.md)) ;
+- 🔑 `secrets/` : une [sauvegarde sécurisée](#secure) ne contient que la clé générée par LibreFolio, `secrets/instance.key`, jamais une clé que vous avez définie vous-même avec `LIBREFOLIO_INSTANCE_KEY` ou `LIBREFOLIO_INSTANCE_KEY_FILE` (« La clé d'instance » dans [Variables d'environnement](configuration/index.md)) ;
 - 📝 `logs/` et `scheduler_state.json` (la dernière exécution des synchronisations planifiées) ;
 - 💾 `backups/`, où LibreFolio [conserve les sauvegardes qu'il produit](#kept-backups), et `.restore/`, le dossier de travail d'une restauration ;
 - ⚙️ la configuration : `.env` et les variables d'environnement, y compris les paramètres [e-mail](email.md), qui ne vivent que dans l'environnement.
@@ -84,7 +84,7 @@ Jamais dans l'archive :
 Si vous avez encore l'ancienne clé, remettez-la en place **avant** que quiconque saisisse à nouveau un secret : un secret saisi avec la nouvelle clé deviendrait illisible dès que l'ancienne sera rétablie. Ne saisissez à nouveau les secrets que si l'ancienne clé est perdue.
 
 1. Arrêtez LibreFolio.
-2. **Sur le serveur, dans `secrets/` du répertoire de données** : placez votre copie de `secrets/instance.key` à la place de celle qui a été générée. Ou, **dans `.env`**, redéfinissez l'ancienne valeur de la variable (« La clé d'instance » dans [Variables d'environnement](configuration.md)).
+2. **Sur le serveur, dans `secrets/` du répertoire de données** : placez votre copie de `secrets/instance.key` à la place de celle qui a été générée. Ou, **dans `.env`**, redéfinissez l'ancienne valeur de la variable (« La clé d'instance » dans [Variables d'environnement](configuration/index.md)).
 3. Redémarrez LibreFolio.
 
 Si l'installation conserve sa propre clé, ou si ses secrets sont déjà chiffrés avec sa clé, elle utilise l'ancienne clé lors de la restauration : **depuis la ligne de commande**, restaurez avec `--instance-key-file` et votre copie de l'ancienne clé ; la vérification rechiffre ces secrets avec la clé de cette installation ([La clé d’instance d’une autre installation](cli_backup.md#backup-restore-instance-key)).
@@ -167,7 +167,7 @@ La commande affiche le chemin de l'archive et son `SHA-256:`.
 ??? example "🐳 Le mot de passe des sauvegardes comme secret Docker"
 
     1. **À côté de `docker-compose.yml`**, écrivez uniquement le mot de passe dans un fichier, par exemple `backup_password.txt`, jamais dans `LibreFolio-data/` (quiconque aurait les données aurait aussi le mot de passe). Puis `chmod 600 backup_password.txt`, et conservez une copie du mot de passe ailleurs : perdu, il ne peut pas être récupéré.
-    2. **Dans `docker-compose.yml`**, ajoutez les lignes indiquées et laissez le reste du service tel quel. Si le fichier contient déjà des listes `secrets:`, par exemple pour `JWT_SECRET_FILE` (« Secrets dans des fichiers » dans [Variables d'environnement](configuration.md)), ajoutez-y les lignes.
+    2. **Dans `docker-compose.yml`**, ajoutez les lignes indiquées et laissez le reste du service tel quel. Si le fichier contient déjà des listes `secrets:`, par exemple pour `JWT_SECRET_FILE` (« Secrets dans des fichiers » dans [Variables d'environnement](configuration/index.md)), ajoutez-y les lignes.
 
         ```yaml
         services:
@@ -254,7 +254,7 @@ Trois apparences de la barre :
 - 🚧 **Au-delà de la limite**, LibreFolio refuse ce qui ajouterait des données : un fichier téléversé, un rapport de courtier, une sauvegarde lancée manuellement (après avoir tenté le [nettoyage automatique](#backup-cleanup)) et une [restauration](#restore) dont le résultat la dépasserait. Le message indique à quelle valeur augmenter l'espace total et, si le disque manque de place, combien d'espace libre supplémentaire il faut. Ne sont jamais bloqués : les transactions, les cours et la base de données, les sauvegardes d'un panneau d'hébergement et de la ligne de commande (le nettoyage les suit) et une restauration déjà confirmée. La limite ne supprime rien d'elle-même.
 - ⚠️ La barre avertit que la limite est dépassée et suggère de supprimer des sauvegardes ou des fichiers, ou d'augmenter la limite. Elle représente alors vos données, afin qu'aucune partie ne soit omise : un repère *Limite 20 Mo* montre où tombe la limite, les lignes rouges après lui indiquent de combien vous la dépassez.
 - 💬 **Un refus est signalé là où vous êtes** : dans la fenêtre de téléversement ou d'import, ou sur la carte de sauvegarde. Un administrateur trouve **Ouvrir les paramètres**, qui ouvre **Paramètres › Administration › Paramètres globaux** avec la ligne **Espace total LibreFolio (Mo)** visible et mise en évidence : déverrouillez l'onglet pour la modifier ; un utilisateur lit combien d'espace libérer, ou à qui demander. Avec une limite définie par l'hébergeur de l'instance, le message indique de s'adresser à lui.
-- 🔒 **Définie dans la configuration du serveur** : avec `LIBREFOLIO_STORAGE_LIMIT_MB` dans l'environnement, sa valeur constitue la limite, le champ est en lecture seule, ici comme dans Paramètres globaux, et une note indique qu'elle est définie par l'hébergeur de l'instance ([Variables d'environnement](configuration.md)). Une valeur qui n'est pas un nombre entier est ignorée et le champ fonctionne comme ci-dessus.
+- 🔒 **Définie dans la configuration du serveur** : avec `LIBREFOLIO_STORAGE_LIMIT_MB` dans l'environnement, sa valeur constitue la limite, le champ est en lecture seule, ici comme dans Paramètres globaux, et une note indique qu'elle est définie par l'hébergeur de l'instance ([Variables d'environnement](configuration/index.md)). Une valeur qui n'est pas un nombre entier est ignorée et le champ fonctionne comme ci-dessus.
 - 🧹 **Le nettoyage et la barre travaillent ensemble.** En général, les sauvegardes grossissent : le [nettoyage automatique](#backup-cleanup) les maintient sous contrôle, et chaque sauvegarde supprimée dans **Paramètres › Administration › Sauvegarde** ou dans **Fichiers › Sauvegardes** raccourcit **Sauvegardes** dans la barre. Près de la limite, commencez par là.
 
 ### 🗄️ Conserver des copies hors du serveur {: #keep-copies }
@@ -529,7 +529,7 @@ Vous lancez la restauration : avec le redémarrage de la ligne de commande, ou a
 - 🐳 **[Installation avec Docker](../user/installation.md)** — Installer LibreFolio et le mettre à jour
 - 👥 **[Utilisateurs et invitations](users/index.md)** — Réactiver ou supprimer des comptes et envoyer de nouveaux liens
 - 📧 **[E-mail](email.md)** — Les variables d'e-mail, qu'aucune archive ne contient
-- 📝 **[Variables d'environnement](configuration.md)** — « La clé d'instance » et toutes les options de `.env`
+- 📝 **[Variables d'environnement](configuration/index.md)** — « La clé d'instance » et toutes les options de `.env`
 - 🧑‍💻 Pour les développeurs : **[Restaurer une sauvegarde](../developer/architecture/security/backup-restore.md#backup-restore)** — L'échange, le journal, le retour en arrière et le redémarrage
 - 🧑‍💻 Pour les développeurs : **[Sauvegardes sécurisées (`.lfbk`)](../developer/architecture/security/secure-backups.md#secure-backups)** — L'enveloppe, le mot de passe et la clé d'instance qu'une sauvegarde sécurisée transporte
 - 🧑‍💻 Pour les développeurs : **[Sauvegardes scellées (`.tar`)](../developer/architecture/security/sealed-backups.md#sealed-backups)** — Les trois membres, age via `pyrage` et le lecteur strict

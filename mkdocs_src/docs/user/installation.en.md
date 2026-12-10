@@ -208,7 +208,7 @@ Each release is published with these tags:
 
 All LibreFolio settings, such as the port and the session security key, live in the `.env` file as environment variables.
 
-For every option and how its value is resolved, see the [Configuration Guide in the Admin Manual](../admin/configuration.md).
+For every option and how its value is resolved, see the [Configuration Guide in the Admin Manual](../admin/configuration/index.md).
 
 ---
 

@@ -64,7 +64,7 @@ L'archivio è uno zip con la struttura della [directory dei dati](filesystem.md)
 
 Mai nell'archivio:
 
-- 🔑 `secrets/`: un [backup protetto](#secure) contiene solo la chiave generata da LibreFolio, `secrets/instance.key`, mai una chiave impostata da te con `LIBREFOLIO_INSTANCE_KEY` o `LIBREFOLIO_INSTANCE_KEY_FILE` («La chiave dell'istanza» in [Variabili d'ambiente](configuration.md));
+- 🔑 `secrets/`: un [backup protetto](#secure) contiene solo la chiave generata da LibreFolio, `secrets/instance.key`, mai una chiave impostata da te con `LIBREFOLIO_INSTANCE_KEY` o `LIBREFOLIO_INSTANCE_KEY_FILE` («La chiave dell'istanza» in [Variabili d'ambiente](configuration/index.md));
 - 📝 `logs/` e `scheduler_state.json` (l'ultima esecuzione delle sincronizzazioni pianificate);
 - 💾 `backups/`, dove LibreFolio [conserva i backup che crea](#kept-backups), e `.restore/`, la cartella di lavoro di un ripristino;
 - ⚙️ la configurazione: `.env` e le variabili d'ambiente, incluse le impostazioni [email](email.md), che risiedono solo nell'ambiente.
@@ -84,7 +84,7 @@ Mai nell'archivio:
 Se hai ancora la vecchia chiave, rimettila **prima** che qualcuno inserisca di nuovo un segreto: un segreto inserito con la nuova chiave diventerebbe illeggibile una volta ripristinata la vecchia. Inserisci di nuovo i segreti solo se la vecchia chiave è andata perduta.
 
 1. Arresta LibreFolio.
-2. **Sul server, in `secrets/` della directory dei dati**: metti la tua copia di `secrets/instance.key` al posto di quella generata. Oppure, **in `.env`**, imposta di nuovo il vecchio valore della variabile («La chiave dell'istanza» in [Variabili d'ambiente](configuration.md)).
+2. **Sul server, in `secrets/` della directory dei dati**: metti la tua copia di `secrets/instance.key` al posto di quella generata. Oppure, **in `.env`**, imposta di nuovo il vecchio valore della variabile («La chiave dell'istanza» in [Variabili d'ambiente](configuration/index.md)).
 3. Avvia di nuovo LibreFolio.
 
 Se l'installazione mantiene la propria chiave, o i suoi segreti sono già cifrati con la sua chiave, accetta la vecchia chiave al ripristino: **dalla riga di comando**, ripristina con `--instance-key-file` e la tua copia della vecchia chiave; la verifica ricifra quei segreti con la chiave di questa installazione ([La chiave dell'istanza di un'altra installazione](cli_backup.md#backup-restore-instance-key)).
@@ -167,7 +167,7 @@ Il comando stampa il percorso dell'archivio e il suo `SHA-256:`.
 ??? example "🐳 La password dei backup come secret Docker"
 
     1. **Accanto a `docker-compose.yml`**, scrivi la sola password in un file, come `backup_password.txt`, mai in `LibreFolio-data/` (chi avesse i dati avrebbe anche la password). Poi `chmod 600 backup_password.txt` e conserva una copia della password altrove: se perduta, non può essere recuperata.
-    2. **In `docker-compose.yml`**, aggiungi le righe contrassegnate e lascia il resto del servizio com'è. Se il file ha già elenchi `secrets:`, come per `JWT_SECRET_FILE` («Segreti nei file» in [Variabili d'ambiente](configuration.md)), aggiungi lì le righe.
+    2. **In `docker-compose.yml`**, aggiungi le righe contrassegnate e lascia il resto del servizio com'è. Se il file ha già elenchi `secrets:`, come per `JWT_SECRET_FILE` («Segreti nei file» in [Variabili d'ambiente](configuration/index.md)), aggiungi lì le righe.
 
         ```yaml
         services:
@@ -254,7 +254,7 @@ Tre aspetti della barra:
 - 🚧 **Oltre il limite**, LibreFolio rifiuta ciò che aggiungerebbe dati: un file caricato, un report del broker, un backup avviato manualmente (dopo aver tentato la [pulizia automatica](#backup-cleanup)) e un [ripristino](#restore) il cui risultato lo supererebbe. Il messaggio indica a quanto aumentare lo spazio totale e, se al disco manca spazio, quanto altro ne serve libero. Non vengono mai bloccati: transazioni, prezzi e database, i backup di un pannello di hosting e della riga di comando (la pulizia li segue) e un ripristino già confermato. Il limite non elimina nulla da solo.
 - ⚠️ La barra avverte che il limite è superato e suggerisce di eliminare backup o file, o di aumentare il limite. Diventa poi la visualizzazione dei tuoi dati, così che nessuna parte resti esclusa: un segno *Limite 20 MB* mostra dove cade il limite, le linee rosse dopo di esso indicano di quanto lo superi.
 - 💬 **Un rifiuto viene comunicato dove ti trovi**: nella finestra di caricamento o importazione, o sulla scheda del backup. Un amministratore trova **Apri le impostazioni**, che apre **Impostazioni › Amministrazione › Impostazioni globali** con la riga **Spazio totale di LibreFolio (MB)** in vista ed evidenziata: sblocca la scheda per modificarla; un utente legge quanto spazio liberare, oppure di rivolgersi a un amministratore. Con un limite impostato da chi ospita l'istanza, il messaggio dice di chiedere a loro.
-- 🔒 **Impostato nella configurazione del server**: con `LIBREFOLIO_STORAGE_LIMIT_MB` nell'ambiente, il suo valore è il limite, il campo è di sola lettura, qui e in Impostazioni globali, e una nota dice che è impostato da chi ospita l'istanza ([Variabili d'ambiente](configuration.md)). Un valore che non è un numero intero viene ignorato e il campo funziona come sopra.
+- 🔒 **Impostato nella configurazione del server**: con `LIBREFOLIO_STORAGE_LIMIT_MB` nell'ambiente, il suo valore è il limite, il campo è di sola lettura, qui e in Impostazioni globali, e una nota dice che è impostato da chi ospita l'istanza ([Variabili d'ambiente](configuration/index.md)). Un valore che non è un numero intero viene ignorato e il campo funziona come sopra.
 - 🧹 **Pulizia e barra lavorano insieme.** Di solito i backup crescono: la [pulizia automatica](#backup-cleanup) li tiene sotto controllo e ogni backup eliminato in **Impostazioni › Amministrazione › Backup** o in **File › Backup** accorcia **Backup** nella barra. Vicino al limite, inizia da lì.
 
 ### 🗄️ Tenere le copie fuori dal server {: #keep-copies }
@@ -529,7 +529,7 @@ Avvii tu il ripristino: con il riavvio della riga di comando, o con **Ripristina
 - 🐳 **[Installazione con Docker](../user/installation.md)** — Installare LibreFolio e aggiornarlo
 - 👥 **[Utenti e inviti](users/index.md)** — Riattiva o elimina account e invia nuovi link
 - 📧 **[Email](email.md)** — Le variabili email, che nessun archivio contiene
-- 📝 **[Variabili d'ambiente](configuration.md)** — «La chiave dell'istanza» e ogni opzione di `.env`
+- 📝 **[Variabili d'ambiente](configuration/index.md)** — «La chiave dell'istanza» e ogni opzione di `.env`
 - 🧑‍💻 Per gli sviluppatori: **[Ripristinare un backup](../developer/architecture/security/backup-restore.md#backup-restore)** — Lo scambio, il journal, il rollback e il riavvio
 - 🧑‍💻 Per gli sviluppatori: **[Backup protetti (`.lfbk`)](../developer/architecture/security/secure-backups.md#secure-backups)** — L'involucro, la password e la chiave dell'istanza che un backup protetto contiene
 - 🧑‍💻 Per gli sviluppatori: **[Backup sigillati (`.tar`)](../developer/architecture/security/sealed-backups.md#sealed-backups)** — I tre membri, age tramite `pyrage` e il lettore rigoroso

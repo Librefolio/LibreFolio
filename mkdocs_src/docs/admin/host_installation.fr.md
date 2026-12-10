@@ -106,7 +106,7 @@ Résultat : le fichier `.env` avec des valeurs par défaut qui conviennent telle
 | `LIBREFOLIO_DATA_DIR` | `./backend/data/prod` | Répertoire de la base de données, des fichiers téléversés et des journaux (voir [Structure du système de fichiers](filesystem.md)). |
 | `LOG_LEVEL` | `INFO` | Niveau de verbosité des journaux. |
 
-Les autres variables : [Guide des variables d'environnement](configuration.md).
+Les autres variables : [Guide des variables d'environnement](configuration/index.md).
 
 ### 🚀 5. Démarrer le serveur
 

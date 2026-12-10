@@ -41,7 +41,7 @@ Per configurare l'email:
 
 ## 🔐 Dove si trova la configurazione {: #where-it-lives }
 
-**Solo da variabili d'ambiente**, scritte nel `.env` come le altre [opzioni](configuration.md): `./dev.py` e
+**Solo da variabili d'ambiente**, scritte nel `.env` come le altre [opzioni](configuration/index.md): `./dev.py` e
 Docker Compose (`env_file: .env`) le passano al server. La password anche in un file segreto.
 
 - **Mai memorizzata.** Non è nel database e un backup di LibreFolio non la contiene: conserva una tua copia di
@@ -78,7 +78,7 @@ variabili possono restare: senza un server, LibreFolio le ignora.
 - **Vuoto equivale a non impostato**: un valore vuoto, o di soli spazi, conta come non impostato.
 - **Il login va in coppia**: `LIBREFOLIO_SMTP_USER` insieme a una password, o nessuno dei due per un server che
   accetta posta senza login.
-- **La password in un file**: `LIBREFOLIO_SMTP_PASSWORD_FILE` segue [Segreti nei file](configuration_secrets.md#secret-files).
+- **La password in un file**: `LIBREFOLIO_SMTP_PASSWORD_FILE` segue [Segreti nei file](configuration_secrets/secrets.md#secret-files).
   La password è il testo del file così com'è, qualunque carattere contenga, senza le interruzioni di riga alla
   fine. Imposta una sola delle due: se sono impostate entrambe, vince `LIBREFOLIO_SMTP_PASSWORD`, il file viene
   ignorato e il log di avvio contiene un avviso. A differenza di `JWT_SECRET_FILE`, un file della password che
@@ -128,7 +128,7 @@ Sostituisci `smtp.example.com`, gli indirizzi e la password con i tuoi, poi riav
         ([Docker avanzato](docker_advanced.md)).
 
     3. **In `docker-compose.yml`**: aggiungi le righe contrassegnate e lascia il resto del servizio com'è. Se il
-       file ha già elenchi `secrets:`, come l'esempio `JWT_SECRET_FILE` di [Segreti](configuration_secrets.md#secrets),
+       file ha già elenchi `secrets:`, come l'esempio `JWT_SECRET_FILE` di [Segreti](configuration_secrets/secrets.md#secrets),
        aggiungi le nuove righe a quegli elenchi:
 
         ```yaml
@@ -364,11 +364,11 @@ risponde impiega un po' prima di fallire.
 
 - 📄 **[Email: link e messaggi](email_flows.md)** — Email con un link, Link inviati da un amministratore, Password dimenticate, …
 - 📄 **[Email: quando non funziona](email_troubleshooting.md)** — Quando non funziona, Note di sicurezza
-- 📝 **[Configurazione](configuration.md)** — Il file `.env` e le sue opzioni principali, e
+- 📝 **[Configurazione](configuration/index.md)** — Il file `.env` e le sue opzioni principali, e
   `LIBREFOLIO_PUBLIC_URL`
-- 🔐 **[Configurazione: segreti e impostazioni dei plugin](configuration_secrets.md)** — Segreti nei file,
+- 🔐 **[Configurazione: segreti e impostazioni dei plugin](configuration_secrets/index.md)** — Segreti nei file,
   come la password SMTP
-- 🩺 **[Configurazione: controlli e protezioni](configuration_security.md)** — I controlli all'avvio
+- 🩺 **[Configurazione: controlli e protezioni](configuration_security/index.md)** — I controlli all'avvio
 - ⚙️ **[Impostazioni globali](settings.md)** — L'interruttore **Richiedi verifica email**
 - 👥 **[Utenti e inviti](users/index.md)** — Account in attesa e come consentirne l'accesso a uno
 - 🛠️ **[Strumenti da riga di comando](cli_tools.md)** — Link di invito e di reimpostazione della password dalla riga

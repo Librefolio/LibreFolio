@@ -41,7 +41,7 @@ To set email up:
 
 ## 🔐 Where the Configuration Lives {: #where-it-lives }
 
-**From environment variables only**, written in `.env` like the other [options](configuration.md): `./dev.py` and
+**From environment variables only**, written in `.env` like the other [options](configuration/index.md): `./dev.py` and
 Docker Compose (`env_file: .env`) pass them to the server. The password also in a secret file.
 
 - **Never stored.** It is not in the database, and a backup of LibreFolio does not contain it: keep your own copy of
@@ -78,7 +78,7 @@ variables can stay: without a server, LibreFolio ignores them.
 - **Empty is the same as not set**: an empty value, or one of spaces only, counts as not set.
 - **The login comes in pairs**: `LIBREFOLIO_SMTP_USER` together with a password, or neither of them for a server that
   takes mail without a login.
-- **The password in a file**: `LIBREFOLIO_SMTP_PASSWORD_FILE` follows [Secrets in Files](configuration_secrets.md#secret-files).
+- **The password in a file**: `LIBREFOLIO_SMTP_PASSWORD_FILE` follows [Secrets in Files](configuration_secrets/secrets.md#secret-files).
   The password is the text of the file as it is, whatever characters it holds, without the line breaks at its
   end. Set only one of the two: if both are set, `LIBREFOLIO_SMTP_PASSWORD` wins, the file is
   ignored and the startup log has a warning. Unlike `JWT_SECRET_FILE`, a password file that
@@ -128,7 +128,7 @@ Replace `smtp.example.com`, the addresses and the password with your own, then r
         ([Advanced Docker](docker_advanced.md)).
 
     3. **In `docker-compose.yml`**: add the marked lines and leave the rest of the service as it is. If the
-       file already has `secrets:` lists, such as the `JWT_SECRET_FILE` example of [Secrets](configuration_secrets.md#secrets),
+       file already has `secrets:` lists, such as the `JWT_SECRET_FILE` example of [Secrets](configuration_secrets/secrets.md#secrets),
        add the new lines to those lists:
 
         ```yaml
@@ -364,11 +364,11 @@ answer takes a while to fail.
 
 - 📄 **[Email: Links and Messages](email_flows.md)** — Emails with a Link, Links Sent by an Administrator, Forgotten Passwords, …
 - 📄 **[Email: When It Does Not Work](email_troubleshooting.md)** — When It Does Not Work, Security Notes
-- 📝 **[Configuration](configuration.md)** — The `.env` file and its main options, and
+- 📝 **[Configuration](configuration/index.md)** — The `.env` file and its main options, and
   `LIBREFOLIO_PUBLIC_URL`
-- 🔐 **[Configuration: Secrets and Plugin Settings](configuration_secrets.md)** — Secrets in files,
+- 🔐 **[Configuration: Secrets and Plugin Settings](configuration_secrets/index.md)** — Secrets in files,
   such as the SMTP password
-- 🩺 **[Configuration: Checks and Protections](configuration_security.md)** — The startup checks
+- 🩺 **[Configuration: Checks and Protections](configuration_security/index.md)** — The startup checks
 - ⚙️ **[Global Settings](settings.md)** — The **Require Email Verification** switch
 - 👥 **[Users & Invitations](users/index.md)** — Waiting accounts and how to let one in
 - 🛠️ **[Command-Line Tools](cli_tools.md)** — Invitation and password-reset links from the command

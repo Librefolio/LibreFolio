@@ -15,9 +15,9 @@ Pour les personnes qui installent et exploitent LibreFolio. Presque tout se fait
     - 🧰 **[Vérifier la sécurité de la connexion : derrière un proxy inverse](connection_proxy.md)** : Nginx, Caddy, Traefik ou Tailscale : les en-têtes à envoyer, le proxy de confiance et l'adresse du visiteur.
 
 ### ⚙️ Configuration du système
-- 📝 **[Variables d'environnement](configuration.md)** : le fichier `.env` et les principales variables (`PORT`, `JWT_SECRET`, `LIBREFOLIO_DATA_DIR`, etc.), avec la priorité entre les valeurs.
-    - 🔐 **[Configuration : secrets et paramètres des plugins](configuration_secrets.md)** : les secrets lus depuis des fichiers (comme les secrets Docker), la clé de l'instance, les paramètres et les clés d'API des plugins.
-    - 🛡️ **[Configuration : vérifications et protections](configuration_security.md)** : les vérifications au démarrage, la Content-Security-Policy, la protection contre l'encadrement et la façon dont le serveur s'arrête.
+- 📝 **[Variables d'environnement](configuration/index.md)** : le fichier `.env` et les principales variables (`PORT`, `JWT_SECRET`, `LIBREFOLIO_DATA_DIR`, etc.), avec la priorité entre les valeurs.
+    - 🔐 **[Configuration : secrets et paramètres des plugins](configuration_secrets/index.md)** : les secrets lus depuis des fichiers (comme les secrets Docker), la clé de l'instance, les paramètres et les clés d'API des plugins.
+    - 🛡️ **[Configuration : vérifications et protections](configuration_security/index.md)** : les vérifications au démarrage, la Content-Security-Policy, la protection contre l'encadrement et la façon dont le serveur s'arrête.
     - 👥 **[Configuration : comptes et recherche d'actifs](configuration_accounts.md)** : qui peut s'inscrire, les limites de comptes et de connexions échouées, l'administrateur initial, l'ordre des fournisseurs de prix.
 - 📧 **[E-mail](email.md)** : SMTP facultatif : les variables, des exemples pour les serveurs les plus courants, l'onglet **E-mail** de Paramètres › Administration et l'e-mail de test.
     - 📬 **[E-mail : liens et messages](email_flows.md)** : invitations et réinitialisations de mot de passe, mots de passe oubliés et leurs limites, vérification de l'adresse e-mail, avis de changement d'adresse e-mail.
@@ -60,7 +60,7 @@ Lorsqu'un administrateur se connecte, LibreFolio vérifie sur GitHub s'il existe
 `JWT_SECRET` est la clé qui signe chaque session de connexion.
 
 - **Non défini** (valeur par défaut) : une nouvelle clé aléatoire à chaque démarrage, donc tout le monde se reconnecte après un redémarrage ou une mise à jour.
-- **Défini** : les sessions survivent aux redémarrages. Définissez-le aussi lorsque plusieurs serveurs LibreFolio partagent les mêmes utilisateurs derrière un répartiteur de charge. Une clé que vous écrivez vous-même demande au moins 32 caractères aléatoires : une clé plus courte provoque un avertissement dans les [vérifications au démarrage](configuration_security.md#startup-checks).
+- **Défini** : les sessions survivent aux redémarrages. Définissez-le aussi lorsque plusieurs serveurs LibreFolio partagent les mêmes utilisateurs derrière un répartiteur de charge. Une clé que vous écrivez vous-même demande au moins 32 caractères aléatoires : une clé plus courte provoque un avertissement dans les [vérifications au démarrage](configuration_security/startup_checks.md#startup-checks).
 
 Pour le définir :
 
@@ -92,7 +92,7 @@ Pour le définir :
 
 ??? tip "🐳 Garder la clé hors de `.env` — `JWT_SECRET_FILE`"
 
-    Enregistrez la clé dans un fichier, par exemple un secret Docker, et définissez `JWT_SECRET_FILE` sur son chemin au lieu de `JWT_SECRET` : par exemple `JWT_SECRET_FILE=/run/secrets/jwt_secret`. Les règles et un exemple Docker Compose se trouvent dans [Secrets](configuration_secrets.md#secrets).
+    Enregistrez la clé dans un fichier, par exemple un secret Docker, et définissez `JWT_SECRET_FILE` sur son chemin au lieu de `JWT_SECRET` : par exemple `JWT_SECRET_FILE=/run/secrets/jwt_secret`. Les règles et un exemple Docker Compose se trouvent dans [Secrets](configuration_secrets/secrets.md#secrets).
 
 - Les workers d'un même `./dev.py server --workers …` partagent une clé d'eux-mêmes.
 - La durée d'une session correspond à la **Durée de Session** dans les [Paramètres globaux](settings.md).

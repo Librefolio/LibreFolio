@@ -46,7 +46,7 @@ Gli amministratori vedono una riga in più nei dettagli dell'indicatore; il live
     Sull'host, riavvia `./dev.py server` (legge anch'esso `.env`). Poi esci e accedi di nuovo.
 
     Usa `never` solo per il raro proxy che dichiara HTTPS mentre il browser è su HTTP in chiaro.
-    Tutte le opzioni: [Configurazione](configuration.md#session-cookie-secure).
+    Tutte le opzioni: [Configurazione](configuration/sessions.md#session-cookie-secure).
 
 ### 🛤️ Cosa succede all'indirizzo del visitatore {: #address-path }
 
@@ -356,7 +356,7 @@ conteggiarle.
 - **Nei controlli di sicurezza**, come avviso di `platform.client_address`.
   Il controllo indica ciò che il server ha incontrato dal suo ultimo avvio: dopo un riavvio legge `ok` finché non si
   ripresenta una richiesta del genere. Perciò non compare mai tra i
-  [controlli all'avvio](configuration_security.md#startup-checks).
+  [controlli all'avvio](configuration_security/startup_checks.md#startup-checks).
 
 **Come risolvere.** Nel `.env` di LibreFolio, `FORWARDED_ALLOW_IPS` se il proxy inoltra `X-Forwarded-For`,
 `LIBREFOLIO_CLIENT_IP_HEADER` se imposta un header tutto suo e ogni richiesta lo attraversa: valori e riavvio in

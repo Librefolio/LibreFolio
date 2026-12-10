@@ -15,9 +15,9 @@ For the people who install and run LibreFolio. Almost everything is done in one 
     - 🧰 **[Check Connection Security: Behind a Reverse Proxy](connection_proxy.md)**: Nginx, Caddy, Traefik or Tailscale: the headers to send, the trusted proxy and the visitor's address.
 
 ### ⚙️ System Configuration
-- 📝 **[Environment Variables](configuration.md)**: the `.env` file and the main variables (`PORT`, `JWT_SECRET`, `LIBREFOLIO_DATA_DIR`, etc.), with the precedence between the values.
-    - 🔐 **[Configuration: Secrets and Plugin Settings](configuration_secrets.md)**: secrets read from files (such as Docker secrets), the instance key, the settings and API keys of the plugins.
-    - 🛡️ **[Configuration: Checks and Protections](configuration_security.md)**: the checks at startup, the Content-Security-Policy, the frame protection and how the server stops.
+- 📝 **[Environment Variables](configuration/index.md)**: the `.env` file and the main variables (`PORT`, `JWT_SECRET`, `LIBREFOLIO_DATA_DIR`, etc.), with the precedence between the values.
+    - 🔐 **[Configuration: Secrets and Plugin Settings](configuration_secrets/index.md)**: secrets read from files (such as Docker secrets), the instance key, the settings and API keys of the plugins.
+    - 🛡️ **[Configuration: Checks and Protections](configuration_security/index.md)**: the checks at startup, the Content-Security-Policy, the frame protection and how the server stops.
     - 👥 **[Configuration: Accounts and Asset Search](configuration_accounts.md)**: who can sign up, limits on accounts and failed sign-ins, the initial administrator, the order of the price providers.
 - 📧 **[Email](email.md)**: optional SMTP: the variables, examples for the most common servers, the **Email** tab of Settings › Administration and the test email.
     - 📬 **[Email: Links and Messages](email_flows.md)**: invitations and password resets, forgotten passwords and their limits, email verification, the notice of an email change.
@@ -60,7 +60,7 @@ When an administrator signs in, LibreFolio checks GitHub for a newer **stable** 
 `JWT_SECRET` is the key that signs every login session.
 
 - **Not set** (the default): a new random key at every start, so everyone signs in again after a restart or an update.
-- **Set**: sessions survive restarts. Set it also when several LibreFolio servers share the same users behind a load balancer. A key you write yourself needs at least 32 random characters: a shorter one gives a warning in the [startup checks](configuration_security.md#startup-checks).
+- **Set**: sessions survive restarts. Set it also when several LibreFolio servers share the same users behind a load balancer. A key you write yourself needs at least 32 random characters: a shorter one gives a warning in the [startup checks](configuration_security/startup_checks.md#startup-checks).
 
 To set it:
 
@@ -92,7 +92,7 @@ To set it:
 
 ??? tip "🐳 Keep the key out of `.env` — `JWT_SECRET_FILE`"
 
-    Save the key in a file, such as a Docker secret, and set `JWT_SECRET_FILE` to its path instead of `JWT_SECRET`: for example `JWT_SECRET_FILE=/run/secrets/jwt_secret`. The rules and a Docker Compose example are in [Secrets](configuration_secrets.md#secrets).
+    Save the key in a file, such as a Docker secret, and set `JWT_SECRET_FILE` to its path instead of `JWT_SECRET`: for example `JWT_SECRET_FILE=/run/secrets/jwt_secret`. The rules and a Docker Compose example are in [Secrets](configuration_secrets/secrets.md#secrets).
 
 - The workers of a single `./dev.py server --workers …` share one key on their own.
 - How long a session lasts is the **Session Duration** in [Global Settings](settings.md).

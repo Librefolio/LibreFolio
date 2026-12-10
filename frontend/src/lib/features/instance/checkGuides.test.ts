@@ -63,7 +63,7 @@
  * `TRANSLATION_DEBT` does not move: it would be reported as new the day a translation of the page appears without the anchor.
  *
  * H-55 v2 (step 4, 21/10): the browser's second finding, `platform.blockedScript` — a script the enforced
- * Content-Security-Policy blocked and this instance did not send —, has its guide, `admin/configuration_security/#csp` (`admin/configuration/#csp` until DOC-1 moved it), in the
+ * Content-Security-Policy blocked and this instance did not send —, has its guide, `admin/configuration_security/csp/#csp` (`admin/configuration/#csp` until DOC-1 moved it), in the
  * browser half. Red until `checkGuides.json` holds it (§1 pinned whole, §2.4 the browser half), `securityFindings` adds the
  * finding (§2.4's premise, fed `blockedScripts`) and, as the contract says, until `configuration.en.md` writes
  * `{: #csp }` (§2.2, the docs step of the lot): THAT anchor check stays red until the documentation lands. The it, fr and
@@ -122,17 +122,17 @@ type Help = {kind: 'guide'; path: string} | {kind: 'support'};
  * the checks themselves.
  */
 const EXPECTED_HELP: Readonly<Record<string, Help>> = {
-    'platform.jwt_secret': {kind: 'guide', path: 'admin/configuration_secrets/#secrets'},
-    'platform.secrets_set_twice': {kind: 'guide', path: 'admin/configuration_secrets/#secret-files'},
-    'platform.instance_key': {kind: 'guide', path: 'admin/configuration_secrets/#instance-key'},
+    'platform.jwt_secret': {kind: 'guide', path: 'admin/configuration_secrets/secrets/#secrets'},
+    'platform.secrets_set_twice': {kind: 'guide', path: 'admin/configuration_secrets/secrets/#secret-files'},
+    'platform.instance_key': {kind: 'guide', path: 'admin/configuration_secrets/instance_key/#instance-key'},
     'platform.session_cookie': {kind: 'guide', path: 'admin/connection_checks/#session-cookie'},
     'platform.client_address': {kind: 'guide', path: 'admin/connection_proxy/#untrusted-proxy'},
-    'platform.frame_protection': {kind: 'guide', path: 'admin/configuration_security/#frame-protection'},
-    'platform.csp_report_only': {kind: 'guide', path: 'admin/configuration_security/#csp-report-only'},
-    'platform.log_level': {kind: 'guide', path: 'admin/configuration_security/#startup-checks'},
+    'platform.frame_protection': {kind: 'guide', path: 'admin/configuration_security/frame_protection/#frame-protection'},
+    'platform.csp_report_only': {kind: 'guide', path: 'admin/configuration_security/report_only/#csp-report-only'},
+    'platform.log_level': {kind: 'guide', path: 'admin/configuration_security/startup_checks/#startup-checks'},
     // H-61: the hosting panel's wake-up and status tokens, right before the test mode check
     'platform.hosting_panel': {kind: 'support'},
-    'platform.test_mode': {kind: 'guide', path: 'admin/configuration_security/#startup-checks'},
+    'platform.test_mode': {kind: 'guide', path: 'admin/configuration_security/startup_checks/#startup-checks'},
     'backup.panel_token': {kind: 'support'},
     'backup.upload_limit': {kind: 'guide', path: 'admin/configuration/#main-options'},
     'backup.restore_limit': {kind: 'guide', path: 'admin/cli_backup/#backup-restore-dry-run'},
@@ -144,14 +144,14 @@ const EXPECTED_HELP: Readonly<Record<string, Help>> = {
     'email.smtp': {kind: 'guide', path: 'admin/email/#variables'},
     'email.smtp_encryption': {kind: 'guide', path: 'admin/email/#encryption-modes'},
     'email.links': {kind: 'guide', path: 'admin/email/#links-check'},
-    'platform.plugin_secrets': {kind: 'guide', path: 'admin/configuration_secrets/#plugin-secrets'},
+    'platform.plugin_secrets': {kind: 'guide', path: 'admin/configuration_secrets/plugin_settings/#plugin-secrets'},
     // H5-7 (D6): the instance key check (the key does not match what the data were saved with), right after the plugin secrets'.
     // Not `platform.instance_key`: that id is the key file's own check, mapped above to `#instance-key` (ID COLLISION, see test_instance_key_check.py).
-    'platform.instance_key_check': {kind: 'guide', path: 'admin/configuration_secrets/#instance-key-check'},
+    'platform.instance_key_check': {kind: 'guide', path: 'admin/configuration_secrets/instance_key/#instance-key-check'},
     // The browser's half: the open-registration warning, `OPEN_REGISTRATION_NOTICE_ID`
     'accounts.openRegistration': {kind: 'guide', path: 'admin/settings/#open-registration-warning'},
     // H-55 v2: a script the enforced policy blocked and this instance did not send (`cspNotice.ts`)
-    'platform.blockedScript': {kind: 'guide', path: 'admin/configuration_security/#csp'},
+    'platform.blockedScript': {kind: 'guide', path: 'admin/configuration_security/csp/#csp'},
 };
 
 /** The guide entries of `EXPECTED_HELP`, id → path: what `CHECK_GUIDES` holds. */
@@ -262,8 +262,9 @@ type Lang = (typeof LANGUAGES)[number];
 /** The translations of a page, which the ratchet reads; English is the source. */
 const TRANSLATIONS: readonly Lang[] = ['it', 'fr', 'es'];
 
-/** §1's shape, `^admin/[a-z0-9_]+/#[a-z0-9-]+$`, with the page and the anchor captured. */
-const GUIDE_SHAPE = /^admin\/([a-z0-9_]+)\/#([a-z0-9-]+)$/;
+/** §1's shape, `^admin/<page>/#<anchor>`, with the page and the anchor captured. A page split into a folder keeps its
+ * address (`configuration_security/` is its `index`) and gives one to each sub-page (`configuration_security/csp/`). */
+const GUIDE_SHAPE = /^admin\/([a-z0-9_]+(?:\/[a-z0-9_]+)*)\/#([a-z0-9-]+)$/;
 
 /** The section a guide opens: the page `<page>.<lang>.md`, at `{: #<anchor> }`. */
 interface Section {
@@ -290,8 +291,10 @@ function sectionsOf(guides: readonly string[]): Section[] {
     return sections;
 }
 
-const docFile = (page: string, lang: Lang): URL => new URL(`${page}.${lang}.md`, DOCS_ADMIN);
-const docName = (page: string, lang: Lang): string => `mkdocs_src/docs/admin/${page}.${lang}.md`;
+/** The source of a page: `<page>.<lang>.md`, or `<page>/index.<lang>.md` once the page is a folder. */
+const pageSource = (page: string, lang: Lang): string => (existsSync(new URL(`${page}.${lang}.md`, DOCS_ADMIN)) || !existsSync(new URL(`${page}/index.${lang}.md`, DOCS_ADMIN)) ? `${page}.${lang}.md` : `${page}/index.${lang}.md`);
+const docFile = (page: string, lang: Lang): URL => new URL(pageSource(page, lang), DOCS_ADMIN);
+const docName = (page: string, lang: Lang): string => `mkdocs_src/docs/admin/${pageSource(page, lang)}`;
 
 /** The reader: how many times a page writes the explicit attribute `{: #<anchor> }`, exactly so. */
 function anchorCount(text: string, anchor: string): number {
@@ -510,7 +513,7 @@ describe('checkGuides — the guide of each finding of the Security tab (N69d)',
 
     // red until N69d §1: checkGuides.ts does not exist
     // H-61: red until checkGuides.json holds platform.hosting_panel (contract §5)
-    // H-55 v2: red until checkGuides.json holds platform.blockedScript → admin/configuration_security/#csp
+    // H-55 v2: red until checkGuides.json holds platform.blockedScript → admin/configuration_security/csp/#csp
     // H5-4: red until checkGuides.json holds accounts.owner_email_change → admin/hosting_instances/#owner-email-change
     // FB-27: red until checkGuides.json holds {kind, path} / {kind: 'support'} entries and the module CHECK_HELP
     it('§1 pinned whole: CHECK_HELP is the table of the 23 helps (20 guides, 3 support), CHECK_GUIDES its 20 guides — a changed help is a change of this file', async () => {

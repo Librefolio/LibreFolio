@@ -241,7 +241,7 @@ processes and exits with status 1, whatever still holds the server.
   (`shutdown_drain_seconds()`: 3/8 of the budget, at least 1 s), worked out at each call.
 - **The budget** is `LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS`, 8 s by default. `0` means no limit: `shutdown_deadline()`
   returns `None` and no step is ever cut. A value that cannot be used is logged once and the 8 s apply (see *Stopping
-  the Server* in [Configuration](../../../admin/configuration.md)).
+  the Server* in [Configuration](../../../admin/configuration/index.md)).
 - **Under a deadline**, each step gets the time left, never less than `MIN_STEP_SECONDS` (0.2 s), so the short steps
   still run after an overrun. A step past its time is cut (the coroutine or task it awaits is cancelled) and logged as
   a warning (`Shutdown step cut by the deadline`).

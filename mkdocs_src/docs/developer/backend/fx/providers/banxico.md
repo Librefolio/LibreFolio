@@ -38,7 +38,7 @@ request and reads the answer:
 - It travels **only in the `Bmx-Token` header**, never in the URL, so it is in no access log of a proxy and in no error
   text.
 - The field is declared in `settings_fields` as `token`: `SettingScope.SYSTEM` (instance-wide), `secret=True`,
-  `required=True`. How an administrator sets it: [Plugin Settings](../../../../admin/configuration_secrets.md#plugin-settings).
+  `required=True`. How an administrator sets it: [Plugin Settings](../../../../admin/configuration_secrets/plugin_settings.md#plugin-settings).
 - **No token → `NOT_CONFIGURED` before any call**: the boundary of the core (`call_fx_provider()` in
   `backend/app/services/fx/runtime.py`) raises `FXNotConfiguredError` when a required setting is missing, so the bank is
   never asked. The plugin refuses too: if `fetch_rates()` is reached without a token it raises `FXNotConfiguredError`

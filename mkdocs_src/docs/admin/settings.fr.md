@@ -72,7 +72,7 @@ Cliquez sur l'**icône de verrou** (🔒) dans l'en-tête.
 | 🛡️ Sécurité | **Exiger la vérification de l'email** | Désactivé | Les nouveaux comptes doivent ouvrir un lien envoyé à leur adresse avant de pouvoir se connecter ; le premier compte n'attend jamais et les comptes existants ne sont pas affectés. L'option ne s'active que tant que l'email fonctionne et que `LIBREFOLIO_PUBLIC_URL` est utilisable : jusque-là, l'interrupteur est désactivé. Voir *Vérification de l'email* dans [Email](email.md). |
 | 🔄 Tâche de mise à jour | **Planificateur activé** | Activé | Active ou désactive les mises à jour automatiques des prix et des taux de change, ainsi que la lecture hebdomadaire des profils d'actifs : [Planificateur de données de marché](#market-data-scheduler). |
 | 🧠 Mémoire | **Taille maximale de téléversement** | 10 Mo | Le plus gros fichier que les utilisateurs peuvent téléverser, rapports de courtiers compris. Augmentez-la si un export volumineux est refusé. |
-| 🧠 Mémoire | **Espace total de LibreFolio (Mo)** | `0`, sans limite | Le nombre maximal de mégaoctets que l'instance peut occuper : c'est la limite par rapport à laquelle est dessinée la barre d'occupation de l'espace de **Fichiers**. `0` signifie aucune limite : la barre affiche alors le disque. Le même champ se trouve sous cette barre, dans **Avancé**. `LIBREFOLIO_STORAGE_LIMIT_MB`, lorsqu'elle est définie, prime et verrouille le champ : celui-ci est en lecture seule et indique que c'est l'hébergeur de l'instance qui la définit ([Variables d'environnement](configuration.md)). **Ouvrir les paramètres**, en cas de refus de la limite, ouvre cet onglet avec la ligne mise en évidence ; l'onglet reste verrouillé. Voir [La barre d'occupation de l'espace](backup_restore.md#space-used). |
+| 🧠 Mémoire | **Espace total de LibreFolio (Mo)** | `0`, sans limite | Le nombre maximal de mégaoctets que l'instance peut occuper : c'est la limite par rapport à laquelle est dessinée la barre d'occupation de l'espace de **Fichiers**. `0` signifie aucune limite : la barre affiche alors le disque. Le même champ se trouve sous cette barre, dans **Avancé**. `LIBREFOLIO_STORAGE_LIMIT_MB`, lorsqu'elle est définie, prime et verrouille le champ : celui-ci est en lecture seule et indique que c'est l'hébergeur de l'instance qui la définit ([Variables d'environnement](configuration/index.md)). **Ouvrir les paramètres**, en cas de refus de la limite, ouvre cet onglet avec la ligne mise en évidence ; l'onglet reste verrouillé. Voir [La barre d'occupation de l'espace](backup_restore.md#space-used). |
 | 🌍 Valeurs par défaut | **Devise par défaut** | `EUR` | La devise de référence des nouveaux utilisateurs. Avant le premier enregistrement, c'est `LIBREFOLIO_DEFAULT_CURRENCY` qui décide (ci-dessous). |
 | 🌍 Valeurs par défaut | **Langue par défaut** | `en` | 🇬🇧 `en`, 🇮🇹 `it`, 🇫🇷 `fr` ou 🇪🇸 `es`. C'est aussi la langue des emails envoyés aux personnes qui n'ont pas encore de compte. Avant le premier enregistrement, c'est `LIBREFOLIO_DEFAULT_LANGUAGE` qui décide (ci-dessous). |
 | 🌍 Valeurs par défaut | **Thème par défaut** | `auto` | ☀️ `light`, 🌙 `dark` ou 🖥️ `auto`, qui suit l'appareil. S'applique à chaque utilisateur qui n'a pas choisi son propre thème, pas seulement aux nouveaux utilisateurs ; un changement les atteint à leur prochaine connexion. |
@@ -305,9 +305,9 @@ Chaque constat indique ce qui ne va pas, avec une icône et une couleur : ❌ un
 | Chiffrement des emails | ⚠️ Les emails, leurs liens et le mot de passe SMTP circulent non chiffrés vers un serveur hors de votre réseau local | **Ouvrir l'onglet Email** |
 | Liens dans les emails | ℹ️ L'email fonctionne, mais `LIBREFOLIO_PUBLIC_URL` n'est pas définie. ⚠️ `LIBREFOLIO_PUBLIC_URL` ne peut pas être utilisée au début d'un lien | **Ouvrir l'onglet Email** |
 | Secrets des plugins | ❌ Les secrets de plugins à l'échelle de l'instance ne peuvent pas être lus avec la clé de l'instance | **Ouvrir les paramètres des plugins**, dans **Paramètres › Plugins** |
-| Contrôle de la clé | ❌ La clé de l'instance n'est pas celle avec laquelle les données de cette instance ont été écrites : remettez la bonne clé, ou acceptez la nouvelle volontairement ([Le contrôle de la clé](configuration_secrets.md#instance-key-check)) | **Ouvrir les paramètres des plugins**, dans **Paramètres › Plugins** |
+| Contrôle de la clé | ❌ La clé de l'instance n'est pas celle avec laquelle les données de cette instance ont été écrites : remettez la bonne clé, ou acceptez la nouvelle volontairement ([Le contrôle de la clé](configuration_secrets/instance_key.md#instance-key-check)) | **Ouvrir les paramètres des plugins**, dans **Paramètres › Plugins** |
 | Inscription ouverte, vérifiée par votre navigateur | ⚠️ L'**Inscription** est **Ouverte** et vous avez atteint LibreFolio à une adresse hors de votre réseau local, comme pour [l'avertissement au-dessus des pages](#open-registration-warning) | **Changer qui peut s'inscrire**, dans les **Paramètres globaux**. Aucun lien lorsque `LIBREFOLIO_REGISTRATION` fixe le mode : le constat nomme alors cette variable |
-| Un script bloqué, vérifié par votre navigateur | ⚠️ Un script que LibreFolio n'a pas envoyé, ajouté par un proxy, un CDN ou une extension de navigateur, a été bloqué dans cet onglet du navigateur : le constat nomme ses sources. Il disparaît lorsque vous fermez l'onglet. À corriger non pas sur le serveur, mais dans le proxy, le CDN ou l'extension : [Un script que vous n'avez pas envoyé](configuration_security.md#csp-blocked-script) | — |
+| Un script bloqué, vérifié par votre navigateur | ⚠️ Un script que LibreFolio n'a pas envoyé, ajouté par un proxy, un CDN ou une extension de navigateur, a été bloqué dans cet onglet du navigateur : le constat nomme ses sources. Il disparaît lorsque vous fermez l'onglet. À corriger non pas sur le serveur, mais dans le proxy, le CDN ou l'extension : [Un script que vous n'avez pas envoyé](configuration_security/csp.md#csp-blocked-script) | — |
 
 Chaque ligne possède un bouton d'aide, choisi selon qui peut résoudre le contrôle :
 
@@ -315,7 +315,7 @@ Chaque ligne possède un bouton d'aide, choisi selon qui peut résoudre le contr
 
 Un contrôle sans page dédiée et sans prise en charge n'a aucun bouton.
 
-Les constats sans lien se corrigent dans la configuration du serveur (**fichier `.env`**) et nécessitent un redémarrage : ce qu'il faut faire pour chacun se trouve dans le tableau des [Vérifications au démarrage](configuration_security.md#startup-checks), où le journal du serveur rapporte les mêmes contrôles.
+Les constats sans lien se corrigent dans la configuration du serveur (**fichier `.env`**) et nécessitent un redémarrage : ce qu'il faut faire pour chacun se trouve dans le tableau des [Vérifications au démarrage](configuration_security/startup_checks.md#startup-checks), où le journal du serveur rapporte les mêmes contrôles.
 
 ### 🔢 Le nombre sur l'onglet {: #security-badge }
 
@@ -338,7 +338,7 @@ En l'absence de constat, l'onglet indique *Rien ne requiert votre attention.* So
 
 ## 🔗 Voir aussi
 
-- 📝 **[Variables d'environnement](configuration.md)** — Les paramètres qui résident plutôt dans le fichier `.env`
+- 📝 **[Variables d'environnement](configuration/index.md)** — Les paramètres qui résident plutôt dans le fichier `.env`
 - 👥 **[Utilisateurs et invitations](users/index.md)** — Les comptes de l'instance, les invitations et les liens de réinitialisation du mot de passe
 - 👤 **[Préférences utilisateur](../user/settings/preferences.md)** — Ce que chaque utilisateur peut modifier pour lui-même
 - 🧑‍💻 Pour les développeurs : **[Système de paramètres](../developer/architecture/settings/index.md)**,

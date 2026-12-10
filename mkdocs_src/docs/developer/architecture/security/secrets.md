@@ -269,7 +269,7 @@ and its restore re-encrypts the secrets with this instance's ([Secure Backups](s
 
 Tests: `./dev.py test services config-secrets` (`env_secret()`) and `./dev.py test services config-instance-key`, whose
 section (g) pins `derive_key_from()` to three known answers of `derive_key()`. What the administrator sees and does is
-in [Configuration](../../../admin/configuration_secrets.md#instance-key), section «The Instance Key».
+in [Configuration](../../../admin/configuration_secrets/instance_key.md#instance-key), section «The Instance Key».
 
 ## 🔏 The Key Check {: #instance-key-check }
 
@@ -323,4 +323,4 @@ The instance keeps serving: no 423, no page, nothing in `GET /system/instance`. 
 restore are not stopped.
 
 Tests: `./dev.py test services instance-key-check` and `./dev.py test api instance-key-check`. The administrator's side
-is «The Key Check» in [Configuration](../../../admin/configuration_secrets.md#instance-key-check).
+is «The Key Check» in [Configuration](../../../admin/configuration_secrets/instance_key.md#instance-key-check).

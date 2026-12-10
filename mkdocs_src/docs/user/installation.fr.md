@@ -208,7 +208,7 @@ Chaque version est publiée avec ces tags :
 
 Tous les paramètres de LibreFolio, comme le port et la clé de sécurité de session, se trouvent dans le fichier `.env` sous forme de variables d'environnement.
 
-Pour chaque option et la manière dont sa valeur est déterminée, voir le [Guide de configuration du manuel d'administration](../admin/configuration.md).
+Pour chaque option et la manière dont sa valeur est déterminée, voir le [Guide de configuration du manuel d'administration](../admin/configuration/index.md).
 
 ---
 

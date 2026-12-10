@@ -64,7 +64,7 @@ The archive is a zip with the layout of the [data directory](filesystem.md): unp
 
 Never in the archive:
 
-- 🔑 `secrets/`: a [secure backup](#secure) carries only the key LibreFolio generated, `secrets/instance.key`, never a key you set yourself with `LIBREFOLIO_INSTANCE_KEY` or `LIBREFOLIO_INSTANCE_KEY_FILE` («The Instance Key» in [Environment Variables](configuration.md));
+- 🔑 `secrets/`: a [secure backup](#secure) carries only the key LibreFolio generated, `secrets/instance.key`, never a key you set yourself with `LIBREFOLIO_INSTANCE_KEY` or `LIBREFOLIO_INSTANCE_KEY_FILE` («The Instance Key» in [Environment Variables](configuration/index.md));
 - 📝 `logs/` and `scheduler_state.json` (the last run of the scheduled syncs);
 - 💾 `backups/`, where LibreFolio [keeps the backups it makes](#kept-backups), and `.restore/`, the work folder of a restore;
 - ⚙️ the configuration: `.env` and the environment variables, the [email](email.md) settings included, which live only in the environment.
@@ -84,7 +84,7 @@ Never in the archive:
 If you still have the old key, put it back **before** anyone enters a secret again: a secret entered under the new key would become unreadable once the old one is back. Enter the secrets again only if the old key is lost.
 
 1. Stop LibreFolio.
-2. **On the server, in `secrets/` of the data directory**: put your copy of `secrets/instance.key` in place of the generated one. Or, **in `.env`**, set the old value of the variable again («The Instance Key» in [Environment Variables](configuration.md)).
+2. **On the server, in `secrets/` of the data directory**: put your copy of `secrets/instance.key` in place of the generated one. Or, **in `.env`**, set the old value of the variable again («The Instance Key» in [Environment Variables](configuration/index.md)).
 3. Start LibreFolio again.
 
 If the installation keeps its own key, or its secrets are already encrypted with its key, it takes the old key at the restore: **from the command line**, restore with `--instance-key-file` and your copy of the old key; the check re-encrypts those secrets with this installation's key ([The Instance Key of Another Installation](cli_backup.md#backup-restore-instance-key)).
@@ -167,7 +167,7 @@ The command prints the path of the archive and its `SHA-256:`.
 ??? example "🐳 The password of the backups as a Docker secret"
 
     1. **Next to `docker-compose.yml`**, write the password alone in a file, such as `backup_password.txt`, never in `LibreFolio-data/` (whoever had the data would have the password too). Then `chmod 600 backup_password.txt`, and keep a copy of the password elsewhere: lost, it cannot be recovered.
-    2. **In `docker-compose.yml`**, add the marked lines and leave the rest of the service as it is. If the file already has `secrets:` lists, such as for `JWT_SECRET_FILE` («Secrets in Files» in [Environment Variables](configuration.md)), add the lines to them.
+    2. **In `docker-compose.yml`**, add the marked lines and leave the rest of the service as it is. If the file already has `secrets:` lists, such as for `JWT_SECRET_FILE` («Secrets in Files» in [Environment Variables](configuration/index.md)), add the lines to them.
 
         ```yaml
         services:
@@ -254,7 +254,7 @@ Three looks of the bar:
 - 🚧 **Past the limit**, LibreFolio refuses what would add data: an uploaded file, a broker report, a backup started by hand (after trying the [automatic clean-up](#backup-cleanup)) and a [restore](#restore) whose result would pass it. The message says what to raise the total space to and, if the disk lacks room, how much more it needs free. Never stopped: transactions, prices and database, the backups of a hosting panel and of the command line (the clean-up follows them) and a restore already confirmed. The limit deletes nothing by itself.
 - ⚠️ The bar warns that the limit is exceeded and suggests deleting backups or files, or raising the limit. It then becomes your data, so that no part is left out: a *Limit 20 MB* tick shows where the limit falls, the red lines after it by how much you pass it.
 - 💬 **A refusal is told where you are**: in the upload or import window, or on the backup card. An administrator finds **Open the settings**, which opens **Settings › Administration › Global Settings** with the **LibreFolio total space (MB)** row in view and highlighted: unlock the tab to change it; a user reads how much space to free, or to ask an administrator. With a limit set by whoever hosts the instance, the message says to ask them.
-- 🔒 **Set in the server's configuration**: with `LIBREFOLIO_STORAGE_LIMIT_MB` in the environment, its value is the limit, the field is read-only, here and in Global Settings, and a note says it is set by whoever hosts the instance ([Environment Variables](configuration.md)). A value that is not a whole number is ignored and the field works as above.
+- 🔒 **Set in the server's configuration**: with `LIBREFOLIO_STORAGE_LIMIT_MB` in the environment, its value is the limit, the field is read-only, here and in Global Settings, and a note says it is set by whoever hosts the instance ([Environment Variables](configuration/index.md)). A value that is not a whole number is ignored and the field works as above.
 - 🧹 **Clean-up and bar work together.** Usually the backups grow: the [automatic clean-up](#backup-cleanup) keeps them in check, and every backup deleted in **Settings › Administration › Backup** or in **Files › Backups** shortens **Backups** in the bar. Near the limit, start there.
 
 ### 🗄️ Keep Copies Off the Server {: #keep-copies }
@@ -529,7 +529,7 @@ You start the restore: with the restart of the command line, or with **Restore a
 - 🐳 **[Installation with Docker](../user/installation.md)** — Installing LibreFolio and updating it
 - 👥 **[Users & Invitations](users/index.md)** — Reactivate or delete accounts and send new links
 - 📧 **[Email](email.md)** — The email variables, which no archive holds
-- 📝 **[Environment Variables](configuration.md)** — «The Instance Key» and every option of `.env`
+- 📝 **[Environment Variables](configuration/index.md)** — «The Instance Key» and every option of `.env`
 - 🧑‍💻 For developers: **[Restoring a Backup](../developer/architecture/security/backup-restore.md#backup-restore)** — The swap, the journal, the rollback and the restart
 - 🧑‍💻 For developers: **[Secure Backups (`.lfbk`)](../developer/architecture/security/secure-backups.md#secure-backups)** — The envelope, the password and the instance key a secure backup carries
 - 🧑‍💻 For developers: **[Sealed Backups (`.tar`)](../developer/architecture/security/sealed-backups.md#sealed-backups)** — The three members, age through `pyrage` and the strict reader

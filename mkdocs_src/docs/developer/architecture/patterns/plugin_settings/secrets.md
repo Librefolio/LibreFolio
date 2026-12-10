@@ -295,7 +295,7 @@ What the encryption protects, and what it does not:
 - **The key next to the database.** The generated key lives in `secrets/instance.key`, in the same
   data directory as the database. Protect the directory and its copies; better, give the key from a
   secret store with `LIBREFOLIO_INSTANCE_KEY_FILE` or `LIBREFOLIO_INSTANCE_KEY`, so that it is never
-  written there ([Configuration](../../../../admin/configuration.md), section «Plugin Settings»).
+  written there ([Configuration](../../../../admin/configuration/index.md), section «Plugin Settings»).
 - **HKDF has no work factor.** The subkeys are only as strong as the instance key, which must be
   random, never a passphrase; the generated one is 32 random bytes. With a random key, the `key_id`
   gives nothing away: it lets whoever holds the database test a candidate key, just as the GCM tag
