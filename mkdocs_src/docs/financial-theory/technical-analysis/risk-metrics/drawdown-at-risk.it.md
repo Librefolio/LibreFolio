@@ -2,7 +2,7 @@
 
 Il drawdown a rischio applica l'idea del quantile ai drawdown anziché ai rendimenti: è la profondità di drawdown che non dovrebbe essere superata a un livello di confidenza scelto.
 
-Tutto ciò che è il [Value at Risk](value-at-risk.md), lo è anche questo — con una sola sostituzione. Dove quella misura ordina le **perdite** subite dal portafoglio, questa ordina le **distanze al di sotto di un picco** che esso ha attraversato. La ristrettezza è identica, e lo è anche la trappola: segna dove inizia la coda dei drawdown, e tace su tutto ciò che sta oltre.
+Tutto ciò che è il [Value at Risk](value-at-risk/index.md), lo è anche questo — con una sola sostituzione. Dove quella misura ordina le **perdite** subite dal portafoglio, questa ordina le **distanze al di sotto di un picco** che esso ha attraversato. La ristrettezza è identica, e lo è anche la trappola: segna dove inizia la coda dei drawdown, e tace su tutto ciò che sta oltre.
 
 ---
 
@@ -35,7 +35,7 @@ In pratica si tratta di un esercizio di ordinamento, esattamente come per il Val
 La cifra viene letta da una lista ordinata, il che fissa in anticipo due delle sue proprietà.
 
 - **Può riportare solo una profondità che il portafoglio ha effettivamente visitato.** Non c'è interpolazione né distribuzione ipotizzata; il numero è una delle osservazioni, selezionata per posizione. Non può descrivere un drawdown che la storia non ha mai contenuto.
-- **È una funzione a gradini di un indice.** Tra una posizione e la successiva non si muove affatto, e quando la posizione cambia salta di un'intera osservazione. È lo stesso meccanismo che fa cambiare il Value at Risk in modo tutto-o-niente, descritto in [ciò che la correzione cambia](value-at-risk.md#what-the-correction-changes).
+- **È una funzione a gradini di un indice.** Tra una posizione e la successiva non si muove affatto, e quando la posizione cambia salta di un'intera osservazione. È lo stesso meccanismo che fa cambiare il Value at Risk in modo tutto-o-niente, descritto in [ciò che la correzione cambia](value-at-risk/order-statistic.md#what-the-correction-changes).
 
 ---
 
@@ -45,7 +45,7 @@ Un quantile si ferma al confine. Due portafogli possono riportare lo stesso draw
 
 | Legge la serie delle **perdite** | Legge la serie dei **drawdown** | A cosa risponde |
 |---|---|---|
-| [Value at Risk](value-at-risk.md) | **Drawdown a rischio** | Dove inizia la coda? |
+| [Value at Risk](value-at-risk/index.md) | **Drawdown a rischio** | Dove inizia la coda? |
 | [VaR condizionale](conditional-value-at-risk.md) | [drawdown a rischio condizionale](conditional-drawdown-at-risk.md) | Quanto è profonda una volta che inizia? |
 
 Leggendo le colonne verso il basso si ottengono le due coppie soglia-severità; leggendo le righe in orizzontale si ottiene la stessa domanda posta a una distribuzione e a un percorso. Un quadro completo richiede tutte e quattro, e la coppia a destra è quella che sa che il portafoglio aveva un picco da cui cadere.
@@ -76,15 +76,15 @@ Leggila come quanto in basso rispetto al picco ti trovi tipicamente in una brutt
 
 !!! warning "Eredita la sua finestra"
 
-    Un quantile empirico è limitato dalla storia da cui è tratto. Una finestra senza episodi severi produce un drawdown a rischio poco profondo — non perché il portafoglio sia sicuro, ma perché nulla di peggio è stato ancora osservato. Un [replay storico](historical-replay.md) o uno [shock ipotetico](hypothetical-shock.md) è il modo in cui uno scenario esterno alla finestra entra nell'analisi.
+    Un quantile empirico è limitato dalla storia da cui è tratto. Una finestra senza episodi severi produce un drawdown a rischio poco profondo — non perché il portafoglio sia sicuro, ma perché nulla di peggio è stato ancora osservato. Un [replay storico](historical-replay/index.md) o uno [shock ipotetico](hypothetical-shock.md) è il modo in cui uno scenario esterno alla finestra entra nell'analisi.
 
 ---
 
 ## 🔗 Correlati {: #related }
 
 - 🌊 **[drawdown a rischio condizionale](conditional-drawdown-at-risk.md)** — quanto è profonda la coda dei drawdown oltre questa soglia
-- 📉 **[Value at Risk](value-at-risk.md)** — la stessa costruzione del quantile, applicata alle perdite invece che ai drawdown
+- 📉 **[Value at Risk](value-at-risk/index.md)** — la stessa costruzione del quantile, applicata alle perdite invece che ai drawdown
 - 🌊 **[VaR condizionale](conditional-value-at-risk.md)** — la controparte di gravità sulla serie delle perdite
 - 📉 **[drawdown massimo](max-drawdown.md)** — la singola caduta più profonda, anziché un tasso
 - 🩹 **[indice di Ulcer](ulcer-index.md)** — l'intera serie di drawdown in un solo numero, senza un livello di confidenza
-- 🧪 **[qualità dei dati](data-quality.md)** — la finestra e il conteggio di osservazioni da cui è stato letto il quantile
+- 🧪 **[qualità dei dati](data-quality/index.md)** — la finestra e il conteggio di osservazioni da cui è stato letto il quantile

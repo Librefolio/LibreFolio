@@ -2,7 +2,7 @@
 
 La VaR conditionnelle prend le relais exactement là où la valeur à risque s'arrête : elle mesure la perte moyenne dans les cas où le seuil de la valeur à risque a effectivement été franchi.
 
-La [valeur à risque](value-at-risk.md) indique **où commence la queue**. Celle-ci indique **jusqu'où elle va**. Toute la différence est là, et c'est pourquoi c'est le chiffre que cette section met en avant.
+La [valeur à risque](value-at-risk/index.md) indique **où commence la queue**. Celle-ci indique **jusqu'où elle va**. Toute la différence est là, et c'est pourquoi c'est le chiffre que cette section met en avant.
 
 ---
 
@@ -50,7 +50,7 @@ L'ampleur de l'ancienne sous-estimation a été mesurée à environ **0,27 %** s
 
     Le calcul actuel est l'estimateur cohérent d'Acerbi et Tasche (Rockafellar et Uryasev) : la somme des $k = \lfloor m \rfloor$ pertes les plus mauvaises plus la fraction $m - k$ de la suivante, divisée par $m = (1 - \text{confidence}) \times T$.
 
-Le chiffre du seuil change lui aussi, mais sous une condition bien plus étroite : la [valeur à risque](value-at-risk.md) rapportée en regard de celle-ci ne change que lorsque le nombre d'observations est divisible de la manière qu'exige le niveau de confiance, et là où elle change, elle saute d'une observation entière plutôt que de varier légèrement. La règle, et la façon de vérifier un cas particulier, sont exposées dans [ce que la correction change](value-at-risk.md#what-the-correction-changes). Ce sont deux changements distincts qui coïncident : celui-ci concerne la manière de moyenner la queue, non l'endroit où elle commence.
+Le chiffre du seuil change lui aussi, mais sous une condition bien plus étroite : la [valeur à risque](value-at-risk/index.md) rapportée en regard de celle-ci ne change que lorsque le nombre d'observations est divisible de la manière qu'exige le niveau de confiance, et là où elle change, elle saute d'une observation entière plutôt que de varier légèrement. La règle, et la façon de vérifier un cas particulier, sont exposées dans [ce que la correction change](value-at-risk/order-statistic.md#what-the-correction-changes). Ce sont deux changements distincts qui coïncident : celui-ci concerne la manière de moyenner la queue, non l'endroit où elle commence.
 
 ---
 
@@ -72,7 +72,7 @@ Comprenez ce chiffre comme une mesure de *la gravité lorsque les choses tournen
 
 !!! warning "Elle reste bornée par l'historique qui lui a été fourni"
 
-    Moyenner la queue ne fait pas surgir comme par magie des pertes que le portefeuille n'a jamais subies. Si la fenêtre ne contient aucun épisode sévère, la queue qu'elle moyenne est modérée — la mesure rendra honnêtement compte d'un historique qui n'a simplement pas été éprouvé. Un [rejeu historique](historical-replay.md) ou un [choc hypothétique](hypothetical-shock.md) est la manière de faire entrer dans l'analyse un scénario extérieur à la fenêtre.
+    Moyenner la queue ne fait pas surgir comme par magie des pertes que le portefeuille n'a jamais subies. Si la fenêtre ne contient aucun épisode sévère, la queue qu'elle moyenne est modérée — la mesure rendra honnêtement compte d'un historique qui n'a simplement pas été éprouvé. Un [rejeu historique](historical-replay/index.md) ou un [choc hypothétique](hypothetical-shock.md) est la manière de faire entrer dans l'analyse un scénario extérieur à la fenêtre.
 
 !!! warning "Elle décrit la gravité, pas la probabilité"
 
@@ -82,8 +82,8 @@ Comprenez ce chiffre comme une mesure de *la gravité lorsque les choses tournen
 
 ## 🔗 Voir aussi {: #related }
 
-- 📉 **[Valeur à risque](value-at-risk.md)** — le seuil au-delà duquel ce chiffre calcule sa moyenne
+- 📉 **[Valeur à risque](value-at-risk/index.md)** — le seuil au-delà duquel ce chiffre calcule sa moyenne
 - 📉 **[Perte maximale](max-drawdown.md)** — la pire baisse cumulée le long du chemin
 - 📊 **[Volatilité](volatility.md)** — la dispersion dans les deux sens, et non la seule queue des pertes
 - ⚡ **[Choc hypothétique](hypothetical-shock.md)** — un scénario que l'historique observé n'a jamais contenu
-- 🧪 **[Qualité des données](data-quality.md)** — la fenêtre dont la queue a été tirée
+- 🧪 **[Qualité des données](data-quality/index.md)** — la fenêtre dont la queue a été tirée

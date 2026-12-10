@@ -26,7 +26,7 @@ Non c'è alcun livello di confidenza da scegliere, nessuna distribuzione da ipot
 
 ## 🆚 Rispetto al Value at Risk {: #against-value-at-risk }
 
-Il naturale complemento è il [Value at Risk](value-at-risk.md), e la coppia funziona per **contrasto** anziché per ripetizione:
+Il naturale complemento è il [Value at Risk](value-at-risk/index.md), e la coppia funziona per **contrasto** anziché per ripetizione:
 
 | | Dice | Natura |
 |---|---|---|
@@ -59,7 +59,7 @@ Leggere un valore distribuzionale come se descrivesse la peggiore esperienza dis
 
 Usalo come controllo di realtà sui valori stimati. Un Value at Risk molto meno severo della peggior realizzazione non è una contraddizione — il quantile è pensato per essere superato qualche volta, ed è così che appariva il superamento della soglia nel suo caso più estremo.
 
-La data conta quanto il valore. Una peggior realizzazione riconducibile a un noto evento di mercato si legge diversamente da una che si è verificata in una giornata qualunque, il che spesso indica qualcosa di specifico del portafoglio: una singola posizione, un'operazione societaria o un artefatto di prezzo che vale la pena verificare in [Qualità dei dati](data-quality.md).
+La data conta quanto il valore. Una peggior realizzazione riconducibile a un noto evento di mercato si legge diversamente da una che si è verificata in una giornata qualunque, il che spesso indica qualcosa di specifico del portafoglio: una singola posizione, un'operazione societaria o un artefatto di prezzo che vale la pena verificare in [Qualità dei dati](data-quality/index.md).
 
 ---
 
@@ -81,8 +81,8 @@ La data conta quanto il valore. Una peggior realizzazione riconducibile a un not
 
 ## 🔗 Correlati {: #related }
 
-- 📉 **[Value at Risk](value-at-risk.md)** — dove inizia la coda, come frequenza anziché come fatto
+- 📉 **[Value at Risk](value-at-risk/index.md)** — dove inizia la coda, come frequenza anziché come fatto
 - 🌊 **[VaR condizionale](conditional-value-at-risk.md)** — la profondità media della coda al cui estremo si colloca questo valore
 - 📉 **[drawdown massimo](max-drawdown.md)** — la peggiore caduta cumulata, che legge il percorso invece della distribuzione
 - 📊 **[Volatilità](volatility.md)** — la dispersione tipica, rispetto alla quale si può giudicare un estremo
-- 🧪 **[Qualità dei dati](data-quality.md)** — la finestra e la serie su cui è stato calcolato il minimo
+- 🧪 **[Qualità dei dati](data-quality/index.md)** — la finestra e la serie su cui è stato calcolato il minimo

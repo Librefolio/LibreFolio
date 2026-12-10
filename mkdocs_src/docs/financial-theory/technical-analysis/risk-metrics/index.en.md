@@ -17,7 +17,7 @@ Every page in this section exists to answer one of four questions, or to describ
 | **[Drawdown at Risk](drawdown-at-risk.md)** | Drawdown at Risk applies the quantile idea to drawdowns rather than to returns: it is the drawdown depth that should not be exceeded at a chosen confidence level. |
 | **[Conditional Drawdown at Risk](conditional-drawdown-at-risk.md)** | Conditional Drawdown at Risk averages the drawdowns that did breach the Drawdown at Risk threshold, answering how deep the fall goes once it goes past that point. |
 | **[Ulcer Index](ulcer-index.md)** | The Ulcer Index combines how deep a portfolio falls with how long it stays down, so a shallow decline that persists can score worse than a sharp one that recovers quickly. |
-| **[Value at Risk](value-at-risk.md)** | A deliberately narrow question: over a given horizon and at a chosen confidence level, what is the loss that should not be exceeded? |
+| **[Value at Risk](value-at-risk/index.md)** | A deliberately narrow question: over a given horizon and at a chosen confidence level, what is the loss that should not be exceeded? |
 | **[Conditional Value at Risk](conditional-value-at-risk.md)** | Takes over exactly where Value at Risk stops: the average loss in the cases where the Value at Risk threshold was in fact breached. |
 | **[Worst Realization](worst-realization.md)** | The least favourable single-period return actually observed in the available history — an observed fact rather than an estimate. |
 
@@ -54,16 +54,16 @@ The positive twins of the measures above, read on the same days: the best moment
 
 | Metric | What it answers |
 |--------|-----------------|
-| **[Historical Replay](historical-replay.md)** | What the movements of a real past episode would do to the portfolio as it is composed today. |
+| **[Historical Replay](historical-replay/index.md)** | What the movements of a real past episode would do to the portfolio as it is composed today. |
 | **[Hypothetical Shock](hypothetical-shock.md)** | Replaces the historical episode with a chosen one, which makes it possible to test a scenario that the available history never contained. |
-| **[Simulation Modes](simulation-modes.md)** | Each mode rests on its own assumptions, and those assumptions determine as much what its results cannot say as what they can. |
+| **[Simulation Modes](simulation-modes/index.md)** | Each mode rests on its own assumptions, and those assumptions determine as much what its results cannot say as what they can. |
 
 ### 🔧 Method {: #method }
 
 | Page | What it answers |
 |------|-----------------|
 | **[Observed Annualization](observed-annualization.md)** | How a per-period figure becomes an annual one, with the number of periods in a year measured from the data instead of assumed in advance. |
-| **[Data Quality](data-quality.md)** | A risk figure is only as trustworthy as the observations behind it, so the amount and freshness of the underlying data belong to the reading of the result. |
+| **[Data Quality](data-quality/index.md)** | A risk figure is only as trustworthy as the observations behind it, so the amount and freshness of the underlying data belong to the reading of the result. |
 
 ---
 

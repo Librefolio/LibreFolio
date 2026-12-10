@@ -24,7 +24,7 @@ Combien pourriez-vous perdre, et à quel point cela a-t-il déjà été mauvais 
 **Outils affichés**
 
 - **Une mauvaise journée**, **Trente mauvaises journées** — votre perte moyenne lors des 5 % de jours les plus mauvais, ou des 5 % de périodes de 30 jours les plus mauvaises → [VaR conditionnelle](../../financial-theory/technical-analysis/risk-metrics/conditional-value-at-risk.md)
-- **Seuil de VaR** — sur la *Distribution des rendements quotidiens* : la perte quotidienne que seuls les 5 % de jours les plus mauvais ont dépassée ; une ligne pointillée le marque sur le graphique, et survoler une barre indique combien de jours y sont tombés et si elle se situe au-delà du seuil ; la molette ou deux doigts permettent de zoomer sur le graphique, et avec de nombreuses barres un curseur apparaît en dessous → [Valeur à risque](../../financial-theory/technical-analysis/risk-metrics/value-at-risk.md)
+- **Seuil de VaR** — sur la *Distribution des rendements quotidiens* : la perte quotidienne que seuls les 5 % de jours les plus mauvais ont dépassée ; une ligne pointillée le marque sur le graphique, et survoler une barre indique combien de jours y sont tombés et si elle se situe au-delà du seuil ; la molette ou deux doigts permettent de zoomer sur le graphique, et avec de nombreuses barres un curseur apparaît en dessous → [Valeur à risque](../../financial-theory/technical-analysis/risk-metrics/value-at-risk/index.md)
 - **Les meilleurs jours** — sur le même graphique, la queue droite en vert : le gain que seuls les 5 % de jours les meilleurs ont dépassé, le miroir du seuil de VaR ; la ligne sous le graphique indique où il commence, et survoler une barre verte indique qu'elle fait partie des meilleurs jours
 - **La pire journée** — sous *Une mauvaise journée* : la journée la plus mauvaise de la période, et sa date → [Pire réalisation](../../financial-theory/technical-analysis/risk-metrics/worst-realization.md)
 - **La pire période de 30 jours** — sous *Trente mauvaises journées* : la pire période de 30 jours que le portefeuille a réellement traversée, et sa date. *Trente mauvaises journées* est elle-même une moyenne des 5 % de périodes de 30 jours les plus mauvaises, qu'aucune période unique n'a jamais affichée
@@ -80,7 +80,7 @@ Détenir de nombreuses positions ne revient pas à être diversifié. Ce bloc mo
 
 - **Combien de paris indépendants est-ce que je détiens vraiment ?** — le nombre effectif de positions : à quel point votre argent est réparti uniformément entre les positions qui ont un prix — les liquidités et les positions sans prix sont exclues, il ne dépasse donc jamais leur nombre → [Concentration](../../financial-theory/technical-analysis/risk-metrics/concentration.md)
 - **La répartition de l'argent a-t-elle apporté quelque chose ?** — à quel point vos positions s'amortissent mutuellement : 1 signifie aucun bénéfice, une valeur plus élevée signifie davantage, jusqu'à environ √N pour N positions → [Concentration](../../financial-theory/technical-analysis/risk-metrics/concentration.md)
-- **Quelle part de mon portefeuille n'est pas mesurée ici ?** — les liquidités, plus les positions sans prix exploitables → [Qualité des données](../../financial-theory/technical-analysis/risk-metrics/data-quality.md#excluded-weight)
+- **Quelle part de mon portefeuille n'est pas mesurée ici ?** — les liquidités, plus les positions sans prix exploitables → [Qualité des données](../../financial-theory/technical-analysis/risk-metrics/data-quality/exclusions.md#excluded-weight)
 - **Poids** et **contribution au risque** — la part de votre argent et de votre risque que représente chaque position → [Contribution au risque](../../financial-theory/technical-analysis/risk-metrics/risk-contribution.md)
 - **Lesquelles de ces positions sont le même pari ?** — à quel point chaque paire de positions évolue ensemble → [Corrélation](../../financial-theory/technical-analysis/risk-metrics/correlation.md)
 
@@ -129,9 +129,9 @@ Quel effet une crise passée, ou un choc que vous imaginez, aurait-il sur le por
 
 **Outils affichés**
 
-- **Rejeu historique** — une période passée réelle, appliquée à votre portefeuille tel qu'il est aujourd'hui → [Rejeu historique](../../financial-theory/technical-analysis/risk-metrics/historical-replay.md)
+- **Rejeu historique** — une période passée réelle, appliquée à votre portefeuille tel qu'il est aujourd'hui → [Rejeu historique](../../financial-theory/technical-analysis/risk-metrics/historical-replay/index.md)
 - **Choc hypothétique** — une baisse ou une hausse que vous supposez pour chaque classe d'actifs, secteur ou zone géographique → [Choc hypothétique](../../financial-theory/technical-analysis/risk-metrics/hypothetical-shock.md)
-- **Simulation** — une plage d'avenirs possibles, construite à partir de votre propre historique → [Modes de simulation](../../financial-theory/technical-analysis/risk-metrics/simulation-modes.md)
+- **Simulation** — une plage d'avenirs possibles, construite à partir de votre propre historique → [Modes de simulation](../../financial-theory/technical-analysis/risk-metrics/simulation-modes/index.md)
 
 **Comment le lire**
 
@@ -142,7 +142,7 @@ Quel effet une crise passée, ou un choc que vous imaginez, aurait-il sur le por
 
 !!! note "La simulation dépend de l'historique qu'elle lit"
 
-    Elle ne lit pas la période de la page : par défaut, elle utilise tout l'historique commun à vos positions, jusqu'à aujourd'hui, et le résultat indique quelles dates et combien d'observations. Sous **Jours tirés de**, vous pouvez choisir à la place **Une période que je choisis** — une portion plus calme ou plus agitée de cet historique commun, jamais avant son début ni après aujourd'hui : un début trop précoce est déplacé là où commence l'historique commun, et le résultat l'indique. Une position dont l'historique est plus court que l'horizon est exclue — son poids compte comme des liquidités, et le résultat la nomme — sauf si aucune n'atteint l'horizon : elles participent alors toutes, et lorsque leur historique commun est plus court que l'horizon, une ligne ambre l'indique — voir [Combien d'historique la simulation lit](../../financial-theory/technical-analysis/risk-metrics/simulation-modes.md#why-beta).
+    Elle ne lit pas la période de la page : par défaut, elle utilise tout l'historique commun à vos positions, jusqu'à aujourd'hui, et le résultat indique quelles dates et combien d'observations. Sous **Jours tirés de**, vous pouvez choisir à la place **Une période que je choisis** — une portion plus calme ou plus agitée de cet historique commun, jamais avant son début ni après aujourd'hui : un début trop précoce est déplacé là où commence l'historique commun, et le résultat l'indique. Une position dont l'historique est plus court que l'horizon est exclue — son poids compte comme des liquidités, et le résultat la nomme — sauf si aucune n'atteint l'horizon : elles participent alors toutes, et lorsque leur historique commun est plus court que l'horizon, une ligne ambre l'indique — voir [Combien d'historique la simulation lit](../../financial-theory/technical-analysis/risk-metrics/simulation-modes/index.md#why-beta).
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="risk" data-name="whatif-simulation" alt="L'encadré Et si… ? Simulation : l'avertissement sur le modèle, les cinq modes avec Historique remélangé recommandé, l'horizon, les trajectoires et la graine, et après Simuler les chiffres terminaux, le cône et Ce que cette simulation a supposé" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
@@ -156,7 +156,7 @@ Un indicateur de risque ne vaut que ce que valent les prix qui le sous-tendent. 
 
 **Outils affichés**
 
-- **Qualité des données** — prix et taux manquants ou obsolètes, et les positions qu'ils excluent → [Qualité des données](../../financial-theory/technical-analysis/risk-metrics/data-quality.md)
+- **Qualité des données** — prix et taux manquants ou obsolètes, et les positions qu'ils excluent → [Qualité des données](../../financial-theory/technical-analysis/risk-metrics/data-quality/index.md)
 
 **Comment le lire**
 
