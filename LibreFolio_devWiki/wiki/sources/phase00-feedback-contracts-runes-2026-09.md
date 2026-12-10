@@ -3,7 +3,7 @@ title: "Phase 0 / 11 — feedback group B: API contracts and Runes components (S
 category: source
 source_type: plan
 date_ingested: 2026-10-09
-original_path: LibreFolio_developer_journal/Release_2/phases/11_feedbackContractsRunes/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/11_feedbackContractsRunes/
 tags: [phase0, release2, api-contract, svelte5, runes, fx, toasts, ai-export, signals, workstream-b]
 related:
   - features/F-016
@@ -31,7 +31,7 @@ made FX pair creation close at once and sync in background, and put safe entity 
   `providers_used` (`backend/app/schemas/fx.py`); nothing is persisted, so no migration. B04 regenerated the client
   and typed the FX consumers.
 - **B05** — `SignalResult` validation became ordered, declarative rule tables with named predicates, with identical
-  behaviour (`backend/app/schemas/signals.py`).
+  behaviour (`backend/app/schemas/signals/`).
 - **B06–B08** — `PreferencesTab`, `GlobalSettingsTab`, `BrokerSharingPanel` migrated to Runes with no UI change
   ([[concepts/svelte5-runes]]); B01 wrote characterisation tests first, independent of the new code.
 - **R1-01** — locking Global Settings with unsaved edits opens the amber `ConfirmModal` instead of the browser's
@@ -64,10 +64,10 @@ created from the Assets page.
 
 | Role | Path |
 |------|------|
-| Plan (B00–B10) | `LibreFolio_developer_journal/Release_2/phases/11_feedbackContractsRunes/plan-phase00FeedbackContractsRunes.prompt.md` |
-| Plan (R1-01…06) | `LibreFolio_developer_journal/Release_2/phases/11_feedbackContractsRunes/plan-phase00FeedbackContractsRunesBugfixRound1.prompt.md` |
+| Plan (B00–B10) | `LibreFolio_developer_journal/librefolio/Release_2/phases/11_feedbackContractsRunes/plan-phase00FeedbackContractsRunes.prompt.md` |
+| Plan (R1-01…06) | `LibreFolio_developer_journal/librefolio/Release_2/phases/11_feedbackContractsRunes/plan-phase00FeedbackContractsRunesBugfixRound1.prompt.md` |
 | FX route schema (`is_chain`, `providers_used`) | `backend/app/schemas/fx.py` |
-| Signal result rule tables | `backend/app/schemas/signals.py` |
+| Signal result rule tables | `backend/app/schemas/signals/` |
 | AI Export typed guards (example) | `backend/app/services/ai_export/temporal/plan.py` |
 | FX creation sync | `frontend/src/lib/services/fxCreationSync.ts` |
 | Entity links | `frontend/src/lib/utils/core/entityLink.ts` |

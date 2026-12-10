@@ -274,6 +274,9 @@ describe('writeTextToClipboard — a secure write in flight', () => {
     });
 });
 
+/** The size note a caller passes, in its language: here a fixed text, so the test asserts on what it built. */
+const sizeNote = (thousandChars: number) => `(${thousandChars}K chars)`;
+
 describe('writeExportToClipboard', () => {
     it('keeps the success-toast contract for smaller payloads', async () => {
         const writeText = vi.fn().mockResolvedValue(undefined);
@@ -281,7 +284,7 @@ describe('writeExportToClipboard', () => {
         setClipboard(writeText);
         setSecureContext(true);
 
-        await writeExportToClipboard('short export', toast, 'Copied');
+        await writeExportToClipboard('short export', toast, 'Copied', sizeNote);
 
         expect(writeText).toHaveBeenCalledWith('short export');
         expect(toast.success).toHaveBeenCalledWith('Copied');
@@ -296,7 +299,7 @@ describe('writeExportToClipboard', () => {
         setSecureContext(true);
         const largeExport = 'x'.repeat(50_500);
 
-        await writeExportToClipboard(largeExport, toast, 'Copied');
+        await writeExportToClipboard(largeExport, toast, 'Copied', sizeNote);
 
         expect(writeText).toHaveBeenCalledWith(largeExport);
         expect(toast.warning).toHaveBeenCalledWith('Copied (51K chars)');
@@ -309,7 +312,7 @@ describe('writeExportToClipboard', () => {
         setSecureContext(false);
         setExecCommand(vi.fn(() => false));
 
-        await expect(writeExportToClipboard('short export', toast, 'Copied')).rejects.toThrow('Clipboard copy was rejected.');
+        await expect(writeExportToClipboard('short export', toast, 'Copied', sizeNote)).rejects.toThrow('Clipboard copy was rejected.');
 
         expect(toast.success).not.toHaveBeenCalled();
         expect(toast.warning).not.toHaveBeenCalled();
@@ -326,7 +329,7 @@ describe('writeExportToClipboard — the secure API refuses the write', () => {
         setSecureContext(true);
         setExecCommand(execCommand);
 
-        await expect(writeExportToClipboard('short export', toast, 'Copied')).resolves.toBeUndefined();
+        await expect(writeExportToClipboard('short export', toast, 'Copied', sizeNote)).resolves.toBeUndefined();
 
         expect(writeText).toHaveBeenCalledWith('short export');
         expect(execCommand).toHaveBeenCalledTimes(1);
@@ -345,7 +348,7 @@ describe('writeExportToClipboard — the secure API refuses the write', () => {
         setSecureContext(true);
         setExecCommand(execCommand);
 
-        await expect(writeExportToClipboard('short export', toast, 'Copied')).rejects.toBe(refusal);
+        await expect(writeExportToClipboard('short export', toast, 'Copied', sizeNote)).rejects.toBe(refusal);
 
         expect(execCommand).toHaveBeenCalledTimes(1);
         expect(execCommand).toHaveBeenCalledWith('copy');

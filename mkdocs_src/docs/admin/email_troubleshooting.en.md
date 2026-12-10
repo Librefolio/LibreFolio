@@ -4,7 +4,7 @@ Diagnosis page: emails do not go out.
 For every error you find **what you see**, **why** and **what to do**, with the place where you act.
 
 How to set email up and its test email: [Email](email.md).
-The messages LibreFolio sends: [Email: Links and Messages](email_flows.md).
+The messages LibreFolio sends: [Email: Links and Messages](email_flows/index.md).
 
 ---
 
@@ -25,7 +25,7 @@ Where you act, in the tables of this page:
 | --- | --- | --- |
 | **`.env`** — LibreFolio's `.env` file ([where it lives](email.md#where-it-lives)) | The `LIBREFOLIO_SMTP_…` variables and `LIBREFOLIO_PUBLIC_URL` | Restart LibreFolio. With Docker Compose, run `docker compose up -d`. |
 | **SMTP server** — the server or the provider | Login, allowed senders, certificate, relay | Try the test email again. |
-| **Interface** — **Settings › Administration › Email**, [Profile](../user/settings/profile.md), [Users & Invitations](users.md#actions) | State, test email, your address, the accounts | No restart. |
+| **Interface** — **Settings › Administration › Email**, [Profile](../user/settings/profile.md), [Users & Invitations](users/accounts.md#actions) | State, test email, your address, the accounts | No restart. |
 | **Log** | The server's exact reply and the code | [What the Log Says](#logs): where to read it. |
 
 ### ⚙️ Configuration Problems {: #configuration-problems }
@@ -73,9 +73,9 @@ The server's exact reply is in the log ([What the Log Says](#logs)).
 | What you see (dialog) | Code | Why | What to do — where |
 | --- | --- | --- | --- |
 | Email is off or not working on this instance. | `EMAIL_UNAVAILABLE` | Configuration changed since you opened the dialog, for example after a restart | **Interface**: [Settings › Administration › Email](email.md#email-tab). |
-| Emails cannot carry links: LIBREFOLIO_PUBLIC_URL is not set, or cannot start a link. | `EMAIL_LINKS_UNAVAILABLE` | The start of the links is missing | **`.env`**: set `LIBREFOLIO_PUBLIC_URL`, then restart ([Emails with a Link](email_flows.md#public-url)). |
+| Emails cannot carry links: LIBREFOLIO_PUBLIC_URL is not set, or cannot start a link. | `EMAIL_LINKS_UNAVAILABLE` | The start of the links is missing | **`.env`**: set `LIBREFOLIO_PUBLIC_URL`, then restart ([Emails with a Link](email_flows/public_url.md#public-url)). |
 | This link no longer works: create a new one. | `EMAIL_LINK_INVALID` | Link expired, used or revoked | **Interface**: create a new link and send that one. |
-| The account is not active: activate it before sending it a reset link. | `EMAIL_ACCOUNT_INACTIVE` | Deactivated account | **Interface**: **Reactivate** in [Users & Invitations](users.md#actions); or **command line**: `user activate` ([CLI](cli_tools.md)). Then send the link again. |
+| The account is not active: activate it before sending it a reset link. | `EMAIL_ACCOUNT_INACTIVE` | Deactivated account | **Interface**: **Reactivate** in [Users & Invitations](users/accounts.md#actions); or **command line**: `user activate` ([CLI](cli_tools/index.md)). Then send the link again. |
 | Enter the address to send the invitation to. | `EMAIL_RECIPIENT_REQUIRED` | The invitation holds no address | **Interface**: type one in **Send to**. |
 | This is not one valid email address. | `EMAIL_RECIPIENT_INVALID` | Invalid address. For a reset, it is the account's own | **Interface**: correct **Send to**. For the reset, copy the link instead. |
 | The hourly email limit is reached: try again in … min. | `EMAIL_RATE_LIMITED` | Maximum of the hour reached | Wait the minutes shown. For more, **`.env`**: raise `LIBREFOLIO_SMTP_MAX_PER_HOUR` and restart. |
@@ -94,9 +94,9 @@ The server's exact reply is in the log ([What the Log Says](#logs)).
 | Docker | `docker compose logs librefolio` |
 | On the host | `logs/librefolio.log` in the data folder ([Filesystem Structure](filesystem.md)); the server also prints it to the console |
 
-At every start, right after `Starting LibreFolio`, the server checks the configuration, email included ([Startup Checks](configuration_security.md#startup-checks)): a configuration that cannot be used (the first two lines below), `none` towards a server outside your local network (one line), `LIBREFOLIO_PUBLIC_URL` missing or invalid (one line).
+At every start, right after `Starting LibreFolio`, the server checks the configuration, email included ([Startup Checks](configuration_security/startup_checks.md#startup-checks)): a configuration that cannot be used (the first two lines below), `none` towards a server outside your local network (one line), `LIBREFOLIO_PUBLIC_URL` missing or invalid (one line).
 None of them stops the start.
-The same three checks are in **Settings › Administration › Security**, read again when you ask; a finding links to the [Email tab](email.md#email-tab) (see «Security» in [Global Settings](settings.md)).
+The same three checks are in **Settings › Administration › Security**, read again when you ask; a finding links to the [Email tab](email.md#email-tab) (see «Security» in [Global Settings](settings/index.md)).
 
 **Start and sending**
 
@@ -105,9 +105,9 @@ The same three checks are in **Settings › Administration › Security**, read 
 | `Email configuration cannot be used: email stays off` | `error` | A variable cannot be used. Once per server process, at startup, with `variable`, `problem` (the code) and `reason`: the rule it breaks, or why the password file cannot be read. |
 | `LIBREFOLIO_SMTP_… cannot be used (SMTP_…): email stays off until it is fixed` | `error` | At startup, after the line above, with `check` set to `email.smtp`: the startup checks report the same problem. |
 | `LIBREFOLIO_SMTP_TLS=none with …: emails, their links and the SMTP password travel unencrypted; use starttls or tls` | `warning` | At startup, with `check` set to `email.smtp_encryption`: `none` towards a server outside your local network, which the line names ([Security Notes](#security)). |
-| `LIBREFOLIO_PUBLIC_URL is not set: emails work, but none with a link (forgotten password, invitation, reset) can go out` | `info` | At startup, with `check` set to `email.links`: email works, but `LIBREFOLIO_PUBLIC_URL` is not set ([Emails with a Link](email_flows.md#public-url)). |
-| `LIBREFOLIO_PUBLIC_URL cannot start a link (it needs http:// or https:// and a host, with no user name, password, ? or #): no email with a link (forgotten password, invitation, reset) can go out` | `warning` | At startup, with `check` set to `email.links`: email works, but the variable cannot start a link ([Emails with a Link](email_flows.md#public-url)). |
-| `Email sent` | `info` | The server accepted an email; `kind` says which: `test`, `invite`, `password_reset`, `email_verification`, `email_changed`, `email_change_confirmation` (the owner's new address) or `email_change_request` (a change asked from Profile: the confirmation and the notice). |
+| `LIBREFOLIO_PUBLIC_URL is not set: emails work, but none with a link (forgotten password, invitation, reset) can go out` | `info` | At startup, with `check` set to `email.links`: email works, but `LIBREFOLIO_PUBLIC_URL` is not set ([Emails with a Link](email_flows/public_url.md#public-url)). |
+| `LIBREFOLIO_PUBLIC_URL cannot start a link (it needs http:// or https:// and a host, with no user name, password, ? or #): no email with a link (forgotten password, invitation, reset) can go out` | `warning` | At startup, with `check` set to `email.links`: email works, but the variable cannot start a link ([Emails with a Link](email_flows/public_url.md#public-url)). |
+| `Email sent` | `info` | The server accepted an email; `kind` says which: `test`, `invite`, `password_reset`, `email_verification`, `admin_setup` (the initial administrator's setup link), `email_changed`, `email_change_confirmation` (the owner's new address) or `email_change_request` (a change asked from Profile: the confirmation and the notice). |
 | `Email not sent` | `warning` | The server refused the email or did not answer: `code`, as in [Sending Errors](#sending-errors), and `detail`, the server's own reply, the most precise clue. |
 | `Email not sent: the hourly limit of the instance is reached` | `warning` | The hourly limit stopped an email; `retry_after` is in seconds. |
 | `Test email sent by an administrator` | `info` | A test email went out, with `admin_id` and `language`. |
@@ -172,12 +172,12 @@ The lines of an email change name neither the old address nor the new one.
 - **The certificate is always checked**, with `starttls` and with `tls`: no option skips it.
 - **`none` sends everything in clear**: messages, links and the SMTP password. Use it only for a relay on your own machine or network. Towards any other server, Settings › Administration › Email shows a warning: *Emails, their links and the SMTP password travel unencrypted to a server outside the local network*; the start log has one too ([What the Log Says](#logs)).
 - **Keep the password in a secret file** (`LIBREFOLIO_SMTP_PASSWORD_FILE`) that only the user running LibreFolio can read, out of `.env` and out of the data folder. Use an app password, or an account just for LibreFolio, that you can revoke on its own.
-- **Links come only from `LIBREFOLIO_PUBLIC_URL`**, never from a request: nobody can make LibreFolio send one of your users a link to a third-party site ([Emails with a Link](email_flows.md#public-url)).
+- **Links come only from `LIBREFOLIO_PUBLIC_URL`**, never from a request: nobody can make LibreFolio send one of your users a link to a third-party site ([Emails with a Link](email_flows/public_url.md#public-url)).
 - **A verification link goes only to the account's own address**, and nobody sees it, administrator included. **Send the link again** asks for the account's password, like the login, and a new link disables the previous ones.
 - **Names stay on one line.** Username, inviter's name and instance name go into an email on one line: control characters and line breaks become spaces, bidirectional controls are removed. A crafted username can neither add lines to an email nor disguise its text.
 - **No stranger's words in an email.** Password reset, email verification and the two emails of an address change can be sent, by someone who is not an administrator, to an address of their choice. These emails open with a plain «Hello,», without the username, the notice shows no part of the new address and the confirmation to the new address none of the old one: LibreFolio does not resolve domains, so even the end of an address is chosen freely. A reset link you send by email is written the same way; the username appears once the link is opened. Only the test email and the setup link of the initial administrator greet by name: you, or whoever runs the server, send them.
-- **Forgotten passwords tell nobody which accounts exist**: the same answer for everyone, the search after the answer, and limits per address, per username or email address, per mailbox and per account ([Forgotten Passwords](email_flows.md#forgot-password)).
-- **Changing an account's email address requires its current password.** Without it, a moment inside someone's session (a stolen session cookie, a computer left unlocked) would be enough to put one's own address on the account and then reset its password: reset by email exists only together with this rule. When email works, the old address also gets a notice, and the new one a confirmation ([Email Address Changes](email_flows.md#email-change-notice)).
+- **Forgotten passwords tell nobody which accounts exist**: the same answer for everyone, the search after the answer, and limits per address, per username or email address, per mailbox and per account ([Forgotten Passwords](email_flows/forgot_password.md#forgot-password)).
+- **Changing an account's email address requires its current password.** Without it, a moment inside someone's session (a stolen session cookie, a computer left unlocked) would be enough to put one's own address on the account and then reset its password: reset by email exists only together with this rule. When email works, the old address also gets a notice, and the new one a confirmation ([Email Address Changes](email_flows/email_change.md#email-change-notice)).
 - **The hourly limit** caps what the instance can send, whatever happens: raise it only as far as you need.
 
 ??? info "🏠 What counts as your local network — when the warning appears"
@@ -199,4 +199,4 @@ The lines of an email change name neither the old address nor the new one.
 ## 🔗 Related
 
 - 📄 **[Email](email.md)** — Where the Configuration Lives, The Variables, Examples, …
-- 📄 **[Email: Links and Messages](email_flows.md)** — Emails with a Link, Links Sent by an Administrator, Forgotten Passwords, …
+- 📄 **[Email: Links and Messages](email_flows/index.md)** — Emails with a Link, Links Sent by an Administrator, Forgotten Passwords, …

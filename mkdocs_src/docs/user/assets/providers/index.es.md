@@ -1,7 +1,7 @@
 # 🔌 Proveedores
 
 Un proveedor mantiene actualizados los precios de un activo por ti: el precio de hoy, su historial y, en algunos casos, detalles como el tipo o el sector. Cada activo tiene como máximo un proveedor: elige un resultado de **Búsqueda en línea** para conectarlo, o configúralo tú mismo en **Asignación de proveedor** — consulta
-[Crear y editar](../create-edit.md).
+[Crear y editar](../create-edit/index.md).
 
 <div class="grid cards" style="margin-top: 1.5rem; margin-bottom: 2rem;">
     <a href="yahoo-finance/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">

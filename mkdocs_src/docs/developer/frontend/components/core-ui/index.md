@@ -27,6 +27,7 @@ graph TD
     subgraph "Datapoint Editor"
         DIM --> CSE["CsvEditor"]
         DE["DataEditor"] --> SDP
+        DE --> CSE
     end
 
     MB -.->|used by| BM["Broker Modals"]
@@ -58,13 +59,13 @@ toolbar's `filters` snippet.
 
 | Section | Components | Description |
 |---------|-----------|-------------|
-| **[Buttons](buttons.md)** | Button, CloseButton, ButtonGroup, `buttonClasses()`, `use:pressable` | The standard button: tap acts, long press names; kinds, off and busy, look, the button gate |
+| **[Buttons](buttons/index.md)** | Button, CloseButton, ButtonGroup, `buttonClasses()`, `use:pressable` | The standard button: tap acts, long press names; kinds, off and busy, look, the button gate |
 | **[Modals](modals.md)** | ModalBase, ConfirmModal, SyncModalBase, PageSyncModal | Foundation for all modal dialogs, confirmations and provider syncs |
 | **[Feedback](feedback.md)** | ToastContainer, InfoBanner, DataQualityBanner, LoadingSpinner, Tooltip | Notifications and user feedback |
 | **[Pickers](datePickers.md)** | CalendarMonth, SingleDatePicker, DateRangePicker | Date selection components |
 | **[Toolbar & Responsive Layout](toolbar.md)** | PageToolbar, TabBar, `responsiveLayout.svelte.ts` | Container-width-driven responsive page toolbar shell; the scrollable `TabBar` and its edge fade |
 | **[Atoms](atoms.md)** | ThemeToggle, PrivacyToggle, DocsLink, AnimatedBackground, OrderableList, PasswordInput, PasswordStrength, ExactDecimalInput, ExactQuantityInput, CompactDurationBadge, display blocks (KpiMetricBar, KpiDivergingFlowBar, RiskMetricCard, RiskCardGrid, CurrencyAmount, …) | Small standalone UI primitives, inputs and display blocks |
 | **[Datapoint Editor](data-editor.md)** | DataEditor, CsvEditor, DataImportModal | Inline editing and CSV import for financial datapoints |
-| **[DataTable](data-table.md)** | DataTable, DataTablePagination, ColumnVisibilityToggle | Sortable, filterable, paginated data grid |
+| **[DataTable](data-table/index.md)** | DataTable, DataTablePagination, ColumnVisibilityToggle | Sortable, filterable, paginated data grid |
 | **[File Upload & Media](file-upload.md)** | FileUploader, ImageCropper, ImageEditModal, AssetPickerModal, LazyImage | Uploads and image handling |
-| **[Select & Dropdowns](select.md)** | SimpleSelect, SearchSelect, TreeSelect, AssetTypeSelect, AssetPickerPanel, SelectPopover, CheckMenu, … | Selects; a typed search ranks [name matches first](select.md#ranking-the-matches) |
+| **[Select & Dropdowns](select/index.md)** | SimpleSelect, SearchSelect, TreeSelect, AssetTypeSelect, AssetPickerPanel, SelectPopover, CheckMenu, … | Selects; a typed search ranks [name matches first](select/search-select.md#ranking-the-matches) |

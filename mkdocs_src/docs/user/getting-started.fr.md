@@ -34,7 +34,7 @@ Remplissez vos informations :
 
 !!! info "Premier utilisateur = administrateur"
 
-    Le tout premier compte inscrit devient **administrateur** : il gère les **[paramètres globaux](../admin/settings.md)** de l'instance
+    Le tout premier compte inscrit devient **administrateur** : il gère les **[paramètres globaux](../admin/settings/index.md)** de l'instance
     et toutes les fonctionnalités d'administration.
 
 ### ✉️ Si vous avez reçu un lien d'invitation {: #invitation-link }
@@ -98,7 +98,7 @@ après **S'inscrire** :
 
 Après votre inscription, vous revenez à la page de connexion. Connectez-vous avec votre nom d'utilisateur (ou votre e-mail) et votre
 mot de passe. Saisissez votre nom d'utilisateur exactement comme vous l'avez choisi, majuscules comprises. Si votre nom d'utilisateur contient
-un `@`, ce qui peut être le cas des comptes créés avant la version 1.3, connectez-vous plutôt avec votre adresse e-mail.
+un `@`, connectez-vous plutôt avec votre adresse e-mail.
 Si LibreFolio vous a demandé de confirmer votre adresse e-mail, ouvrez d'abord le lien qu'il vous a envoyé par e-mail
 : voir [Si LibreFolio vous demande de confirmer votre adresse e-mail](#verify-email).
 
@@ -111,8 +111,8 @@ de votre instance.
 
 !!! note "Trop de tentatives de connexion"
 
-    Après 10 mots de passe erronés en 15 minutes pour le même nom d'utilisateur ou la même adresse e-mail, ou 50 depuis la même adresse IP,
-    la page de connexion indique *Trop de tentatives de connexion : attendez quelques minutes et réessayez.*
+    Après 10 mots de passe erronés en 15 minutes pour le même nom d'utilisateur ou la même adresse e-mail depuis une adresse IP, ou 50 depuis cette adresse IP,
+    la page de connexion depuis celle-ci indique *Trop de tentatives de connexion : attendez quelques minutes et réessayez.*
     Jusqu'à la fin de l'attente, même le bon mot de passe est refusé : attendez jusqu'à 15 minutes, puis
     connectez-vous. Votre administrateur peut aussi vous laisser entrer immédiatement en redémarrant LibreFolio.
 
@@ -261,11 +261,11 @@ ou des actifs : l'assistant d'importation les crée au fur et à mesure.
     - **Aligner avec la banque** — après l'étape **Vérifiez et importez**, pour un lot de rapports tel que Danske Bank, lorsque les
       chiffres de la banque diffèrent de ceux de LibreFolio.
 
-    Voir **[Étapes qui n'apparaissent qu'en cas de besoin](transactions/import/how-to.md#only-when-needed)**.
+    Voir **[Étapes qui n'apparaissent qu'en cas de besoin](transactions/import/how-to/extra-steps.md)**.
 
 La première fois que vous ouvrez l'assistant, un guide vous accompagne à travers les étapes dont vos fichiers ont besoin ; il ne
-clique jamais et n'enregistre jamais à votre place (voir **[Premier import guidé](transactions/import/how-to.md#guided-first-import)**).
-Pour le déroulé complet, voir **[Comment importer des transactions](transactions/import/how-to.md)** ; pour les
+clique jamais et n'enregistre jamais à votre place (voir **[Premier import guidé](transactions/import/how-to/index.md#guided-first-import)**).
+Pour le déroulé complet, voir **[Comment importer des transactions](transactions/import/how-to/index.md)** ; pour les
 courtiers et formats de fichiers pris en charge, voir **[Importer depuis un courtier](transactions/import/index.md)**.
 
 ---
@@ -287,6 +287,6 @@ Maintenant que votre portefeuille est rempli, vous pouvez :
 
 - 🤝 **[Partager votre courtier](brokers/sharing.md)** — Donnez accès à des membres de votre famille ou à des conseillers.
 - 💱 **[Configurer les taux de change](fx/index.md)** — Configurez la conversion de devise pour les portefeuilles multidevises.
-- ⚙️ **[Personnaliser vos préférences](settings/preferences.md)** — Ajustez votre langue, votre devise par défaut et votre thème. Les administrateurs gèrent aussi les **[paramètres globaux](../admin/settings.md)** à l'échelle du système.
+- ⚙️ **[Personnaliser vos préférences](settings/preferences.md)** — Ajustez votre langue, votre devise par défaut et votre thème. Les administrateurs gèrent aussi les **[paramètres globaux](../admin/settings/index.md)** à l'échelle du système.
 - 🧭 **[Relancer la configuration d'accueil ou les visites guidées](settings/preferences.md#onboarding-and-guides)** — Revenez à l'écran de bienvenue, à la visite rapide ou au guide d'importation à tout moment depuis Paramètres → Préférences.
 - 📱 **[Installer LibreFolio comme application](pwa.md)** — Placez-la sur l'écran d'accueil de votre téléphone ou dans sa propre fenêtre de bureau.

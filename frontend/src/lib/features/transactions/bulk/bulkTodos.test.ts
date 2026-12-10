@@ -46,8 +46,8 @@
  * after — the general rule, the values that answer a blocker (Manual `'0'`, Manual `'28.80'`), the states that leave it
  * open either way, and D6 for a non-blocking cost todo.
  *
- * Plans: `LibreFolio_developer_journal/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep4Implementation.prompt.md`, F.0 (F1 · D6);
- * `LibreFolio_developer_journal/Release_2/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md`, «J-57 completo — esecuzione».
+ * Plans: `LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep4Implementation.prompt.md`, F.0 (F1 · D6);
+ * `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md`, «J-57 completo — esecuzione».
  */
 import {describe, expect, it} from 'vitest';
 

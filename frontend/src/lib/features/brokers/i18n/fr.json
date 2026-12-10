@@ -161,7 +161,6 @@
         "transitInterval": "Intervalle de transit",
         "proceeds": "Produit",
         "realizedPnl": "P&L réalisé",
-        "openingValue": "Valeur d'ouverture",
         "quantitySold": "Quantité vendue",
         "residualQuantity": "Quantité résiduelle",
         "salePrice": "Prix de vente",
@@ -192,7 +191,6 @@
         "summary": "Résumé",
         "currentCustody": "Conservation actuelle",
         "history": "Historique",
-        "directionLabel": "Direction",
         "openingPrice": "Prix unitaire d'ouverture",
         "assetIncome": "Revenus de l'actif",
         "marketPnl": "P&L de marché",
@@ -200,14 +198,11 @@
         "totalReturn": "Rendement total",
         "netBreakdown": "Décomposition nette",
         "grossTotalPnl": "P&L total brut",
-        "fees": "Frais",
-        "taxes": "Taxes",
         "netTotalPnl": "P&L total net",
         "netTotalReturn": "Rendement total net",
         "estimatedAtCost": "Estimé au coût",
         "custodyFragments": "Fragments de conservation",
         "goToTransaction": "Aller à la transaction",
-        "inTransit": "En transit",
         "absoluteQuantityTooltip": "Les quantités indiquent les avoirs absolus du courtier. Sur les courtiers partagés, votre part personnelle peut différer.",
         "emptyCustody": "Aucune conservation active",
         "emptyHistory": "Aucun historique disponible",
@@ -243,13 +238,11 @@
           "openPrice": "Prix d'ouverture",
           "closePrice": "Prix de clôture",
           "proceeds": "Produits",
-          "realizedPnl": "P&L réalisé",
           "splitRatio": "Ratio de split",
           "sourceBroker": "De",
           "destinationBroker": "Vers",
           "handedOver": "Valeur cédée"
         },
-        "openingValue": "Valeur d'ouverture",
         "cumulativeProceeds": "Produits cumulés"
       },
       "originalQuantity": "Quantité d'origine",
@@ -318,7 +311,8 @@
         "open": "Afficher les récompenses entrées dans ce lot",
         "close": "Masquer les récompenses entrées dans ce lot",
         "units": "+{quantity} unités"
-      }
+      },
+      "returnPctUndefined": "Non définissable (valeur d'ouverture ≤ 0)"
     },
     "createdInSystem": "Créé dans le Système",
     "deleteBlockedTitle": "Impossible de supprimer le courtier",
@@ -385,6 +379,7 @@
       "info": "Les réglages du courtier : s'il est actif, depuis quand, et s'il autorise des liquidités négatives ou des positions à découvert.",
       "sharing": "Qui d'autre peut voir ou modifier ce courtier, et avec quel rôle : propriétaire, éditeur ou lecteur.",
       "lots": "Les lots d'achat derrière cette position, appariés en FIFO ou LIFO : ce que chacun a coûté, depuis quand il est détenu et ce qu'il rapporte."
-    }
+    },
+    "iconAlt": "Icône du courtier"
   }
 }

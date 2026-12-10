@@ -119,7 +119,7 @@ Un transfert entre courtiers est modélisé comme un **changement de conservatio
 
 L'identité du lot, sa date d'ouverture et son coût d'origine ne changent jamais à cause d'un transfert — seul *le lieu* où il est actuellement détenu change. Aucun profit ni perte n'est jamais réalisé par un transfert.
 
-Cet historique de conservation — quel courtier (ou l'état en transit) détenait la quantité ouverte d'un lot, et en quelle quantité, à chaque instant — est exactement ce qui alimente la chronologie **Cycle de vie et conservation des lots** dans le [panneau d'analyse des lots FIFO](../../../../user/dashboard/positions.md#fifo-lots-analysis) : chaque segment de barre est coloré selon le courtier de conservation qui le détient, et son épaisseur reflète la quantité détenue pendant ce segment.
+Cet historique de conservation — quel courtier (ou l'état en transit) détenait la quantité ouverte d'un lot, et en quelle quantité, à chaque instant — est exactement ce qui alimente la chronologie **Cycle de vie et conservation des lots** dans le [panneau d'analyse des lots FIFO](../../../../user/dashboard/positions/lots.md) : chaque segment de barre est coloré selon le courtier de conservation qui le détient, et son épaisseur reflète la quantité détenue pendant ce segment.
 
 ---
 
@@ -129,7 +129,7 @@ Si l'historique des transactions contient quelque chose que le moteur ne peut pa
 
 Le résultat global porte **l'un des trois statuts** : **complete**, **degraded** ou **failed**. Les problèmes isolables à un lot ou à un pool (par exemple des revenus ou des coûts sans lot auquel se rattacher, un prix de référence ou un taux de change manquant) laissent le résultat **degraded** : les graphiques et tableaux s'affichent toujours normalement pour chaque lot **non** concerné.
 
-Les problèmes d'ordre quantitatif rendent au contraire toute la reconstruction non fiable, de sorte que le résultat est **failed** : un transfert dont la jambe appariée est manquante, une transaction de clôture (une vente ou un ajustement sortant) sans lot ouvert à consommer, ou un transfert ou ajustement qui nécessiterait une position courte. Sur un résultat **failed**, aucune donnée de lot n'est affichée : le service retient tous les lots et ne répond qu'aux analyses qui ne dépendent pas du rejeu. Vous pouvez voir cela se refléter sous la forme d'une bannière de qualité des données dans le [panneau d'analyse des lots FIFO](../../../../user/dashboard/positions.md#fifo-lots-analysis).
+Les problèmes d'ordre quantitatif rendent au contraire toute la reconstruction non fiable, de sorte que le résultat est **failed** : un transfert dont la jambe appariée est manquante, une transaction de clôture (une vente ou un ajustement sortant) sans lot ouvert à consommer, ou un transfert ou ajustement qui nécessiterait une position courte. Sur un résultat **failed**, aucune donnée de lot n'est affichée : le service retient tous les lots et ne répond qu'aux analyses qui ne dépendent pas du rejeu. Vous pouvez voir cela se refléter sous la forme d'une bannière de qualité des données dans le [panneau d'analyse des lots FIFO](../../../../user/dashboard/positions/lots.md).
 
 ---
 
@@ -139,5 +139,5 @@ Les problèmes d'ordre quantitatif rendent au contraire toute la reconstruction 
 - 🧭 **[Résolution des prix](../portfolio-engine/price-resolution.md)** — Niveaux de valorisation utilisés par le service des lots
 - ⚙️ **[Moteur de portefeuille](../index.md)** — Le moteur complémentaire agrégé/basé sur le PRU, et comment les deux s'articulent
 - 📊 **[Prix de revient unitaire (PRU)](../weighted-average-cost.md)** — Coût de base lissé au niveau de la position
-- 🧬 **[Moteur de lots FIFO (manuel développeur)](../../../../developer/backend/transactions/fifo_lot_engine.md)** — Analyse approfondie de l'implémentation : classes, distribution des événements, contraintes au niveau du code
+- 🧬 **[Moteur de lots FIFO (manuel développeur)](../../../../developer/backend/transactions/fifo_lot_engine/index.md)** — Analyse approfondie de l'implémentation : classes, distribution des événements, contraintes au niveau du code
 - 📈 **[Vue d'ensemble des indicateurs de performance](../index.md)** — Tous les indicateurs de performance en un coup d'œil

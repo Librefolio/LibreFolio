@@ -35,14 +35,14 @@ LibreFolio V1 used React + Material UI (MUI). The V4 rewrite (Phase 0–1) selec
 
 ## Links
 - [[concepts/svelte5-runes]]
-- Source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-00-setup.md`
-- Source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-01-foundation.md`
+- Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-00-setup.md`
+- Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-01-foundation.md`
 
 ## Source files
 
 | Role | Path |
 |------|------|
-| Phase 0 plan | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-00-setup.md` |
-| Phase 1 plan | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-01-foundation.md` |
+| Phase 0 plan | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-00-setup.md` |
+| Phase 1 plan | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-01-foundation.md` |
 | Tailwind theme | `frontend/src/app.css` |
 | SvelteKit config | `frontend/svelte.config.js` |

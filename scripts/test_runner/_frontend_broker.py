@@ -30,6 +30,7 @@ def front_broker_unit(verbose: bool = False, ui: bool = False, headed: bool = Fa
         "src/lib/features/brokers/lots/LotCustodyModal.test.ts",
         "src/lib/features/brokers/lots/LotAnalysisFailedNotice.test.ts",
         "src/lib/features/brokers/lots/LotDataQualityBanner.test.ts",
+        "src/lib/features/brokers/lots/LotDataQualityBanner.figures.test.ts",
         "src/lib/features/brokers/lots/LotsAnalysisPanel.rewardAllocation.test.ts",
         "src/lib/features/brokers/lots/UnifiedLotsTable.rewardGroup.test.ts",
         "src/lib/features/brokers/lots/UnifiedLotsTable.rewardEntries.test.ts",

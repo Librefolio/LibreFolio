@@ -3,7 +3,7 @@ title: "Phase 06 Step 2c — Sync/Delete Refactor & 3-Phase Pipeline"
 category: source
 source_type: plan
 date_ingested: 2026-04-24
-original_path: LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-06-subplan/Bugfix-Step2/plan-phase06Step2cSyncDeleteRefactor.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-06-subplan/Bugfix-Step2/plan-phase06Step2cSyncDeleteRefactor.prompt.md
 tags: [phase06, architecture, sync, delete, backend, refactoring]
 related_features: [F-027, F-024]
 related_decisions: [decisions/three-phase-pipeline, decisions/fxsyncmodal-parent-ownership]
@@ -178,7 +178,7 @@ if (result.error_code === "HAS_TRANSACTIONS") {
 
 | Role | Path |
 |------|------|
-| Source plan | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-06-subplan/Bugfix-Step2/plan-phase06Step2cSyncDeleteRefactor.prompt.md` |
+| Source plan | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-06-subplan/Bugfix-Step2/plan-phase06Step2cSyncDeleteRefactor.prompt.md` |
 | Asset sync backend | `backend/app/services/assets/refresh.py` (bulk_refresh_prices) |
 | FX sync backend | `backend/app/services/fx/sync.py` (sync_pairs_bulk) |
 | SyncModalBase | `frontend/src/lib/components/ui/modals/SyncModalBase.svelte` |

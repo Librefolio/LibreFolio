@@ -3,7 +3,7 @@ title: "Phase 7 Part 4 Round 3 — Staging Modal Greenfield Rewrite"
 category: source
 source_type: plan
 date_ingested: 2026-05-25
-original_path: LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round1-3/plan-phase07-transaction-Part4_Round3-stagingModalRewrite.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round1-3/plan-phase07-transaction-Part4_Round3-stagingModalRewrite.prompt.md
 tags: [phase07, transactions, frontend, modal, staging, formModal, bulkModal, promoteWizard, datatable, editable-cells, validate-scheduler, CompactCashCell, transactionTypeRules]
 related: [sources/phase07-part4-transactions-ui, sources/phase07-part4-round3-bugfix1, sources/phase07-part4-round3-bugfix2, features/F-048, concepts/validate-scheduler-pattern, concepts/editbuffer-pattern]
 merged_from: [sources/phase07-part4-round3]
@@ -45,7 +45,7 @@ Complete rewrite of the transaction staging system from a monolithic `Transactio
 | Multi-row bulk editor | `frontend/src/lib/features/transactions/bulk/TransactionBulkModal.svelte` |
 | Compact cash input | `frontend/src/lib/features/transactions/form/CompactCashCell.svelte` |
 | Validate scheduler | `frontend/src/lib/features/transactions/useValidateScheduler.svelte.ts` |
-| Original plan | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round1-3/plan-phase07-transaction-Part4_Round3-stagingModalRewrite.prompt.md` |
+| Original plan | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round1-3/plan-phase07-transaction-Part4_Round3-stagingModalRewrite.prompt.md` |
 
 > `PromotePairWizardModal.svelte`, `TransactionStagingModal.svelte` and
 > `TransferPromoteModal.svelte` are deliberately **not** listed: the first was

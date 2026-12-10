@@ -28,6 +28,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
   - **Nell'editor bulk**: le spese stanno sotto la madre e si salvano con lei nello stesso batch; «Collega» unisce una transazione selezionata e le sue spese, anche righe non ancora salvate; «Apri» in un form porta la madre o la spesa nel batch. Ogni spesa sotto la madre ha la sua casella, come nella tabella delle transazioni, e «Scollega le spese» sulla barra della selezione scollega in un colpo quelle spuntate, salvate con «Salva tutto». Una spesa salvata che scolleghi dice «era sotto #id» e riporta alla sua madre: la riga della madre dice «perde N spese» o, se la madre non è nel batch, compare come riga grigia sopra la spesa, solo da leggere e mai salvata.
   - **«Clona» porta la struttura**: clonare una transazione con spese collegate copia anche le spese, collegate alla copia, ognuna con la sua data; clonare una spesa da sola dà una copia libera, non collegata a niente, e la sua transazione non si clona. Nell'editor bulk «Clona riga» torna su una spesa sotto la sua transazione, con la stessa copia libera. Togliere dall'editor la copia di una transazione toglie anche le copie delle sue spese che non hai cambiato.
   - **Il selettore delle spese del form vede le righe dell'editor**: nell'editor bulk, «Collega una spesa esistente…» offre anche le spese non ancora salvate e quelle scollegate lì, con il numero di riga, e lascia fuori quelle segnate da eliminare o collegate lì a un'altra transazione; sceglierne una sposta quella riga sotto la transazione.
+  - **Anche il selettore della transazione di una spesa vede le righe dell'editor**: nell'editor bulk, «Collega a una transazione…» nel form di una commissione o di un'imposta offre anche le transazioni non ancora salvate, con il numero di riga, e lascia fuori quelle segnate da eliminare, accoppiate o cambiate lì; una volta collegate, la spesa e quella transazione nuova si muovono insieme, come un gruppo nuovo.
   - **Broker e asset si muovono insieme in un gruppo nuovo**: nell'editor bulk, finché una transazione e le sue spese collegate sono tutte nuove (copie di «Clona», spese aggiunte nel suo form, righe scritte a mano o importate), cambiare il broker o l'asset di una di loro cambia anche le altre; così correggere l'asset di un acquisto clonato si porta dietro le sue spese, ognuna con la sua data. Il form di una riga di un gruppo nuovo lo dice sotto il broker. Una riga già salvata non può cambiare broker o asset, quindi non segue: quando una transazione nuova ha spese già salvate collegate, o una spesa nuova una transazione salvata, cambiarne il broker o l'asset apre prima una finestra che nomina le transazioni salvate che si scollegherebbero, dice perché e come tenerle insieme (clonarle con i valori nuovi ed eliminare gli originali); «Annulla» lascia il valore di prima.
   - **Un cambio di tipo che rompe un legame chiede prima**: nell'editor bulk, quando una commissione o un'imposta nuova collegata a una transazione diventa un tipo che non è una spesa, o una transazione nuova con spese collegate diventa un tipo che non può averne (anche un tipo di coppia), una finestra nomina le righe dall'altra parte. «Scollega» cambia il tipo e le lascia come transazioni a sé (una spesa nuova tiene broker, asset e data che aveva); «Elimina…», offerto solo quando dall'altra parte è tutto nuovo, toglie dal lotto quella transazione o quelle spese; «Annulla» tiene il tipo di prima. Anche la finestra per un cambio di broker o di asset procede con «Scollega».
   - **Una spesa nuova che il suo gruppo non può seguire chiede prima**: nell'editor bulk, cambiare il broker o l'asset di una spesa nuova la cui transazione nuova ha anche spese salvate ora apre la finestra che le nomina; «Scollega» le toglie dal gruppo e la transazione e le sue spese nuove prendono il valore nuovo. Dare un asset a una spesa nuova di un deposito o di un prelievo nuovo apre la finestra del cambio di tipo, con le stesse risposte. Un acquisto nuovo che diventa un deposito o un prelievo toglie l'asset anche alle sue spese nuove.
@@ -177,6 +178,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - **Le etichette degli importer dicono da dove vengono i loro dati**: 🔬 Alpha indica una prima versione costruita con un utente che condivide export veri, 🧪 Beta una costruita su esempi trovati online. **XTB** e **Intesa Sanpaolo** passano in alpha, **Danske Bank** e **Revolut** non hanno più etichetta. La lista movimenti di Intesa elenca anche le righe che l'importer non riconosce o non riesce a leggere, nella tua lingua, con il link per aprire una issue.
 - Scalable Capital: un'imposta restituita (un'imposta negativa su una vendita, o una riga Taxes positiva) ora si importa come Interesse «Tax refund» invece che come Deposito: sono soldi resi dal guadagno dell'investimento, quindi contano nei rendimenti. Le transazioni importate prima mantengono il loro tipo.
+- Le cifre negli avvisi dell'importazione si scrivono come nel resto dell'app: un importo con simbolo, bandiera e codice della valuta, i separatori della tua lingua, un prezzo come prezzo, una quantità senza zeri in coda. «Nascondi importi» maschera anche questi importi. Nell'editor Bulk, una coppia di trasferimento rifiutata e una riga che potrebbe essere uno split scrivono quantità e importi allo stesso modo.
 
 #### 🧾 Transazioni e spese collegate
 
@@ -186,6 +188,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **I tipi di transazione** hanno un ordine nuovo ovunque: Deposito e Prelievo per primi, poi Acquisto, Vendita, Dividendo, Interesse, **Premio**, Commissione, Tassa e gli altri.
 - **Editor bulk**, modulo di una riga: **Apri** su una riga collegata, con modifiche non ancora applicate, ora offre **Applica e vai** accanto a **Scarta**: le modifiche vanno nella tabella (nulla è salvato finché non salvi l'editor), poi il modulo mostra l'altra riga. Se il modulo ha ancora errori, resta aperto su quelli.
 - **Editor bulk**: dopo **Elimina…** nella finestra di un legame che non può restare, le righe che se ne andranno si vedono subito eliminate nella tabella dietro; escono con **Applica**, e tornano se chiudi il modulo senza applicare.
+- **Di nuovo sulle Transazioni senza attese**: tornando sulla pagina l'elenco c'è subito, invece di essere scaricato a ogni visita. Viene riletto dopo le tue modifiche, dopo «Aggiorna» sulla Dashboard o nelle pagine dei broker, e quando è stato letto più di dieci minuti fa: l'elenco che avevi resta a video, le sue righe sono bloccate, e tornano utilizzabili quando arriva quello nuovo. Se non si riesce a leggere quello nuovo, un avviso sopra la tabella lo dice finché resta a video quello vecchio. «Ricarica dal server» lo rilegge sempre. Una modifica fatta da qualcun altro compare allora, o ricaricando la pagina nel browser.
+- **Scheda Transazioni della Dashboard e della pagina di un broker senza attese**: tornando sulla pagina, o su un periodo o una scelta di broker già visti, le righe ci sono subito invece di essere scaricate di nuovo. Vengono rilette dopo le tue modifiche, dopo «Aggiorna» e quando sono state lette più di dieci minuti fa: finché non arrivano le nuove le righe vecchie restano a video, bloccate, e poi cambiano tutte insieme. Se le nuove non si riescono a leggere, un avviso sopra la tabella lo dice. Una modifica fatta da qualcun altro compare allora, o ricaricando la pagina nel browser.
 
 #### 🪙 Premi in natura (staking, airdrop)
 
@@ -204,13 +208,14 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Allocazione**: il pannello Filtri non finisce più con la nota «Ricordato per questa pagina» (i filtri restano ricordati), e al primo caricamento compare la rotellina delle altre schede della Dashboard.
 - **Allocazione**: ogni dimensione ha la sua icona (Tipo, Settore, Area, Asset), con gli stessi nomi nella scheda Allocazione e nella card della Dashboard; i nomi lasciano il posto alle sole icone solo quando non entrano, e al telefono ci sono gli stessi bottoni al posto della tendina.
 - **Scheda Allocazione**: quando i risultati hanno posto per tutti e due (uno schermo grande, o un tablet in verticale), «Ora» e «Storico» sono affiancati, senza i bottoni per scegliere.
-- **Dashboard, Allocazione e pagina broker, pulsanti**: i selettori di vista (grafico di crescita, **Portafoglio**/**Periodo**, tabella/mappa, «Ora»/«Storico» e gli altri) sono i gruppi di pulsanti standard, con la scelta piena; nella legenda di **Rendimento delle posizioni** le linee accese sono piene. **Rimuovi filtri** si presenta come un collegamento, la ✕ di un'etichetta di filtro prende il suo colore e «Riprova» nell'avviso rosso è un pulsante dell'avviso. Nomi e spiegazioni compaiono anche con la pressione lunga e da tastiera, compreso l'importo di una cella della matrice **Classe × Area**.
+- **Dashboard, Allocazione e pagina broker, pulsanti**: i selettori di vista (grafico di crescita, **Portafoglio**/**Periodo**, tabella/mappa, «Ora»/«Storico» e gli altri) sono i gruppi di pulsanti standard, con la scelta piena. **Rimuovi filtri** si presenta come un collegamento, la ✕ di un'etichetta di filtro prende il suo colore e «Riprova» nell'avviso rosso è un pulsante dell'avviso. Nomi e spiegazioni compaiono anche con la pressione lunga e da tastiera, compreso l'importo di una cella della matrice **Classe × Area**.
 - **Dashboard e pagina broker, grafico delle posizioni**: le linee già disegnate vengono ricordate. Spuntare di nuovo le stesse posizioni dopo essere tornati sulla pagina, o tornare a un periodo, a una valuta o a una finestra mobile già visti, le disegna subito e chiede meno al server; dopo un aggiornamento restano a schermo mentre vengono rilette.
 - **Scheda Allocazione**: una risposta già avuta compare subito, senza richiederla al server — tornare a una dimensione, a un filtro o allo «Storico» è immediato. Dopo una modifica ai tuoi dati, nuovi prezzi compresi, o dopo **Aggiorna**, le cifre di prima restano a vista mentre arrivano le nuove.
 - **Scheda Allocazione**: mentre arrivano le cifre nuove il grafico storico resta a vista — non diventa più un riquadro grigio, e scegliendo un'altra dimensione resta quello di prima finché non arriva il nuovo — poi si muove fino a loro. Anche le torte, qui e nella card della Dashboard, ora scorrono fino ai nuovi valori invece di saltare.
 - **Scheda Allocazione, grafico e tabella**: doppio clic (o doppio tocco) su un paese della mappa o su una fetta della torta per trovare la sua riga nella tabella — si apre sui suoi asset e lampeggia. Col mouse su una riga, il suo paese si evidenzia sulla mappa, o la sua fetta nella torta con i suoi dettagli.
 - **Mappa del mondo** di Dashboard, scheda Allocazione, pagina asset e risultati di PAC e Ribilanciatore: i suoi dati (circa 1 MB) ora si caricano una volta per visita, non a ogni comparsa della mappa.
 - Matrice **Classe × Area** e **Classe × Settore**: scorrendo di lato, la colonna delle classi ora resta intera — le celle le passano sotto invece di spuntare dagli spazi — con una linea sottile sul bordo mentre si scorre.
+- **Dashboard e pagina del broker, prezzi in tempo reale**: una pagina lasciata aperta non segna più vecchie le sue cifre ogni minuto finché i prezzi che segue restano uguali (un fine settimana, un mercato chiuso). Tornando alla scheda **Allocazione**, o alle analisi di rischio e dei lotti, le vedi subito senza chiedere di nuovo al server. Le tue modifiche, **Aggiorna** e il recupero dei prezzi le segnano ancora vecchie; i prezzi in tempo reale lo fanno solo quando un prezzo, o la sua data, cambia davvero.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -257,6 +262,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 🧮 Analisi dei lotti
 
 - Analisi dei lotti: nello stesso giorno gli acquisti e le rettifiche in entrata ora vengono prima delle vendite e delle rettifiche in uscita. Una vendita registrata prima dell'acquisto dello stesso giorno non fa più fallire l'analisi; su un broker che permette le vendite allo scoperto, uno scoperto aperto e chiuso nello stesso giorno ora appare come un lotto long, con lo stesso guadagno realizzato.
+- Analisi dei lotti: gli avvisi scrivono le cifre come il resto dell'app. Un provento o un costo non allocato mostra «5,00 € 🇪🇺 EUR», non più «5.000000 EUR», con la valuta nominata una volta sola; la quantità che una vendita toglie oltre quella detenuta dal broker perde gli zeri finali. «Nascondi importi» le maschera entrambe sul posto.
 
 #### 📉 Analisi del rischio
 
@@ -288,6 +294,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Il risultato del PAC si legge come quello del Ribilanciatore.** La tessera della cassa è **Rimasto in cassa**, tutta la cassa a fine piano, valuta per valuta; **Costi e commissioni** mostra quanto costa il piano; la testata e la **Prova** mostrano il punteggio, con gli spareggi sotto; la tabella di allocazione ha le righe di cassa, la **Cassa libera** e i costi della base, e le quote sommano al 100 %.
 - Nel risultato dei pianificatori la parte del punteggio che si chiamava «Distanza/F» ora è **Distanza in denaro**, e l'aiuto della priorità dice che decide solo fra piani con lo stesso punteggio; in italiano e in spagnolo la cassa ha un nome solo ovunque.
 - Nel passo **Strategia** del PAC, la tabella del costo massimo dice a quale importo si riferiscono le sue cifre: la base degli obiettivi, non più «il tuo totale».
+- **Copia la distribuzione attuale**, quando è spenta, ora dice il perché nel suo suggerimento: scegli prima la valuta di valutazione, oppure copia prima degli Asset da LibreFolio.
 
 #### 🤖 AI Export
 
@@ -332,11 +339,16 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 #### 🐳 Docker, backup e documentazione
 
+- **Le spese collegate hanno la loro guida**: cosa sono e perché collegarle, il modulo, la lista e il workspace, e cosa succede quando una modifica romperebbe un collegamento.
 - La guida admin ora apre il capitolo sul backup con una guida rapida per farlo dall'app, con le schermate: la riga di comando non è più la prima cosa che si vede.
 - **L'immagine Docker è più leggera di circa 22 MB**: i 30 avatar predefiniti nell'immagine sono in WebP (2,6 MB invece di 24,7 MB), e lo sono anche le copie che una nuova istanza mette nella sua cartella dati. Le istanze già avviate tengono gli avatar che hanno.
 - **Il sito della documentazione è molto più leggero**: le pagine non portano più l'indentazione del tema; il manuale per sviluppatori, solo in inglese, non viene più copiato in italiano, francese e spagnolo (i vecchi indirizzi portano alla pagina inglese, e il selettore della lingua dice che il manuale è in inglese); ogni pagina non porta più il menu intero, che legge una volta per lingua da un solo file. L'HTML del sito passa da 387 MB a circa 55 MB; le pagine si vedono e funzionano come prima, e il file del menu si scarica una volta per release.
 - L'immagine Docker è più leggera: gli strumenti che costruiscono la guida, e due librerie che nessun codice usava, non ci sono più.
 - **Il manuale torna a dire quello che fa l'app**: ogni pagina per utenti, amministratori e di teoria finanziaria è stata verificata sul codice di questa release, e circa 450 affermazioni non più vere (etichette, valori predefiniti, limiti, formule) sono state corrette.
+- **La home della documentazione mostra i numeri dei download**: il riquadro *Rimani aggiornato?* legge i download dell'immagine Docker (totale, ultimi 30 giorni, un piccolo grafico giornaliero) e i contatori Watch e Star quando GitHub risponde; senza risposta il riquadro resta com'era, senza numeri.
+- **Pagine della guida più brevi**: le pagine utente più lunghe (posizioni, creazione degli asset, PAC allocator, ricollegamento, area di lavoro in blocco, Danske Bank, Crédit Agricole) sono divise in sotto-pagine, senza cambiare indirizzo; il manuale sviluppatori è riscritto in pagine brevi, ciascuna controllata sul codice.
+- **Un manuale per sviluppatori a pagine brevi**: le sue pagine lunghe (sicurezza, architettura, plugin, frontend, nucleo del backend, FX, API e test) ora sono cartelle di pagine brevi, un argomento ciascuna, con tutti i link aggiornati.
+- Un backup chiesto dal pannello di hosting non resta più tra i backup sul server: il pannello lo scarica e lo cancella, e uno che non ha cancellato viene tolto circa un'ora dopo la fine. Non compare mai nell'elenco dei backup sul server e non fa mai togliere i tuoi backup dalla pulizia automatica; finché c'è, conta nello spazio usato. I backup del pannello tenuti da una versione precedente restano finché non li cancelli o non li toglie la pulizia.
 
 ### 🐛 Corretto
 
@@ -421,9 +433,9 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Nel risultato del PAC le barre dell'esposizione disegnano ogni settore nel suo colore: i settori con uno spazio nel nome (Health Care, Real Estate, Consumer Discretionary…) erano disegnati nel grigio di «Non classificato».
 - Allocatore PAC: su un server sotto carico, un calcolo già finito poteva risultare fallito, «Il processo di calcolo si è fermato inaspettatamente.». Ora il suo risultato viene letto.
-- **Ribilanciatore: un piano dimostrato ottimo lo dice.** Mostra «Ottimo dimostrato» e «Completato» invece di un falso «limite di tempo raggiunto».
+- **Ribilanciatore e Allocatore PAC: un piano dimostrato ottimo lo dice.** Mostra «Ottimo dimostrato» e «Completato» invece di un falso «limite di tempo raggiunto», anche quando il controllo esatto ha scartato uno spareggio.
 - **Ribilanciatore e PAC: la cassa che nessun acquisto può raggiungere non ferma più il piano.** Il piano viene pubblicato invece di fermarsi o di dire che i minimi superano la base; quella cassa paga solo la propria conversione.
-- Allocatore PAC e Ribilanciatore: la sezione della prova non promette più lo stesso piano per gli stessi dati. Una ricerca che si chiude dimostra un piano ottimo; se più piani hanno lo stesso punteggio finale, ne mostra uno, che può cambiare da una ricerca all’altra.
+- Allocatore PAC e Ribilanciatore: la sezione della prova non promette più lo stesso piano per gli stessi dati: dice che nessun piano batte il punteggio di un piano «Ottimo dimostrato», entro il piccolo margine di calcolo del solver.
 
 #### 🤖 AI Export
 
@@ -465,6 +477,12 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Un caricamento fallito di broker o asset non scrive più la richiesta intera nella console del browser.
 - Un suggerimento non lampeggia più nell'angolo in alto a sinistra prima di andare al suo posto, e il puntatore che passa di lì non lo tiene più aperto.
 - Il suggerimento dell'ampiezza del benchmark Onda Sinusoidale diceva «picco-picco»; ora dice che cos'è il valore: quanto l'onda sale sopra e scende sotto la sua linea centrale.
+- Il menu laterale non mostra più la barra di scorrimento verticale quando le sue pagine non ci stanno (zoom forte, telefono): scorre ancora con la rotella, con il dito o con la tastiera.
+- Preset della finestra del calendario dell'asset: l'aiuto mostra «giorni» invece di una chiave di traduzione; grafico di confronto dei lotti: la nota «rendimento non definibile» ora è tradotta.
+- Molti testi che restavano in inglese in ogni lingua ora sono tradotti: il piano degli interessi dell'asset, la guida CSV di prezzi ed eventi, gli esiti della verifica del provider, gli errori di sincronizzazione ed eliminazione nelle pagine degli asset, gli errori di caricamento dei file, l'elenco dei percorsi FX e l'orologio del server nello scheduler. Interruttori e icone dei broker hanno un nome nella tua lingua per i lettori di schermo, e la scheda del broker in italiano dice «Utile/Perdita».
+- I nomi dei parametri dei segnali coppia valutaria e confronto asset, la riga del volume nel tooltip a candele e le linee di anteprima dell'editor dati dell'asset e della pagina di benvenuto ora compaiono nella tua lingua.
+- La finestra di promozione e unione, una nuova coppia di transazioni, il filtro dei giorni di scarto e due messaggi di errore dell'importazione ora sono tradotti. La procedura di importazione spiega correttamente quale file vale quando due export si sovrappongono, e l'editor multiplo in italiano, francese e spagnolo indica le righe di contesto come «Sola lettura».
+- Le righe dei tag e della descrizione nella finestra delle azioni sulla transazione ora sono tradotte.
 
 #### 🗂️ File e spazio di archiviazione
 
@@ -481,12 +499,16 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Scegliendo più preferenze in fretta (per esempio due forme della linea di fila) non resta più salvata una scelta precedente: le preferenze si salvano una alla volta, e vince l'ultima.
 - Le preferenze cambiate nello stesso momento da due schede o da due dispositivi, una il tema e l'altra la forma delle linee, restano tutte e due; prima l'ultimo salvataggio poteva cancellare l'altra. Il difetto c'era già nella 1.3.0.
 - **Impostazioni › Plugin** non salta più dopo il caricamento: la scheda di CoinGecko è disegnata intera fin dall'inizio, con la riga «Powered by CoinGecko» e il campo **Valuta preferita** su una riga, e risalendo l'intestazione non si nasconde più da sola.
+- Chi conosce il nome utente o l'email di un utente non può più chiuderlo fuori: dieci accessi sbagliati ora bloccano quel nome utente solo dall'indirizzo da cui sono arrivati, e l'utente entra ancora da qualunque altro posto. Il limite di 50 errori per indirizzo resta com'è; dietro un reverse proxy di cui LibreFolio non si fida, il blocco vale ancora per tutti quelli dietro il proxy.
 
 #### 🐳 Docker, backup e documentazione
 
 - Il comando di backup legge `--password-file` e `--instance-key-file` con una sola apertura: un file scambiato dopo il controllo non può più essere letto al suo posto.
 - Su un'istanza bloccata dal fornitore di hosting l'amministratore vede anche i «Backup già conservati» e può scaricarli, non solo farne uno nuovo.
 - Sito della documentazione: le versioni nelle altre lingue di ogni pagina (`hreflang`) puntano alla pagina giusta dentro il sito; prima perdevano la cartella del sito.
+- **Guida utente: le bandiere dei paesi si vedono come bandiere anche su Windows** (prima comparivano due lettere), disegnate dallo stesso font delle bandiere dell'app, ospitato in casa; la guida non carica più il font delle emoji da Google Fonts.
+- **Le emoji si vedono uguali nell'app e nella guida utente su Windows, Linux e Android**: LibreFolio porta il suo font delle emoji (Noto, solo le emoji che usa, circa 300 KB, scaricato una volta). I dispositivi Apple tengono le loro emoji.
+- `./dev.py backup pending --recover` senza un ripristino in attesa ora dice che non c'è nessuno stato del ripristino, invece di un messaggio che parlava anche di uno stato leggibile.
 
 ### ⚠️ Modifiche incompatibili
 
@@ -509,6 +531,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - AI Export: il componente `asset.identity` passa alla versione 2 e non porta più la classificazione dell'asset (paesi e settori); un componente nuovo, `asset.profile`, porta i dati del profilo dell'asset con la data di ogni valore, dovunque si esporta `asset.identity`. Un prompt o uno strumento che leggeva la classificazione da `asset.identity` ora la legge da `asset.profile`. I paesi e i settori impostati nella 1.3 valgono dal primo giorno dell'asset in LibreFolio (creazione, primo prezzo o prima transazione), così l'export di un periodo passato li riporta ancora.
 - AI Export API: a snapshot request without `broker_ids` reads the brokers you own (before: every broker you can access); `asset.position_scope` v2 says `OWNED_BROKERS` / `REQUESTED_BROKERS` (before `WHOLE_ACCESSIBLE_PORTFOLIO` / `SCOPED_BROKERS`); `broker.concentration_comparison` v3 says `owned_brokers_whole` and is unavailable (`broker_not_owned`) on a broker you do not own; a new 422 reason, `no_owned_brokers`.
+
+#### 🐳 Docker, backup e documentazione
+
+- Backup: l'origine `pre-restore` non c'è più nell'API (`origin` in `GET /api/v1/backup/instance/jobs`, `backup_origin` nel controllo di un archivio prima di un ripristino) né nel filtro «Fatto da» dell'elenco dei backup. Nessun LibreFolio ha mai fatto un backup con quell'origine: la copia che un ripristino tiene per tornare indietro non è un backup, e sparisce al primo avvio riuscito.
 
 #### 🛠️ Server, API e riga di comando
 

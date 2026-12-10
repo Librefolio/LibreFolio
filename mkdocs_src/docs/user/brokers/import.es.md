@@ -16,7 +16,7 @@ Encima de la lista encontrarás **Informes subidos**, **Ver en Transacciones** y
 2. Elige el **Tipo** y completa los campos obligatorios — consulta [Formulario de transacción](../transactions/form.md).
 3. Haz clic en **Aplicar** para colocar la fila en el espacio de trabajo y, después, en **Guardar todo** para registrarla.
 
-No se guarda nada antes de **Guardar todo**: hasta entonces puedes añadir más filas, cambiarlas o cancelar (consulta [El espacio de trabajo masivo](../transactions/index.md#bulk-workspace)).
+No se guarda nada antes de **Guardar todo**: hasta entonces puedes añadir más filas, cambiarlas o cancelar (consulta [El espacio de trabajo masivo](../transactions/bulk-workspace.md)).
 
 ---
 
@@ -33,14 +33,14 @@ No se guarda nada antes de **Guardar todo**: hasta entonces puedes añadir más 
 **Importar** abre el espacio de trabajo junto con el **Asistente de importación** (BRIM, el módulo de importación de informes del bróker). El asistente lee los archivos exportados por tu bróker, te permite comprobar cada fila y entrega el resultado al espacio de trabajo: no se guarda nada hasta **Guardar todo**.
 
 - 📥 **[Importar desde el bróker](../transactions/import/index.md)** — brókers y formatos compatibles.
-- 🧙 **[Cómo importar transacciones](../transactions/import/how-to.md)** — el asistente, paso a paso.
+- 🧙 **[Cómo importar transacciones](../transactions/import/how-to/index.md)** — el asistente, paso a paso.
 
 El mismo asistente se abre desde **Importar** en la página [Transacciones](../transactions/index.md).
 
 ??? tip "🧩 Tu bróker aún no es compatible — qué puedes hacer"
 
     - **Solicita un plugin**: abre una [solicitud de plugin](https://github.com/Librefolio/LibreFolio/issues/new?template=plugin_request.yml) en GitHub y adjunta una muestra anonimizada de la exportación del bróker.
-    - **Escribe un plugin**: la [Guía de plugins de BRIM](../../developer/architecture/patterns/brim_plugin_guide.md) explica el contrato del plugin, y [Contribuir](../../community/contribute.md) explica el flujo de trabajo.
+    - **Escribe un plugin**: la [Guía de plugins de BRIM](../../developer/architecture/patterns/brim_plugin_guide/index.md) explica el contrato del plugin, y [Contribuir](../../community/contribute.md) explica el flujo de trabajo.
     - Si las filas importadas siguen pareciendo incorrectas, el paso **Correcciones** del asistente enlaza a GitHub para que puedas informar de un posible error del importador.
 
 ---
@@ -58,4 +58,6 @@ El mismo asistente se abre desde **Importar** en la página [Transacciones](../t
 
 Subir y eliminar informes requiere acceso de propietario o editor al bróker.
 
-Los informes que una versión anterior de LibreFolio almacenó sin un bróker no aparecen en esta lista: la persona que los subió y los administradores los encuentran en la página [Archivos y subidas](../files/index.md#broker-reports).
+??? info "Datos de una versión anterior"
+
+    Un informe que una versión anterior de LibreFolio almacenó sin un bróker no aparece en esta lista: la persona que lo subió y los administradores lo encuentran en la página [Archivos y subidas](../files/index.md#broker-reports).

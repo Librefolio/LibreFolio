@@ -1,7 +1,7 @@
 # 💱 Tipos de cambio (Cambio de divisas)
 
 LibreFolio convierte tus importes entre divisas con los tipos de cambio que se guardan aquí. Cada par de divisas
-descarga sus tipos de cambio de un banco central (ECB, FED, BOE o SNB), o mantiene los tipos de cambio que introduzcas tú mismo.
+descarga sus tipos de cambio de un banco central (el ECB, el FED y [muchos más](providers/index.md)), o mantiene los tipos de cambio que introduzcas tú mismo.
 
 ---
 
@@ -70,4 +70,4 @@ la lista a un solo par; ✕ borra ambas.
 - 🔄 **[Sincronización](sync.md)** — Descarga tipos de cambio, manualmente o de forma programada
 - 📊 **[Página de detalle del par](detail/index.md)** — Gráfico, señales, medidas, editor de tipos de cambio y proveedores
 - ⚙️ **[Ajustes del gráfico](chart-settings.md)** — Apariencia del gráfico y señales superpuestas
-- 🔌 **[Proveedores](providers/index.md)** — Los bancos centrales que lee LibreFolio (ECB, FED, BOE, SNB)
+- 🔌 **[Proveedores](providers/index.md)** — Los bancos centrales que lee LibreFolio, una página cada uno

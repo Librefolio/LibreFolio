@@ -3,7 +3,7 @@ title: "Knowledge Base: Documentation (MkDocs)"
 category: source
 source_type: knowledge_base
 date_ingested: 2026-04-24
-original_path: LibreFolio_developer_journal/knowledge_base/03_documentation.md
+original_path: LibreFolio_developer_journal/librefolio/knowledge_base/03_documentation.md
 tags: [mkdocs, documentation, i18n, aphra, gallery, translation]
 related_features: [F-069, F-070, F-074]
 ---
@@ -34,9 +34,9 @@ Comprehensive guide to LibreFolio's MkDocs documentation system covering: direct
 
 | Role | Path |
 |------|------|
-| Source KB file | `LibreFolio_developer_journal/knowledge_base/03_documentation.md` |
+| Source KB file | `LibreFolio_developer_journal/librefolio/knowledge_base/03_documentation.md` |
 | MkDocs config | `mkdocs_src/mkdocs.yml` |
 | Translation pipeline | `mkdocs_src/aphra-pipeline/translate_docs.py` |
 | Validation script | `mkdocs_src/aphra-pipeline/validate_translations.py` |
 | Gallery loader JS | `mkdocs_src/docs/javascripts/gallery-img-loader.js` |
-| Developer docs | `mkdocs_src/docs/developer/docs/translation-pipeline.md` |
+| Developer docs | `mkdocs_src/docs/developer/docs/translation-pipeline/index.md` |

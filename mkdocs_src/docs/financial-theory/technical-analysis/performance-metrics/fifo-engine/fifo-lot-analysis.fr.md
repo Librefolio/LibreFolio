@@ -524,4 +524,4 @@ La **Table unifiée des lots** liste exactement les lignes par lot $i$ sur lesqu
 - 🔁 **[Achat et vente](../../../instruments/transaction-types/buy-sell.md#fifo-matching)** — bref aperçu de l’appariement FIFO
 - 💸 **[Dividendes et intérêts](../../../instruments/transaction-types/dividend-interest.md)** — source des événements de revenus liés à l’actif
 - 💰 **[Fiscalité](../../../fundamentals/taxation.md)** — plus-values, méthodes d’appariement et règle italienne (LIFO dans le régime déclaré)
-- ⚙️ **[Service d’analyse des lots](../../../../developer/backend/transactions/lots_analysis_service.md)** — analyse approfondie de l’implémentation pour les développeurs
+- ⚙️ **[Service d’analyse des lots](../../../../developer/backend/transactions/lots_analysis_service/index.md)** — analyse approfondie de l’implémentation pour les développeurs

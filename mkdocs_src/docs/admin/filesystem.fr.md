@@ -63,7 +63,7 @@ backend/data/
 
 - 📎 `app.db-wal` et `app.db-shm` : fichiers de travail de SQLite (mode WAL), présents pendant que le serveur tourne. Ne copiez jamais `app.db` seul lorsque le serveur est démarré.
 - 🔒 `app.db.post-migration.lock` : fichier vide utilisé au démarrage, laissez-le en place.
-- 🗑️ `app.db.pre-<fix>-<UTC time>.bak` : copie conservée après l'échec d'une [correction post-migration](cli_tools.md#post-migration-fixes). Supprimez-la dès que vous n'en avez plus besoin.
+- 🗑️ `app.db.pre-<fix>-<UTC time>.bak` : copie conservée après l'échec d'une [correction post-migration](cli_tools/post_migration_fixes.md#post-migration-fixes). Supprimez-la dès que vous n'en avez plus besoin.
 
 ### 🖼️ `custom-uploads/`
 
@@ -126,26 +126,26 @@ Une ligne écrite pendant une requête porte son `request_id` ; quand quelque ch
 
 ### ♻️ `.restore/`
 
-Créé la première fois qu'une archive est vérifiée pour une restauration, avec les droits `0700`. Il contient les archives téléversées, leurs copies ouvertes et la restauration confirmée pour le prochain démarrage. Il ne fait jamais partie d'une [sauvegarde](backup_restore.md) : n'y touchez pas.
+Créé la première fois qu'une archive est vérifiée pour une restauration, avec les droits `0700`. Il contient les archives téléversées, leurs copies ouvertes et la restauration confirmée pour le prochain démarrage. Il ne fait jamais partie d'une [sauvegarde](backup_restore/index.md) : n'y touchez pas.
 
 ### 🎫 `panel_tickets.sqlite3`
 
-Présent uniquement lorsqu'un panneau d'hébergement ouvre votre instance. Il n'est pas inclus dans une [sauvegarde](backup_restore.md) et une restauration n'y touche pas ; il peut être omis d'une copie manuelle.
+Présent uniquement lorsqu'un panneau d'hébergement ouvre votre instance. Il n'est pas inclus dans une [sauvegarde](backup_restore/index.md) et une restauration n'y touche pas ; il peut être omis d'une copie manuelle.
 
 ### 🗄️ `cache/`
 
-`pdf-fonts/` : les polices chinoises, japonaises et coréennes que l'aperçu PDF télécharge à la première utilisation lorsque le PDF les utilise, voir [La Content-Security-Policy](configuration_security.md#csp).
-La suppression de ce dossier ne fait perdre aucune donnée ; il ne fait pas partie d'une [sauvegarde](backup_restore.md).
+`pdf-fonts/` : les polices chinoises, japonaises et coréennes que l'aperçu PDF télécharge à la première utilisation lorsque le PDF les utilise, voir [La Content-Security-Policy](configuration_security/csp.md#csp).
+La suppression de ce dossier ne fait perdre aucune donnée ; il ne fait pas partie d'une [sauvegarde](backup_restore/index.md).
 
 ### 🔐 `secrets/`
 
-- 🔑 `instance.key` est la [clé d'instance](configuration_secrets.md#instance-key), à partir de laquelle LibreFolio dérive ses clés de chiffrement. Si elle est absente, LibreFolio la traite comme une première utilisation : il crée une nouvelle clé et ce qui a été chiffré avec l'ancienne ne peut plus être lu.
-- 🔒 Dossier en `0700`, fichier en `0600`, appartenant à l'utilisateur qui exécute LibreFolio. Sinon, le [journal de démarrage](configuration_security.md#startup-checks) contient un avertissement, ou une erreur si LibreFolio lui-même ne peut pas les ouvrir.
-- ⛔ Ne modifiez, ne remplacez ni ne supprimez jamais le fichier `instance.key` en cours d'utilisation. Si elle est endommagée, ou si LibreFolio a déjà remplacé une clé perdue par une nouvelle : arrêtez LibreFolio et remettez votre copie en place avant que quiconque ne saisisse à nouveau un secret de plugin, voir [La clé d'instance](configuration_secrets.md#instance-key).
+- 🔑 `instance.key` est la [clé d'instance](configuration_secrets/instance_key.md#instance-key), à partir de laquelle LibreFolio dérive ses clés de chiffrement. Si elle est absente, LibreFolio la traite comme une première utilisation : il crée une nouvelle clé et ce qui a été chiffré avec l'ancienne ne peut plus être lu.
+- 🔒 Dossier en `0700`, fichier en `0600`, appartenant à l'utilisateur qui exécute LibreFolio. Sinon, le [journal de démarrage](configuration_security/startup_checks.md#startup-checks) contient un avertissement, ou une erreur si LibreFolio lui-même ne peut pas les ouvrir.
+- ⛔ Ne modifiez, ne remplacez ni ne supprimez jamais le fichier `instance.key` en cours d'utilisation. Si elle est endommagée, ou si LibreFolio a déjà remplacé une clé perdue par une nouvelle : arrêtez LibreFolio et remettez votre copie en place avant que quiconque ne saisisse à nouveau un secret de plugin, voir [La clé d'instance](configuration_secrets/instance_key.md#instance-key).
 - ♻️ Quand vous restaurez le répertoire de données, remettez `secrets/` avec lui avant de démarrer LibreFolio. Ne démarrez jamais LibreFolio sur des données restaurées sans leur `secrets/`.
 - ⚙️ Avec la clé dans `LIBREFOLIO_INSTANCE_KEY` ou `LIBREFOLIO_INSTANCE_KEY_FILE`, LibreFolio n'utilise pas ce dossier.
 
-🔗 Pour les développeurs : [Le répertoire de données sur le disque](../developer/architecture/database/index.md#data-directory) — chaque fichier, son format et le code qui l'écrit, `scenario_catalog/` inclus.
+🔗 Pour les développeurs : [Le répertoire de données sur le disque](../developer/architecture/database/data_directory.md#data-directory) — chaque fichier, son format et le code qui l'écrit, `scenario_catalog/` inclus.
 
 ---
 
@@ -164,16 +164,16 @@ LIBREFOLIO_TEST_DATA_DIR=/path/to/test   # test data directory
 - ./LibreFolio-data:/app/backend/data/prod-docker
 ```
 
-Les autres variables et le fichier `.env` : [Configuration](configuration.md).
+Les autres variables et le fichier `.env` : [Configuration](configuration/index.md).
 
 ---
 
 ## 💾 Sauvegarde {: #backup }
 
-La méthode recommandée est une archive de sauvegarde, réalisée pendant que LibreFolio continue de fonctionner : [Sauvegarde, restauration et déplacement de votre instance](backup_restore.md).
+La méthode recommandée est une archive de sauvegarde, réalisée pendant que LibreFolio continue de fonctionner : [Sauvegarde, restauration et déplacement de votre instance](backup_restore/index.md).
 
-- **En ligne de commande**, `./dev.py backup create` : un zip de la base de données, des fichiers téléversés, des rapports de courtier et des scénarios de stress, par défaut dans un dossier qui lui est propre dans `<data>/backups/`. Voir [Sauvegarder l'instance](cli_backup.md#backup) et, pour la commande dans le conteneur, [Sauvegarder avec Docker](cli_backup.md#backup-docker).
-- L'archive **exclut `secrets/`**, que vous sauvegardez séparément ([Ce qu'il faut sauvegarder](#what-to-back-up)), sauf si vous la rendez [sécurisée](backup_restore.md#secure) avec `--encrypt` : une archive sécurisée contient la clé d'instance générée par LibreFolio.
+- **En ligne de commande**, `./dev.py backup create` : un zip de la base de données, des fichiers téléversés, des rapports de courtier et des scénarios de stress, par défaut dans un dossier qui lui est propre dans `<data>/backups/`. Voir [Sauvegarder l'instance](cli_backup/index.md#backup) et, pour la commande dans le conteneur, [Sauvegarder avec Docker](cli_backup/docker.md#backup-docker).
+- L'archive **exclut `secrets/`**, que vous sauvegardez séparément ([Ce qu'il faut sauvegarder](#what-to-back-up)), sauf si vous la rendez [sécurisée](backup_restore/secure.md#secure) avec `--encrypt` : une archive sécurisée contient la clé d'instance générée par LibreFolio.
 - L'alternative consiste à copier le répertoire de données à la main, comme ci-dessous.
 
 ### 📦 Sauvegarde simple
@@ -188,7 +188,7 @@ La méthode recommandée est une archive de sauvegarde, réalisée pendant que L
 
     Résultat : une copie complète et datée de `<data>`.
 
-Cette copie, comme celle de Docker ci-dessous, inclut aussi `backups/`, avec toutes les sauvegardes que LibreFolio y conserve ([Sauvegardes conservées sur le serveur](backup_restore.md#kept-backups)) : supprimez d'abord celles dont vous n'avez plus besoin, configurez le [nettoyage automatique](backup_restore.md#backup-cleanup), ou excluez le dossier.
+Cette copie, comme celle de Docker ci-dessous, inclut aussi `backups/`, avec toutes les sauvegardes que LibreFolio y conserve ([Sauvegardes conservées sur le serveur](backup_restore/kept.md#kept-backups)) : supprimez d'abord celles dont vous n'avez plus besoin, configurez le [nettoyage automatique](backup_restore/kept.md#backup-cleanup), ou excluez le dossier.
 
 ### 🐳 Sauvegarde Docker
 

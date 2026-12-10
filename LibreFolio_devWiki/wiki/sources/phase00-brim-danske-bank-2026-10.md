@@ -3,7 +3,7 @@ title: "Phase 0 / 26 — BRIM Danske Bank: the report-set pilot, CSV encoding, s
 category: source
 source_type: plan
 date_ingested: 2026-10-09
-original_path: LibreFolio_developer_journal/Release_2/phases/26_brimDanskeBank/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/
 tags: [phase0, release2, brim, danske-bank, report-sets, encoding, upload, issue-26, workstream-l]
 related:
   - decisions/brim-report-sets
@@ -57,17 +57,17 @@ the saved name · L7 a forced set plugin on an unreadable file · L8 `auto` fall
 
 | Role | Path |
 |------|------|
-| Analysis | `LibreFolio_developer_journal/Release_2/phases/26_brimDanskeBank/analysis-phase00BrimDanskeBank.md` |
-| Report-set design (§10 decisions) | `LibreFolio_developer_journal/Release_2/phases/26_brimDanskeBank/design-phase00BrimReportSets.md` |
-| Main plan (§4 encoding) | `LibreFolio_developer_journal/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBank.prompt.md` |
-| Step 4 implementation | `LibreFolio_developer_journal/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep4Implementation.prompt.md` |
-| Step 5 re-detection | `LibreFolio_developer_journal/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep5PluginRedetection.prompt.md` |
-| Step 6 upload robustness | `LibreFolio_developer_journal/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep6UploadRobustness.prompt.md` |
-| Step 7 button and R6 | `LibreFolio_developer_journal/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep7ButtonAndR6.prompt.md` |
-| Step 8 mobile card | `LibreFolio_developer_journal/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep8MobileCard.prompt.md` |
-| Step 9 stale frontend | `LibreFolio_developer_journal/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep9StaleFrontend.prompt.md` |
+| Analysis | `LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/analysis-phase00BrimDanskeBank.md` |
+| Report-set design (§10 decisions) | `LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/design-phase00BrimReportSets.md` |
+| Main plan (§4 encoding) | `LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBank.prompt.md` |
+| Step 4 implementation | `LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep4Implementation.prompt.md` |
+| Step 5 re-detection | `LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep5PluginRedetection.prompt.md` |
+| Step 6 upload robustness | `LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep6UploadRobustness.prompt.md` |
+| Step 7 button and R6 | `LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep7ButtonAndR6.prompt.md` |
+| Step 8 mobile card | `LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep8MobileCard.prompt.md` |
+| Step 9 stale frontend | `LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep9StaleFrontend.prompt.md` |
 | Danske Bank plugin | `backend/app/services/brim_providers/broker_danske_bank/plugin.py` |
 | File preview (400 on a damaged workbook) | `backend/app/services/files/file_preview.py` |
 | Plugin tests | `backend/test_scripts/test_external/test_brim_danske_bank.py` |
-| User doc | `mkdocs_src/docs/user/transactions/import/danske-bank.en.md` |
-| Developer doc | `mkdocs_src/docs/developer/backend/brim/danske_bank.md` |
+| User doc | `mkdocs_src/docs/user/transactions/import/danske-bank/index.en.md` |
+| Developer doc | `mkdocs_src/docs/developer/backend/brim/danske_bank/index.md` |

@@ -41,8 +41,8 @@ const PANELS: ReadonlyArray<readonly [string, string, string]> = [
     ['lib/features/settings/tabs/UsersTab.svelte', 'admin/users/', 'settings.docsHelp.users'],
     ['lib/features/settings/security/SecurityTab.svelte', 'admin/configuration_security/', 'settings.docsHelp.security'],
     // Group 1 — Overview tab of Dashboard and Broker (the KPIs carry theirs since before RN-13).
-    ['lib/features/dashboard/GrowthChart.svelte', 'user/dashboard/charts/', 'dashboard.docsHelp.growth'],
-    ['lib/features/dashboard/AllocationPanel.svelte', 'user/dashboard/charts/', 'dashboard.docsHelp.allocation'],
+    ['lib/features/dashboard/GrowthChart.svelte', 'user/dashboard/charts/growth/', 'dashboard.docsHelp.growth'],
+    ['lib/features/dashboard/AllocationPanel.svelte', 'user/dashboard/charts/allocation-panel/', 'dashboard.docsHelp.allocation'],
     // Group 2 — Positions tab: the panel (its return chart and «other period effects» are parts of it, same page) and the lots analysis.
     ['lib/features/dashboard/PositionsPanel.svelte', 'user/dashboard/positions/', 'dashboard.docsHelp.positions'],
     ['lib/features/brokers/lots/LotsAnalysisPanel.svelte', 'user/dashboard/positions/', 'brokers.docsHelp.lots'],

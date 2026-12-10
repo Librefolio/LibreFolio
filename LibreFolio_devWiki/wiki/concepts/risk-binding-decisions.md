@@ -25,7 +25,7 @@ the entry point for whoever resumes Risk after release 1.2 (D382). The full reco
 | The thesis (`01`) | Four questions, one per level; a tool sits where it answers a question — [[decisions/risk-answers-four-questions]] |
 | D8, D47 | Asset Detail is reopened last, inheriting the direction already decided (A2, [[features/F-113]]) |
 | D46 | Overtaken in fact: the family entered `dev_release2` in trains |
-| D54 | The risk columns of Asset Global, hidden by default (B2, not built) |
+| D54 | The risk columns of Asset Global, hidden by default (built in 1.4, RN-23: [[decisions/asset-list-risk-columns-one-request-per-asset]]) |
 | D58, D59 | The portfolio sliced by asset, weights renormalised to 100 % of the slice (B3, backend only) |
 | D71 | Allocation colours by rank (R12f, undecided whether the families match across charts) |
 | D87, D209, D277, D287 | M2 figures are relative variations per confidence level, never a single figure; VaR moves only at the tail's edge |
@@ -56,8 +56,8 @@ Checked on the code at `102edada4`: D374 (`RISK_DISCARD_ATTEMPTS = 3` in `riskSt
 
 | Role | Path |
 |------|------|
-| The list (README, «Decisioni che vincolano il lavoro») | `LibreFolio_developer_journal/Release_2/Phase_0/02_riskfolioIntegration/README.md` |
-| The full decision records | `LibreFolio_developer_journal/Release_2/Phase_0/02_riskfolioIntegration/04-decisioni-e-questioni-aperte.md` |
+| The list (README, «Decisioni che vincolano il lavoro») | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/README.md` |
+| The full decision records | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/04-decisioni-e-questioni-aperte.md` |
 | D374 | `frontend/src/lib/features/risk/riskStore.svelte.ts` |
 | D380, D381 | `backend/app/services/risk/metrics.py` |
 | One row, one window (RN-19) | `frontend/src/lib/features/risk/riskAnalysisHelpers.ts` (`ASSET_SET_MOVE_KPI_INSTANCE`) |

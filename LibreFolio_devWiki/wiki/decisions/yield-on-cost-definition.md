@@ -60,6 +60,10 @@ YOC(asset, broker, T) =  Σ gross income per eligible unit, over [T − 364, T]
 - It is cached with the report: `compute_yield_on_cost_dependency_identity()` hashes what the value depends on.
 - Theory page in English only (IT/FR/ES translation debt, backlog I-08). *Translated since: `yield-on-cost.{it,fr,es}.md`
   exist, and I-08 was closed on 2026-10-12 after M's translation rounds (lint 2026-10-12).*
+- 1.4: a REWARD's value counts as income. A reward with nothing held the day before (an airdrop) is the purchase of the
+  position: it stays out of the numerator and its value stays in the average cost (Q-H). The Dashboard's Global view
+  does not reopen the rejected «one asset-wide value»: it weights each broker's own YOC by that broker's cost
+  ([[decisions/dashboard-global-view-sum-of-brokers]]).
 
 ## Links
 
@@ -73,8 +77,8 @@ YOC(asset, broker, T) =  Σ gross income per eligible unit, over [T − 364, T]
 |------|------|
 | Calculation, dependency identity | `backend/app/services/financial_math/yield_on_cost.py` |
 | D-1 eligible quantity (shared) | `backend/app/services/financial_math/fifo/eligibility.py` |
-| `YieldOnCostResult`, reasons, `PortfolioHolding.yield_on_cost` | `backend/app/schemas/portfolio.py` |
-| Caller (holdings, cache identity) | `backend/app/services/portfolio_service.py` |
+| `YieldOnCostResult`, reasons, `PortfolioHolding.yield_on_cost` | `backend/app/schemas/portfolio/` |
+| Caller (holdings, cache identity) | `backend/app/services/portfolio/portfolio_service.py` |
 | Tests | `backend/test_scripts/test_services/test_financial/test_yield_on_cost.py` |
 | Theory page | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/yield-on-cost.en.md` |
-| Plan (§1–2, rejected alternatives §2.1) | `LibreFolio_developer_journal/Release_2/phases/19_yieldOnCost/plan-phase00YieldOnCost.prompt.md` |
+| Plan (§1–2, rejected alternatives §2.1) | `LibreFolio_developer_journal/librefolio/Release_2/phases/19_yieldOnCost/plan-phase00YieldOnCost.prompt.md` |

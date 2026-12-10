@@ -31,7 +31,7 @@ article table:first-of-type td:nth-child(-n + 2) {
 
 !!! tip "Forma della linea dei grafici"
 
-    **Preferenze** contiene anche la **forma della linea** di ogni grafico — segmenti, gradini o una curva morbida. Viene conservata con il tuo account e si applica una volta che la **salvi**, come gli altri campi. Finché non ne scegli una, segue il valore predefinito dell'amministratore (accanto compare un badge **Globale**); **↺** riporta a quel valore predefinito una volta salvata. Per vedere l'aspetto delle forme: **[Grafici della Dashboard](../dashboard/charts.md#line-shape)**.
+    **Preferenze** contiene anche la **forma della linea** di ogni grafico — segmenti, gradini o una curva morbida. Viene conservata con il tuo account e si applica una volta che la **salvi**, come gli altri campi. Finché non ne scegli una, segue il valore predefinito dell'amministratore (accanto compare un badge **Globale**); **↺** riporta a quel valore predefinito una volta salvata. Per vedere l'aspetto delle forme: **[Grafici della Dashboard](../dashboard/charts/growth.md#line-shape)**.
 
 Scegli una categoria nella barra laterale — sul telefono, nel menu **Categoria** — per mostrare solo le sue impostazioni; **Tutte le impostazioni** mostra tutto.
 
@@ -46,7 +46,7 @@ Ogni campo mantiene il proprio stato:
 - Modifica un campo e compaiono **Salva** e **Annulla**; l'intestazione offre **Salva tutto** e **Annulla tutto**
   per ogni campo modificato.
 - Quando un valore salvato differisce dal **predefinito dell'istanza** (impostato dal tuo amministratore in
-  [Impostazioni globali](../../admin/settings.md)), compare un pulsante arancione **Ripristina predefinito**: rimette
+  [Impostazioni globali](../../admin/settings/index.md)), compare un pulsante arancione **Ripristina predefinito**: rimette
   il valore predefinito nel campo, pronto per essere salvato. **Ripristina tutti ai valori predefiniti** lo fa per ogni
   campo.
 
@@ -139,13 +139,13 @@ non rivela mai l'ordine di grandezza. Copre:
 
 - **Dashboard**, **Broker** e i **pannelli di rischio** — i loro importi: le schede KPI, i Saldi di cassa,
   i tooltip dell'allocazione, le schede dei broker e la pagina di dettaglio del broker.
-- **[Posizioni](../dashboard/positions.md)** e
-  **[Analisi dei lotti FIFO](../dashboard/positions.md#fifo-lots-analysis)** — ogni importo tranne i
+- **[Posizioni](../dashboard/positions/index.md)** e
+  **[Analisi dei lotti FIFO](../dashboard/positions/lots.md)** — ogni importo tranne i
   prezzi per unità, nelle tabelle, nella modale di dettaglio del lotto e nei grafici, e le quantità possedute
   (la colonna **Qty** di Posizioni, le quantità dei lotti). Un lotto parzialmente chiuso mostra la sua quota aperta, per
   esempio `••• (60%)`.
 - **Transazioni** — l'importo in contanti di ogni transazione.
-- **[Allocatore PAC](../tools/pac-allocator/index.md#reading-the-result)** — ogni importo e
+- **[Allocatore PAC](../tools/pac-allocator/result.md)** — ogni importo e
   quantità del risultato, e i limiti di acquisto di una route.
 
 ### 👀 Cosa resta visibile
@@ -191,5 +191,5 @@ guardare.
 - 👤 **[Profilo](profile.md)** — Nome utente, email, avatar, password, eliminazione account
 - ⚙️ **[Panoramica impostazioni](index.md)** — Riepilogo delle impostazioni generali
 - ℹ️ **[Informazioni](about.md)** — Informazioni sulla versione, plugin e changelog
-- 🛡️ **[Impostazioni globali](../../admin/settings.md)** — Opzioni amministratore e scheduler
-- 🛠️ **[Componenti delle impostazioni](../../developer/frontend/components/features/settings.md)** — Come sono costruite questa scheda e la sua lista Primo utilizzo (per gli sviluppatori)
+- 🛡️ **[Impostazioni globali](../../admin/settings/index.md)** — Opzioni amministratore e scheduler
+- 🛠️ **[Componenti delle impostazioni](../../developer/frontend/components/features/settings/index.md)** — Come sono costruite questa scheda e la sua lista Primo utilizzo (per gli sviluppatori)

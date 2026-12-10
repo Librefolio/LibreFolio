@@ -9,23 +9,23 @@ What LibreFolio sends:
 - **A test email**, which an administrator sends to their own address from
   **Settings › Administration › Email**.
 - **The invitation and password-reset links created by an administrator**, with **Send by email** in
-  their dialogs: [Links Sent by an Administrator](email_flows.md#admin-links).
+  their dialogs: [Links Sent by an Administrator](email_flows/admin_links.md#admin-links).
 - **A reset link for a forgotten password**, to whoever asks for one from the login page:
-  [Forgotten Passwords](email_flows.md#forgot-password).
+  [Forgotten Passwords](email_flows/forgot_password.md#forgot-password).
 - **The setup link of the initial administrator**, once, when LibreFolio creates that administrator
   from `LIBREFOLIO_ADMIN_EMAIL` and generates the link itself: [The Initial Administrator](configuration_accounts.md#initial-admin).
 - **A link to confirm the email address of a new account**, when **Require Email Verification** is
-  on: [Email Verification](email_flows.md#verification).
+  on: [Email Verification](email_flows/verification.md#verification).
 - **A notice to the old address and a confirmation to the new one** when someone changes the email
-  address of their account: [Email Address Changes](email_flows.md#email-change-notice).
+  address of their account: [Email Address Changes](email_flows/email_change.md#email-change-notice).
 
-The emails with a link also need `LIBREFOLIO_PUBLIC_URL`: [Emails with a Link](email_flows.md#public-url).
+The emails with a link also need `LIBREFOLIO_PUBLIC_URL`: [Emails with a Link](email_flows/public_url.md#public-url).
 
 To set email up:
 
 1. **In LibreFolio's `.env`**, section `# Email`: write the `LIBREFOLIO_SMTP_*` variables, at least the server and the
    sender, plus the login when the server asks for one. Copy the [example](#examples) of your case.
-2. **In the same `.env`**, for the emails with a link: `LIBREFOLIO_PUBLIC_URL` ([Emails with a Link](email_flows.md#public-url)).
+2. **In the same `.env`**, for the emails with a link: `LIBREFOLIO_PUBLIC_URL` ([Emails with a Link](email_flows/public_url.md#public-url)).
 3. **From a terminal**: restart LibreFolio. With Docker Compose, run `docker compose up -d`.
 4. **In LibreFolio**, **Settings › Administration › Email**: the state reads **Ready**. Send yourself
    a [test email](#test-email).
@@ -34,14 +34,14 @@ To set email up:
 
     This page sets email up: the variables, examples for the usual servers, the **Email** tab of Settings and its test email. The rest of the guide:
 
-    - [Email: Links and Messages](email_flows.md): the emails with a link, forgotten passwords, their limits, email verification and the notice of an address change.
+    - [Email: Links and Messages](email_flows/index.md): the emails with a link, forgotten passwords, their limits, email verification and the notice of an address change.
     - [Email: When It Does Not Work](email_troubleshooting.md): the errors, what the log says and the security notes of the SMTP setup.
 
 ---
 
 ## 🔐 Where the Configuration Lives {: #where-it-lives }
 
-**From environment variables only**, written in `.env` like the other [options](configuration.md): `./dev.py` and
+**From environment variables only**, written in `.env` like the other [options](configuration/index.md): `./dev.py` and
 Docker Compose (`env_file: .env`) pass them to the server. The password also in a secret file.
 
 - **Never stored.** It is not in the database, and a backup of LibreFolio does not contain it: keep your own copy of
@@ -51,7 +51,7 @@ Docker Compose (`env_file: .env`) pass them to the server. The password also in 
   to fix; of the `LIBREFOLIO_SMTP_*` values, it shows only the hourly limit.
 - **Public: only whether email is ready.** `/api/v1/system/instance`, readable by anyone who reaches the server,
   says `"available": true` when the state is **Ready** and `"links": true` when, on top of that, the emails can
-  carry a link ([Emails with a Link](email_flows.md#public-url)). Nothing else.
+  carry a link ([Emails with a Link](email_flows/public_url.md#public-url)). Nothing else.
 - **Restart after a change.** With Docker Compose, run `docker compose up -d`.
 
 To turn email off: **in `.env`** remove `LIBREFOLIO_SMTP_HOST` or leave it empty, then restart. The other
@@ -73,12 +73,12 @@ variables can stay: without a server, LibreFolio ignores them.
 | `LIBREFOLIO_SMTP_FROM` | _required_ with a server | The sender: an address, with or without a name, such as `LibreFolio <noreply@example.com>` or `noreply@example.com`. |
 | `LIBREFOLIO_SMTP_REPLY_TO` | _not set_: replies go to the sender | The address replies go to. |
 | `LIBREFOLIO_SMTP_MAX_PER_HOUR` | `50` | How many emails LibreFolio may send in an hour, per server process: a whole number, at least 1. |
-| `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` | `20` | How many registration emails one client address may trigger in an hour, per server process: a whole number, at least 1. Past the limit, new accounts are created and wait, but their emails are held: [Limits of the Verification Emails](email_flows.md#verification-limits). Not an SMTP variable (its name does not start with `LIBREFOLIO_SMTP_`), but it is checked with them and read only when a server is set. |
+| `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` | `20` | How many registration emails one client address may trigger in an hour, per server process: a whole number, at least 1. Past the limit, new accounts are created and wait, but their emails are held: [Limits of the Verification Emails](email_flows/verification_limits.md#verification-limits). Not an SMTP variable (its name does not start with `LIBREFOLIO_SMTP_`), but it is checked with them and read only when a server is set. |
 
 - **Empty is the same as not set**: an empty value, or one of spaces only, counts as not set.
 - **The login comes in pairs**: `LIBREFOLIO_SMTP_USER` together with a password, or neither of them for a server that
   takes mail without a login.
-- **The password in a file**: `LIBREFOLIO_SMTP_PASSWORD_FILE` follows [Secrets in Files](configuration_secrets.md#secret-files).
+- **The password in a file**: `LIBREFOLIO_SMTP_PASSWORD_FILE` follows [Secrets in Files](configuration_secrets/secrets.md#secret-files).
   The password is the text of the file as it is, whatever characters it holds, without the line breaks at its
   end. Set only one of the two: if both are set, `LIBREFOLIO_SMTP_PASSWORD` wins, the file is
   ignored and the startup log has a warning. Unlike `JWT_SECRET_FILE`, a password file that
@@ -86,7 +86,7 @@ variables can stay: without a server, LibreFolio ignores them.
 - **The hourly limits count per server process**, over the last 60 minutes, in memory:
   `LIBREFOLIO_SMTP_MAX_PER_HOUR` and `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` alike. A restart
   starts again from zero. `./dev.py server --workers 4` runs four processes, each with its own count:
-  the instance can send up to four times the limit ([Start the Server](cli_tools.md#start-the-server)).
+  the instance can send up to four times the limit ([Start the Server](cli_tools/server.md#start-the-server)).
   The Docker image runs a single process.
 
 ### 🔑 Encryption Modes {: #encryption-modes }
@@ -107,7 +107,7 @@ variables can stay: without a server, LibreFolio ignores them.
 ## 💡 Examples {: #examples }
 
 **In LibreFolio's `.env`**, in the section that starts with `# Email`: this version's `.env.example`
-has it. If your `.env` is old and has no such section, add the block of the example at its end.
+has it. If your `.env` has no such section, add the block of the example at its end.
 Replace `smtp.example.com`, the addresses and the password with your own, then restart LibreFolio.
 
 === "Docker Compose + secret file"
@@ -128,7 +128,7 @@ Replace `smtp.example.com`, the addresses and the password with your own, then r
         ([Advanced Docker](docker_advanced.md)).
 
     3. **In `docker-compose.yml`**: add the marked lines and leave the rest of the service as it is. If the
-       file already has `secrets:` lists, such as the `JWT_SECRET_FILE` example of [Secrets](configuration_secrets.md#secrets),
+       file already has `secrets:` lists, such as the `JWT_SECRET_FILE` example of [Secrets](configuration_secrets/secrets.md#secrets),
        add the new lines to those lists:
 
         ```yaml
@@ -309,13 +309,13 @@ see it. The book icon at the top opens this page.
   network: [Security Notes](email_troubleshooting.md#security).
 - A notice about `LIBREFOLIO_PUBLIC_URL` appears when it is not set (information: emails work, but no
   email with a link can go out) or cannot be used as the base of a link (warning):
-  [Emails with a Link](email_flows.md#public-url).
+  [Emails with a Link](email_flows/public_url.md#public-url).
 
 ### 🧭 The Address in Emailed Links {: #links-check }
 
 With the state **Ready** and a usable `LIBREFOLIO_PUBLIC_URL`, the tab shows *Links in emails start
 with …*, followed by that address, and checks from this browser that **this** instance answers there. It is the same
-signed check as the invitation and reset dialogs ([The Server Address of a Link](users.md#server-address)).
+signed check as the invitation and reset dialogs ([The Server Address of a Link](users/share_link.md#server-address)).
 
 | Message | What it means |
 | --- | --- |
@@ -346,7 +346,7 @@ sends an email to yourself.
 - **To your address**: the email of your account, as in [Profile](../user/settings/profile.md). There is no field
   to type another one.
 - **In your language**: the one in your [Preferences](../user/settings/preferences.md), otherwise the instance's
-  **Default Language** ([Global Settings](settings.md)), otherwise English.
+  **Default Language** ([Global Settings](settings/index.md)), otherwise English.
 - **What it says**: the subject is **LibreFolio test email** in English. The message names your instance by the
   address the browser reached it at, not by `LIBREFOLIO_PUBLIC_URL`, and says that, if you can
   read it, LibreFolio can send emails. It comes as plain text with an HTML version.
@@ -362,20 +362,20 @@ answer takes a while to fail.
 
 ## 🔗 Related
 
-- 📄 **[Email: Links and Messages](email_flows.md)** — Emails with a Link, Links Sent by an Administrator, Forgotten Passwords, …
+- 📄 **[Email: Links and Messages](email_flows/index.md)** — Emails with a Link, Links Sent by an Administrator, Forgotten Passwords, …
 - 📄 **[Email: When It Does Not Work](email_troubleshooting.md)** — When It Does Not Work, Security Notes
-- 📝 **[Configuration](configuration.md)** — The `.env` file and its main options, and
+- 📝 **[Configuration](configuration/index.md)** — The `.env` file and its main options, and
   `LIBREFOLIO_PUBLIC_URL`
-- 🔐 **[Configuration: Secrets and Plugin Settings](configuration_secrets.md)** — Secrets in files,
+- 🔐 **[Configuration: Secrets and Plugin Settings](configuration_secrets/index.md)** — Secrets in files,
   such as the SMTP password
-- 🩺 **[Configuration: Checks and Protections](configuration_security.md)** — The startup checks
-- ⚙️ **[Global Settings](settings.md)** — The **Require Email Verification** switch
-- 👥 **[Users & Invitations](users.md)** — Waiting accounts and how to let one in
-- 🛠️ **[Command-Line Tools](cli_tools.md)** — Invitation and password-reset links from the command
+- 🩺 **[Configuration: Checks and Protections](configuration_security/index.md)** — The startup checks
+- ⚙️ **[Global Settings](settings/index.md)** — The **Require Email Verification** switch
+- 👥 **[Users & Invitations](users/index.md)** — Waiting accounts and how to let one in
+- 🛠️ **[Command-Line Tools](cli_tools/index.md)** — Invitation and password-reset links from the command
   line
 - 🐳 **[Advanced Docker](docker_advanced.md)** — The Compose file and the user that runs LibreFolio
   in the container
 - 📂 **[Filesystem Structure](filesystem.md)** — Where the log is kept
 - 👤 **[Profile](../user/settings/profile.md)** — The email address of your account
-- 🧑‍💻 For developers: **[Email Service (SMTP)](../developer/backend/email.md)** — How the service
+- 🧑‍💻 For developers: **[Email Service (SMTP)](../developer/backend/email/index.md)** — How the service
   works inside

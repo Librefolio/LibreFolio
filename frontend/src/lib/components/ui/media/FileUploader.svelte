@@ -54,12 +54,12 @@
         // Check extension
         const ext = getFileExtension(file.name);
         if (BLOCKED_EXTENSIONS.has(ext)) {
-            return `File type "${ext}" is not allowed (executable/script)`;
+            return $t('uploads.blockedType', {values: {ext}});
         }
 
         // Check size
         if (file.size > maxSizeMB * 1024 * 1024) {
-            return `File "${file.name}" is too large. Max: ${maxSizeMB}MB`;
+            return $t('uploads.tooLarge', {values: {name: file.name, max: maxSizeMB}});
         }
 
         return null;

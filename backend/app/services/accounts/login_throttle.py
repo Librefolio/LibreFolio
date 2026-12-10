@@ -1,17 +1,26 @@
 """
-The limit on failed sign-ins (F15, decision D-A5 of 14/10): 10 failures in 15 minutes per identifier, 50 per address.
+The limit on failed sign-ins (F15, decision D-A5 of 14/10; A-63 (f), option 1 of 10/12): 10 failures in 15 minutes per
+identifier from one address, 50 per address.
 
 - A wrong password counts once in each. An attempt over either limit is refused before any password is checked (429
   ``TOO_MANY_ATTEMPTS``, with ``Retry-After``), and a refusal is not counted: knocking does not push the unlock away.
-- A sign-in that succeeds forgets the failures of its identifier, not those of its address.
+- The identifier's limit counts per pair, the identifier and the client's address: ten failures for ``alice`` from
+  address A refuse ``alice`` from A only. From address B she still signs in, so whoever knows an owner's email cannot
+  lock the owner out from somewhere else. Against one account, each address gets its ten tries; the address's own
+  limit, fifty over every identifier, still bounds each address.
+- Without an address the identifier counts on its own, one count for every request that has none: behind a reverse
+  proxy LibreFolio does not trust (decision N70) every visitor shares the proxy's address, so there is nothing to pair
+  with, and ten failures through it refuse that identifier to everyone behind it. That count and the pairs are apart:
+  failures from an address never refuse a request without one, nor the other way round.
+- A sign-in that succeeds forgets the failures of its own pair, not those of the identifier from other addresses —
+  else every success of the owner would give an attacker elsewhere ten fresh tries — nor those of its address.
 - The other checks of the current password — a change of password, a change of address — count under the account's
-  username, the same key a sign-in typed with that username uses.
+  username from the request's address: the same pair a sign-in typed with that username from there uses.
 - The identifier counts as typed, stripped, with A–Z folded and nothing else (decision P18), whether an account matches
   it or not: the answer never tells which identifiers exist.
 - The address is workstream H's ``client_rate_key()`` of the address the routes pass: ``rate_limit_address()``, None
-  behind a reverse proxy LibreFolio does not trust (decision N70), where every visitor would share the proxy's address
-  and 50 failures from anyone would refuse everyone; then only the identifier's limit applies. An IPv6 client counts
-  by its /64.
+  behind a reverse proxy LibreFolio does not trust (N70), where 50 failures from anyone would refuse everyone; then only
+  the identifier's limit applies. An IPv6 client counts by its /64, in the pair too.
 - In memory, per process: with N worker processes the limits are N times these. ``LIBREFOLIO_LOGIN_LIMIT=off`` turns it
   off — the test lanes do, for their suites sign in wrongly on purpose from one address — and the configuration checks
   say so (``checks.check_login_limit``: the startup log, ``GET /security/checks``).
@@ -34,6 +43,14 @@ def identifier_key(identifier: str) -> str:
     return email_fold(identifier.strip())
 
 
+def failure_key(identifier: str, address: str | None) -> str | tuple[str, str]:
+    """The key of the identifier's limit: ``(identifier_key, client_rate_key)`` with an address, ``identifier_key``
+    alone without one. A tuple never equals a string, so the pairs and the count without an address stay apart."""
+    address_key = client_rate_key(address)
+    key = identifier_key(identifier)
+    return key if address_key is None else (key, address_key)
+
+
 def refusal(identifier: str, address: str | None) -> RateDecision | None:
     """The refusal an attempt gets now, without counting it: None while both limits allow another failure.
 
@@ -41,7 +58,7 @@ def refusal(identifier: str, address: str | None) -> RateDecision | None:
     """
     if not login_limit_enabled():
         return None
-    decisions = [LOGIN_BY_IDENTIFIER.peek(identifier_key(identifier))]
+    decisions = [LOGIN_BY_IDENTIFIER.peek(failure_key(identifier, address))]
     address_key = client_rate_key(address)
     if address_key is not None:
         decisions.append(LOGIN_BY_ADDRESS.peek(address_key))
@@ -50,15 +67,17 @@ def refusal(identifier: str, address: str | None) -> RateDecision | None:
 
 
 def record_failure(identifier: str, address: str | None) -> None:
-    """One failure for the identifier, and for the address when there is one; nothing while the limit is off."""
+    """One failure for the identifier from this address, and for the address when there is one; nothing while the
+    limit is off."""
     if not login_limit_enabled():
         return
-    LOGIN_BY_IDENTIFIER.hit(identifier_key(identifier))
+    LOGIN_BY_IDENTIFIER.hit(failure_key(identifier, address))
     address_key = client_rate_key(address)
     if address_key is not None:
         LOGIN_BY_ADDRESS.hit(address_key)
 
 
-def record_success(identifier: str) -> None:
-    """The right password: the identifier's failures are forgotten. The address keeps its own."""
-    LOGIN_BY_IDENTIFIER.reset(identifier_key(identifier))
+def record_success(identifier: str, address: str | None) -> None:
+    """The right password: the failures of this identifier from this address are forgotten. The identifier from other
+    addresses keeps its own, and so does the address."""
+    LOGIN_BY_IDENTIFIER.reset(failure_key(identifier, address))

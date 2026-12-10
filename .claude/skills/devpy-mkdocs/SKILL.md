@@ -15,6 +15,9 @@ description: "Use this skill when the user needs to build, serve, or deploy MkDo
 ./dev.py mkdocs check-links           # Validate cross-boundary links (frontend/backend → docs)
 ```
 
+A full build takes about 2 min and 550 MB. With several sessions on one machine, docs runs take their own lock,
+`/tmp/librefolio-docs.lock` (one at a time), not the heavy lock of the test suites; the gallery stays on the heavy one.
+
 ## Gallery Screenshots
 
 Generate automatic screenshots for documentation (light/dark × desktop/mobile × 4 languages):
@@ -92,6 +95,17 @@ Failed tests:
 ./dev.py mkdocs translate-inspect --critique --file directa   # Filter artifacts (--analysis/--critique/--diff, --file, --lang)
 ```
 
+### Workers: as many as the jobs that can run at once (developer decision, 10/12/2026)
+
+Set `--workers` to the largest number of jobs the run can have in flight, never a small fixed number:
+
+- **pages**: pages × languages (e.g. 60 pages into IT, FR, ES → `--workers 180`);
+- **CHANGELOG**: its pieces, which the dry-run prints («52 piece(s)» → `--workers 52`).
+
+Why: every job is an asynchronous call that waits on the provider's queue. A worker spends its time waiting, not
+computing, so few workers only make the jobs queue behind each other locally. The run lasts about as long as its
+slowest job, not the sum of the jobs. A 429 from the provider is handled by the runner (it waits 90 s and retries).
+
 ### Debt triage before translating (standard flow)
 
 Before the user launches the pipeline, triage the debt so the LLM only pays for real
@@ -140,8 +154,9 @@ language with the English page: `translate-validate --file <page>.en.md --lang i
 Besides headings, links, fences and inline code, it checks the Mermaid skeleton (ids, arrows, `style`/`classDef`),
 content tabs (count, proper names, 4-space body), table rows and cells, the sets of variables / `dev.py` commands /
 paths, code that differs by more than comments, nested admonitions and `{: #id }` anchors
-(`mkdocs_src/aphra-pipeline/page_equivalence.py`; developer docs: *Equivalence checks* in the translation pipeline
-page). English equal to Italian and French and Spanish equal to English make the four languages equivalent. Then
+(`mkdocs_src/aphra-pipeline/page_equivalence.py`; developer docs: *Equivalence checks* in
+`mkdocs_src/docs/developer/docs/translation-pipeline/validation.md#equivalence-checks`). English equal to Italian and
+French and Spanish equal to English make the four languages equivalent. Then
 `translate-stamp` the `.en.md`: the translations are real, not debt.
 
 ### Translation Architecture
@@ -157,5 +172,5 @@ page). English equal to Italian and French and Spanish equal to English make the
 - **Diagrams**: Mermaid inline (no PNG); Mermaid and its ELK layout (`layout: elk`) are served from the site's own pinned copies (`./dev.py cache js`)
 - **Language**: Write in English (translations via pipeline)
 
-See `.github/instructions/mkdocs.instructions.md` for full style guide.
+See skill `docs-style` for the style guide.
 

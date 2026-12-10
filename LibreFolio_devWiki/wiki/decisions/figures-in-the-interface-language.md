@@ -67,7 +67,7 @@ rischio sulla 1.2».
   (`formatAxisDate.ts`) — and **T-FB** (`f3f22bbbb`, train 88) — the comparison signals' fallbacks («Asset #N»,
   «FX Pair») and the asset page's errors from the catalogue. The date fields of the date-range picker stay ISO, by
   choice.
-- The developer guide explains the rule: `developer/frontend/i18n.md`, «Numbers, amounts and dates» (`37bcdb6f7`).
+- The developer guide explains the rule: `developer/frontend/i18n/index.md`, «Numbers, amounts and dates» (`37bcdb6f7`).
 - A test hook that read the displayed figure follows the language too: `data-dist-pct` in
   `ProviderComparisonModal.svelte` — found by M's full gallery run (2026-10-13), cured by T in `d9aa8be8f` (train 85)
   with a machine form for the attribute; the probe rows' `data-operation` (`cc515c1fe`, train 90) followed the same
@@ -86,5 +86,5 @@ rischio sulla 1.2».
 | Dates | `frontend/src/lib/utils/core/formatDateTime.ts` |
 | The en-GB rule, tested | `frontend/src/lib/stores/app/uiLocale.test.ts` |
 | The what-if signals' tracked catalogue (T-EN2) | `frontend/src/lib/features/signals/ChartSignal.ts` |
-| Developer guide | `mkdocs_src/docs/developer/frontend/i18n.md` |
-| Journal (M-18) | `LibreFolio_developer_journal/Release_2/Phase_0/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |
+| Developer guide | `mkdocs_src/docs/developer/frontend/i18n/index.md` |
+| Journal (M-18) | `LibreFolio_developer_journal/librefolio/Release_2/phases/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |

@@ -47,7 +47,7 @@
         <!-- A preset of the window: a segment, as the period presets of DateRangePicker and the custom badge beside it. -->
         <Button
             label={$t(CALENDAR_RETURN_UNIT_LABEL_KEYS[preset.unit], {values: {n: preset.count}})}
-            help={`${$t('chartSettings.params.window')}: ${preset.windowDays} ${$t('chartSettings.units.days')}`}
+            help={`${$t('chartSettings.params.window')}: ${preset.windowDays} ${$t('signals.units.days')}`}
             size="sm"
             compact
             segment

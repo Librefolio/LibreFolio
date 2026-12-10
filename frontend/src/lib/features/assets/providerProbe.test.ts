@@ -153,29 +153,32 @@ describe('providerProbe — RATE_LIMITED is a soft failure (X8)', () => {
 });
 
 describe('providerProbe — summarizeProbeError', () => {
+    /** The caller's translator, as the keys themselves: the test asserts on the key, never on a translated text. */
+    const key = (k: string) => k;
+
     it('returns a generic label when there is no detail', () => {
-        expect(summarizeProbeError(undefined)).toBe('Error');
-        expect(summarizeProbeError('')).toBe('Error');
+        expect(summarizeProbeError(undefined, key)).toBe('common.error');
+        expect(summarizeProbeError('', key)).toBe('common.error');
     });
 
     it('maps each known error shape to its short label', () => {
-        expect(summarizeProbeError('op NOT_IMPLEMENTED')).toBe('Not supported');
-        expect(summarizeProbeError('Connection timeout after 30s')).toBe('Connection timeout');
-        expect(summarizeProbeError('selector NOT_FOUND on page')).toBe('Selector not found');
-        expect(summarizeProbeError('symbol NOT_FOUND')).toBe('Element not found');
-        expect(summarizeProbeError('HTTP_ERROR 502')).toBe('HTTP error');
-        expect(summarizeProbeError('request failed: refused')).toBe('Connection failed');
-        expect(summarizeProbeError('PARSE_ERROR at line 3')).toBe('Parse error');
-        expect(summarizeProbeError('MISSING_PARAMS: currency')).toBe('Missing parameters');
+        expect(summarizeProbeError('op NOT_IMPLEMENTED', key)).toBe('assets.probe.summary.notSupported');
+        expect(summarizeProbeError('Connection timeout after 30s', key)).toBe('assets.probe.summary.timeout');
+        expect(summarizeProbeError('selector NOT_FOUND on page', key)).toBe('assets.probe.summary.selectorNotFound');
+        expect(summarizeProbeError('symbol NOT_FOUND', key)).toBe('assets.probe.summary.elementNotFound');
+        expect(summarizeProbeError('HTTP_ERROR 502', key)).toBe('assets.probe.summary.httpError');
+        expect(summarizeProbeError('request failed: refused', key)).toBe('assets.probe.summary.connectionFailed');
+        expect(summarizeProbeError('PARSE_ERROR at line 3', key)).toBe('assets.probe.summary.parseError');
+        expect(summarizeProbeError('MISSING_PARAMS: currency', key)).toBe('assets.probe.summary.missingParams');
     });
 
     it('passes a short unknown detail through unchanged', () => {
-        expect(summarizeProbeError('weird thing')).toBe('weird thing');
+        expect(summarizeProbeError('weird thing', key)).toBe('weird thing');
     });
 
     it('truncates a long unknown detail to 60 chars + ellipsis', () => {
         const long = 'x'.repeat(80);
-        const out = summarizeProbeError(long);
+        const out = summarizeProbeError(long, key);
         expect(out).toBe('x'.repeat(60) + '…');
         expect(out.length).toBe(61);
     });

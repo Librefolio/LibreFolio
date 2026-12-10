@@ -45,11 +45,11 @@ Segui la [Guida all'installazione Docker](../user/installation.md), il metodo co
 2. Compila i tuoi dati, poi fai clic su **Registrati**.
 3. Torni alla pagina di accesso: accedi con il tuo nuovo account.
 
-Se la pagina di accesso non mostra **Registrati qui**, questo server accetta nuovi account solo tramite un link d'invito, oppure non ne accetta affatto: chiedi all'amministratore. Su una nuova istanza, il primo account creato diventa l'amministratore. Dettagli: [Guida introduttiva](../user/getting-started.md#invitation-link) e, per gli amministratori, [Chi può registrarsi](../admin/settings.md#registration).
+Se la pagina di accesso non mostra **Registrati qui**, questo server accetta nuovi account solo tramite un link d'invito, oppure non ne accetta affatto: chiedi all'amministratore. Su una nuova istanza, il primo account creato diventa l'amministratore. Dettagli: [Guida introduttiva](../user/getting-started.md#invitation-link) e, per gli amministratori, [Chi può registrarsi](../admin/settings/registration.md#registration).
 
 ### 🔑 Ho dimenticato la password, cosa faccio?
 
-Nella pagina di accesso, fai clic su **Password dimenticata?**. Se la tua istanza può inviare e-mail, inserisci lì il tuo nome utente o il tuo indirizzo e-mail e ricevi un link di reimpostazione valido per 30 minuti ([come funziona](../user/getting-started.md#forgot-password)). Altrimenti chiedi all'amministratore della tua istanza. Può inviarti un link di reimpostazione della password, con cui scegli tu stesso la nuova password ([come funziona](../user/getting-started.md#password-reset-link)), oppure impostarti una nuova password dalla riga di comando ([Reimpostare una password](../admin/cli_tools.md#reset-a-password-or-lock-an-account)).
+Nella pagina di accesso, fai clic su **Password dimenticata?**. Se la tua istanza può inviare e-mail, inserisci lì il tuo nome utente o il tuo indirizzo e-mail e ricevi un link di reimpostazione valido per 30 minuti ([come funziona](../user/getting-started.md#forgot-password)). Altrimenti chiedi all'amministratore della tua istanza. Può inviarti un link di reimpostazione della password, con cui scegli tu stesso la nuova password ([come funziona](../user/getting-started.md#password-reset-link)), oppure impostarti una nuova password dalla riga di comando ([Reimpostare una password](../admin/users/command_line.md#reset-a-password-or-lock-an-account)).
 
 ## 🔧 Risoluzione dei problemi
 
@@ -57,7 +57,7 @@ Nella pagina di accesso, fai clic su **Password dimenticata?**. Se la tua istanz
 
 Verifica che:
 
-1. **Scheduler abilitato** sia attivo nelle [Impostazioni globali](../admin/settings.md#market-data-scheduler): esegue gli aggiornamenti automatici. Solo gli amministratori hanno quella scheda: se non lo sei, chiedi al tuo amministratore di controllare
+1. **Scheduler abilitato** sia attivo nelle [Impostazioni globali](../admin/settings/scheduler.md#market-data-scheduler): esegue gli aggiornamenti automatici. Solo gli amministratori hanno quella scheda: se non lo sei, chiedi al tuo amministratore di controllare
 2. I tuoi asset abbiano ISIN o simboli validi riconosciuti dal **provider di dati** configurato (ad es., [yfinance](https://pypi.org/project/yfinance/) per azioni ed ETF)
 3. Il servizio del provider sia disponibile (controlla i log del server per errori)
 
@@ -65,7 +65,7 @@ Verifica che:
 
 Verifica che:
 
-1. **Scheduler abilitato** sia attivo nelle [Impostazioni globali](../admin/settings.md#market-data-scheduler). Solo gli amministratori hanno quella scheda: se non lo sei, chiedi al tuo amministratore di controllare
+1. **Scheduler abilitato** sia attivo nelle [Impostazioni globali](../admin/settings/scheduler.md#market-data-scheduler). Solo gli amministratori hanno quella scheda: se non lo sei, chiedi al tuo amministratore di controllare
 2. La coppia di valute abbia almeno un [provider di dati configurato](../user/fx/detail/provider.md)
 3. L'API del provider sia raggiungibile (ECB, FED, BOE, SNB)
 4. Hai eseguito una [sincronizzazione](../user/fx/sync.md) per l'intervallo di date desiderato

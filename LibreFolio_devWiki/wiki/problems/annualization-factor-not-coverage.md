@@ -44,4 +44,4 @@ measuring another with a different denominator.
 | Observed factor (`observed_annualization`) | `backend/app/services/financial_math/returns.py` |
 | Caller (return series) | `backend/app/services/market_series.py` |
 | Risk-free rate per period | `backend/app/services/risk/metrics.py` |
-| Journal (stream A) | `LibreFolio_developer_journal/Release_2/Phase_0/02_riskfolioIntegration/implementation/progress/A-esecuzione.md` |
+| Journal (stream A) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/implementation/progress/A-esecuzione.md` |

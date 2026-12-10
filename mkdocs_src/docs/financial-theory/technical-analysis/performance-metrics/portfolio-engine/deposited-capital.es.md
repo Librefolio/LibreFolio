@@ -76,7 +76,7 @@ Un ADJUSTMENT vinculado a un desdoblamiento es la excepción (tabla anterior): s
 
 ## 🔀 Transferencias internas en las líneas de bróker {: #internal-transfers-broker-lines }
 
-Con dos o más brókeres en el ámbito, el [gráfico de P&L](../../../../user/dashboard/charts.md#pnl-line) dibuja una línea por bróker. Cada bróker $b \in S$ tiene su propio NAV, capital y P&L:
+Con dos o más brókeres en el ámbito, el [gráfico de P&L](../../../../user/dashboard/charts/pnl.md#pnl-line) dibuja una línea por bróker. Cada bróker $b \in S$ tiene su propio NAV, capital y P&L:
 
 $$
 \mathrm{PnL}_b(t) = \mathrm{NAV}_b(t) - C_b(t)

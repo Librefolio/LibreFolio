@@ -42,7 +42,7 @@ permettendogli di lavorare al massimo».
 This is the global rule of `.github/copilot-instructions.md` («Git: local yes, remote
 only the developer») applied to coordination. Children still never mutate history.
 
-The journal is a separate local repository, `../LibreFolio_developer_journal/` (see «Developer Journal & Plan
+The journal is a separate local repository, `../LibreFolio_developer_journal/librefolio/`, this app's folder of the journal repository (see «Developer Journal & Plan
 Methodology» in `CLAUDE.md`). You commit it too, on `main`, by explicit path, when you verify a delivery: a
 delivery's snapshot covers its plan file there as well as the files in its worktree.
 
@@ -123,7 +123,7 @@ letters followed by ` - `, for example `F - Asset data`, `G - BRIM extraction` o
 - the sessions of every coordinator, active or archived (`list_sessions_and_chats`);
 - the section headings of `Release_2/Phase_0/BACKLOG_POST_1.2.md`;
 - the ID prefixes already used in the backlog and the journal
-  (`grep -rE '\b<CODE>-?[0-9]' ../LibreFolio_developer_journal`);
+  (`grep -rE '\b<CODE>-?[0-9]' ../LibreFolio_developer_journal/librefolio`);
 - the codes the developer or the designer use for questions and decisions (for
   example `N1`–`N6`, `Q2`–`Q13`, `GR1`–`GR5`).
 
@@ -274,7 +274,7 @@ at load 78 failed five green tests with 30 s `ReadTimeout`s that passed alone.
   - a child still takes the lock for an E2E it needs to develop or debug, and for mockup photos.
 - **Light checks wait for the load.** `front check`, single unit files, Vitest of a few
   files, ruff/black/Prettier, docs builds: only while the 1-minute load
-  (`sysctl -n vm.loadavg`) is below 50, so that they never starve a running slot.
+  (`cut -d' ' -f1 /proc/loadavg`) is below 50, so that they never starve a running slot.
 - **A slot idle for more than 30 minutes goes to the other coordinator** for that time.
 - **Machine-wide pauses** (a gallery block, a release image build) stop every lane;
   announce start and end to the children.

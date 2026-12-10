@@ -24,7 +24,7 @@ El historial de tipos de cambio, con zoom, desplazamiento, una vista **Abs** / *
 
 ### 📊 [Señales](signals.md)
 
-Indicadores, comparaciones y curvas de índices de referencia dibujadas en el gráfico; nueve indicadores funcionan con tipos de cambio de pares FX.
+Indicadores, comparaciones y curvas de índices de referencia dibujadas en el gráfico; diez indicadores funcionan con tipos de cambio de pares FX.
 
 ### 📐 [Medidas](measures.md)
 

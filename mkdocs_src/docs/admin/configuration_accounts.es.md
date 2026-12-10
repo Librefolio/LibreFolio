@@ -4,9 +4,9 @@ Quién puede **registrarse** en tu LibreFolio, cuántas cuentas puede alojar, el
 el **administrador inicial**; después, dos opciones de la búsqueda de activos: el orden de los proveedores de precios en
 los resultados y la búsqueda web opcional.
 
-- **Dónde escribirlo**: en el archivo `.env` de LibreFolio ([Configuración](configuration.md), la primera página de la guía,
+- **Dónde escribirlo**: en el archivo `.env` de LibreFolio ([Configuración](configuration/index.md), la primera página de la guía,
   explica el archivo y sus otras opciones). Después, reinicia LibreFolio. Con Docker Compose, ejecuta `docker compose up -d`.
-- **Desde dentro de la aplicación**: las opciones correspondientes están en la [Configuración global](settings.md)
+- **Desde dentro de la aplicación**: las opciones correspondientes están en la [Configuración global](settings/index.md)
   (**Configuración › Administración**). Una variable definida prevalece: cada línea de abajo indica cómo.
 
 ---
@@ -14,7 +14,7 @@ los resultados y la búsqueda web opcional.
 ## 👥 Cuentas y altas de usuario {: #accounts }
 
 **Dónde**: en el `.env` de LibreFolio, sección **Accounts** de `.env.example`: descomenta una línea para definirla. Todas
-son opcionales; un valor vacío cuenta como no definido. Sin ellas, decide la [Configuración global](settings.md); tres
+son opcionales; un valor vacío cuenta como no definido. Sin ellas, decide la [Configuración global](settings/index.md); tres
 variables más, para instalaciones hechas con un script y Docker Compose, crean el
 [administrador inicial](#initial-admin) de una nueva instancia.
 
@@ -24,31 +24,30 @@ variables más, para instalaciones hechas con un script y Docker Compose, crean 
 | `LIBREFOLIO_MAX_USERS` | _no definida_ (sin límite) | El máximo de cuentas que puede alojar la instancia: un número entero, como mínimo `1`; cualquier otro valor (`0`, `abc`, `-3`, `1.5`) detiene el servidor al iniciar. Consulta [Cuando la instancia está llena](#user-limit). |
 | `LIBREFOLIO_DEFAULT_LANGUAGE` | _no definida_ | El idioma de las cuentas que no han elegido uno, y de los correos a personas que aún no tienen cuenta: `en`, `it`, `fr` o `es`. No definida: decide el ajuste **Idioma predeterminado**; en una instancia nueva, inglés. |
 | `LIBREFOLIO_DEFAULT_CURRENCY` | _no definida_ | La moneda con la que empiezan las cuentas nuevas: un código ISO 4217 que LibreFolio conozca, como `EUR`, `USD` o `CHF`. No definida: decide el ajuste **Moneda predeterminada**; en una instancia nueva, `EUR`. |
-| `LIBREFOLIO_DEFAULT_TIMEZONE` | _no definida_ | La zona horaria de la aplicación, en la que se leen las horas del [planificador de datos de mercado](settings.md#market-data-scheduler): un nombre IANA como `Europe/Rome` o `America/New_York`. No definida: decide el ajuste **Zona horaria**; en una instancia nueva, `UTC`. |
+| `LIBREFOLIO_DEFAULT_TIMEZONE` | _no definida_ | La zona horaria de la aplicación, en la que se leen las horas del [planificador de datos de mercado](settings/scheduler.md#market-data-scheduler): un nombre IANA como `Europe/Rome` o `America/New_York`. No definida: decide el ajuste **Zona horaria**; en una instancia nueva, `UTC`. |
 | `LIBREFOLIO_PUBLIC_URL` | _no definida_ | La dirección en la que tus usuarios abren LibreFolio, con `http://` o `https://`, como `https://librefolio.example.com`: el inicio de los enlaces de invitación y de restablecimiento de contraseña, y de los enlaces en los correos. |
 | `LIBREFOLIO_LOGIN_LIMIT` | `on` | El límite de inicios de sesión fallidos: `on` u `off`, sin distinguir mayúsculas y minúsculas, incluidos los espacios alrededor del valor. `off` solo para una instancia de pruebas. Cualquier otro valor, incluidos `true`, `1` y `yes`, detiene el servidor al iniciar. Consulta [Inicios de sesión fallidos](#login-limit). |
 
 - **`LIBREFOLIO_REGISTRATION`** — en la aplicación: **Registro**, en la Configuración global. No definida: en una instancia
-  nueva es **Por invitación**, salvo que un administrador lo haya cambiado; una instancia actualizada desde una versión
-  anterior conserva el modo que tenía. Definida: este valor prevalece, y el ajuste global no se puede cambiar desde la aplicación.
+  nueva es **Por invitación**, salvo que un administrador lo haya cambiado. Definida: este valor prevalece, y el ajuste global no se puede cambiar desde la aplicación.
   Las mayúsculas y minúsculas y los espacios alrededor del valor no importan. Sea cual sea el valor, la primera cuenta de una instancia nueva se puede
   crear desde la página de inicio de sesión, con **Regístrate aquí**, y se convierte en el administrador
-  ([Quién puede registrarse](settings.md)); con `LIBREFOLIO_ADMIN_EMAIL`, LibreFolio crea ese administrador
+  ([Quién puede registrarse](settings/index.md)); con `LIBREFOLIO_ADMIN_EMAIL`, LibreFolio crea ese administrador
   directamente en su lugar ([El administrador inicial](#initial-admin)). `open` también muestra a los administradores que abren
   la aplicación desde una dirección fuera de la red local una advertencia que nombra esta variable
-  ([La advertencia de registro abierto](settings.md)).
+  ([La advertencia de registro abierto](settings/index.md)).
 - **`LIBREFOLIO_MAX_USERS`** — cuentan las cuentas activas, y también cada invitación hasta que se usa, se revoca o
   caduca, cada cuenta a la espera de la verificación de su correo mientras su enlace está vigente, y el
   [administrador inicial](#initial-admin) mientras espera su configuración; las cuentas desactivadas no cuentan.
 - **`LIBREFOLIO_DEFAULT_LANGUAGE`, `LIBREFOLIO_DEFAULT_CURRENCY`, `LIBREFOLIO_DEFAULT_TIMEZONE`** — en la aplicación:
-  **Idioma predeterminado** y **Moneda predeterminada** de la [Configuración global](settings.md), **Zona horaria** de la
+  **Idioma predeterminado** y **Moneda predeterminada** de la [Configuración global](settings/index.md), **Zona horaria** de la
   configuración del planificador. La variable se mantiene hasta que un administrador guarda ese ajuste por primera vez;
   desde ese primer guardado prevalece el valor del administrador, incluso cuando vuelve al predeterminado (inglés, `EUR`,
   `UTC`). Idioma y moneda en cualquier caso. El propio servidor siempre funciona en UTC.
 - **`LIBREFOLIO_PUBLIC_URL`** — quién la usa:
-    - la pestaña [Usuarios](users.md) de Configuración › Administración: los diálogos de invitación y de restablecimiento de contraseña rellenan
+    - la pestaña [Usuarios](users/index.md) de Configuración › Administración: los diálogos de invitación y de restablecimiento de contraseña rellenan
       su campo **Dirección del servidor** con ella; sin ella, con la dirección que está usando el navegador del administrador. El administrador puede cambiarla, y el navegador entonces comprueba que este LibreFolio responde allí;
-    - la [línea de comandos](cli_tools.md): la antepone a los enlaces de invitación y de restablecimiento de contraseña que
+    - la [línea de comandos](users/command_line.md): la antepone a los enlaces de invitación y de restablecimiento de contraseña que
       imprime; sin ella, imprime solo la ruta (`/invite#token=…`) y tú añades la dirección;
     - los correos con un enlace, sin fallback a la dirección del navegador: sin ella, ningún correo de invitación,
       ningún correo con el enlace de restablecimiento de contraseña y ningún correo de contraseña olvidada
@@ -59,7 +58,7 @@ variables más, para instalaciones hechas con un script y Docker Compose, crean 
 **Valor incorrecto**, dos comportamientos:
 
 - **`LIBREFOLIO_REGISTRATION` y `LIBREFOLIO_PUBLIC_URL` no detienen el servidor**, a diferencia de las
-  [opciones principales](configuration.md): LibreFolio se mantiene del lado seguro y escribe un error en el registro la primera
+  [opciones principales](configuration/index.md): LibreFolio se mantiene del lado seguro y escribe un error en el registro la primera
   vez que cada proceso del servidor necesita el valor: `Invalid account configuration`, con la variable y su valor
   en `problem` (una dirección que contiene una `@` no se muestra: podría llevar un nombre de usuario o una contraseña) y en
   `consequence` lo que cuesta hasta que lo corrijas:
@@ -67,7 +66,7 @@ variables más, para instalaciones hechas con un script y Docker Compose, crean 
     | Valor incorrecto | Qué hace LibreFolio | `consequence` en el registro |
     | --- | --- | --- |
     | `LIBREFOLIO_REGISTRATION` distinto de los tres modos | El registro está cerrado y el ajuste global permanece bloqueado | `registration stays closed until it is fixed` |
-    | `LIBREFOLIO_PUBLIC_URL` sin `http://` o `https://`, o con un nombre de usuario o una contraseña | Ignorada, como si no estuviera definida: la [línea de comandos](cli_tools.md) imprime solo la ruta y explica por qué bajo cada enlace; los diálogos de la pestaña [Usuarios](users.md) parten de la dirección del navegador; ningún correo con un enlace y, mientras el correo funciona, el registro de inicio tiene también una [advertencia](configuration_security.md#startup-checks) ([Correo](email.md)) | `links show the bare path until it is fixed` |
+    | `LIBREFOLIO_PUBLIC_URL` sin `http://` o `https://`, o con un nombre de usuario o una contraseña | Ignorada, como si no estuviera definida: la [línea de comandos](users/command_line.md) imprime solo la ruta y explica por qué bajo cada enlace; los diálogos de la pestaña [Usuarios](users/index.md) parten de la dirección del navegador; ningún correo con un enlace y, mientras el correo funciona, el registro de inicio tiene también una [advertencia](configuration_security/startup_checks.md#startup-checks) ([Correo](email.md)) | `links show the bare path until it is fixed` |
 
 - **Las otras cinco detienen el servidor al iniciar** con un valor distinto de los permitidos en la tabla de arriba
   (igual que lo hace un valor inutilizable del [administrador inicial](#initial-admin)). El error está en la salida de consola del servidor
@@ -82,10 +81,10 @@ Corrige el valor y después reinicia LibreFolio. Con Docker Compose, ejecuta `do
 Cuando las cuentas activas, las invitaciones pendientes, las cuentas a la espera de la verificación de su correo y un
 [administrador inicial](#initial-admin) a la espera de su configuración alcanzan `LIBREFOLIO_MAX_USERS`:
 
-- nadie puede registrarse sin una invitación, sea cual sea el modo de [Registro](settings.md);
+- nadie puede registrarse sin una invitación, sea cual sea el modo de [Registro](settings/index.md);
 - un enlace de invitación ya enviado sigue funcionando: su plaza se contó cuando se creó;
 - los administradores no pueden crear invitaciones ni reactivar cuentas, salvo desde la
-  [línea de comandos](cli_tools.md): `user create`, `user invite` y `user activate` imprimen una advertencia
+  [línea de comandos](users/command_line.md): `user create`, `user invite` y `user activate` imprimen una advertencia
   y después continúan. `user activate` no imprime ninguna para una cuenta que ya ocupa su plaza: una
   a la espera de la verificación de su correo mientras su enlace está vigente, o el administrador inicial a la espera
   de su configuración.
@@ -152,11 +151,11 @@ revela qué cuentas existen.
   contraseña: no hay nada que limitar ahí;
 - **una contraseña incorrecta en Enviar el enlace de nuevo**: en la página de inicio de sesión, una cuenta a la espera de la verificación de su correo
   tiene **Enviar el enlace de nuevo**, que comprueba el nombre de usuario o la dirección de correo y la contraseña como lo hace un
-  inicio de sesión ([Verificación por correo](email_flows.md#verification)). Cuenta como un inicio de sesión fallido con lo que
+  inicio de sesión ([Verificación por correo](email_flows/verification.md#verification)). Cuenta como un inicio de sesión fallido con lo que
   se escribió, desde la misma dirección; superado el límite, se rechaza antes de comprobar la contraseña, y
   la página indica en cuántos minutos volver a intentarlo. La contraseña correcta borra los fallos de lo que se escribió, como lo hace un
   inicio de sesión correcto. Sus propios límites siguen aplicándose
-  ([Límites de los correos de verificación](email_flows.md#verification-limits)).
+  ([Límites de los correos de verificación](email_flows/verification_limits.md#verification-limits)).
 
 **Qué no cuenta**:
 
@@ -167,7 +166,7 @@ revela qué cuentas existen.
 - los enlaces de invitación y de restablecimiento de contraseña: sus tokens son valores aleatorios largos que nadie puede adivinar, y un límite
   por dirección podría rechazarlos a todos los usuarios detrás del mismo router.
   **¿Olvidaste tu contraseña?** no pide contraseña y tiene sus propios límites: consulta
-  [Contraseñas olvidadas](email_flows.md#forgot-password).
+  [Contraseñas olvidadas](email_flows/forgot_password.md#forgot-password).
 
 **Cómo se cuentan**:
 
@@ -205,11 +204,11 @@ entonces cualquiera puede probar contraseñas sin pausa.
 2. Reinicia LibreFolio. Con Docker Compose, ejecuta `docker compose up -d`.
 
     Ya no se cuenta nada y no se rechaza nada. Cada inicio registra una
-    [advertencia](configuration_security.md#startup-checks), con `accounts.login_limit` en `check`:
+    [advertencia](configuration_security/startup_checks.md#startup-checks), con `accounts.login_limit` en `check`:
     `LIBREFOLIO_LOGIN_LIMIT=off: failed sign-ins are not limited; turn it back on unless this is a test instance`.
     La misma comprobación, bajo demanda, está en la pestaña **Seguridad** de **Configuración › Administración**: una advertencia,
     contada en el número de la pestaña, hasta que el límite vuelva a estar activo («Seguridad» en
-    [Configuración global](settings.md)).
+    [Configuración global](settings/index.md)).
 
 3. Para volver a activar el límite, elimina la variable o ponla en `on`, y después reinicia: se aplica desde el siguiente inicio.
    Cualquier otro valor detiene el servidor al iniciar ([Cuentas y altas de usuario](#accounts)).
@@ -219,13 +218,13 @@ entonces cualquiera puede probar contraseñas sin pausa.
 LibreFolio puede crear por sí mismo el administrador de una instancia nueva, en su primer inicio, para la dirección que le
 indiques: nadie puede registrarse antes y ocupar su lugar. Está pensado para instalaciones hechas con un script o Docker
 Compose. Sin estas variables nada cambia, y la primera cuenta registrada se convierte en el administrador
-([Quién puede registrarse](settings.md)).
+([Quién puede registrarse](settings/index.md)).
 
 | Variable | Predeterminado | Qué hace |
 | --- | --- | --- |
 | `LIBREFOLIO_ADMIN_EMAIL` | _no definida_ | La dirección de correo del administrador. Definirla activa el administrador inicial. |
 | `LIBREFOLIO_ADMIN_USERNAME` | `admin` | El nombre de usuario del administrador: de 3 a 50 caracteres, sin `@`, como en el registro. |
-| `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` | _no definida_ | Opcional: el token del enlace de configuración, para un script que entregue el enlace por sí mismo. De 32 a 200 caracteres, solo letras, dígitos y `-` `.` `_` `~`, ya que viaja en un enlace: la salida de `openssl rand -hex 32`, por ejemplo. `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` lo lee de un archivo en su lugar: consulta [Secretos](configuration_secrets.md#secrets). No definida: LibreFolio genera el token. |
+| `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` | _no definida_ | Opcional: el token del enlace de configuración, para un script que entregue el enlace por sí mismo. De 32 a 200 caracteres, solo letras, dígitos y `-` `.` `_` `~`, ya que viaja en un enlace: la salida de `openssl rand -hex 32`, por ejemplo. `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` lo lee de un archivo en su lugar: consulta [Secretos](configuration_secrets/secrets.md#secrets). No definida: LibreFolio genera el token. |
 
 Un valor vacío cuenta como no definido. Los espacios alrededor del correo y del nombre de usuario no importan; el token se usa
 exactamente como está escrito, así que un espacio en él, incluso al final, lo vuelve inutilizable.
@@ -244,7 +243,7 @@ exactamente como está escrito, así que un espacio en él, incluso al final, lo
 
     1. crea el administrador, aún no activo, con una contraseña aleatoria que nadie conoce: nadie puede iniciar sesión
        con ella todavía;
-    2. pone el [ajuste global](settings.md) **Registro** en **Por invitación**; `LIBREFOLIO_REGISTRATION`,
+    2. pone el [ajuste global](settings/index.md) **Registro** en **Por invitación**; `LIBREFOLIO_REGISTRATION`,
        cuando está definida, sigue decidiendo;
     3. emite un **enlace de configuración**, `/setup#token=…`, que funciona una vez, durante 72 horas.
 
@@ -277,9 +276,9 @@ plaza de `LIBREFOLIO_MAX_USERS`. Un reinicio no emite nada nuevo ni vuelve a esc
 | Advertencia en el registro | Cuándo |
 | --- | --- |
 | `The initial administrator's setup link has expired: run ./dev.py user setup-link…` | El enlace ha caducado |
-| `The initial administrator's setup link was withdrawn (cancelled, or its address changed): run ./dev.py user setup-link…` | El enlace se [canceló](users.md#cancel-setup) o cambió la dirección del administrador |
+| `The initial administrator's setup link was withdrawn (cancelled, or its address changed): run ./dev.py user setup-link…` | El enlace se [canceló](users/waiting.md#cancel-setup) o cambió la dirección del administrador |
 
-Ese comando imprime un nuevo enlace ([Un nuevo enlace de configuración](cli_tools.md)). Un nuevo valor de
+Ese comando imprime un nuevo enlace ([Un nuevo enlace de configuración](users/command_line.md#setup-link)). Un nuevo valor de
 `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` también da un nuevo enlace, en el siguiente inicio.
 
 **Valor inutilizable**: **detiene el servidor al iniciar**, en cualquier instancia, incluida una que ya tiene cuentas:
@@ -291,7 +290,7 @@ Ese comando imprime un nuevo enlace ([Un nuevo enlace de configuración](cli_too
 - un token de menos de 32 o más de 200 caracteres, o con un carácter distinto de letras, dígitos y `-` `.` `_`
   `~`, incluido un espacio;
 - un `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` que no puede dar el token
-  ([Secretos en archivos](configuration_secrets.md#secret-files)).
+  ([Secretos en archivos](configuration_secrets/secrets.md#secret-files)).
 
 El error está en la salida de consola del servidor (`docker compose logs librefolio` con Docker): nombra la
 variable, nunca el token. Corrige el valor y después inicia de nuevo.
@@ -364,7 +363,7 @@ LibreFolio. Con Docker Compose, ejecuta `docker compose up -d`.
 | `LIBREFOLIO_WEB_LINK_FINDER_DDGS_BACKEND` | `auto` | Motores que consulta `ddgs`: `auto` los rota para la mayor cobertura; una lista como `google,bing,duckduckgo` da resultados más estables. |
 | `LIBREFOLIO_WEB_LINK_FINDER_TIMEOUT` | `6` | Límite de tiempo de una búsqueda, en segundos: como mínimo `1`. Cualquier otro valor significa el predeterminado. |
 | `LIBREFOLIO_WEB_LINK_FINDER_MAX` | `5` | Máximo de enlaces devueltos por una búsqueda: un número entero, como mínimo `1`. Cualquier otro valor significa el predeterminado. |
-| `LIBREFOLIO_WEB_LINK_FINDER_API_KEY` | _vacío_ | Clave para el motor `apikey`. `LIBREFOLIO_WEB_LINK_FINDER_API_KEY_FILE` la lee de un archivo en su lugar: consulta [Secretos](configuration_secrets.md#secrets). |
+| `LIBREFOLIO_WEB_LINK_FINDER_API_KEY` | _vacío_ | Clave para el motor `apikey`. `LIBREFOLIO_WEB_LINK_FINDER_API_KEY_FILE` la lee de un archivo en su lugar: consulta [Secretos](configuration_secrets/secrets.md#secrets). |
 
 ??? tip "🔁 Los resultados cambian entre intentos — cuando un activo conocido a veces no se encuentra"
 
@@ -376,6 +375,6 @@ LibreFolio. Con Docker Compose, ejecuta `docker compose up -d`.
 
 ## 🔗 Relacionado
 
-- 📄 **[Configuración](configuration.md)** — Crear el archivo `.env`, opciones principales, parámetros definidos por las herramientas, …
-- 📄 **[Configuración: secretos y configuración de plugins](configuration_secrets.md)** — Secretos, configuración de plugins
-- 📄 **[Configuración: comprobaciones y protecciones](configuration_security.md)** — Comprobaciones de inicio, protecciones del navegador, detener el servidor
+- 📄 **[Configuración](configuration/index.md)** — Crear el archivo `.env`, opciones principales, parámetros definidos por las herramientas, …
+- 📄 **[Configuración: secretos y configuración de plugins](configuration_secrets/index.md)** — Secretos, configuración de plugins
+- 📄 **[Configuración: comprobaciones y protecciones](configuration_security/index.md)** — Comprobaciones de inicio, protecciones del navegador, detener el servidor

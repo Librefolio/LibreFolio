@@ -59,6 +59,8 @@ $s_b$ est la [quote-part de propriété](../../../../user/brokers/sharing.md) du
 - **Réalisé.** $-C$ compte dans la plus-value ou moins-value réalisée de la période et dans la contribution de la position ([P&L période](period-pnl.md)), et est exclu, comme pour une vente, lorsque le coût de la position est incomplet. Le PRU des unités restantes ne change pas.
 - **Rendements.** TWRR et MWRR prennent leurs flux dans les variations de la base de capital, donc l'ajustement n'est pas un flux : la valeur des unités quitte la NAV, et le rendement du jour l'interprète comme une perte.
 
+Un ADJUSTMENT lié à un fractionnement est l'exception (tableau ci-dessus) : il ne fait que redimensionner la quantité. Les unités qui sortent contre de l'argent sont un SELL.
+
 !!! example "Deux actions données"
 
     Devise de reporting EUR, quote-part 100 %. Un dépôt de €500 achète 10 actions à €50 ; le prix monte à €80. Un ADJUSTMENT de −2 actions en donne deux, le prix restant inchangé ce jour-là : $C = 2 \times 50 = 100$.
@@ -74,7 +76,7 @@ $s_b$ est la [quote-part de propriété](../../../../user/brokers/sharing.md) du
 
 ## 🔀 Transferts internes dans les lignes par courtier {: #internal-transfers-broker-lines }
 
-Avec deux courtiers ou plus dans le périmètre, le [graphique P&L](../../../../user/dashboard/charts.md#pnl-line) trace une ligne par courtier. Chaque courtier $b \in S$ a sa propre NAV, son propre capital et son propre P&L :
+Avec deux courtiers ou plus dans le périmètre, le [graphique P&L](../../../../user/dashboard/charts/pnl.md#pnl-line) trace une ligne par courtier. Chaque courtier $b \in S$ a sa propre NAV, son propre capital et son propre P&L :
 
 $$
 \mathrm{PnL}_b(t) = \mathrm{NAV}_b(t) - C_b(t)

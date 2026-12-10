@@ -704,9 +704,6 @@
                 "exact_proof_not_established": "an exact proof was not established",
                 "proof_not_confirmed": "no second search confirmed the proof",
                 "limits_leave_no_rounding_room": "the limits leave no room for rounding"
-              },
-              "portfolio_rebalancer": {
-                "sell_irreducibility_unresolved": "it was not established that no sale can be removed"
               }
             },
             "relativeGap": "Rel. gap",
@@ -991,7 +988,8 @@
             "percentTotal": "A percentage: «35%» means 35% of the cash the plan can invest, {total}.",
             "empty": "Empty field: no limit."
           },
-          "limitsChecking": "Checking the limits…"
+          "limitsChecking": "Checking the limits…",
+          "copyNeedsCopiedAsset": "First copy Assets from LibreFolio"
         },
         "toolErrors": {
           "cleanup_failed": "The calculation finished, but the platform could not clean up after it.",
@@ -1018,7 +1016,6 @@
           "failed": {
             "title": "The copied data could not be read again",
             "body": "Nothing was calculated. Try again, or calculate with the values copied earlier.",
-            "retry": "Try again",
             "proceed": "Calculate with the copied data"
           },
           "notice": {

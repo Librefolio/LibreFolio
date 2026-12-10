@@ -47,8 +47,6 @@ A file you upload is:
 - **personal** when you upload it from this page;
 - **shared** when you upload it from an image picker (your profile picture, in **Profile** or on the Welcome page; a broker icon; an asset icon), because the other users see the picture where you use it.
 
-Files uploaded with an older version of LibreFolio are shared if they are images, personal otherwise.
-
 You can change the visibility of the files you uploaded; an administrator, of any file:
 
 - in the list, right-click the file (on a phone, press and hold it): a personal file offers **Share with everyone**, a shared one **Make personal**;
@@ -60,6 +58,10 @@ The **Visibility** filter, in the column header, keeps only the shared or only t
 
 An image picker's **Existing** tab lists the shared images and your own personal ones, even for an administrator. Picking one of your personal images there makes it shared, and a notice tells you so: the other users can then see it where you used it.
 
+??? info "Data from an earlier version"
+
+    A file uploaded with an earlier version of LibreFolio is shared if it is an image, personal otherwise.
+
 ---
 
 ## 📊 Broker Reports {: #broker-reports }
@@ -68,13 +70,17 @@ An image picker's **Existing** tab lists the shared images and your own personal
     <img class="gallery-img" data-category="files" data-name="brim-tab" alt="Broker Reports Tab" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-These are the statements exported by your brokers, waiting to be imported or already imported. You see the reports of every broker you can access, as Owner, Editor or Viewer. The reports an older version of LibreFolio stored without a broker appear only here: to the administrators, and to the person who uploaded them when LibreFolio recorded who did.
+These are the statements exported by your brokers, waiting to be imported or already imported. You see the reports of every broker you can access, as Owner, Editor or Viewer.
 
 The **Status** column tells you where each file stands:
 
 - **Uploaded** — stored, not analysed yet;
 - **Parsed** — the Import Wizard read it successfully;
 - **Failed** — the analysis failed; the file stays here so you can check it or report it.
+
+??? info "Data from an earlier version"
+
+    A report an earlier version of LibreFolio stored without a broker appears only here: to the administrators, and to the person who uploaded it when LibreFolio recorded who did.
 
 ### 📤 Upload a broker report
 
@@ -92,7 +98,7 @@ Right-click a report for **Preview**, **Download** or **Delete**, or tick severa
 
 ### 🧩 Report sets {: #report-sets }
 
-Some banks split one account across several exports: [Danske Bank](../transactions/import/danske-bank.md), for example, needs a securities export and a cash statement. The exports of such a bank that you upload **together** form a **report set**, and LibreFolio imports them as one, through a **combined file** it builds from them. The **Report set** column tells you where each file stands (the same column appears in a broker's **Uploaded Reports**):
+Some banks split one account across several exports: [Danske Bank](../transactions/import/danske-bank/index.md), for example, needs a securities export and a cash statement. The exports of such a bank that you upload **together** form a **report set**, and LibreFolio imports them as one, through a **combined file** it builds from them. The **Report set** column tells you where each file stands (the same column appears in a broker's **Uploaded Reports**):
 
 | Badge | Meaning |
 |:--|:--|
@@ -128,11 +134,11 @@ Only administrators see what follows; other users find neither on the page.
 
 ### 📊 The space used {: #space-used }
 
-Above the tabs, a bar shows how much room the instance takes, split into the **database**, the **uploaded files**, the **broker reports**, the **backups** and the **other LibreFolio files**. With no limit set it is drawn against the disk, with the other files of the disk in grey; with a limit, against that limit. Under the bar, in the closed **Advanced** panel, you set **LibreFolio total space (MB)**, `0` for no limit; the same field is in the [Global Settings](../../admin/settings.md) of an administrator. Past the limit the bar warns you, and LibreFolio refuses a new file or report that would add to it, saying how much to raise the total space to; nothing is deleted. The bar reads again with the **Reload** button (the circular-arrows icon) in the page header. How to read it, and what sets the limit: [The Space Bar](../../admin/backup_restore.md#space-used).
+Above the tabs, a bar shows how much room the instance takes, split into the **database**, the **uploaded files**, the **broker reports**, the **backups** and the **other LibreFolio files**. With no limit set it is drawn against the disk, with the other files of the disk in grey; with a limit, against that limit. Under the bar, in the closed **Advanced** panel, you set **LibreFolio total space (MB)**, `0` for no limit; the same field is in the [Global Settings](../../admin/settings/index.md) of an administrator. Past the limit the bar warns you, and LibreFolio refuses a new file or report that would add to it, saying how much to raise the total space to; nothing is deleted. The bar reads again with the **Reload** button (the circular-arrows icon) in the page header. How to read it, and what sets the limit: [The Space Bar](../../admin/backup_restore/space.md#space-used).
 
 ### 🗃️ The Backups tab {: #backups-tab }
 
-The **Backups** tab lists the backups LibreFolio keeps on the server, with their date, origin, type and size. For each one you can **Download** or **Delete** it. The same list is in **Settings › Administration › Backup**, where you also set the automatic clean-up: see [Backups Kept on the Server](../../admin/backup_restore.md#kept-backups).
+The **Backups** tab lists the backups LibreFolio keeps on the server, with their date, origin, type and size. For each one you can **Download** or **Delete** it. The same list is in **Settings › Administration › Backup**, where you also set the automatic clean-up: see [Backups Kept on the Server](../../admin/backup_restore/kept.md#kept-backups).
 
 ---
 
@@ -140,7 +146,7 @@ The **Backups** tab lists the backups LibreFolio keeps on the server, with their
 
 - 🌐 **Static resources** — every signed-in user can see the shared ones; a personal file, only the person who uploaded it and the administrators (see [Shared or personal](#visibility)). Deleting a file and changing its visibility belong to whoever uploaded it, and to an administrator.
 - 🔐 **Broker reports** — only the users with access to the broker can see them; uploading and deleting need Owner or Editor access. An administrator can see and delete every report.
-- 📏 **Size** — up to the limit the administrator sets in [Global Settings](../../admin/settings.md): 10 MB unless changed.
+- 📏 **Size** — up to the limit the administrator sets in [Global Settings](../../admin/settings/index.md): 10 MB unless changed.
 - 🚫 **File types** — programs and scripts (such as `.exe`, `.sh` or `.py` files) are refused as static resources; broker reports must be CSV or Excel files.
 
 Where the files live on the server is described in [Filesystem Structure](../../admin/filesystem.md).

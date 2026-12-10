@@ -1,0 +1,90 @@
+# 🖱️ Restore from Settings › Administration › Backup {: #restore-settings }
+
+The **Restore an archive** card, under **Back up the instance**, puts a backup back in place of the data of every user. The server checks the archive on a copy first, shows you a report, and changes nothing until you confirm: if you may want today's data back, [make a backup first](create_app.md#settings-backup).
+
+---
+
+## ♻️ Restore an Archive {: #restore-steps }
+
+1. **Choose the archive.** Click **Choose an archive…** and pick a `.zip` or a secure `.lfbk` made by LibreFolio, here or elsewhere. The **Restore an archive** window opens, and the next steps go on in it. A `.zip` goes to the server at once, with a progress bar: **Stop sending** stops it, nothing is kept.
+2. **Type the password**, for a secure backup: the window asks for it before sending anything. Fill in **Password of the backup** and click **Check the backup**. A wrong password answers *Wrong password, or the file was changed: type the password again.*; the archive stays on the server, and the next try does not send it again. **Cancel** forgets the file.
+3. **Let it be checked.** The server checks the archive on a copy, as `backup restore --dry-run` does ([Check a Backup](check.md#check)), phase by phase. **Stop the check** drops it; a check still running is dropped as soon as it ends.
+4. **Read the report**, in the **What this restore would do** window ([below](#what-the-report-says)). Closing the window, during the check or after it, keeps the check for later.
+5. **Type the word.** The window shows a real word, picked at random, of 6 to 10 letters in the language of the interface: type it by hand, since the field refuses pasted and dropped text. For an archive that cannot be restored, neither the word nor **Restore and restart** appears: only the button that drops it.
+6. **Restore and restart.** LibreFolio stops at once, for everyone, and a window covers the page: **LibreFolio is restarting**. Whatever supervises LibreFolio starts it again, and that start applies the restore ([The Start After a Restore](next_start.md#next-start)).
+
+!!! tip "🗃️ Restore a backup the server keeps"
+
+    **Restore**, on a row of [Backups on the Server](kept.md#kept-backups) (here or in **Files › Backups**), opens the **Restore a backup** window: the server takes that backup as the archive, with no download or upload, and the steps go on from the password. A sealed backup of a hosting panel opens only with the private key of its recipients: it is not restored here.
+
+!!! info "🔤 Why a word to type"
+
+    The word guards against a hasty click, not against an administrator: the API and the command line do without it.
+
+---
+
+## 📋 What the Report Says
+
+<!-- [Screenshot Placeholder: settings/restore-report — the What this restore would do window, with the archive, the database, the ledger totals, the administrators of the backup and the word to type] -->
+
+- 🏷️ **The archive**: who made it, with which version of LibreFolio and when.
+- 🗄️ **The database**: at the version of this LibreFolio, or brought to it on the copy, with the migrations listed and the fixes applied to the copy.
+- 📦 **The size**: the files and their size, the size of the database, the tables whose rows the update changed, and a bar of what the backup holds.
+- 🗝️ **The keys**: whether the backup carries the instance key of where it comes from (either way, this LibreFolio keeps its own), and how many saved keys of the data providers are re-encrypted or must be entered again ([The Instance Key](instance_key.md#instance-key)).
+- 🧮 **The ledger totals**: the same as when the backup was made, different on the lines listed ([how to read them](../backup_moving.md#check-refused)), not recorded, recorded by another version of the method or unreadable.
+- 👑 **The administrators of the backup**: after the restore you sign in with one of them, with the password of then; every session open now ends, and invitations and links sent before expire.
+- 🔑 **Check a password before you restore**: pick an administrator in **Administrator of the backup**, type **Their password** and click **Verify**. The password is compared with the backup only: never stored, written to the log or sent back.
+- 🚫 **Warnings and blockers**: warnings let the restore go on; a backup without an active administrator, or a restore that would pass the [space limit](space.md#past-the-limit), forbids it. Such a check gives its space back at once, and the report stays on screen until you close it.
+- ⏰ **Until when** the uploaded archive is kept: 24 hours after the check.
+
+Under the report: **Drop this archive** drops the check and its copy, nothing is restored. **I'll decide later** closes the window and keeps the check: the card shows *A restore waits for your decision until …*, with **Resume**, which opens the same report again, and **Discard**, from any tab or device of an administrator.
+
+---
+
+## 🏁 How It Went
+
+When LibreFolio answers again, the page shows the outcome.
+
+<div class="lf-screenshot-carousel" data-carousel="restore-outcome" data-carousel-interval="4000" data-show-titles="true">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="settings" data-name="restore-rolled-back" data-title="The restore did not go through" alt="The window that covers the page after a restore that was rolled back, with the reason and the Back to Backup button">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="settings" data-name="restore-last-result" data-title="The last result on the restore card" alt="The Restore an archive card with the last result: the data is as it was before, with when and why">
+</div>
+
+| Outcome | What you see | What to do |
+| --- | --- | --- |
+| ✅ **It worked** | The sign-in page, with no message: every session has ended | Sign in with an administrator of the backup, with the password it had when the backup was made |
+| ↩️ **It did not go through** | **The restore did not go through**, with the reason. *The data is as it was before: …* means rolled back; *LibreFolio restarted, but the restore was not applied.* means a start left it waiting | **Back to Backup**, then [What Settings › Administration › Backup Says](../backup_moving.md#restore-settings-problems) |
+| ⏳ **It takes long** | After a minute: *LibreFolio has not come back yet …* or, if it never stopped, *LibreFolio has not stopped …*, with **Back to Backup** | Start or restart LibreFolio yourself: the restore is applied at that start ([What Settings › Administration › Backup Says](../backup_moving.md#restore-settings-problems)) |
+
+??? info "🎟️ How the page knows the outcome"
+
+    The page reads the outcome with a one-time ticket received from the restart request, valid one hour and kept only in the memory of the tab: no session is needed.
+
+    Without the ticket (page reloaded, more than an hour of waiting, restart from the command line) the page goes by its session. Without `JWT_SECRET`, which signs everyone out at every start ([Keep Users Signed In After a Restart](../index.md#session-persistence)), it goes to the sign-in page whatever the outcome; once you are in, **Settings › Administration › Backup** says whether the restore went through.
+
+    **Back to Backup** passes through the sign-in page if the restart ended your session, or through the block page on an instance blocked meanwhile.
+
+---
+
+## ⏳ A Restore Waiting
+
+A restore confirmed and not applied yet takes the place of **Choose an archive…**: one confirmed from the command line, or here when LibreFolio did not stop or a start left it waiting. The card says **A restore waits for the next start of LibreFolio**, with the backup, who confirmed it (`cli` from the command line), when, and the reason if a start left it waiting.
+
+| Button | What it does |
+| --- | --- |
+| **Restart now and restore** | Stops LibreFolio, as **Restore and restart** does; the page waits for it the same way |
+| **Cancel the restore** | Drops it with its checked copy, as `backup pending --cancel` does: the data stays as it is |
+
+While a start applies the restore, the card says *A start of LibreFolio is applying the restore.*
+
+---
+
+## 💡 Good to Know {: #restore-app-notes }
+
+- 👑 **One check at a time**, wherever it started: here, in another tab or on the command line (*Another archive is being checked: try again when it ends.*).
+- 🔄 **A reload keeps following** the check and the report, and any other tab or device of an administrator picks it up from the Backup tab. After 24 hours the confirmation answers *The check is too old: check the archive again.*
+- 📏 **Size limits.** If the installation limits the size of the archives, the card says so (*Archives up to 500 MB.*) and refuses a larger file before sending anything: [Restore Size Limits](restore_limits.md#restore-upload-limit).
+- 💽 **Room on the disk** for the archive, its copy during the check and, for a secure backup, the decrypted archive: how much, in [Check a Backup](check.md#compare). Both the archive and its unpacked copy count towards the [space limit](space.md#space-used) until the restore ends or is dropped.
+- 🔑 **The password** of a secure backup goes to the server only with the request that starts the check, which tries it at once: never stored, written to the log or sent back. The field empties as soon as you send it.
+- ❌ **A refusal** of the upload, the check or the confirmation, or a server that does not answer, shows on the card with the reason. **Try again** reads the state of the restore again; to send an archive again, **Choose an archive…** ([The Check Refuses the Archive](../backup_moving.md#check-refused)).
+- 🖥️ **Nothing restarts LibreFolio**, such as a host installation started by hand: [start the server](../cli_tools/server.md#start-the-server) yourself once it has stopped; the page waits for it ([Who Starts LibreFolio Again](next_start.md#supervisors)).

@@ -99,7 +99,7 @@ over the family map instead of $c$ — every ETF subtype to `ETF`, `CROWDFUND_RE
 counterpart.
 The type badge follows the family, not the content: an *Equity ETF* badge has the blue of the ETF family, and a small dot in it shows what the fund contains. How the
 dashboard presents allocation by type is described in the
-[Allocation Panel](../../../user/dashboard/charts.md#allocation-panel).
+[Allocation Panel](../../../user/dashboard/charts/allocation-panel.md).
 
 Two exceptions deserve a sentence each:
 

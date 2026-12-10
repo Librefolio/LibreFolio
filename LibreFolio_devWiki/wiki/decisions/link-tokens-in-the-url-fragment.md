@@ -61,7 +61,7 @@ Option 2.
 ## Links
 - [[domains/auth]]
 - [[features/F-001]]
-- Source: `LibreFolio_developer_journal/Release_2/Phase_1/02_accounts/plan-phase01Accounts.prompt.md`, sections
+- Source: `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/02_accounts/plan-phase01Accounts.prompt.md`, sections
   «A5b.3» and «A5b.1».
 
 ## Source files
@@ -74,4 +74,4 @@ Option 2.
 | Invitation page | `frontend/src/routes/invite/+page.svelte` |
 | Password-reset page | `frontend/src/routes/reset-password/+page.svelte` |
 | Access-log credential mask (since `a6f6d4511`) | `backend/app/logging_config.py` |
-| Security mkdocs | `mkdocs_src/docs/developer/architecture/security.md` |
+| Security mkdocs | `mkdocs_src/docs/developer/architecture/security/account-token-links.md` |

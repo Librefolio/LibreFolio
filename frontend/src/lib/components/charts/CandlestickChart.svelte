@@ -575,7 +575,7 @@
                 if (p.seriesName === 'Volume') {
                     const vol: number = p.value ?? 0;
                     const volFmt = formatVolume(vol);
-                    html += `<div style="color:${neutrals.tooltip.candlestickBox.muted};font-size:11px;margin-top:3px">Vol: ${volFmt}</div>`;
+                    html += `<div style="color:${neutrals.tooltip.candlestickBox.muted};font-size:11px;margin-top:3px">${escapeHtml($t('signals.dataFields.volume'))}: ${volFmt}</div>`;
                     continue;
                 }
 

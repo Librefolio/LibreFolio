@@ -14,7 +14,7 @@ Sur la page de détail d'un actif, sélectionnez **Export IA** dans la barre d'o
 L'export porte sur l'actif ouvert sur la page, dans la devise affichée par la page, en prenant comme date d'export le dernier jour
 de la plage de dates de la page. Votre position compte les courtiers dans lesquels vous détenez une part supérieure à 0 %,
 chacun à **votre part**, tant dans les positions que dans les lots FIFO ; les courtiers qui sont seulement partagés avec vous sont
-exclus. Le panneau [Analyse des lots FIFO](../dashboard/positions.md#fifo-lots-analysis) de l'application affiche quant à
+exclus. Le panneau [Analyse des lots FIFO](../dashboard/positions/lots.md) de l'application affiche quant à
 lui les montants complets de chaque courtier ; ses lots et ceux de l'export peuvent donc différer pour un courtier que
 vous codétenez.
 

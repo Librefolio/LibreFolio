@@ -4,7 +4,7 @@ Components for user notifications, contextual information, loading states, and t
 
 ---
 
-## 🔔 ToastContainer
+## 🔔 ToastContainer {: #toastcontainer }
 
 Global container for **toast notifications** (success, error, info, warning). Components never
 mount it: they call the store `toasts` (`lib/stores/app/toastStore.svelte.ts`).
@@ -44,7 +44,7 @@ pages with `entityDetailLinkHtml({kind: 'asset', id} | {kind: 'fx', slug}, label
 
 ---
 
-## ℹ️ InfoBanner { #infobanner }
+## ℹ️ InfoBanner {: #infobanner }
 
 An inline **banner** for contextual information or warnings (`ui/feedback/InfoBanner.svelte`).
 
@@ -61,11 +61,12 @@ sync and import modals, `RegisterCard`.
 
 ---
 
-## 🛡️ DataQualityBanner { #dataqualitybanner }
+## 🛡️ DataQualityBanner {: #dataqualitybanner }
 
-The **unified data quality banner component** for surfacing data warnings across the dashboard, asset detail, and forex detail pages. Replaces ad-hoc inline banners with a standardized `DataQualityIssue` model.
+The **unified data quality banner** for data warnings on the dashboard, the asset detail and the FX detail pages,
+built on one standard model, `DataQualityIssue`.
 
-See [DataQualityBanner Developer Manual](../../data-quality-banner.md) for full documentation.
+See [DataQualityBanner Developer Manual](../../data-quality-banner/index.md) for full documentation.
 
 **Modes**:
 
@@ -74,11 +75,13 @@ See [DataQualityBanner Developer Manual](../../data-quality-banner.md) for full 
 
 **CTA**: actions are emitted via `onaction(action, target, issue)` — the component does not navigate or open modals directly.
 
-**Used by**: Dashboard (`/dashboard`), Asset detail (`/assets/:id`), FX detail (`/fx/:pair`), and the risk panels (`AssetSetRiskPanel`, `RiskPanelHeader`).
+**Used by**: Dashboard (`/dashboard`, through `PortfolioView` and `PortfolioBanners`), Asset detail (`/assets/:id`), FX
+detail (`/fx/:pair`), the risk panels (`AssetSetRiskPanel`, `RiskPanelHeader`) and the lots analysis
+(`LotDataQualityBanner`, `LotAnalysisFailedNotice`).
 
 ---
 
-## ⏳ LoadingSpinner
+## ⏳ LoadingSpinner {: #loadingspinner }
 
 A simple **animated spinner** for async loading states (`ui/feedback/LoadingSpinner.svelte`).
 
@@ -90,7 +93,7 @@ A simple **animated spinner** for async loading states (`ui/feedback/LoadingSpin
 
 ---
 
-## 💡 Tooltip
+## 💡 Tooltip {: #tooltip }
 
 **Hover/tap tooltip** with automatic positioning (`ui/feedback/Tooltip.svelte`).
 
@@ -112,33 +115,33 @@ A simple **animated spinner** for async loading states (`ui/feedback/LoadingSpin
   an `interactiveChild`'s action, lets the key go on
 - `interactiveChild`: when the child is itself a button or a link, the wrapper does not add its own
   `role="button"` and tab stop
-- **Screen reader** (plain mode, where the wrapper is the button): `label` is the trigger's name, for a trigger whose
-  content has none, an icon. Say what it is about, with `common.aboutLabel` («About {label}») beside a field label or a
-  short word for a status sign (`common.note`, `common.warning`, `common.error`), never the help itself. The help is
-  the description, closed or open: plain text, HTML reduced to its text, a formula read as its MathML. A trigger with
-  words keeps them as its name
+- **Screen reader, the name** (plain mode, where the wrapper is the button): `label` is the trigger's name, for a
+  trigger whose content has none, an icon. Say what it is about, with `common.aboutLabel` («About {label}») beside a
+  field label or a short word for a status sign (`common.note`, `common.warning`, `common.error`), never the help itself
+- **Screen reader, the description**: the help is the description, closed or open: plain text, HTML reduced to its
+  text, a formula read as its MathML. A trigger with words keeps them as its name
 - A hand-built help button (`interactiveChild`) names itself and describes itself with `use:describedBy={help}`
   (`ui/feedback/describedBy.ts`): the same mechanism as the plain wrapper and `pressable`, a hidden text in `body`
   listed in `aria-describedby` beside the caller's own ids. Never the whole help as `aria-label`
 - `openOnFocus` (off by default): the tooltip opens at once when the keyboard brings the focus inside the trigger, and
   closes when it leaves; a focus given by a click does not open it. For an icon whose name is its tooltip (the compact
-  selection bar of a section head, 77 SEL-D2)
+  selection bar of a section head)
 - `showIf(trigger)` (absent by default): asked at the moment of opening, by every path; `false` opens nothing. The
   selection bar uses it to name an action only while its word is hidden
 - `anchor` (absent by default): an element to place the tooltip against, instead of the trigger. The tooltip goes beside
   it (the asked side, then the other), level with the trigger; with no room on either side, above it, else below it, so
-  it never covers the anchor. The row menu passes itself: the reason of a disabled item never hides the other items,
-  even on a phone (77 SEL-M)
+  it never covers the anchor
+- The row menu passes itself as `anchor`: the reason of a disabled item never hides the other items, even on a phone
 
 **Used by**: Toolbar buttons, icon-only buttons, info badges, `DocsLink`.
 
 ---
 
-## 🔎 ExplainLabel { #explainlabel }
+## 🔎 ExplainLabel {: #explainlabel }
 
-A **text that explains** (`ui/feedback/ExplainLabel.svelte`, project 85, rule R1): the label itself is the trigger, in
-place of an ⓘ beside it. A button that only explains (`pressable` with `explainOnly`), with a dotted line under the text;
-never in a table head, where `DataTableColumnHeader` does the same job.
+A **text that explains** (`ui/feedback/ExplainLabel.svelte`): the label itself is the trigger, in place of an ⓘ beside
+it. It is a button that only explains (`pressable` with `explainOnly`), with a dotted line under the text. It is never in
+a table head, where `DataTableColumnHeader` does the same job.
 
 - `text` is the visible label and its name; `help` the explanation, shown in the bubble and read as the description
   (`math` for inline `$…$` LaTeX, which a screen reader hears as its MathML, never as TeX)
@@ -151,7 +154,10 @@ never in a table head, where `DataTableColumnHeader` does the same job.
   Without it the text wraps and the dotted line follows every line
 - The button ratchet counts its `<button>` as an exception: a control with no action of its own
 
-**Used by**: the About tab, the cost basis of a transaction, the import's fields to complete, the scheduled investment
-(interest type and day count, with their guide), the sync result («12↓», «3Δ»), a broker's operating profile and lot
-custody, the signal legend and parameters, the asset window («Active», «Benchmark», other identifiers: a switch keeps the
-label as its name through `labelledby`), the risk lab's benchmark; the button lab (`/button-lab`, «Texts that explain»).
+**Used by**:
+
+- the About tab, the cost basis of a transaction, the import's fields to complete
+- the scheduled investment (interest type and day count, with their guide), the sync result («12↓», «3Δ»)
+- a broker's operating profile and lot custody, the signal legend and parameters, the risk lab's benchmark
+- the asset window («Active», «Benchmark», other identifiers): a switch keeps the label as its name through `labelledby`
+- the button lab (`/button-lab`, «Texts that explain»)

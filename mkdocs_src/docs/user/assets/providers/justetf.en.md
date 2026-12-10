@@ -2,7 +2,7 @@
 
 justETF prices European ETFs by their ISIN, in euros, US dollars, Swiss francs or British pounds.
 A fund's description and its country and sector breakdowns come from its
-[profile data](../detail/profile.md), which the justETF enricher reads.
+[profile data](../detail/profile/index.md), which the justETF enricher reads.
 
 ## 🔍 What It Offers
 
@@ -19,7 +19,7 @@ A fund's description and its country and sector breakdowns come from its
 
 1. Choose **JustETF** as **Provider**.
 2. Type the fund's **ISIN**, for example `IE00B4L5Y983` (iShares Core MSCI World).
-3. In `currency`, pick `EUR` (the default), `USD`, `CHF` or `GBP`: every price of the asset is
+3. In **Price currency**, pick `EUR` (the default), `USD`, `CHF` or `GBP`: every price of the asset is
    stored in that currency.
 
 ### 💱 Pick the Currency in Search {: #search-currency }

@@ -83,8 +83,8 @@ first trade (``build_preview``, twice), the day after the first checkpoint and t
 of H0 (``apply_history``) — stop at 0001-01-01 and 9999-12-31 instead of raising
 OverflowError. Each test drives one of them; its case one day inside the edge is a guard.
 
-Design: LibreFolio_developer_journal/Release_2/phases/26_brimDanskeBank/design-phase00BrimReportSets.md (v5.3), §3.1–§3.5 and §3.8
-Plan: LibreFolio_developer_journal/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep4Implementation.prompt.md, §3 A1 and A2
+Design: LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/design-phase00BrimReportSets.md (v5.3), §3.1–§3.5 and §3.8
+Plan: LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep4Implementation.prompt.md, §3 A1 and A2
 """
 
 from __future__ import annotations

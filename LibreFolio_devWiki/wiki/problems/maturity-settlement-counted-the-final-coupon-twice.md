@@ -58,4 +58,4 @@ three failing on the settlement, and the current code passed them.
 | Tests (J-39 section) | `backend/test_scripts/test_services/test_synthetic_yield.py` |
 | Golden net | `backend/test_scripts/fixtures/scheduled_investment/accrual_golden.json` |
 | Developer docs | `mkdocs_src/docs/developer/backend/assets/provider_scheduled_investment.md` |
-| Plan | `LibreFolio_developer_journal/Release_2/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md` |

@@ -58,4 +58,4 @@ from the same host, and no product code changes. A URL that does not end in `/fa
 | Gallery spec (outer `beforeEach`) | `frontend/e2e/gallery.spec.ts` |
 | The favicon fallback of a broker logo | `frontend/src/lib/utils/broker/brokerIconChain.svelte.ts` |
 | Portal origin helpers | `frontend/src/lib/utils/broker/brokerHelpers.ts` |
-| Journal | `LibreFolio_developer_journal/Release_2/Phase_0/27_releaseImages/plan-phase00ReleaseGallery.prompt.md` |
+| Journal | `LibreFolio_developer_journal/librefolio/Release_2/phases/27_releaseImages/plan-phase00ReleaseGallery.prompt.md` |

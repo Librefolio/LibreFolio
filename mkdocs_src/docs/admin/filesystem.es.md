@@ -63,7 +63,7 @@ backend/data/
 
 - 📎 `app.db-wal` y `app.db-shm`: archivos de trabajo de SQLite (modo WAL), presentes mientras se ejecuta el servidor. Nunca copies `app.db` solo mientras el servidor está en marcha.
 - 🔒 `app.db.post-migration.lock`: archivo vacío usado al arrancar; déjalo en su sitio.
-- 🗑️ `app.db.pre-<fix>-<UTC time>.bak`: copia que se conserva tras un [arreglo posterior a la migración](cli_tools.md#post-migration-fixes) fallido. Bórrala cuando ya no la necesites.
+- 🗑️ `app.db.pre-<fix>-<UTC time>.bak`: copia que se conserva tras un [arreglo posterior a la migración](cli_tools/post_migration_fixes.md#post-migration-fixes) fallido. Bórrala cuando ya no la necesites.
 
 ### 🖼️ `custom-uploads/`
 
@@ -126,26 +126,26 @@ Una línea escrita durante una petición lleva su `request_id`; cuando algo fall
 
 ### ♻️ `.restore/`
 
-Se crea la primera vez que se comprueba un archivo para una restauración, con permisos `0700`. Contiene los archivos subidos, sus copias abiertas y la restauración confirmada para el siguiente arranque. Nunca forma parte de una [copia de seguridad](backup_restore.md): no lo toques.
+Se crea la primera vez que se comprueba un archivo para una restauración, con permisos `0700`. Contiene los archivos subidos, sus copias abiertas y la restauración confirmada para el siguiente arranque. Nunca forma parte de una [copia de seguridad](backup_restore/index.md): no lo toques.
 
 ### 🎫 `panel_tickets.sqlite3`
 
-Solo está presente cuando un panel de alojamiento abre tu instancia. No está en una [copia de seguridad](backup_restore.md) y una restauración no lo toca; puede quedar fuera de una copia manual.
+Solo está presente cuando un panel de alojamiento abre tu instancia. No está en una [copia de seguridad](backup_restore/index.md) y una restauración no lo toca; puede quedar fuera de una copia manual.
 
 ### 🗄️ `cache/`
 
-`pdf-fonts/`: las fuentes de chino, japonés y coreano que la vista previa de PDF descarga en el primer uso cuando el PDF las utiliza; consulta [la política de seguridad de contenido](configuration_security.md#csp).
-Borrarlo no hace perder nada; no forma parte de una [copia de seguridad](backup_restore.md).
+`pdf-fonts/`: las fuentes de chino, japonés y coreano que la vista previa de PDF descarga en el primer uso cuando el PDF las utiliza; consulta [la política de seguridad de contenido](configuration_security/csp.md#csp).
+Borrarlo no hace perder nada; no forma parte de una [copia de seguridad](backup_restore/index.md).
 
 ### 🔐 `secrets/`
 
-- 🔑 `instance.key` es la [clave de instancia](configuration_secrets.md#instance-key), a partir de la cual LibreFolio deriva sus claves de cifrado. Si falta, LibreFolio lo trata como un primer uso: crea una clave nueva y lo que se cifró con la antigua ya no se puede leer.
-- 🔒 Carpeta `0700`, archivo `0600`, propiedad del usuario que ejecuta LibreFolio. De lo contrario, el [registro de inicio](configuration_security.md#startup-checks) muestra una advertencia, o un error si LibreFolio no puede abrirlos.
-- ⛔ Nunca edites, sustituyas ni borres el `instance.key` en uso. Si está dañado, o si LibreFolio ya ha sustituido una clave perdida por una nueva: detén LibreFolio y vuelve a poner tu copia antes de que alguien introduzca de nuevo un secreto de plugin; consulta [La clave de instancia](configuration_secrets.md#instance-key).
+- 🔑 `instance.key` es la [clave de instancia](configuration_secrets/instance_key.md#instance-key), a partir de la cual LibreFolio deriva sus claves de cifrado. Si falta, LibreFolio lo trata como un primer uso: crea una clave nueva y lo que se cifró con la antigua ya no se puede leer.
+- 🔒 Carpeta `0700`, archivo `0600`, propiedad del usuario que ejecuta LibreFolio. De lo contrario, el [registro de inicio](configuration_security/startup_checks.md#startup-checks) muestra una advertencia, o un error si LibreFolio no puede abrirlos.
+- ⛔ Nunca edites, sustituyas ni borres el `instance.key` en uso. Si está dañado, o si LibreFolio ya ha sustituido una clave perdida por una nueva: detén LibreFolio y vuelve a poner tu copia antes de que alguien introduzca de nuevo un secreto de plugin; consulta [La clave de instancia](configuration_secrets/instance_key.md#instance-key).
 - ♻️ Cuando restaures el directorio de datos, vuelve a poner `secrets/` con él antes de iniciar LibreFolio. Nunca inicies LibreFolio con datos restaurados sin su `secrets/`.
 - ⚙️ Con la clave en `LIBREFOLIO_INSTANCE_KEY` o `LIBREFOLIO_INSTANCE_KEY_FILE`, LibreFolio no usa esta carpeta.
 
-🔗 Para desarrolladores: [El directorio de datos en disco](../developer/architecture/database/index.md#data-directory) — cada archivo, su formato y el código que lo escribe, incluido `scenario_catalog/`.
+🔗 Para desarrolladores: [El directorio de datos en disco](../developer/architecture/database/data_directory.md#data-directory) — cada archivo, su formato y el código que lo escribe, incluido `scenario_catalog/`.
 
 ---
 
@@ -164,16 +164,16 @@ LIBREFOLIO_TEST_DATA_DIR=/path/to/test   # test data directory
 - ./LibreFolio-data:/app/backend/data/prod-docker
 ```
 
-Las demás variables y el archivo `.env`: [Configuración](configuration.md).
+Las demás variables y el archivo `.env`: [Configuración](configuration/index.md).
 
 ---
 
 ## 💾 Copia de seguridad {: #backup }
 
-La forma recomendada es un archivo de copia de seguridad, creado mientras LibreFolio sigue en funcionamiento: [Copia de seguridad, restauración y traslado de tu instancia](backup_restore.md).
+La forma recomendada es un archivo de copia de seguridad, creado mientras LibreFolio sigue en funcionamiento: [Copia de seguridad, restauración y traslado de tu instancia](backup_restore/index.md).
 
-- **Desde la línea de comandos**, `./dev.py backup create`: un zip de la base de datos, los archivos subidos, los informes del bróker y los escenarios de estrés; de forma predeterminada, en una carpeta propia dentro de `<data>/backups/`. Consulta [Copia de seguridad de la instancia](cli_backup.md#backup) y, para el comando en el contenedor, [Copia de seguridad con Docker](cli_backup.md#backup-docker).
-- El archivo **deja fuera `secrets/`**, del que haces una copia de seguridad por separado ([Qué respaldar](#what-to-back-up)), a menos que lo hagas [seguro](backup_restore.md#secure) con `--encrypt`: un archivo seguro contiene la clave de instancia que generó LibreFolio.
+- **Desde la línea de comandos**, `./dev.py backup create`: un zip de la base de datos, los archivos subidos, los informes del bróker y los escenarios de estrés; de forma predeterminada, en una carpeta propia dentro de `<data>/backups/`. Consulta [Copia de seguridad de la instancia](cli_backup/index.md#backup) y, para el comando en el contenedor, [Copia de seguridad con Docker](cli_backup/docker.md#backup-docker).
+- El archivo **deja fuera `secrets/`**, del que haces una copia de seguridad por separado ([Qué respaldar](#what-to-back-up)), a menos que lo hagas [seguro](backup_restore/secure.md#secure) con `--encrypt`: un archivo seguro contiene la clave de instancia que generó LibreFolio.
 - La alternativa es copiar el directorio de datos a mano, como se muestra a continuación.
 
 ### 📦 Copia de seguridad simple
@@ -188,7 +188,7 @@ La forma recomendada es un archivo de copia de seguridad, creado mientras LibreF
 
     Resultado: una copia completa y con fecha de `<data>`.
 
-Esta copia, como la de Docker de abajo, también incluye `backups/`, con todas las copias de seguridad que LibreFolio conserva allí ([Copias de seguridad conservadas en el servidor](backup_restore.md#kept-backups)): elimina primero las que ya no necesites, configura la [limpieza automática](backup_restore.md#backup-cleanup) o deja la carpeta fuera.
+Esta copia, como la de Docker de abajo, también incluye `backups/`, con todas las copias de seguridad que LibreFolio conserva allí ([Copias de seguridad conservadas en el servidor](backup_restore/kept.md#kept-backups)): elimina primero las que ya no necesites, configura la [limpieza automática](backup_restore/kept.md#backup-cleanup) o deja la carpeta fuera.
 
 ### 🐳 Copia de seguridad con Docker
 

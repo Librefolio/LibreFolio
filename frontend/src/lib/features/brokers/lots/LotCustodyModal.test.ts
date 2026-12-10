@@ -2,7 +2,7 @@
 /**
  * LotCustodyModal — the lot's opening value is the backend's `original_cost` (workstream Y, lot Y12a, U8).
  *
- * The contract. The modal's summary shows the lot's opening value (`brokers.lots.modal.openingValue`). By U8 (plan
+ * The contract. The modal's summary shows the lot's opening value (`brokers.lots.openingValue`). By U8 (plan
  * rule 10) the frontend shows the backend's figure, and the backend sends it: `LotSummarySchema.original_cost`, the
  * original lot cost in the response's target currency, null when the rate at the opening date is missing. The lots
  * table, the WAC chart and the Gantt read that field. Until Y12a the modal rebuilt the figure in the browser instead, as
@@ -60,7 +60,7 @@ interface OpeningAmounts {
 /** The response's target currency: the modal's `currency` prop, in which `formatPrice` writes every amount. */
 const CURRENCY = 'EUR';
 
-/** The opening-value cell: the `<dd>` under `brokers.lots.modal.openingValue`. */
+/** The opening-value cell: the `<dd>` under `brokers.lots.openingValue`. */
 const OPENING_VALUE = 'lot-custody-modal-opening-value';
 
 /** What the modal's `formatPrice` renders for a missing amount (`parsed == null ? '—' : …`). */

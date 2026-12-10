@@ -32,7 +32,7 @@ LibreFolio reads the **Account Activity** sheet of eToro's account statement, sa
 | Withdraw Request | **Withdrawal** |
 | Withdraw Fee, Withdrawal Conversion Fee, Conversion Fee | **Fee**, when the amount is not zero |
 | Overnight fee (CFD financing) | **Fee**, when the amount is not zero: a cost of money, with no asset |
-| Overnight refund (CFD financing given back) | **Interest**: money given back (positive amount), with no asset and the description *Overnight refund* |
+| Overnight refund (CFD financing given back) | **Interest**: money given back (positive amount), with no asset and a description that starts with *overnight refund* |
 | SDRT (UK stamp duty) | **Tax**, on the instrument of the row |
 
 The instrument comes from **Details** (for example `NKE/USD`) and the quantity from **Units**.
@@ -51,7 +51,7 @@ Any other type is skipped with a warning.
   is skipped with a warning.
 - **Withdrawal conversion fees.** A non-zero fee becomes a separate **Fee**, next to the full
   **Withdraw Request**. Compare both with your statement: if the fee was already taken out of the
-  withdrawn money, untick it in [Review](how-to.md#review).
+  withdrawn money, untick it in [Review](how-to/review.md).
 - **CFDs** become ordinary buys and sells of the instrument, like real shares. Their **overnight
   fees** are imported as separate **Fee** transactions, with no asset: check those positions and
   their costs against your statement.
@@ -68,4 +68,4 @@ Any other type is skipped with a warning.
 
 ## 🔗 Developer Reference
 
-→ [BRIM Architecture — eToro notes](../../../developer/backend/brim/architecture.md#plugin-etoro)
+→ [BRIM Architecture — eToro notes](../../../developer/backend/brim/architecture/plugin_notes.md#plugin-etoro)

@@ -3,7 +3,7 @@ title: "Phase 0 / 41 — broker P&L lines without jumps at transfers, then F: on
 category: source
 source_type: plan
 date_ingested: 2026-10-12
-original_path: LibreFolio_developer_journal/Release_2/Phase_0/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md
 tags: [phase0, release2, workstream-i, lot-41, portfolio-engine, broker-pnl, internal-transfers, broker-cards, native-cash, fx, ai-export]
 related:
   - decisions/native-cash-daily-revaluation
@@ -73,18 +73,18 @@ the engine (train 32), the broker cards read from the engine (step H, train 35) 
 ## Not in the plan, recorded from the coordinator
 
 - The developer's decision on F-AI: (a) now, (b) after 1.2 with a typed code (2026-10-12).
-- The confirmation on real data: after importing his Scalable Capital reports, the per-broker P&L chart looked «come
+- The confirmation on real data: after importing their Scalable Capital reports, the per-broker P&L chart looked «come
   me lo aspettavo» (2026-10-12).
 
 ## Source files
 
 | Role | Path |
 |------|------|
-| The plan (§0–§17) | `LibreFolio_developer_journal/Release_2/Phase_0/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md` |
-| Backlog section I | `LibreFolio_developer_journal/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
+| The plan (§0–§17) | `LibreFolio_developer_journal/librefolio/Release_2/phases/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md` |
+| Backlog section I | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
 | Native cash | `backend/app/services/financial_math/native_cash.py` |
 | Internal flows, transfer legs, revaluation | `backend/app/services/financial_math/portfolio/daily_state.py` |
-| Cards, histories, contributions | `backend/app/services/portfolio_service.py` |
+| Cards, histories, contributions | `backend/app/services/portfolio/portfolio_service.py` |
 | Internal-flow tests and aggregate guard | `backend/test_scripts/test_services/test_financial/test_portfolio_engine/test_broker_internal_flows.py` |
 | Report-currency guard | `backend/test_scripts/test_services/test_financial/test_native_cash_guard.py` |
 | Theory — internal transfers in the broker lines | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.en.md` |

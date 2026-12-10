@@ -3,7 +3,7 @@ title: "Phase 08 — Market Data Scheduler Backend"
 category: source
 source_type: plan
 date_ingested: 2026-06-30
-original_path: LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-08-subplan/plan-phase08Step1-2-backend.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-08-subplan/plan-phase08Step1-2-backend.prompt.md
 tags: [phase08, scheduler, backend, market-data, apscheduler, leader-election, settings, cleanup]
 related:
   - entities/market-data-scheduler
@@ -38,11 +38,11 @@ Phase 08 implemented an embedded market data scheduler daemon in the FastAPI bac
 
 | Role | Path |
 |------|------|
-| Step 1+2 plan | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-08-subplan/plan-phase08Step1-2-backend.prompt.md` |
-| Test checkpoint | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-08-subplan/plan-test-checkpoint-phase07-08.md` |
-| Phase 08 README | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-08-subplan/README.md` |
+| Step 1+2 plan | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-08-subplan/plan-phase08Step1-2-backend.prompt.md` |
+| Test checkpoint | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-08-subplan/plan-test-checkpoint-phase07-08.md` |
+| Phase 08 README | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-08-subplan/README.md` |
 | Scheduler daemon | `backend/app/services/platform/scheduler/scheduler.py` |
 | Leader election | `backend/app/services/platform/scheduler/leader.py` |
 | Settings schema | `backend/app/schemas/settings.py` |
 | Scheduler API | `backend/app/api/v1/settings.py` |
-| mkdocs | `mkdocs_src/docs/developer/backend/scheduler.md` |
+| mkdocs | `mkdocs_src/docs/developer/backend/scheduler/index.md` |

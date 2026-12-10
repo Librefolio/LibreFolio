@@ -63,4 +63,4 @@ knows about secure contexts. A test over plain HTTP from a non-localhost origin 
 | A direct call until train 72 (previewed text) | `frontend/src/lib/features/files/FilePreviewModal.svelte` |
 | A direct call until train 72 (provider error detail) | `frontend/src/lib/features/assets/ProviderAssignmentSection.svelte` |
 | The guide's warning | `mkdocs_src/docs/user/connection-security.en.md` |
-| Backlog (M-20) | `LibreFolio_developer_journal/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
+| Backlog (M-20) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |

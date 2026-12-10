@@ -22,7 +22,7 @@ To export your transactions from Finpension:
 
 !!! warning "Do Not Modify Delimiters"
 
-    Finpension exports use a semicolon `;` as the column separator and German/Swiss formats. The BRIM parser detects these locales automatically. Avoid opening the file in spreadsheet editors (such as Excel) and saving it back, as this may change the CSV's raw structure.
+    Finpension exports use a semicolon `;` as the column separator: LibreFolio detects it. Dates are read only as `YYYY-MM-DD`, and numbers only with a dot for decimals and no thousands separator. Avoid opening the file in spreadsheet editors (such as Excel) and saving it back, as this may change the CSV's raw structure.
 
 ## 📝 Notes
 

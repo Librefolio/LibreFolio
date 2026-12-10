@@ -188,7 +188,8 @@
         "profileReadTimesLabel": "Heures de lecture",
         "profileReadDaysLabel": "Jours de lecture",
         "profileReadTimesRemove": "Retirer l'heure de lecture des profils {slot}",
-        "profileReadDay": "Lire les profils le {day}"
+        "profileReadDay": "Lire les profils le {day}",
+        "serverUtc": "UTC du serveur :"
       },
       "lockedReason": "Déverrouillez les paramètres pour le modifier."
     },
@@ -272,7 +273,6 @@
         "resetLink": "Lien de réinitialisation",
         "signOut": "Déconnecter partout",
         "restartGuides": "Relancer les guides",
-        "delete": "Supprimer",
         "cancelSetup": "Annuler le lien de configuration"
       },
       "reasons": {
@@ -447,7 +447,6 @@
       "allClear": "Rien ne demande votre attention.",
       "passed": "{count, plural, one {# contrôle réussi} other {# contrôles réussis}}",
       "loadError": "Les contrôles de sécurité n'ont pas pu être chargés.",
-      "retry": "Réessayer",
       "refresh": "Vérifier à nouveau",
       "openEmail": "Ouvrir l'onglet E-mail",
       "openPlugins": "Ouvrir les réglages des plugins",

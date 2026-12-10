@@ -72,4 +72,4 @@ No field case was known when it was fixed.
 | Start-up entry point | `backend/app/services/platform/database_bootstrap.py` |
 | Tests | `backend/test_scripts/test_db/test_post_migration.py` |
 | E2E reset of report folders (plan 33) | `backend/test_scripts/test_db/populate_mock_data.py` |
-| Plan (§0 B, §2.3, D1–D6) | `LibreFolio_developer_journal/Release_2/phases/34_accountAndIdReuse/plan-phase00AccountAndIdReuse.prompt.md` |
+| Plan (§0 B, §2.3, D1–D6) | `LibreFolio_developer_journal/librefolio/Release_2/phases/34_accountAndIdReuse/plan-phase00AccountAndIdReuse.prompt.md` |

@@ -71,7 +71,7 @@ W_k = \sum_{i \,:\, c(\tau_i) = k} w_i
 $$
 
 donde $\tau_i$ es el tipo de la posición $i$ y $w_i$ su peso en la cartera. La misma suma tomada sobre la aplicación de familias en lugar de $c$ —cada subtipo de ETF a `ETF`, `CROWDFUND_REAL_ESTATE` a `CROWDFUND`, cada uno de los demás tipos a sí mismo— da el peso de cada familia, la contraparte de la vista del contenedor.
-La insignia de tipo sigue a la familia, no al contenido: una insignia de *ETF de renta variable* tiene el azul de la familia ETF, y un pequeño punto en ella muestra qué contiene el fondo. La forma en que el panel presenta la asignación por tipo se describe en el [Panel de asignación](../../../user/dashboard/charts.md#allocation-panel).
+La insignia de tipo sigue a la familia, no al contenido: una insignia de *ETF de renta variable* tiene el azul de la familia ETF, y un pequeño punto en ella muestra qué contiene el fondo. La forma en que el panel presenta la asignación por tipo se describe en el [Panel de asignación](../../../user/dashboard/charts/allocation-panel.md).
 
 Dos excepciones merecen una frase cada una:
 

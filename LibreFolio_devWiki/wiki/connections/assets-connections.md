@@ -79,7 +79,7 @@ All asset providers use the **Provider Registry Pattern** ([[F-059]]): decorated
 | Feature | mkdocs page |
 |---------|------------|
 | [[F-024]] Asset CRUD | `mkdocs_src/docs/user/assets/index.en.md` ✅ |
-| [[F-024]] Create/Edit | `mkdocs_src/docs/user/assets/create-edit.en.md` ✅ |
+| [[F-024]] Create/Edit | `mkdocs_src/docs/user/assets/create-edit/index.en.md` ✅ |
 | [[F-025]] Providers | `mkdocs_src/docs/user/assets/providers/` ✅ |
 | [[F-033]] Detail | `mkdocs_src/docs/user/assets/detail/` (partial) |
 | [[F-026]]-[[F-031]], [[F-034]]-[[F-036]] | ❌ Not yet documented |
@@ -93,4 +93,4 @@ All asset providers use the **Provider Registry Pattern** ([[F-059]]): decorated
 | DB model (Asset, PriceHistory, AssetEvent) | `backend/app/db/models.py` |
 | Asset pages | `frontend/src/routes/(app)/assets/` |
 | Asset components | `frontend/src/lib/features/assets/` |
-| mkdocs | `mkdocs_src/docs/developer/backend/assets/architecture.md` |
+| mkdocs | `mkdocs_src/docs/developer/backend/assets/architecture/index.md` |

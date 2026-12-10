@@ -33,7 +33,8 @@
     "typeCandlestickShort": "Bougies",
     "viewGroup": "Valeurs",
     "viewAbsoluteShort": "Abs",
-    "viewPercentageShort": "%"
+    "viewPercentageShort": "%",
+    "previewAverage": "Moyenne"
   },
   "chartSettings": {
     "title": "Paramètres du Graphique",
@@ -118,7 +119,6 @@
       "multiplier": "Multiplicateur",
       "overbought": "Suracheté",
       "oversold": "Survendu",
-      "histogramScale": "Échelle Histogramme",
       "riskFreeAnnualRate": "Taux annuel sans risque",
       "comparisonAsset": "Actif de comparaison",
       "window": "Fenêtre",

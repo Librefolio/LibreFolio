@@ -149,6 +149,8 @@ Para profundizar, haz una de esas preguntas de seguimiento en el mismo chat. **R
 - **La exportación IA aparece en gris**: la página aún se está cargando o, en el Panel, no posees ningún bróker con una participación superior al 0 %.
 - *Esta selección no se aplica a los datos actuales.*: elige otro análisis.
   **Revisión de la posición** requiere una posición en el activo; **Impacto de la exposición a FX** requiere efectivo o una posición vinculada al par.
+- *Esta exportación leería demasiados días de precios. Elige un periodo más corto.*: acorta el periodo de
+  la IA (Paso 4).
 - *No tienes ningún bróker: esta selección lee tus posiciones y tu efectivo, y no se incluyen los que estén en brókeres compartidos contigo.*: en una página de Activo o FX, elige una exportación que lea solo datos de mercado, como el historial de mercado.
 - Un mensaje que termina en *Actualiza y vuelve a intentarlo.*: recarga la página.
 - *El acceso al portapapeles no está disponible. Comprueba los permisos del navegador.*: permite el acceso al portapapeles para LibreFolio en tu navegador.

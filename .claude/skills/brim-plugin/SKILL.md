@@ -136,7 +136,7 @@ converter.
       `ROW_SKIPS_BY_PLUGIN` with an unknown and an unreadable row, and bump its
       `plugin_version`. Fineco did it when it left the beta (W-B92, 1.5.0).
 11. **Every item is only itself; a charge names its one certain parent** (project 66, release 1.4). Details:
-    developer guide, BRIM Architecture «Charges and their parent».
+    developer guide, BRIM Architecture, `parse_contract.md#linked-charges` «Charges and their parent».
     - The trade carries its own amount; each fee or tax is a row of its own. Never emit a total that includes the
       charges as the trade's amount. Split a total only where the file proves it (a commission column, quantity ×
       price within a bound); otherwise keep it and ask with a `field_todo` (`split_hint: "trade_charges"`). Such a
@@ -187,9 +187,11 @@ This skill is intentionally **high-level and durable**. For the precise, current
 `BRIMExtractedAssetInfo`, `BRIMValidationIssue`), base-class helpers, favicon handling, and
 worked examples — **always read the developer guide**, which is the source of truth:
 
-- **BRIM Plugin Guide** — `mkdocs_src/docs/developer/architecture/patterns/brim_plugin_guide.md`
-- **BRIM Architecture** (charges and their parent, deduplication, row skips) —
-  `mkdocs_src/docs/developer/backend/brim/architecture.md`
+- **BRIM Plugin Guide** — the folder `mkdocs_src/docs/developer/architecture/patterns/brim_plugin_guide/`: `index.md` (flow, lifecycle, reference
+  plugins) and one page per subject — `import_rules.md`, `contract.md`, `refusals.md`, `signs_and_pairs.md`,
+  `wizard.md`, `report_sets.md`, `report_set_zones.md`, `registration.md`
+- **BRIM Architecture** — `mkdocs_src/docs/developer/backend/brim/architecture/`: charges and their parent and row
+  skips in `parse_contract.md`, deduplication in `workflow.md`, settings in `settings.md`
 - **Generic CSV reference** — `mkdocs_src/docs/developer/backend/brim/generic_csv.md`
 - **Providers list** — `mkdocs_src/docs/developer/backend/brim/providers_list.md`
 - **Reference implementations** — `broker_directa/plugin.py` (Italian broker) and

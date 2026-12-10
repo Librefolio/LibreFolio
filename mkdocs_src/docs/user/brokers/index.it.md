@@ -46,6 +46,7 @@ Il **Guadagno/Perdita** è il NAV meno il capitale versato nel broker: i tuoi de
 ## ✏️ Modifica o elimina un broker
 
 - **Modifica** — la matita sulla scheda del broker, oppure **Modifica** nella barra degli strumenti del broker. I Proprietari e gli Editor possono modificare un broker.
+- **Profilo operativo** — mostrato solo quando modifichi un broker e usato dagli Strumenti. Valuta per valuta, il **Tipo di ordine**, l'**Incremento**, la **Commissione di acquisto** e la **Commissione di vendita**; per l'intero broker, la **Conversione di valuta** e il **Regime fiscale**. I campi sono spiegati in [Broker](../tools/pac-allocator/scenario.md#brokers) dell'allocatore PAC.
 - **Elimina** — il cestino sulla scheda del broker. Solo un Proprietario può eliminare un broker. Se contiene ancora transazioni, LibreFolio indica quante sono e propone **Vai alle transazioni** o **Elimina broker e transazioni**, che le elimina anch'esse. Gli asset che ha trasferito a un altro broker, compreso uno condiviso, restano lì come posizione di apertura al loro costo di trasferimento, a partire dalla data del trasferimento: il guadagno di quel broker conta allora anche quanto avevano guadagnato prima del trasferimento. Gli asset che un altro broker gli ha trasferito vengono rimossi dal broker che li ha trasferiti tramite una rettifica che elimina le unità: la rettifica non ha valore, quindi le unità vengono rimosse solo dalla quantità e il loro costo è considerato una perdita realizzata presso quel broker ([Rettifiche in uscita](../../financial-theory/instruments/transaction-types/adjustment.md#outgoing-adjustments)). I giroconti con un altro broker diventano, presso quel broker, un deposito o un prelievo.
 
 ---
@@ -100,8 +101,8 @@ La **Panoramica** risponde alla domanda "come sta andando questo conto?" con gli
 
 - **Schede KPI** — **P&L periodo**, **Rendimenti** e **Patrimonio netto** ([Schede KPI](../dashboard/kpi-cards.md)).
 - **Saldi di cassa** — la liquidità detenuta qui alla fine del periodo, per valuta.
-- **Grafico di crescita** — le viste **Abs**, **%** e **P&L**, con il P&L come **Linea**, **Candele** o **Reddito** ([Grafico di crescita del portafoglio](../dashboard/charts.md#portfolio-growth-chart), [Modalità P&L](../dashboard/charts.md#pnl-mode)). La vista che scegli è condivisa con la Dashboard.
-- **Allocazione** — per tipo, settore e area geografica ([Pannello Allocazione](../dashboard/charts.md#allocation-panel)); **Analizza** apre la [scheda Allocazione](../dashboard/allocation.md) del broker, dove puoi mantenere solo alcune classi ed escludere degli asset dal 100%.
+- **Grafico di crescita** — le viste **Abs**, **%** e **P&L**, con il P&L come **Linea**, **Candele** o **Reddito** ([Grafico di crescita del portafoglio](../dashboard/charts/growth.md), [Modalità P&L](../dashboard/charts/pnl.md)). La vista che scegli è condivisa con la Dashboard.
+- **Allocazione** — per tipo, settore e area geografica ([Pannello Allocazione](../dashboard/charts/allocation-panel.md)); **Analizza** apre la [scheda Allocazione](../dashboard/allocation.md) del broker, dove puoi mantenere solo alcune classi ed escludere degli asset dal 100%.
 
 Tornando su un broker che hai già aperto, vedi subito i suoi ultimi dati, aggiornati in background se qualcosa è cambiato ([Tornare e aggiornare](../dashboard/index.md#coming-back-and-refreshing)). **Aggiorna** ricalcola su richiesta anche la scheda **Rischio** e il pannello dei lotti.
 
@@ -109,7 +110,7 @@ Tornando su un broker che hai già aperto, vedi subito i suoi ultimi dati, aggio
 
 ## 🔍 Scheda Posizioni
 
-La scheda **Posizioni** elenca ciò che detieni presso questo broker, nello stesso pannello delle [Posizioni della Dashboard](../dashboard/positions.md):
+La scheda **Posizioni** elenca ciò che detieni presso questo broker, nello stesso pannello delle [Posizioni della Dashboard](../dashboard/positions/index.md):
 
 <div class="lf-screenshot-carousel" data-carousel="carousel-broker-positions" data-carousel-interval="6000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
   <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="brokers" data-name="positions-holdings-table" data-title="📋 Portafoglio (Tabella)" alt="Vista tabella del portafoglio del broker">
@@ -120,7 +121,7 @@ La scheda **Posizioni** elenca ciò che detieni presso questo broker, nello stes
 
 - **Portafoglio** mostra le tue posizioni (quantità, valore, peso); **Periodo** mostra i guadagni e le perdite di ogni posizione nelle date selezionate. Entrambi sono disponibili come **Tabella** o **Mappa**.
 - La colonna **YOC** riporta il [Rendimento sul costo](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/yield-on-cost.md) di ogni posizione presso questo broker.
-- **Analizza lotti** apre il pannello [Analisi lotti FIFO](../dashboard/positions.md#fifo-lots-analysis) sotto l'elenco: lo trovi nel menu **⋮** di una riga, oppure facendo clic con il tasto destro sull'asset nella tabella o nella mappa (su un telefono, tieni premuta la sua riga nella tabella).
+- **Analizza lotti** apre il pannello [Analisi lotti FIFO](../dashboard/positions/lots.md) sotto l'elenco: lo trovi nel menu **⋮** di una riga, oppure facendo clic con il tasto destro sull'asset nella tabella o nella mappa (su un telefono, tieni premuta la sua riga nella tabella).
 
 ---
 

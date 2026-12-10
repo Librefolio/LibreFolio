@@ -140,8 +140,8 @@ the engine (coordinator, 2026-10-12; [[decisions/ai-export-version-bump-once-per
   of an FX_CONVERSION on the same broker (B18), and the order of the unallocated rows (B19, order only). The
   securities half of B11 stayed open here; J closed it in CP-6 (2026-10-16), with one `change_days` shared by the
   native cash and the engine: [[problems/dirty-days-ignore-fx-only-moves]].
-- **Confirmed on real data** (developer, 2026-10-12, via the coordinator): after importing his Scalable Capital
-  reports on his own server, the per-broker P&L chart looked «come me lo aspettavo» ("as I expected").
+- **Confirmed on real data** (developer, 2026-10-12, via the coordinator): after importing their Scalable Capital
+  reports on their own server, the per-broker P&L chart looked «come me lo aspettavo» ("as I expected").
 
 ## Links
 
@@ -160,7 +160,7 @@ the engine (coordinator, 2026-10-12; [[decisions/ai-export-version-bump-once-per
 | The ledger, `exchange_results`, `CONVERSION_DUST`, `effective_share` | `backend/app/services/financial_math/native_cash.py` |
 | Step 10c: the ledger built for the run | `backend/app/services/financial_math/portfolio/engine.py` |
 | `_revalue_foreign_cash`, rate-change days in pre-frame and frame | `backend/app/services/financial_math/portfolio/daily_state.py` |
-| Cards, histories, contributions, the «FX on cash» row | `backend/app/services/portfolio_service.py` |
+| Cards, histories, contributions, the «FX on cash» row | `backend/app/services/portfolio/portfolio_service.py` |
 | Row mapping (table, waterfall) | `frontend/src/lib/features/dashboard/OtherPeriodEffectsTable.svelte`, `frontend/src/lib/features/dashboard/PerformanceChart.svelte` |
 | Module tests | `backend/test_scripts/test_services/test_financial_math/test_native_cash.py` |
 | Engine scenarios (B1–B12, B3w, B4v) | `backend/test_scripts/test_services/test_financial/test_portfolio_engine/test_foreign_cash_revaluation.py` |
@@ -169,5 +169,5 @@ the engine (coordinator, 2026-10-12; [[decisions/ai-export-version-bump-once-per
 | Theory — exchange result on foreign cash (§6) | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/index.en.md` |
 | Theory — «FX on cash» in the period P&L | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.en.md` |
 | Theory — example D, dollars held while the rate moves | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.en.md` |
-| Developer docs — the native-cash function | `mkdocs_src/docs/developer/backend/transactions/wac.md` |
-| Plan (§0, §15 F-0…F-C3, §17) | `LibreFolio_developer_journal/Release_2/Phase_0/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md` |
+| Developer docs — the native-cash function | `mkdocs_src/docs/developer/backend/transactions/wac/index.md` |
+| Plan (§0, §15 F-0…F-C3, §17) | `LibreFolio_developer_journal/librefolio/Release_2/phases/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md` |

@@ -189,7 +189,7 @@ test fails without it.
 
 Every button is the standard `Button` (project 85): a tap runs the action at its release; a long press, a resting
 mouse and Tab show its name, never the action. The full contract is the header comment of `Button.svelte`; the
-explained version, with examples, is the developer page `components/core-ui/buttons.md` of the MkDocs site.
+explained version, with examples, is the developer page `components/core-ui/buttons/` (`index.md` and its sub-pages) of the MkDocs site.
 
 - **`label` is mandatory**, from an i18n key: the name for everyone (`aria-label` whenever the word in view is not it)
   and the tooltip's text. The name shows only when the word is out of view
@@ -201,9 +201,10 @@ explained version, with examples, is the developer page `components/core-ui/butt
   stays reachable for its name. `busy` (with `busyLabel`) → `aria-busy`, the spinner, clicks stopped, the focus kept
 - **Kinds**: `pressed` a toggle (`aria-pressed`); `menu` with `bind:open` a menu button; `expanded` a disclosure (never
   with `menu`); `href` an `<a>` with the same look; `help` an explanation under the name (`math` for `$…$`)
-- **Look**: `variant`, `size` (`xs`…`lg`), `tone`, `tint` and the shape options (`compact`, `dense`, `inline`, `pill`,
-  `segment`, `dashed`, `truncate` or `wrap`, never both, and `spread`: a button as wide as its row, the ▾ at the right
-  edge): what each one is and which roles it draws, skill `design-system`, «Buttons»
+- **Look**: `variant`, `size` (`xs`…`lg`), `tone` (`ai` on a segment only), `tint`, `outline` (a toggle drawn by its
+  edge, a chart's legend) and the shape options (`compact`, `dense`, `inline`, `pill`, `segment`, `dashed`, `truncate`
+  or `wrap`, never both, and `spread`: a button as wide as its row, the ▾ at the right edge): what each one is and which
+  roles it draws, skill `design-system`, «Buttons»
 - **Content**: `leading` (a logo, a flag, a status icon, a category's colour swatch), `children` (a rich word: `label`
   stays the accessible name), `badge`
 - **`class` takes size and position only** (`w-full`, `ml-auto`), never a colour: the gate refuses a colour role there.

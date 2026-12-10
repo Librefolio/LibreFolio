@@ -1,0 +1,34 @@
+# 📏 Plazas {: #places }
+
+El encabezado cuenta las plazas ocupadas: **3 / 10 cuentas** con límite de usuarios, **3 cuentas** sin él.
+
+| Ocupa una plaza | |
+|---|---|
+| Cuenta activa | ✅ |
+| Invitación abierta | ✅ |
+| Cuenta [esperando su correo electrónico](waiting.md#waiting) | ✅ mientras su enlace esté vigente |
+| Administrador inicial [esperando su enlace de configuración](waiting.md#pending-setup) | ✅ |
+| Cuenta desactivada | ❌ |
+
+**Dónde se establece el límite:** en el archivo `.env` de LibreFolio, con `LIBREFOLIO_MAX_USERS`: «Cuando la instancia está llena» en [Variables de entorno](../configuration_accounts.md#user-limit).
+
+Cuando **Invitar** está desactivado:
+
+| Motivo | Lo que dice la pestaña | Qué puedes hacer |
+|---|---|---|
+| 🚫 La instancia está llena | Un aviso: *La instancia está llena: no se pueden crear nuevas invitaciones hasta que desactives o elimines una cuenta, o revoques una invitación.* Ni siquiera se puede reactivar una cuenta desactivada, a menos que esté [esperando su correo electrónico](waiting.md#waiting) con un enlace vigente | Desactivar o eliminar una cuenta, o revocar una invitación |
+| 🔒 La configuración global **Registro** está en **Cerrado** | Te indica que la cambies en [Configuración global](../settings/index.md), «Quién puede registrarse» | Cámbiala allí o en [Quién puede registrarse](#registration) más abajo |
+| 🔒 El servidor cierra el registro con `LIBREFOLIO_REGISTRATION` | Indica el nombre de la variable | Solo la configuración del servidor puede volver a abrirlo |
+
+---
+
+## 🚪 Quién puede registrarse {: #registration }
+
+**Dónde:** el selector **Quién puede registrarse**, junto a **Invitar**. Es la configuración global **Registro**, la misma que en [Configuración global](../settings/index.md) («Quién puede registrarse»).
+
+1. Elige **Abierto**, **Por invitación** o **Cerrado**.
+
+    La elección se guarda al instante, sin botón **Guardar**, y la pestaña vuelve a leer la configuración.
+
+- ⚠️ Solo **Abierto** te pide confirmación primero: deja entrar a cualquiera que llegue a la página de inicio de sesión. Si cancelas, el modo se queda como estaba.
+- 🔒 Si el servidor establece el modo con `LIBREFOLIO_REGISTRATION`, el selector está desactivado y la pestaña indica el nombre de la variable.

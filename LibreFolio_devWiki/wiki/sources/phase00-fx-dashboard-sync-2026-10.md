@@ -3,7 +3,7 @@ title: "Phase 0 / 28 — FX in the Dashboard, page cache, data-quality banners, 
 category: source
 source_type: plan
 date_ingested: 2026-10-09
-original_path: LibreFolio_developer_journal/Release_2/phases/28_fxDashboardSync/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/28_fxDashboardSync/
 tags: [phase0, release2, fx, dashboard, cache, data-quality, cli, coverage, workstream-n]
 related:
   - problems/fx-backward-fill-unbounded-stale-rates
@@ -85,14 +85,14 @@ wiki's backward-fill page (written 2026-10-09).
 
 | Role | Path |
 |------|------|
-| Folder README (plan table, commits) | `LibreFolio_developer_journal/Release_2/phases/28_fxDashboardSync/README.md` |
-| FX in the Dashboard (D1-D7, §11) | `LibreFolio_developer_journal/Release_2/phases/28_fxDashboardSync/plan-phase00FxDashboardSync.prompt.md` |
-| Page cache | `LibreFolio_developer_journal/Release_2/phases/28_fxDashboardSync/plan-phase00FxDashboardSyncStep2PageCache.prompt.md` |
-| Default display currency | `LibreFolio_developer_journal/Release_2/phases/28_fxDashboardSync/plan-phase00DefaultDisplayCurrency.prompt.md` |
-| Banners nav count | `LibreFolio_developer_journal/Release_2/phases/28_fxDashboardSync/plan-phase00DataQualityBannersNavCount.prompt.md` |
-| `db <path>` | `LibreFolio_developer_journal/Release_2/phases/28_fxDashboardSync/plan-phase00DbPathArgument.prompt.md` |
-| Add-pair navigation wait | `LibreFolio_developer_journal/Release_2/phases/28_fxDashboardSync/plan-phase00FxAddPairNavigationWait.prompt.md` |
-| Coverage combine race | `LibreFolio_developer_journal/Release_2/phases/28_fxDashboardSync/plan-phase00CoverageCombineRace.prompt.md` |
+| Folder README (plan table, commits) | `LibreFolio_developer_journal/librefolio/Release_2/phases/28_fxDashboardSync/README.md` |
+| FX in the Dashboard (D1-D7, §11) | `LibreFolio_developer_journal/librefolio/Release_2/phases/28_fxDashboardSync/plan-phase00FxDashboardSync.prompt.md` |
+| Page cache | `LibreFolio_developer_journal/librefolio/Release_2/phases/28_fxDashboardSync/plan-phase00FxDashboardSyncStep2PageCache.prompt.md` |
+| Default display currency | `LibreFolio_developer_journal/librefolio/Release_2/phases/28_fxDashboardSync/plan-phase00DefaultDisplayCurrency.prompt.md` |
+| Banners nav count | `LibreFolio_developer_journal/librefolio/Release_2/phases/28_fxDashboardSync/plan-phase00DataQualityBannersNavCount.prompt.md` |
+| `db <path>` | `LibreFolio_developer_journal/librefolio/Release_2/phases/28_fxDashboardSync/plan-phase00DbPathArgument.prompt.md` |
+| Add-pair navigation wait | `LibreFolio_developer_journal/librefolio/Release_2/phases/28_fxDashboardSync/plan-phase00FxAddPairNavigationWait.prompt.md` |
+| Coverage combine race | `LibreFolio_developer_journal/librefolio/Release_2/phases/28_fxDashboardSync/plan-phase00CoverageCombineRace.prompt.md` |
 | Pair creation (full history) | `frontend/src/lib/services/fxCreationSync.ts` |
 | Banner sync range | `frontend/src/lib/utils/sync/syncRange.ts` |
 | `defaultDisplayCurrency` | `frontend/src/lib/stores/app/settings.ts` |

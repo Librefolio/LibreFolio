@@ -3,7 +3,7 @@ title: "Phase 0 / 34 — account deletion, reused ids, the last administrator"
 category: source
 source_type: plan
 date_ingested: 2026-10-09
-original_path: LibreFolio_developer_journal/Release_2/phases/34_accountAndIdReuse/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/34_accountAndIdReuse/
 tags: [phase0, release2, auth, users, brokers, sqlite, post-migration, cli, cookies, workstream-l]
 related:
   - problems/account-deletion-orphaned-brokers
@@ -57,8 +57,8 @@ L12 — E2E users are created as administrators.
 
 | Role | Path |
 |------|------|
-| Plan, step 1 | `LibreFolio_developer_journal/Release_2/phases/34_accountAndIdReuse/plan-phase00AccountAndIdReuse.prompt.md` |
-| Plan, step 2 (last admin) | `LibreFolio_developer_journal/Release_2/phases/34_accountAndIdReuse/plan-phase00AccountAndIdReuseStep2LastAdmin.prompt.md` |
+| Plan, step 1 | `LibreFolio_developer_journal/librefolio/Release_2/phases/34_accountAndIdReuse/plan-phase00AccountAndIdReuse.prompt.md` |
+| Plan, step 2 (last admin) | `LibreFolio_developer_journal/librefolio/Release_2/phases/34_accountAndIdReuse/plan-phase00AccountAndIdReuseStep2LastAdmin.prompt.md` |
 | User service | `backend/app/services/accounts/user_service.py` |
 | Post-migration fixes | `backend/app/db/post_migration/autoincrement.py` |
 | User CLI | `scripts/user_cli.py` |

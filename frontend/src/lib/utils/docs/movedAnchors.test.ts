@@ -152,11 +152,11 @@ describe('MOVED_ANCHORS', () => {
         expect(Object.values(MOVED_ANCHORS).reduce((sum, entries) => sum + Object.keys(entries).length, 0)).toBeGreaterThanOrEqual(20);
     });
 
-    it('every entry answers through movedTarget as ../<target>/#<anchor>, a flat page of the same folder', () => {
+    it('every entry answers through movedTarget as ../<target>/#<anchor>, a page of the same folder or a sub-page of a page that became a folder', () => {
         const entries = Object.entries(MOVED_ANCHORS).flatMap(([page, anchors]) => Object.entries(anchors).map(([anchor, target]) => ({page, anchor, target})));
         expect(entries.length, 'barrier: there are entries to check').toBeGreaterThan(0);
         for (const {page, anchor, target} of entries) {
-            expect(target, `${page}#${anchor}`).toMatch(/^[a-z0-9_]+$/);
+            expect(target, `${page}#${anchor}`).toMatch(/^[a-z0-9_]+(?:\/[a-z0-9_]+)*$/);
             expect(target, `${page}#${anchor} points at its own page`).not.toBe(page);
             expect(movedTarget(`/mkdocs/admin/${page}/`, `#${anchor}`, MOVED_ANCHORS), `${page}#${anchor}`).toBe(`../${target}/#${anchor}`);
             expect(
@@ -167,10 +167,19 @@ describe('MOVED_ANCHORS', () => {
     });
 
     it('moves the anchor the 11 guides of the Security tab used to point at', () => {
-        expect(movedTarget('/mkdocs/admin/configuration/', '#csp', MOVED_ANCHORS)).toBe('../configuration_security/#csp');
+        expect(movedTarget('/mkdocs/admin/configuration/', '#csp', MOVED_ANCHORS)).toBe('../configuration_security/csp/#csp');
         expect(movedTarget('/mkdocs/admin/configuration/', '#login-limit', MOVED_ANCHORS)).toBe('../configuration_accounts/#login-limit');
         expect(movedTarget('/mkdocs/admin/connection_checks/', '#untrusted-proxy', MOVED_ANCHORS)).toBe('../connection_proxy/#untrusted-proxy');
-        expect(movedTarget('/mkdocs/admin/configuration/', '#secrets', MOVED_ANCHORS)).toBe('../configuration_secrets/#secrets');
+        expect(movedTarget('/mkdocs/admin/configuration/', '#secrets', MOVED_ANCHORS)).toBe('../configuration_secrets/secrets/#secrets');
+        expect(movedTarget('/mkdocs/admin/configuration_security/', '#csp', MOVED_ANCHORS)).toBe('../configuration_security/csp/#csp');
+        expect(movedTarget('/mkdocs/admin/configuration_secrets/', '#instance-key-check', MOVED_ANCHORS)).toBe('../configuration_secrets/instance_key/#instance-key-check');
+    });
+
+    it('a page that became a folder sends its anchors to its sub-pages, from the same address', () => {
+        expect(movedTarget('/mkdocs/admin/users/', '#waiting', MOVED_ANCHORS)).toBe('../users/waiting/#waiting');
+        expect(movedTarget('/mkdocs/fr/admin/users/index.html', '#invite', MOVED_ANCHORS)).toBeNull();
+        expect(movedTarget('/mkdocs/admin/cli_tools/', '#invite', MOVED_ANCHORS)).toBe('../users/command_line/#invite');
+        expect(movedTarget('/mkdocs/admin/users/waiting/', '#waiting', MOVED_ANCHORS), 'a sub-page is not an old page').toBeNull();
     });
 
     it('leaves the anchors that stayed alone: session-cookie is still on connection_checks', () => {

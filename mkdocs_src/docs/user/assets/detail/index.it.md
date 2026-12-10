@@ -6,7 +6,7 @@ Clicca su un asset nella [pagina Asset](../index.md) per aprire la sua pagina: i
     <img class="gallery-img" data-category="assets" data-name="detail-chart" alt="Pagina di dettaglio dell'asset" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-La pagina ha tre schede: **Panoramica**, descritta di seguito, **[Profilo](profile.md)** e **[Rischio e scenari](#risk-scenarios)**.
+La pagina ha tre schede: **Panoramica**, descritta di seguito, **[Profilo](profile/index.md)** e **[Rischio e scenari](#risk-scenarios)**.
 
 ---
 
@@ -34,7 +34,7 @@ Clicca su due punti del grafico per leggere la variazione tra i due.
 
 La ripartizione per settore e paese, in cima alla scheda **Profilo**, con la descrizione dell'asset, le cifre chiave e i dettagli.
 
-### 👤 [Profilo](profile.md)
+### 👤 [Profilo](profile/index.md)
 
 La scheda **Profilo** nel suo insieme: cos'è l'asset, gli enricher che lo leggono una volta a settimana, **Riallinea**, **Modifica dati**, le ultime modifiche e la cronologia di ogni voce.
 
@@ -59,7 +59,7 @@ Cosa cambia rispetto alla dashboard:
 - **La tua posizione**: quando possiedi l'asset, gli importi si riferiscono al valore della tua posizione oggi, presso tutti i tuoi broker, e una riga sopra i blocchi indica di quale valore si tratta. Quando non lo possiedi, i blocchi mostrano solo percentuali.
 - **Nessun blocco di diversificazione**: un singolo asset non ha nulla da diversificare.
 - **Nessun confronto con un riferimento**: [Sono pagato per questo rischio?](../../dashboard/risk.md#being-paid) non è disegnato qui, perché un asset accanto a un riferimento non vale una tabella; resta nella dashboard, nella pagina di un broker e nel [laboratorio di insiemi di asset](../correlation.md).
-- **Tassi in salita o in discesa**: quando il profilo dell'asset contiene una duration modificata (su un'obbligazione la pubblica Borsa Italiana), *E se…?* offre uno strumento **Tassi**. Scegli tassi in salita o in discesa, di mezzo punto, un punto o due: indica di quanto circa si muoverebbe il prezzo — la duration moltiplicata per la variazione, con il segno opposto — e, quando possiedi l'asset, a quanto ammonta questo sulla tua posizione. Indica la duration usata, la sua fonte e il giorno in cui è stata letta; quando quella duration non è confermata da più di 30 giorni, dice anche che non è aggiornata e quando è stata confermata l'ultima volta, come fa la scheda **Profilo**. È una stima di primo ordine: ignora la convessità e le cedole che ricevi, quindi è più precisa per piccoli movimenti. Su un'obbligazione il cui profilo non ha duration, una riga lo dice e rimanda alla scheda **Profilo**.
+- **Tassi in salita o in discesa**: quando il profilo dell'asset contiene una duration modificata (su un'obbligazione la pubblica Borsa Italiana), *E se…?* offre uno strumento **Tassi in salita o in discesa**. Scegli **I tassi salgono** o **I tassi scendono**, di mezzo punto, un punto o due: indica di quanto circa si muoverebbe il prezzo — la duration moltiplicata per la variazione, con il segno opposto — e, quando possiedi l'asset, a quanto ammonta questo sulla tua posizione. Indica la duration usata, la sua fonte e il giorno in cui è stata letta; quando quella duration non è confermata da più di 30 giorni, dice anche che non è aggiornata e quando è stata confermata l'ultima volta, come fa la scheda **Profilo**. È una stima di primo ordine: ignora la convessità e le cedole che ricevi, quindi è più precisa per piccoli movimenti. Su un'obbligazione il cui profilo non ha duration, una riga lo dice e rimanda alla scheda **Profilo**.
 - **Prezzi da un piano**: su un investimento programmato e su un asset di tipo *Crowdfund*, *Real estate crowdfunding* o *Held asset*, una nota dice che i prezzi provengono dal piano, non dal mercato — volatilità e VaR indicano allora quanto è regolare il piano, non quanto è rischioso l'asset.
 - **I pulsanti della barra degli strumenti**: la scheda non ha un proprio **Sincronizza** — i pulsanti **Sincronizza** e **Ricarica** della barra degli strumenti la aggiornano anch'essi, e il suo **Intervallo di date** e **Converti in** ne impostano periodo e valuta. Un avviso sui dati mancanti può comunque offrire un proprio pulsante **Sincronizza**.
 
@@ -73,7 +73,7 @@ Cosa cambia rispetto alla dashboard:
 - Su un telefono, ← e ‹ n/N › condividono la riga superiore, il nome occupa quella successiva e i badge seguono.
 - **Intervallo di date** e **Converti in** — il periodo e la valuta del [grafico](chart.md).
 - **AI Export** — copia i dati dell'asset per un assistente AI ([AI Export dell'asset](../../ai-export/asset.md)).
-- **Modifica** (✏️) — apre il modulo dell'asset ([Crea e modifica](../create-edit.md)).
+- **Modifica** (✏️) — apre il modulo dell'asset ([Crea e modifica](../create-edit/index.md)).
 - **Sincronizza** (🔄) — scarica gli ultimi prezzi, insieme a quelli degli asset confrontati e ai tassi di cambio necessari al grafico; per un investimento programmato mostra **Ricalcola**. Non è disponibile per un asset senza provider o archiviato.
 - **Ricarica** (↻) — ricarica i dati della pagina da ciò che LibreFolio ha memorizzato.
 
@@ -87,5 +87,5 @@ Cosa cambia rispetto alla dashboard:
 
 ## 🔗 Correlati
 
-- ➕ **[Crea e modifica](../create-edit.md)** — Creare e configurare gli asset
+- ➕ **[Crea e modifica](../create-edit/index.md)** — Creare e configurare gli asset
 - 📋 **[Panoramica degli asset](../index.md)** — Torna alla pagina dell'elenco degli asset

@@ -428,6 +428,42 @@ describe('the head (TL-3 of project 67, the testlist of 21/11): the limits note 
         }
     });
 
+    /**
+     * BTN-1 (b) of project 67 (the developer, 09/12): «Copia la distribuzione», when off, says why. It reads today's weights
+     * from LibreFolio, so it needs the valuation currency (the Scenario step's, the words of the other copies) and at least
+     * one Asset copied from LibreFolio («Copia prima una distribuzione da LibreFolio»). Red before: off with no reason,
+     * native `disabled` for a word in view, nothing said.
+     */
+    it.each([
+        ['no-copied-asset', false, 'EUR', `${PAC}.copyNeedsCopiedAsset`],
+        ['no-currency', true, '', 'tools.pacAllocator.planner.copy.needsCurrency'],
+    ] as const)('«Copy current distribution» off says why: %s', async (code, copyable, currency, key) => {
+        for (const tool of TOOLS) {
+            const {draft, brokerKey} = scenario(tool.profile, copyable);
+            draft.data.valuationCurrency = currency;
+            mount(tool.mountAs, draft, previewWith('ready', ready(brokerKey)));
+            const copy = screen.getByTestId(`${tool.prefix}-distribution-open`);
+            expect(copy.getAttribute('aria-disabled'), tool.prefix).toBe('true');
+            expect(copy.getAttribute('data-disabled-reason'), tool.prefix).toBe(code);
+            await fireEvent.click(copy);
+            expect(screen.queryByTestId(`${tool.prefix}-distribution`), 'the click opens nothing').toBeNull();
+            const tip = await screen.findByRole('tooltip', {}, {timeout: 2000});
+            expect(tip.textContent, tool.prefix).toContain(get(t)(key));
+            cleanup();
+        }
+    });
+
+    it('«Copy current distribution» on carries no reason', () => {
+        for (const tool of TOOLS) {
+            const {draft, brokerKey} = scenario(tool.profile, true);
+            mount(tool.mountAs, draft, previewWith('ready', ready(brokerKey)));
+            const copy = screen.getByTestId(`${tool.prefix}-distribution-open`);
+            expect(copy.hasAttribute('data-disabled-reason'), tool.prefix).toBe(false);
+            expect(copy.getAttribute('aria-disabled'), tool.prefix).not.toBe('true');
+            cleanup();
+        }
+    });
+
     it.each([
         ['cash-entry-add', 'cash-entry-dialog'],
         ['distribution-open', 'distribution'],

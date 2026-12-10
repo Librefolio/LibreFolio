@@ -29,6 +29,7 @@ Pour exporter votre relevé de transactions depuis Trading212 :
 - Prend en charge les achats et ventes d'actions/ETF, les dividendes, les intérêts sur liquidités, les dépôts et les retraits.
 - Les comptes multidevises sont pris en charge.
 - Les transferts entre vos propres comptes sont omis sans avertissement, car ils ne changent rien.
+- La retenue à la source d'une ligne, généralement celle d'un dividende, est un **Impôt** [lié](../form.md) à l'opération de cette ligne.
 
 ## 🔀 Divisions d'actions
 

@@ -44,8 +44,10 @@ Se rechaza un guardado, con un mensaje que indica el evento problemático, cuand
 
 - **un evento está en una divisa distinta de la del activo**: esto proviene de una línea de CSV, que conserva la divisa con la que se escribió ([más abajo](#import-from-csv));
 - **el nuevo Tipo de un evento es el que otro de tus eventos tiene en esa fecha**: intercambiar los tipos de dos eventos en un mismo guardado funciona, y también lo hace eliminar ese otro evento en el mismo guardado;
-- **eliminas un evento al que está vinculada una transacción**: el mensaje indica el evento y cuántas transacciones lo usan. Quita primero el vínculo de esas transacciones. Antes de LibreFolio 1.3, el resto del guardado se completaba y esa eliminación se omitía con un aviso;
+- **eliminas un evento al que está vinculada una transacción**: el mensaje indica el evento y cuántas transacciones lo usan. Quita primero el vínculo de esas transacciones;
 - **cambias el Tipo de un desdoblamiento cuyos ajustes vinculados no tienen coste de compra**: sin el desdoblamiento, esas unidades contarían como compradas a un precio desconocido. El mensaje cuenta esos ajustes, incluidos los de un bróker que no puedas ver; asígnales primero un coste de compra y luego cambia el Tipo;
+- **un Importe tiene demasiados dígitos**: un evento conserva como máximo 12 dígitos antes del punto decimal, 6 decimales y 15 cifras significativas;
+- **la proporción de un desdoblamiento no es mayor que 0**: escribe 2 para un desdoblamiento de 2 por 1, 0,5 para un contrasplit de 1 por 2;
 - **un Tipo no es uno de los cinco**: esto también proviene de una línea de CSV.
 
 ---
@@ -74,7 +76,7 @@ Se rechaza un guardado, con un mensaje que indica el evento problemático, cuand
 
     `date`, `type` y `amount` son obligatorios. `type` es uno de `DIVIDEND`, `INTEREST`, `SPLIT`, `PRICE_ADJUSTMENT` y `MATURITY_SETTLEMENT`: cualquier otro valor se rechaza al guardar.
 
-    Se acepta `value` en lugar de `amount`, de modo que un archivo de eventos exportado por LibreFolio (la copia de seguridad que se ofrece cuando [cambias la divisa de un activo](../create-edit.md#editing-an-asset)) se puede volver a importar, ignorando sus demás columnas. Ten en cuenta dos límites:
+    Se acepta `value` en lugar de `amount`, de modo que un archivo de eventos exportado por LibreFolio (la copia de seguridad que se ofrece cuando [cambias la divisa de un activo](../create-edit/edit.md)) se puede volver a importar, ignorando sus demás columnas. Ten en cuenta dos límites:
 
     - **Un evento por fecha y tipo**: las filas que comparten fecha y tipo se omiten todas como duplicados; un dividendo y un desdoblamiento del mismo día se importan juntos.
     - **Filas marcadas como `PROVIDER`**: cuando el activo tiene un proveedor, se omiten y el editor te dice cuántas; sincroniza el activo para cargarlas. Cuando el activo no tiene proveedor, se añaden como eventos propios.

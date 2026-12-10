@@ -28,7 +28,7 @@ In the list, click **Esportazione transazioni** (*Transaction export*, «CSV exp
 ### Step 4 — Pick the period and create the file
 
 Set **Inizio periodo** (*start*) and **Fine periodo** (*end*), then click **Crea** (*Create*). Trade Republic downloads
-the CSV file: import it into LibreFolio as it is, following the **[Import Guide](how-to.md)**.
+the CSV file: import it into LibreFolio as it is, following the **[Import Guide](how-to/index.md)**.
 
 ![Trade Republic — Esportazione transazioni dialog, the start and end of the period and the Crea button marked](../../../static/broker-guides/traderepublic/TradeRepublic_4.png){ style="max-height: 360px; width: auto; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.15);" }
 
@@ -53,10 +53,7 @@ them into its own transaction, with the value written in the file:
 
 - **The fee and the tax of a row** are [linked](../form.md#linked-charges) to the transaction of that row: a buy, a
   sell, an interest, a dividend, a deposit or a withdrawal. A row that is only a fee or a tax, and the stamp duty
-  (*TAX_OPTIMIZATION*), stay a **Fee** or a **Tax** of their own. A file you imported before is still recognised as
-  already imported, and its saved rows stay without a link: you can link them from the
-  [selection bar](../index.md#linked-charges) of the Transactions page, where a disabled **Link** says why a pair
-  cannot be linked.
+  (*TAX_OPTIMIZATION*), stay a **Fee** or a **Tax** of their own. Charges already saved without a link: [Charges from an import](../linked-charges/index.md#import).
 - **The date** of each transaction is the day in the file's `date` column, the day of the operation.
 - **The currency** is the one of each row; LibreFolio never converts amounts.
 - **Crypto** keeps its ticker (for example `ETH`); the other securities their ISIN.

@@ -33,6 +33,10 @@ The activation-preserving modern path was treated as a prerequisite instead of o
 > *2026-11-07 lint: the `V2` suffix is gone — the function is now `copyAiExport` (with `prepareAiExport` and
 > `writePreparedAiExport`) in `aiExportClipboard.ts`; `aiExportClipboardV2.ts` was removed.*
 
+> *1.4 follow-up (78 TL, 25/11/2026, `f35279a69`): when the browser refuses the copy (window not focused),
+> `AiExportMenu.svelte` keeps the prepared text and its context (`copyRefused`); «Copy the ready text» writes it without
+> a new snapshot request.*
+
 ## Prevention
 
 Test modern and non-modern capability branches separately. Assert that snapshot fetch and rendering each run once, that the transported text equals the prepared prompt, and that fallback changes only the transport—not the export contract.
@@ -58,7 +62,7 @@ The bug broke copy on otherwise capable non-modern clipboard environments. The f
 
 | Role | Path |
 |------|------|
-| Final plan and archive index | `LibreFolio_developer_journal/Release_2/phases/01_signalMigration/02_aiExport/plan-phase00AiExportBackendSnapshotImplementation.prompt.md`, `LibreFolio_developer_journal/Release_2/phases/01_signalMigration/02_aiExport/README.md` |
+| Final plan and archive index | `LibreFolio_developer_journal/librefolio/Release_2/phases/01_signalMigration/02_aiExport/plan-phase00AiExportBackendSnapshotImplementation.prompt.md`, `LibreFolio_developer_journal/librefolio/Release_2/phases/01_signalMigration/02_aiExport/README.md` |
 | V2 preparation and clipboard orchestration | `frontend/src/lib/features/ai-export/aiExportClipboard.ts` |
 | Modern/fallback regression tests | `frontend/src/lib/features/ai-export/__tests__/aiExportClipboard.test.ts` |
 | Snapshot hidden-note E2E | `frontend/e2e/ai-export/` |

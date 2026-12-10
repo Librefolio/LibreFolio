@@ -63,7 +63,7 @@ backend/data/
 
 - 📎 `app.db-wal` and `app.db-shm`: SQLite's working files (WAL mode), present while the server runs. Never copy `app.db` alone while the server is up.
 - 🔒 `app.db.post-migration.lock`: empty file used at startup, leave it in place.
-- 🗑️ `app.db.pre-<fix>-<UTC time>.bak`: copy kept after a failed [post-migration fix](cli_tools.md#post-migration-fixes). Delete it once you no longer need it.
+- 🗑️ `app.db.pre-<fix>-<UTC time>.bak`: copy kept after a failed [post-migration fix](cli_tools/post_migration_fixes.md#post-migration-fixes). Delete it once you no longer need it.
 
 ### 🖼️ `custom-uploads/`
 
@@ -126,26 +126,26 @@ A line written during a request carries its `request_id`; when something fails, 
 
 ### ♻️ `.restore/`
 
-Created the first time an archive is checked for a restore, as `0700`. It holds the uploaded archives, their opened copies and the restore confirmed for the next start. It is never part of a [backup](backup_restore.md): leave it alone.
+Created the first time an archive is checked for a restore, as `0700`. It holds the uploaded archives, their opened copies and the restore confirmed for the next start. It is never part of a [backup](backup_restore/index.md): leave it alone.
 
 ### 🎫 `panel_tickets.sqlite3`
 
-Present only when a hosting panel opens your instance. It is not in a [backup](backup_restore.md) and a restore does not touch it; it can be left out of a manual copy.
+Present only when a hosting panel opens your instance. It is not in a [backup](backup_restore/index.md) and a restore does not touch it; it can be left out of a manual copy.
 
 ### 🗄️ `cache/`
 
-`pdf-fonts/`: the Chinese, Japanese and Korean fonts the PDF preview downloads at first use when the PDF uses them, see [The Content-Security-Policy](configuration_security.md#csp).
-Deleting it loses nothing; it is not part of a [backup](backup_restore.md).
+`pdf-fonts/`: the Chinese, Japanese and Korean fonts the PDF preview downloads at first use when the PDF uses them, see [The Content-Security-Policy](configuration_security/csp.md#csp).
+Deleting it loses nothing; it is not part of a [backup](backup_restore/index.md).
 
 ### 🔐 `secrets/`
 
-- 🔑 `instance.key` is the [instance key](configuration_secrets.md#instance-key), from which LibreFolio derives its encryption keys. If it is missing, LibreFolio treats it as a first use: it creates a new key and what was encrypted with the old one can no longer be read.
-- 🔒 Folder `0700`, file `0600`, owned by the user that runs LibreFolio. Otherwise the [start log](configuration_security.md#startup-checks) has a warning, or an error if LibreFolio itself cannot open them.
-- ⛔ Never edit, replace or delete the `instance.key` in use. If it is damaged, or if LibreFolio has already replaced a lost key with a new one: stop LibreFolio and put your copy back before anyone enters a plugin secret again, see [The Instance Key](configuration_secrets.md#instance-key).
+- 🔑 `instance.key` is the [instance key](configuration_secrets/instance_key.md#instance-key), from which LibreFolio derives its encryption keys. If it is missing, LibreFolio treats it as a first use: it creates a new key and what was encrypted with the old one can no longer be read.
+- 🔒 Folder `0700`, file `0600`, owned by the user that runs LibreFolio. Otherwise the [start log](configuration_security/startup_checks.md#startup-checks) has a warning, or an error if LibreFolio itself cannot open them.
+- ⛔ Never edit, replace or delete the `instance.key` in use. If it is damaged, or if LibreFolio has already replaced a lost key with a new one: stop LibreFolio and put your copy back before anyone enters a plugin secret again, see [The Instance Key](configuration_secrets/instance_key.md#instance-key).
 - ♻️ When you restore the data directory, put `secrets/` back with it before you start LibreFolio. Never start LibreFolio on restored data without its `secrets/`.
 - ⚙️ With the key in `LIBREFOLIO_INSTANCE_KEY` or `LIBREFOLIO_INSTANCE_KEY_FILE`, LibreFolio does not use this folder.
 
-🔗 For developers: [Data directory on disk](../developer/architecture/database/index.md#data-directory) — every file, its format and the code that writes it, `scenario_catalog/` included.
+🔗 For developers: [Data directory on disk](../developer/architecture/database/data_directory.md#data-directory) — every file, its format and the code that writes it, `scenario_catalog/` included.
 
 ---
 
@@ -164,16 +164,16 @@ LIBREFOLIO_TEST_DATA_DIR=/path/to/test   # test data directory
 - ./LibreFolio-data:/app/backend/data/prod-docker
 ```
 
-The other variables and the `.env` file: [Configuration](configuration.md).
+The other variables and the `.env` file: [Configuration](configuration/index.md).
 
 ---
 
 ## 💾 Backup {: #backup }
 
-The recommended way is a backup archive, made while LibreFolio keeps running: [Backup, Restore and Moving Your Instance](backup_restore.md).
+The recommended way is a backup archive, made while LibreFolio keeps running: [Backup, Restore and Moving Your Instance](backup_restore/index.md).
 
-- **From the command line**, `./dev.py backup create`: one zip of database, uploaded files, broker reports and stress scenarios, by default in a folder of its own inside `<data>/backups/`. See [Back Up the Instance](cli_backup.md#backup) and, for the command in the container, [Back Up with Docker](cli_backup.md#backup-docker).
-- The archive **leaves out `secrets/`**, which you back up separately ([What to Back Up](#what-to-back-up)), unless you make it [secure](backup_restore.md#secure) with `--encrypt`: a secure archive holds the instance key LibreFolio generated.
+- **From the command line**, `./dev.py backup create`: one zip of database, uploaded files, broker reports and stress scenarios, by default in a folder of its own inside `<data>/backups/`. See [Back Up the Instance](cli_backup/index.md#backup) and, for the command in the container, [Back Up with Docker](cli_backup/docker.md#backup-docker).
+- The archive **leaves out `secrets/`**, which you back up separately ([What to Back Up](#what-to-back-up)), unless you make it [secure](backup_restore/secure.md#secure) with `--encrypt`: a secure archive holds the instance key LibreFolio generated.
 - The alternative is to copy the data directory by hand, as below.
 
 ### 📦 Simple Backup
@@ -188,7 +188,7 @@ The recommended way is a backup archive, made while LibreFolio keeps running: [B
 
     Result: a complete, dated copy of `<data>`.
 
-This copy, like the Docker one below, also includes `backups/`, with every backup LibreFolio keeps there ([Backups Kept on the Server](backup_restore.md#kept-backups)): delete the ones you no longer need first, set the [automatic clean-up](backup_restore.md#backup-cleanup), or leave the folder out.
+This copy, like the Docker one below, also includes `backups/`, with every backup LibreFolio keeps there ([Backups Kept on the Server](backup_restore/kept.md#kept-backups)): delete the ones you no longer need first, set the [automatic clean-up](backup_restore/kept.md#backup-cleanup), or leave the folder out.
 
 ### 🐳 Docker Backup
 

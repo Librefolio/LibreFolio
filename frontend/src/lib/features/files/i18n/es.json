@@ -106,7 +106,9 @@
     "aspectFree": "Libre",
     "editorNotReady": "La imagen todavía se está preparando: un momento",
     "previewMode": "Modo de vista previa",
-    "zoom": "Zoom"
+    "zoom": "Zoom",
+    "blockedType": "El tipo de archivo \"{ext}\" no está permitido (ejecutable o script)",
+    "tooLarge": "El archivo \"{name}\" es demasiado grande. Máximo: {max} MB"
   },
   "files": {
     "deleteFailed": "Error al eliminar el archivo"
@@ -133,7 +135,6 @@
       "label": "Espacio total de LibreFolio (MB)",
       "hint": "El espacio máximo que LibreFolio puede ocupar en total: base de datos, archivos, informes, copias de seguridad y una restauración en curso (el archivo subido y su versión abierta). Más allá, los archivos, los informes y las copias hechas a mano se rechazan; tus datos y las copias automáticas nunca se detienen. Escribe 0 para no poner límite.",
       "locked": "El límite de espacio lo fija quien aloja esta instancia.",
-      "save": "Guardar",
       "saved": "Guardado.",
       "errors": {
         "invalid": "Escribe un número entero de 0 o más.",
@@ -154,7 +155,6 @@
     "errors": {
       "load": "No se pudo cargar el espacio ocupado. Inténtalo de nuevo."
     },
-    "retry": "Reintentar",
     "advanced": {
       "title": "Avanzado"
     }

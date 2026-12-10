@@ -63,7 +63,7 @@ Reference: backend/app/services/fx/conversion.py (convert_bulk, FX_PAIRS_PER_QUE
 unit_rate_steps), backend/app/db/precision.py (usable_fx_rate_bounds), backend/app/utils/sql_chunks.py
 (OR_TERMS_PER_QUERY), backend/test_scripts/test_services/test_bulk_reads_chunked.py (convert_bulk's X-R38 guards),
 backend/test_scripts/test_services/test_fx_pairs_per_query.py (convert_bulk's chunks),
-LibreFolio_developer_journal/Release_2/Phase_1/03_pluginsAssets/plan-phase01PluginsAssets.prompt.md («P3, la funzione
+LibreFolio_developer_journal/librefolio/Release_2/Phase_1/03_pluginsAssets/plan-phase01PluginsAssets.prompt.md («P3, la funzione
 «a gradini» — analisi»).
 """
 

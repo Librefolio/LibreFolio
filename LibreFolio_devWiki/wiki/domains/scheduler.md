@@ -3,7 +3,7 @@ title: "Domain: SCHEDULER"
 category: domain
 features: [F-052, F-053]
 status: implemented
-mkdocs: "developer/backend/scheduler.md"
+mkdocs: "developer/backend/scheduler/index.md"
 ---
 
 # Domain: SCHEDULER

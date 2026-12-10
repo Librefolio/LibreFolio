@@ -704,9 +704,6 @@
                 "exact_proof_not_established": "aucune preuve exacte n’a été établie",
                 "proof_not_confirmed": "aucune deuxième recherche n’a confirmé la preuve",
                 "limits_leave_no_rounding_room": "les limites ne laissent aucune place aux arrondis"
-              },
-              "portfolio_rebalancer": {
-                "sell_irreducibility_unresolved": "il n’a pas été établi qu’aucune vente ne peut être supprimée"
               }
             },
             "relativeGap": "Écart rel.",
@@ -991,7 +988,8 @@
             "percentTotal": "Un pourcentage : «35%» veut dire 35% des liquidités que le plan peut investir, {total}.",
             "empty": "Champ vide : aucune limite."
           },
-          "limitsChecking": "Vérification des limites en cours…"
+          "limitsChecking": "Vérification des limites en cours…",
+          "copyNeedsCopiedAsset": "Copiez d’abord des actifs depuis LibreFolio"
         },
         "toolErrors": {
           "cleanup_failed": "Le calcul est terminé, mais la plateforme n’a pas pu nettoyer après lui.",
@@ -1018,7 +1016,6 @@
           "failed": {
             "title": "Impossible de relire les données copiées",
             "body": "Rien n’a été calculé. Réessayez, ou calculez avec les valeurs copiées précédemment.",
-            "retry": "Réessayer",
             "proceed": "Calculer avec les données copiées"
           },
           "notice": {

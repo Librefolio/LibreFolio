@@ -102,7 +102,7 @@ famiglia, la controparte nella vista del contenitore.
 Il badge del tipo segue la famiglia, non il contenuto: un badge *ETF azionario* ha il blu della
 famiglia ETF, e un piccolo punto al suo interno mostra cosa contiene il fondo. Come la
 dashboard presenta l'allocazione per tipo è descritto nel
-[Pannello di allocazione](../../../user/dashboard/charts.md#allocation-panel).
+[Pannello di allocazione](../../../user/dashboard/charts/allocation-panel.md).
 
 Due eccezioni meritano ciascuna una frase:
 

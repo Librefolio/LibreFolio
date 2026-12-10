@@ -1,0 +1,43 @@
+# ⏹️ Arrêter le serveur {: #shutdown }
+
+Lorsqu'on lui demande de s'arrêter, le serveur doit le faire dans le **budget d'arrêt** : 8 secondes sauf si vous le
+modifiez, comptées à partir du signal (SIGTERM venant de `docker stop`, `docker compose down` ou d'un redémarrage ;
+SIGINT venant de Ctrl+C).
+
+**Où :** dans le **fichier `.env`**.
+
+| Variable | Valeur par défaut | Ce qu'elle fait |
+| --- | --- | --- |
+| `LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS` | `8` | Le budget d'arrêt, en secondes : un nombre entier de `2` à `600`, ou `0` pour aucune limite. Une valeur inutilisable n'empêche pas le serveur de démarrer, contrairement aux [options principales](../configuration/index.md#main-options) : le journal indique `Shutdown budget setting cannot be used: the default applies`, et le budget reste à 8 secondes. |
+| `UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN` | 3/8 du budget | Combien de secondes uvicorn, le serveur web, attend les requêtes en cours : `3` avec le budget par défaut. L'image Docker et `./dev.py server` le calculent à partir du budget. Une valeur de votre cru l'emporte : gardez-la inférieure au budget, qui compte toujours pour l'arrêt complet. |
+
+Le budget est consommé dans cet ordre :
+
+1. **Les requêtes en cours** : le serveur web n'en accepte plus de nouvelles et accorde à celles déjà en cours 3/8 du
+   budget, 3 secondes par défaut. Il annule ensuite celles qui sont encore en cours, comme un long import de courtier :
+   ce qu'elles n'avaient pas encore enregistré revient à l'état précédent (rollback), et elles sont répétées une fois
+   LibreFolio revenu.
+2. **Le travail propre au serveur** : les synchronisations planifiées, les processus worker, les caches… s'arrêtent les
+   uns après les autres, chacun dans le temps restant. La dernière étape termine les processus enfants encore en cours
+   (imports de courtiers, simulations de risque, Outils) : aucun ne survit au serveur.
+3. **Budget épuisé** : si quelque chose retient encore le serveur, il se termine quand même avec le code de sortie 1, et
+   le journal indique ce qui était encore en cours : `Shutdown budget exhausted: ending the process`.
+
+!!! warning "🐳 Accordez au conteneur plus de temps que le budget"
+
+    Docker accorde 10 secondes à un conteneur pour s'arrêter, puis le tue : le budget par défaut de 8 secondes convient.
+    Si vous augmentez `LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS`, accordez au conteneur au moins 2 secondes de plus, sinon
+    Docker tue le serveur au bout de 10 secondes, quel que soit son budget.
+
+    **Dans `docker-compose.yml`**, sur le service `librefolio`, laissez le reste tel quel et ajoutez :
+
+    ```yaml
+    services:
+      librefolio:
+        stop_grace_period: 32s  # for LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS=30
+    ```
+
+    Exécutez ensuite `docker compose up -d`.
+
+`./dev.py server` conserve cette marge de lui-même : après un Ctrl+C, il attend jusqu'au budget plus 2 secondes, puis
+termine le serveur ([Démarrer le serveur](../cli_tools/server.md#start-the-server)).

@@ -9,23 +9,23 @@ Ce que LibreFolio envoie :
 - **Un e-mail de test**, qu'un administrateur envoie à sa propre adresse depuis
   **Paramètres › Administration › E-mail**.
 - **Les liens d'invitation et de réinitialisation de mot de passe créés par un administrateur**, avec **Envoyer par e-mail** dans
-  leurs boîtes de dialogue : [Liens envoyés par un administrateur](email_flows.md#admin-links).
+  leurs boîtes de dialogue : [Liens envoyés par un administrateur](email_flows/admin_links.md#admin-links).
 - **Un lien de réinitialisation pour un mot de passe oublié**, à toute personne qui en demande un depuis la page de
-  connexion : [Mots de passe oubliés](email_flows.md#forgot-password).
+  connexion : [Mots de passe oubliés](email_flows/forgot_password.md#forgot-password).
 - **Le lien de configuration de l'administrateur initial**, une seule fois, lorsque LibreFolio crée cet administrateur
   à partir de `LIBREFOLIO_ADMIN_EMAIL` et génère le lien lui-même : [L'administrateur initial](configuration_accounts.md#initial-admin).
 - **Un lien pour confirmer l'adresse e-mail d'un nouveau compte**, lorsque **Vérification Email Requise** est
-  activée : [Vérification de l'adresse e-mail](email_flows.md#verification).
+  activée : [Vérification de l'adresse e-mail](email_flows/verification.md#verification).
 - **Un message à l'ancienne adresse et une confirmation à la nouvelle** lorsqu'une personne modifie l'adresse e-mail de son compte :
-  [Changements d'adresse e-mail](email_flows.md#email-change-notice).
+  [Changements d'adresse e-mail](email_flows/email_change.md#email-change-notice).
 
-Les e-mails contenant un lien ont aussi besoin de `LIBREFOLIO_PUBLIC_URL` : [E-mails avec un lien](email_flows.md#public-url).
+Les e-mails contenant un lien ont aussi besoin de `LIBREFOLIO_PUBLIC_URL` : [E-mails avec un lien](email_flows/public_url.md#public-url).
 
 Pour configurer l'e-mail :
 
 1. **Dans le `.env` de LibreFolio**, section `# Email` : écrivez les variables `LIBREFOLIO_SMTP_*`, au moins le serveur et
    l'expéditeur, ainsi que l'identifiant de connexion lorsque le serveur en demande un. Copiez l'[exemple](#examples) de votre cas.
-2. **Dans le même `.env`**, pour les e-mails contenant un lien : `LIBREFOLIO_PUBLIC_URL` ([E-mails avec un lien](email_flows.md#public-url)).
+2. **Dans le même `.env`**, pour les e-mails contenant un lien : `LIBREFOLIO_PUBLIC_URL` ([E-mails avec un lien](email_flows/public_url.md#public-url)).
 3. **Depuis un terminal** : redémarrez LibreFolio. Avec Docker Compose, exécutez `docker compose up -d`.
 4. **Dans LibreFolio**, **Paramètres › Administration › E-mail** : l'état indique **Prêt**. Envoyez-vous
    un [e-mail de test](#test-email).
@@ -34,14 +34,14 @@ Pour configurer l'e-mail :
 
     Cette page explique la configuration de l'e-mail : les variables, des exemples pour les serveurs usuels, l'onglet **E-mail** des Paramètres et son e-mail de test. Le reste du guide :
 
-    - [E-mail : liens et messages](email_flows.md) : les e-mails contenant un lien, les mots de passe oubliés, leurs limites, la vérification de l'adresse e-mail et le message de changement d'adresse.
+    - [E-mail : liens et messages](email_flows/index.md) : les e-mails contenant un lien, les mots de passe oubliés, leurs limites, la vérification de l'adresse e-mail et le message de changement d'adresse.
     - [E-mail : quand cela ne fonctionne pas](email_troubleshooting.md) : les erreurs, ce que dit le journal et les notes de sécurité de la configuration SMTP.
 
 ---
 
 ## 🔐 Où se trouve la configuration {: #where-it-lives }
 
-**Uniquement dans des variables d'environnement**, écrites dans `.env` comme les autres [options](configuration.md) : `./dev.py` et
+**Uniquement dans des variables d'environnement**, écrites dans `.env` comme les autres [options](configuration/index.md) : `./dev.py` et
 Docker Compose (`env_file: .env`) les transmettent au serveur. Le mot de passe aussi dans un fichier secret.
 
 - **Jamais stockée.** Elle n'est pas dans la base de données, et une sauvegarde de LibreFolio ne la contient pas : conservez votre propre copie de
@@ -51,7 +51,7 @@ Docker Compose (`env_file: .env`) les transmettent au serveur. Le mot de passe a
   corriger ; parmi les valeurs `LIBREFOLIO_SMTP_*`, il n'affiche que la limite horaire.
 - **Public : uniquement si l'e-mail est prêt.** `/api/v1/system/instance`, que toute personne pouvant joindre le serveur peut lire,
   indique `"available": true` lorsque l'état est **Prêt** et `"links": true` lorsque, en plus, les e-mails peuvent
-  contenir un lien ([E-mails avec un lien](email_flows.md#public-url)). Rien d'autre.
+  contenir un lien ([E-mails avec un lien](email_flows/public_url.md#public-url)). Rien d'autre.
 - **Redémarrez après une modification.** Avec Docker Compose, exécutez `docker compose up -d`.
 
 Pour désactiver l'e-mail : **dans `.env`**, supprimez `LIBREFOLIO_SMTP_HOST` ou laissez-la vide, puis redémarrez. Les autres
@@ -73,12 +73,12 @@ variables peuvent rester : sans serveur, LibreFolio les ignore.
 | `LIBREFOLIO_SMTP_FROM` | _requis_ avec un serveur | L'expéditeur : une adresse, avec ou sans nom, par exemple `LibreFolio <noreply@example.com>` ou `noreply@example.com`. |
 | `LIBREFOLIO_SMTP_REPLY_TO` | _non défini_ : les réponses vont à l'expéditeur | L'adresse vers laquelle vont les réponses. |
 | `LIBREFOLIO_SMTP_MAX_PER_HOUR` | `50` | Combien d'e-mails LibreFolio peut envoyer en une heure, par processus serveur : un nombre entier, au moins 1. |
-| `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` | `20` | Combien d'e-mails d'inscription une adresse cliente peut déclencher en une heure, par processus serveur : un nombre entier, au moins 1. Au-delà de la limite, les nouveaux comptes sont créés et attendent, mais leurs e-mails sont retenus : [Limites des e-mails de vérification](email_flows.md#verification-limits). Ce n'est pas une variable SMTP (son nom ne commence pas par `LIBREFOLIO_SMTP_`), mais elle est contrôlée avec elles et lue uniquement lorsqu'un serveur est défini. |
+| `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` | `20` | Combien d'e-mails d'inscription une adresse cliente peut déclencher en une heure, par processus serveur : un nombre entier, au moins 1. Au-delà de la limite, les nouveaux comptes sont créés et attendent, mais leurs e-mails sont retenus : [Limites des e-mails de vérification](email_flows/verification_limits.md#verification-limits). Ce n'est pas une variable SMTP (son nom ne commence pas par `LIBREFOLIO_SMTP_`), mais elle est contrôlée avec elles et lue uniquement lorsqu'un serveur est défini. |
 
 - **Vide équivaut à non défini** : une valeur vide, ou composée uniquement d'espaces, compte comme non définie.
 - **L'identifiant de connexion va de pair avec le mot de passe** : `LIBREFOLIO_SMTP_USER` avec un mot de passe, ou ni l'un ni
   l'autre pour un serveur qui accepte le courrier sans identifiant.
-- **Le mot de passe dans un fichier** : `LIBREFOLIO_SMTP_PASSWORD_FILE` suit les règles de [Secrets dans des fichiers](configuration_secrets.md#secret-files).
+- **Le mot de passe dans un fichier** : `LIBREFOLIO_SMTP_PASSWORD_FILE` suit les règles de [Secrets dans des fichiers](configuration_secrets/secrets.md#secret-files).
   Le mot de passe est le texte du fichier tel quel, quels que soient les caractères qu'il contient, sans les sauts de ligne
   à sa fin. Définissez l'un des deux seulement : lorsque les deux sont définis, `LIBREFOLIO_SMTP_PASSWORD` l'emporte, le fichier est
   ignoré et le journal de démarrage contient un avertissement. Contrairement à `JWT_SECRET_FILE`, un fichier de mot de passe
@@ -86,7 +86,7 @@ variables peuvent rester : sans serveur, LibreFolio les ignore.
 - **Les limites horaires sont comptées par processus serveur**, sur les 60 dernières minutes, en mémoire :
   `LIBREFOLIO_SMTP_MAX_PER_HOUR` et `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` de la même manière. Un redémarrage
   repart de zéro. `./dev.py server --workers 4` exécute quatre processus, chacun avec son propre compteur :
-  l'instance peut envoyer jusqu'à quatre fois la limite ([Démarrer le serveur](cli_tools.md#start-the-server)).
+  l'instance peut envoyer jusqu'à quatre fois la limite ([Démarrer le serveur](cli_tools/server.md#start-the-server)).
   L'image Docker exécute un seul processus.
 
 ### 🔑 Modes de chiffrement {: #encryption-modes }
@@ -107,7 +107,7 @@ variables peuvent rester : sans serveur, LibreFolio les ignore.
 ## 💡 Exemples {: #examples }
 
 **Dans le `.env` de LibreFolio**, dans la section qui commence par `# Email` : le `.env.example` de cette version
-la contient. Si votre `.env` est ancien et n'a pas cette section, ajoutez à sa fin le bloc de l'exemple.
+la contient. Si votre `.env` n'a pas cette section, ajoutez à sa fin le bloc de l'exemple.
 Remplacez `smtp.example.com`, les adresses et le mot de passe par les vôtres, puis redémarrez LibreFolio.
 
 === "Docker Compose + fichier secret"
@@ -128,7 +128,7 @@ Remplacez `smtp.example.com`, les adresses et le mot de passe par les vôtres, p
         ([Docker avancé](docker_advanced.md)).
 
     3. **Dans `docker-compose.yml`** : ajoutez les lignes marquées et conservez le reste du service tel quel. Si le
-       fichier contient déjà des listes `secrets:`, comme l'exemple `JWT_SECRET_FILE` de [Secrets](configuration_secrets.md#secrets),
+       fichier contient déjà des listes `secrets:`, comme l'exemple `JWT_SECRET_FILE` de [Secrets](configuration_secrets/secrets.md#secrets),
        ajoutez-y les nouvelles lignes :
 
         ```yaml
@@ -309,13 +309,13 @@ le voient. L'icône de livre en haut ouvre cette page.
   réseau local : [Notes de sécurité](email_troubleshooting.md#security).
 - Un message concernant `LIBREFOLIO_PUBLIC_URL` apparaît lorsqu'elle n'est pas définie (information : les e-mails fonctionnent, mais aucun
   e-mail contenant un lien ne peut partir) ou qu'elle ne peut pas servir de base à un lien (avertissement) :
-  [E-mails avec un lien](email_flows.md#public-url).
+  [E-mails avec un lien](email_flows/public_url.md#public-url).
 
 ### 🧭 L'adresse dans les liens envoyés par e-mail {: #links-check }
 
 Avec l'état **Prêt** et une `LIBREFOLIO_PUBLIC_URL` utilisable, l'onglet affiche *Les liens des e-mails commencent
 par …*, suivi de cette adresse, et vérifie depuis ce navigateur que **cette** instance y répond. C'est la même
-vérification signée que dans les boîtes de dialogue d'invitation et de réinitialisation ([L'adresse serveur d'un lien](users.md#server-address)).
+vérification signée que dans les boîtes de dialogue d'invitation et de réinitialisation ([L'adresse serveur d'un lien](users/share_link.md#server-address)).
 
 | Message | Ce que cela signifie |
 | --- | --- |
@@ -346,7 +346,7 @@ vous envoie un e-mail.
 - **À votre adresse** : l'e-mail de votre compte, comme dans [Profil](../user/settings/profile.md). Aucun champ
   ne permet d'en saisir une autre.
 - **Dans votre langue** : celle de vos [Préférences](../user/settings/preferences.md), sinon la
-  **Langue par Défaut** de l'instance ([Paramètres globaux](settings.md)), sinon l'anglais.
+  **Langue par Défaut** de l'instance ([Paramètres globaux](settings/index.md)), sinon l'anglais.
 - **Ce qu'il contient** : son objet est **LibreFolio test email** en anglais. Le message nomme votre instance par
   l'adresse avec laquelle votre navigateur l'a atteinte, et non par `LIBREFOLIO_PUBLIC_URL`, et indique que, si vous pouvez le
   lire, LibreFolio peut envoyer des e-mails. Il est fourni en texte brut avec une version HTML.
@@ -362,20 +362,20 @@ répond pas met du temps à échouer.
 
 ## 🔗 Voir aussi
 
-- 📄 **[E-mail : liens et messages](email_flows.md)** — E-mails contenant un lien, liens envoyés par un administrateur, mots de passe oubliés, …
+- 📄 **[E-mail : liens et messages](email_flows/index.md)** — E-mails contenant un lien, liens envoyés par un administrateur, mots de passe oubliés, …
 - 📄 **[E-mail : quand cela ne fonctionne pas](email_troubleshooting.md)** — Quand cela ne fonctionne pas, notes de sécurité
-- 📝 **[Configuration](configuration.md)** — Le fichier `.env` et ses principales options, ainsi que
+- 📝 **[Configuration](configuration/index.md)** — Le fichier `.env` et ses principales options, ainsi que
   `LIBREFOLIO_PUBLIC_URL`
-- 🔐 **[Configuration : secrets et paramètres des plugins](configuration_secrets.md)** — Secrets dans des fichiers,
+- 🔐 **[Configuration : secrets et paramètres des plugins](configuration_secrets/index.md)** — Secrets dans des fichiers,
   comme le mot de passe SMTP
-- 🩺 **[Configuration : contrôles et protections](configuration_security.md)** — Les contrôles au démarrage
-- ⚙️ **[Paramètres globaux](settings.md)** — L'interrupteur **Vérification Email Requise**
-- 👥 **[Utilisateurs et invitations](users.md)** — Comptes en attente et comment en laisser entrer un
-- 🛠️ **[Outils en ligne de commande](cli_tools.md)** — Liens d'invitation et de réinitialisation de mot de passe depuis la ligne
+- 🩺 **[Configuration : contrôles et protections](configuration_security/index.md)** — Les contrôles au démarrage
+- ⚙️ **[Paramètres globaux](settings/index.md)** — L'interrupteur **Vérification Email Requise**
+- 👥 **[Utilisateurs et invitations](users/index.md)** — Comptes en attente et comment en laisser entrer un
+- 🛠️ **[Outils en ligne de commande](cli_tools/index.md)** — Liens d'invitation et de réinitialisation de mot de passe depuis la ligne
   de commande
 - 🐳 **[Docker avancé](docker_advanced.md)** — Le fichier Compose et l'utilisateur qui exécute LibreFolio
   dans le conteneur
 - 📂 **[Structure du système de fichiers](filesystem.md)** — Où est conservé le journal
 - 👤 **[Profil](../user/settings/profile.md)** — L'adresse e-mail de votre compte
-- 🧑‍💻 Pour les développeurs : **[Service d'e-mail (SMTP)](../developer/backend/email.md)** — Comment le service
+- 🧑‍💻 Pour les développeurs : **[Service d'e-mail (SMTP)](../developer/backend/email/index.md)** — Comment le service
   fonctionne à l'intérieur

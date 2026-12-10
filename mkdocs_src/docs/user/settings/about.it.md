@@ -26,6 +26,8 @@ La scheda **Supporta LibreFolio** offre due modi per aiutare il progetto:
 - Sotto **Oppure condividi**, un pulsante per ogni social network: **X**, **Reddit**, **Facebook**,
   **Instagram** e **TikTok**.
 
+Su un servizio ospitato, **Buy Me a Coffee** e **Oppure condividi** non sono mostrati, né il link del caffè altrove: la scheda contiene solo i pulsanti di condivisione.
+
 Un pulsante di condivisione apre una finestra **Condividi su …** con un **Messaggio suggerito** scritto per quella
 rete, nella lingua dell'interfaccia. Qualunque sia la lingua, ogni messaggio termina con
 gli stessi cinque hashtag: `#LibreFolio #OpenSource #SelfHosted #PortfolioTracker #PersonalFinance`.
@@ -187,4 +189,4 @@ relativa alla versione attualmente in esecuzione.
 - ⚙️ **[Panoramica delle impostazioni](index.md)** — Riepilogo delle impostazioni generali
 - 👤 **[Profilo](profile.md)** — Nome utente, email, avatar, password
 - 🎛️ **[Preferenze utente](preferences.md)** — Lingua, valuta di base e tema
-- 🛡️ **[Impostazioni globali](../../admin/settings.md)** — Opzioni per amministratori e scheduler
+- 🛡️ **[Impostazioni globali](../../admin/settings/index.md)** — Opzioni per amministratori e scheduler

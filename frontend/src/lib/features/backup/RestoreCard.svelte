@@ -179,7 +179,7 @@
             <input bind:this={fileInput} class="hidden" type="file" accept=".zip,.lfbk,application/zip,application/octet-stream" data-testid="restore-file-input" onchange={fileChosen} />
             <Button label={$_('backup.restore.choose')} icon={Upload} variant="primary" onclick={chooseFile} data-testid="restore-choose" />
             {#if controller.state === 'failed'}
-                <Button label={$_('backup.restore.retry')} icon={RefreshCw} onclick={() => controller.retry()} data-testid="restore-retry" />
+                <Button label={$_('common.tryAgain')} icon={RefreshCw} onclick={() => controller.retry()} data-testid="restore-retry" />
             {/if}
         </div>
         {#if controller.limitMb !== null && controller.limitMb > 0}

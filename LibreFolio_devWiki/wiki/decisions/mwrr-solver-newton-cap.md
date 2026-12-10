@@ -79,7 +79,7 @@ risk for the specific class of pathological inputs described in the analysis doc
 - [[decisions/mwrr-boundary-fix]] — the actual bug fix (double-counting deposits), a separate and unrelated
   issue from this solver-choice decision.
 - [[concepts/twrr-mwrr-algorithms]] — algorithm documentation.
-- Source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/mwrr-numerical-stability-analysis.md`
+- Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/mwrr-numerical-stability-analysis.md`
 
 ## Source files
 
@@ -87,5 +87,5 @@ risk for the specific class of pathological inputs described in the analysis doc
 |------|------|
 | MWRR/XIRR implementation | `backend/app/services/financial_math/returns.py` |
 | Verified-root solver tests (since `d82c0e920`) | `backend/test_scripts/test_services/test_financial_math/test_mwrr_verified_root.py` |
-| Numerical stability analysis | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/mwrr-numerical-stability-analysis.md` |
-| MWRR boundary anomaly report | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/mwrr_boundary_anomaly_report.md` |
+| Numerical stability analysis | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/mwrr-numerical-stability-analysis.md` |
+| MWRR boundary anomaly report | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/mwrr_boundary_anomaly_report.md` |

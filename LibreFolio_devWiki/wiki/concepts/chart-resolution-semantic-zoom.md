@@ -70,5 +70,5 @@ component/workstream. All 7 verified ✅ implemented against the actual sources.
 | Growth chart | `frontend/src/lib/features/dashboard/GrowthChart.svelte` |
 | Growth chart buckets and aggregation | `frontend/src/lib/features/dashboard/growthChartData.ts` |
 | Allocation history chart | `frontend/src/lib/features/dashboard/AllocationHistoryChart.svelte` |
-| Feasibility study + refinement | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/chart_resolution/study_chart_dynamic_resolution.md` |
-| 7 implementation plans | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/chart_resolution/impl_plan_chart_resolution_*.md` |
+| Feasibility study + refinement | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/chart_resolution/study_chart_dynamic_resolution.md` |
+| 7 implementation plans | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/chart_resolution/impl_plan_chart_resolution_*.md` |

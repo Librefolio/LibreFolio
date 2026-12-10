@@ -161,7 +161,6 @@
         "transitInterval": "Transit Interval",
         "proceeds": "Proceeds",
         "realizedPnl": "Realized P&L",
-        "openingValue": "Opening value",
         "quantitySold": "Quantity sold",
         "residualQuantity": "Residual quantity",
         "salePrice": "Sale price",
@@ -192,7 +191,6 @@
         "summary": "Summary",
         "currentCustody": "Current Custody",
         "history": "History",
-        "directionLabel": "Direction",
         "openingPrice": "Opening Unit Price",
         "assetIncome": "Asset income",
         "marketPnl": "Market P&L",
@@ -200,14 +198,11 @@
         "totalReturn": "Total return",
         "netBreakdown": "Net breakdown",
         "grossTotalPnl": "Gross total P&L",
-        "fees": "Fees",
-        "taxes": "Taxes",
         "netTotalPnl": "Net total P&L",
         "netTotalReturn": "Net total return",
         "estimatedAtCost": "Estimated at cost",
         "custodyFragments": "Custody fragments",
         "goToTransaction": "Go to transaction",
-        "inTransit": "In transit",
         "absoluteQuantityTooltip": "Quantities show absolute broker holdings. On shared brokers, your personal share may differ.",
         "emptyCustody": "No active custody slices",
         "emptyHistory": "No custody history available",
@@ -243,13 +238,11 @@
           "openPrice": "Open price",
           "closePrice": "Close price",
           "proceeds": "Proceeds",
-          "realizedPnl": "Realized P&L",
           "splitRatio": "Split ratio",
           "sourceBroker": "From",
           "destinationBroker": "To",
           "handedOver": "Value handed over"
         },
-        "openingValue": "Opening Value",
         "cumulativeProceeds": "Cumulative proceeds"
       },
       "originalQuantity": "Original Quantity",
@@ -318,7 +311,8 @@
         "open": "Show the rewards that entered this lot",
         "close": "Hide the rewards that entered this lot",
         "units": "+{quantity} units"
-      }
+      },
+      "returnPctUndefined": "Not definable (opening value ≤ 0)"
     },
     "createdInSystem": "Created in System",
     "deleteBlockedTitle": "Cannot delete broker",
@@ -385,6 +379,7 @@
       "info": "The broker's settings: whether it is active, when it opened, and whether it allows a negative cash balance or short positions.",
       "sharing": "Who else can see or edit this broker, and with which role: owner, editor or viewer.",
       "lots": "The purchase lots behind this position, matched FIFO or LIFO: what each one cost, how long it has been held and what it returns."
-    }
+    },
+    "iconAlt": "Broker icon"
   }
 }

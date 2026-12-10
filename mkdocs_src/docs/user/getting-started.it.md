@@ -35,7 +35,7 @@ Compila i tuoi dati:
 !!! info "Primo utente = Amministratore"
 
     Il primissimo account a registrarsi diventa l'**amministratore**: gestisce le
-    **[Impostazioni globali](../admin/settings.md)** dell'istanza e ogni funzione di amministrazione.
+    **[Impostazioni globali](../admin/settings/index.md)** dell'istanza e ogni funzione di amministrazione.
 
 ### ✉️ Se hai ricevuto un link di invito {: #invitation-link }
 
@@ -98,7 +98,7 @@ dopo **Registrati**:
 
 Dopo la registrazione, torni alla pagina di accesso. Accedi con il tuo nome utente (o email) e la tua
 password. Digita il nome utente esattamente come l'hai scelto, maiuscole comprese. Se il tuo nome utente contiene
-una `@`, cosa che possono avere gli account creati prima della versione 1.3, accedi invece con il tuo indirizzo email.
+una `@`, accedi invece con il tuo indirizzo email.
 Se LibreFolio ti ha chiesto di confermare il tuo indirizzo email, apri prima il link che ti ha inviato via email:
 vedi [Se LibreFolio ti chiede di confermare la tua email](#verify-email).
 
@@ -111,8 +111,8 @@ della tua istanza.
 
 !!! note "Troppi tentativi di accesso"
 
-    Dopo 10 password errate in 15 minuti per lo stesso nome utente o indirizzo email, o 50 dallo
-    stesso indirizzo IP, la pagina di accesso dice *Troppi tentativi di accesso: attendi qualche minuto e riprova.*
+    Dopo 10 password errate in 15 minuti per lo stesso nome utente o indirizzo email da un indirizzo IP,
+    o 50 da quell'indirizzo IP, la pagina di accesso da lì dice *Troppi tentativi di accesso: attendi qualche minuto e riprova.*
     Finché l'attesa non è terminata, anche la password corretta viene rifiutata: attendi fino a 15 minuti, poi
     accedi. Il tuo amministratore può anche farti entrare subito, riavviando LibreFolio.
 
@@ -261,11 +261,11 @@ o asset prima: la Procedura guidata di importazione li crea man mano.
     - **Allinea con la banca** — dopo **Rivedi**, per un set di report come Danske Bank, quando le
       cifre della banca differiscono da quelle di LibreFolio.
 
-    Vedi **[Passaggi che compaiono solo quando necessario](transactions/import/how-to.md#only-when-needed)**.
+    Vedi **[Passaggi che compaiono solo quando necessario](transactions/import/how-to/extra-steps.md)**.
 
 La prima volta che apri la procedura guidata, una guida ti accompagna attraverso i passaggi necessari per i tuoi file; non
-fa mai clic né salva al posto tuo (vedi **[Prima importazione guidata](transactions/import/how-to.md#guided-first-import)**).
-Per la procedura completa vedi **[Come importare le transazioni](transactions/import/how-to.md)**; per i
+fa mai clic né salva al posto tuo (vedi **[Prima importazione guidata](transactions/import/how-to/index.md#guided-first-import)**).
+Per la procedura completa vedi **[Come importare le transazioni](transactions/import/how-to/index.md)**; per i
 broker e i formati di file supportati vedi **[Importa da broker](transactions/import/index.md)**.
 
 ---
@@ -287,6 +287,6 @@ Ora che il tuo portafoglio è popolato, puoi:
 
 - 🤝 **[Condividi il tuo broker](brokers/sharing.md)** — Dai accesso a familiari o consulenti.
 - 💱 **[Configura i tassi di cambio](fx/index.md)** — Configura la conversione di valuta per portafogli multivaluta.
-- ⚙️ **[Personalizza le tue preferenze](settings/preferences.md)** — Regola lingua, valuta predefinita e tema. Gli amministratori gestiscono anche le **[Impostazioni globali](../admin/settings.md)** a livello di sistema.
+- ⚙️ **[Personalizza le tue preferenze](settings/preferences.md)** — Regola lingua, valuta predefinita e tema. Gli amministratori gestiscono anche le **[Impostazioni globali](../admin/settings/index.md)** a livello di sistema.
 - 🧭 **[Ripeti la configurazione iniziale o i tour guidati](settings/preferences.md#onboarding-and-guides)** — Rivedi la schermata di benvenuto, il tour rapido o la guida all'importazione in qualsiasi momento da Impostazioni → Preferenze.
 - 📱 **[Installa LibreFolio come app](pwa.md)** — Mettilo nella schermata Home del telefono o in una finestra desktop dedicata.

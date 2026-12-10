@@ -64,4 +64,4 @@ listener now dismisses the host (`onDropped` → `dismissHost()`).
 | Controller tests | `frontend/src/lib/stores/app/onboarding.test.ts` |
 | Resume, logout and cross-tab E2E | `frontend/e2e/onboarding-guides.spec.ts` |
 | Replay list | `frontend/src/lib/features/onboarding/components/OnboardingReplaySection.svelte` |
-| Developer doc | `mkdocs_src/docs/developer/frontend/onboarding.md` |
+| Developer doc | `mkdocs_src/docs/developer/frontend/onboarding/index.md` |

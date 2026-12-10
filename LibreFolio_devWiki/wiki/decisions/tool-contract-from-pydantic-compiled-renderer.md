@@ -80,5 +80,5 @@ one in TypeScript, drift; a generic form generated from a schema shows numbers w
 | Compatibility check | `frontend/src/lib/features/tools/contracts.ts` |
 | Compiled renderer registry | `frontend/src/lib/features/tools/registry.ts` |
 | Registry and schema tests | `backend/test_scripts/test_services/test_tools_registry.py`, `backend/test_scripts/test_schemas/test_tools_schemas.py` |
-| Developer doc («JSON and generation boundary») | `mkdocs_src/docs/developer/architecture/patterns/tool_plugins.en.md` |
-| Review dossier (§1) | `LibreFolio_developer_journal/Release_2/Phase_0/16_toolPlatform/dossier-piattaforma-tool.md` |
+| Developer doc («JSON and generation boundary») | `mkdocs_src/docs/developer/architecture/patterns/tool_plugins/index.md` |
+| Review dossier (§1) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/16_toolPlatform/dossier-piattaforma-tool.md` |

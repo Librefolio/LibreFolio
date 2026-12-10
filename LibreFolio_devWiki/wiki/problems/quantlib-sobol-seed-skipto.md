@@ -56,6 +56,6 @@ still submit legacy `seed`, but it is not exposed as the canonical contract.
 | Role | Path |
 |------|------|
 | QuantLib QMC implementation | `backend/app/services/risk/quant/quantlib_worker.py` |
-| API contracts | `backend/app/schemas/risk.py` |
+| API contracts | `backend/app/schemas/risk/` |
 | Mathematical tests | `backend/test_scripts/test_services/test_risk_simulation.py` |
 | Probe | `scripts/spikes/risk/run_simulation_adapter_probe.py` |

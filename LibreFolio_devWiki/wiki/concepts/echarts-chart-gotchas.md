@@ -58,9 +58,9 @@ money (privacy) or user-visible translations (tooltip HTML).
 | The arrow markers' re-aim, once per settled zoom (Y-8) | `frontend/src/lib/components/charts/lineChartHelpers.ts` |
 | The zoom handlers and their settle timers (Y-8) | `frontend/src/lib/components/charts/LineChart.svelte`, `frontend/src/lib/components/charts/CandlestickChart.svelte`, `frontend/src/lib/components/charts/PriceChartFull.svelte` |
 | The Y-8 unit tests (per tick, settle, colour guard) | `frontend/src/lib/components/charts/LineChart.test.ts`, `frontend/src/lib/components/charts/PriceChartFull.test.ts` |
-| Lot Y8, the category axes under zoom (47-1) | `LibreFolio_developer_journal/Release_2/Phase_1/09_dashboardCharts/plan-phase01DashboardCharts.prompt.md` |
-| Lot 51, the simulation of the label rules | `LibreFolio_developer_journal/Release_2/Phase_0/51_narrowFitFixes/plan-phase00NarrowFitFixes.prompt.md` |
-| Lot 52, the time axes' inset and the zoom (Z2) | `LibreFolio_developer_journal/Release_2/Phase_0/52_timeAxisLastLabel/plan-phase00TimeAxisLastLabel.prompt.md` |
-| Round 4 decisions D1–D28 | `LibreFolio_developer_journal/Release_2/phases/20_performanceCharts/plan-phase00PerformanceChartsRound4-PostMergeReview.prompt.md` |
-| Income colours and axis labels | `LibreFolio_developer_journal/Release_2/phases/20_performanceCharts/plan-phase00PerformanceChartsIncomeColorsAxisLabels.prompt.md` |
-| Tooltip i18n escape | `LibreFolio_developer_journal/Release_2/phases/20_performanceCharts/plan-phase00PerformanceChartsBugfix-TooltipI18nEscape.prompt.md` |
+| Lot Y8, the category axes under zoom (47-1) | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/09_dashboardCharts/plan-phase01DashboardCharts.prompt.md` |
+| Lot 51, the simulation of the label rules | `LibreFolio_developer_journal/librefolio/Release_2/phases/51_narrowFitFixes/plan-phase00NarrowFitFixes.prompt.md` |
+| Lot 52, the time axes' inset and the zoom (Z2) | `LibreFolio_developer_journal/librefolio/Release_2/phases/52_timeAxisLastLabel/plan-phase00TimeAxisLastLabel.prompt.md` |
+| Round 4 decisions D1–D28 | `LibreFolio_developer_journal/librefolio/Release_2/phases/20_performanceCharts/plan-phase00PerformanceChartsRound4-PostMergeReview.prompt.md` |
+| Income colours and axis labels | `LibreFolio_developer_journal/librefolio/Release_2/phases/20_performanceCharts/plan-phase00PerformanceChartsIncomeColorsAxisLabels.prompt.md` |
+| Tooltip i18n escape | `LibreFolio_developer_journal/librefolio/Release_2/phases/20_performanceCharts/plan-phase00PerformanceChartsBugfix-TooltipI18nEscape.prompt.md` |

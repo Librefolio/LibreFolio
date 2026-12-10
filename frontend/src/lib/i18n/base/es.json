@@ -154,7 +154,11 @@
     "guide": "Guía",
     "aboutLabel": "Acerca de {label}",
     "note": "Nota",
-    "warning": "Advertencia"
+    "warning": "Advertencia",
+    "switchOn": "SÍ",
+    "switchOff": "NO",
+    "clipboardSizeK": "({count}K caracteres)",
+    "tryAgain": "Reintentar"
   },
   "csvImport": {
     "title": "Importar datos CSV",
@@ -408,7 +412,8 @@
     "pageN": "Página {page}",
     "currentPage": "Página actual",
     "selectAllOnPage": "Seleccionar todo en esta página",
-    "selectRow": "Seleccionar fila"
+    "selectRow": "Seleccionar fila",
+    "toggle": "Activar o desactivar"
   },
   "date": {
     "today": "Hoy",
@@ -421,9 +426,7 @@
     },
     "theme": {
       "switchToDark": "Cambiar al tema oscuro",
-      "switchToLight": "Cambiar al tema claro",
-      "dark": "Tema oscuro",
-      "light": "Tema claro"
+      "switchToLight": "Cambiar al tema claro"
     }
   },
   "assetPicker": {

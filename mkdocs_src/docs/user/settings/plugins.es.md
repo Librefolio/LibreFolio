@@ -6,7 +6,9 @@
 
 La pestaña **Plugins** contiene lo que solicitan las fuentes de precios y de tipos de cambio: la clave de API de una fuente de datos de pago, una región o una preferencia propia. Abre **Configuración** (el icono de engranaje de la barra lateral) y luego la pestaña **Plugins**, después de **Preferencias** (en un teléfono, la pestaña con el icono de pieza de puzle). Todos los usuarios la tienen; lo que puedes cambiar allí depende de [de quién sea el ajuste](#personal-and-instance). El icono de libro de su parte superior abre esta página.
 
-Se enumeran los plugins que piden algo y también cada plugin que llama a un servicio externo, por su bloque [Llamadas](#calls): en **Precios**, para los [proveedores de precios](../assets/providers/index.md), y en **Tipos de cambio**, para los [proveedores de tipos de cambio](../fx/providers/index.md), cada encabezado después del icono de su familia (un gráfico de columnas para precios, monedas para tipos de cambio); un encabezado que no tenga ningún plugin de ese tipo se omite. De los plugins incluidos con LibreFolio, **JustETF** y **Borsa Italiana** tienen cada uno una preferencia personal de búsqueda (consulta [Preferencias de búsqueda](#search-preferences)); otros plugins piden otra cosa: **CoinGecko** tiene una tarjeta de cuenta (clave de API y plan) y algunas opciones de configuración propias, y los proveedores de tipos de cambio **Banxico** y **BOK** necesitan cada uno una clave (un token para Banxico). Los demás que llaman a un servicio externo, como **Yahoo Finance** y la mayoría de los bancos centrales para tipos de cambio, muestran solo su bloque **Llamadas**. Un plugin añadido a tu instalación puede pedir más. La pestaña también tiene un grupo **Herramientas**, para las [Herramientas](../tools/index.md) que tienen configuración propia; ninguna de ellas la tiene todavía, por lo que hoy no lo verás. Cuando ningún plugin pide nada, la pestaña dice *Ningún plugin instalado solicita configuración.*
+Se enumeran los plugins que piden algo y también cada plugin que llama a un servicio externo, por su bloque [Llamadas](#calls): en **Precios**, para los [proveedores de precios](../assets/providers/index.md), en **Tipos de cambio**, para los [proveedores de tipos de cambio](../fx/providers/index.md), y en **Importaciones**, para los [plugins de importación de brókeres](../transactions/import/index.md), cada encabezado después del icono de su familia (un gráfico de columnas para precios, monedas para tipos de cambio); un encabezado que no tenga ningún plugin de ese tipo se omite.
+
+De los plugins incluidos con LibreFolio, **JustETF** y **Borsa Italiana** tienen cada uno una preferencia personal de búsqueda (consulta [Preferencias de búsqueda](#search-preferences)); otros plugins piden otra cosa: **CoinGecko** tiene una tarjeta de cuenta (clave de API y plan) y algunas opciones de configuración propias, y los proveedores de tipos de cambio **Banxico** y **BOK** necesitan cada uno una clave (un token para Banxico). El plugin de importación **CSV genérico** tiene un **Formato de las fechas** personal, el orden de día, mes y año en tus archivos ([Formato de fecha](../transactions/import/generic-csv.md#day-month-order)). Los demás que llaman a un servicio externo, como **Yahoo Finance** y la mayoría de los bancos centrales para tipos de cambio, muestran solo su bloque **Llamadas**. Un plugin añadido a tu instalación puede pedir más. La pestaña también tiene un grupo **Herramientas**, para las [Herramientas](../tools/index.md) que tienen configuración propia; ninguna de ellas la tiene todavía, por lo que hoy no lo verás. Cuando ningún plugin pide nada, la pestaña dice *Ningún plugin instalado solicita configuración.*
 
 ## 🧭 El menú {: #menu }
 
@@ -44,7 +46,7 @@ Cada plugin tiene su propio formulario: su icono y su nombre (una pieza de puzle
     |---|---|
     | *No se guardó nada: revisa la configuración a continuación.* | Se rechazó un ajuste. Debajo: *El valor no es válido para este ajuste.*, *Solo un administrador puede cambiar este ajuste.*, *Una variable del servidor lo establece: no se puede cambiar aquí.* o *Este ajuste ya no existe: recarga la página.* |
     | *Esta configuración ha cambiado mientras tanto: se ha recargado; vuelve a guardar.* | Alguien guardó la misma configuración en el mismo momento: no se guardó nada de lo tuyo. Revisa los valores mostrados y vuelve a guardar. |
-    | *Los secretos no se pueden guardar: no se puede usar la clave de esta instancia (consulta las comprobaciones de configuración).* | No se guardó nada: no se puede cifrar un secreto. Un administrador encuentra la causa en las [comprobaciones de inicio](../../admin/configuration_security.md#startup-checks). |
+    | *Los secretos no se pueden guardar: no se puede usar la clave de esta instancia (consulta las comprobaciones de configuración).* | No se guardó nada: no se puede cifrar un secreto. Un administrador encuentra la causa en las [comprobaciones de inicio](../../admin/configuration_security/startup_checks.md#startup-checks). |
     | *No se pudo guardar la configuración.* | No hay respuesta del servidor: inténtalo de nuevo. |
 
 ---
@@ -64,7 +66,7 @@ Los precios, los historiales de precios y los tipos de cambio los comparte todo 
 
 !!! info "🛡️ Para administradores"
 
-    Aquí cambias la configuración de toda la instancia, igual que los demás cambian la suya personal. Una opción de configuración de toda la instancia también puede venir dada por la configuración del servidor: consulta [Establecido por el servidor](#set-by-the-server) y [Configuración de plugins](../../admin/configuration_secrets.md#plugin-settings) en el manual de administradores para las variables.
+    Aquí cambias la configuración de toda la instancia, igual que los demás cambian la suya personal. Una opción de configuración de toda la instancia también puede venir dada por la configuración del servidor: consulta [Establecido por el servidor](#set-by-the-server) y [Configuración de plugins](../../admin/configuration_secrets/plugin_settings.md#plugin-settings) en el manual de administradores para las variables.
 
 ---
 
@@ -76,7 +78,7 @@ Algunas opciones de configuración son secretas, como una clave de API. Un secre
 - **Reemplazar** abre el campo para un nuevo valor; **Cancelar** conserva el guardado.
 - **Borrar** elimina el secreto cuando haces clic en **Guardar** (*Se eliminará cuando guardes.*); **Deshacer** lo conserva.
 
-Los usuarios que no son administradores ven un secreto de toda la instancia como *Establecido el …* (*Establecido* cuando lo [establece el servidor](#set-by-the-server)) o *No establecido*, y nada más. LibreFolio mantiene cifrado un secreto guardado: consulta [Secretos guardados y la clave de la instancia](../../admin/configuration_secrets.md#plugin-secrets).
+Los usuarios que no son administradores ven un secreto de toda la instancia como *Establecido el …* (*Establecido* cuando lo [establece el servidor](#set-by-the-server)) o *No establecido*, y nada más. LibreFolio mantiene cifrado un secreto guardado: consulta [Secretos guardados y la clave de la instancia](../../admin/configuration_secrets/plugin_settings.md#plugin-secrets).
 
 ---
 
@@ -84,7 +86,7 @@ Los usuarios que no son administradores ven un secreto de toda la instancia como
 
 Un administrador también puede proporcionar un ajuste de toda la instancia mediante la configuración del servidor, con una variable de entorno. El ajuste muestra entonces su valor en solo lectura; un secreto, solo como *Establecido*, con :material-lock-outline: *Establecido por el servidor*: nadie puede cambiarlo aquí, ni siquiera un administrador. Los administradores también ven el nombre de la variable, *Establecido por la variable del servidor*, seguido de dicho nombre.
 
-Para cambiar un ajuste así, un administrador cambia la variable y reinicia LibreFolio: consulta [Una variable bloquea el ajuste](../../admin/configuration_secrets.md#plugin-variable-lock).
+Para cambiar un ajuste así, un administrador cambia la variable y reinicia LibreFolio: consulta [Una variable bloquea el ajuste](../../admin/configuration_secrets/plugin_settings.md#plugin-variable-lock).
 
 ---
 
@@ -100,7 +102,7 @@ Una vez que hayas guardado un valor propio en un ajuste que puedes cambiar, apar
 |---|---|---|
 | *La variable del servidor … no es válida: el plugin permanece sin configurar hasta que se corrija.* | La variable que lo establece contiene un valor que el ajuste rechaza, o nombra un archivo que no se puede leer. LibreFolio nunca recurre a un valor guardado ni al valor predeterminado. Los administradores ven el nombre de la variable | Un administrador corrige la variable y reinicia LibreFolio |
 | *El valor guardado ya no es válido: se aplica el valor predeterminado.* | El plugin ya no acepta el valor guardado anteriormente, por ejemplo, después de una actualización | Elige de nuevo un valor y guárdalo, o déjalo: mientras tanto, se aplica el valor predeterminado |
-| *Guardado, pero la clave de esta instancia no puede leerlo. Si un administrador puede restaurar la clave anterior, eso tiene prioridad; de lo contrario, vuelve a introducirlo.* | Un secreto guardado ya no se puede leer porque la clave de cifrado de la instancia ha cambiado. LibreFolio lo conserva, pero nunca lo usa | Si un administrador todavía puede restaurar la clave anterior de la instancia, eso tiene prioridad: un secreto guardado con la clave nueva quedaría ilegible una vez restaurada la clave anterior (consulta [Secretos guardados y la clave de la instancia](../../admin/configuration_secrets.md#plugin-secrets)). De lo contrario, vuelve a escribir el secreto y guárdalo; para un secreto de toda la instancia, lo hace un administrador |
+| *Guardado, pero la clave de esta instancia no puede leerlo. Si un administrador puede restaurar la clave anterior, eso tiene prioridad; de lo contrario, vuelve a introducirlo.* | Un secreto guardado ya no se puede leer porque la clave de cifrado de la instancia ha cambiado. LibreFolio lo conserva, pero nunca lo usa | Si un administrador todavía puede restaurar la clave anterior de la instancia, eso tiene prioridad: un secreto guardado con la clave nueva quedaría ilegible una vez restaurada la clave anterior (consulta [Secretos guardados y la clave de la instancia](../../admin/configuration_secrets/plugin_settings.md#plugin-secrets)). De lo contrario, vuelve a escribir el secreto y guárdalo; para un secreto de toda la instancia, lo hace un administrador |
 
 ---
 
@@ -165,5 +167,5 @@ Cómo funciona la moneda de un activo de justETF: [Elegir la moneda en la búsqu
 - ⚙️ **[Resumen de configuración](index.md)** — Cada pestaña de Configuración
 - 📡 **[justETF](../assets/providers/justetf.md)** y 🇮🇹 **[Borsa Italiana](../assets/providers/borsa-italiana.md)** — Los dos proveedores con una preferencia de búsqueda
 - 🔑 **[Obtener y establecer la clave de CoinGecko](coingecko-key.md)** — Una cuenta compartida: la clave que usa cada plugin de CoinGecko
-- 🛠️ **[Configuración de plugins para administradores](../../admin/configuration_secrets.md#plugin-settings)** — Las variables del servidor, la clave de la instancia y el cifrado de los secretos
-- 🧩 **[Configuración de plugins para desarrolladores](../../developer/architecture/patterns/plugin_settings.md)** — Cómo declara su configuración un plugin
+- 🛠️ **[Configuración de plugins para administradores](../../admin/configuration_secrets/plugin_settings.md#plugin-settings)** — Las variables del servidor, la clave de la instancia y el cifrado de los secretos
+- 🧩 **[Configuración de plugins para desarrolladores](../../developer/architecture/patterns/plugin_settings/index.md)** — Cómo declara su configuración un plugin

@@ -81,10 +81,10 @@ So the bound stays at tomorrow. The far-future suites lift it through a test sea
 | The bound | `backend/app/utils/datetime_utils.py` |
 | The per-day walk ceiling (X-R55) | `backend/app/utils/date_range_limits.py` |
 | Engine | `backend/app/services/financial_math/portfolio/engine.py` |
-| Portfolio service | `backend/app/services/portfolio_service.py` |
-| Lots analysis | `backend/app/services/lots_analysis_service.py` |
+| Portfolio service | `backend/app/services/portfolio/portfolio_service.py` |
+| Lots analysis | `backend/app/services/portfolio/lots_analysis_service.py` |
 | Risk portfolio scope | `backend/app/services/risk/scope.py` |
 | AI Export runtime | `backend/app/services/ai_export/runtime_service.py` |
 | Tests | `backend/test_scripts/test_services/test_financial/test_date_range_bounds.py` |
 | Tests (AI Export) | `backend/test_scripts/test_services/test_ai_export_period_bounds.py` |
-| Plan | `LibreFolio_developer_journal/Release_2/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md` |

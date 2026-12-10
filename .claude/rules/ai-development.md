@@ -5,6 +5,7 @@ paths:
   - "frontend/src/lib/features/ai-export/**"
   - "frontend/scripts/*ai-export*"
   - "mkdocs_src/docs/developer/architecture/patterns/ai_export_*.md"
+  - "mkdocs_src/docs/developer/architecture/patterns/ai_export_*/**"
   - "mkdocs_src/docs/user/ai-export/**"
   - ".claude/skills/ai-export-probe-tuning/**"
 ---

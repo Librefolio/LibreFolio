@@ -20,7 +20,7 @@ Tailscale doit déjà être installé sur le serveur : pourquoi Tailscale, l’*
     Avec Funnel, n’importe qui sur internet peut ouvrir la page de connexion de LibreFolio.
     Créez d’abord votre propre compte : tant qu’aucun compte n’existe, n’importe qui peut s’inscrire, et le premier compte inscrit devient l’administrateur.
     Ensuite, une nouvelle instance ne laisse entrer les gens que par un lien d’invitation (l’**Inscription** est **Sur invitation** par défaut) : envoyez-en un à chaque personne.
-    Une instance mise à jour depuis une version antérieure garde son mode : si l’**Inscription** dans les **Paramètres Globaux** est **Ouverte**, passez-la à **Sur invitation**, ou à **Fermée** si personne d’autre ne doit rejoindre ([Qui peut s’inscrire](settings.md)).
+    Si l’**Inscription** dans les **Paramètres Globaux** est **Ouverte**, passez-la à **Sur invitation**, ou à **Fermée** si personne d’autre ne doit rejoindre ([Qui peut s’inscrire](settings/index.md)).
 
 **Où : dans la console d’administration Tailscale, page [Access Controls](https://login.tailscale.com/admin/acls).**
 
@@ -111,7 +111,7 @@ tailscale funnel --bg 6040
 Résultat : LibreFolio est servi à l’adresse `https://<server-name>.your-tailnet.ts.net` sur le port 443. `--bg` le maintient en fonctionnement après la fermeture du terminal ; `tailscale funnel reset` l’arrête.
 
 - Aucune clé d’authentification : le serveur a déjà rejoint le tailnet à l’[étape 0](service_exposure.md).
-- Rien à configurer dans LibreFolio : Funnel envoie `X-Forwarded-Proto: https`, donc avec la valeur par défaut `SESSION_COOKIE_SECURE=auto`, le [cookie de session](configuration.md) est marqué `Secure`. `never` ne convient qu’à un proxy qui annonce HTTPS à un navigateur en HTTP simple, non chiffré.
+- Rien à configurer dans LibreFolio : Funnel envoie `X-Forwarded-Proto: https`, donc avec la valeur par défaut `SESSION_COOKIE_SECURE=auto`, le [cookie de session](configuration/index.md) est marqué `Secure`. `never` ne convient qu’à un proxy qui annonce HTTPS à un navigateur en HTTP simple, non chiffré.
 
 ### ✅ Étape 2 : approuver et attendre la propagation {: #step-2-approve-and-wait-for-propagation }
 
@@ -410,7 +410,7 @@ Résultat : au premier démarrage du conteneur, la clé à usage unique est cons
 
 4. **Depuis un réseau externe** : attendez quelques minutes que les enregistrements MagicDNS se propagent, puis ouvrez l’URL.
 
-Résultat : le service est en ligne. Rien à configurer dans LibreFolio : Funnel envoie `X-Forwarded-Proto: https` et socat le transmet, donc le [cookie de session](configuration.md) est `Secure` avec la valeur par défaut `SESSION_COOKIE_SECURE=auto` (voir niveau 3, étape 1).
+Résultat : le service est en ligne. Rien à configurer dans LibreFolio : Funnel envoie `X-Forwarded-Proto: https` et socat le transmet, donc le [cookie de session](configuration/index.md) est `Secure` avec la valeur par défaut `SESSION_COOKIE_SECURE=auto` (voir niveau 3, étape 1).
 
 Pour vérifier le résultat : [Vérification de la sécurité de la connexion](connection_checks.md#checklist).
 

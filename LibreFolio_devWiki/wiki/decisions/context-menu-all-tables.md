@@ -50,6 +50,17 @@ the menu opened as well.
 - **Copy rows** draws the rows of other pages off screen with the same cells, so privacy masks hold with no second
   formatter.
 
+## Update — 70 SEL-M and 81 U15 (2026-11-20 … 2026-11-24)
+
+- An action that makes no sense on a row is hidden (`visible`); one that applies but is blocked stays, greyed with an
+  ⓘ, `aria-disabled` (`RowAction.blocked` → `{hint, reason}`, `data-disabled-reason`), its reason in a `Tooltip`
+  anchored to the whole menu. `ContextMenuItem` has no `disabled`: an item is never off without a reason.
+- Keyboard: focus on the first item, ↑ ↓ Home End, Enter/Space; Escape and Tab give the focus back to the ⋮.
+- 81 U15: the planner's Targets step passed `enableContextMenu={phone.current}` (no right click on desktop). Gate
+  `frontend/src/lib/components/table/rowMenuCoverage.gate.test.ts`: a table with `rowActions` may not pass `false` or a
+  value naming `phone`. A right click inside an input keeps the browser's menu (Paste).
+- See [[decisions/bulk-and-row-actions-hidden-or-off-with-reason]].
+
 ## Source files
 
 | Role | Path |
@@ -58,4 +69,6 @@ the menu opened as well.
 | DataTable integration | `frontend/src/lib/components/table/DataTable.svelte` |
 | The finger's gesture | `frontend/src/lib/components/table/rowTouch.ts` |
 | Rows drawn off screen for the copy | `frontend/src/lib/components/table/DataTableOffscreenRows.svelte` |
+| The finger's placement of the menu | `frontend/src/lib/components/ui/contextMenuPlacement.ts` |
+| Gate: tables with row actions keep the menu | `frontend/src/lib/components/table/rowMenuCoverage.gate.test.ts` |
 

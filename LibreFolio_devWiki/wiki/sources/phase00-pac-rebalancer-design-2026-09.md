@@ -3,7 +3,7 @@ title: "Phase 0 / 13 — the PAC and Rebalancer designs (workstream D): the five
 category: source
 source_type: plan
 date_ingested: 2026-10-12
-original_path: LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/plan-phase00PacRebalancerTargetDesign.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/plan-phase00PacRebalancerTargetDesign.prompt.md
 tags: [phase0, release2, workstream-d, pac, rebalancer, optimization, scip, design, review]
 related:
   - features/F-107
@@ -76,11 +76,11 @@ Created with the implementation source in step B6b: [[features/F-107]], [[featur
 
 | Role | Path |
 |------|------|
-| Target master | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/plan-phase00PacRebalancerTargetDesign.prompt.md` |
-| Mathematical core | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/plan-phase00PacRebalancerMathematicalCore.prompt.md` |
-| Policies | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/plan-phase00PacRebalancerPolicies.prompt.md` |
-| Architecture | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/plan-phase00PacRebalancerArchitecture.prompt.md` |
-| UI target | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/plan-phase00PacRebalancerUiTarget.prompt.md` |
-| Review dossier | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/review/PAC_ALLOCATOR_REVIEW_DOSSIER.md` |
-| Decision chronicle | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/drafts/pac-rebalancer-decision-chronicle.md` |
+| Target master | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/plan-phase00PacRebalancerTargetDesign.prompt.md` |
+| Mathematical core | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/plan-phase00PacRebalancerMathematicalCore.prompt.md` |
+| Policies | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/plan-phase00PacRebalancerPolicies.prompt.md` |
+| Architecture | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/plan-phase00PacRebalancerArchitecture.prompt.md` |
+| UI target | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/plan-phase00PacRebalancerUiTarget.prompt.md` |
+| Review dossier | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/review/PAC_ALLOCATOR_REVIEW_DOSSIER.md` |
+| Decision chronicle | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/drafts/pac-rebalancer-decision-chronicle.md` |
 | Engine | `backend/app/services/pac_allocator/planner.py` |

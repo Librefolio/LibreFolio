@@ -32,7 +32,7 @@ LibreFolio lit la feuille **Account Activity** du relevé de compte eToro enregi
 | Withdraw Request | **Retrait** |
 | Withdraw Fee, Withdrawal Conversion Fee, Conversion Fee | **Frais**, lorsque le montant n'est pas nul |
 | Overnight fee (CFD financing) | **Frais**, lorsque le montant n'est pas nul : un coût de l'argent, sans actif |
-| Overnight refund (CFD financing given back) | **Intérêt** : argent restitué (montant positif), sans actif et avec la description *Overnight refund* |
+| Overnight refund (CFD financing given back) | **Intérêt** : argent restitué (montant positif), sans actif et avec une description qui commence par *overnight refund* |
 | SDRT (UK stamp duty) | **Impôt**, sur l'instrument de la ligne |
 
 L'instrument provient de **Details** (par exemple `NKE/USD`) et la quantité de **Units**.
@@ -51,7 +51,7 @@ Tout autre type est ignoré avec un avertissement.
   est ignorée avec un avertissement.
 - **Frais de conversion de retrait.** Des frais non nuls deviennent des **Frais** distincts, à côté du **Withdraw Request**
   complet. Comparez les deux avec votre relevé : si les frais ont déjà été déduits de l'argent retiré, décochez-les dans
-  [Récapitulatif](how-to.md#review).
+  [Récapitulatif](how-to/review.md).
 - **Les CFD** deviennent des achats et des ventes ordinaires de l'instrument, comme de vraies actions. Leurs **frais
   overnight** sont importés comme des transactions **Frais** distinctes, sans actif : vérifiez ces positions et
   leurs coûts par rapport à votre relevé.
@@ -68,4 +68,4 @@ Tout autre type est ignoré avec un avertissement.
 
 ## 🔗 Référence pour les développeurs
 
-→ [Architecture BRIM — notes eToro](../../../developer/backend/brim/architecture.md#plugin-etoro)
+→ [Architecture BRIM — notes eToro](../../../developer/backend/brim/architecture/plugin_notes.md#plugin-etoro)

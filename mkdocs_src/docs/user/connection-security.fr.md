@@ -157,6 +157,9 @@ de votre instance nécessitent votre attention : les erreurs et avertissements q
 - **Sur un téléphone**, la barre latérale se cache derrière le bouton de menu, le bouton porte donc aussi le point :
   rouge en cas d'erreur, ou lorsque la connexion est [non sécurisée](#connection-not-secure), ambre s'il n'y a que des avertissements.
   Ouvrez le menu pour voir la ligne.
+- **Le cookie de session.** Sur une adresse `https://` dont le cookie de session n’est pas marqué `Secure`,
+  les détails affichent un avertissement de plus, non compté par le point ni par le lien : LibreFolio ne sait pas
+  que la connexion est en HTTPS. Voir [Vérification de la sécurité de la connexion](../admin/connection_checks.md).
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="security" data-name="connection-indicator-attention" alt="La ligne de connexion d'un administrateur avec des constats de sécurité : un point rouge sur le bouclier et, dans les détails ouverts, le lien donnant le nombre d'erreurs et d'avertissements" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
@@ -167,7 +170,7 @@ rien du tout, il n'y a pas de point. LibreFolio lit les contrôles une fois, lor
 après avoir corrigé quelque chose sur le serveur et l'avoir redémarré, rechargez la page, ou cliquez sur **Vérifier à nouveau** dans
 l'onglet. Les autres utilisateurs ne voient jamais le point ni le lien, et leur navigateur ne demande jamais les contrôles.
 Ce que signifie chaque contrôle, et comment le corriger : « Sécurité » dans
-[Paramètres globaux](../admin/settings.md#security-tab).
+[Paramètres globaux](../admin/settings/security_tab.md#security-tab).
 
 ---
 
@@ -200,6 +203,6 @@ Quoi que montre l'indicateur, le conseil reste le même : utilisez l'adresse HTT
   HTTPS, le cookie de session et le proxy inverse
 - 🐳 **[Docker avancé](../admin/docker_advanced.md)** — Fichier Compose, variables d'environnement,
   proxy inverse
-- 📝 **[Configuration](../admin/configuration.md)** — Toutes les options du fichier `.env`
+- 📝 **[Configuration](../admin/configuration/index.md)** — Toutes les options du fichier `.env`
 - 📦 **[Installation avec Docker](installation.md)** — Accès local et distant après l'installation
 - 📱 **[Installer comme application (PWA)](pwa.md)** — Nécessite une adresse HTTPS

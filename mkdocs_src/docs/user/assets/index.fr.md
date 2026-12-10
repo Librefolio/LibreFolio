@@ -24,7 +24,7 @@ Les actifs sont partagés par tous les utilisateurs de ce LibreFolio : ce sont v
 
 Ouvrez **Actifs** dans la barre latérale, puis :
 
-- **Choisissez une disposition** — les deux boutons à côté de **Ajouter un actif** basculent entre des cartes avec un petit graphique (**Vue en grille**) et un tableau triable (**Vue tableau**). Votre choix est mémorisé dans ce navigateur.
+- **Choisissez une disposition** — les deux boutons à côté de **Ajouter un actif** basculent entre des cartes avec un petit graphique (**Afficher en cartes**) et un tableau triable (**Afficher en tableau**). Votre choix est mémorisé dans ce navigateur.
 - **Choisissez la période** — la plage de dates définit la période des graphiques des cartes et de la variation qu'ils affichent. Lorsque le graphique d'une carte regroupe les jours en semaines ou en mois parce que la zone de tracé est trop étroite pour autant de jours, un petit badge **Hebdomadaire** ou **Mensuel** en haut à gauche l'indique, comme sur le [graphique de la page de détail](detail/chart.md). Dans le tableau, les colonnes **Δ** donnent la variation sur un jour et sur chaque période, de 1S à 5A, qui tient dans la plage.
 - **Voyez le risque de chaque actif** — dans le tableau, la colonne **Perte maximale** donne la plus forte baisse de chaque actif sur la période, dans la devise de la page. **Volatilité**, **Rendement annualisé**, **Sharpe**, **Sortino**, **Pire journée**, **Meilleure journée** et **Plus forte hausse** attendent dans le menu des colonnes. Chaque ligne est mesurée sur son seul actif, à votre taux sans risque : le même chiffre que l'[onglet Risque](detail/index.md#risk-scenarios) de cet actif avec la même période, la même devise et le même taux. Une ligne encore en cours de mesure affiche **…** ; un chiffre qui ne peut pas être mesuré affiche **—**, et son infobulle en explique la raison (par exemple, un historique insuffisant sur la période). Les deux se trient en dernier.
 - **Filtrez** — saisissez un texte dans le champ **Rechercher des actifs...** pour filtrer par nom, et choisissez une ou plusieurs devises et un ou plusieurs types dans les deux menus ; le ✕ efface la recherche et les deux menus.
@@ -64,21 +64,21 @@ Dans la vue tableau, chaque panneau est un tableau avec sa propre pagination ; r
 
 ## 🔄 Garder les prix à jour
 
-- **Tout synchroniser** ouvre une fenêtre où **Démarrer** télécharge les derniers prix de chaque actif doté d'un fournisseur et, dans la même opération, lit les [enrichisseurs](detail/profile.md#refresh-all) de chaque actif qui en possède ; **Tout recharger** recharge la liste à partir de ce que LibreFolio a stocké. Survolez **Paramètres**, **Tout synchroniser** ou **Tout recharger** pendant une demi-seconde pour lire ce que fait le bouton. Lorsque la période contient déjà des prix stockés pour certains des actifs, la fenêtre vous le signale avant de démarrer : la synchronisation les remplace par les valeurs du fournisseur, vos modifications manuelles comprises. Dans l'onglet **[Corrélation](correlation.md)**, ces boutons deviennent **Synchroniser la sélection**, qui télécharge aussi les taux de change qui servent à convertir les actifs sélectionnés, et **Tout recharger**, qui recalcule toutes les analyses.
+- **Tout synchroniser** ouvre une fenêtre où **Démarrer** télécharge les derniers prix de chaque actif doté d'un fournisseur et, dans la même opération, lit les [enrichisseurs](detail/profile/realign.md#refresh-all) de chaque actif qui en possède ; **Tout recharger** recharge la liste à partir de ce que LibreFolio a stocké. Survolez **Paramètres**, **Tout synchroniser** ou **Tout recharger** pendant une demi-seconde pour lire ce que fait le bouton. Lorsque la période contient déjà des prix stockés pour certains des actifs, la fenêtre vous le signale avant de démarrer : la synchronisation les remplace par les valeurs du fournisseur, vos modifications manuelles comprises. Dans l'onglet **[Corrélation](correlation.md)**, ces boutons deviennent **Synchroniser la sélection**, qui télécharge aussi les taux de change qui servent à convertir les actifs sélectionnés, et **Tout recharger**, qui recalcule toutes les analyses.
 - **Prix live** — tant que la plage de dates se termine aujourd'hui, les prix se rafraîchissent d'eux-mêmes : toutes les minutes sur cette page, toutes les 30 secondes sur la page d'un actif. Un prix devient vert lorsqu'il a monté depuis le rafraîchissement précédent, rouge lorsqu'il a baissé ; lorsque le marché est fermé, vous voyez la dernière clôture, sans couleur. Pour épargner le serveur et les fournisseurs de prix, le rafraîchissement se met en pause tant que l'onglet du navigateur est en arrière-plan, et après deux minutes sans utilisation de la page : un petit libellé **Mises à jour en pause** apparaît alors en haut de la page. Il n'y a rien à cliquer : dès que vous revenez sur l'onglet, bougez la souris ou appuyez sur une touche, les prix se rafraîchissent à nouveau d'eux-mêmes.
-- **En arrière-plan**, le serveur rafraîchit les prix selon un calendrier défini par votre administrateur ([Planificateur de données de marché](../../admin/settings.md#market-data-scheduler)). Le Tableau de bord affiche les prix stockés.
+- **En arrière-plan**, le serveur rafraîchit les prix selon un calendrier défini par votre administrateur ([Planificateur de données de marché](../../admin/settings/scheduler.md#market-data-scheduler)). Le Tableau de bord affiche les prix stockés.
 
 ## 🖱️ Agir sur un actif
 
 Chaque carte a ses propres boutons ; dans le tableau, le **⋮** en fin de ligne, ou un clic droit (sur téléphone, un appui long sur la ligne), ouvre les mêmes actions :
 
-- **Modifier** — dans le tableau, ouvre l'éditeur de l'actif directement sur place, avec tout ce qu'affiche le bouton **Modifier** de la page de détail, sans quitter la liste ([Créer et modifier](create-edit.md)).
-- **Synchroniser** — télécharge les prix de l'actif pour la période sélectionnée et, lorsque l'actif a des [enrichisseurs](detail/profile.md#refresh-all), les lit aussi. Cela nécessite un fournisseur, et le tableau bloque aussi cette action pour un actif archivé.
+- **Modifier** — dans le tableau, ouvre l'éditeur de l'actif directement sur place, avec tout ce qu'affiche le bouton **Modifier** de la page de détail, sans quitter la liste ([Créer et modifier](create-edit/index.md)).
+- **Synchroniser** — télécharge les prix de l'actif pour la période sélectionnée et, lorsque l'actif a des [enrichisseurs](detail/profile/realign.md#refresh-all), les lit aussi. Cela nécessite un fournisseur, et le tableau bloque aussi cette action pour un actif archivé.
 - **Recharger** — recharge ses prix à partir de ce que LibreFolio a stocké.
-- **Fusionner avec…** — intègre un doublon à un autre actif, qui conserve tout ([Créer et modifier](create-edit.md)).
+- **Fusionner avec…** — intègre un doublon à un autre actif, qui conserve tout ([Créer et modifier](create-edit/index.md)).
 - **Supprimer** — supprime un actif qu'aucune transaction n'utilise, avec son fournisseur, ses prix et ses événements (dividendes, divisions…).
 
-Dans le tableau, cochez plusieurs lignes pour les **Modifier** ([plusieurs à la fois](create-edit.md#bulk-edit)), les **Synchroniser**, les **Recharger** ou les **Supprimer** ensemble, dans la barre en bas de l'écran. Chaque action indique sur combien d'actifs elle porte : **Synchroniser** ne prend que les actifs dotés d'un fournisseur, et n'apparaît pas quand aucun n'en a ; **Recharger** ne recharge que les prix des actifs sélectionnés.
+Dans le tableau, cochez plusieurs lignes pour les **Modifier** ([plusieurs à la fois](create-edit/bulk-edit.md)), les **Synchroniser**, les **Recharger** ou les **Supprimer** ensemble, dans la barre en bas de l'écran. Chaque action indique sur combien d'actifs elle porte : **Synchroniser** ne prend que les actifs dotés d'un fournisseur, et n'apparaît pas quand aucun n'en a ; **Recharger** ne recharge que les prix des actifs sélectionnés.
 
 ??? warning "🗑️ Quand un actif ne peut pas être supprimé"
 
@@ -88,7 +88,7 @@ Dans le tableau, cochez plusieurs lignes pour les **Modifier** ([plusieurs à la
 
 ## 🧭 Fonctionnalités
 
-### ➕ [Créer et modifier](create-edit.md)
+### ➕ [Créer et modifier](create-edit/index.md)
 
 Créez un actif, connectez-le à un fournisseur de prix et tenez ses informations à jour.
 
@@ -102,7 +102,7 @@ Le graphique de prix avec ses signaux, mesures et événements, l'éditeur de do
 
 ### 🔌 [Fournisseurs](providers/index.md)
 
-Des prix automatiques depuis Yahoo Finance, justETF, Borsa Italiana, le CSS Scraper ou le moteur d'investissement programmé.
+Des prix automatiques depuis Yahoo Finance, justETF, Borsa Italiana, CoinGecko, le CSS Scraper ou le moteur d'investissement programmé.
 
 ---
 

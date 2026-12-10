@@ -27,6 +27,10 @@ destination broker under a retroactive grace window.
 - Scoped additionally to the **paying broker** (not asset-wide) — see [[decisions/fifo-v4-income-eligibility-d1]].
 - The income-first step of the TAX cost-matching ladder reuses this same D-1/broker eligibility test before
   falling back to trades — see [[concepts/deterministic-cost-matching-ladder]].
+- REWARD income (since 1.4, its value on receipt) follows the same D-1 / paying-broker rule. With no lot held at D-1
+  (an airdrop) it goes to the lot the reward opens itself (`REWARD_OWN_LOT`), never to orphan income:
+  [[decisions/reward-income-in-kind]]. The MERGED view uses the same D-1 window to choose the lots a reward joins:
+  [[decisions/rewards-apart-or-in-lots]].
 
 ## Why D-1 (not D)
 Using the income date's own end-of-day state is ambiguous: a BUY executed *on* the income date would wrongly
@@ -52,5 +56,5 @@ and the tie-breaks never fully removed the ambiguity. The final rule across FIFO
 | File |
 |------|
 | `backend/app/services/financial_math/fifo/eligibility.py`, `backend/app/services/financial_math/fifo/engine.py` |
-| `LibreFolio_developer_journal/RoadmapV4_UI/fifo-engine/v4-fee_tax_integration/hig-level-analysis-v5.md` §8-9 |
+| `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/fifo-engine/v4-fee_tax_integration/hig-level-analysis-v5.md` §8-9 |
 | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.en.md` §"Income Allocation Across Lots" |

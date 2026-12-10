@@ -25,6 +25,7 @@
 import type {BrokerLike} from '$lib/utils/broker/brokerColors';
 import {resolveBrokerName} from './lotChartShared';
 import {STALE_FX_ACTION} from '$lib/features/dashboard/staleFxIssue';
+import {formatMessageFigures, type MessageFigures} from '$lib/utils/currency/messageFigures';
 
 /** The three severities a data-quality issue can carry. */
 export type IssueSeverity = 'error' | 'warning' | 'info';
@@ -71,6 +72,27 @@ export interface DataQualityIssueLike {
     message_i18n_key: string;
     message_params?: Record<string, string | number | boolean | null | undefined>;
     cta_action?: string | null;
+}
+
+/**
+ * The figures of a lots data-quality message, by param name (lot 66 IMP-AMT): an orphan income or cost pool
+ * (`target_amount` in `target_currency`, the four `dataQuality.asset*` pool messages, whose wording names the currency
+ * once, through the amount) and the quantity a replay removes beyond what the broker held (`missing_quantity`, a lot
+ * quantity: masked under privacy as the lots mask theirs). `reference_price` has no placeholder in its message.
+ */
+export const LOT_MESSAGE_FIGURES: MessageFigures = {
+    target_amount: {kind: 'money', currency: 'target_currency'},
+    missing_quantity: {kind: 'heldQuantity'},
+};
+
+/**
+ * The values a banner line is translated with: its params, the figures of `LOT_MESSAGE_FIGURES` written as the app
+ * writes them. Called in the banner's template, so a line follows the privacy toggle in place; the grouping and the
+ * de-duplication above keep reading the raw params.
+ */
+export function lotMessageValues(params: IssueMessage['params']): IssueMessage['params'] {
+    // Each value is a param as sent or the string written for it: the params' own type still holds.
+    return formatMessageFigures(params, LOT_MESSAGE_FIGURES) as IssueMessage['params'];
 }
 
 /** Sort rank per severity; errors first, info last. Exhaustive over IssueSeverity. */

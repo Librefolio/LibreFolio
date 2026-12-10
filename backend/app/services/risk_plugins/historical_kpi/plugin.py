@@ -101,7 +101,7 @@ class HistoricalKpiAnalytic(RiskAnalytic):
     whose composition changed over the window the two perimeters disagree by far more
     than a reader would ever suspect from the screen, which is two incompatible claims
     printed on one row. Figures and dates for the case that motivated this live in
-    ``LibreFolio_developer_journal/Release_2/Phase_0/02_riskfolioIntegration/
+    ``LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/
     implementation_2/progress/S3-esecuzione.md``, where they carry the fixture and the
     day they were taken; they are deliberately not repeated here, because a measurement
     quoted without its dataset rots into a claim about the product.

@@ -1,0 +1,64 @@
+# 🔀 Routing and targets
+
+Where each Asset can be bought, and the share of the whole portfolio it should reach.
+
+## 🔀 Routing
+
+The same as in the PAC: for each Broker, choose which Assets it may buy, then,
+only where you need them, a **Minimum purchase**, a **Maximum purchase**, a
+**Priority**, and a **Price margin**. See
+[Routing](../pac-allocator/routing-targets.md#routing) in the PAC allocator.
+
+A route never forces a purchase: **Minimum purchase** applies only if the plan
+buys there. To make the plan reach a given value of an Asset, give the Asset
+itself a minimum in the **Limits** column of the **Targets** step (see
+[Targets](#targets)).
+
+## ⚖️ Targets {: #targets }
+
+Here the targets split the **total that enters the plan**, which the step names
+in its first line: the positions at today's price, plus the cash and the
+contributions you chose. Call it $F$. One target $w_i$ per row, in percent,
+and the targets must add up to exactly $100\%$:
+
+$$
+\sum_i w_i = 100\%
+$$
+
+A row's ideal value at the end of the plan is $w_i\,F$.
+
+The rows are the Assets and, if you add them, **cash entries**.
+**Add a cash entry** turns a Broker's cash in one currency into a row of the
+targets, with a target and limits, like an Asset. Its target counts in the
+$100\%$. This is how you keep part of the portfolio in cash on purpose: money
+that ends neither in an Asset nor in a cash entry with a target counts as off
+target.
+
+A **Now** column shows each row's weight today on the same total, for
+information only: it is not a target. Cash without an entry has no row, so
+**Now** can add up to less than $100\%$: the **Total** row then says how much
+of the total that cash weighs today.
+
+**Balance all**, **Balance to 100%**, the selected-rows balance, and
+**Copy current distribution** work as in the PAC. **Copy current distribution**
+weighs only the Assets, not the cash, and leaves the targets of the cash
+entries as they are.
+
+The **Limits** column holds a minimum and a maximum of each row's value at the
+end of the plan, as in the PAC, but a percentage is counted on $F$: `35%` means
+$35\%$ of the total that enters the plan. An empty field sets no limit. A limit
+is a hard constraint: the plan does not end outside it, except that rounding to
+the cent can push a cash entry with a very narrow band slightly past its limit,
+and a note on the result then says by how much. **Check the limits** and the
+**Total** row work as in the PAC, on the same total.
+
+The value at the end of the plan includes what you already hold, and with
+**Invest only** nothing is sold. So a minimum on an Asset makes the plan buy
+only when it is above the Asset's value today, and a maximum below the Asset's
+value today leaves no possible plan.
+
+---
+
+## 🔗 Next
+
+- 🧠 **[Strategy and calculation](strategy.md)**

@@ -37,11 +37,11 @@ LibreFolio imports DEGIRO's **Account Statement**: the CSV that records every mo
 
 Amounts are imported as DEGIRO reports them, each in the currency of its own row.
 
-**Charges linked to their operation.** Each cost of an order (its fees and taxes, which share the order's `Order Id`) is [linked](../form.md#linked-charges) to the buy or sell of that order, never to the order's currency conversion. A dividend tax is linked to the dividend of the same day and product; when that day has several, to the one booked at the same time. An order filled in several parts, a tax with no single dividend, the exchange connection fees and interest charged to you stay a **Fee** or a **Tax** of their own. A file you imported before is still recognised as already imported, and its saved rows stay without a link: you can link them from the [selection bar](../index.md#linked-charges) of the Transactions page, where a disabled **Link** says why a pair cannot be linked.
+**Charges linked to their operation.** Each cost of an order (its fees and taxes, which share the order's `Order Id`) is [linked](../form.md#linked-charges) to the buy or sell of that order, never to the order's currency conversion. A dividend tax is linked to the dividend of the same day and product; when that day has several, to the one booked at the same time. An order filled in several parts, a tax with no single dividend, the exchange connection fees and interest charged to you stay a **Fee** or a **Tax** of their own. Charges already saved without a link: [Charges from an import](../linked-charges/index.md#import).
 
 ### 💱 Currency Conversions
 
-DEGIRO books a conversion as two rows: the money leaving one currency and the money arriving in the other. LibreFolio imports them as one linked pair: in the wizard's [Review](how-to.md#review) it is a single row showing **From**, **To** and the rate the two amounts imply, selected and imported whole. It counts as two transactions in **Import N transactions**. DEGIRO's AutoFX cost is already inside the debited amount, so no separate fee is added.
+DEGIRO books a conversion as two rows: the money leaving one currency and the money arriving in the other. LibreFolio imports them as one linked pair: in the wizard's [Review](how-to/review.md) it is a single row showing **From**, **To** and the rate the two amounts imply, selected and imported whole. It counts as two transactions in **Import N transactions**. DEGIRO's AutoFX cost is already inside the debited amount, so no separate fee is added.
 
 ## 🚫 What Is Not Imported
 
@@ -58,4 +58,4 @@ Skipped without a warning: information lines without an amount, DEGIRO's interna
 
 ## 🔗 Developer Reference
 
-→ [BRIM Architecture — DEGIRO notes](../../../developer/backend/brim/architecture.md#plugin-degiro)
+→ [BRIM Architecture — DEGIRO notes](../../../developer/backend/brim/architecture/plugin_notes.md#plugin-degiro)

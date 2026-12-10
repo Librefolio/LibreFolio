@@ -1,0 +1,214 @@
+# 🗂️ Snapshot Data Tables
+
+`snapshotDataRenderer.ts` turns each component envelope of a snapshot into the compact text of the prompt's Snapshot
+Data. This page says when a component prints compactly, how unavailable values and removed columns read, how the lot,
+price and ratio tables print, and how the Additional Data guidance is written.
+
+## 📐 Compact or YAML {: #snapshot-data-tables }
+
+A component renders compactly when its envelope has schema version 1 and its component version is listed for it in
+`COMPACT_COMPONENT_VERSIONS` (version 1 alone for a component without an entry). Any other version renders as
+`PAYLOAD YAML FALLBACK`.
+
+!!! warning "A version bump must reach the map"
+
+    A backend version bump whose payload the compact renderer still prints must be added to
+    `COMPACT_COMPONENT_VERSIONS` in the same change, or the component silently falls back to YAML.
+
+The generic compact renderer (`renderGenericPayload()`) serves every component without a dedicated technical renderer,
+the lot and FIFO components included. It prints a `null` leaf as the literal `null`, which the format preamble
+declares as `null=explicitly unavailable`.
+
+## 🫥 Removed Columns and the `omitted_null_columns` Line
+
+A table column that is empty or `null` in every row is removed:
+
+- the renderer diagnostics count it in `empty_columns_removed`;
+- also in `empty_parent_columns_removed` when it is the parent of nested columns: an amount object that is `null` in
+  some rows sits next to the `.code` / `.amount` columns of the rows that have it, and those columns read `null` in
+  the other rows.
+
+A removed column does not vanish silently. The line right after the table's last row, `omitted_null_columns=a,b`,
+names the removed columns that held an explicit `null` — the backend's "unavailable" — as their header cells would
+have been written. The preamble states the rule, and the diagnostics count the names in `null_columns_declared`.
+
+### 🙈 Columns That Are Not Named
+
+Three kinds of removed column are not named:
+
+- a parent column, whose values live on in its `parent.child` columns;
+- a column that is empty only because the renderer has nothing for that scope (`undefined`, such as
+  `portfolio_weight_percent` in the price series of one Asset): that column is "not applicable", not "unavailable";
+- a column whose `null` means "none for this row".
+
+The backend writes every `None` as `null` (`model_dump(mode="json")`), also where nothing of that kind exists. So the
+renderer reads these columns from one list, `NULL_MEANS_NONE_COLUMNS` in `snapshotDataRenderer.ts`. A name that could
+carry a real value elsewhere is bound to its table, its component, or both:
+
+| Column | Table | Component | Its `null` means |
+|--------|-------|-----------|------------------|
+| `closing_date` | any | any | an open lot: it has not closed |
+| `reason_code` | any | any | a row with nothing to report |
+| `conversion_reason` | any | any | an amount converted at a known rate |
+| `component` | `OUTPUT DEFINITIONS` | any | a scalar output, not one component of a band |
+| `minimum`, `maximum` | `OUTPUT DEFINITIONS` | any | an output without that bound |
+| `asset_ref` | any | `portfolio.income_timeline` | income not tied to an asset, such as interest on cash |
+| `units` | any | `portfolio.income_timeline` | cash income (a dividend or interest): no units received |
+| `portfolio_weight_percent`, `technical_normalized_weight_percent` | `PERIOD SUMMARY` | `asset.indicators`, `fx.indicators` | one Asset or FX pair: there is no portfolio to weigh it in |
+
+`partial_reason_code` is not on the list: ENTITY STATUS shows only partial results, so a `null` there is a reason
+nobody knows, and it is named.
+
+- **Mixed columns.** A column on that list with a value in some rows keeps printing `null` in the others, as every
+  column does: only the declaration of an all-`null` column changes.
+- **A new entry** needs the backend's evidence that the field is `None` only when nothing of that kind exists, and a
+  test of its own in `snapshotDataRenderer.test.ts`.
+
+### 📍 Where the Line Goes
+
+- **After the table, never its title.** Every reader that takes the rows right after a title — the probe's table audit
+  and scope checks, the test helpers — keeps reading the same table.
+- **Field fall-back.** When a fixed-header table falls back from one payload field to another (the price series'
+  `latest_close`, then `latest_rate`), the first field the payload carries wins, `null` included, so an unavailable
+  value is never read as an absent one.
+- **Labels.** The preamble labels these tables `compact_pipe_tables_v2` and `generic_pipe_tables_v2`.
+
+## 🔢 Counts in SUMMARY Rows
+
+SUMMARY rows — the payload's scalar fields outside its tables, in a `field|value` table — are never removed. So a fact
+that has to be counted rather than named belongs in a scalar field.
+
+That is the role of `unavailable_amount_lot_count` in `asset.lot_detail`, `portfolio.fifo_lots` and
+`broker.fifo_lots`:
+
+- always present, 0 included, it counts the lots with at least one amount that cannot be valued in the target currency
+  (a missing FX rate);
+- those amounts are `null` — never 0, never the native amount;
+- when every lot's amount is unknown, its column is removed and named on the `omitted_null_columns` line, and the count
+  says how many lots.
+
+### 🧮 Strict FIFO Summaries
+
+The FIFO summaries (`portfolio.fifo_summary`, `broker.fifo_summary`) are strict too:
+
+- An Asset's original cost, residual cost basis, proceeds, realized P&L, income, fees, taxes, total P&L and net total
+  P&L are `null` as soon as one lot's part is unknown (a missing FX rate, or no market value). So is
+  `total_residual_cost_basis`.
+- Only the market-value totals — open value, unrealized P&L, potential gain and loss — sum the valued open lots, whose
+  open value and unrealized P&L are both known. All four sum that same set, the one `valued_open_lot_count` counts.
+- Their coverage is stated in `value_coverage_status`, `valued_open_lot_count` and `unavailable_open_lot_count`.
+
+## 🧱 Failed Lot Reconstructions
+
+An Asset whose lots analysis is `FAILED` — its replay hit a quantitative failure, such as a sale beyond the quantity
+held — has wrong lot figures, so the lot components declare it instead of exporting them.
+
+- **Multi-Asset components** (`portfolio.fifo_summary`, `broker.fifo_summary`, `portfolio.fifo_lots`,
+  `broker.fifo_lots`): it has no row in `assets` and no lot in `lots`. It is a row of `failed_lot_reconstructions` —
+  `asset_id`, `asset_name`, `asset_ticker` and `failure_codes`, never a figure — counted by
+  `failed_reconstruction_asset_count`, always present, 0 included.
+- **Unknown totals.** Its part of the scope is unknown, so while one Asset failed the summaries' `total_open_lots`,
+  `total_partial_lots`, `total_closed_lots` and `total_residual_cost_basis` are `null`, and `asset_count` counts the
+  rows.
+- **Single Asset.** `asset.lot_detail` states `lot_reconstruction_status` (`COMPLETE`, `DEGRADED`, `FAILED`) and
+  `failure_codes`; a `FAILED` reconstruction exports no lot.
+
+The codes are those of the analysis' issues that carry `fails_analysis` (`analysis_failure_codes()`, see
+[A Failed Reconstruction](../../../backend/transactions/lots_analysis_service/pipeline.md#failed-reconstruction)). The compact
+renderer prints the failed Asset by its prompt ref, in the Broker FIFO components from version 3, the Portfolio ones
+from version 4 and `asset.lot_detail` from version 5.
+
+## 🚫 Assets Without a Price Series
+
+The price series renderer, `renderContinuousSeries()`, prints the eligible assets without a price series (the payload
+fields: [Assets Without a Price Series](technical_projections.md#assets-without-a-price-series)).
+
+In `portfolio.technical_prices` and `broker.technical_prices`, the `SERIES` table is followed by a table titled
+`ASSETS WITHOUT PRICE SERIES`:
+
+- it lists them by prompt ref (`entity`, `portfolio_weight_percent`, `reason_code`), then one `<code>=<meaning>` line
+  per distinct code present, sorted by code;
+- when at least one row is `no_price_in_period`, the table gains `currency`, `last_price` and `last_price_date` (the
+  payload's `currency`, `last_close`, `last_close_date`), filled on the rows of that code and empty (`undefined`, never
+  `null`) on the others;
+- without such a row it keeps its three columns, byte for byte: the `null`s the backend writes in those fields for the
+  other two codes are never printed.
+
+Without a series, `asset.ohlc_returns` gains a `reason_code` row in its SUMMARY table, after `price_basis`, and its
+`<code>=<meaning>` line follows that table. The `null` `latest_value` and `latest_date` columns leave `SERIES` and are
+named on its `omitted_null_columns=` line, and so is `currency` for the two codes that leave it `null`.
+
+The meanings come from a local allow-list, `PRICE_SERIES_GAP_MEANINGS`, as the frontend never takes presentation text
+from the backend. An unknown code, or an `uncovered_assets` that is not a list of records, sends the section to the
+generic renderer, with its raw values and no meaning invented.
+
+## 🕳️ Gap Tables
+
+`BUCKETS` lists only the buckets with an observation. Right after it, only when a series has a
+[gap](technical_projections.md#series-gaps), comes a gap table:
+
+| Table | Component | Columns | Meaning line |
+| --- | --- | --- | --- |
+| `PRICE GAPS` | the three price components | `entity`, `from`, `to`, `days`, `last_price`, `last_price_date` | `price_gap=` |
+| `RATE GAPS` | `fx.rate_ohlc` | the same, with `last_rate` and `last_rate_date` | `rate_gap=` |
+
+- **Rows.** One row per gap, series by series, then one meaning line from a second local allow-list,
+  `SERIES_GAP_MEANINGS`.
+- **No value before.** A gap with no value stored before it has empty last-value cells (`undefined`, not `null`). When
+  no gap has one, the two columns leave the table silently, with no `omitted_null_columns=` line.
+- **Unknown shape.** A gap list or record the renderer does not recognise sends the section to the generic renderer,
+  as an unknown code does.
+- **Versions.** `COMPACT_COMPONENT_VERSIONS` lists versions 1 and 2 of the three price components and of
+  `fx.rate_ohlc`; a section with no reason code and no gap renders exactly as its version 1.
+
+## ⚖️ Reconciliation
+
+`portfolio.reconciliation` and `broker.reconciliation` state:
+
+- `residual`, the exact period P&L minus its components;
+- `reconciled`: `null` if a term is missing, true below `CONVERSION_DUST` (`1e-9`) in absolute value, since
+  `period_other_result` closes the decomposition up to `Decimal` rounding.
+
+A residual under the currency's minor unit prints as `0` (`monetary_residuals_zeroed`), so `reconciled` true beside
+`0` is normal.
+
+## 💯 Ratio Field Names
+
+The generic compact renderer prints ratio fields under public names. `PUBLIC_RATIO_FIELD_NAMES`, applied by
+`genericFieldName()` to SUMMARY rows and table columns, turns `portfolio_weight_ratio` into `portfolio_weight_percent`,
+`coverage_ratio` into `coverage_percent`, and so on.
+
+- **Field references.** A value that references a payload field goes through the same map, so it names the column as
+  the prompt shows it. These are the keys in `FIELD_REFERENCE_KEYS`: a `field` leaf, as in `asset.position_scope`
+  `portfolio_role.unavailable[].field`, or an item of `missing_fields`, as in `coverage.omitted[].missing_fields`.
+- **Free text** such as `reason` is never rewritten, and the backend payload keeps the canonical codes.
+
+The conversion is an allow-list, not a suffix rule:
+
+- a `*_ratio` field becomes a percentage only when `NORMALIZED_RATIO_FIELDS` names it, with its public name in
+  `PUBLIC_RATIO_FIELD_NAMES`;
+- when it may leave 0–100 %, it also needs its entry in `SIGNED_NORMALIZED_RATIO_FIELDS` or
+  `UNBOUNDED_NORMALIZED_RATIO_FIELDS`;
+- a new ratio that is in none of them prints as a raw decimal under its `_ratio` name.
+
+A field that is not a share (the diversification ratio of the [Risk Evidence](risk_evidence.md#risk-evidence), a
+multiple of at least 1) is named without `_ratio` on purpose.
+
+!!! example "A ratio in the prompt"
+
+    The payload has `portfolio_weight_ratio: 0.25`. The prompt column is `portfolio_weight_percent` and the cell shows
+    25 %. A new field `example_ratio: 0.25`, not yet in the allow-list, prints as `example_ratio` with the raw `0.25`.
+
+## 🧭 Localized Additional Data Guidance {: #localized-additional-data-guidance }
+
+For Request Analysis prompts, the frontend renders only the catalog suggestions declared by that Analysis and not
+already present in the manifest. Each block contains:
+
+- localized public dataset label and description;
+- localized reason;
+- localized LibreFolio UI path;
+- recommended period and detail;
+- required/optional status;
+- no internal dataset ID.
+
+The renderer does not decide which financial or technical data is useful; it only presents the backend contract.

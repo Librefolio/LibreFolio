@@ -704,9 +704,6 @@
                 "exact_proof_not_established": "non è stata stabilita una prova esatta",
                 "proof_not_confirmed": "nessuna seconda ricerca ha confermato la prova",
                 "limits_leave_no_rounding_room": "i limiti non lasciano spazio agli arrotondamenti"
-              },
-              "portfolio_rebalancer": {
-                "sell_irreducibility_unresolved": "non è stato stabilito che nessuna vendita possa essere eliminata"
               }
             },
             "relativeGap": "Gap rel.",
@@ -991,7 +988,8 @@
             "percentTotal": "Una percentuale: «35%» vuol dire il 35% della cassa che il piano può investire, {total}.",
             "empty": "Campo vuoto: nessun limite."
           },
-          "limitsChecking": "Verifica dei limiti in corso…"
+          "limitsChecking": "Verifica dei limiti in corso…",
+          "copyNeedsCopiedAsset": "Copia prima degli Asset da LibreFolio"
         },
         "toolErrors": {
           "cleanup_failed": "Il calcolo è terminato, ma la piattaforma non è riuscita a ripulire dopo di esso.",
@@ -1018,7 +1016,6 @@
           "failed": {
             "title": "Non è stato possibile rileggere i dati copiati",
             "body": "Non è stato calcolato nulla. Riprova, oppure calcola con i valori copiati in precedenza.",
-            "retry": "Riprova",
             "proceed": "Calcola con i dati copiati"
           },
           "notice": {

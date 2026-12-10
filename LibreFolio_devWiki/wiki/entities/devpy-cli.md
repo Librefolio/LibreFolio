@@ -92,4 +92,4 @@ Sub-commands imported from external modules via `register_subparser()`:
 | User CLI | `scripts/user_cli.py` |
 | Coverage analysis | `scripts/coverage_analysis.py` |
 | i18n audit | `frontend/scripts/i18n-audit.py` |
-| devpy reference | `LibreFolio_developer_journal/knowledge_base/04_devpy_reference.md` |
+| devpy reference | `LibreFolio_developer_journal/librefolio/knowledge_base/04_devpy_reference.md` |

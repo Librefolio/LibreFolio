@@ -75,7 +75,7 @@ result would differ from the Dashboard's broker view. The boundary reading is on
 
 2026-11-07 lint: the three follow-ups are closed. J-47 (transit at `date_to`) merged with `39c486d67` (17/10); J-51
 (co-owner YoC on unseen-broker arrivals) merged with `431564591` (17/10); J-48 (`ae52a1d7c`, 19/10) gave
-`LotTimelineEventSchema.scope_boundary` (`IN`/`OUT`, labels only) in `backend/app/schemas/portfolio.py`.
+`LotTimelineEventSchema.scope_boundary` (`IN`/`OUT`, labels only) in `backend/app/schemas/portfolio/`.
 
 ## Source files
 
@@ -84,10 +84,10 @@ result would differ from the Dashboard's broker view. The boundary reading is on
 | The reading | `backend/app/services/financial_math/lots/scope_boundary.py` |
 | Engine flag | `backend/app/services/financial_math/fifo/models.py`, `backend/app/services/financial_math/fifo/engine.py` |
 | Performance | `backend/app/services/financial_math/lots/histories.py` |
-| Service | `backend/app/services/lots_analysis_service.py` |
+| Service | `backend/app/services/portfolio/lots_analysis_service.py` |
 | Closure label | `frontend/src/lib/features/brokers/lots/lotCustodyModalHelpers.ts` |
 | Tests (pure) | `backend/test_scripts/test_services/test_financial_math/test_lots_scope_boundary.py` |
 | Tests (service) | `backend/test_scripts/test_services/test_financial/test_lots_transfer_scope_boundary.py` |
 | Tests (AI Export) | `backend/test_scripts/test_services/test_ai_export_broker_fifo_summary_scope_boundary.py` |
-| Developer docs | `mkdocs_src/docs/developer/backend/transactions/lots_analysis_service.md` |
-| Plan | `LibreFolio_developer_journal/Release_2/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md` |
+| Developer docs | `mkdocs_src/docs/developer/backend/transactions/lots_analysis_service/index.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md` |

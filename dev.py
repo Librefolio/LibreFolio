@@ -2635,8 +2635,18 @@ def copy_docs_assets():
             shutil.rmtree(dest_icons)
         shutil.copytree(src_icons, dest_icons)
 
+    # The site draws flags and emoji with the app's two fonts (hooks/lf_flags_font.py copies them, and stops the build
+    # when one is missing). The flags subset is fetched only when absent: a warm cache costs no network request. The
+    # emoji font is checked every time, because a page may have added an emoji: the check reads the sources locally and
+    # rebuilds the file only when the set of emoji changed.
+    if not (PROJECT_ROOT / "frontend" / "static" / "fonts" / "noto-color-emoji" / "noto-color-emoji.0.woff2").is_file():
+        print(Colors.info("🔤 Flag font missing, filling the resource cache..."))
+        update_js_cache()
+    else:
+        update_js_cache(only=["lf-emoji"])
 
-def update_js_cache(strict: bool = False, required_for: str | None = None):
+
+def update_js_cache(strict: bool = False, required_for: str | None = None, only: list[str] | None = None):
     """Update JS library cache.
 
     I1 (02/09): the script exits non-zero when a resource is missing AND has no
@@ -2649,10 +2659,14 @@ def update_js_cache(strict: bool = False, required_for: str | None = None):
     actually ships. A frontend build has no reason to abort over MathJax, which
     only the documentation serves — and on a fresh worktree that abort happens
     before any test can start.
+
+    ``only`` checks just the named resources (the docs build refreshes the emoji font this way).
     """
     command = [*pipenv_prefix(), "python", "scripts/update_js_cache.py"]
     if required_for:
         command += ["--required-for", required_for]
+    for name in only or []:
+        command += ["--only", name]
     result = run_command_live(command, cwd=PROJECT_ROOT)
     if result == 0:
         print_success("JS libraries cached")

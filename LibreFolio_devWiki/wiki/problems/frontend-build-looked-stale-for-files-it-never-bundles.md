@@ -78,4 +78,4 @@ Minutes of CPU per false rebuild on a machine shared by many sessions, sometimes
 | Tests of the check and of the record | `backend/test_scripts/test_utilities/test_runtime_isolation.py` |
 | Tests of `cmd_fe_build`'s order and of «recorded only on success» | `backend/test_scripts/test_utilities/test_test_server_preparation.py` |
 | What the runner counts before a build | `mkdocs_src/docs/developer/test-walkthrough/front-overview.md` |
-| The lots, the measurements and the real check (H-24, «Residuo di H-24 e H-28») | `LibreFolio_developer_journal/Release_2/Phase_1/01_platform/plan-phase01Platform.prompt.md` |
+| The lots, the measurements and the real check (H-24, «Residuo di H-24 e H-28») | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/01_platform/plan-phase01Platform.prompt.md` |

@@ -45,4 +45,4 @@ its border.
 
 ## Links
 - [[problems/echarts-canvas-mismeasures-emoji-labels]]
-- Source: `LibreFolio_developer_journal/Release_2/Phase_0/02_riskfolioIntegration/implementation_2/progress/F-laboratorio-postmerge.md` (V5-G, V5-H, 24/09 15:27)
+- Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/implementation_2/progress/F-laboratorio-postmerge.md` (V5-G, V5-H, 24/09 15:27)

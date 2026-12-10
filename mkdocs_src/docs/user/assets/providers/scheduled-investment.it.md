@@ -46,6 +46,8 @@ dopo la fine dell'ultimo periodo. Compare una riga di mora con il proprio **Tass
 
 - Durante i giorni di grazia, l'interesse continua a maturare al tasso dell'ultimo periodo.
 - Terminati i giorni di grazia, si applica il tasso di mora.
+- Con **Genera Cedola** della riga di mora, gli interessi di mora vengono pagati come evento **Interesse** a
+  ciascuna delle sue date di **Frequenza**.
 
 ### 📅 Eventi dell'asset
 

@@ -17,13 +17,17 @@ related:
   - concepts/fifo-lot-tracking
   - decisions/fifo-runtime-decision
   - features/F-056
+  - decisions/lots-fifo-and-lifo-one-request
+  - decisions/reward-income-in-kind
+  - decisions/rewards-apart-or-in-lots
+  - decisions/linked-charge-lots-step-zero
 ---
 
 # FIFO Lot Engine
 
 ## Role
 
-The canonical, pure (no I/O) engine that replays an asset's transaction history in FIFO order to produce
+The canonical, pure (no I/O) engine that replays an asset's transaction history in FIFO or in LIFO order (`LotMatchingMethod`, since 1.4) to produce
 per-lot quantitative state (open/closed lots, custody, quantity) **and**, as of v4, per-lot economic state
 (allocated income, allocated fees/taxes, net metrics, orphan totals, and a 3-level audit trail). This is now
 "the FIFO engine" referenced by [[decisions/fifo-runtime-decision]] and [[features/F-056]] — those older pages
@@ -34,9 +38,9 @@ previously pointed at `transaction_service.py`, which is stale (see History belo
 `backend/app/services/financial_math/fifo/` (since 2026-10-12), three modules — imports flow models → eligibility →
 engine:
 
-- `models.py` (360 lines at the cut; 387 on 2026-11-07) — input and output types, dataclasses, the result, the `_require_*` validators;
+- `models.py` (360 lines at the cut; 387 on 2026-11-07; 460 on 2026-12-10) — input and output types, dataclasses, the result, the `_require_*` validators;
 - `eligibility.py` (34) — `eligible_income_quantity()`;
-- `engine.py` (1 258 at the cut; 1 331 on 2026-11-07) — `FifoLotEngine`, `run_fifo_lot_engine()` and the private helpers.
+- `engine.py` (1 258 at the cut; 1 331 on 2026-11-07; 1 779 on 2026-12-10) — `FifoLotEngine`, `run_fifo_lot_engine()` and the private helpers.
 
 Until 2026-10-12 one file, `backend/app/services/fifo_lot_engine.py` (~1550 lines; 1 604 before the move). Moved by
 T-1's rename commit (`5dcfdec4f`, so `git log --follow` on `fifo/engine.py` keeps the history), then cut (`94901d98a`)
@@ -60,6 +64,9 @@ T-1's rename commit (`5dcfdec4f`, so `git log --follow` on `fifo/engine.py` keep
 - **Cost allocation**: distinct deterministic ladders for FEE vs TAX, same-day mixed BUY+SELL pools split by
   value-weight, crossing trades split cost by close/open quantity ratio, unmatched pools become asset-orphan —
   see [[concepts/deterministic-cost-matching-ladder]] and [[decisions/fifo-v4-cost-allocation-ladder]].
+  Since 2026-11-20 (project 66) a **step 0** runs first: a charge linked to a replayed BUY/SELL goes alone to that
+  trade's lots (`LINKED_TRADE`), and one linked to a DIVIDEND/INTEREST to the lots of the income's D-1
+  (`LINKED_INCOME`); a parent after `replay_until` leaves it orphan — [[decisions/linked-charge-lots-step-zero]].
 - **Currency model**: every `EconomicEvent` carries native **and** target amounts (Option B); the engine
   compares in target currency but never resolves FX itself — the calling service does, via `FxRateResolver`
   (`financial_math/lots/conversions.py` since 2026-10-12; before, the service's private `_FxRateResolver`).
@@ -75,6 +82,13 @@ T-1's rename commit (`5dcfdec4f`, so `git log --follow` on `fifo/engine.py` keep
   under `FAILED` ("warn but show").~~ *2026-11-07 lint:* since 2026-10-17 (J-12, N81) the calling service withholds
   every lot figure of a `FAILED` replay and keeps only the replay-free analyses — see
   [[entities/lots-analysis-service]].
+- **Matching method and day order (1.4).** `_broker_fragments()` is the one queue: per broker, by the lot's opening
+  date then lot id, ascending in FIFO and descending in LIFO. A transferred lot keeps its purchase date (D10). Within a
+  day, `_EVENT_PHASES` orders transfer departures 0, arrivals 1, splits 2, merged rewards 3, inflows (BUY, REWARD,
+  ADJUSTMENT_IN) 4, outflows (SELL, ADJUSTMENT_OUT) 5, then by id. Inflows come before outflows in both methods (D4).
+  A REWARD opens a lot like a BUY at its value on receipt (`_apply_reward`). In the MERGED view (`RewardAllocation`)
+  it merges into the lots held at D-1 (`_apply_reward_merge`). See [[decisions/lots-fifo-and-lifo-one-request]],
+  [[decisions/reward-income-in-kind]], [[decisions/rewards-apart-or-in-lots]].
 
 ## Known Gotchas
 
@@ -97,6 +111,9 @@ T-1's rename commit (`5dcfdec4f`, so `git log --follow` on `fifo/engine.py` keep
 | v3 | Quantitative-only replay (open/closed lots, custody, quantity). No income/cost allocation. |
 | 2026-07 (v4/v5, commits `ff7479a3b`, `e4d417381`) | Added economic pooling/allocation (D-1/broker-scoped income, deterministic FEE/TAX ladders, gross/net metrics, 3-state status, inline 3-level audit). Became the single canonical FIFO path — the old service-level income allocator was deleted. See [[sources/fifo-v4-fee-tax-integration]]. |
 | 2026-10-12 (`5dcfdec4f`, `94901d98a`) | T-1: moved into the financial math layer as `financial_math/fifo/`, then cut into `models`, `eligibility`, `engine`; no behaviour change (`roi-fifo-utils` 652 before and after). See [[decisions/financial-math-one-home]]. |
+| 2026-11-12 (`7020ca121`) | Project 69: `LotMatchingMethod` FIFO/LIFO; inflows before outflows within a day, in both methods. |
+| 2026-11-23/24 (`df52415ef`, `2fb54c46a`) | Project 79: REWARD opens a lot at its value on receipt, income on D-1 lots or its own (`REWARD_OWN_LOT`); MERGED view (`REWARD_MERGE`, phase 3). |
+| 2026-11-20 (`caeebf709`, `b8d3d43aa`, `714b8fb44`, `deee90d87`) | Project 66: step 0 for linked charges (M1, M1b, M2, M2b), before the pools; conservation unchanged. See [[decisions/linked-charge-lots-step-zero]]. |
 
 ## Source files
 
@@ -105,8 +122,9 @@ T-1's rename commit (`5dcfdec4f`, so `git log --follow` on `fifo/engine.py` keep
 | Engine | `backend/app/services/financial_math/fifo/engine.py` |
 | Types and results | `backend/app/services/financial_math/fifo/models.py` |
 | Income eligibility | `backend/app/services/financial_math/fifo/eligibility.py` |
-| Orchestration service (calls the engine) | `backend/app/services/lots_analysis_service.py` |
-| Public DTO | `backend/app/schemas/portfolio.py` |
+| Orchestration service (calls the engine) | `backend/app/services/portfolio/lots_analysis_service.py` |
+| Public DTO | `backend/app/schemas/portfolio/lots.py` |
+| LIFO and reward tests | `backend/test_scripts/test_services/test_financial/test_lifo_lot_engine.py`, `backend/test_scripts/test_services/test_financial/test_fifo_reward.py`, `backend/test_scripts/test_services/test_financial/test_fifo_reward_merged.py` |
 | Engine-level tests | `backend/test_scripts/test_services/test_financial/test_fifo_lot_engine.py` |
-| Developer docs | `mkdocs_src/docs/developer/backend/transactions/fifo_lot_engine.md` |
+| Developer docs | `mkdocs_src/docs/developer/backend/transactions/fifo_lot_engine/index.md` |
 | User-facing doc | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.en.md` |

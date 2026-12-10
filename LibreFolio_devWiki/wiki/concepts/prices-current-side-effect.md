@@ -78,6 +78,10 @@ in-memory chart series:
 > the chart reaches today, paused while the tab is hidden or idle, no poller for a manual asset). It still calls
 > `/current` only, never `/sync`.
 
+> 2026-12-10: the backend side effect is unchanged, but the frontend bus now counts an answer as a write only when a
+> quote changed (value or `as_of_date`) since the last one seen for that asset; `db:*` fallbacks, errors and
+> `RATE_LIMITED` never count (`currentPriceChange.ts`, `fe94bbb19`). See [[problems/live-price-poll-aged-every-cache]].
+
 **Manual "Sync" button** — call `/sync` only. Its `changed_points` delta
 is authoritative *only* when the request is not preceded, in the same
 flow, by a `/current` call for the same asset.
@@ -117,6 +121,9 @@ mirato post-sync"** (post-mortem v3 → v4), 2026-04-24. An earlier version
 of the asset-detail live poll tried a "silent sync" detour to capture a
 fresh delta after each `/current` call; it always produced an empty
 `changed_points` and was removed in v4.
+1.4 (project 76): providers that support it are read in bulk per provider group; assets read but not asked go to the
+cache only, never to today's row; a quote dated before today never replaces a past close —
+[[decisions/live-prices-read-in-bulk-per-provider]].
 
 ## Source files
 
@@ -126,5 +133,5 @@ fresh delta after each `/current` call; it always produced an empty
 | Backend delta reader | `backend/app/services/assets/refresh.py` (`_count_actual_price_changes`) |
 | Frontend live poll (correct pattern) | `frontend/src/lib/features/assets/detail/assetDetailLive.svelte.ts` (`#pollLivePriceOnce`; until 2026-10-15 `pollCurrentPriceOnce` in `frontend/src/routes/(app)/assets/[id]/+page.svelte`) |
 | Endpoints `/current` and `/sync` | `backend/app/api/v1/assets/prices.py` |
-| Post-mortem | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte3/plan-phase07-transaction-Part3_1_Closure_2.prompt.md` (§ "I-bis #24 — Auto-refresh mirato post-sync", v3→v4 paragraph) |
+| Post-mortem | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte3/plan-phase07-transaction-Part3_1_Closure_2.prompt.md` (§ "I-bis #24 — Auto-refresh mirato post-sync", v3→v4 paragraph) |
 

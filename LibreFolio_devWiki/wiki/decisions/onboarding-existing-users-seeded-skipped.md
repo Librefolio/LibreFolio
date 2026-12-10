@@ -80,5 +80,5 @@ review validates the description; the dossier's habit — record the approval, a
 | Test-user seeding | `backend/test_scripts/test_db/populate_mock_data.py` |
 | Migration check | `backend/test_scripts/test_db/db_schema_validate.py` |
 | Disposable E2E accounts | `frontend/e2e/fixtures/onboarding-accounts.ts` |
-| Review dossier | `LibreFolio_developer_journal/Release_2/Phase_0/21_onboarding/onboarding-review-dossier.md` |
+| Review dossier | `LibreFolio_developer_journal/librefolio/Release_2/phases/21_onboarding/onboarding-review-dossier.md` |
 | User doc (older accounts) | `mkdocs_src/docs/user/getting-started.en.md` |

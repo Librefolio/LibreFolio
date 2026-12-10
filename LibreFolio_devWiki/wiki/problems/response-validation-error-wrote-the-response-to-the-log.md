@@ -62,5 +62,5 @@ User data could reach the server log whenever a response broke its model; no cli
 | The sibling handler: a 422 without the request's input | `backend/app/api/validation_errors.py` |
 | The middleware that already answered the 500 with headers | `backend/app/services/platform/security_headers.py` |
 | Tests (fresh apps, the real app's handler table, captured logs) | `backend/test_scripts/test_services/test_response_validation.py` |
-| «Request Logs» | `mkdocs_src/docs/developer/architecture/security.md` |
-| Lot H-33 | `LibreFolio_developer_journal/Release_2/Phase_1/01_platform/plan-phase01Platform.prompt.md` |
+| «Request Logs» | `mkdocs_src/docs/developer/architecture/security/logs-and-output.md` |
+| Lot H-33 | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/01_platform/plan-phase01Platform.prompt.md` |

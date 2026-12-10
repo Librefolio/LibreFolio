@@ -1,6 +1,6 @@
 # 🥧 Allocation Tab
 
-The **Allocation** tab of the [Dashboard](index.md) answers one question: **where am I exposed, looking at only a part of my portfolio?** You keep the classes you care about, take out what you do not want counted, and the tab shows how that part splits by sector, area, type or asset. It sits between **Positions & Analysis** and **Risk**, and every broker's page has the same tab for that broker alone.
+The **Allocation** tab of the [Dashboard](index.md) answers one question: **where am I exposed, looking at only a part of my portfolio?** You keep the classes you care about, take out what you do not want counted, and the tab shows how that part splits by sector, area, type or asset. It sits between **Positions** and **Risk**, and every broker's page has the same tab for that broker alone.
 
 - 🧮 **[The three boxes](#three-boxes)** — what the 100% is, what the filter leaves out, what is excluded
 - 🎚️ **[Filters](#filters)** — classes, what to take out of the 100%, single assets
@@ -9,7 +9,7 @@ The **Allocation** tab of the [Dashboard](index.md) answers one question: **wher
 - 🧩 **[The Class × dimension matrix](#matrix)** — where the selection sits in the whole portfolio
 - 📌 **[Good to know](#good-to-know)** — scope, privacy, what is remembered
 
-For the quick look at your allocation on the Overview tab, see the [Allocation Panel](charts.md#allocation-panel): its **Analyze** badge opens this tab. The allocation card of the [Positions](positions.md) tab has the same badge, and opens this tab on the **Asset** dimension.
+For the quick look at your allocation on the Overview tab, see the [Allocation Panel](charts/allocation-panel.md): its **Analyze** badge opens this tab. The allocation card of the [Positions](positions/index.md) tab has the same badge, and opens this tab on the **Asset** dimension.
 
 <div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
     <img class="gallery-img" data-category="dashboard" data-name="allocation-tab" alt="The Allocation tab: the three boxes on top (Base of the 100%, Outside the filter, Excluded from the 100%), the filters beside the chart, the donut chart with the base in its middle, and the table of slices below" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
@@ -112,6 +112,8 @@ Under the chart, one row per slice, largest first:
 
 Click a row to open the assets that make it up, each with its amount and its share of the slice; click again to close it.
 
+**Find a slice in the table.** Double-click (or double-tap) a country on the map, or a slice of the donut, and the table opens its row. Going the other way, resting the mouse on a row draws its country or slice as if the mouse were over it.
+
 - **Columns.** Drag the edge of a heading to make a column wider or narrower; the eye button above the table hides columns and changes their order. Your layout is remembered, the same on the Dashboard and on every broker's page.
 - **Long names** scroll by themselves when they do not fit.
 - **An asset's row** — an asset under a slice, an asset of the **Asset** dimension, an asset you excluded — has a menu (**⋮**, or right-click): **View Asset** opens its page.
@@ -155,6 +157,6 @@ The matrix is shown under the table in both **Now** and **History**.
 ## 🔗 Related {: #related }
 
 - 📊 **[Dashboard](index.md)** — the other tabs, the date range, the currency and the broker filter
-- 🥧 **[Charts](charts.md#allocation-panel)** — the Allocation Panel of the Overview, with its **Analyze** badge
-- 🔍 **[Positions & Analysis](positions.md)** — the holdings behind the slices
+- 🥧 **[Charts](charts/allocation-panel.md)** — the Allocation Panel of the Overview, with its **Analyze** badge
+- 🔍 **[Positions & Analysis](positions/index.md)** — the holdings behind the slices
 - 🏦 **[Brokers](../brokers/index.md)** — each broker's page, with its own Allocation tab

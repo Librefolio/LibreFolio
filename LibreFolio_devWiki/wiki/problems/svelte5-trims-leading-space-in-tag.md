@@ -46,4 +46,4 @@ PAC planner had the same shape. The fix holds in all four languages.
 | The fixed span | `frontend/src/lib/features/tools/pac-allocator/planner/PacPlannerTool.svelte` |
 | The idiom already in use | `frontend/src/lib/features/tools/pac-allocator/planner/result/ExposureMaps.svelte` |
 | Step title class | `frontend/src/lib/features/tools/pac-allocator/planner/ui.ts` |
-| PAC backlog (defect 3) | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/implementation/README.md` |
+| PAC backlog (defect 3) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/implementation/README.md` |

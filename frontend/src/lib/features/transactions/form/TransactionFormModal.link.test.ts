@@ -81,6 +81,7 @@ vi.mock('$lib/features/onboarding/onboardingGuide.svelte', async (importOriginal
 }));
 
 import TransactionFormModal from './TransactionFormModal.svelte';
+import {handedNewParent, type HandedGroupCharge} from './txCharges';
 
 // ---------------------------------------------------------------------------------------------------------------
 //  Types with real charge roles (shape of an entry of the minimal fixture of TransactionFormModal.test.ts, validated
@@ -780,5 +781,295 @@ describe('TransactionFormModal — the charges of a parent picked in the Bulk (6
         await pickParent(10);
         expect(parentBox()).toHaveAttribute('data-group-state', 'none');
         expect(parentIdsCalls()).toHaveLength(0);
+    });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+//  66 PARENT-PICK — inside the Bulk the PARENT picker («Link to a transaction…» of a charge's form) sees the Bulk's
+//  rows too (twin of TL-2, contract LOT1 §3). The Bulk answers `bulkCandidates('parent', {broker_id, asset_id, type})`:
+//  `{rows, exclude}` — a saved row by its id, a new one by a synthetic negative id with `_bulkKey: 'op-<tempId>'`,
+//  `_rowRef` and `_bulkHanded` (its group, as `handedNewParent` builds it). The picker shows the DB rows minus `exclude`
+//  minus the ids the Bulk's rows carry, plus the Bulk's rows, then today's filters (same asset, no leg of a pair).
+//  A new row picked: pending, named by `_rowRef` and keyed by `data-parent-key`; no group read with its negative id;
+//  Apply carries `_parent_link_key` and NOT `_parent_link`; from then on it is a new parent of the Bulk (TL-16 windows,
+//  the role-break window draws its handed group, `brokenSavedLinks` does not see it as a saved parent).
+//  The form is mounted as the Bulk's form of a NEW row (`mode: 'create'`): the only one whose windows draw the group.
+//  RED until the form asks the Bulk in parent mode: every case after the merge stops at the pick, in `pickBulkParent`.
+// ---------------------------------------------------------------------------------------------------------------
+
+const NEW_BUY_KEY = 'op-n-buy';
+const NEW_BUY_REF = 'row 4';
+
+/** A mirror of a Bulk parent as `bulkCandidates('parent')` hands it. */
+const bulkParent = (id: number, assetId: number | null, bulk: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({...parentRow(id, assetId, extra), ...bulk});
+
+/** The Bulk's new BUY (`op-n-buy`, «row 4»), with these charges already linked under it (its group). */
+function newBuyMirror(group: HandedGroupCharge[] = []) {
+    const row = parentRow(-3, 5, {description: 'bulk new buy', cash: {code: 'EUR', amount: '-50'}});
+    return bulkParent(-3, 5, {_bulkKey: NEW_BUY_KEY, _rowRef: NEW_BUY_REF, _bulkHanded: handedNewParent({key: NEW_BUY_KEY, ref: NEW_BUY_REF, row: row as never}, group)});
+}
+
+/** A saved charge already under the Bulk's new BUY, as its group hands it. */
+const savedSibling = (id: number): HandedGroupCharge => ({key: `op-saved-${id}`, ref: `#${id}`, id, row: charge(id, 5, {description: `saved fee ${id}`}) as never});
+
+describe('TransactionFormModal — the parent picker inside the Bulk (66 PARENT-PICK)', () => {
+    beforeAll(async () => {
+        vi.mocked(zodiosApi.get_transaction_types_api_v1_transactions_types_get).mockResolvedValue(TYPES_WITH_CHARGE_ROLES);
+        await setupI18n();
+        await ensureTypesLoaded();
+    });
+
+    beforeEach(() => {
+        queryApi().mockReset();
+        queryApi().mockImplementation(async () => []);
+        vi.mocked(notify).mockClear();
+        guideAnchors.clear();
+        resetAssetStore();
+        mergeAssets([
+            {id: 5, display_name: 'Pick asset five', currency: 'EUR', quote_base_quantity: 1, active: true},
+            {id: 9, display_name: 'Pick asset nine', currency: 'EUR', quote_base_quantity: 1, active: true},
+        ] as never);
+    });
+
+    afterEach(() => {
+        cleanup();
+        guideAnchors.clear();
+        resetAssetStore();
+    });
+
+    const parentIdsCalls = () => queryApi().mock.calls.filter((c) => (c[0] as {queries: {parent_ids?: number[]}}).queries.parent_ids);
+
+    /** A new FEE of the Bulk (broker 1, asset 5), its form as the Bulk hosts a new row. */
+    function bulkFee(bulkCandidates: unknown, onPushDraft = vi.fn()) {
+        const fee = txRow({id: 0, broker_id: 1, asset_id: 5, type: 'FEE', quantity: '0', cash: {code: 'EUR', amount: '-2'}, parent_transaction_id: null});
+        return {onPushDraft, ...mount({mode: 'create', commitOnSave: false, allowChargeEdits: true, onPushDraft, items: [fee], bulkCandidates})};
+    }
+
+    /** «Link to a transaction…», pick the row `id`, «Add»; ends on the section pending. The one step every red here stops at. */
+    async function pickBulkParent(id: number) {
+        await waitFor(() => expect(parentBox()).toHaveAttribute('data-state', 'empty'));
+        await fireEvent.click(screen.getByTestId('tx-form-parent-link'));
+        await screen.findByTestId('tx-picker-modal');
+        await waitFor(() => expect(pickerIds(), `66 PARENT-PICK: the parent picker does not offer the Bulk’s row ${id} — today it reads the database only`).toContain(id));
+        await pickRow(id);
+        await fireEvent.click(screen.getByTestId('tx-picker-add'));
+        await waitFor(() => expect(screen.queryByTestId('tx-picker-modal')).toBeNull());
+        await waitFor(() => expect(parentBox()).toHaveAttribute('data-state', 'pending'));
+    }
+
+    async function applied(onPushDraft: ReturnType<typeof vi.fn>): Promise<Record<string, unknown>> {
+        await waitFor(() => expect(screen.getByTestId('tx-form-save')).toBeEnabled());
+        await fireEvent.click(screen.getByTestId('tx-form-save'));
+        expect(onPushDraft).toHaveBeenCalledTimes(1);
+        return onPushDraft.mock.calls[0][0] as Record<string, unknown>;
+    }
+
+    /** The asset select set to `id`; ends on its list closed. */
+    async function chooseAsset(id: number) {
+        const trigger = await screen.findByTestId('tx-form-asset-trigger');
+        expect(trigger).toHaveAttribute('data-disabled', 'false');
+        await fireEvent.click(trigger);
+        const list = await screen.findByRole('listbox');
+        await fireEvent.click(within(list).getByTestId(`search-select-option-${id}`));
+        await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    }
+
+    /** The type select set to `code`; ends on no option left on screen (option ids are shared). */
+    async function chooseType(code: string) {
+        const combobox = screen.getByTestId('tx-form-type').querySelector<HTMLElement>('[role="combobox"]');
+        if (!combobox) throw new Error('no combobox in tx-form-type');
+        await fireEvent.click(combobox);
+        await fireEvent.click(await screen.findByTestId(`search-select-option-${code}`));
+        await waitFor(() => expect(screen.queryAllByTestId(/^search-select-option-/)).toHaveLength(0));
+    }
+
+    /** The rows of «The group» at the other end of the link in the dialog of `testId` (`data-affected`). */
+    function affectedIn(testId: string): HTMLElement[] {
+        const dialog = screen.getByTestId(testId).closest<HTMLElement>('[role="dialog"]');
+        if (!dialog) throw new Error(`${testId} is not in a dialog`);
+        return within(dialog)
+            .queryAllByTestId('tx-group-row')
+            .filter((row) => row.getAttribute('data-affected') === 'true');
+    }
+
+    // --- the picker ---
+
+    it('the picker merges the Bulk’s rows: DB minus exclude minus the Bulk’s ids, plus the Bulk’s rows, same asset, no leg', async () => {
+        answerPickers({parents: () => [parentRow(10, 5), parentRow(12, 5), parentRow(13, 5), parentRow(11, 9), parentRow(40, 5, {type: 'DEPOSIT', related_transaction_id: 41})]});
+        const bulkCandidates = vi.fn(() => ({
+            rows: [newBuyMirror(), bulkParent(12, 5, {_rowRef: '#12'}, {description: 'the Bulk’s values of 12'}), bulkParent(-4, 9, {_bulkKey: 'op-n-other', _rowRef: 'row 5'})],
+            exclude: [13],
+        }));
+        bulkFee(bulkCandidates);
+        await waitFor(() => expect(parentBox()).toHaveAttribute('data-state', 'empty'));
+
+        await fireEvent.click(screen.getByTestId('tx-form-parent-link'));
+        await screen.findByTestId('tx-picker-modal');
+
+        await waitFor(() => expect(pickerIds(), '66 PARENT-PICK: the parent picker reads the database only today — no Bulk row, 13 not dropped').toEqual([-3, 10, 12]));
+        expect(bulkCandidates).toHaveBeenCalledWith('parent', expect.objectContaining({broker_id: 1, asset_id: 5, type: 'FEE'}));
+        expect(callsWith('types'), 'the DB is still read').toHaveLength(1);
+        expect(pickerIdCell(-3)?.textContent?.trim(), 'a new Bulk row is named by its row reference').toBe(NEW_BUY_REF);
+    });
+
+    it('a new Bulk row picked: pending, keyed and named by the Bulk (never #-3), its group handed (no read with a negative id); Apply carries _parent_link_key, not _parent_link', async () => {
+        answerPickers({parents: () => [parentRow(10, 5)]});
+        const bulkCandidates = vi.fn(() => ({rows: [newBuyMirror([{key: 'op-n-tax', ref: 'row 5', id: null, row: charge(-9, 5, {type: 'TAX'}) as never}])], exclude: []}));
+        const {onPushDraft} = bulkFee(bulkCandidates);
+
+        await pickBulkParent(-3);
+
+        expect(parentBox(), 'the section names the Bulk’s row by its key').toHaveAttribute('data-parent-key', NEW_BUY_KEY);
+        const summary = screen.getByTestId('tx-form-parent-summary');
+        expect(summary).toHaveTextContent(NEW_BUY_REF);
+        expect(summary.textContent, 'never by the synthetic id').not.toContain('#-3');
+        await waitFor(() => expect(parentBox(), 'the group is the one the Bulk handed').toHaveAttribute('data-group-state', 'ready'));
+        expect(parentBox()).toHaveAttribute('data-group-count', '1');
+        expect(
+            parentIdsCalls().filter((c) => ((c[0] as {queries: {parent_ids: number[]}}).queries.parent_ids ?? []).some((id) => id <= 0)),
+            'no group read with a negative id',
+        ).toHaveLength(0);
+
+        const payload = await applied(onPushDraft);
+        expect(payload._parent_link_key, '66 PARENT-PICK: the Bulk’s row travels by its key').toBe(NEW_BUY_KEY);
+        expect(payload, 'a negative id is no parent').not.toHaveProperty('_parent_link');
+    });
+
+    it('a new Bulk row picked, then «Annulla»: the section is empty again and Apply carries no link', async () => {
+        answerPickers({parents: () => []});
+        const {onPushDraft} = bulkFee(vi.fn(() => ({rows: [newBuyMirror()], exclude: []})));
+
+        await pickBulkParent(-3);
+        await fireEvent.click(screen.getByTestId('tx-form-parent-link-undo'));
+
+        await waitFor(() => expect(parentBox()).toHaveAttribute('data-state', 'empty'));
+        expect(parentBox()).not.toHaveAttribute('data-parent-key');
+        const payload = await applied(onPushDraft);
+        expect(payload).not.toHaveProperty('_parent_link_key');
+        expect(payload).not.toHaveProperty('_parent_link');
+    });
+
+    it('guard: a saved row the Bulk hands, picked: _parent_link as today, its group read from the API', async () => {
+        answerPickers({parents: () => [parentRow(12, 5)], linked: [charge(31, 5, {parent_transaction_id: 12})]});
+        const {onPushDraft} = bulkFee(vi.fn(() => ({rows: [bulkParent(12, 5, {_rowRef: '#12'})], exclude: []})));
+
+        await waitFor(() => expect(parentBox()).toHaveAttribute('data-state', 'empty'));
+        await fireEvent.click(screen.getByTestId('tx-form-parent-link'));
+        await waitForPickerIds([12]);
+        await pickRow(12);
+        await fireEvent.click(screen.getByTestId('tx-picker-add'));
+        await waitFor(() => expect(parentBox()).toHaveAttribute('data-state', 'pending'));
+        await waitFor(() => expect(parentBox()).toHaveAttribute('data-group-state', 'ready'));
+        expect(parentIdsCalls().map((c) => (c[0] as {queries: {parent_ids: number[]}}).queries.parent_ids)).toEqual([[12]]);
+
+        const payload = await applied(onPushDraft);
+        expect(payload).toMatchObject({_parent_link: 12});
+        expect(payload).not.toHaveProperty('_parent_link_key');
+    });
+
+    it('guard: bulkCandidates answering null for the parent mode leaves the DB rows exactly as today', async () => {
+        answerPickers({parents: () => [parentRow(10, 5), parentRow(12, 5, {type: 'SELL'}), parentRow(11, 9)]});
+        bulkFee(vi.fn(() => null));
+        await waitFor(() => expect(parentBox()).toHaveAttribute('data-state', 'empty'));
+
+        await fireEvent.click(screen.getByTestId('tx-form-parent-link'));
+
+        await waitForPickerIds([10, 12]);
+    });
+
+    // --- from then on it is a new parent of the Bulk ---
+
+    it('a change of asset with the new Bulk row picked: no window (an all-new group moves together), the pick kept', async () => {
+        answerPickers({parents: () => []});
+        const {onPushDraft} = bulkFee(vi.fn(() => ({rows: [newBuyMirror()], exclude: []})));
+        await pickBulkParent(-3);
+
+        await chooseAsset(9);
+
+        expect(screen.queryByTestId('tx-form-unlink-saved'), '66 PARENT-PICK: brokenSavedLinks sees the Bulk’s new row as a saved parent').toBeNull();
+        expect(screen.queryByTestId('confirm-modal-confirm'), 'no question').toBeNull();
+        expect(parentBox()).toHaveAttribute('data-state', 'pending');
+        const payload = await applied(onPushDraft);
+        expect(payload).toMatchObject({asset_id: 9, _parent_link_key: NEW_BUY_KEY});
+    });
+
+    it('TL-16: a change of asset with the new Bulk row picked, a saved charge under it: the window names that sibling; Unlink sends _sibling_unlink', async () => {
+        answerPickers({parents: () => []});
+        const {onPushDraft} = bulkFee(vi.fn(() => ({rows: [newBuyMirror([savedSibling(21)])], exclude: []})));
+        await pickBulkParent(-3);
+
+        await chooseAsset(9);
+
+        await waitFor(() => expect(screen.queryByTestId('tx-form-unlink-saved'), '66 PARENT-PICK: the picked new parent’s saved sibling is not named').not.toBeNull());
+        expect(
+            affectedIn('tx-form-unlink-saved').map((row) => row.getAttribute('data-tx-id')),
+            'the saved sibling, never the new parent',
+        ).toEqual(['21']);
+        await fireEvent.click(screen.getByTestId('confirm-modal-confirm'));
+        await waitFor(() => expect(screen.queryByTestId('tx-form-unlink-saved')).toBeNull());
+
+        const payload = await applied(onPushDraft);
+        expect(payload).toMatchObject({asset_id: 9, _parent_link_key: NEW_BUY_KEY, _sibling_unlink: [21]});
+    });
+
+    it('a change of type that ends the role (FEE → DEPOSIT): the role-break window draws the picked row by its key; Unlink drops the pick', async () => {
+        answerPickers({parents: () => []});
+        const {onPushDraft} = bulkFee(vi.fn(() => ({rows: [newBuyMirror()], exclude: []})));
+        await pickBulkParent(-3);
+
+        await chooseType('DEPOSIT');
+
+        await waitFor(() => expect(screen.queryByTestId('tx-form-role-break'), 'the role-break window').not.toBeNull());
+        expect(screen.getByTestId('tx-form-role-break')).toHaveAttribute('data-case', 'charge');
+        const affected = affectedIn('tx-form-role-break');
+        expect(
+            affected.map((row) => [row.getAttribute('data-row-key'), row.getAttribute('data-tx-id')]),
+            '66 PARENT-PICK: the picked new row is drawn as a saved #-3, not by its key',
+        ).toEqual([[NEW_BUY_KEY, null]]);
+        expect(affected[0].getAttribute('data-saved'), 'a new row of the Bulk, not a saved one').not.toBe('true');
+        await fireEvent.click(screen.getByTestId('confirm-modal-confirm'));
+        await waitFor(() => expect(screen.queryByTestId('tx-form-role-break')).toBeNull());
+
+        const payload = await applied(onPushDraft);
+        expect(payload).toMatchObject({type: 'DEPOSIT'});
+        expect(payload).not.toHaveProperty('_parent_link_key');
+        expect(payload).not.toHaveProperty('_parent_link');
+        expect(payload, 'nothing to unlink: the link was never made').not.toHaveProperty('_parent_unlink');
+    });
+
+    // --- parity with a new parent handed with the row (review, 09/12) ---
+
+    it('the group line shows from the pick of a new Bulk row with no saved charge under it; not with a saved sibling', async () => {
+        answerPickers({parents: () => []});
+        bulkFee(vi.fn(() => ({rows: [newBuyMirror()], exclude: []})));
+        await waitFor(() => expect(parentBox()).toHaveAttribute('data-state', 'empty'));
+        expect(screen.queryByTestId('tx-form-group-sync-hint'), 'premise: a free charge has no group line').toBeNull();
+
+        await pickBulkParent(-3);
+
+        await waitFor(() => expect(screen.queryByTestId('tx-form-group-sync-hint'), 'an all-new group from the pick on: its line shows').not.toBeNull());
+        await fireEvent.click(screen.getByTestId('tx-form-parent-link-undo'));
+        await waitFor(() => expect(screen.queryByTestId('tx-form-group-sync-hint'), 'the pick dropped: no group').toBeNull());
+        cleanup();
+
+        bulkFee(vi.fn(() => ({rows: [newBuyMirror([savedSibling(21)])], exclude: []})));
+        await pickBulkParent(-3);
+        expect(screen.queryByTestId('tx-form-group-sync-hint'), 'a saved charge under it: the group does not move together').toBeNull();
+    });
+
+    it('the saved siblings the window unlinked go back with the pick: «Annulla» after TL-16’s Unlink sends no _sibling_unlink', async () => {
+        answerPickers({parents: () => []});
+        const {onPushDraft} = bulkFee(vi.fn(() => ({rows: [newBuyMirror([savedSibling(21)])], exclude: []})));
+        await pickBulkParent(-3);
+        await chooseAsset(9);
+        await waitFor(() => expect(screen.queryByTestId('tx-form-unlink-saved')).not.toBeNull());
+        await fireEvent.click(screen.getByTestId('confirm-modal-confirm'));
+        await waitFor(() => expect(screen.queryByTestId('tx-form-unlink-saved')).toBeNull());
+
+        await fireEvent.click(screen.getByTestId('tx-form-parent-link-undo'));
+
+        const payload = await applied(onPushDraft);
+        expect(payload).not.toHaveProperty('_parent_link_key');
+        expect(payload, 'no parent picked: no sibling of it to unlink').not.toHaveProperty('_sibling_unlink');
     });
 });

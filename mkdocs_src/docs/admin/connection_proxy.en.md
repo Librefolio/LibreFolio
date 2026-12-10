@@ -46,7 +46,7 @@ Administrators see one more line in the indicator's details; the level stays **C
     On the host, restart `./dev.py server` (it reads `.env` too). Then sign out and sign in again.
 
     Use `never` only for the rare proxy that claims HTTPS while the browser is on plain HTTP.
-    Every option: [Configuration](configuration.md#session-cookie-secure).
+    Every option: [Configuration](configuration/sessions.md#session-cookie-secure).
 
 ### 🛤️ What Happens to the Visitor's Address {: #address-path }
 
@@ -100,15 +100,15 @@ visitor's address, all of them share the proxy's, and a single count:
 - **Proxy on a public address**: 50 failed sign-ins through the proxy, from anyone, would refuse every
   sign-in attempt through it, even with the right password, for up to 15 minutes.
 - **Proxy on a local address**, such as a proxy container in front of the Docker image: LibreFolio instead
-  leaves those sign-ins out of the count per address and counts them only per username or email address
-  ([below](#untrusted-proxy)).
+  leaves those sign-ins out of the count per address and counts them only per username or email address, one count for everyone behind
+  the proxy ([below](#untrusted-proxy)).
 
 Let LibreFolio learn each visitor's address **in LibreFolio's `.env`** (or in the container's
 environment), with one of these two variables:
 
 | Variable | When | Value |
 | --- | --- | --- |
-| `FORWARDED_ALLOW_IPS` | The proxy forwards the visitor's address in `X-Forwarded-For`: uvicorn, LibreFolio's web server, reads it only from connections that come from an address listed here (`127.0.0.1` when not set). | The proxy's address **as LibreFolio sees it**, or its network. With Docker: the address of the proxy container or its Docker network, such as `172.18.0.0/16` (`docker network inspect`, with the network's name, shows both). Guide: [Forgotten Passwords](email_flows.md#forgot-password). |
+| `FORWARDED_ALLOW_IPS` | The proxy forwards the visitor's address in `X-Forwarded-For`: uvicorn, LibreFolio's web server, reads it only from connections that come from an address listed here (`127.0.0.1` when not set). | The proxy's address **as LibreFolio sees it**, or its network. With Docker: the address of the proxy container or its Docker network, such as `172.18.0.0/16` (`docker network inspect`, with the network's name, shows both). Guide: [Forgotten Passwords](email_flows/forgot_password.md#forgot-password). |
 | `LIBREFOLIO_CLIENT_IP_HEADER` | The proxy writes the visitor's address in a header of its own. | The name of that header: `Fly-Client-IP` (Fly.io), `X-Real-IP` (Nginx). |
 
 After every change to `.env`, restart LibreFolio. With Docker Compose, run `docker compose up -d`.
@@ -356,7 +356,7 @@ counting them.
 - **In the security checks**, as a warning of `platform.client_address`.
   The check tells what the server has met since its last start: after a restart it reads `ok` until such a
   request comes again. So it never appears among the
-  [startup checks](configuration_security.md#startup-checks).
+  [startup checks](configuration_security/startup_checks.md#startup-checks).
 
 **How to fix it.** In LibreFolio's `.env`, `FORWARDED_ALLOW_IPS` if the proxy forwards `X-Forwarded-For`,
 `LIBREFOLIO_CLIENT_IP_HEADER` if it sets a header of its own and every request crosses it: values and restart in

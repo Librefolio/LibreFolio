@@ -3,7 +3,7 @@ title: "Wiki Audit 2026-06-18 — Transactions, Backend Infra, Assets/BRIM"
 category: source
 source_type: journal_entry
 date_ingested: 2026-06-30
-original_path: LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-final-subplan/wiki_audit_2026_06_18/audit_transactions.md
+original_path: LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-final-subplan/wiki_audit_2026_06_18/audit_transactions.md
 tags: [audit, documentation, mkdocs, transactions, brim, test-runner, workspace-intent, scheduler, gallery]
 related:
   - entities/test-runner
@@ -34,13 +34,13 @@ A three-area documentation audit conducted on 2026-06-18, covering: (1) Transact
 - **WorkspaceIntent clarification**: NOT backend multi-tenancy. It is a Svelte 5 frontend pattern in `TransactionBulkModal.svelte` for bulk staging intentions. Backend multi-tenancy uses JWT + `BrokerUserAccess` filters.
 
 ### Assets, Brokers & BRIM
-- Scheduler documentation created: `developer/backend/scheduler.md` (daemon lifecycle, leader election, jobs, log rotation).
+- Scheduler documentation created: `developer/backend/scheduler/index.md` (daemon lifecycle, leader election, jobs, log rotation).
 - All 10 BRIM broker guides extended with step-by-step export instructions and pitfall warnings.
 - BRIM architecture doc (`brim/architecture.md`) aligned with v2 parser-only model.
 - **New BRIM parser**: `Doubleword.ai` (generic CSV) added as new BRIM provider for imported AI-generated transaction data.
   *2026-11-07 lint*: wrong at ingest — no BRIM plugin of that name ever existed (`backend/app/services/brim_providers/`),
   and the three audit files do not mention it. Doubleword.ai is the cloud LLM provider of the Aphra translation pipeline
-  (`b99ef7c87`; `mkdocs_src/docs/developer/docs/translation-pipeline.md`, «Cloud mode»).
+  (`b99ef7c87`; `mkdocs_src/docs/developer/docs/translation-pipeline/configuration.md`, «Cloud mode»).
 - `lf-screenshot-carousel`: custom CSS/JS carousel for MkDocs documentation pages. Responsive, 3D cover-flow for 3+ items, 180° flip for 2-item carousels. Used in Gallery pages and transaction docs.
 - MkDocs Mermaid: ELK layout now standard for all new diagrams.
   *2026-11-07 lint*: no longer true on the release branch — since the docs serve their own pinned Mermaid copy (30/10)
@@ -58,11 +58,11 @@ A three-area documentation audit conducted on 2026-06-18, covering: (1) Transact
 
 | Role | Path |
 |------|------|
-| Transactions audit | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-final-subplan/wiki_audit_2026_06_18/audit_transactions.md` |
-| Backend infra audit | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-final-subplan/wiki_audit_2026_06_18/audit_backend_infra.md` |
-| Assets/BRIM audit | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-final-subplan/wiki_audit_2026_06_18/audit_assets_brokers_brim.md` |
+| Transactions audit | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-final-subplan/wiki_audit_2026_06_18/audit_transactions.md` |
+| Backend infra audit | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-final-subplan/wiki_audit_2026_06_18/audit_backend_infra.md` |
+| Assets/BRIM audit | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-final-subplan/wiki_audit_2026_06_18/audit_assets_brokers_brim.md` |
 | test_runner package | `scripts/test_runner/` |
-| Runner architecture doc | `mkdocs_src/docs/developer/test-walkthrough/runner_architecture.md` |
+| Runner architecture doc | `mkdocs_src/docs/developer/test-walkthrough/runner_architecture/index.md` |
 | Transaction draft doc | `mkdocs_src/docs/developer/frontend/state/transaction-draft.md` |
-| Scheduler doc | `mkdocs_src/docs/developer/backend/scheduler.md` |
-| BRIM architecture doc | `mkdocs_src/docs/developer/backend/brim/architecture.md` |
+| Scheduler doc | `mkdocs_src/docs/developer/backend/scheduler/index.md` |
+| BRIM architecture doc | `mkdocs_src/docs/developer/backend/brim/architecture/index.md` |

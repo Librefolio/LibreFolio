@@ -1,6 +1,6 @@
 # 📥 Importer depuis un courtier (BRIM)
 
-**BRIM** (Broker Report Import Module) importe vos transactions depuis les fichiers que votre courtier vous permet de télécharger, afin que vous n'ayez pas à les saisir. Pour lancer un import, suivez le **[guide Comment importer](how-to.md)**.
+**BRIM** (Broker Report Import Module) importe vos transactions depuis les fichiers que votre courtier vous permet de télécharger, afin que vous n'ayez pas à les saisir. Pour lancer un import, suivez le **[guide Comment importer](how-to/index.md)**.
 
 ---
 
@@ -138,7 +138,7 @@ Les importateurs sans étiquette sont construits sur de vrais exports d'utilisat
     <img src="https://www.credit-agricole.it/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon du Crédit Agricole">
     <span class="card-title" style="margin: 0;">Crédit Agricole</span>
     </div>
-    <span class="card-desc">Mouvements du compte, au format CSV ou XLSX, plus un export facultatif des titres pour l'historique de plus de 2 ans</span>
+    <span class="card-desc">Mouvements de titres et mouvements du compte, chacun au format CSV ou XLSX, téléversés ensemble comme un seul lot de rapports (l'export du compte couvre 2 ans au plus et doit être couvert par celui des titres)</span>
     </a>
     <a href="danske-bank/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
@@ -210,6 +210,13 @@ Les importateurs sans étiquette sont construits sur de vrais exports d'utilisat
     </div>
     <span class="card-desc">🧪 Bêta · Historique des transactions au format CSV (crypto)</span>
     </a>
+    <a href="deblock/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
+    <div style="display: flex; align-items: center; gap: 0.75rem;">
+    <img src="https://www.deblock.com/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon de Deblock">
+    <span class="card-title" style="margin: 0;">Deblock</span>
+    </div>
+    <span class="card-desc">🔬 Alpha · CSV mensuel des transactions crypto</span>
+    </a>
     <a href="cointracking/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
     <img src="https://cointracking.info/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon de CoinTracking">
@@ -249,13 +256,13 @@ Les importateurs sans étiquette sont construits sur de vrais exports d'utilisat
 
 !!! tip "Lettres accentuées, signe € et points-virgules"
 
-    Les fichiers écrits par les banques ou réenregistrés avec Excel sous Windows sont lus correctement : lettres accentuées, signe € et colonnes séparées par des points-virgules inclus (LibreFolio comprend les encodages UTF-8, Windows-1252 et Latin-1). Toutefois, téléversez vos fichiers tels que vous les avez téléchargés chaque fois que vous le pouvez : certaines pages de courtiers, comme [Danske Bank](danske-bank.md), demandent exactement cela.
+    Les fichiers écrits par les banques ou réenregistrés avec Excel sous Windows sont lus correctement : lettres accentuées, signe € et colonnes séparées par des points-virgules inclus (LibreFolio comprend les encodages UTF-8, Windows-1252 et Latin-1). Toutefois, téléversez vos fichiers tels que vous les avez téléchargés chaque fois que vous le pouvez : certaines pages de courtiers, comme [Danske Bank](danske-bank/index.md), demandent exactement cela.
 
 ---
 
 ## 🗂️ Mappage des actifs {: #asset-mapping }
 
-Chaque titre de votre rapport doit être associé à un actif de votre bibliothèque. LibreFolio le fait automatiquement lorsqu'un seul actif correspond ; pour les autres, vous choisissez l'actif — ou le créez, prérempli à partir du rapport — dans le panneau **Résoudre les actifs** de l'étape [Vérification](how-to.md#review). Jusque-là, la ligne affiche **✗ Non résolu** et l'import attend.
+Chaque titre de votre rapport doit être associé à un actif de votre bibliothèque. LibreFolio le fait automatiquement lorsqu'un seul actif correspond ; pour les autres, vous choisissez l'actif — ou le créez, prérempli à partir du rapport — dans le panneau **Résoudre les actifs** de l'étape [Vérification](how-to/review.md). Jusque-là, la ligne affiche **✗ Non résolu** et l'import attend.
 
 ---
 
@@ -266,19 +273,19 @@ LibreFolio compare chaque ligne avec les transactions déjà enregistrées pour 
 - Si la description correspond aussi, la ligne est un **⚠ Doublon probable** et arrive décochée.
 - Si la description diffère, c'est un **ℹ Doublon possible** et elle reste cochée pour que vous puissiez vérifier.
 
-Les copies entre les fichiers que vous importez ensemble sont traitées de la même manière, et l'étape [Doublons](how-to.md#only-when-needed) vous permet de choisir quelle copie conserver. Vous pouvez toujours cocher ou décocher une ligne vous-même.
+Les copies entre les fichiers que vous importez ensemble sont traitées de la même manière, et l'étape [Doublons](how-to/extra-steps.md) vous permet de choisir quelle copie conserver. Vous pouvez toujours cocher ou décocher une ligne vous-même.
 
 ---
 
 ## ⛔ Avant la date d'ouverture du courtier {: #before-opening }
 
-Si un courtier a une **date d'ouverture**, les lignes antérieures ne peuvent pas être importées ; le jour d'ouverture lui-même est accepté. Si la date est erronée, corrigez-la à l'étape [Vérification](how-to.md#opening-date) et les lignes sont vérifiées à nouveau. Quelle que soit la date d'ouverture, les dates des transactions peuvent remonter jusqu'à l'an 1 et aller jusqu'à demain : une ligne datée avant 1900 demande une confirmation (c'est le plus souvent une faute de frappe), une ligne datée après demain est refusée quand vous enregistrez les lignes importées, avec un message tel que *Date : Pas après le 2026-10-18*, si nous sommes le 17 octobre 2026.
+Si un courtier a une **date d'ouverture**, les lignes antérieures ne peuvent pas être importées ; le jour d'ouverture lui-même est accepté. Si la date est erronée, corrigez-la à l'étape [Vérification](how-to/review.md#opening-date) et les lignes sont vérifiées à nouveau. Quelle que soit la date d'ouverture, les dates des transactions peuvent remonter jusqu'à l'an 1 et aller jusqu'à demain : une ligne datée avant 1900 demande une confirmation (c'est le plus souvent une faute de frappe), une ligne datée après demain est refusée quand vous enregistrez les lignes importées, avec un message tel que *Date : Pas après le 2026-10-18*, si nous sommes le 17 octobre 2026.
 
 ---
 
 ## 🔗 Voir aussi
 
-- 🧙 **[Comment importer](how-to.md)** — l'assistant d'importation, étape par étape
+- 🧙 **[Comment importer](how-to/index.md)** — l'assistant d'importation, étape par étape
 - 📋 **[Transactions](../index.md)** — consulter et gérer les transactions importées
 - 🏦 **[Courtiers](../../brokers/index.md)** — configurez d'abord vos comptes courtiers
 - 🗂️ **[Fichiers](../../files/index.md)** — vos rapports de courtier téléversés

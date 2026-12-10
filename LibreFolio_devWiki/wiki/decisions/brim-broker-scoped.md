@@ -74,7 +74,7 @@ The rest of the current contract is:
   404 before any lookup (W-B4).
 - Legacy metadata without `target_broker_id` is still read for backward compatibility, but since
   1.3 only its uploader and the administrator reach it (until then any signed-in user could:
-  W-B3); new uploads always carry a broker. Details: `mkdocs_src/docs/developer/backend/brim/architecture.md`,
+  W-B3); new uploads always carry a broker. Details: `mkdocs_src/docs/developer/backend/brim/architecture/index.md`,
   «Who reaches a report file».
 
 ## Generic CSV Boundary
@@ -114,7 +114,7 @@ invent balancing rows.
 
 | Role | Path |
 |------|------|
-| Upload, list, access, parse, and duplicate endpoints | `backend/app/api/v1/brokers.py` |
+| Upload, list, access, parse, and duplicate endpoints | `backend/app/api/v1/brokers/` |
 | File metadata and broker-specific storage | `backend/app/services/brim/brim_provider.py` |
 | Upload/parse DTOs and fake-ID contract | `backend/app/schemas/brim.py` |
 | Multi-file broker assignment UI | `frontend/src/lib/features/transactions/import/UploadStep.svelte` (the state and handlers in `frontend/src/lib/features/transactions/import/ImportWizardModal.svelte`) |

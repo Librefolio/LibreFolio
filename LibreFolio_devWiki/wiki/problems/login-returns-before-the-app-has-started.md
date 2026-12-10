@@ -53,5 +53,5 @@ dictionary held back 5 s the red was deterministic, and it is green with the cur
 |------|------|
 | `login()` | `frontend/e2e/fixtures/auth-helpers.ts` |
 | Callers that wait after it | `frontend/e2e/auth.spec.ts`, `frontend/e2e/ai-export/helpers.ts` |
-| R's report (§3.3) | `LibreFolio_developer_journal/Release_2/Phase_0/38_postReleaseBacklog/report-R-full-run-coverage-20261012.md` |
-| V's lot (V-27) | `LibreFolio_developer_journal/Release_2/Phase_0/46_dataQualityE2E/plan-phase00DataQualityE2E.prompt.md` |
+| R's report (§3.3) | `LibreFolio_developer_journal/librefolio/Release_2/phases/38_postReleaseBacklog/report-R-full-run-coverage-20261012.md` |
+| V's lot (V-27) | `LibreFolio_developer_journal/librefolio/Release_2/phases/46_dataQualityE2E/plan-phase00DataQualityE2E.prompt.md` |

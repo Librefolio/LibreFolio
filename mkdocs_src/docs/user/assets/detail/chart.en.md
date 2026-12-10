@@ -85,7 +85,9 @@ The three buttons at the top right of the chart:
 
 - **📏 Add measurement** — compare two points: see [Measures](measures.md). **Prices** and **Rolling Return** keep separate measures.
 - **✏️ Edit Prices & Events** — opens the [Data Editor](data-editor.md), in **Prices** mode only.
-- **⚙️ Aesthetics** — **Area Fill**, **Baseline Colors** (green above the starting value, or above zero in %, red below), **Grid Lines**, **Stale Gradient** (fades the points whose price or exchange rate is carried over from an earlier day) and **Y-Axis Scale** (**Auto**, **Include 0** or **Custom** limits). Candlesticks turn off Area Fill, Baseline Colors and Stale Gradient.
+- **⚙️ Aesthetics** — **Area Fill**, **Baseline Colors** (green above the starting value, or above zero in %, red below), **Grid Lines**, **Stale Gradient** (fades the points whose price or exchange rate is carried over from an earlier day), **Line shape** and **Y-Axis Scale** (**Auto**, **Include 0** or **Custom** limits). Candlesticks turn off Area Fill, Baseline Colors and Stale Gradient.
+
+**Line shape** — **Segments**, **Steps** or **Smooth curve** — gives this chart its own shape: see [How the lines are drawn](../../dashboard/charts/growth.md#line-shape).
 
 These settings and your signals are remembered for this asset, in this browser. To change them for every asset at once, use **Settings** on the [Assets page](../index.md): see [Chart Settings](../../fx/chart-settings.md).
 
@@ -97,4 +99,4 @@ These settings and your signals are remembered for this asset, in this browser. 
 - 📐 **[Measures](measures.md)** — Measure price differences
 - 📅 **[Events](events.md)** — Understand event markers
 - 📚 **[Returns & Growth Rates](../../../financial-theory/fundamentals/returns.md)** — How simple, annualized and rolling returns are calculated
-- 🛠️ **[Chart internals](../../../developer/frontend/components/charts.md)** — For developers: the two modes, where the chart state lives, and how the page syncs
+- 🛠️ **[Chart internals](../../../developer/frontend/components/charts/index.md)** — For developers: the two modes, where the chart state lives, and how the page syncs

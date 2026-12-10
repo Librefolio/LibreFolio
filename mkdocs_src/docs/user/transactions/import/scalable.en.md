@@ -82,13 +82,21 @@ The first export reads the whole history; the next ones start from the last expo
 
 ## 📥 Import {: #import }
 
-Import each file into its own broker, in the same import or at different times: in the [Import Wizard](how-to.md), drop the CSV files and assign each one to its broker. Never import the same file into two brokers: its transactions would count twice.
+Import each file into its own broker, in the same import or at different times: in the [Import Wizard](how-to/index.md), drop the CSV files and assign each one to its broker. Never import the same file into two brokers: its transactions would count twice.
 
 Only **executed** orders are imported. Orders that are pending, cancelled, expired or rejected are left out quietly, without a note: an order executed later comes with the next export. The one exception is a pending order that is filled in part: it is not imported yet, and a warning counts these orders, saying they come executed with a later export. A row with a status LibreFolio does not know is listed in an amber warning, with a link to open an issue on GitHub.
 
 A **tax given back** — a negative tax on a sale, or a positive *Taxes* row — is imported as **Interest**, described *Tax refund*: it is money given back from your investment's gain, so it counts in your returns. A blue note lists these rows during the import.
 
-**Fees and taxes** arrive as their own **Fee** and **Tax**, [linked](../form.md#linked-charges) to the operation of their row: the order fee and the tax of a trade to that **Buy** or **Sell**, the tax withheld on a dividend or an interest to that **Dividend** or **Interest**, on the overnight account too. A fee or a tax that is a row of its own in the file, such as the PRIME+ subscription or a *Taxes* row, stays a **Fee** or a **Tax** of its own. A file you imported before is still recognised as already imported, and its saved rows stay without a link: you can link them from the [selection bar](../index.md#linked-charges) of the Transactions page, where a disabled **Link** says why a pair cannot be linked.
+**Fees and taxes** arrive as their own **Fee** and **Tax**, [linked](../form.md#linked-charges) to the operation of their row: the order fee and the tax of a trade to that **Buy** or **Sell**, the tax withheld on a dividend or an interest to that **Dividend** or **Interest**, on the overnight account too. A fee or a tax that is a row of its own in the file, such as the PRIME+ subscription or a *Taxes* row, stays a **Fee** or a **Tax** of its own. Charges already saved without a link: [Charges from an import](../linked-charges/index.md#import).
+
+??? info "🚫 Rows that are not imported"
+
+    Each case below is listed in an amber warning during the import:
+
+    - **Security transfers, corporate actions, rows with an amount of zero** and types LibreFolio does not read yet: add them by hand if they move shares or cash.
+    - **Reversals** (files of the LibreFolio exporter): a row that reverses a transaction already booked. Check that transaction and correct it by hand.
+    - **Rows without fee and tax details** (files of the LibreFolio exporter) are imported with the amount Scalable shows, without a separate **Fee** or **Tax**. Export again with the option to include fees and taxes to get them.
 
 !!! note "💡 A file in the wrong broker"
 
@@ -100,7 +108,7 @@ Money you move between the broker account and the overnight account shows up in 
 
 1. the account the money leaves records a **Withdrawal**;
 2. the account it reaches records a **Deposit**, on the same day and for the same amount;
-3. you merge the two into one **Cash Transfer**: after the import, while the [new rows](../index.md#bulk-workspace) wait for **Save All**, LibreFolio suggests the pairs, and asks before saving if you have not looked at them.
+3. you merge the two into one **Cash Transfer**: after the import, while the [new rows](../bulk-workspace.md) wait for **Save All**, LibreFolio suggests the pairs, and asks before saving if you have not looked at them.
 
 ??? info "🔍 How the pairs are found, and how to fix them"
 
@@ -113,4 +121,4 @@ Money you move between the broker account and the overnight account shows up in 
 
 - [Scalable Capital Importers](../../../developer/backend/brim/scalable.md)
 - [BRIM Providers List](../../../developer/backend/brim/providers_list.md)
-- [Saying why with a code](../../../developer/architecture/patterns/brim_plugin_guide.md#cannot-parse-detail): the refusals of the two importers
+- [Saying why with a code](../../../developer/architecture/patterns/brim_plugin_guide/refusals.md#cannot-parse-detail): the refusals of the two importers

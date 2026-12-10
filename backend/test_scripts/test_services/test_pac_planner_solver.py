@@ -1194,12 +1194,43 @@ def test_only_an_infeasible_face_is_left_open_any_other_status_is_an_anomaly() -
     assert cascade.anomaly is not None and not cascade.reports[index].empty_face
 
 
-@pytest.mark.parametrize("opening", [pytest.param({"status": "unfinished", "rejected": True}, id="rejected"), pytest.param({"status": "unfinished", "scip_status": "timelimit"}, id="cut-by-a-limit")])
-def test_a_named_stage_left_open_keeps_the_anomaly(opening: dict[str, object]) -> None:
-    """Every named stage must have closed: with one left open the face is not the one the rule is about."""
+def test_a_named_stage_cut_by_a_limit_keeps_the_anomaly() -> None:
+    """Every named stage must have closed: with one cut by a limit the face is not the one the rule is about."""
     cascade, index = _cascade_up_to(cases.t4(), "tie:")
     named = next(position for position, report in enumerate(cascade.reports) if report.objective_code == "route_priority")
-    cascade.reports[named] = replace(cascade.reports[named], **opening)
+    cascade.reports[named] = replace(cascade.reports[named], status="unfinished", scip_status="timelimit")
+    assert not _close_on(cascade, index, _EMPTY)
+    assert cascade.anomaly is not None and not cascade.reports[index].empty_face
+
+
+@pytest.mark.parametrize("code", ["operation_count", "route_priority"])
+def test_a_named_tie_break_the_exact_comparison_rejected_still_leaves_the_fixed_order_open(code: str) -> None:
+    """REB-MEASURE point 1 of project 67, option (a) (the developer, 09/12/2026): a named tie-break that SCIP closed and the
+    exact comparison rejected (D4) is closed for the rule. The cascade kept the plan before it, the score's proof stands, and
+    an empty face in the fixed order after it is the tie-break left open, not a «time limit». Measured on «Target first»:
+    2 requests of 198 said «time limit» for this face alone (REB-MEASURE, 05/12/2026).
+
+    Here the cascade and the stop; the wire (the named stage ``rejected``, the fixed order ``not_applied``,
+    ``optimal_proven``) is pinned in ``test_pac_planner_schemas.py``, ``test_a_fixed_order_may_be_not_applied_after_a_rejected_named_tie_break``."""
+    cascade, index = _cascade_up_to(cases.t4(), "tie:")
+    named = next(position for position, report in enumerate(cascade.reports) if report.objective_code == code)
+    assert cascade.reports[named].tie_break and cascade.reports[named].scip_status == "optimal"
+    cascade.reports[named] = replace(cascade.reports[named], status="unfinished", rejected=True)
+    best = cascade.best
+    assert not _close_on(cascade, index, _EMPTY)
+    assert (cascade.anomaly, cascade.best, cascade.outcome) == (None, best, "incumbent")
+    report = cascade.reports[index]
+    assert (report.status, report.empty_face, report.rejected, report.scip_status) == ("unfinished", True, False, "infeasible")
+    assert {(later.scip_status, later.empty_face) for later in cascade.reports[index + 1 :]} <= {("not_reached", False)}
+    assert PR.build_stop_reason(_run_of(cascade)) == "completed"
+
+
+def test_a_rejected_stage_that_is_no_tie_break_keeps_the_anomaly() -> None:
+    """Only a tie-break's rejection counts as closed: a rejected score stage (none exists today) would leave the face open."""
+    cascade, index = _cascade_up_to(cases.t4(), "tie:")
+    named = next(position for position, report in enumerate(cascade.reports) if report.objective_code == "plan_score")
+    assert not cascade.reports[named].tie_break
+    cascade.reports[named] = replace(cascade.reports[named], status="unfinished", rejected=True)
     assert not _close_on(cascade, index, _EMPTY)
     assert cascade.anomaly is not None and not cascade.reports[index].empty_face
 

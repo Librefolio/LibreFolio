@@ -540,7 +540,7 @@
                         <span class="text-[11px] text-lf-muted">{$t('importWizard.assetUnify.txCount', {values: {count: txCountOf(group)}})}</span>
                         <div class="flex shrink-0 items-center gap-1.5">
                             {#if proposed}
-                                <Button label={$t('importWizard.assetUnify.confirm')} icon={Check} variant="primary" size="sm" compact onclick={() => confirmGroup(group)} data-testid="asset-group-confirm-{group.groupId}" />
+                                <Button label={$t('common.confirm')} icon={Check} variant="primary" size="sm" compact onclick={() => confirmGroup(group)} data-testid="asset-group-confirm-{group.groupId}" />
                             {/if}
                             {#if united}
                                 <Button label={$t('importWizard.assetUnify.split')} icon={Scissors} size="sm" compact onclick={() => splitGroup(group)} data-testid="asset-group-split-{group.groupId}" />

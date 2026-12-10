@@ -160,7 +160,7 @@ The toggle and the actions are the standard `Button` (project 85). An action tur
                     <Button label={$_('settings.usersTab.actions.resetLink')} icon={KeyRound} size="sm" reason={reasonText(protectedReason)} reasonCode={protectedReason ?? undefined} onclick={() => onAction('reset-link', account)} data-testid="users-action-reset-link" />
                     <Button label={$_('settings.usersTab.actions.signOut')} icon={LogOut} size="sm" reason={reasonText(protectedReason)} reasonCode={protectedReason ?? undefined} onclick={() => onAction('sign-out', account)} data-testid="users-action-sign-out" />
                     <Button label={$_('settings.usersTab.actions.restartGuides')} icon={RotateCcw} size="sm" onclick={() => onAction('restart-guides', account)} data-testid="users-action-restart-guides" />
-                    <Button label={$_('settings.usersTab.actions.delete')} icon={Trash2} variant="danger" size="sm" reason={reasonText(deleteReason)} reasonCode={deleteReason ?? undefined} onclick={() => onAction('delete', account)} data-testid="users-action-delete" />
+                    <Button label={$_('common.delete')} icon={Trash2} variant="danger" size="sm" reason={reasonText(deleteReason)} reasonCode={deleteReason ?? undefined} onclick={() => onAction('delete', account)} data-testid="users-action-delete" />
                 </div>
                 {#if pendingSetup}
                     <p class="mt-2 text-xs text-lf-muted" data-testid="users-pending-setup-hint">{$_('settings.usersTab.pendingSetupHint')}</p>

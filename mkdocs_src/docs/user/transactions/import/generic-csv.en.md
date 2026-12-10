@@ -14,7 +14,7 @@ them by their names: there is nothing to map by hand.
 
 1. **Prepare the file.** Save it as `.csv` (from Excel, save a copy as CSV). Its first row names the
    columns, as in the [column reference](#column-reference); other columns are ignored.
-2. **Upload it** in the **[Import Wizard](how-to.md)** and assign it to its broker.
+2. **Upload it** in the **[Import Wizard](how-to/index.md)** and assign it to its broker.
 3. **Check the plugin** in **Select Files**: if **Generic CSV** is not already chosen, pick it in
    the file's **Plugin** column.
 4. **Parse and review.** Each row becomes a transaction.
@@ -82,8 +82,8 @@ twentieth such row one note counts the rest.
 
 !!! tip "Parse the file again after changing it"
 
-    A file you already parsed keeps the dates it was read with. After you change the setting, the file
-    shows the notice that it must be **parsed again**: parse it again, then review the rows.
+    A file you already parsed keeps the dates it was read with. After you change the setting, the file's
+    status in the wizard reads **Stale**: press **Re-parse** (or **Re-parse all**), then review the rows.
 
 ---
 
@@ -126,6 +126,6 @@ read as `reward`, `rewards`, `staking`, `staking reward`, `airdrop` or `premio`.
 
 ## 🔗 Related
 
-- 🧙 **[How to Import](how-to.md)** — the Import Wizard, step by step
+- 🧙 **[How to Import](how-to/index.md)** — the Import Wizard, step by step
 - 🏦 **[Supported Brokers](index.md)** — check first whether your broker has its own importer
 - 🛠️ **[Generic CSV technical specification](../../../developer/backend/brim/generic_csv.md)** — the full format, for scripts and developers

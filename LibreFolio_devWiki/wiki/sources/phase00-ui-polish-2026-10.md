@@ -3,7 +3,7 @@ title: "Phase 0 / 48 — UI polish before the tag (workstream I): the broker ico
 category: source
 source_type: plan
 date_ingested: 2026-10-12
-original_path: LibreFolio_developer_journal/Release_2/Phase_0/48_uiPolish/plan-phase00UiPolish.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/48_uiPolish/plan-phase00UiPolish.prompt.md
 tags: [phase0, release2, workstream-i, frontend, ui, polish, broker-icon, clipboard, connection-security, layout, i18n]
 related:
   - problems/late-img-error-marked-the-visible-icon-failed
@@ -52,7 +52,7 @@ and resumed at 19:24.
 
 | Role | Path |
 |------|------|
-| Plan 48 | `LibreFolio_developer_journal/Release_2/Phase_0/48_uiPolish/plan-phase00UiPolish.prompt.md` |
+| Plan 48 | `LibreFolio_developer_journal/librefolio/Release_2/phases/48_uiPolish/plan-phase00UiPolish.prompt.md` |
 | The wrong-broker modal | `frontend/src/lib/features/transactions/import/ImportBrokerMismatchModal.svelte` |
 | Its E2E | `frontend/e2e/transactions/tx-import-broker-mismatch.spec.ts` |
-| Backlog (48-1, C-56, C-57, C-63) | `LibreFolio_developer_journal/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
+| Backlog (48-1, C-56, C-57, C-63) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |

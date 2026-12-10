@@ -77,5 +77,5 @@ The proof, without publishing (plan, step 4):
 | Guard tests | `backend/test_scripts/test_utilities/test_check_frontend_build.py` |
 | Step-order contract | `backend/test_scripts/test_utilities/test_release_image_contract.py` |
 | Build-mode marker (`FRONTEND_BUILD_MODE_MARKER`) | `dev.py` |
-| Developer page («Documentation Checks, Gallery and Rebuilds») | `mkdocs_src/docs/developer/docs/release-pipeline.md` |
-| Journal | `LibreFolio_developer_journal/Release_2/Phase_0/27_releaseImages/plan-phase00ReleaseImages.prompt.md` |
+| Developer page («Documentation Checks, Gallery and Rebuilds») | `mkdocs_src/docs/developer/docs/release-pipeline/docs-and-gallery.md` |
+| Journal | `LibreFolio_developer_journal/librefolio/Release_2/phases/27_releaseImages/plan-phase00ReleaseImages.prompt.md` |

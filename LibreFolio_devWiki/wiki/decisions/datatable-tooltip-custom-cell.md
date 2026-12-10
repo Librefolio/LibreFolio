@@ -55,6 +55,9 @@ Early cells in the TransactionsTable used `title="..."` HTML attributes for tool
 
 - [[problems/tooltip-click-pins-over-modal]] — a button inside a `Tooltip` that opens a modal pinned its hint over the
   modal
+- [[decisions/labels-explain-themselves-no-info-icon]] — since 1.4 a column's help sits on its title (`pressable`),
+  and a label explains itself (`ExplainLabel`) instead of an ⓘ beside it; a help is the element's
+  `aria-describedby`, not a `title`
 
 ## Affected Files
 
@@ -66,4 +69,4 @@ Early cells in the TransactionsTable used `title="..."` HTML attributes for tool
 ## Source
 
 R2-2 decision documented in:
-`LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round1-3/plan-phase07-transaction-Part4_Round2-tableRefactorBugfix.prompt.md`, Round 2 Step 2.
+`LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round1-3/plan-phase07-transaction-Part4_Round2-tableRefactorBugfix.prompt.md`, Round 2 Step 2.

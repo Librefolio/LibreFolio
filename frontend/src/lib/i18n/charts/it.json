@@ -33,7 +33,8 @@
     "typeCandlestickShort": "Candele",
     "viewGroup": "Valori",
     "viewAbsoluteShort": "Abs",
-    "viewPercentageShort": "%"
+    "viewPercentageShort": "%",
+    "previewAverage": "Media"
   },
   "chartSettings": {
     "title": "Impostazioni Grafico",
@@ -118,7 +119,6 @@
       "multiplier": "Moltiplicatore",
       "overbought": "Ipercomprato",
       "oversold": "Ipervenduto",
-      "histogramScale": "Scala Istogramma",
       "riskFreeAnnualRate": "Tasso annuo privo di rischio",
       "comparisonAsset": "Asset di confronto",
       "window": "Finestra",

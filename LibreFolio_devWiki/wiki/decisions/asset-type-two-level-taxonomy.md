@@ -87,5 +87,5 @@ K-21, K-22 (AssetModal: reuse prompt over the provider comparison, a wasted cata
 | Stress shocks | `backend/app/services/risk/scenario_catalog/built_in/hypothetical/global_risk_off.yml` |
 | Frontend gate | `frontend/src/lib/utils/__tests__/assetTypeTables.test.ts` |
 | Scenario coverage gate | `backend/test_scripts/test_services/test_risk_scenario_catalog.py` |
-| Analysis (D-K1 … D-K5) | `LibreFolio_developer_journal/Release_2/phases/25_taxonomySelect/analysis-phase00TaxonomySelect.md` |
-| Plan | `LibreFolio_developer_journal/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelect.prompt.md` |
+| Analysis (D-K1 … D-K5) | `LibreFolio_developer_journal/librefolio/Release_2/phases/25_taxonomySelect/analysis-phase00TaxonomySelect.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelect.prompt.md` |

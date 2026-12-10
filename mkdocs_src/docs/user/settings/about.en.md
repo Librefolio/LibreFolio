@@ -26,6 +26,9 @@ The **Support LibreFolio** card offers two ways to help the project:
 - Below **Or share**, one button per social network: **X**, **Reddit**, **Facebook**,
   **Instagram**, and **TikTok**.
 
+On a hosted service, **Buy Me a Coffee** and **Or share** are not shown, nor
+the coffee link elsewhere: the card holds only the share buttons.
+
 A share button opens a **Share on …** dialog with a **Suggested message** written for that
 network, in the language of the interface. Whatever the language, every message ends with the
 same five hashtags: `#LibreFolio #OpenSource #SelfHosted #PortfolioTracker #PersonalFinance`.
@@ -187,4 +190,4 @@ the version now running.
 - ⚙️ **[Settings Overview](index.md)** — General settings summary
 - 👤 **[Profile](profile.md)** — Username, email, avatar, password
 - 🎛️ **[User Preferences](preferences.md)** — Language, base currency, and theme
-- 🛡️ **[Global Settings](../../admin/settings.md)** — Administrator options and scheduler
+- 🛡️ **[Global Settings](../../admin/settings/index.md)** — Administrator options and scheduler

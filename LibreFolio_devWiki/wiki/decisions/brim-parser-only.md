@@ -84,7 +84,7 @@ No BRIM-specific commit API exists.
 |------|------|
 | BRIM abstract base | `backend/app/services/brim/brim_provider.py` |
 | BRIM schemas | `backend/app/schemas/brim.py` |
-| BRIM API | `backend/app/api/v1/brokers.py` |
+| BRIM API | `backend/app/api/v1/brokers/` |
 
 ## Related decisions
 

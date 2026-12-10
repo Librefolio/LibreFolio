@@ -35,6 +35,8 @@ The sentinel prevents the degenerate "pair with no provider" state while remaini
 - `MANUAL` must be excluded from provider lists shown to users.
 - Sync jobs must silently skip `MANUAL` (no error, no warning).
 - `MANUAL_PRIORITY = 999` ensures real providers always take precedence.
+- Since 1.4 `LIBREFOLIO_FX_PROVIDERS_ENABLED` can never switch MANUAL off (`FXProviderRegistry._always_enabled`) —
+  [[decisions/plugin-settings-groups-readiness-allow-lists]].
 
 ## Related
 - [[F-019]] — MANUAL Sentinel FX Provider feature
@@ -46,4 +48,4 @@ The sentinel prevents the degenerate "pair with no provider" state while remaini
 |------|------|
 | MANUAL provider | `backend/app/services/fx_providers/manual/plugin.py` |
 | FX service (sentinel logic) | `backend/app/services/fx/sync.py` |
-| mkdocs | `mkdocs_src/docs/developer/backend/fx/architecture.md` |
+| mkdocs | `mkdocs_src/docs/developer/backend/fx/architecture/index.md` |

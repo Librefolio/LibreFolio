@@ -16,7 +16,7 @@ history and instrument details from its public website — no account or API key
   has turned this off.
 - **Details**: name, type and currency; the ticker for stocks; the ISIN for funds. The description,
   the sector and the country, and a bond's coupons and maturity, are the asset's
-  [profile data](../detail/profile.md), which the Borsa Italiana enricher
+  [profile data](../detail/profile/index.md), which the Borsa Italiana enricher
   reads from the same pages.
 
 It covers what Borsa Italiana lists — Italian stocks, ETFs and ETCs (ETFplus), bonds (MOT,
@@ -30,7 +30,7 @@ ExtraMOT, EuroTLX) and closed-end funds (MIV) — plus mutual funds and SICAVs.
 - **Type**: ETFs arrive as plain **ETF**, while ETCs and ETNs (the site's single "ETC/ETN" label)
   arrive as **Commodity ETF**, an approximation for an ETN on an index or a currency. If you know
   what the fund holds, refine it (for example **Equity ETF**): a later
-  [check against the provider's data](../create-edit.md#provider-data-comparison) keeps your choice.
+  [check against the provider's data](../create-edit/provider.md#provider-data-comparison) keeps your choice.
 
 ## ✏️ Set It Up
 

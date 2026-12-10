@@ -904,6 +904,20 @@ def test_a_fixed_order_that_cannot_be_applied_keeps_the_proof(monkeypatch: pytes
     assert REBALANCER_PLAN_OUTPUT_ADAPTER.validate_json(REBALANCER_PLAN_OUTPUT_ADAPTER.dump_json(result), strict=True) == result
 
 
+def test_a_fixed_order_not_applied_after_a_rejected_tie_break_publishes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """REB-MEASURE point 1 of project 67, option (a) (the developer, 09/12/2026), from the run to the wire: a named tie-break
+    rejected by the exact comparison, then a fixed order with an empty face. The planner publishes it, the proof on the
+    score, the stop «completed». The solver's side (the face counted as open) is in ``test_pac_planner_solver.py``; here
+    the report and the schema, the chain the first remeasure of the two «Target first» requests broke."""
+    _first_fixed_order_stage_empty(monkeypatch)
+    _t4_with_operation_count_left_open(monkeypatch, rejected=True)
+    result = plan_rebalancing(REBALANCER_PLAN_INPUT_ADAPTER.validate_python(reb.t4(fidelity={"kind": "target_first"})))
+
+    assert (result.result_state, result.proof.kind, result.stop_reason) == ("ready_incumbent", "optimal_proven", "completed")
+    assert {stage.objective_code: stage.status for stage in result.primary_solution.score.tie_breaks} == {"operation_count": "rejected", "route_priority": "closed", "canonical": "not_applied"}
+    assert REBALANCER_PLAN_OUTPUT_ADAPTER.validate_json(REBALANCER_PLAN_OUTPUT_ADAPTER.dump_json(result), strict=True) == result
+
+
 def test_an_unfinished_stage_before_a_closed_one_is_still_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     """The order rule stays for every row that is not a rejected tie-break: a stage the clock stopped, followed by a stage
     that finished, is not a state the cascade produces, and the wire refuses it."""

@@ -42,8 +42,8 @@ paths:
 
 ## Adding an Analytic
 
-Read the skill `risk-plugin` and `mkdocs_src/docs/developer/backend/risk/architecture.md`, sections "The Plugin Contract"
-and "Adding a Risk Analytic", with its test map.
+Read the skill `risk-plugin` and, in `mkdocs_src/docs/developer/backend/risk/architecture/`, the pages "The Plugin Contract"
+(`plugin_contract.md`) and "Adding a Risk Analytic" (`adding_an_analytic.md`), with its test map.
 
 ## Testing
 

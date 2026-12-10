@@ -114,6 +114,6 @@ trigger and misses every row; search for `-option-` / `-group-` or for the prop 
 | Composes from `testIdPrefix` (rows, groups) | `frontend/src/lib/components/ui/select/TreeSelect.svelte` |
 | Literal `risk-asset-set-l1-row` | `frontend/src/lib/features/risk/AssetSetLossComparisonSection.svelte` |
 | The spec probed on 23/09 | `frontend/e2e/portfolio/risk-lab.spec.ts` |
-| F's recon (§3) and the missed `wiki-search` (F-5) | `LibreFolio_developer_journal/Release_2/Phase_0/02_riskfolioIntegration/implementation_2/progress/F-laboratorio-postmerge.md` |
+| F's recon (§3) and the missed `wiki-search` (F-5) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/implementation_2/progress/F-laboratorio-postmerge.md` |
 
 Related: [[problems/front-check-does-not-check-what-you-think]]

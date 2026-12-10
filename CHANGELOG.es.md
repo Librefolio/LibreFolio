@@ -28,6 +28,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
   - **En el editor masivo**: los gastos están bajo su madre y se guardan con ella en el mismo lote; «Vincular» une una transacción seleccionada y sus gastos, también filas aún no guardadas; «Abrir» en un formulario trae la madre o el gasto al lote. Cada gasto bajo su madre tiene su propia casilla, como en la tabla de transacciones, y «Desenlazar los gastos» en la barra de selección desvincula de una vez los marcados, guardados con «Guardar todo». Un gasto guardado que desenlazas indica «estaba bajo #id» y lleva a su madre: la fila de la madre indica «pierde N gastos» o, si la madre no está en el lote, aparece como una fila gris encima del gasto, solo de lectura y nunca guardada.
   - **«Clonar» conserva la estructura**: clonar una transacción con gastos vinculados copia también sus gastos, vinculados a la copia, cada uno con su fecha; clonar un gasto solo da una copia libre, sin vínculo, y su transacción no se clona. En el editor masivo «Clonar fila» vuelve en un gasto bajo su transacción, con la misma copia libre. Quitar del editor la copia de una transacción quita también las copias de sus gastos que no has cambiado.
   - **El selector de gastos del formulario ve las filas del editor**: en el editor masivo, «Enlazar un gasto existente…» ofrece también los gastos aún no guardados y los desvinculados allí, por número de fila, y deja fuera los marcados para eliminar o vinculados allí a otra transacción; elegir uno mueve esa fila bajo la transacción.
+  - **También el selector de la transacción de un gasto ve las filas del editor**: en el editor masivo, «Enlazar a una transacción…» en el formulario de una comisión o de un impuesto ofrece también las transacciones aún no guardadas, por número de fila, y deja fuera las marcadas para eliminar, emparejadas o cambiadas allí; una vez vinculados, el gasto y esa transacción nueva se mueven juntos, como un grupo nuevo.
   - **Bróker y activo se mueven juntos en un grupo nuevo**: en el editor masivo, mientras una transacción y sus gastos vinculados son todos nuevos (copias de «Clonar», gastos añadidos en su formulario, filas escritas a mano o importadas), cambiar el bróker o el activo de una de ellas cambia también las demás; así, corregir el activo de una compra clonada arrastra sus gastos, cada uno con su fecha. El formulario de una fila de un grupo nuevo lo dice bajo el bróker. Una fila ya guardada no puede cambiar de bróker ni de activo, así que no sigue: cuando una transacción nueva tiene gastos ya guardados vinculados, o un gasto nuevo una transacción guardada, cambiar su bróker o su activo abre antes una ventana que nombra las transacciones guardadas que se desvincularían, dice por qué y cómo mantenerlas juntas (clonarlas con los valores nuevos y eliminar los originales); «Cancelar» deja el valor anterior.
   - **Un cambio de tipo que rompe un vínculo pregunta antes**: en el editor masivo, cuando una comisión o un impuesto nuevo vinculado a una transacción pasa a un tipo que no es un gasto, o una transacción nueva con gastos vinculados pasa a un tipo que no puede tenerlos (también un tipo de par), una ventana nombra las filas del otro lado. «Desenlazar» cambia el tipo y las deja como transacciones propias (un gasto nuevo conserva el bróker, el activo y la fecha que tenía); «Eliminar…», ofrecido solo cuando todo lo del otro lado es nuevo, quita del lote esa transacción o esos gastos; «Cancelar» mantiene el tipo anterior. La ventana de un cambio de bróker o de activo también continúa con «Desenlazar».
   - **Un gasto nuevo que su grupo no puede seguir pregunta antes**: en el editor masivo, cambiar el bróker o el activo de un gasto nuevo cuya transacción nueva también tiene gastos guardados abre ahora la ventana que los nombra; «Desenlazar» los saca del grupo, y la transacción y sus gastos nuevos toman el valor nuevo. Dar un activo a un gasto nuevo de un depósito o un retiro nuevo abre la ventana de un cambio de tipo, con las mismas respuestas. Una compra nueva que pasa a depósito o retiro quita el activo también a sus gastos nuevos.
@@ -177,6 +178,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - **Las etiquetas de los importadores dicen de dónde vienen sus datos**: 🔬 Alpha marca una primera versión construida con un usuario que comparte exportaciones reales, 🧪 Beta una construida con ejemplos encontrados en internet. **XTB** e **Intesa Sanpaolo** pasan a alfa, **Danske Bank** y **Revolut** ya no tienen etiqueta. La lista de movimientos de Intesa también señala las filas que el importador no reconoce o no puede leer, en tu idioma, con un enlace para abrir una incidencia.
 - Scalable Capital: un impuesto devuelto (un impuesto negativo en una venta, o una fila Taxes positiva) ahora se importa como Interés «Tax refund» en lugar de Depósito: es dinero devuelto de la ganancia de la inversión, así que cuenta en tus rendimientos. Las transacciones importadas antes conservan su tipo.
+- Las cifras de los avisos de la importación se escriben como en el resto de la app: un importe con el símbolo, la bandera y el código de su divisa, los separadores de tu idioma, un precio como precio, una cantidad sin ceros finales. «Ocultar importes» también enmascara estos importes. En el editor Bulk, un par de transferencia rechazado y una fila que podría ser un split escriben sus cantidades e importes de la misma forma.
 
 #### 🧾 Transacciones y gastos vinculados
 
@@ -186,6 +188,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Los tipos de transacción** tienen un orden nuevo en todas partes: depósito y retiro primero, luego compra, venta, dividendo, interés, **Recompensa**, comisión, impuesto y los demás.
 - **Editor masivo**, formulario de una fila: **Abrir** sobre una fila vinculada, con cambios aún sin aplicar, ahora ofrece **Aplicar e ir** junto a **Descartar**: los cambios pasan a la tabla (nada se guarda hasta que guardes el editor) y luego el formulario muestra la otra fila. Si el formulario aún tiene errores, se queda abierto en ellos.
 - **Editor masivo**: tras **Eliminar…** en la ventana de un vínculo que no puede quedarse, las filas que se irán aparecen enseguida eliminadas en la tabla de detrás; se van con **Aplicar** y vuelven si cierras el formulario sin aplicar.
+- **De vuelta en Transacciones sin esperas**: al volver a la página la lista está enseguida, en lugar de descargarse en cada visita. Se vuelve a leer después de tus cambios, de «Actualizar» en el Panel o en las páginas de bróker, y cuando se leyó hace más de diez minutos: la lista que tenías sigue en pantalla, sus filas están bloqueadas, y vuelven a poder usarse cuando ha llegado la nueva. Si no se puede leer la nueva, un aviso sobre la tabla lo indica mientras se siga mostrando la anterior. «Recargar desde el servidor» siempre la vuelve a leer. Un cambio hecho por otra persona aparece entonces, o al recargar la página en el navegador.
+- **Pestaña Transacciones del Panel y de la página de un bróker sin esperas**: al volver a la página, o a un periodo o una selección de brókers ya vistos, las filas están enseguida en lugar de descargarse de nuevo. Se vuelven a leer después de tus cambios, de «Actualizar» y cuando se leyeron hace más de diez minutos: hasta que llegan las nuevas, las filas antiguas siguen en pantalla, bloqueadas, y luego cambian todas de golpe. Si no se pueden leer las nuevas, un aviso sobre la tabla lo indica. Un cambio hecho por otra persona aparece entonces, o al recargar la página en el navegador.
 
 #### 🪙 Recompensas en especie (staking, airdrops)
 
@@ -204,13 +208,14 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Asignación**: el panel de filtros ya no termina con la nota «Recordado para esta página» (los filtros se siguen recordando), y en la primera carga aparece la rueda de carga de las demás pestañas del panel.
 - **Asignación**: cada dimensión tiene su icono (Tipo, Sector, Área, Activo), con los mismos nombres en la pestaña Asignación y en la tarjeta del panel; los nombres dejan solo los iconos únicamente cuando no caben, y el teléfono usa los mismos botones en lugar de un desplegable.
 - **Pestaña Asignación**: cuando los resultados tienen sitio para los dos (una pantalla grande o una tableta en vertical), «Ahora» y «Histórico» se muestran uno al lado del otro, sin los botones para elegir.
-- **Panel, Asignación y página del bróker, botones**: los selectores de vista (gráfico de crecimiento, **Cartera**/**Periodo**, tabla/mapa, «Ahora»/«Histórico» y los demás) son los grupos de botones estándar, con la opción elegida rellena; en la leyenda de **Rendimiento de las posiciones** las líneas activas aparecen rellenas. **Quitar filtros** se presenta como un enlace, la ✕ de una etiqueta de filtro toma su color y «Reintentar» en el aviso rojo es un botón de ese aviso. Los nombres y las explicaciones se muestran también con una pulsación larga y con el teclado, incluido el importe de una celda de la matriz **Clase × Área**.
+- **Panel, Asignación y página del bróker, botones**: los selectores de vista (gráfico de crecimiento, **Cartera**/**Periodo**, tabla/mapa, «Ahora»/«Histórico» y los demás) son los grupos de botones estándar, con la opción elegida rellena. **Quitar filtros** se presenta como un enlace, la ✕ de una etiqueta de filtro toma su color y «Reintentar» en el aviso rojo es un botón de ese aviso. Los nombres y las explicaciones se muestran también con una pulsación larga y con el teclado, incluido el importe de una celda de la matriz **Clase × Área**.
 - **Panel y página del bróker, gráfico de las posiciones**: las líneas ya dibujadas se recuerdan. Marcar de nuevo las mismas posiciones al volver a la página, o volver a un periodo, una divisa o una ventana móvil ya vistos, las dibuja al instante y consulta menos al servidor; tras una actualización siguen en pantalla mientras se leen de nuevo.
 - **Pestaña Asignación**: una respuesta ya obtenida aparece al instante, sin volver a pedirla al servidor — volver a una dimensión, a un filtro o al «Histórico» es inmediato. Después de un cambio en tus datos, precios nuevos incluidos, o de **Actualizar**, las cifras anteriores siguen a la vista mientras llegan las nuevas.
 - **Pestaña Asignación**: mientras llegan las cifras nuevas el gráfico histórico sigue a la vista — ya no se convierte en un recuadro gris, y al elegir otra dimensión el anterior permanece hasta que llega el nuevo — y después avanza hasta ellas. Los gráficos circulares, aquí y en la tarjeta del Panel, también se deslizan ahora hasta sus nuevos valores en lugar de saltar.
 - **Pestaña Asignación, gráfico y tabla**: doble clic (o doble toque) en un país del mapa o en una porción del gráfico circular para encontrar su fila en la tabla — se abre con sus activos y parpadea. Con el ratón sobre una fila, su país se resalta en el mapa, o su porción en el gráfico circular con sus detalles.
 - **Mapa del mundo** del Panel, la pestaña Asignación, la página de un activo y los resultados del PAC y del Rebalanceador: sus datos (cerca de 1 MB) ahora se cargan una vez por visita, no cada vez que aparece el mapa.
 - Matriz **Clase × Área** y **Clase × Sector**: al desplazarla hacia un lado, la columna de las clases ahora permanece entera — las celdas pasan por debajo en lugar de asomar por los huecos — con una línea fina en su borde mientras se desplaza.
+- **Panel y página de un bróker, precios en directo**: una página dejada abierta ya no marca sus cifras como antiguas cada minuto mientras los precios que sigue siguen iguales (un fin de semana, un mercado cerrado). Al volver a la pestaña **Asignación**, o a los análisis de riesgo y de lotes, las ves enseguida sin volver a pedirlas al servidor. Tus cambios, **Actualizar** y la puesta al día de los precios las siguen marcando como antiguas; los precios en directo solo lo hacen cuando un precio, o su fecha, cambia de verdad.
 
 #### 📦 Activos: lista, búsqueda y edición
 
@@ -257,6 +262,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 🧮 Análisis de lotes
 
 - Análisis de lotes: dentro de un mismo día, las compras y los ajustes de entrada ahora van antes que las ventas y los ajustes de salida. Una venta registrada antes de la compra del mismo día ya no hace fallar el análisis; en un bróker que permite ventas en corto, un corto abierto y cubierto en el mismo día ahora aparece como un lote largo, con la misma ganancia realizada.
+- Análisis de lotes: los avisos escriben sus cifras como el resto de la aplicación. Un ingreso o un coste sin asignar muestra «5,00 € 🇪🇺 EUR», ya no «5.000000 EUR», con su divisa nombrada una sola vez; la cantidad que una venta retira más allá de lo que tenía el bróker pierde sus ceros finales. «Ocultar importes» las oculta ambas en el sitio.
 
 #### 📉 Análisis de riesgos
 
@@ -288,6 +294,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **El resultado del PAC se lee como el del rebalanceador.** La tarjeta de liquidez es **Queda en liquidez**, toda la liquidez al final del plan, divisa por divisa; **Costes y comisiones** muestra cuánto cuesta el plan; la cabecera y la **Prueba** muestran la puntuación, con los desempates debajo; la tabla de asignación tiene las filas de liquidez, la **Liquidez libre** y los costes de la base, y sus partes suman el 100 %.
 - En el resultado de los planificadores, la parte de la puntuación llamada «Distancia/F» es ahora **Distancia en dinero**, y la ayuda de la prioridad dice que solo decide entre planes con la misma puntuación; en italiano y en español la liquidez tiene un solo nombre en todas partes.
 - En el paso **Estrategia** del PAC, la tabla del coste máximo dice a qué importe se refieren sus cifras: la base de los objetivos, ya no «tu total».
+- **Copiar la distribución actual**, cuando está desactivado, ahora dice por qué en su descripción emergente: elige primero la divisa de valoración, o copia primero activos desde LibreFolio.
 
 #### 🤖 Exportación IA
 
@@ -332,11 +339,16 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 #### 🐳 Docker, copias de seguridad y documentación
 
+- **Los gastos enlazados tienen su propia guía**: qué son y por qué enlazarlos, el formulario, la lista y el espacio de trabajo, y qué ocurre cuando un cambio rompería un vínculo.
 - La guía de administración abre ahora el capítulo de copias de seguridad con una guía rápida para hacerla desde la aplicación, con capturas: la línea de comandos ya no es lo primero que se ve.
 - **La imagen Docker es unos 22 MB más ligera**: los 30 avatares predeterminados están en WebP en la imagen (2,6 MB en lugar de 24,7 MB), igual que las copias que una nueva instancia pone en su carpeta de datos. Las instancias ya iniciadas conservan sus avatares.
 - **El sitio de la documentación es mucho más ligero**: las páginas ya no llevan la sangría del tema; el manual para desarrolladores, solo en inglés, ya no se copia en italiano, francés y español (las direcciones antiguas llevan a la página en inglés, y el selector de idioma indica que el manual está en inglés); cada página ya no lleva el menú entero, que lee una vez por idioma de un solo archivo. El HTML del sitio pasa de 387 MB a unos 55 MB; las páginas se ven y funcionan como antes, y el archivo del menú se descarga una vez por versión.
 - La imagen Docker es más ligera: las herramientas que construyen la guía, y dos bibliotecas que ningún código usaba, ya no están.
 - **El manual vuelve a coincidir con la aplicación**: cada página para usuarios, administradores y de teoría financiera se ha verificado con el código de esta versión, y se han corregido unas 450 afirmaciones que ya no eran ciertas (etiquetas, valores predeterminados, límites, fórmulas).
+- **La portada de la documentación muestra las descargas**: el recuadro *¿Mantenerte actualizado?* lee las descargas de la imagen Docker (total, últimos 30 días, un pequeño gráfico diario) y los contadores Watch y Star cuando GitHub responde; sin respuesta, el recuadro queda como antes, sin cifras.
+- **Páginas de la guía más cortas**: las páginas de usuario más largas (posiciones, creación de activos, PAC allocator, revinculación, área de trabajo masiva, Danske Bank, Crédit Agricole) se dividen en subpáginas, sin cambiar de dirección; el manual para desarrolladores se reescribe en páginas cortas, cada una comprobada con el código.
+- **Un manual para desarrolladores en páginas cortas**: sus páginas largas (seguridad, arquitectura, plugins, frontend, núcleo del backend, FX, API y tests) ahora son carpetas de páginas cortas, un tema cada una, con todos los enlaces actualizados.
+- Una copia de seguridad pedida por el panel de alojamiento ya no se guarda entre las copias del servidor: el panel la descarga y la borra, y la que no borró se elimina más o menos una hora después de terminar. Nunca aparece en la lista de copias del servidor ni hace salir tus propias copias en la limpieza automática; mientras existe, cuenta en el espacio usado. Las copias del panel guardadas por una versión anterior se quedan hasta que las borres o las quite la limpieza.
 
 ### 🐛 Corregido
 
@@ -421,9 +433,9 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - En el resultado del PAC, las barras de exposición dibujan cada sector con su color: los sectores con un espacio en el nombre (Health Care, Real Estate, Consumer Discretionary…) se dibujaban en el gris de «Sin clasificar».
 - Asignador PAC: en un servidor con carga, un cálculo ya terminado podía aparecer como fallido, «El proceso de cálculo se detuvo inesperadamente.». Ahora su resultado se lee.
-- **Rebalanceador: un plan demostrado óptimo lo dice.** Muestra «Óptimo demostrado» y «Completado» en lugar de un falso «límite de tiempo alcanzado».
+- **Reequilibrador de cartera y Asignador PAC: un plan demostrado óptimo lo dice.** Muestra «Óptimo demostrado» y «Completado» en lugar de un falso «límite de tiempo alcanzado», también cuando la comprobación exacta ha descartado un desempate.
 - **Rebalanceador y PAC: la liquidez que ninguna compra puede alcanzar ya no detiene el plan.** El plan se publica en lugar de detenerse o de decir que los mínimos superan la base; esa liquidez paga solo su propia conversión.
-- Asignador PAC y Reequilibrador de cartera: la sección de la prueba ya no promete el mismo plan para los mismos datos. Una búsqueda que se cierra demuestra un plan óptimo; si varios planes tienen la misma puntuación final, muestra uno de ellos, que puede cambiar de una búsqueda a otra.
+- Asignador PAC y Reequilibrador de cartera: la sección de la prueba ya no promete el mismo plan para los mismos datos: dice que ningún plan supera la puntuación de un plan «Óptimo demostrado», dentro del pequeño margen de cálculo del solver.
 
 #### 🤖 Exportación IA
 
@@ -465,6 +477,12 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Una carga fallida de brókeres o activos ya no escribe la solicitud entera en la consola del navegador.
 - Un tooltip ya no parpadea en la esquina superior izquierda antes de colocarse en su sitio, y el puntero que pasa por ahí ya no lo mantiene abierto.
 - La información emergente de la amplitud del benchmark Onda Sinusoidal decía «pico a pico»; ahora dice qué es el valor: cuánto sube la onda por encima y baja por debajo de su línea central.
+- El menú lateral ya no muestra una barra de desplazamiento vertical cuando sus páginas no caben (zoom fuerte, teléfono): sigue desplazándose con la rueda, con el dedo o con el teclado.
+- Ajustes de la ventana del calendario del activo: la ayuda muestra «días» en lugar de una clave de traducción; gráfico de comparación de lotes: la nota «rentabilidad no definible» ahora está traducida.
+- Muchos textos que quedaban en inglés en todos los idiomas ahora están traducidos: el calendario de intereses del activo, la ayuda CSV de precios y eventos, los resultados de la comprobación del proveedor, los errores de sincronización y eliminación en las páginas de activos, los errores de subida de archivos, la lista de rutas FX y el reloj del servidor en el planificador. Los interruptores y los iconos de los brókers tienen nombre en tu idioma para los lectores de pantalla.
+- Los nombres de los parámetros de las señales par de divisas y comparación de activos, la línea del volumen en el tooltip de velas y las líneas de vista previa del editor de datos del activo y de la página de bienvenida ahora aparecen en tu idioma.
+- La ventana de promoción y fusión, un nuevo par de transacciones, el filtro de días de diferencia y dos mensajes de error de la importación ahora están traducidos. El asistente de importación explica correctamente qué archivo se usa cuando dos exportaciones se solapan, y el editor masivo en italiano, francés y español marca las filas de contexto como «Solo lectura».
+- Las filas de etiquetas y descripción en la ventana de acciones de la transacción ahora están traducidas.
 
 #### 🗂️ Archivos y almacenamiento
 
@@ -481,12 +499,16 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Elegir varias preferencias rápidamente (por ejemplo, dos formas de línea seguidas) ya no guarda una elección anterior: las preferencias se guardan una a una, y gana la última.
 - Las preferencias cambiadas al mismo tiempo desde dos pestañas o dos dispositivos, una el tema y la otra la forma de las líneas, se conservan las dos; antes, el último guardado podía borrar la otra. El defecto ya estaba en la 1.3.0.
 - **Configuración › Plugins** ya no salta tras cargar: la tarjeta de CoinGecko se dibuja entera desde el principio, con su línea «Powered by CoinGecko» y el campo **Moneda preferida** en una línea, y al volver a subir la cabecera ya no se oculta sola.
+- Quien conoce el nombre de usuario o el correo de un usuario ya no puede dejarlo fuera: diez inicios de sesión fallidos ahora bloquean ese nombre de usuario solo desde la dirección de la que llegaron, y el usuario sigue entrando desde cualquier otra. El límite de 50 fallos por dirección no cambia; detrás de un proxy inverso del que LibreFolio no se fía, el bloqueo sigue valiendo para todos los que están detrás.
 
 #### 🐳 Docker, copias de seguridad y documentación
 
 - El comando de copia de seguridad lee `--password-file` y `--instance-key-file` con una sola apertura: un archivo cambiado después de la comprobación ya no puede leerse en su lugar.
 - En una instancia bloqueada por su proveedor de alojamiento, el administrador también ve las «Copias de seguridad ya guardadas» y puede descargarlas, no solo hacer una nueva.
 - Sitio de la documentación: las versiones en otros idiomas de cada página (`hreflang`) apuntan a la página correcta dentro del sitio; antes perdían la carpeta del sitio.
+- **Guía de usuario: las banderas de los países se ven como banderas también en Windows** (mostraban dos letras), dibujadas con la misma fuente de banderas autoalojada que la aplicación; la guía ya no carga la fuente de emoji desde Google Fonts.
+- **Los emoji se ven igual en la aplicación y en la guía de usuario en Windows, Linux y Android**: LibreFolio incluye su propia fuente de emoji (Noto, solo los emoji que usa, unos 300 KB, descargada una vez). Los dispositivos Apple mantienen sus propios emoji.
+- `./dev.py backup pending --recover` sin una restauración pendiente ahora dice que no hay ningún estado de restauración, en lugar de un mensaje que hablaba también de un estado legible.
 
 ### ⚠️ Cambios incompatibles
 
@@ -509,6 +531,10 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - AI Export: el componente `asset.identity` pasa a la versión 2 y ya no lleva la clasificación del activo (países y sectores); un componente nuevo, `asset.profile`, lleva los datos del perfil del activo con la fecha de cada valor, dondequiera que se exporte `asset.identity`. Un prompt o una herramienta que leía la clasificación de `asset.identity` ahora la lee de `asset.profile`. Los países y sectores fijados en la 1.3 valen desde el primer día del activo en LibreFolio (su creación, su primer precio o su primera transacción), así que la exportación de un periodo pasado los sigue llevando.
 - AI Export API: a snapshot request without `broker_ids` reads the brokers you own (before: every broker you can access); `asset.position_scope` v2 says `OWNED_BROKERS` / `REQUESTED_BROKERS` (before `WHOLE_ACCESSIBLE_PORTFOLIO` / `SCOPED_BROKERS`); `broker.concentration_comparison` v3 says `owned_brokers_whole` and is unavailable (`broker_not_owned`) on a broker you do not own; a new 422 reason, `no_owned_brokers`.
+
+#### 🐳 Docker, copias de seguridad y documentación
+
+- Copias de seguridad: el origen `pre-restore` desaparece de la API (`origin` en `GET /api/v1/backup/instance/jobs`, `backup_origin` en la comprobación de un archivo antes de una restauración) y del filtro «Hecha desde» de la lista de copias. Ningún LibreFolio hizo nunca una copia con ese origen: la copia que una restauración guarda para volver atrás no es una copia de seguridad, y desaparece en el primer arranque correcto.
 
 #### 🛠️ Servidor, API y línea de comandos
 

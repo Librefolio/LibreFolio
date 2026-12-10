@@ -35,7 +35,7 @@ Fill in your details:
 !!! info "First User = Admin"
 
     The very first account to register becomes the **administrator**: it manages the instance-wide
-    **[Global Settings](../admin/settings.md)** and every admin feature.
+    **[Global Settings](../admin/settings/index.md)** and every admin feature.
 
 ### ✉️ If You Received an Invitation Link {: #invitation-link }
 
@@ -99,7 +99,7 @@ after **Register**:
 
 After registering, you are back on the login page. Log in with your username (or email) and your
 password. Type your username exactly as you chose it, capitals included. If your username contains
-an `@`, which accounts created before version 1.3 may have, log in with your email address instead.
+an `@`, log in with your email address instead.
 If LibreFolio asked you to confirm your email address, open the link it emailed you
 first: see [If LibreFolio Asks You to Confirm Your Email](#verify-email).
 
@@ -112,9 +112,9 @@ of your instance.
 
 !!! note "Too many login attempts"
 
-    After 10 wrong passwords in 15 minutes for the same username or email address, or 50 from the
-    same IP address, the login page says *Too many login attempts: wait a few minutes and try
-    again.* Until the wait is over, even the right password is refused: wait up to 15 minutes, then
+    After 10 wrong passwords in 15 minutes for the same username or email address from one IP
+    address, or 50 from that IP address, the login page there says *Too many login attempts: wait a
+    few minutes and try again.* Until the wait is over, even the right password is refused: wait up to 15 minutes, then
     log in. Your administrator can also let you in at once, by restarting LibreFolio.
 
 ### 📧 If You Forgot Your Password {: #forgot-password }
@@ -262,11 +262,11 @@ or assets first: the Import Wizard creates them as it goes.
     - **Align with the bank** — after **Review**, for a report set such as Danske Bank, when the
       bank's figures differ from LibreFolio's.
 
-    See **[Steps that appear only when needed](transactions/import/how-to.md#only-when-needed)**.
+    See **[Steps that appear only when needed](transactions/import/how-to/extra-steps.md)**.
 
 The first time you open the wizard, a guide walks you through the steps your files need; it never
-clicks or saves for you (see **[Guided First Import](transactions/import/how-to.md#guided-first-import)**).
-For the full walkthrough see **[How to Import Transactions](transactions/import/how-to.md)**; for the
+clicks or saves for you (see **[Guided First Import](transactions/import/how-to/index.md#guided-first-import)**).
+For the full walkthrough see **[How to Import Transactions](transactions/import/how-to/index.md)**; for the
 supported brokers and file formats see **[Import from Broker](transactions/import/index.md)**.
 
 ---
@@ -288,6 +288,6 @@ Now that your portfolio is populated, you can:
 
 - 🤝 **[Share your broker](brokers/sharing.md)** — Give access to family members or advisors.
 - 💱 **[Set up FX rates](fx/index.md)** — Configure currency conversion for multi-currency portfolios.
-- ⚙️ **[Customize your preferences](settings/preferences.md)** — Adjust your language, default currency, and theme. Administrators also manage the system-wide **[Global Settings](../admin/settings.md)**.
+- ⚙️ **[Customize your preferences](settings/preferences.md)** — Adjust your language, default currency, and theme. Administrators also manage the system-wide **[Global Settings](../admin/settings/index.md)**.
 - 🧭 **[Replay the welcome setup or guided tours](settings/preferences.md#onboarding-and-guides)** — Revisit the welcome screen, quick tour, or import guide any time from Settings → Preferences.
 - 📱 **[Install LibreFolio as an app](pwa.md)** — Put it on your phone's home screen or in its own desktop window.

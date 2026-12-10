@@ -36,14 +36,17 @@ To export your transaction statement from Coinbase:
 - **Staking income, rewards income and learning rewards** are imported as **Reward** transactions: the units you received,
   with no cash, at the value Coinbase gives them in the `Subtotal` column (the value of one unit is `Subtotal` ÷ quantity).
   That value is both their purchase cost and your income.
-- A file you imported before this change had these rows as **Adjustment** transactions. Importing it again marks each
-  reward as a likely duplicate of the old row, and leaves it unselected: nothing is counted twice.
 - The currency of each row is the one in the `Price Currency` column (EUR if it is empty); the symbols €, $ and £ are
   removed from the amounts.
 
+??? info "Data from an earlier version"
+
+    Rewards imported by an earlier version are **Adjustment** transactions. Importing their file again marks each
+    reward as a likely duplicate of that row, and leaves it unselected: nothing is counted twice.
+
 ## ⚠️ Limits {: #limits }
 
-- **The fee counts twice.** The amount of a buy or a sell is the `Total (inclusive of fees and/or spread)` column, which already includes the fee, and the `Fees and/or Spread` column is also imported as a separate **Fee** row. Until LibreFolio links the two, your cash ends up lower than Coinbase's by the sum of those fees. After the import, either delete the **Fee** rows, or set each trade's amount to its `Subtotal` and keep the fee, [linked to the trade](../form.md#linked-charges).
+- **The fee counts twice.** The amount of a buy or a sell is the `Total (inclusive of fees and/or spread)` column, which already includes the fee, and the `Fees and/or Spread` column is also imported as a separate **Fee** row. The importer does not link the two, so your cash ends up lower than Coinbase's by the sum of those fees. After the import, either delete the **Fee** rows, or set each trade's amount to its `Subtotal` and keep the fee, [linked to the trade](../form.md#linked-charges).
 
 ## 🔗 Developer Reference
 

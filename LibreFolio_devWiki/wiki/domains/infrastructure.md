@@ -118,15 +118,15 @@ graph TD
 | Role | Path |
 |------|------|
 | Primary mkdocs | `mkdocs_src/docs/developer/architecture/patterns/registry_pattern.md` |
-| Architecture overview | `mkdocs_src/docs/developer/architecture/overview.md` |
+| Architecture overview | `mkdocs_src/docs/developer/architecture/overview/index.md` |
 | Async patterns | `mkdocs_src/docs/developer/architecture/patterns/async.md` |
 | Test walkthrough | `mkdocs_src/docs/developer/test-walkthrough/index.md` |
-| Translation pipeline | `mkdocs_src/docs/developer/docs/translation-pipeline.md` |
+| Translation pipeline | `mkdocs_src/docs/developer/docs/translation-pipeline/index.md` |
 | Frontend state | `mkdocs_src/docs/developer/frontend/state/index.md` |
 | Data editor | `mkdocs_src/docs/developer/frontend/components/core-ui/data-editor.md` |
-| Provider registry | `backend/app/services/provider_registry.py` |
+| Provider registry | `backend/app/services/platform/provider_registry.py` |
 | Tool platform | `backend/app/services/tools/registry.py` |
-| Tool plugins pattern | `mkdocs_src/docs/developer/architecture/patterns/tool_plugins.en.md` |
+| Tool plugins pattern | `mkdocs_src/docs/developer/architecture/patterns/tool_plugins/index.md` |
 | Thread isolation + 5-layer cache | `backend/app/services/assets/core.py` |
 | Zodios client | `frontend/src/lib/api/` |
 | TimeSeriesStore | `frontend/src/lib/stores/core/TimeSeriesStore.ts` |

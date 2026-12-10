@@ -108,9 +108,9 @@ obvious implementation that gives a wrong answer.
 | Role | Path |
 |------|------|
 | Daily replay, `build_broker_pnl_history`, `build_pnl_candles` | `backend/app/services/financial_math/portfolio/daily_state.py`, `backend/app/services/financial_math/portfolio/derived_views.py` |
-| `get_broker_pnl_history`, report assembly | `backend/app/services/portfolio_service.py` |
-| `get_summary`, the per-broker breakdown (card capital from the engine, lot 41 H) | `backend/app/services/portfolio_service.py` |
-| Report flags (`include_*`) and series schemas | `backend/app/schemas/portfolio.py` |
+| `get_broker_pnl_history`, report assembly | `backend/app/services/portfolio/portfolio_service.py` |
+| `get_summary`, the per-broker breakdown (card capital from the engine, lot 41 H) | `backend/app/services/portfolio/portfolio_service.py` |
+| Report flags (`include_*`) and series schemas | `backend/app/schemas/portfolio/` |
 | Growth chart (P&L mode, sub-modes, candles, income) | `frontend/src/lib/features/dashboard/GrowthChart.svelte` |
 | Growth chart P&L series (sign split, candles, reference line) | `frontend/src/lib/features/dashboard/growthChartSeries.ts` |
 | Axis label planner | `frontend/src/lib/features/dashboard/growthLadderAxis.ts` |
@@ -119,6 +119,6 @@ obvious implementation that gives a wrong answer.
 | Internal flows, filtered views, orphans, aggregate guard (lot 41) | `backend/test_scripts/test_services/test_financial/test_portfolio_engine/test_broker_internal_flows.py` |
 | Card tests: same-day and multi-day transfer, foreign currency at the arrival rate | `backend/test_scripts/test_services/test_financial/test_portfolio_service.py` |
 | Theory — internal transfers in the broker lines (`#internal-transfers-broker-lines`) | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.en.md` |
-| User doc | `mkdocs_src/docs/user/dashboard/charts.en.md` |
-| Plan (§3–4) | `LibreFolio_developer_journal/Release_2/phases/20_performanceCharts/plan-phase00PerformanceCharts.prompt.md` |
-| Plan of lot 41 (§1–§4, §13, §15) | `LibreFolio_developer_journal/Release_2/Phase_0/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md` |
+| User doc | `mkdocs_src/docs/user/dashboard/charts/index.en.md` |
+| Plan (§3–4) | `LibreFolio_developer_journal/librefolio/Release_2/phases/20_performanceCharts/plan-phase00PerformanceCharts.prompt.md` |
+| Plan of lot 41 (§1–§4, §13, §15) | `LibreFolio_developer_journal/librefolio/Release_2/phases/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md` |

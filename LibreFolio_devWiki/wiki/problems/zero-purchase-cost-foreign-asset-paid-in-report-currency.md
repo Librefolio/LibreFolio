@@ -131,11 +131,11 @@ effect inside the unrealized change); they are listed in [[decisions/financial-m
 |------|------|
 | Fix: the average-cost function | `backend/app/services/financial_math/average_cost.py` |
 | Engine (where `_buy_unit_cost` lived; now `build_cost_positions` + replay) | `backend/app/services/financial_math/portfolio/derived_views.py`, `backend/app/services/financial_math/portfolio/daily_state.py` |
-| Service (realized P&L, missing pairs, `MISSING_COST_BASIS` assets) | `backend/app/services/portfolio_service.py` |
-| `IssueCode.MISSING_COST_BASIS` | `backend/app/schemas/portfolio.py` |
+| Service (realized P&L, missing pairs, `MISSING_COST_BASIS` assets) | `backend/app/services/portfolio/portfolio_service.py` |
+| `IssueCode.MISSING_COST_BASIS` | `backend/app/schemas/portfolio/` |
 | Engine / service / lots regression tests | `backend/test_scripts/test_services/test_financial/test_portfolio_cost_currency.py` |
 | Builder-level regression tests | `backend/test_scripts/test_services/test_financial/test_portfolio_engine/test_daily_state_builder.py` |
 | Unit tests | `backend/test_scripts/test_services/test_financial_math/test_average_cost.py` |
 | API regression test | `backend/test_scripts/test_api/test_portfolio_api.py` |
-| Developer docs | `mkdocs_src/docs/developer/backend/transactions/wac.md` |
-| Plan (§1 analysis, §3.2 the #32 numbers) | `LibreFolio_developer_journal/Release_2/phases/30_wacUnification/plan-phase00WacUnification.prompt.md` |
+| Developer docs | `mkdocs_src/docs/developer/backend/transactions/wac/index.md` |
+| Plan (§1 analysis, §3.2 the #32 numbers) | `LibreFolio_developer_journal/librefolio/Release_2/phases/30_wacUnification/plan-phase00WacUnification.prompt.md` |

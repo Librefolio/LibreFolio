@@ -67,13 +67,13 @@ Key changes from v4:
 - [[entities/import-wizard-modal]] — entity page
 - [[concepts/import-todo-signals]] — plugin field signals
 - [[concepts/workspace-intent-pattern]] — frontend staging intent API
-- Source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte5/plan-phase07Part5-v5-ImportWizard.prompt.md`
-- Superseded source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte5/plan-phase07Part5-BRIMImportBridge.prompt.md`
+- Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte5/plan-phase07Part5-v5-ImportWizard.prompt.md`
+- Superseded source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte5/plan-phase07Part5-BRIMImportBridge.prompt.md`
 
 ## Source files
 
 | Role | Path |
 |------|------|
-| v5 plan | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte5/plan-phase07Part5-v5-ImportWizard.prompt.md` |
+| v5 plan | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte5/plan-phase07Part5-v5-ImportWizard.prompt.md` |
 | Component | `frontend/src/lib/features/transactions/import/ImportWizardModal.svelte` |
-| BRIM API | `backend/app/api/v1/brokers.py` |
+| BRIM API | `backend/app/api/v1/brokers/` |

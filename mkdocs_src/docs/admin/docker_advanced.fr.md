@@ -39,7 +39,7 @@ Où se lancent les commandes de cette page :
 ## 🏗️ Architecture
 
 L’image est **destinée uniquement à l’exécution** : l’application web (SvelteKit) et la documentation (MkDocs) sont construites sur l’hôte puis copiées dedans ; `./dev.py docker build` le fait pour vous.
-Étapes de construction, contenu et démarrage : [Vue d’ensemble de l’architecture → Image Docker](../developer/architecture/overview.md#docker-image).
+Étapes de construction, contenu et démarrage : [Vue d’ensemble de l’architecture → Image Docker](../developer/architecture/overview/docker.md#docker-image).
 
 ## 📄 `docker-compose.yml`
 
@@ -88,7 +88,7 @@ Pour les espaces réservés `${…}` du fichier Compose, comme `${PORT:-6040}`, 
         | `migrations` | `ahead` | La base de données est à une migration que cette version ne connaît pas : les données viennent d’un LibreFolio plus récent. Utilisez cette version ou une plus récente : [Jamais de retour en arrière](backup_moving.md#never-backwards) |
         | `migrations` | `unknown` | Impossible de le dire, par exemple pendant que la base de données est `unreachable` |
 
-    La réponse ne contient jamais de détails ni de chemins : LibreFolio les écrit dans son propre journal (`docker compose logs librefolio`) sous la forme `Instance not ready`, une fois à chaque changement d’état. `db current` montre la migration de la base de données ([Appliquer les migrations](cli_tools.md#apply-migrations)).
+    La réponse ne contient jamais de détails ni de chemins : LibreFolio les écrit dans son propre journal (`docker compose logs librefolio`) sous la forme `Instance not ready`, une fois à chaque changement d’état. `db current` montre la migration de la base de données ([Appliquer les migrations](cli_tools/database.md#apply-migrations)).
 
 ### 💾 Répertoire de données : `LibreFolio-data/`
 
@@ -266,18 +266,18 @@ Un simple `docker compose exec librefolio python dev.py <cmd>` s’exécute en r
 
 | Commande | Dans l’image |
 | --- | --- |
-| `user`, `db`, `info`, `backup` | Elles fonctionnent ([Sauvegarder avec Docker](cli_backup.md#backup-docker)) |
+| `user`, `db`, `info`, `backup` | Elles fonctionnent ([Sauvegarder avec Docker](cli_backup/docker.md#backup-docker)) |
 | `test`, `i18n`, `mkdocs translate`, `mkdocs translate-validate` | Listées, mais elles répondent seulement qu’elles ne sont *pas disponibles dans cette installation* : l’image contient l’application, pas l’arborescence de développement |
 | `./dev.py docker exec test db populate` | La même réponse *non disponible* que toute commande `test` |
 | `./dev.py docker exec server --test` | S’arrête avec `Frontend build failed. Server not started.` : le mode test reconstruit l’application web en débogage, ce qui exige Node.js et les sources ; l’image n’a que la construction de production, sans Node.js. Comme `./dev.py mkdocs gallery`, il relève d’une copie de développement du dépôt |
 
 **Les migrations de base de données ne demandent aucune commande.** Le serveur applique celles en attente à chaque démarrage : après `docker compose pull` et `docker compose up -d`, il n’y a rien d’autre à faire ; `docker compose restart librefolio` les relance après un échec.
-Le redémarrage ne sert à rien quand la mise à niveau vers la 1.3 s’arrête parce que deux comptes ont la même adresse e-mail à la casse près : séparez d’abord les deux comptes, comme l’explique « Deux comptes avec la même adresse e-mail » dans [Outils en ligne de commande](cli_tools.md).
+Le redémarrage ne sert à rien quand la mise à niveau vers la 1.3 s’arrête parce que deux comptes ont la même adresse e-mail à la casse près : séparez d’abord les deux comptes, comme l’explique « Deux comptes avec la même adresse e-mail » dans [Outils en ligne de commande](cli_tools/index.md).
 N’utilisez pas `./dev.py docker exec db upgrade` : `db upgrade` exige le serveur arrêté, et dans le conteneur le serveur est le processus principal, toujours en cours d’exécution.
 
 ## 🩹 Correctifs post-migration {: #post-migration-fixes }
 
-À chaque démarrage, juste après les migrations en attente, le serveur exécute les **correctifs post-migration** : des réparations qu’une migration ne peut pas faire. Ce qu’ils réparent et ce que dit le journal : [Outils en ligne de commande → Correctifs post-migration](cli_tools.md#post-migration-fixes). Avec Docker :
+À chaque démarrage, juste après les migrations en attente, le serveur exécute les **correctifs post-migration** : des réparations qu’une migration ne peut pas faire. Ce qu’ils réparent et ce que dit le journal : [Outils en ligne de commande → Correctifs post-migration](cli_tools/post_migration_fixes.md#post-migration-fixes). Avec Docker :
 
 - le journal est la sortie du conteneur (`./dev.py docker logs` ou `docker compose logs`), aussi enregistrée dans `LibreFolio-data/logs/` ;
 - la copie conservée par un correctif en échec se trouve à côté de la base de données, dans `LibreFolio-data/sqlite/`, par exemple `app.db.pre-autoincrement-20261008T101500Z.bak`.
@@ -305,7 +305,7 @@ Fix autoincrement: would_apply
 Orphan broker folder: broker_reports/uploaded/broker_7
 ```
 
-Chaque correctif est `clean` (rien à faire), `would_apply` (simulation), `applied` ou `failed` ; il liste aussi une sauvegarde conservée, les erreurs et chaque transfert de titres envoyé à un courtier supprimé, avec le coût qu’il prend ou la raison pour laquelle il reste tel quel ([détails](cli_tools.md#post-migration-fixes)).
+Chaque correctif est `clean` (rien à faire), `would_apply` (simulation), `applied` ou `failed` ; il liste aussi une sauvegarde conservée, les erreurs et chaque transfert de titres envoyé à un courtier supprimé, avec le coût qu’il prend ou la raison pour laquelle il reste tel quel ([détails](cli_tools/post_migration_fixes.md#post-migration-fixes)).
 Code de sortie `0` quand rien n’a échoué, simulation comprise ; `1` si un correctif, le contrôle d’intégrité ou la conversion de ces transferts a échoué.
 
 ## 🧪 Mode test
@@ -413,8 +413,8 @@ sqlite3 ./LibreFolio-data/sqlite/app.db ".backup '/path/to/backups/app.db-$(date
 docker compose exec librefolio python dev.py backup create
 ```
 
-Résultat : une copie cohérente de la base de données, des fichiers téléversés, des rapports de courtiers et des scénarios de stress dans une seule archive, dans son propre dossier de `LibreFolio-data/backups/`, serveur en marche ([Sauvegarder avec Docker](cli_backup.md#backup-docker)).
-Une archive en clair omet `secrets/`, qui contient la clé d’instance : sauvegardez ce dossier comme l’explique [Ce qu’il faut sauvegarder](filesystem.md#what-to-back-up). Une [archive sécurisée](backup_restore.md#secure), avec `--encrypt`, contient la clé, chiffrée avec votre mot de passe.
+Résultat : une copie cohérente de la base de données, des fichiers téléversés, des rapports de courtiers et des scénarios de stress dans une seule archive, dans son propre dossier de `LibreFolio-data/backups/`, serveur en marche ([Sauvegarder avec Docker](cli_backup/docker.md#backup-docker)).
+Une archive en clair omet `secrets/`, qui contient la clé d’instance : sauvegardez ce dossier comme l’explique [Ce qu’il faut sauvegarder](filesystem.md#what-to-back-up). Une [archive sécurisée](backup_restore/secure.md#secure), avec `--encrypt`, contient la clé, chiffrée avec votre mot de passe.
 
 Liste complète de ce qui vaut la peine d’être sauvegardé (fichiers téléversés, rapports d’origine des courtiers) : [Organisation du système de fichiers](filesystem.md).
 
@@ -427,7 +427,7 @@ Fichiers que vous pouvez trouver à côté de la base de données :
 
 ### 🔑 4. Variables d’environnement
 
-Toute la configuration est **dans `.env`** (copié depuis `.env.example`) ; laissez les variables Docker du bloc `environment:` telles quelles. Chaque variable et son effet : [Guide de configuration](configuration.md).
+Toute la configuration est **dans `.env`** (copié depuis `.env.example`) ; laissez les variables Docker du bloc `environment:` telles quelles. Chaque variable et son effet : [Guide de configuration](configuration/index.md).
 
 🔐 **Utilisateurs connectés d’un redémarrage à l’autre.** Dans `.env`, mettez `JWT_SECRET` à une longue chaîne aléatoire, par exemple la sortie de `openssl rand -hex 32` :
 
@@ -460,14 +460,14 @@ Chaque image sur GHCR (`ghcr.io/librefolio/librefolio`, complète et légère) a
 
     Résultat : `✓ Verification succeeded!` avec le dépôt et le workflow qui l’a construite. Seulement une erreur → ce digest ne vient pas du pipeline de LibreFolio : ne l’exécutez pas.
 
-L’attestation couvre tous les tags qui pointent vers le même digest (`1.3.0`, `latest`...). Les versions antérieures à cette vérification n’en ont aucune.
+L’attestation couvre tous les tags qui pointent vers le même digest (`1.3.0`, `latest`...). Les versions plus anciennes n’en ont aucune.
 
 ---
 
 ## 🔗 Voir aussi
 
 - 📄 **[Guide d’installation](../user/installation.md)** — Première installation, Variantes d’image
-- 📄 **[Outils en ligne de commande](cli_tools.md)** — Appliquer les migrations, Correctifs post-migration
-- 📄 **[Sauvegardes](cli_backup.md#backup-docker)** — Sauvegarder avec Docker
+- 📄 **[Outils en ligne de commande](cli_tools/index.md)** — Appliquer les migrations, Correctifs post-migration
+- 📄 **[Sauvegardes](cli_backup/docker.md#backup-docker)** — Sauvegarder avec Docker
 - 📄 **[Organisation du système de fichiers](filesystem.md)** — Ce qu’il faut sauvegarder
 - 📄 **[Vérifier la sécurité de la connexion](connection_checks.md)** — Derrière un proxy inverse, L’adresse du visiteur

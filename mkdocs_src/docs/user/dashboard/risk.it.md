@@ -108,7 +108,7 @@ Il rischio vale la pena solo se ripaga. Questo blocco confronta il rendimento de
 - **Sharpe** — il rendimento ottenuto per ogni unità di oscillazione, in rialzo o in ribasso → [Indice di Sharpe](../../financial-theory/technical-analysis/risk-metrics/sharpe-ratio.md)
 - **Beta** — quanto si muove una posizione quando si muove il benchmark → [Beta e rendimento attivo](../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md)
 - **Correlazione** — quanto strettamente una posizione si muove con il benchmark → [Correlazione](../../financial-theory/technical-analysis/risk-metrics/correlation.md)
-- **Confronta con** e la linea tratteggiata — il tuo benchmark e la linea che separa chi è pagato meglio da chi è pagato peggio → [Selezione del benchmark](../../financial-theory/technical-analysis/risk-metrics/benchmark-selection.md#the-risk-return-line)
+- **Confrontato con** e la linea tratteggiata — il tuo benchmark e la linea che separa chi è pagato meglio da chi è pagato peggio → [Selezione del benchmark](../../financial-theory/technical-analysis/risk-metrics/benchmark-selection.md#the-risk-return-line)
 
 **Come leggerlo**
 
@@ -185,4 +185,4 @@ Un valore di rischio è affidabile solo quanto i prezzi su cui si basa. Quando i
 - 📚 **[Metriche di rischio](../../financial-theory/technical-analysis/risk-metrics/index.md)** — la teoria dietro ogni valore; l'icona a forma di libro di ogni blocco la apre
 - 📊 **[Dashboard](index.md)** — le altre schede, l'intervallo di date, la valuta e il filtro broker
 - 🏦 **[Broker](../brokers/index.md)** — la pagina di ogni broker, con la propria scheda Rischio
-- 🛠️ **[Dettagli tecnici](../../developer/frontend/components/features/risk-lab.md#dashboard-risk-tab)** — per gli sviluppatori: come funziona questa scheda al suo interno
+- 🛠️ **[Dettagli tecnici](../../developer/frontend/components/features/risk-lab/dashboard-risk-tab.md#dashboard-risk-tab)** — per gli sviluppatori: come funziona questa scheda al suo interno
