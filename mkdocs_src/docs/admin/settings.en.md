@@ -342,5 +342,5 @@ With no finding, the tab says *Nothing needs your attention.* Below the findings
 - 👤 **[User Preferences](../user/settings/preferences.md)** — What each user can change for themselves
 - 🧑‍💻 For developers: **[Settings System](../developer/architecture/settings.md)**,
   **[Cache Registry](../developer/architecture/settings_cache.md)**,
-  **[Market Data Scheduler](../developer/backend/scheduler.md)** and
+  **[Market Data Scheduler](../developer/backend/scheduler/index.md)** and
   **[Configuration Checks](../developer/architecture/security.md#configuration-checks)**

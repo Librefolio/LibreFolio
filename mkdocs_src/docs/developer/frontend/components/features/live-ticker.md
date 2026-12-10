@@ -394,7 +394,7 @@ a request per batch of at most 1,000 assets; none on a range in the past, and no
 nobody uses; fewer still after failed polls, or while every provider asked about is paused
 ([Failures and provider pauses](#backoff)). Today's candle does not
 depend on an open tab: the scheduler's current-price refresh calls the same service on its own
-schedule ([Scheduler](../../../backend/scheduler.md)).
+schedule ([Scheduler](../../../backend/scheduler/index.md)).
 
 ## 🔄 Updating prices… {: #price-refresh }
 
@@ -405,7 +405,7 @@ portfolio views stale and reloads, by itself and in silence, the views already o
 Dashboard, a broker's page, the Assets and FX pages, the risk and lots panels.
 `lib/features/price-refresh/priceRefresh.ts` does it, on the
 `startActivePolling()` of the live prices. The server's side — what a catch-up is, the header, the
-route — is in [Catch-up Progress](../../../backend/scheduler.md#price-refresh).
+route — is in [Catch-up Progress](../../../backend/scheduler/catch_up_progress.md#price-refresh).
 
 ### 📥 The header {: #price-refresh-header }
 
@@ -725,8 +725,8 @@ sequenceDiagram
 - 🛠️ [Provider Pauses](../../../../admin/settings.md) — The administrator's
   side: the two variables, and what each page shows during a pause
 - 🧠 [Domain state](../../state/domain-state.md) — The portfolio caches and the mutation signal
-- ⏱️ [Scheduler](../../../backend/scheduler.md) — The server-side current-price refresh
-- ⏳ [Catch-up Progress](../../../backend/scheduler.md#price-refresh) — The server's side of
+- ⏱️ [Scheduler](../../../backend/scheduler/index.md) — The server-side current-price refresh
+- ⏳ [Catch-up Progress](../../../backend/scheduler/catch_up_progress.md#price-refresh) — The server's side of
   **Updating prices…**: the tracker, the header and the route
 - 📢 [Instance notices](../../state/app-state.md#instance-notices) — The registry that shows the
   notice

@@ -8,7 +8,7 @@ It loads the asset's data once, runs `FifoLotEngine` once per matching method as
 
 ## 🗂️ Where the Code Lives {: #code-layout }
 
-The service keeps the orchestration (`get_lots_analysis()`), the database loaders, the response builders — lot summaries (`_build_lot_summaries()`), Gantt segments (`_build_gantt_segments()`), event rows (`_build_lot_event_rows()`) — and the analysis' data-quality report (`_build_data_quality_report()`, `_report_gaps()`). The pure math it calls lives in the [financial math layer](../financial_math.md), as functions of `backend/app/services/financial_math/lots/` that take every input as an argument:
+The service keeps the orchestration (`get_lots_analysis()`), the database loaders, the response builders — lot summaries (`_build_lot_summaries()`), Gantt segments (`_build_gantt_segments()`), event rows (`_build_lot_event_rows()`) — and the analysis' data-quality report (`_build_data_quality_report()`, `_report_gaps()`). The pure math it calls lives in the [financial math layer](../financial_math/index.md), as functions of `backend/app/services/financial_math/lots/` that take every input as an argument:
 
 | Module | What it holds |
 |--------|---------------|
@@ -817,7 +817,7 @@ Some series change on the day after an input, with no input of their own changin
 
 Still read on every candidate day: the two valuation maps, for the histories that read the marks (`daily_series`, see [FX Conversion](#fx-conversion)) — a `resolve()` and a conversion a day — and the scan of `lot_change_days()` over them. No lot is valued there. The rates behind those conversions are no longer a request a day (L1b, [FX Conversion](#fx-conversion)): they are read as steps in one `unit_rate_steps()` call per load, so what stays daily is the in-memory conversion, the scan and the record of the days without a rate.
 
-**One rule with the engine.** The change days are the lots' application of the portfolio engine's rule, developer decision 28 «recompute whenever a term of the formula changes» (see [The Days the Engine Recomputes](../financial_math.md#recomputed-days)). Not the same function: the engine and the native cash share `native_cash.change_days()`, the one home of «the day a rate changes», which compares rates; the lots compare the converted marks themselves, in their exact representation, because their output must stay byte-identical.
+**One rule with the engine.** The change days are the lots' application of the portfolio engine's rule, developer decision 28 «recompute whenever a term of the formula changes» (see [The Days the Engine Recomputes](../financial_math/recomputed_days.md#recomputed-days)). Not the same function: the engine and the native cash share `native_cash.change_days()`, the one home of «the day a rate changes», which compares rates; the lots compare the converted marks themselves, in their exact representation, because their output must stay byte-identical.
 
 **Tests.** The first two cover the change days (L1a), the last two the rates read as steps (L1b, see [FX Conversion](#fx-conversion)).
 
@@ -843,7 +843,7 @@ Still read on every candidate day: the two valuation maps, for the histories tha
 ## 🔗 Related
 
 - 🧠 **[FIFO Lot Engine](fifo_lot_engine.md)** — Pure event-sourced FIFO core
-- 🧮 **[Financial Math Layer](../financial_math.md)** — The layer `financial_math/lots/` belongs to: rules, package map, guards
+- 🧮 **[Financial Math Layer](../financial_math/index.md)** — The layer `financial_math/lots/` belongs to: rules, package map, guards
 - ⚖️ **[WAC & Cost Basis](wac.md)** — The average-cost function behind the WAC lines
 - 📖 **[FIFO Lot Analysis Theory](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md)** — Financial interpretation of lot metrics
 - 🖥️ **[Lots Analysis Frontend](../../frontend/components/features/lots-analysis.md)** — `LotsAnalysisPanel` and chart/table consumers

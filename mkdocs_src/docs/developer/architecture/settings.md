@@ -188,7 +188,7 @@ system: see [Plugin Settings](patterns/plugin_settings.md).
       `idle_suspend_mode()` and `idle_suspend_minutes()`), `backup.py` (B:
       `backup_download_token()`, the token a hosting panel presents to download the instance's
       backups, also as `_FILE`), `brim.py` (W: `brim_prewarm_enabled()`, the opt-in
-      [warm-up of the BRIM parse pool](../backend/brim/architecture.md#parse-pool-warm-up), which
+      [warm-up of the BRIM parse pool](../backend/brim/architecture/concurrency.md#parse-pool-warm-up), which
       raises `BrimConfigError` on a value it cannot use) and `hosting_panel.py` (H:
       `panel_status_token()`, the token of the hosting panel's status route, also as `_FILE`, with
       the rules of the backup token, raising `HostingPanelConfigError`) and `planner.py` (the PAC's and the Rebalancer's engine:

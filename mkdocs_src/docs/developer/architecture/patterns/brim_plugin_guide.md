@@ -202,11 +202,11 @@ mandatory for every new plugin:
     - otherwise a **value or settlement date** after the server's today (`server_today()`
       in `backend/app/utils/datetime_utils.py`, never the browser's date) marks a
       provisional row: Fineco, notice `fineco_not_yet_settled`
-      ([Fineco notes](../../backend/brim/architecture.md#plugin-fineco));
+      ([Fineco notes](../../backend/brim/architecture/fineco.md#plugin-fineco));
     - a report that covers a known period compares with its end instead: Danske Bank,
       notice `excluded_not_yet_settled`, for the custody trades valued after the cash
       statement's last day
-      ([Finnish notices](../../backend/brim/danske_bank.md#finnish-notices));
+      ([Finnish notices](../../backend/brim/danske_bank/charges_and_notices.md#finnish-notices));
     - with neither, the operation date itself must not be after today.
     - A provisional row is left out **whole**, with every transaction it would have
       produced (its fee, its premium), and arrives with the next import. Say so with one
@@ -219,7 +219,7 @@ mandatory for every new plugin:
       that day and a value date after it (`_Analysis.in_flight`). The set opens on the eve of
       the oldest operation date of the export, even when the cash statement starts later: the
       statement's first balance then stands for the opening
-      ([Danske Bank → Truth points](../../backend/brim/danske_bank.md#truth-points)).
+      ([Danske Bank → Truth points](../../backend/brim/danske_bank/truth_points.md#truth-points)).
     - **The one exception is the Generic CSV**: its files are the user's own, so the date
       column the user maps is the transaction date, whatever it means (`trade_date`,
       `value_date` and `settlement_date` are all aliases of its `date` column,
@@ -467,7 +467,7 @@ unchanged. Override it when the user should read your reason in their own langua
   concurrent parse has just moved is asked again on the new path.
 - **Access**: any user with a role on the file's broker (VIEWER+), the uploader of a file with no
   broker, and the administrator; 403 otherwise
-  ([Who reaches a report file](../../backend/brim/architecture.md#file-access)). 404 for an id that
+  ([Who reaches a report file](../../backend/brim/architecture/files.md#file-access)). 404 for an id that
   is not a UUID, an unknown file, an unknown plugin, or a file whose content is gone.
 
 **In the import wizard.** Right after an upload, the wizard asks the endpoint about the broker's
@@ -652,7 +652,7 @@ Defined on `BRIMProvider` — call these instead of re-implementing:
 
 A fee or a tax that belongs to a trade or a withdrawal of the same output goes through three more helpers
 (`_create_charge_of`, `_create_linked_charge`, `_link_existing_charge`): when to link, and when to leave the charge free,
-is in [Charges and their parent](../../backend/brim/architecture.md#linked-charges).
+is in [Charges and their parent](../../backend/brim/architecture/parse_contract.md#linked-charges).
 
 ---
 
@@ -743,7 +743,7 @@ Restart the app: the `BRIMProviderRegistry` finds the folder, loads `plugin.py` 
 - **Importing the plugin starts nothing**: no thread, no process and no connection at module
   level, in `plugin.py` or in a helper it imports. Discovery also runs inside the BRIM parse pool's
   forkserver, and every parse worker is a fork of it
-  ([Preload and warm-up](../../backend/brim/architecture.md#parse-pool-warm-up)): a thread there is
+  ([Preload and warm-up](../../backend/brim/architecture/concurrency.md#parse-pool-warm-up)): a thread there is
   how deadlocks start, and the single-thread guard of `./dev.py test services brim-parse-pool`
   fails when it finds one; a process or a connection would be inherited by every worker.
 - **Import and patch** the plugin's names from its `plugin` module,
@@ -1273,7 +1273,7 @@ A `BRIMNotice` has one key of its own, read by the notice list (`BrimNoticeList.
 
 | Key | Type | Effect in the wizard |
 |-----|------|----------------------|
-| `report_issue` | `bool` | Only the boolean `True` counts. The wizard then shows, under the notice's message, the link *open an issue on GitHub* (`importWizard.fixStep.reportIssueLink`, the same words as the correction step's link) to `https://github.com/Librefolio/LibreFolio/issues/new`, opened in a new tab (`data-testid="brim-notice-report-issue"`), on every instance, self-hosted or hosted. Two uses. A row the plugin does not know, left out: a warning, under the rule *Known rows quietly, unknown rows loudly* ([Import philosophy](#import-philosophy-currency-rules)) — the two shared notices of `RowSkips` ([Rows left out](#row-skips)) always carry it, and so do Danske Bank's `excluded_status`, which asks the user to open an issue if the rows are real movements, and the notices of DEGIRO, Crédit Agricole and Scalable listed in [BRIM Architecture](../../backend/brim/architecture.md#brim-row-skips). A plugin in beta that suspects its own reading of rows it imported: an info note — Fineco's `fineco_incomplete_rows` asks the user to check the rows and, if the file is right, to open an issue. |
+| `report_issue` | `bool` | Only the boolean `True` counts. The wizard then shows, under the notice's message, the link *open an issue on GitHub* (`importWizard.fixStep.reportIssueLink`, the same words as the correction step's link) to `https://github.com/Librefolio/LibreFolio/issues/new`, opened in a new tab (`data-testid="brim-notice-report-issue"`), on every instance, self-hosted or hosted. Two uses. A row the plugin does not know, left out: a warning, under the rule *Known rows quietly, unknown rows loudly* ([Import philosophy](#import-philosophy-currency-rules)) — the two shared notices of `RowSkips` ([Rows left out](#row-skips)) always carry it, and so do Danske Bank's `excluded_status`, which asks the user to open an issue if the rows are real movements, and the notices of DEGIRO, Crédit Agricole and Scalable listed in [BRIM Architecture](../../backend/brim/architecture/parse_contract.md#brim-row-skips). A plugin in beta that suspects its own reading of rows it imported: an info note — Fineco's `fineco_incomplete_rows` asks the user to check the rows and, if the file is right, to open an issue. |
 
 Everything else in `context` is free: it is passed through untouched and is useful for tests
 and for i18n interpolation.
@@ -1458,7 +1458,7 @@ The test suite loops over every matching sample, so each variant is exercised.
 A plugin may declare a setting the user (or the admin) can change in **Settings › Plugins › Broker imports**:
 the first one is `date_order` of the generic CSV plugin, the order of day and month of a date such as
 `03/04/2025`. The contract, the wiring and the staleness rule are written once, in
-[BRIM Architecture → A field in a BRIM plugin](../../backend/brim/architecture.md#brim-field-contract); how to
+[BRIM Architecture → A field in a BRIM plugin](../../backend/brim/architecture/settings.md#brim-field-contract); how to
 declare a field is in [Plugin Settings → Declaring Fields](plugin_settings.md#declaring-fields). Do not copy them
 here. Four rules for the author of the plugin:
 
@@ -1656,7 +1656,7 @@ A file taken out by mistake goes back when the set's plugin is chosen for it aga
 All routes live under `/api/v1/brokers/import`. The upload, `/sets/preview`, `/sets/combine` and the
 parse require EDITOR or OWNER access on their broker (the parse on the file's broker and on the
 `broker_id` it imports into), and the administrator passes; `GET /files` lists only the files the
-caller may see ([Who reaches a report file](../../backend/brim/architecture.md#file-access)).
+caller may see ([Who reaches a report file](../../backend/brim/architecture/files.md#file-access)).
 
 - **`POST /upload`** takes an optional form field `batch_id`, a UUID (anything else is a 422),
   stored in the file's sidecar. The wizard sends one per session, the Files page and a broker's
@@ -1881,7 +1881,7 @@ at **Save All** like any date out of range (N74), instead of failing the whole p
 ### 🧭 Where Crédit Agricole differs from Danske {: #report-set-ca }
 
 The second plugin shows which parts of the pattern are the plugin's own. Details:
-[Crédit Agricole Importer](../../backend/brim/credit_agricole.md).
+[Crédit Agricole Importer](../../backend/brim/credit_agricole/index.md).
 
 | | Danske Bank | Crédit Agricole |
 |---|---|---|
@@ -2161,7 +2161,7 @@ Then, reusing `<slug>` everywhere:
 
 ## 🔗 Related Documentation
 
-- [BRIM Architecture](../../backend/brim/architecture.md) — Full pipeline design
+- [BRIM Architecture](../../backend/brim/architecture/index.md) — Full pipeline design
 - [Generic CSV Provider](../../backend/brim/generic_csv.md) — User-configurable CSV mapper (reference implementation)
 - [Providers List](../../backend/brim/providers_list.md) — All supported brokers
 - [Registry Pattern Overview](registry_pattern.md) — How the plugin system works

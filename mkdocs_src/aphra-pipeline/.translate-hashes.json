@@ -1016,7 +1016,7 @@
     }
   },
   "admin/settings.en.md": {
-    "md5": "a12b075083ead41bff87653cfcd3cd21",
+    "md5": "000c579aafd1cb02fc90fc26ddbb8a9b",
     "langs_done": [
       "es",
       "fr",
@@ -1038,7 +1038,7 @@
         "elapsed_s": 464.2,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=173, translated=174 (Δ+1)\n  L305: src=4 trn=5\n    EN: | Open registration, checked by your browser | ⚠️ **Registration** is **Open** and you reached LibreFolio at an address \n    TR: | Registrazione aperta, controllata dal tuo browser | ⚠️ **Registrazione** è **Aperta** e hai raggiunto LibreFolio a un \n\nSOURCE_OUTLINE (for reference):\n  # ⚙️ Global Settings\n    ## 🗂️ Settings › Administration {: #administration }\n    ## ✏️ Change a Setting\n      ### 🔓 1. Unlock the tab\n      ### 💾 2. Edit and save\n    ## 📋 What Each Setting Does\n    ## 🚪 Who Can Sign Up {: #registration }\n      ### 📢 The Open-Registration Warning {: #open-registration-warning }\n    ## 🕐 Market Data Scheduler {: #market-data-scheduler }\n      ### ⚙️ Configure the schedule\n      ### 📜 Read the scheduler log\n    ## ⏸️ Provider Pauses {: #provider-pauses }\n      ### ⏱️ How Long a Pause Lasts {: #provider-pauses-length }\n      ### 👀 Who Waits, and What You See {: #provider-pauses-effects }\n      ### 💤 In Memory {: #provider-pauses-memory }\n      ### 📋 In the Log {: #provider-pauses-log }\n    ## 🗄️ Server Caches {: #server-caches }\n    ## 🛡️ Security {: #security-tab }\n      ### 🚦 What It Lists {: #security-findings }\n      ### 🔢 The Number on the Tab {: #security-badge }\n      ### 🔄 When It Checks {: #security-refresh }\n      ### ✅ Passed Checks {: #security-passed }\n    ## 🔗 Related",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-09T22:29:35.853193+00:00",
+        "stamped_at": "2026-12-09T23:23:47.633291+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -1051,7 +1051,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 507.6,
-        "stamped_at": "2026-12-09T22:29:35.853193+00:00",
+        "stamped_at": "2026-12-09T23:23:47.633291+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -1064,7 +1064,7 @@
         "structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=173, translated=172 (Δ-1)\n  L6: src=1 trn=0\n    EN: Some have a variable in the `.env` file that fixes them or comes first: the **Where** column of each table says so.\n    TR: \n  L7: src=0 trn=1\n    EN: \n    TR: Algunos tienen una variable en el archivo `.env` que los fija o tiene prioridad: la columna **Dónde** de cada tabla lo i\n  L12: src=3 trn=0\n    EN: **Where:** **Settings** (gear icon in the sidebar) › **Administration**, at the right end of the tab bar on a wide scree\n    TR: \n  L13: src=2 trn=3\n    EN: Click **Administration**: it opens **Global Settings** and a second row of tabs under the first one.\n    TR: **Dónde:** **Ajustes** (icono de engranaje en la barra lateral) › **Administración**, en el extremo derecho de la barra \n  L14: src=0 trn=2\n    EN: \n    TR: Haz clic en **Administración**: se abren **Ajustes globales** y una segunda fila de pestañas debajo de la primera.\n  L17: src=1 trn=0\n    EN: | ⚙️ **Global Settings** | The settings of this page |\n    TR: |---|---|\n  L22: src=0 trn=1\n    EN: \n    TR: | 🛡️ **Seguridad** | Cómo está configurada la instancia y qué requiere tu atención: [Seguridad](#security-tab), más abaj\n  L23: src=3 trn=0\n    EN: - 👤 A user who is not an administrator has neither the group nor its tabs: their **Settings** end with **About**, and a \n    TR: \n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # ⚙️ Global Settings\n    ## 🗂️ Settings › Administration {: #administration }\n    ## ✏️ Change a Setting\n      ### 🔓 1. Unlock the tab\n      ### 💾 2. Edit and save\n    ## 📋 What Each Setting Does\n    ## 🚪 Who Can Sign Up {: #registration }\n      ### 📢 The Open-Registration Warning {: #open-registration-warning }\n    ## 🕐 Market Data Scheduler {: #market-data-scheduler }\n      ### ⚙️ Configure the schedule\n      ### 📜 Read the scheduler log\n    ## ⏸️ Provider Pauses {: #provider-pauses }\n      ### ⏱️ How Long a Pause Lasts {: #provider-pauses-length }\n      ### 👀 Who Waits, and What You See {: #provider-pauses-effects }\n      ### 💤 In Memory {: #provider-pauses-memory }\n      ### 📋 In the Log {: #provider-pauses-log }\n    ## 🗄️ Server Caches {: #server-caches }\n    ## 🛡️ Security {: #security-tab }\n      ### 🚦 What It Lists {: #security-findings }\n      ### 🔢 The Number on the Tab {: #security-badge }\n      ### 🔄 When It Checks {: #security-refresh }\n      ### ✅ Passed Checks {: #security-passed }\n    ## 🔗 Related",
         "structural_issues": 1,
         "elapsed_s": 502.6,
-        "stamped_at": "2026-12-09T22:29:35.853193+00:00",
+        "stamped_at": "2026-12-09T23:23:47.633291+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -4777,11 +4777,11 @@
     }
   },
   "user/transactions/import/etoro.en.md": {
-    "md5": "e38b1e7f02bbe1d95c8c773aff24e20a",
+    "md5": "cac610b9345e3c4649b5df0e74c11123",
     "langs_done": [
-      "it",
+      "es",
       "fr",
-      "es"
+      "it"
     ],
     "last_translated": "2026-11-05T11:19:30.811240+00:00",
     "analysis": "[{\"name\": \"eToro\", \"keywords\": [\"eToro brand name financial trading platform do not translate\"]}, {\"name\": \"LibreFolio\", \"keywords\": [\"LibreFolio open source portfolio tracker brand name do not translate\"]}, {\"name\": \"Beta\", \"keywords\": [\"software release status beta plugin documentation\"]}, {\"name\": \"plugin\", \"keywords\": [\"software plugin extension LibreFolio import plugin\"]}, {\"name\": \"edge cases\", \"keywords\": [\"software testing edge cases corner cases plugin limitations\"]}, {\"name\": \"Account Activity\", \"keywords\": [\"eToro Account Activity sheet CSV export account statement\"]}, {\"name\": \"Account Statement\", \"keywords\": [\"eToro account statement financial statement export\"]}, {\"name\": \"CSV\", \"keywords\": [\"CSV comma separated values file format keep acronym\"]}, {\"name\": \"Portfolio\", \"keywords\": [\"eToro Portfolio UI navigation financial portfolio\"]}, {\"name\": \"History\", \"keywords\": [\"eToro History UI clock icon account history\"]}, {\"name\": \"clock icon\", \"keywords\": [\"UI clock icon History navigation eToro\"]}, {\"name\": \"settings icon\", \"keywords\": [\"UI settings icon top right eToro navigation\"]}, {\"name\": \"Create\", \"keywords\": [\"eToro Create button account statement UI label\"]}, {\"name\": \"XLS icon\", \"keywords\": [\"XLS icon download Excel file eToro account statement\"]}, {\"name\": \"spreadsheet\", \"keywords\": [\"spreadsheet software open file save as CSV\"]}, {\"name\": \"column names on the first line\", \"keywords\": [\"CSV header row column names first line data import\"]}, {\"name\": \"PDF or Excel files\", \"keywords\": [\"PDF Excel file formats LibreFolio does not read\"]}, {\"name\": \"What Gets Imported\", \"keywords\": [\"data import mapping imported transactions table\"]}, {\"name\": \"Imported as\", \"keywords\": [\"import mapping transaction type imported as financial app\"]}, {\"name\": \"Type\", \"keywords\": [\"Account Activity Type column transaction type eToro\"]}, {\"name\": \"Open Position\", \"keywords\": [\"eToro Open Position account activity type opening trade Buy\"]}, {\"name\": \"Buy\", \"keywords\": [\"financial transaction Buy purchase security import\"]}, {\"name\": \"Sell\", \"keywords\": [\"financial transaction Sell sale security import\"]}, {\"name\": \"Position closed\", \"keywords\": [\"eToro Position closed account activity type Sell\"]}, {\"name\": \"Dividend\", \"keywords\": [\"dividend financial income stock dividend transaction type\"]}, {\"name\": \"Interest Payment / Interest\", \"keywords\": [\"Interest Payment account activity financial interest income transaction type\"]}, {\"name\": \"Deposit\", \"keywords\": [\"Deposit account activity cash deposit financial transaction type\"]}, {\"name\": \"Withdraw Request / Withdrawal\", \"keywords\": [\"Withdraw Request Withdrawal account activity cash withdrawal transaction type\"]}, {\"name\": \"Withdraw Fee, Withdrawal Conversion Fee, Conversion Fee\", \"keywords\": [\"eToro withdrawal fee conversion fee account activity labels\"]}, {\"name\": \"Fee\", \"keywords\": [\"Fee financial transaction cost commission import transaction type\"]}, {\"name\": \"Overnight fee (CFD financing)\", \"keywords\": [\"overnight fee CFD financing swap financing cost\"]}, {\"name\": \"CFD\", \"keywords\": [\"CFD contract for difference financial derivative keep acronym\"]}, {\"name\": \"Overnight refund (CFD financing given back)\", \"keywords\": [\"overnight refund CFD financing given back interest transaction\"]}, {\"name\": \"money given back\", \"keywords\": [\"refund money given back financial transaction positive amount\"]}, {\"name\": \"cost of money\", \"keywords\": [\"cost of money financing cost CFD overnight fee financial meaning\"]}, {\"name\": \"SDRT (UK stamp duty)\", \"keywords\": [\"SDRT Stamp Duty Reserve Tax UK stamp duty financial tax\"]}, {\"name\": \"Tax\", \"keywords\": [\"Tax financial transaction type stamp duty import\"]}, {\"name\": \"instrument\", \"keywords\": [\"financial instrument security underlying asset trading instrument\"]}, {\"name\": \"Details\", \"keywords\": [\"eToro Details column instrument symbol account activity\"]}, {\"name\": \"Units\", \"keywords\": [\"eToro Units column quantity shares contracts account activity\"]}, {\"name\": \"skipped with a warning\", \"keywords\": [\"data import skipped row warning validation\"]}, {\"name\": \"Common Pitfalls\", \"keywords\": [\"common pitfalls documentation idiom common problems traps\"]}, {\"name\": \"quoted in USD\", \"keywords\": [\"instrument quoted in USD market quote currency pricing\"]}, {\"name\": \"account currency\", \"keywords\": [\"account currency base currency eToro USD financial account\"]}, {\"name\": \"US dollars\", \"keywords\": [\"US dollars USD currency amounts eToro account\"]}, {\"name\": \"slash in Details\", \"keywords\": [\"Details KER/EUR slash instrument currency format\"]}, {\"name\": \"every other row\", \"keywords\": [\"every other row ambiguity all remaining rows versus alternating rows\"]}, {\"name\": \"day/month/year, with or without the time\", \"keywords\": [\"date format day month year time eToro dates localization\"]}, {\"name\": \"date cannot be read\", \"keywords\": [\"date parsing invalid date cannot be read import warning\"]}, {\"name\": \"untick\", \"keywords\": [\"untick checkbox UI deselect Review option\"]}, {\"name\": \"Review\", \"keywords\": [\"Review UI page import review LibreFolio\"]}, {\"name\": \"taken out of\", \"keywords\": [\"fee taken out of withdrawn money deducted amount\"]}, {\"name\": \"next to\", \"keywords\": [\"next to alongside separate Fee Withdraw Request meaning\"]}, {\"name\": \"full Withdraw Request\", \"keywords\": [\"full Withdraw Request gross withdrawal amount fee separate\"]}, {\"name\": \"non-zero fee\", \"keywords\": [\"non-zero fee amount not zero transaction condition\"]}, {\"name\": \"CFDs\", \"keywords\": [\"CFDs contracts for difference ordinary buys sells instrument\"]}, {\"name\": \"ordinary buys and sells\", \"keywords\": [\"ordinary buys and sells trading transactions CFD shares\"]}, {\"name\": \"real shares\", \"keywords\": [\"real shares versus CFD financial instrument ownership\"]}, {\"name\": \"overnight fees\", \"keywords\": [\"overnight fees CFD financing costs separate Fee transactions\"]}, {\"name\": \"transactions\", \"keywords\": [\"financial transactions imported records portfolio tracker\"]}, {\"name\": \"asset\", \"keywords\": [\"asset financial instrument underlying security no asset transaction\"]}, {\"name\": \"with no asset\", \"keywords\": [\"transaction with no asset no underlying instrument fee interest\"]}, {\"name\": \"positions and their costs\", \"keywords\": [\"positions costs financial holdings check statement CFD\"]}, {\"name\": \"against your statement\", \"keywords\": [\"compare against your statement reconcile financial records\"]}, {\"name\": \"net of refunds\", \"keywords\": [\"net of refunds net amount after refunds financial calculation\"]}, {\"name\": \"income\", \"keywords\": [\"income financial reporting category accounting income report\"]}, {\"name\": \"report of your income\", \"keywords\": [\"income report financial report portfolio tracker\"]}, {\"name\": \"shows up as\", \"keywords\": [\"shows up as appears as recorded as idiom financial import\"]}, {\"name\": \"Known limitations\", \"keywords\": [\"known limitations documentation software constraints\"]}, {\"name\": \"Something is off?\", \"keywords\": [\"something is off idiom something is wrong troubleshooting\"]}, {\"name\": \"open an issue\", \"keywords\": [\"open an issue GitHub issue tracker bug report\"]}, {\"name\": \"anonymised example file\", \"keywords\": [\"anonymised example file privacy sanitized sample data\"]}, {\"name\": \"BRIM Architecture — eToro notes\", \"keywords\": [\"BRIM Architecture developer reference eToro plugin notes\"]}]",
@@ -4796,7 +4796,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Obbligatorio — terminologia nella colonna “Importato come”.** La colonna di destra della tabella mantiene in inglese le categorie interne di LibreFolio, ma il glossario impone le traduzioni italiane. Correggere:\n  - `| Open Position | **Buy** |` → `| Open Position | **Acquisto** |`\n  - `| Position closed | **Sell** |` → `| Position closed | **Vendita** |`\n  - `| Dividend | **Dividend** |` → `| Dividend | **Dividendo** |`\n  - `| Interest Payment | **Interest** |` → `| Interest Payment | **Interesse** |`\n  - `| Deposit | **Deposit** |` → `| Deposit | **Deposito** |`\n  - `| Withdraw Request | **Withdrawal** |` → `| Withdraw Request | **Prelievo** |`\n  - `| Withdraw Fee, ... | **Fee**, ... |` → `| Withdraw Fee, ... | **Commissione**, ... |`\n  - `| Overnight fee (finanziamento CFD) | **Fee**, ... |` → `| Overnight fee (finanziamento CFD) | **Commissione**, ... |`\n  - `| Overnight refund ... | **Interest**: ... |` → `| Overnight refund ... | **Interesse**: ... |`\n  - `| SDRT ... | **Tax**, ... |` → `| SDRT ... | **Imposta**, ... |`\n\n  La colonna di sinistra contiene invece le etichette grezze di eToro (`Open Position`, `Position closed`, ecc.) e va lasciata invariata; solo la categoria LibreFolio di destinazione va tradotta.\n\n- **Obbligatorio — stesso errore nei paragrafi successivi.** Le occorrenze di `**Fee**` e `**Interest**` fuori dalla tabella vanno allineate al glossario:\n  - “una **Fee** separata” → “una **Commissione** separata”\n  - “transazioni **Fee** separate” → “transazioni separate di tipo **Commissione**” oppure “transazioni **Commissione** separate”\n  - “importate come **Fee** e i rimborsi come **Interest**” → “importate come **Commissione** e i rimborsi come **Interesse**”\n\n- **Obbligatorio — `portfolio` → `portafoglio`.** Al punto 2, “Apri **Portfolio**” deve diventare “Apri **Portafoglio**” secondo il glossario. Se `Portfolio` è intenzionalmente mantenuto come etichetta UI non tradotta di eToro, serve un’eccezione esplicita; altrimenti è una violazione terminologica.\n\n- **Miglioramento semantico minore.** “Overnight refund (finanziamento CFD restituito)” è meno preciso di “CFD financing given back”; meglio “Overnight refund (finanziamento CFD rimborsato)” oppure “(interessi di finanziamento CFD restituiti)”.\n\n- **Miglioramento di naturalezza.** “SDRT (imposta di bollo UK)” può diventare “SDRT (imposta di bollo britannica)” o “SDRT (imposta di bollo del Regno Unito)”. La correzione obbligatoria resta comunque **Imposta** nella colonna “Importato come”.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 905.2
+        "elapsed_s": 905.2,
+        "stamped_at": "2026-12-09T23:23:50.333949+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-11-05T11:19:30.811219+00:00",
@@ -4807,7 +4809,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Mandatory terminology — “tax” → “impôt”**: The table row `| SDRT (UK stamp duty) | **Taxe**, sur l'instrument de la ligne |` uses “Taxe”, but the glossary requires “impôt”. Correct to: `| SDRT (UK stamp duty) | **Impôt**, sur l'instrument de la ligne |`.\n\n- **Untranslated link text / “Review”**: The link `[Review](how-to.md#review)` leaves the human-readable link text in English. The glossary maps “Review” to “Récapitulatif”. Correct to: `[Récapitulatif](how-to.md#review)`, keeping the anchor `#review` unchanged.\n\n- **Mandatory terminology — “portfolio” → “portefeuille”**: In step 2, `Ouvrez **Portfolio**, puis **History**` leaves “Portfolio” in English, while the glossary requires “portefeuille” and the screenshot comment already uses “portefeuille”. Correct at least to: `Ouvrez **Portefeuille**, puis **History**`, and harmonise eToro UI labels consistently.\n\n- **Grammatical agreement / meaning**: `LibreFolio lit la feuille **Account Activity** du relevé de compte eToro, enregistrée au format CSV.` makes “enregistrée” agree with “feuille”, but the source says the statement is saved as CSV. Correct to: `LibreFolio lit la feuille **Account Activity** du relevé de compte eToro enregistré au format CSV.` or reformulate with `qui est enregistré au format CSV`.\n\n- **Awkward phrasing**: `Un remboursement apparaît comme un revenu, donc un rapport sur vos revenus l'inclut.` is unnatural. A clearer rendering: `Un remboursement est comptabilisé comme un revenu ; il figure donc dans un rapport de revenus.`\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 966.0
+        "elapsed_s": 966.0,
+        "stamped_at": "2026-12-09T23:23:50.333949+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-11-05T11:19:30.811240+00:00",
@@ -4818,7 +4822,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Glossary: portfolio → cartera.** In step 2, `Abre **Portfolio** y luego **History**...` leaves `Portfolio` untranslated. Under the supplied glossary, change it to `Abre **Cartera** y luego **History**...` (and apply the same localization policy consistently to adjacent eToro UI labels if applicable).\n- **Glossary: settings → configuración.** In step 3, `Haz clic en el icono de ajustes...` uses “ajustes”. Change to `Haz clic en el icono de configuración...`.\n- **Glossary: withdrawal → retiro.** In the table, `| Withdraw Request | **Retirada** |` must use the imported value `**Retiro**`, not `**Retirada**`. The left-column `Withdraw Request` can remain as the exact eToro type label.\n- **Glossary: withdrawal → retiro.** In `Comisiones de conversión por retirada.`, change “retirada” to “retiro”: `Comisiones de conversión por retiro.`\n- **Grammar/meaning.** `El instrumento proviene de **Details** (por ejemplo `NKE/USD`) y la cantidad de **Units**.` is ambiguous: “la cantidad de **Units**” reads as “the quantity of Units” and lacks the parallel verb. Change to `El instrumento proviene de **Details** (por ejemplo, `NKE/USD`) y la cantidad procede de **Units**.` or `... y la cantidad, de **Units**.`\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 520.1
+        "elapsed_s": 520.1,
+        "stamped_at": "2026-12-09T23:23:50.333949+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },
@@ -6365,7 +6371,7 @@
     }
   },
   "admin/configuration.en.md": {
-    "md5": "df108436fd311f2185af72287d0ae1ba",
+    "md5": "752c9c0adb4f7279b875ecd33223e63e",
     "langs_done": [
       "es",
       "fr",
@@ -6385,7 +6391,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1623.4,
-        "stamped_at": "2026-12-09T22:29:35.853193+00:00",
+        "stamped_at": "2026-12-09T23:23:44.665360+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -6398,7 +6404,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 726.5,
-        "stamped_at": "2026-12-09T22:29:35.853193+00:00",
+        "stamped_at": "2026-12-09T23:23:44.665360+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -6411,7 +6417,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1798.5,
-        "stamped_at": "2026-12-09T22:29:35.853193+00:00",
+        "stamped_at": "2026-12-09T23:23:44.665360+00:00",
         "stamped_by": "translate-stamp"
       }
     }

@@ -141,4 +141,4 @@ su nombre (BTP, BOT, CCT…). Los bonos amortizados a la par o por debajo de ell
 
 ## 🔗 Referencia para desarrolladores
 
-→ [Arquitectura de BRIM — notas sobre Fineco](../../../developer/backend/brim/architecture.md#plugin-fineco)
+→ [Arquitectura de BRIM — notas sobre Fineco](../../../developer/backend/brim/architecture/fineco.md#plugin-fineco)

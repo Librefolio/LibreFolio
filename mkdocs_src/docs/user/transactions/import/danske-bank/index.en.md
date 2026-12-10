@@ -136,7 +136,7 @@ set's detail with its reason. The importer's notices list it, in **Finnish** lik
 
 A row with a status LibreFolio does not know comes with a **warning** and a link to open an issue on GitHub: please
 open one. If the row is a real movement, add it by hand meanwhile. The
-[developer reference](../../../../developer/backend/brim/danske_bank.md) lists every reason and notice.
+[developer reference](../../../../developer/backend/brim/danske_bank/index.md) lists every reason and notice.
 
 ### 💶 Fees are included in the trade amounts
 
@@ -181,4 +181,4 @@ corrections. Gaps between exports and the importer's limits are there too: [Alig
 
 ## 🔗 Developer Reference
 
-→ [Danske Bank Importer (developer reference)](../../../../developer/backend/brim/danske_bank.md)
+→ [Danske Bank Importer (developer reference)](../../../../developer/backend/brim/danske_bank/index.md)

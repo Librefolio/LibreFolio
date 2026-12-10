@@ -1,0 +1,135 @@
+# 🗺️ Package Map {: #package-map }
+
+Every module of `backend/app/services/financial_math/` and what it holds. Look here first, then grep the layer, before
+you write a calculation ([Adding a Calculation](layer_rules.md#adding-a-calculation)).
+
+```text
+backend/app/services/financial_math/
+├── __init__.py              docstring only: the rule and the module map
+├── average_cost.py          average purchase cost (WAC): pools, cost steps, missing conversions
+├── native_cash.py           cash per broker and currency: balances, daily value, flows, FX result;
+│                            the share each broker counts (broker_shares); the first day one broker's
+│                            balance in a currency ends below zero (first_negative_cash)
+├── change_days.py           the days something can change on: the days an FX reading may change
+│                            (reading_change_days), the days it really changes on a calendar
+│                            (change_days), days with the day after each (with_next_days)
+├── ledger_totals.py         control totals of the ledger for backups: cash per broker and currency,
+│                            quantity per position
+├── returns.py               simple ROI, TWRR, MWRR (values and daily series; the Dashboard's rules in
+│                            period_mwrr*, period_twrr* and period_roi_cash_flows; ROI and TWRR on a
+│                            given capital or exposure for the lots' shorts; a flow counts on the first
+│                            snapshot on or after it, flows_by_snapshot_date), annualization and its
+│                            30-day floor (annualizes), period rebasing, G/L ratio (holding or group),
+│                            change ratio, timing effect, realized gain, price return (also as a float
+│                            for a return series), observed annualization of a return series
+│                            (DAYS_PER_YEAR, its validator, calendar days ↔ observations both ways),
+│                            fixed-period changes of a price or rate (1D … 5Y, both orientations) and
+│                            its change over a whole range, recovery from a drawdown
+├── valuation.py             holding value from quantity, price and quote_base_quantity
+├── trade_amount.py          a trade's unit price on the quote's axis, unrounded
+│                            (unit_price_on_quote_axis), which the trade marks of price_marks.py read;
+│                            amount ↔ unit price on quote_base_quantity, half-even to a given scale
+│                            (the transaction form computes its own in the browser)
+├── fx_rates.py              the orientation of a stored FX rate: a pair read from source to
+│                            destination, either way (oriented_rate, any number type); the unit rates a
+│                            calculation reads by day, as steps answered on the asked days only
+│                            (AskedDayRates)
+├── income.py                the income of a transaction in its own currency: a DIVIDEND or INTEREST
+│                            earns its cash amount, a REWARD the value of the units on receipt
+│                            (income_value, IncomeValue, is_income, is_in_kind_income); none, never
+│                            zero, when the value is unknown; read by native_cash.py and the other
+│                            readers of income
+├── fees.py                  a broker's fee on an order: fixed + clamp(rate × notional, floor, cap),
+│                            nothing for a zero notional (calculate_fee, any number type): the fees of
+│                            the PAC allocator and the Portfolio rebalancer
+├── interest.py              day count conventions (ACT/365, ACT/360, ACT/ACT, 30/360), simple interest
+│                            and daily compounding over a span in closed form, at a cost independent of
+│                            the span (compound_growth, memoized): the primitives the Scheduled
+│                            Investment provider builds its accrual on; a bond's annual coupon from its
+│                            period coupon (annual_coupon_rate, which the Borsa Italiana enricher reads)
+├── bond_duration.py         a bond's first-order price change for a parallel move of its yield,
+│                            −modified duration × Δy (duration_price_change), up and down alike: the
+│                            rates scenario of an asset
+├── price_marks.py           daily mark of an asset: MARKET, TRADE_AVG, CARRIED or MISSING; the days with
+│                            an observation (observation_dates); an incoming TRANSFER's cost as an
+│                            estimated trade observation while the asset has nothing else
+├── series_steps.py          series as steps: the point holding a day (value_at), the points of a window
+│                            clipped (points_between), the steps of a list of change rows
+│                            (steps_from_rows, Decimals compared with their exponent)
+├── yield_on_cost.py         Yield on Cost of holdings, replayed from the transaction ledger
+├── weights.py               a share of a total (none on a total ≤ 0), allocation slices (none on a
+│                            sum ≤ 0), gross weights, concentration (largest weight, HHI), N_eff, the
+│                            largest deviation from targets
+├── splits.py                stock splits in the ledger: the ADJUSTMENT rows linked to a SPLIT asset
+│                            event (one query), the ids an average-cost replay rescales, the usable-ratio
+│                            rule, the incoming adjustments without a cost that a SPLIT retype must not
+│                            orphan, the split a share change implies (implied_split_ratio)
+├── holding_window.py        how long a position has been held at its broker: oldest open lot, a closed
+│                            position's window, its exits, the move that closed it (closing_move)
+├── fifo/                    the lots, matched in FIFO or LIFO (the package keeps the name fifo/)
+│   ├── __init__.py          docstring only
+│   ├── models.py            input transactions, events, lots, fragments, closures, result;
+│   │                        LotMatchingMethod (FIFO, LIFO)
+│   ├── eligibility.py       eligible_income_quantity(): the quantity held at the end of the cutoff day
+│   │                        (D-1 eligibility), shared with Yield on Cost
+│   └── engine.py            FifoLotEngine, run_fifo_lot_engine(matching_method=…): one queue per
+│                            broker, inflows before outflows within a day
+├── portfolio/               daily portfolio state and the views derived from it
+│   ├── __init__.py          docstring only
+│   ├── models.py            classified transactions, daily states, contributions, results
+│   │                        (PortfolioCalculationResult.marks: the result's AssetMarks)
+│   ├── classifier.py        ScopeAwareTransactionClassifier: internal, external, in transit
+│   ├── daily_state.py       DailyStateBuilder: the daily state vector, without I/O; a position held
+│   │                        only above the dust threshold (_is_held); an asset's mark on a day
+│   │                        (marked_price, MarkedPrice) and the result's price reader (AssetMarks)
+│   ├── derived_views.py     DerivedViewsBuilder (history, P&L, allocation…, the flows of the period's
+│   │                        simple ROI: build_roi_cash_flows), cost positions
+│   ├── data_quality.py      FX pair slug, configured pair sets, build_data_quality_report()
+│   ├── period.py            a period's boundary states, its P&L, the identity that closes it and its
+│   │                        residual (the AI Export reconciliation); the day's P&L change; the period's
+│   │                        realized sales (period_realized_sales)
+│   ├── contributions.py     a position's row in the Dashboard's Performance table: its period P&L
+│   │                        (position_period_pnl), return on the start value, annualized returns (a
+│   │                        closed flight too short to annualize: closed_flight_too_short), the
+│   │                        internal-transfer split (transfer_tract: the tract of one transfer for one
+│   │                        broker)
+│   ├── asset_groups.py      an asset held at several brokers as one row, the Dashboard's «Globale» view:
+│   │                        the sum of its brokers' holdings (group_holdings), Performance rows
+│   │                        (group_contributions), Yield on Cost (group_yield_on_cost) and other
+│   │                        effects (merge_by_kind); every ratio from the sums, never an average and
+│   │                        never a replay as one broker
+│   ├── allocation_view.py   the «Allocazione» tab's filtered allocation: the slices of a selection of
+│   │                        classes (an asset's class: type_rules.asset_type_content), without the
+│   │                        excluded assets and buckets; what stays outside and what is excluded,
+│   │                        base + outside + excluded = NAV; the class × dimension matrix of the whole
+│   │                        portfolio; the selection's history in steps (build_allocation_view)
+│   ├── position_series.py   a position's series, as steps, for the Dashboard's positions chart: P&L
+│   │                        since the period's start (the Performance row's, at each day), its base and
+│   │                        the percent on it, from the engine's frames of that position
+│   └── engine.py            PortfolioCalculationEngine: loads a scope, runs the steps, caches
+└── lots/                    lots analysis math, called by lots_analysis_service.py
+    ├── __init__.py          docstring only
+    ├── prices.py            from the asset's AssetPriceSeries: a lot's reference price at its opening,
+    │                        the last day valued at cost
+    ├── conversions.py       FxRateResolver (its rates read as steps; read_only_copy(): one per
+    │                        matching method, the loaded rates shared, its own gaps), a closure's legs at
+    │                        their own dates, and the conversions each view needs
+    ├── economic_events.py   income and FEE/TAX as engine inputs, their outputs, what is withheld
+    ├── histories.py         value, return, price, market price and performance histories
+    ├── change_days.py       the days the lots' series can change on (price_candidate_days,
+    │                        lot_change_days, through the top-level with_next_days), a lazy calendar
+    │                        (DayRange) and the series as steps (history_steps)
+    ├── summary.py           a lot's figures: the cost of its open quantity, value and P&L by direction,
+    │                        the lot summary
+    ├── scope_boundary.py    transfer legs whose partner sits outside the scope, read at its edge: in at
+    │                        their cost, out at market
+    ├── ownership.py         the replay at the owner's share of each broker: each piece at the share of
+    │                        the broker that holds it, as the positions
+    └── average_cost_lines.py  per-broker and cumulative WAC history points
+```
+
+`fifo/models.py` also holds the engine's economic allocations (events, groups, per-lot accumulators);
+`portfolio/models.py` holds `ValuationSource`, `EngineEndState` and `PortfolioCalculationResult`.
+
+When you add a module, update this map in the same change, with the other maps listed in
+[Adding a Calculation](layer_rules.md#adding-a-calculation).

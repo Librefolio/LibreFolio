@@ -342,5 +342,5 @@ En l'absence de constat, l'onglet indique *Rien ne requiert votre attention.* So
 - 👤 **[Préférences utilisateur](../user/settings/preferences.md)** — Ce que chaque utilisateur peut modifier pour lui-même
 - 🧑‍💻 Pour les développeurs : **[Système de paramètres](../developer/architecture/settings.md)**,
   **[Registre des caches](../developer/architecture/settings_cache.md)**,
-  **[Planificateur de données de marché](../developer/backend/scheduler.md)** et
+  **[Planificateur de données de marché](../developer/backend/scheduler/index.md)** et
   **[Contrôles de configuration](../developer/architecture/security.md#configuration-checks)**

@@ -56,4 +56,4 @@ Ignorées sans avertissement : les lignes d'information sans montant, les écrit
 
 ## 🔗 Référence développeur
 
-→ [Architecture BRIM — notes DEGIRO](../../../developer/backend/brim/architecture.md#plugin-degiro)
+→ [Architecture BRIM — notes DEGIRO](../../../developer/backend/brim/architecture/plugin_notes.md#plugin-degiro)

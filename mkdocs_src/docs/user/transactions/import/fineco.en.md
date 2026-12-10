@@ -152,4 +152,4 @@ their name (BTP, BOT, CCT…). Bonds repaid at or below par, and other redemptio
 
 ## 🔗 Developer Reference
 
-→ [BRIM Architecture — Fineco notes](../../../developer/backend/brim/architecture.md#plugin-fineco)
+→ [BRIM Architecture — Fineco notes](../../../developer/backend/brim/architecture/fineco.md#plugin-fineco)

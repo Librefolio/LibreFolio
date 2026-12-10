@@ -2,7 +2,7 @@
 
 The package `backend/app/services/financial_math/fifo/` contains LibreFolio's **pure, event-sourced lot engine** for one asset across many brokers. Each replay matches outflows to lots in one method, FIFO (the default) or LIFO (`LotMatchingMethod`, project 69); the package and its classes keep their `fifo` / `Fifo*` names (decision D5). Unlike [`wac.md`](wac.md), which computes an aggregated **per-position** weighted average cost, `FifoLotEngine` keeps **individual lots** alive through buys, sells, splits, transfers, and adjustments so the "FIFO Lots Analysis" panel can explain **which lot moved where, when, and why**.
 
-The package belongs to the [financial math layer](../financial_math.md) and re-exports nothing: import each name from the module that defines it — the data types (input transactions, events, lots, fragments, closures, economic allocations, `FifoEngineResult`) from `models.py`, `eligible_income_quantity()` from `eligibility.py`, `FifoLotEngine` and `run_fifo_lot_engine()` from `engine.py`.
+The package belongs to the [financial math layer](../financial_math/index.md) and re-exports nothing: import each name from the module that defines it — the data types (input transactions, events, lots, fragments, closures, economic allocations, `FifoEngineResult`) from `models.py`, `eligible_income_quantity()` from `eligibility.py`, `FifoLotEngine` and `run_fifo_lot_engine()` from `engine.py`.
 
 !!! info "Use this vs WAC"
 
@@ -514,7 +514,7 @@ The engine returns realized P&L plus economic accumulators; `lot_summary_figures
 
 - 🧮 **[Lots Analysis Service](lots_analysis_service.md)** — Service layer that adds FX, `quote_base_quantity`, income allocation, and DTO building on top of engine output
 - ⚖️ **[WAC & Cost Basis](wac.md)** — Complementary per-position cost-basis engine
-- 🧮 **[Financial Math Layer](../financial_math.md)** — The layer this package belongs to: rules, package map, guards
+- 🧮 **[Financial Math Layer](../financial_math/index.md)** — The layer this package belongs to: rules, package map, guards
 - 🧪 `backend/test_scripts/test_services/test_financial/test_lifo_lot_engine.py` — the LIFO replay, the in-day order (D4), the transfer rule (D10), what both methods share (`services lifo-lot-engine`)
 - 🧬 **[FIFO Engine Theory](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/index.md)** — Theoretical mirror of this page: lot lifecycle, matching, splits, transfers in financial terms
 - 📖 **[FIFO Lot Analysis Theory](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md)** — Financial meaning of lot-level FIFO analysis

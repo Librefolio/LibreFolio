@@ -56,4 +56,4 @@ Se omiten sin aviso: las líneas informativas sin importe, los registros interno
 
 ## 🔗 Referencia para desarrolladores
 
-→ [Arquitectura BRIM — notas de DEGIRO](../../../developer/backend/brim/architecture.md#plugin-degiro)
+→ [Arquitectura BRIM — notas de DEGIRO](../../../developer/backend/brim/architecture/plugin_notes.md#plugin-degiro)

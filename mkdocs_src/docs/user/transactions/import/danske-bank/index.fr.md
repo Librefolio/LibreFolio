@@ -125,4 +125,4 @@ Après la **Revue**, LibreFolio compare ce qu'il contiendra avec ce que déclare
 
 ## 🔗 Référence développeur
 
-→ [Importateur Danske Bank (référence développeur)](../../../../developer/backend/brim/danske_bank.md)
+→ [Importateur Danske Bank (référence développeur)](../../../../developer/backend/brim/danske_bank/index.md)

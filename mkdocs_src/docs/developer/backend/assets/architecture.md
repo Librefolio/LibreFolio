@@ -30,7 +30,7 @@ responsibility:
 | `manager.py` | The single `AssetSourceManager` class, composed from the provider-management, price-store, currency-change, event-store, price-query and refresh operation mixins. |
 | `reward_values.py` | The value on receipt of a reward in kind, read from the stored price history: the asset's close of that very day, in the price's own currency, per unit; behind `POST /assets/prices/reward-values`. |
 | `profile/` | The asset profile subpackage: `catalogue.py` (every voice of the profile and the stored form of its values), `freshness.py` (how fresh «now» is for the volatile voices) and `store.py` (a voice written only when it changes, read as steps). |
-| `market_calendar.py` | Market holidays and the rule that tells a stored carry from a quote, shared by risk and by the signal price query (see [Market Calendar](../risk/architecture.md#market-calendar)). |
+| `market_calendar.py` | Market holidays and the rule that tells a stored carry from a quote, shared by risk and by the signal price query (see [Market Calendar](../risk/architecture/data_quality.md#market-calendar)). |
 
 These are behavioral boundaries, not only file boundaries: `refresh.py` orchestrates remote
 acquisition, `price_store.py` and `event_store.py` own the reusable price and event persistence
@@ -423,7 +423,7 @@ The Yahoo plugin (`yahoo_finance/plugin.py`) keeps that rule since Z-33:
 
 **Rows saved by earlier versions stay as they are**, by decision (Z-33r): no migration or refresh
 re-dates them. A sync writes the session days it fetches, each on its own day; after the update,
-the scheduler's first [history sync](../scheduler.md#history-sync) fetches its window, the
+the scheduler's first [history sync](../scheduler/jobs.md#history-sync) fetches its window, the
 **Lookback horizon** (14 days by default). So:
 
 - **Prices**: in the range a sync fetches, each session day gets its own close; older rows of an
@@ -489,7 +489,7 @@ its warm-up, event, FX-conversion, signal-computation, and final response-slicin
 
 Each item's range has a ceiling (X-R55). Before any pass, `get_prices_bulk()` cuts it to end no later
 than tomorrow by the server's calendar (`datetime_utils.latest_range_end()`, the helper
-[R13-SEC7-1](../financial_math.md#portfolio-package) also uses), a day of margin for a user whose
+[R13-SEC7-1](../financial_math/portfolio_engine.md#portfolio-package) also uses), a day of margin for a user whose
 today is already the server's tomorrow. The series, the comparison series, the signals and
 the events see the cut range; an item that starts after it gets an empty result in its place (its
 `asset_id`, no price, event, error or signal), and the other items are unaffected.
@@ -558,7 +558,7 @@ preparation and AI Export call the method directly, once for their whole scope, 
 budget too, at about 100 assets from 2000-01-01 to today (nearly 9,800 days each) or about 550 over
 five years. Since J-50 each turns `BulkTooManyDaysError` into a coded refusal: risk answers
 `unavailable` · `resource_limit`, `metric` `price_item_days`, remedy `period_or_assets`
-([Budgets](../risk/architecture.md#budgets)); AI Export, when a required component's prices pass
+([Budgets](../risk/architecture/quant_workers.md#budgets)); AI Export, when a required component's prices pass
 the budget, a 422 `selection_not_applicable` with `reason_code` `too_many_price_days`
 ([AI Export](../../architecture/patterns/ai_export_snapshot.md)).
 
@@ -852,7 +852,7 @@ until the FX half of Y-40.
 `POST /assets/prices/period-changes` returns the fixed-period changes of the Assets table: 1D, 1W, 1M, 3M, 6M, 1Y,
 2Y, 3Y and 5Y (developer decision D-MF6 b). `get_period_changes_bulk()` in `period_changes.py` values the days. The
 change itself is the house's `fixed_period_changes()`
-([Financial Math Layer](../financial_math.md#fixed-period-changes)).
+([Financial Math Layer](../financial_math/returns.md#fixed-period-changes)).
 
 - **Request**: a list of `{asset_id, as_of, target_currency?, range_start?}`. `as_of` and `range_start` are any day
   of the calendar, with no first day (D-P4, 26/10/2026; the schema once refused a day before 1 January 1900), and
@@ -884,7 +884,7 @@ An item may also send `range_start`, the first day of the range the page shows, 
 cards (X-R59, decision N80); its limits are in the **Request** bullet above.
 
 - **`range_change`**: `{reference_date, change_abs, change_ratio}`, the house's `range_change()`
-  ([Financial Math Layer](../financial_math.md#fixed-period-changes)). `change_abs = price(as_of) − reference price`,
+  ([Financial Math Layer](../financial_math/returns.md#fixed-period-changes)). `change_abs = price(as_of) − reference price`,
   in the result's `currency`; `change_ratio = price(as_of) / reference price − 1`. Both are null when either price is
   missing, the reference ≤ 0 or the price on `as_of` negative; a price of 0 on `as_of` gives −reference and −1.
 - **Reference**: the price on `range_start`, the last stored price on or before it (one more day in the grouped
@@ -1227,7 +1227,7 @@ box shows a row with **Configure** for each provider not configured, whichever e
 ## ⏸️ Provider Pauses After «Too Many Requests» {: #provider-pauses }
 
 `call_provider(provider, fn, *, timeout, scope=None)` in `core.py` is the one boundary of every
-asset provider call, the [scheduler](../scheduler.md)'s included: live price, refresh (history and
+asset provider call, the [scheduler](../scheduler/index.md)'s included: live price, refresh (history and
 today's quote), the bulk current read, search (streaming too), `resolve_url` and the probe
 (its metadata operation included). Besides
 `NOT_CONFIGURED` and the masking of the secrets

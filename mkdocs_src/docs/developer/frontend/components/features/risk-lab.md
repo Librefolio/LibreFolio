@@ -9,7 +9,7 @@ discloses its results. The **Risk** tab of the Dashboard and of Broker Detail ru
 
 It does not repeat the engine. The request flow, the analytics, the eligibility rules and thresholds, the
 panel controller and the shared benchmark store are in
-[Risk Engine](../../../backend/risk/architecture.md); the mathematics is in
+[Risk Engine](../../../backend/risk/architecture/index.md); the mathematics is in
 [Risk Metrics](../../../../financial-theory/technical-analysis/risk-metrics/index.md); what users see is in
 the [Correlation Tab](../../../../user/assets/correlation.md) and
 [Risk Tab](../../../../user/dashboard/risk.md) user pages.
@@ -79,7 +79,7 @@ for the scope. A change the user makes while rung 2 is loading wins: the late se
 
 The rules behind `POST /api/v1/risk/eligibility` — the reasons, the 20-quote floor, the seven-day
 lateness, `common_range` and `suggested_range` — are in
-[Analysis Eligibility](../../../backend/risk/architecture.md#eligibility). The lab uses the verdicts in
+[Analysis Eligibility](../../../backend/risk/architecture/data_quality.md#eligibility). The lab uses the verdicts in
 three ways:
 
 - **The whole list is asked**, in batches of `ELIGIBILITY_BATCH` (500, `eligibility.ts:49`), after a
@@ -103,7 +103,7 @@ three ways:
 Each section owns a controller (`createRiskPanelController`), and all four are mounted under the panel's
 `{#if analysedIds.length > 0}` (`AssetSetRiskPanel.svelte:847`), so an empty selection never reaches the
 API. Which analytics each section asks for is the table in
-[By Level](../../../backend/risk/architecture.md#by-level).
+[By Level](../../../backend/risk/architecture/plugin_contract.md#by-level).
 
 | Section | Controller | Benchmark |
 |---|---|---|
@@ -126,7 +126,7 @@ API. Which analytics each section asks for is the table in
   trading-day calendar, 30 on an every-day one — as explained in
   [Value at Risk](../../../../financial-theory/technical-analysis/risk-metrics/value-at-risk.md#the-observation-count-is-not-the-history-length).
 - **One calendar per request.** The engine prepares one joint calendar per request from the scope, the
-  window and the currency ([Request Flow](../../../backend/risk/architecture.md#request-flow), step 4).
+  window and the currency ([Request Flow](../../../backend/risk/architecture/request_flow.md#request-flow), step 6).
   Requests that agree on those three share it, so a matrix cell, an L1° row and an L3° dot cover the same
   dates (`AssetSetComparisonLevels.svelte:20-29`). A benchmark joins only L3°'s request, so only L3°'s
   window can move with it; its period line says so. How a short history narrows the calendar is in
@@ -193,7 +193,7 @@ API. Which analytics each section asks for is the table in
 - **Mixed outcomes.** `asset_set_drawdown` needs 2 observations and every other per-asset analytic 20, so
   on a short window L1°'s request returns the drawdown `ok` beside the two VaR instances and the move
   KPI `unavailable` (`AssetSetComparisonLevels.svelte:39-47`; floors in
-  [The Analytics](../../../backend/risk/architecture.md#analytics)).
+  [The Analytics](../../../backend/risk/architecture/plugin_contract.md#analytics)).
 
 ---
 
@@ -272,9 +272,9 @@ title-width rule (`titleWidth()` over `headerWidth()`).
   scope (l.269), and `TornadoChart` drops the weight, contribution and amount columns when no row carries
   them (`levels/l4/TornadoChart.svelte:57-60`).
 - **Lifetime.** A finished replay is discarded when the base signature moves, i.e. the selection or the
-  dates ([The Panel Controller](../../../backend/risk/architecture.md#panel-controller)), and after an
+  dates ([The Panel Controller](../../../backend/risk/architecture/frontend.md#panel-controller)), and after an
   accepted sync (`AssetSetReplaySection.svelte:99`). Coverage, exclusion reasons and the suggested replay
-  period are in [Replay Coverage](../../../backend/risk/architecture.md#replay-coverage).
+  period are in [Replay Coverage](../../../backend/risk/architecture/data_quality.md#replay-coverage).
 
 ---
 
@@ -298,7 +298,7 @@ title-width rule (`titleWidth()` over `headerWidth()`).
   (`levelErrorHealth()`, `levels/partialNotice.ts:49`), in an amber alert
   (`levels/RiskLevelSection.svelte:179`), plus `answer_discarded` (`ANSWER_DISCARDED_CODE`,
   `frontend/src/lib/features/risk/riskPanelController.svelte.ts:57`) once the controller's re-asks are exhausted — the
-  bound and the wording are in [The Panel Controller](../../../backend/risk/architecture.md#panel-controller).
+  bound and the wording are in [The Panel Controller](../../../backend/risk/architecture/frontend.md#panel-controller).
   The section bodies offer **Retry** (`loadBase(true)`) when they have no figure to show, for example
   `AssetSetCorrelationSection.svelte:139`, l.153.
 - **Calculation details.** The frame's `<details>` (`levels/RiskLevelSection.svelte:229`) lists the observations,
@@ -315,7 +315,7 @@ The **Risk** tab of the Dashboard and of Broker Detail mounts `levels/RiskLevels
 `createRiskPanelController`, a header (`levels/RiskPanelHeader.svelte`), the shared notice and four
 levels, L1–L4. The two hosts pass the same props with a different scope. What users see is in the
 [Risk Tab](../../../../user/dashboard/risk.md) user page; which analytics each level asks for is in
-[By Level](../../../backend/risk/architecture.md#by-level).
+[By Level](../../../backend/risk/architecture/plugin_contract.md#by-level).
 
 | Host | Scope | What differs |
 |---|---|---|
@@ -326,8 +326,8 @@ levels, L1–L4. The two hosts pass the same props with a different scope. What 
   otherwise it shows `common.noData` (l.85), or a spinner while the brokers load (l.87-90).
 - **Waves.** The controller opts into `includeDrawdownSummary`, `includeMonthlyVar` and
   `includeCurrentCompositionRiskReturn` (`levels/RiskLevelsPanel.svelte:85-103`; the options are in
-  [The Panel Controller](../../../backend/risk/architecture.md#panel-controller)). The historical wave
-  reads the portfolio's TWRR ([The Primary Series](../../../backend/risk/architecture.md#primary-series)),
+  [The Panel Controller](../../../backend/risk/architecture/frontend.md#panel-controller)). The historical wave
+  reads the portfolio's TWRR ([The Primary Series](../../../backend/risk/architecture/request_flow.md#primary-series)),
   which is why deposits and withdrawals are neither gains nor losses here. Neither host sends a slice, so
   the backtest notice (`backtestDeclared()`, l.249, l.322) never shows on these pages.
 
@@ -348,7 +348,7 @@ levels, L1–L4. The two hosts pass the same props with a different scope. What 
   and only on the summary's own depth (`summaryDepth`, l.396) for a fall above 0. No fallback: a depth
   from `historical_kpi` has no recovery. A total loss has none either: the backend leaves the ratio
   `null` and states the `total_loss_no_recovery` warning, which does not degrade the result
-  ([The Drawdown Episode](../../../backend/risk/architecture.md#drawdown-episode)). The line is drawn at
+  ([The Drawdown Episode](../../../backend/risk/architecture/plugin_contract.md#drawdown-episode)). The line is drawn at
   `L1HowMuchItHurts.svelte:155`; a `null` omits it (l.152), as L1 omits every absent sub-measure.
 - **Current drawdown.** `buildCurrentDrawdown()` returns `null` at a peak (`levelHelpers.ts:454`), so the
   card exists only below one (`L1HowMuchItHurts.svelte:176`). Its *recovery needed* line is the backend's
@@ -373,7 +373,7 @@ levels, L1–L4. The two hosts pass the same props with a different scope. What 
 ### 🧩 Diversification {: #dashboard-diversification }
 
 `levels/L2Diversification.svelte`, over `risk_contribution` (current composition, portfolio scope only:
-[The Analytics](../../../backend/risk/architecture.md#analytics)) and `correlation` (historical wave).
+[The Analytics](../../../backend/risk/architecture/plugin_contract.md#analytics)) and `correlation` (historical wave).
 
 - **Rows.** `buildDivergenceRows()` (`levels/levelHelpers.ts:497`) drops a row without weight or
   contribution (l.485) and sorts on the signed gap `contribution − weight` (l.496). Eight rows show
@@ -400,7 +400,7 @@ current-composition `historical_kpi` and `asset_risk_return` and the on-demand `
 - **Perimeter.** `selectKpiWave()` (`levels/l3Helpers.ts:64`) reads `historical_kpi` from the
   current-composition wave, falling back to the historical one; the title appends
   `risk.levels.l3.perimeter.*` from the answer's `metadata.mode` (`L3RiskAdjusted.svelte:59-61`).
-- **Benchmark.** Picker and store are [Benchmark and Eligibility](../../../backend/risk/architecture.md#benchmark).
+- **Benchmark.** Picker and store are [Benchmark and Eligibility](../../../backend/risk/architecture/frontend.md#benchmark).
   Instead of the lab's `labL3Waits()` ([Requests](#requests)): `measuredAssetIds={[]}`, so a held asset
   may be the benchmark (`L3Benchmark.svelte:158`); an effect asks the comparison once per
   `baseEpoch|benchmark` when the picker reports `set` and the catalogue is `ready` — also when the answer on screen
@@ -431,7 +431,7 @@ current-composition `historical_kpi` and `asset_risk_return` and the on-demand `
 rates scenario (`L4Rates`, RN-25), passed as the `rates` snippet when the scope offers it, or as a `notes`
 snippet pointing to the profile tab when a bond's duration is missing
 (`levels/RiskLevelsPanel.svelte:415-433`), in a collapsible frame that loads the
-[scenario catalogue](../../../backend/risk/architecture.md#scenario-catalog) on first open (l.413).
+[scenario catalogue](../../../backend/risk/architecture/data_quality.md#scenario-catalog) on first open (l.413).
 
 - **Tool selector.** With more than one snippet the level is `selectable` (`L4WhatIf.svelte:81`): one
   *Add:* button per tool (replay, shock, rates, simulation), always in `L4_TOOLS` order (l.7). The open set is read at mount from
@@ -440,7 +440,7 @@ snippet pointing to the profile tab when a bond's duration is missing
   Folding the frame unmounts the body (`levels/RiskLevelSection.svelte:170`) and keeps the controller's
   answers.
 - **Replay.** Controls and lifetime are the lab's ([Replay (L4°)](#replay)); coverage, exclusions and the
-  suggested period are in [Replay Coverage](../../../backend/risk/architecture.md#replay-coverage). On a
+  suggested period are in [Replay Coverage](../../../backend/risk/architecture/data_quality.md#replay-coverage). On a
   weighted scope the excluded weight becomes a zero-return residual
   (`backend/app/services/risk_plugins/stress/plugin.py:562`), worded by `excludedHeader()`
   (`levels/l4/L4Replay.svelte:205`). `showMoney` follows the result's scope
@@ -450,7 +450,7 @@ snippet pointing to the profile tab when a bond's duration is missing
   (`levels/l4/L4Shock.svelte:82`); nothing runs without buckets (l.73); editing a bucket clears the
   preset and the answer (l.91); a note shows when `classification_coverage < 1` (l.170).
 - **Simulation.** Defaults and the five modes are in
-  [Simulation Parameters](../../../backend/risk/architecture.md#simulation-parameters). In the UI the
+  [Simulation Parameters](../../../backend/risk/architecture/quant_workers.md#simulation-parameters). In the UI the
   sampling select exists for GBM only (`levels/l4/L4Simulation.svelte:62`), the seed input is hidden on
   QMC (l.64), and `SOBOL_START_INDEX` is fixed at 0 (l.45). The answer shows the terminal mean, the
   probability of loss and the P5–P95 band (l.216-222), the drift-uncertainty note (l.225) and
@@ -483,14 +483,14 @@ snippet pointing to the profile tab when a bond's duration is missing
   (`levels/RiskPanelHeader.svelte:98`); the Dashboard's own Refresh bumps `refreshVersion` (Dashboard host,
   l.695-698), which the controller turns into `loadBase(true)`
   (`frontend/src/lib/features/risk/riskPanelController.svelte.ts:647-656`). Re-asks, `answer_discarded`,
-  the page cache and `loadError` are in [The Panel Controller](../../../backend/risk/architecture.md#panel-controller).
+  the page cache and `loadError` are in [The Panel Controller](../../../backend/risk/architecture/frontend.md#panel-controller).
   A price catch-up reloads the base waves on screen by itself, in silence (`loadBase(false, true)`),
   not through `refreshVersion`; the on-demand analyses are left alone.
   Here `onrefreshfailed` toasts `risk.states.loadFailed` (`RiskLevelsPanel.svelte:82`),
   `setTweenHydration()` stops cached cards from counting up (l.106), and `loadError` replaces the notice
   and the levels (l.328).
 - **Signature.** A new period, currency or scope discards the on-demand answers and relaunches only those
-  in flight ([The Panel Controller](../../../backend/risk/architecture.md#panel-controller)); L3's
+  in flight ([The Panel Controller](../../../backend/risk/architecture/frontend.md#panel-controller)); L3's
   comparison is asked again by its own effect (`levels/L3Benchmark.svelte:84-92`).
 - **Manual links.** Every level's book icon opens the risk-metrics index without an anchor, which would
   break on the translated sites (`levels/RiskLevelsPanel.svelte:331-333`); cards and second rows link their own
@@ -502,7 +502,7 @@ snippet pointing to the profile tab when a bond's duration is missing
 
 - 📘 **[Correlation Tab](../../../../user/assets/correlation.md)** — the user page
 - 📗 **[Risk Tab](../../../../user/dashboard/risk.md)** — the Dashboard's user page
-- 📉 **[Risk Engine](../../../backend/risk/architecture.md)** — request flow, analytics, eligibility, controller and benchmark store
+- 📉 **[Risk Engine](../../../backend/risk/architecture/index.md)** — request flow, analytics, eligibility, controller and benchmark store
 - 🧺 **[AssetPickerPanel](../core-ui/select.md#assetpickerpanel)** — the panel behind the lab's **+**
 - 🛡️ **[DataQualityBanner](../../data-quality-banner.md)** — the banner above the sections
 - 📊 **[Risk Metrics](../../../../financial-theory/technical-analysis/risk-metrics/index.md)** — the mathematics

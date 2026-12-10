@@ -83,4 +83,4 @@ and one **Deposit** for the cash balance when it is not zero, all on the snapsho
 
 ## 🔗 Developer Reference
 
-→ [BRIM Architecture — Intesa Sanpaolo notes](../../../developer/backend/brim/architecture.md#plugin-intesa)
+→ [BRIM Architecture — Intesa Sanpaolo notes](../../../developer/backend/brim/architecture/plugin_notes.md#plugin-intesa)
