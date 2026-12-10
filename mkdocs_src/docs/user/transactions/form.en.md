@@ -92,45 +92,10 @@ When every field is correct, the button asks the server, as it always did, and s
 
 ## 📎 Linked charges {: #linked-charges }
 
-A **Fee** or a **Tax** can be linked to the transaction it was paid for: the commission on a purchase, the tax withheld on a dividend. The charge stays a transaction of its own, with its own amount, currency and note; the link only says what it belongs to.
-
-- **Which transactions can have charges**: a **Buy**, a **Sell**, a **Dividend**, an **Interest**, a **Deposit** or a **Withdrawal**.
-- **Which charges fit**: the same broker, and the same asset (or no asset, when the transaction has none). The date and the currency are free.
-- **Pairs**: a row of a transfer or an exchange can be neither a charge nor a transaction with charges. Split the pair first ([Link or unlink a pair](index.md#link-pairs)).
-- **New groups move together**: in the bulk workspace, while a transaction and its charges are all new rows, they share the broker and the asset. Change either in the form of the transaction or of one of its charges, and every row of the group changes too; the dates stay their own. The form says so under the broker. A saved row cannot change broker or asset, so it cannot move with the group: when you change the broker or the asset of a new charge whose transaction also has saved charges, a window names them first. **Unlink** takes them out of the group, and the transaction and its new charges take the new value; **Cancel** keeps the old one. A Buy that becomes a Deposit or a Withdrawal, which have no asset, takes the asset away from its new charges too.
-- **A new type that ends the link**: in the bulk workspace a new row can change its type freely, but a link joins only a charge (a Fee or a Tax) and a transaction that can have charges. So when a new charge that is linked becomes another type, such as a Deposit or a transfer, or a new transaction with linked charges becomes a type that cannot have them, a window first names the rows at the other end. **Cancel** keeps the old type. **Unlink** changes the type and unlinks them: they stay as transactions of their own, and a new charge keeps the broker, asset and date it had. **Delete…** appears only when everything at the other end is new: on a charge it deletes its transaction, if this was its last charge; on a transaction it deletes its charges. Nothing goes before **Apply**, and nothing is saved before **Save All**. A Fee that becomes a Tax, or a Buy that becomes a Deposit, keeps its links. Giving an asset to a new charge of a new Deposit or Withdrawal, which have no asset, opens the same window, with the same answers.
-
-In the form, you change the links in the [bulk workspace](index.md#bulk-workspace), and **Save All** writes them with the rest. When you open a transaction from the list, the form is read-only: you see its links and can move between them, nothing more. The list has its own quick **Link** and delete — see [Linked charges](index.md#linked-charges).
-
-### 💳 On the transaction: Linked charges
-
-The form of a Buy, a Sell, a Dividend, an Interest, a Deposit or a Withdrawal lists its charges in **Linked charges**:
-
-- **+ Fee** and **+ Tax** add a new charge: type its amount (in the transaction's currency unless you pick another) and, if you like, a note. It takes the transaction's broker, asset and date. A new charge without an amount shows *Enter the amount of this charge*, and **Apply** waits.
-- **Link an existing charge…** picks Fees and Taxes of the same broker and asset that are not linked to anything yet. In the bulk editor it also offers the rows of the batch you have not saved yet, named by their row number, and the charges you unlinked there; a row you marked for deletion, or linked to another transaction there, is not offered. Picking a row of the batch moves that row under this transaction: it is never copied.
-- A transaction already saved keeps its broker and asset. So if a charge already saved is linked to a new transaction, or a new charge to a saved one, changing the broker or the asset first opens a window: it names the saved transactions that would be unlinked and says how to keep them together (clone them with the new values and delete the originals). **Cancel** leaves the old value.
-- **Unlink** takes a charge out of the list: it stays as a transaction of its own. It is there for a saved charge and, in the bulk editor, for a new one already in the batch; a charge you are still typing has only **Delete**, which takes it away. **Delete** on a saved charge deletes it.
-
-Under the list, a read-only line adds it up: **Total charged** on a Buy or a Withdrawal (the amount plus its charges), **Net received** on a Sell, a Dividend, an Interest or a Deposit (the amount minus its charges). There is one figure per currency: a charge in another currency is never converted.
-
-!!! example "Example"
-
-    You buy shares for 1,000.00 EUR, with a 2.00 EUR commission and a 1.00 EUR transaction tax. Add **+ Fee** with *2.00* and **+ Tax** with *1.00*: the line shows a **Total charged** of 1,003.00 EUR. Had the tax been charged in USD, you would read two figures, one in EUR and one in USD.
-
-### 🔗 On the charge: Linked to
-
-The form of a Fee or a Tax shows **Linked to**: the transaction it belongs to, with its type, number, date and amount.
-
-- A transaction not saved yet is named by its row in the bulk editor, such as *row 3*.
-- **Unlink**: when you save, the charge becomes a transaction of its own.
-- **Link to a transaction…** appears on a charge with no link: pick a transaction of the same broker and asset. It shows as *Will be linked when saved*, and **Undo** drops it.
-- In the bulk editor, **Link to a transaction…** also lists the rows not saved yet, named by their row, and leaves out the transactions you marked for deletion or changed there. Once linked, the charge and that new transaction keep the same broker and asset.
-
-### 👁️ Open
-
-**Open** (the eye) on a charge, or on its transaction in **Linked to**, shows that transaction in the same window. When you go from a charge to its transaction, the charge is highlighted in the list. If you have changed something, the form asks first whether to discard it.
-
-From the Transactions list the window stays read-only. In the bulk workspace, **Open** also brings that transaction into the workspace as a row, ready to edit; just bringing it in is not a change, so closing the workspace afterwards does not ask to discard anything. A transaction marked for deletion asks first whether to restore it. In the bulk workspace **Open** also moves between rows not saved yet.
+A **Fee** or a **Tax** can be linked to the transaction it was paid for. The form of a Buy, a Sell, a Dividend, an
+Interest, a Deposit or a Withdrawal lists its charges in **Linked charges**, with **+ Fee**, **+ Tax** and the
+**Total charged** or **Net received** line; the form of a Fee or a Tax shows **Linked to**. How to use both:
+[Linked charges in the form](linked-charges/form.md).
 
 ---
 
@@ -170,5 +135,5 @@ A transfer needs two different brokers, an exchange two different currencies. Tw
 ## 🔗 Related
 
 - 📋 **[Transactions](index.md)** — the list, the filters and the bulk workspace
-- 📎 **[Linked charges in the list](index.md#linked-charges)** — fold, link and delete charges from the Transactions page
+- 📎 **[Linked charges](linked-charges/index.md)** — what they are, in the form, in the list and the workspace
 - 📥 **[Import from Broker](import/index.md)** — skip manual entry with a BRIM import
