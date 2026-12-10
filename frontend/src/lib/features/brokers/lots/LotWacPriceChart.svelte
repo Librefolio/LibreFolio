@@ -676,7 +676,7 @@
         const eventTypeTransferIn = $_('brokers.lots.chartMarkers.eventType.TRANSFER_IN');
         const eventTypeTransferOut = $_('brokers.lots.chartMarkers.eventType.TRANSFER_OUT');
         const pmc = $_('dashboard.pmc');
-        const openingValue = translateOr($_, 'brokers.lots.chartMarkers.openingValue', 'Opening value');
+        const openingValue = translateOr($_, 'brokers.lots.openingValue', 'Opening Value');
         const quantitySold = translateOr($_, 'brokers.lots.chartMarkers.quantitySold', 'Quantity sold');
         const residualQuantity = translateOr($_, 'brokers.lots.chartMarkers.residualQuantity', 'Residual quantity');
         const salePrice = translateOr($_, 'brokers.lots.chartMarkers.salePrice', 'Sale price');
