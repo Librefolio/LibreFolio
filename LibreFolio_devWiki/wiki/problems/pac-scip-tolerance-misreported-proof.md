@@ -78,4 +78,4 @@ None released. During the review rounds, a plan could carry a stronger claim tha
 | Planner tests | `backend/test_scripts/test_services/test_pac_planner_planner.py` |
 | Robustness probe | `backend/test_scripts/diagnostics/pac_solver_robustness_probe.py` |
 | User doc («What the calculation engine does») | `mkdocs_src/docs/user/tools/pac-allocator/index.en.md` |
-| Robustness plan (row 12) | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacSolverRobustness.prompt.md` |
+| Robustness plan (row 12) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacSolverRobustness.prompt.md` |

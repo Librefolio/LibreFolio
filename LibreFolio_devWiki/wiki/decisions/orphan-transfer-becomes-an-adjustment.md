@@ -107,5 +107,5 @@ unchanged: it still takes the sender's Auto cost when it has none.
 | The post-migration fix for the other halves | `backend/app/db/post_migration/orphan_pair_halves.py` |
 | Decision 47: tests of the split and the promote | `backend/test_scripts/test_services/test_transaction_cost_basis_rule.py` |
 | Decision 47: tests of the lone legs | `backend/test_scripts/test_services/test_lone_transfer_legs.py` |
-| The plan of the lot | `LibreFolio_developer_journal/Release_2/Phase_1/04_importTransactions/plan-phase01ImportTransactions.prompt.md` |
-| Backlog V-3 | `LibreFolio_developer_journal/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
+| The plan of the lot | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/04_importTransactions/plan-phase01ImportTransactions.prompt.md` |
+| Backlog V-3 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |

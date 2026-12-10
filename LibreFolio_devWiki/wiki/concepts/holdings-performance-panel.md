@@ -147,6 +147,6 @@ independent of the Holdings/Performance renaming, but ships in the same refactor
 | Schemas (`OtherPeriodEffect`, extended `AssetPeriodContribution`) | `backend/app/schemas/portfolio.py` |
 | Backend tests | `backend/test_scripts/test_services/test_financial/test_portfolio_service.py` |
 | API test | `backend/test_scripts/test_api/test_portfolio_api.py` |
-| Design doc | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/lowDashboard/Low-dashboard_refactor.md` |
-| Implementation notes | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/lowDashboard/Low-dashboard_implementation_notes.md` |
-| Gap analysis | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/lowDashboard/Low-dashboard_gap_analysis.md` |
+| Design doc | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/lowDashboard/Low-dashboard_refactor.md` |
+| Implementation notes | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/lowDashboard/Low-dashboard_implementation_notes.md` |
+| Gap analysis | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/lowDashboard/Low-dashboard_gap_analysis.md` |

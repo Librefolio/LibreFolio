@@ -3,7 +3,7 @@ title: "Phase 0 / 11 — feedback group B: API contracts and Runes components (S
 category: source
 source_type: plan
 date_ingested: 2026-10-09
-original_path: LibreFolio_developer_journal/Release_2/phases/11_feedbackContractsRunes/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/11_feedbackContractsRunes/
 tags: [phase0, release2, api-contract, svelte5, runes, fx, toasts, ai-export, signals, workstream-b]
 related:
   - features/F-016
@@ -64,8 +64,8 @@ created from the Assets page.
 
 | Role | Path |
 |------|------|
-| Plan (B00–B10) | `LibreFolio_developer_journal/Release_2/phases/11_feedbackContractsRunes/plan-phase00FeedbackContractsRunes.prompt.md` |
-| Plan (R1-01…06) | `LibreFolio_developer_journal/Release_2/phases/11_feedbackContractsRunes/plan-phase00FeedbackContractsRunesBugfixRound1.prompt.md` |
+| Plan (B00–B10) | `LibreFolio_developer_journal/librefolio/Release_2/phases/11_feedbackContractsRunes/plan-phase00FeedbackContractsRunes.prompt.md` |
+| Plan (R1-01…06) | `LibreFolio_developer_journal/librefolio/Release_2/phases/11_feedbackContractsRunes/plan-phase00FeedbackContractsRunesBugfixRound1.prompt.md` |
 | FX route schema (`is_chain`, `providers_used`) | `backend/app/schemas/fx.py` |
 | Signal result rule tables | `backend/app/schemas/signals.py` |
 | AI Export typed guards (example) | `backend/app/services/ai_export/temporal/plan.py` |

@@ -70,6 +70,6 @@ funzionava e collegarlo **prima di metterci a fare le prove**», and the instruc
 | The report without P1's branch | `backend/app/services/portfolio_service.py` |
 | Report tests (twelve sections, 422 on the old field) | `backend/test_scripts/test_api/test_portfolio_api.py` |
 | Tools user page (the withdrawn Rebalancer) | `mkdocs_src/docs/user/tools/index.en.md` |
-| Remediation plan (§3, §5) | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacRebalancerRemediation.prompt.md` |
-| Residue removal | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacP1ResidueRemoval.prompt.md` |
-| Final removal (row 13) | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacP1FinalRemoval.prompt.md` |
+| Remediation plan (§3, §5) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacRebalancerRemediation.prompt.md` |
+| Residue removal | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacP1ResidueRemoval.prompt.md` |
+| Final removal (row 13) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacP1FinalRemoval.prompt.md` |

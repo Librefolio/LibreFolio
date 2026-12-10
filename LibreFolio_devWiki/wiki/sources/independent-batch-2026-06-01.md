@@ -3,7 +3,7 @@ title: "Batch 4: Five Independent Mini-Plans (Log Audit, Candlestick, FxRange, L
 category: source
 source_type: plan
 date_ingested: 2026-06-01
-original_path: LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-*-subplan/plan-independent-*.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-*-subplan/plan-independent-*.prompt.md
 tags: [backend, frontend, logging, charts, fx, cache, signals, independent]
 related: [features/F-076, features/F-080, features/F-086, features/F-039, features/F-072, concepts/log-level-policy, concepts/image-preview-cache-pattern]
 ---

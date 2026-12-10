@@ -75,4 +75,4 @@ the spec still dates the event before today.
 | Events planned by the Scheduled Investment provider | `backend/app/services/asset_source_providers/scheduled_investment/plugin.py` |
 | Upsert of the provider events, matched on their own source | `backend/app/services/assets/event_store.py` |
 | E2E with the workaround (`setFormDate`, the comment on `history_end`) | `frontend/e2e/transactions/tx-event-create-exists.spec.ts` |
-| Plan 04, section E1, step 3 | `LibreFolio_developer_journal/Release_2/Phase_1/04_importTransactions/plan-phase01ImportTransactions.prompt.md` |
+| Plan 04, section E1, step 3 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/04_importTransactions/plan-phase01ImportTransactions.prompt.md` |

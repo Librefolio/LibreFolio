@@ -48,7 +48,7 @@ The auth handlers ran bcrypt — CPU-bound, about 0.24 s per check — directly 
 event loop: [[problems/bcrypt-blocks-the-event-loop]] (V-16).
 
 ## Source
-`LibreFolio_developer_journal/knowledge_base/05_project_conventions.md` — "⚠️ Async I/O Rule" section
+`LibreFolio_developer_journal/librefolio/knowledge_base/05_project_conventions.md` — "⚠️ Async I/O Rule" section
 
 ## Source files
 

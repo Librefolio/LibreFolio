@@ -39,4 +39,4 @@ text. The coordinator's register keeps the recipe.
 | Role | Path |
 |------|------|
 | The runner's utility catalogue | `scripts/test_runner/_frontend_utility.py` |
-| Journal (register, R2-116) | `LibreFolio_developer_journal/Release_2/Phase_0/02_riskfolioIntegration/implementation_2/REGISTRO.md` |
+| Journal (register, R2-116) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/implementation_2/REGISTRO.md` |

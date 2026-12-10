@@ -132,5 +132,5 @@ repairs it.
 | Banner sync range (±7 days, capped at today) | `frontend/src/lib/utils/sync/syncRange.ts` |
 | Full history on pair creation (D1) | `frontend/src/lib/services/fxCreationSync.ts` |
 | User doc: provider as the authority on sync | `mkdocs_src/docs/user/fx/sync.en.md` |
-| Plan, decisions D1-D7 and §11 | `LibreFolio_developer_journal/Release_2/phases/28_fxDashboardSync/plan-phase00FxDashboardSync.prompt.md` |
-| Backlog item N-9 | `LibreFolio_developer_journal/Release_2/Phase_0/38_postReleaseBacklog/README.md` |
+| Plan, decisions D1-D7 and §11 | `LibreFolio_developer_journal/librefolio/Release_2/phases/28_fxDashboardSync/plan-phase00FxDashboardSync.prompt.md` |
+| Backlog item N-9 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/38_postReleaseBacklog/README.md` |

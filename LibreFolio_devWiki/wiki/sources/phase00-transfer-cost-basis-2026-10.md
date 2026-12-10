@@ -3,7 +3,7 @@ title: "Phase 0 / 40 — the cost of transfers in Auto and of promotes (workstre
 category: source
 source_type: plan
 date_ingested: 2026-10-12
-original_path: LibreFolio_developer_journal/Release_2/phases/40_transferCostBasis/plan-phase00TransferCostBasis.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/40_transferCostBasis/plan-phase00TransferCostBasis.prompt.md
 tags: [phase0, release2, workstream-p, wac, cost-basis, transfer, promote]
 related:
   - decisions/transfer-auto-cost-from-sending-broker
@@ -41,6 +41,6 @@ step B found it never ingested.
 
 | Role | Path |
 |------|------|
-| Plan 40 | `LibreFolio_developer_journal/Release_2/phases/40_transferCostBasis/plan-phase00TransferCostBasis.prompt.md` |
+| Plan 40 | `LibreFolio_developer_journal/librefolio/Release_2/phases/40_transferCostBasis/plan-phase00TransferCostBasis.prompt.md` |
 | The fixes | `backend/app/services/transactions/transaction_service.py`, `backend/app/services/transactions/transaction_batch_stages.py` |
 | The tests | `backend/test_scripts/test_api/test_wac_inline.py`, `backend/test_scripts/test_api/test_transactions_batch_split_promote.py` |

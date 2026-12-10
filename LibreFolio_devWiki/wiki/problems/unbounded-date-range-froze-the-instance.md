@@ -87,4 +87,4 @@ So the bound stays at tomorrow. The far-future suites lift it through a test sea
 | AI Export runtime | `backend/app/services/ai_export/runtime_service.py` |
 | Tests | `backend/test_scripts/test_services/test_financial/test_date_range_bounds.py` |
 | Tests (AI Export) | `backend/test_scripts/test_services/test_ai_export_period_bounds.py` |
-| Plan | `LibreFolio_developer_journal/Release_2/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md` |

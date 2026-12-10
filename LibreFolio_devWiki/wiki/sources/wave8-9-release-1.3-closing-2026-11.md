@@ -3,7 +3,7 @@ title: "Waves 8 and 9 — the 1.3 closing: space limit enforced, restore from a 
 category: source
 source_type: meeting
 date_ingested: 2026-11-07
-original_path: "DECISIONI-ondata8-20261106.md, DECISIONI-giro2-backup-20261107.md, TRIAGE-feedback-ottobre-20261107.md, kickoff-w8.md, kickoff-w9-backup.md, kickoff-w9-email-guida.md, kickoff-w9-ottobre.md (coordinator files, outside the repository); commits of dev_release2 06–07/11/2026; LibreFolio_developer_journal/Release_2/Phase_2/ATTIVITA_INIZIO_1.4.md"
+original_path: "DECISIONI-ondata8-20261106.md, DECISIONI-giro2-backup-20261107.md, TRIAGE-feedback-ottobre-20261107.md, kickoff-w8.md, kickoff-w9-backup.md, kickoff-w9-email-guida.md, kickoff-w9-ottobre.md (coordinator files, outside the repository); commits of dev_release2 06–07/11/2026; LibreFolio_developer_journal/librefolio/Release_2/Phase_2/ATTIVITA_INIZIO_1.4.md"
 tags: [release-1.3, wave-8, wave-9, backup, restore, storage, dashboard, risk, pac, email, docs, gallery]
 related:
   - decisions/storage-limit-enforced
@@ -112,4 +112,4 @@ PAC solver, an `N_eff` measured on priced positions only, a backend threshold fo
 | WebP conversion | `scripts/gallery_webp.py` |
 | Docs theme hook | `mkdocs_src/hooks/lf_theme_tokens.py` |
 | Changelog of 1.3 | `CHANGELOG.md` |
-| 1.4 start list | `LibreFolio_developer_journal/Release_2/Phase_2/ATTIVITA_INIZIO_1.4.md` |
+| 1.4 start list | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/ATTIVITA_INIZIO_1.4.md` |

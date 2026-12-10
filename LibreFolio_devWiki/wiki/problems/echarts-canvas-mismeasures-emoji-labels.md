@@ -48,4 +48,4 @@ One review round of the redesign (F-3b V5-A). No data impact.
 | Matrix | `frontend/src/lib/features/risk/CorrelationHeatmap.svelte` |
 | `plainName`, `nameOrder`, `heatmapLayout` | `frontend/src/lib/features/risk/correlationHelpers.ts` |
 | Tests | `frontend/src/lib/features/risk/correlationHelpers.test.ts` |
-| Journal | `LibreFolio_developer_journal/Release_2/Phase_0/02_riskfolioIntegration/implementation_2/progress/F-laboratorio-postmerge.md` |
+| Journal | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/implementation_2/progress/F-laboratorio-postmerge.md` |

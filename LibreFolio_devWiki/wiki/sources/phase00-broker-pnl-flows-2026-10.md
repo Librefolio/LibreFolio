@@ -3,7 +3,7 @@ title: "Phase 0 / 41 — broker P&L lines without jumps at transfers, then F: on
 category: source
 source_type: plan
 date_ingested: 2026-10-12
-original_path: LibreFolio_developer_journal/Release_2/Phase_0/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_0/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md
 tags: [phase0, release2, workstream-i, lot-41, portfolio-engine, broker-pnl, internal-transfers, broker-cards, native-cash, fx, ai-export]
 related:
   - decisions/native-cash-daily-revaluation
@@ -80,8 +80,8 @@ the engine (train 32), the broker cards read from the engine (step H, train 35) 
 
 | Role | Path |
 |------|------|
-| The plan (§0–§17) | `LibreFolio_developer_journal/Release_2/Phase_0/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md` |
-| Backlog section I | `LibreFolio_developer_journal/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
+| The plan (§0–§17) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md` |
+| Backlog section I | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
 | Native cash | `backend/app/services/financial_math/native_cash.py` |
 | Internal flows, transfer legs, revaluation | `backend/app/services/financial_math/portfolio/daily_state.py` |
 | Cards, histories, contributions | `backend/app/services/portfolio_service.py` |

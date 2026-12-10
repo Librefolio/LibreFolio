@@ -188,5 +188,5 @@ later purchases.
 | Average-cost unit tests | `backend/test_scripts/test_services/test_financial_math/test_average_cost.py` |
 | Builder replay of the cost steps (`TestCostConversionThroughAverageCosts`) | `backend/test_scripts/test_services/test_financial/test_portfolio_engine/test_daily_state_builder.py` |
 | Developer docs | `mkdocs_src/docs/developer/backend/transactions/wac/index.md` |
-| Math spec | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/portfolio_engine_architecture_v2.md` §4.5 |
-| Architectural analysis | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/ARCHITECTURE_CURRENT_STATE.md` §4 |
+| Math spec | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/portfolio_engine_architecture_v2.md` §4.5 |
+| Architectural analysis | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/ARCHITECTURE_CURRENT_STATE.md` §4 |

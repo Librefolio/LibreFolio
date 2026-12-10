@@ -34,7 +34,7 @@ Table view: DataTable component with sortable columns, filters
 - Table uses the generic `DataTable` component from `frontend/src/lib/components/table/`
 
 ## Source
-`LibreFolio_developer_journal/knowledge_base/00_project_overview.md` — "Dual View" entry
+`LibreFolio_developer_journal/librefolio/knowledge_base/00_project_overview.md` — "Dual View" entry
 
 ## Source files
 

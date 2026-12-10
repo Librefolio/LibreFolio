@@ -62,4 +62,4 @@ already knew the cure: the migration tests had always passed `-x sqlalchemy.url=
 | `get_settings()` recomputes `DATABASE_URL` | `backend/app/config/__init__.py` |
 | CLI reference | `mkdocs_src/docs/admin/cli_tools.en.md` |
 | Migration tests (always `-x sqlalchemy.url=`) | `backend/test_scripts/test_db/test_post_migration.py` |
-| Plan | `LibreFolio_developer_journal/Release_2/phases/28_fxDashboardSync/plan-phase00DbPathArgument.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/28_fxDashboardSync/plan-phase00DbPathArgument.prompt.md` |

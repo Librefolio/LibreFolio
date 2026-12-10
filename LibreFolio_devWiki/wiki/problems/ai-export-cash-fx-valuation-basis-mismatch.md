@@ -77,7 +77,7 @@ The 27 July Phase 0 gate retained the corrected denominator through the cross-do
 
 | Role | Path |
 |------|------|
-| Final plan and archive index | `LibreFolio_developer_journal/Release_2/phases/01_signalMigration/02_aiExport/plan-phase00AiExportBackendSnapshotImplementation.prompt.md`, `LibreFolio_developer_journal/Release_2/phases/01_signalMigration/02_aiExport/README.md` |
+| Final plan and archive index | `LibreFolio_developer_journal/librefolio/Release_2/phases/01_signalMigration/02_aiExport/plan-phase00AiExportBackendSnapshotImplementation.prompt.md`, `LibreFolio_developer_journal/librefolio/Release_2/phases/01_signalMigration/02_aiExport/README.md` |
 | Portfolio payload (successor to the deleted assembler) | `backend/app/services/ai_export/components/payloads/portfolio_broker.py` |
 | Portfolio financial components (cash totals, balances, allocations) | `backend/app/services/ai_export/components/portfolio_financial.py` |
 | Composition entrypoint | `backend/app/services/ai_export/composer.py` |

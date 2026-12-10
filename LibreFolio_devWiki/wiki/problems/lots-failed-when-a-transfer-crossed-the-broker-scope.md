@@ -90,4 +90,4 @@ result would differ from the Dashboard's broker view. The boundary reading is on
 | Tests (service) | `backend/test_scripts/test_services/test_financial/test_lots_transfer_scope_boundary.py` |
 | Tests (AI Export) | `backend/test_scripts/test_services/test_ai_export_broker_fifo_summary_scope_boundary.py` |
 | Developer docs | `mkdocs_src/docs/developer/backend/transactions/lots_analysis_service/index.md` |
-| Plan | `LibreFolio_developer_journal/Release_2/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md` |

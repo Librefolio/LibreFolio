@@ -87,4 +87,4 @@ since landed — `delete_ids` is in `backend/app/schemas/assets/events.py`.)*
 | Shared data editor (match keys) | `frontend/src/lib/components/ui/data-editor/DataEditor.svelte` |
 | Events CSV import (`value` alias) | `frontend/src/lib/features/assets/EventDataImportModal.svelte` |
 | API tests | `backend/test_scripts/test_api/test_assets_events.py` |
-| Plan | `LibreFolio_developer_journal/Release_2/phases/20_performanceCharts/plan-phase00PerformanceChartsBugfix-AssetEvents.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/20_performanceCharts/plan-phase00PerformanceChartsBugfix-AssetEvents.prompt.md` |

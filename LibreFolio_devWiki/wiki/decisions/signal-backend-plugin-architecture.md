@@ -57,4 +57,4 @@ The July brainstorm that put the signals first in Release 2: [[sources/release2-
 | FX adapter | `backend/app/api/v1/fx/currencies.py` |
 | Frontend catalog/renderer | `frontend/src/lib/features/signals/catalogMapper.ts`, `backendRenderer.ts` |
 | Bulk request/result mapping | `frontend/src/lib/features/signals/requestBuilder.ts`, `resultMapper.ts` |
-| Execution plan | `LibreFolio_developer_journal/Release_2/phases/01_signalMigration/plan-phase00SignalsBackendMigrationImplementation.prompt.md` |
+| Execution plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/01_signalMigration/plan-phase00SignalsBackendMigrationImplementation.prompt.md` |

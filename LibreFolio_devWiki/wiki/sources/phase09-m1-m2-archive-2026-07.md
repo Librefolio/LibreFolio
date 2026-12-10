@@ -3,7 +3,7 @@ title: "Phase 09 Milestone 1 & 2 — Archival + Exhaustive Verification (2026-07
 category: source
 source_type: plan
 date_ingested: 2026-07-07
-original_path: LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/ (Milestone_1/, Milestone_2/)
+original_path: LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/ (Milestone_1/, Milestone_2/)
 tags: [phase09, archive, portfolio, dashboard, holdings, performance, mwrr, twrr, verification, closeout]
 related:
   - entities/portfolio-engine
@@ -28,8 +28,8 @@ related:
 
 Phase 09 Milestone 1 (backend/API portfolio foundations — TWRR/MWRR, unified endpoints) and Milestone 2
 (Dashboard Home, Portfolio Calculation Engine, Positions/Performance panel) were archived via `git mv` from
-`LibreFolio_developer_journal/RoadmapV4_UI/phase-09-subplan/` into
-`LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/`, alongside cross-cutting root docs
+`LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phase-09-subplan/` into
+`LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/`, alongside cross-cutting root docs
 (`implementation_roadmap.md`, `plan_financial_algorithms.md`, `plan_ui_dashboard.md`,
 `report_asset_level_contribution_gap_analysis.md`, `report_dashboard_bottom_widgets_analysis.md`,
 `plan-gallery-update.prompt.md`). Milestone 3 (Broker UI v2 redesign) remains active and was NOT archived.
@@ -125,12 +125,12 @@ future ingests.
 
 | Role | Path |
 |------|------|
-| Archived index (new) | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/README.md` |
-| Active M3 index (root) | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/README.md` |
-| Phase status doc | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-dashboard.md` |
-| M1 backend plans | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_1/` |
-| M2 dashboard + engine plans | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/` |
-| Holdings/Performance refactor notes | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/lowDashboard/Low-dashboard_implementation_notes.md` |
+| Archived index (new) | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/README.md` |
+| Active M3 index (root) | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/README.md` |
+| Phase status doc | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-dashboard.md` |
+| M1 backend plans | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_1/` |
+| M2 dashboard + engine plans | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/` |
+| Holdings/Performance refactor notes | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/lowDashboard/Low-dashboard_implementation_notes.md` |
 | Service (get_summary, get_positions_contribution) | `backend/app/services/portfolio_service.py` |
 | Engine | `backend/app/services/financial_math/portfolio/engine.py` |
 | Failing test (unrelated) | *deleted 2026-07-14* (test_transaction_implied.py, no successor) — [[problems/test-transaction-implied-constructor-mismatch]] |

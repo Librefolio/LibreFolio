@@ -39,4 +39,4 @@ data cannot be skipped for one of them.
 | Role | Path |
 |------|------|
 | `loadChartData()` | `frontend/src/routes/(app)/assets/[id]/+page.svelte` |
-| Journal | `LibreFolio_developer_journal/Release_2/phases/05_cleanAudit/17_stabilizzazione_suite_completa.md` |
+| Journal | `LibreFolio_developer_journal/librefolio/Release_2/phases/05_cleanAudit/17_stabilizzazione_suite_completa.md` |

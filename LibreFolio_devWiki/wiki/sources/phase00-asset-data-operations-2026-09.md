@@ -3,7 +3,7 @@ title: "Phase 0 / 17 — asset data operations: bond categories, distributions C
 category: source
 source_type: plan
 date_ingested: 2026-10-09
-original_path: LibreFolio_developer_journal/Release_2/phases/17_assetDataOperations/plan-phase00AssetDataOperations.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/17_assetDataOperations/plan-phase00AssetDataOperations.prompt.md
 tags: [phase0, release2, assets, classification, bonds, csv, delete, transactions]
 related:
   - features/F-095
@@ -48,7 +48,7 @@ None.
 
 | Role | Path |
 |------|------|
-| Plan | `LibreFolio_developer_journal/Release_2/phases/17_assetDataOperations/plan-phase00AssetDataOperations.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/17_assetDataOperations/plan-phase00AssetDataOperations.prompt.md` |
 | Sector taxonomy (bonds) | `backend/app/utils/asset/sector.py` |
 | Distributions CSV import | `frontend/src/lib/features/assets/DistributionDataImportModal.svelte` |
 | Distribution editor | `frontend/src/lib/components/ui/input/DistributionEditor.svelte` |

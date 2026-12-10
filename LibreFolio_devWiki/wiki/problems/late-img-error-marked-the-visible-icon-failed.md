@@ -69,6 +69,6 @@ With a working favicon the same race was only cosmetic. The diagnosis written wh
 | The component | `frontend/src/lib/components/ui/display/BrokerIcon.svelte` |
 | Component tests | `frontend/src/lib/components/ui/display/BrokerIcon.test.ts` |
 | Chain tests | `frontend/src/lib/utils/broker/__tests__/brokerIconChain.test.ts` |
-| Plan 48 (H1, the fix) | `LibreFolio_developer_journal/Release_2/Phase_0/48_uiPolish/plan-phase00UiPolish.prompt.md` |
+| Plan 48 (H1, the fix) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/48_uiPolish/plan-phase00UiPolish.prompt.md` |
 | The plugin-icon list and its retry (C-57, W6-8) | `frontend/src/lib/utils/broker/brokerHelpers.ts` |
-| Backlog (C-56, C-57) | `LibreFolio_developer_journal/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
+| Backlog (C-56, C-57) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |

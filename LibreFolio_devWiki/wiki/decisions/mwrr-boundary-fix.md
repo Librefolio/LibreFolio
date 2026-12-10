@@ -61,7 +61,7 @@ This is the standard XIRR/MWRR formula: initial investment (negative) + intermed
   `period_mwrr()` and `period_mwrr_series()` of `returns.py`, which run the same solve from the first snapshot's NAV)
 - [[decisions/mwrr-solver-newton-cap]] — the solver choice, superseded on 2026-10-15 by a verified Newton/Brent solve
 - [[concepts/twrr-mwrr-algorithms]] — algorithm documentation
-- Source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/mwrr_analysis_report.md`
+- Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/mwrr_analysis_report.md`
 
 ## Source files
 
@@ -69,4 +69,4 @@ This is the standard XIRR/MWRR formula: initial investment (negative) + intermed
 |------|------|
 | ROI utilities | `backend/app/services/financial_math/returns.py` |
 | Portfolio service | `backend/app/services/portfolio_service.py` |
-| MWRR analysis | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/mwrr_analysis_report.md` |
+| MWRR analysis | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/mwrr_analysis_report.md` |

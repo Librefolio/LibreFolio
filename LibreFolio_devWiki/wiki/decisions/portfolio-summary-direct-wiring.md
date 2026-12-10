@@ -77,7 +77,7 @@ ingests don't flag them as "incomplete" or regressions.
 - [[concepts/holdings-performance-panel]] — the refactor that necessitated this wiring decision
 - [[concepts/portfolio-report-unified]] — why a separate `/allocation-history` endpoint was never needed
 - [[entities/portfolio-service]] — `get_summary()`, `_compute_period_summary_metrics()`
-- Source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/lowDashboard/Low-dashboard_implementation_notes.md`
+- Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/lowDashboard/Low-dashboard_implementation_notes.md`
 
 ## Source files
 
@@ -87,5 +87,5 @@ ingests don't flag them as "incomplete" or regressions.
 | Engine (position_states_end) | `backend/app/services/financial_math/portfolio/daily_state.py` |
 | Period boundaries and P&L (since `8c478997f`) | `backend/app/services/financial_math/portfolio/period.py` |
 | API (single /report entrypoint) | `backend/app/api/v1/portfolio_api.py` |
-| Implementation notes | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/lowDashboard/Low-dashboard_implementation_notes.md` |
-| Original architecture proposal | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/portfolio_engine_architecture_v2.md` |
+| Implementation notes | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/lowDashboard/Low-dashboard_implementation_notes.md` |
+| Original architecture proposal | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/portfolio_engine_architecture_v2.md` |

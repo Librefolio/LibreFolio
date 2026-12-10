@@ -67,7 +67,7 @@ that the existing `BrokerBreakdown` schema didn't carry natively.
 - [[concepts/portfolio-report-unified]]
 - [[decisions/broker-list-visibility-non-members]] — same redesign, companion decision on discovery/sharing
 - [[decisions/portfolio-pnl-series-contracts]] — the per-broker capital the cards read since lot 41
-- Source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/plan_ui_broker_overview.md`, `impl_plan_broker_overview.md` (§1.2, §1.3); lot 41: [[sources/phase00-broker-pnl-flows-2026-10]]
+- Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/plan_ui_broker_overview.md`, `impl_plan_broker_overview.md` (§1.2, §1.3); lot 41: [[sources/phase00-broker-pnl-flows-2026-10]]
 
 ## Source files
 
@@ -78,4 +78,4 @@ that the existing `BrokerBreakdown` schema didn't carry natively.
 | Per-broker capital and value in transit (`BrokerDailyContribution`) | `backend/app/services/financial_math/portfolio/models.py` |
 | Card cash (since 2026-10-12) | `backend/app/services/financial_math/native_cash.py` |
 | Card tests (transfers, foreign cash, headline = Σ cards) | `backend/test_scripts/test_services/test_financial/test_portfolio_service.py` |
-| Milestone 3 plan | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/plan_ui_broker_overview.md` |
+| Milestone 3 plan | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/plan_ui_broker_overview.md` |

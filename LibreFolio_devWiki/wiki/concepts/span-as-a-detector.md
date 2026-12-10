@@ -108,9 +108,9 @@ defect and proves it is handled). For R2-112's shape in selectors see
 
 | Role | Path |
 |------|------|
-| The gate as adopted (Ⓓ); v1 and N's detector retired, with the reasons | `LibreFolio_developer_journal/Release_2/Phase_0/02_riskfolioIntegration/implementation_2/_comune.md` |
-| The measurement — passo 1e, *Fuori pista* 2 and 3 | `LibreFolio_developer_journal/Release_2/Phase_0/02_riskfolioIntegration/implementation_2/progress/S5-esecuzione.md` |
-| Registry — R2-68, R2-73, R2-96, R2-97, R2-100, R2-101, R2-107, R2-112 | `LibreFolio_developer_journal/Release_2/Phase_0/02_riskfolioIntegration/implementation_2/REGISTRO.md` |
+| The gate as adopted (Ⓓ); v1 and N's detector retired, with the reasons | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/implementation_2/_comune.md` |
+| The measurement — passo 1e, *Fuori pista* 2 and 3 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/implementation_2/progress/S5-esecuzione.md` |
+| Registry — R2-68, R2-73, R2-96, R2-97, R2-100, R2-101, R2-107, R2-112 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/implementation_2/REGISTRO.md` |
 | `PriceHistory.fetched_at`, default `utcnow` | `backend/app/db/models.py` |
 | Every price write stamps `fetched_at` | `backend/app/services/assets/price_store.py` |
 | Intra-day extend re-stamps `fetched_at` | `backend/app/services/assets/price_query.py` |

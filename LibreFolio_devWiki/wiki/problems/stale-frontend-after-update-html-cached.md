@@ -46,4 +46,4 @@ Bug reports after upgrades that could not be reproduced on a fresh browser; a mi
 | Role | Path |
 |------|------|
 | `REVALIDATE_HTML`, `_revalidated_file`, `ImmutableStaticFiles` (immutable `/_app/immutable/`, the rest of `/_app` revalidated) | `backend/app/services/platform/static_site.py` |
-| Plan (Step 9) | `LibreFolio_developer_journal/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep9StaleFrontend.prompt.md` |
+| Plan (Step 9) | `LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep9StaleFrontend.prompt.md` |

@@ -56,4 +56,4 @@ noticed it while migrating the maths: «invisibile a occhio, e quindi permanente
 | `return_distribution_histogram`, `gain_threshold`, `_bars_between_the_cuts` | `backend/app/services/risk/metrics.py` |
 | The two cuts on the wire | `backend/app/services/risk_plugins/historical_var/plugin.py` |
 | The grid's tests (both cuts, the three fall-backs) | `backend/test_scripts/test_services/test_risk_metrics.py` |
-| Journal (stream A) | `LibreFolio_developer_journal/Release_2/Phase_0/02_riskfolioIntegration/implementation/progress/A-esecuzione.md` |
+| Journal (stream A) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/implementation/progress/A-esecuzione.md` |

@@ -120,5 +120,5 @@ obvious implementation that gives a wrong answer.
 | Card tests: same-day and multi-day transfer, foreign currency at the arrival rate | `backend/test_scripts/test_services/test_financial/test_portfolio_service.py` |
 | Theory — internal transfers in the broker lines (`#internal-transfers-broker-lines`) | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.en.md` |
 | User doc | `mkdocs_src/docs/user/dashboard/charts.en.md` |
-| Plan (§3–4) | `LibreFolio_developer_journal/Release_2/phases/20_performanceCharts/plan-phase00PerformanceCharts.prompt.md` |
-| Plan of lot 41 (§1–§4, §13, §15) | `LibreFolio_developer_journal/Release_2/Phase_0/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md` |
+| Plan (§3–4) | `LibreFolio_developer_journal/librefolio/Release_2/phases/20_performanceCharts/plan-phase00PerformanceCharts.prompt.md` |
+| Plan of lot 41 (§1–§4, §13, §15) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md` |

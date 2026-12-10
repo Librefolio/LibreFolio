@@ -3,7 +3,7 @@ title: "Phase 0 / 09 — the feedback jobs: the backlog of the September round, 
 category: source
 source_type: plan
 date_ingested: 2026-10-12
-original_path: LibreFolio_developer_journal/Release_2/Phase_0/09_feedbackJobs/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_0/09_feedbackJobs/
 tags: [phase0, release2, feedback, backlog, sprints, workstreams, coordination, release-1.2]
 related:
   - sources/phase00-feedback-import-urgent-2026-09
@@ -67,7 +67,7 @@ review of 22/09, R1, R3 and R5–R21 are closed, R4 does not reproduce (onboardi
 
 | Role | Path |
 |------|------|
-| README (status and open items) | `LibreFolio_developer_journal/Release_2/Phase_0/09_feedbackJobs/README.md` |
-| Sprint plan | `LibreFolio_developer_journal/Release_2/Phase_0/09_feedbackJobs/06_piano_sprint.md` |
+| README (status and open items) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/09_feedbackJobs/README.md` |
+| Sprint plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/09_feedbackJobs/06_piano_sprint.md` |
 | P4-7 site | `frontend/src/lib/stores/assetPriceStoreRegistry.ts` |
 | R2 site | `backend/app/utils/runtime/version.py` |

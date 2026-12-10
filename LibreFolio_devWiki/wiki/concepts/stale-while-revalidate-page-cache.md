@@ -68,4 +68,4 @@ Page Cache") but not in the frontend instructions, and the broker contribution i
 | Risk answers, `markRiskStale` | `frontend/src/lib/features/risk/riskStore.svelte.ts` |
 | Still clearing (phase 2, N-1) | `frontend/src/lib/stores/core/TimeSeriesStore.ts` |
 | Developer doc (the rule) | `mkdocs_src/docs/developer/frontend/state/domain-state.md` |
-| Plan (E1, §3.1-ter/quater) | `LibreFolio_developer_journal/Release_2/phases/28_fxDashboardSync/plan-phase00FxDashboardSyncStep2PageCache.prompt.md` |
+| Plan (E1, §3.1-ter/quater) | `LibreFolio_developer_journal/librefolio/Release_2/phases/28_fxDashboardSync/plan-phase00FxDashboardSyncStep2PageCache.prompt.md` |

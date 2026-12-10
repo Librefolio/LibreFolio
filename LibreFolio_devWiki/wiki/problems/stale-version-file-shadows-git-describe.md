@@ -51,4 +51,4 @@ from source. Since then no clean-up is needed in a checkout; a source tree witho
 | Writes and refreshes `VERSION` before a Docker build | `dev.py` |
 | `frozen_app_version()` (`LF_APP_VERSION`) | `backend/app/config/platform.py` |
 | Tests of the order (frozen, git describe, VERSION) | `backend/test_scripts/test_utilities/test_version.py` |
-| Journal (the visual review, R2) | `LibreFolio_developer_journal/Release_2/Phase_0/09_feedbackJobs/08_review_visiva_20260922.md` |
+| Journal (the visual review, R2) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/09_feedbackJobs/08_review_visiva_20260922.md` |

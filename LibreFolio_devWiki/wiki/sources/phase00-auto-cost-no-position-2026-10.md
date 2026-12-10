@@ -3,7 +3,7 @@ title: "Phase 0 / 39 — P-1, Auto cost basis without a position: analysed, clos
 category: source
 source_type: plan
 date_ingested: 2026-10-09
-original_path: LibreFolio_developer_journal/Release_2/phases/39_autoCostNoPosition/plan-phase00AutoCostNoPosition.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/39_autoCostNoPosition/plan-phase00AutoCostNoPosition.prompt.md
 tags: [phase0, release2, transactions, cost-basis, wac, auto-mode, product-decision, workstream-p]
 related:
   - decisions/auto-cost-basis-zero-without-position
@@ -51,7 +51,7 @@ P-11 — three texts promise a zero-cost lot when a Manual cost basis is left em
 
 | Role | Path |
 |------|------|
-| Plan (§1 state, §2 dropped design, §10 decision) | `LibreFolio_developer_journal/Release_2/phases/39_autoCostNoPosition/plan-phase00AutoCostNoPosition.prompt.md` |
-| Backlog (P-1 closed, P-10, P-11) | `LibreFolio_developer_journal/Release_2/Phase_0/38_postReleaseBacklog/README.md` |
+| Plan (§1 state, §2 dropped design, §10 decision) | `LibreFolio_developer_journal/librefolio/Release_2/phases/39_autoCostNoPosition/plan-phase00AutoCostNoPosition.prompt.md` |
+| Backlog (P-1 closed, P-10, P-11) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/38_postReleaseBacklog/README.md` |
 | Test pinning the behaviour | `backend/test_scripts/test_api/test_wac_inline.py` |
 | E2E W9 (Auto blur keeps the value) | `frontend/e2e/transactions/tx-wac-mode.spec.ts` |

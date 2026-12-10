@@ -84,5 +84,5 @@ read ([[concepts/load-only-red-is-a-product-defect]]). In production: callbacks 
 | Residual K-12 (Dashboard; `reloadTimer` there until `61ec8c3ab`) | `frontend/src/routes/(app)/dashboard/+page.svelte` |
 | Residual K-12 (`reloadTimer` since 03/11) | `frontend/src/lib/features/portfolio-view/PortfolioView.svelte` |
 | Residual C-13 | `frontend/src/lib/components/ui/select/SearchSelect.svelte` |
-| Plan (step 14) | `LibreFolio_developer_journal/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep14TooltipTeardownFixture.prompt.md` |
-| Plan (step 16, round 1) | `LibreFolio_developer_journal/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep16Round1-TreeSelectTeardown.prompt.md` |
+| Plan (step 14) | `LibreFolio_developer_journal/librefolio/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep14TooltipTeardownFixture.prompt.md` |
+| Plan (step 16, round 1) | `LibreFolio_developer_journal/librefolio/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep16Round1-TreeSelectTeardown.prompt.md` |

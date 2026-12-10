@@ -3,7 +3,7 @@ title: "Phase 0 / 35 — `dev.py` inside the Docker image (train 19)"
 category: source
 source_type: plan
 date_ingested: 2026-10-09
-original_path: LibreFolio_developer_journal/Release_2/phases/35_devCliImage/plan-phase00DevCliImage.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/35_devCliImage/plan-phase00DevCliImage.prompt.md
 tags: [phase0, release2, docker, cli, devpy, healthcheck, self-hosting]
 related:
   - problems/devpy-unusable-in-docker-image
@@ -42,7 +42,7 @@ None of its own; backlog N-8 (a `PORT` from `.env` inside the container) comes f
 
 | Role | Path |
 |------|------|
-| Plan | `LibreFolio_developer_journal/Release_2/phases/35_devCliImage/plan-phase00DevCliImage.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/35_devCliImage/plan-phase00DevCliImage.prompt.md` |
 | Forgot-password card | `frontend/src/lib/features/auth/ForgotPasswordCard.svelte` |
 | Test | `backend/test_scripts/test_utilities/test_dev_cli_image.py` |
 | Admin doc | `mkdocs_src/docs/admin/docker_advanced.en.md` |

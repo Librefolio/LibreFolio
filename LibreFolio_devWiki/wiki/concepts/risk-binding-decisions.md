@@ -56,8 +56,8 @@ Checked on the code at `102edada4`: D374 (`RISK_DISCARD_ATTEMPTS = 3` in `riskSt
 
 | Role | Path |
 |------|------|
-| The list (README, «Decisioni che vincolano il lavoro») | `LibreFolio_developer_journal/Release_2/Phase_0/02_riskfolioIntegration/README.md` |
-| The full decision records | `LibreFolio_developer_journal/Release_2/Phase_0/02_riskfolioIntegration/04-decisioni-e-questioni-aperte.md` |
+| The list (README, «Decisioni che vincolano il lavoro») | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/README.md` |
+| The full decision records | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/04-decisioni-e-questioni-aperte.md` |
 | D374 | `frontend/src/lib/features/risk/riskStore.svelte.ts` |
 | D380, D381 | `backend/app/services/risk/metrics.py` |
 | One row, one window (RN-19) | `frontend/src/lib/features/risk/riskAnalysisHelpers.ts` (`ASSET_SET_MOVE_KPI_INSTANCE`) |

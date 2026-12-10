@@ -3,7 +3,7 @@ title: "Phase 0 / 23 — SP16: the transaction batch decomposed into stages"
 category: source
 source_type: plan
 date_ingested: 2026-10-09
-original_path: LibreFolio_developer_journal/Release_2/phases/23_transactionBatchRefactor/plan-phase00TransactionBatchRefactor.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/23_transactionBatchRefactor/plan-phase00TransactionBatchRefactor.prompt.md
 tags: [phase0, release2, refactor, transactions, batch-pipeline, architecture]
 related:
   - entities/transaction-batch-pipeline
@@ -40,7 +40,7 @@ None.
 
 | Role | Path |
 |------|------|
-| Plan | `LibreFolio_developer_journal/Release_2/phases/23_transactionBatchRefactor/plan-phase00TransactionBatchRefactor.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/23_transactionBatchRefactor/plan-phase00TransactionBatchRefactor.prompt.md` |
 | Stages | `backend/app/services/transactions/transaction_batch_stages.py` |
 | Context | `backend/app/services/transactions/transaction_batch_context.py` |
 | Developer doc | `mkdocs_src/docs/developer/backend/transactions/service/index.md` |

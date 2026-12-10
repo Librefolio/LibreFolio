@@ -3,7 +3,7 @@ title: "Phase 07 Standalone — PWA Mobile Optimizations (archive)"
 category: source
 source_type: plan
 date_ingested: 2026-06-30
-original_path: LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Standalone/plan-pwa-mobile-optimizations.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Standalone/plan-pwa-mobile-optimizations.prompt.md
 tags: [pwa, mobile, css, manifest, service-worker, install-button, ios, android, svelte5]
 related:
   - features/F-098
@@ -50,7 +50,7 @@ This is the archived standalone plan for the PWA and mobile optimization work, n
 
 | Role | Path |
 |------|------|
-| Archived plan | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Standalone/plan-pwa-mobile-optimizations.prompt.md` |
+| Archived plan | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Standalone/plan-pwa-mobile-optimizations.prompt.md` |
 | Service Worker | `frontend/static/sw.js` |
 | Manifest | `frontend/static/manifest.json` |
 | Install logic | `frontend/src/lib/components/layout/HelpMenu.svelte` |

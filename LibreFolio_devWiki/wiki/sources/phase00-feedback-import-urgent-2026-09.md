@@ -3,7 +3,7 @@ title: "Phase 0 / 14 — urgent import feedback: incremental plan and five round
 category: source
 source_type: plan
 date_ingested: 2026-10-09
-original_path: LibreFolio_developer_journal/Release_2/phases/14_feedbackImportUrgent/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/14_feedbackImportUrgent/
 tags: [phase0, release2, import-wizard, assets, classification, social-share, ghcr, integration, workstream-e]
 related:
   - problems/asset-classification-wiped-by-partial-save
@@ -59,13 +59,13 @@ The backlog these jobs came from, and where its other areas went: [[sources/phas
 
 | Role | Path |
 |------|------|
-| Incremental plan (E1–E9) | `LibreFolio_developer_journal/Release_2/phases/14_feedbackImportUrgent/plan-phase00FeedbackImportUrgent.prompt.md` |
-| Round 1 — review | `LibreFolio_developer_journal/Release_2/phases/14_feedbackImportUrgent/plan-phase00FeedbackImportUrgentRound1-Review.prompt.md` |
-| Round 2 — share | `LibreFolio_developer_journal/Release_2/phases/14_feedbackImportUrgent/plan-phase00FeedbackImportUrgentRound2-Share.prompt.md` |
-| Round 3 — social feedback | `LibreFolio_developer_journal/Release_2/phases/14_feedbackImportUrgent/plan-phase00FeedbackImportUrgentRound3-SocialFeedback.prompt.md` |
-| Round 4 — social boundaries | `LibreFolio_developer_journal/Release_2/phases/14_feedbackImportUrgent/plan-phase00FeedbackImportUrgentRound4-SocialBoundaries.prompt.md` |
-| Round 5 — GHCR auth | `LibreFolio_developer_journal/Release_2/phases/14_feedbackImportUrgent/plan-phase00FeedbackImportUrgentRound5-GHCRAuth.prompt.md` |
-| Integration manifest | `LibreFolio_developer_journal/Release_2/phases/14_feedbackImportUrgent/manifest-integrazione-E.md` |
+| Incremental plan (E1–E9) | `LibreFolio_developer_journal/librefolio/Release_2/phases/14_feedbackImportUrgent/plan-phase00FeedbackImportUrgent.prompt.md` |
+| Round 1 — review | `LibreFolio_developer_journal/librefolio/Release_2/phases/14_feedbackImportUrgent/plan-phase00FeedbackImportUrgentRound1-Review.prompt.md` |
+| Round 2 — share | `LibreFolio_developer_journal/librefolio/Release_2/phases/14_feedbackImportUrgent/plan-phase00FeedbackImportUrgentRound2-Share.prompt.md` |
+| Round 3 — social feedback | `LibreFolio_developer_journal/librefolio/Release_2/phases/14_feedbackImportUrgent/plan-phase00FeedbackImportUrgentRound3-SocialFeedback.prompt.md` |
+| Round 4 — social boundaries | `LibreFolio_developer_journal/librefolio/Release_2/phases/14_feedbackImportUrgent/plan-phase00FeedbackImportUrgentRound4-SocialBoundaries.prompt.md` |
+| Round 5 — GHCR auth | `LibreFolio_developer_journal/librefolio/Release_2/phases/14_feedbackImportUrgent/plan-phase00FeedbackImportUrgentRound5-GHCRAuth.prompt.md` |
+| Integration manifest | `LibreFolio_developer_journal/librefolio/Release_2/phases/14_feedbackImportUrgent/manifest-integrazione-E.md` |
 | Asset PATCH | `backend/app/services/assets/crud.py` |
 | Broker 409 | `backend/app/api/v1/brokers.py` |
 | Share feature | `frontend/src/lib/features/support/SocialShareModal.svelte` |

@@ -3,7 +3,7 @@ title: "Phase Final — Bug Vari Report 2026-06-25 (QA Docker)"
 category: source
 source_type: journal_entry
 date_ingested: 2026-06-30
-original_path: LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-final-subplan/bug_vari_report20260625.md
+original_path: LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-final-subplan/bug_vari_report20260625.md
 tags: [bugs, qa, docker, broker-icon, plugin-icons, import-wizard, bulk-modal, z-index, race-condition]
 related:
   - problems/broker-icon-race-condition
@@ -37,7 +37,7 @@ Static code analysis of the Docker production build conducted on 2026-06-25, ide
 
 | Role | Path |
 |------|------|
-| Bug report | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-final-subplan/bug_vari_report20260625.md` |
+| Bug report | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-final-subplan/bug_vari_report20260625.md` |
 | FilesTable | `frontend/src/lib/features/files/FilesTable.svelte` |
 | files page | `frontend/src/routes/(app)/files/+page.svelte` |
 | transactions page | `frontend/src/routes/(app)/transactions/+page.svelte` |

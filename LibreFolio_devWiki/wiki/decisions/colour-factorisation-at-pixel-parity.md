@@ -95,7 +95,7 @@ Each wave, before any commit:
 - [[features/F-007]]
 - [[problems/tailwind4-same-property-utilities-sorted-by-name]] — a trap met by the role migration (lot I1, D-T27)
 - [[problems/derived-css-properties-resolve-where-declared]] — the same roles read by the documentation
-- Source: `LibreFolio_developer_journal/Release_2/Phase_1/10_colorSystem/R-colorRefactor/plan-phase00ColorRefactor.prompt.md`
+- Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/10_colorSystem/R-colorRefactor/plan-phase00ColorRefactor.prompt.md`
 - Entered `dev_release2` on 15/10 with `893df873a`, the four lots being `95a968811`, `c97833e6f`, `9199c2178` and
   `8bae04c5c`.
 

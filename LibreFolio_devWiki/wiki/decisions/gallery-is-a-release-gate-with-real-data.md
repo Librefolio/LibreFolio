@@ -98,4 +98,4 @@ Then the rules for the new scenarios, approved for groups 3–7 of the repairs:
 | Fixture schema guard (Vitest) | `frontend/src/lib/api/dashboardReportFixture.test.ts` |
 | The marquee that reduced motion stops | `frontend/src/lib/actions/scrollOnOverflow.ts` |
 | Release gate | `.github/workflows/release.yml` |
-| Journal | `LibreFolio_developer_journal/Release_2/Phase_0/27_releaseImages/plan-phase00ReleaseGallery.prompt.md` |
+| Journal | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/27_releaseImages/plan-phase00ReleaseGallery.prompt.md` |

@@ -215,7 +215,7 @@ plugins may grow over time or be imported "dynamically" by linking folders in th
 | Tool plugins today | `backend/app/services/tool_plugins/` |
 | Discovery (`PLUGIN_MODULE_NAME`) | `backend/app/services/provider_registry.py` |
 | Layout gate (U-1) | `backend/test_scripts/test_utilities/test_plugin_layout_gate.py` |
-| Plan 45 of U | `LibreFolio_developer_journal/Release_2/Phase_0/45_pluginModules/plan-phase00PluginModules.prompt.md` |
+| Plan 45 of U | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/45_pluginModules/plan-phase00PluginModules.prompt.md` |
 | The generic vocabulary (`base`, U-2; 288 keys since U-3) | `frontend/src/lib/i18n/base/en.json` |
 | A subsystem's declared prefixes (U-3) | `frontend/src/lib/features/risk/i18n/prefixes.txt` |
 | A plugin's fragment (U-3) | `backend/app/services/risk_plugins/asset_risk_return/i18n/en.json` |
@@ -224,5 +224,5 @@ plugins may grow over time or be imported "dynamically" by linking folders in th
 | The npm and Vitest hook | `frontend/scripts/i18n-catalog-build.mjs` |
 | The generated files, ignored | `frontend/.gitignore` |
 | The gate `utils gate-i18n-catalog` | `backend/test_scripts/test_utilities/test_i18n_catalog_gate.py` |
-| Backlog U-B6 | `LibreFolio_developer_journal/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
+| Backlog U-B6 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
 | The i18n loader | `frontend/src/lib/i18n/index.ts` |

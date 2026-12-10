@@ -80,4 +80,4 @@ The translations themselves came in `e85765e21` (`CHANGELOG.{it,fr,es}.md`, ever
 | Cache tests | `backend/test_scripts/test_utilities/test_translation_cache.py` |
 | Validator tests | `backend/test_scripts/test_utilities/test_translation_validator.py` |
 | Developer manual («Changelog») | `mkdocs_src/docs/developer/docs/translation-pipeline/changelog.md` |
-| Journal | `LibreFolio_developer_journal/Release_2/Phase_0/27_releaseImages/plan-phase00ChangelogTranslation.prompt.md` |
+| Journal | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/27_releaseImages/plan-phase00ChangelogTranslation.prompt.md` |

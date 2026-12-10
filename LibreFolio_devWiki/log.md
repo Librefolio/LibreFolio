@@ -161,7 +161,7 @@ symptom.
 - **`raw/ingest-registry.md`**: the **14 sources** that lived only in
   `~/.copilot/session-state/` — outside the repository, outside git, in a directory that
   dies with the session — now point at
-  `LibreFolio_developer_journal/Release_2/Phase_0/07_coverageAndConsolidationCampaign/`
+  `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/07_coverageAndConsolidationCampaign/`
   and carry content hashes, so drift detection works for them as for everything else. The
   same re-pointing was applied to the `original_path` frontmatter and Source-files rows of
   the **8 source pages** that cited them. Its `INDEX.md` carries the warning these
@@ -397,7 +397,7 @@ Graph: semantic update merged all six pages, reclustered 1,525 nodes / 1,986 edg
 
 ## [2026-07-27] update | Phase 0 AI Export final UI closure and manual approval
 
-Source: completed `LibreFolio_developer_journal/Release_2/Phase_0/01_signalMigration/02_aiExport/README.md` chain @ git:`untracked`. Recorded the custom icon/name/description analysis select; synthetic Data Snapshot → `data_only`; real analyses → `full_prompt`; locale-owned response language; hidden web/compatibility controls; body portal; domain-aware manuals; and final desktop/mobile approval.
+Source: completed `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/01_signalMigration/02_aiExport/README.md` chain @ git:`untracked`. Recorded the custom icon/name/description analysis select; synthetic Data Snapshot → `data_only`; real analyses → `full_prompt`; locale-owned response language; hidden web/compatibility controls; body portal; domain-aware manuals; and final desktop/mobile approval.
 Created: [[decisions/ai-export-contextual-ui-memory]] for client-session-user/context-keyed Portfolio, Broker, Asset, and canonical-FX draft persistence, including the invariant that Snapshot remembers hidden notes but never exports them.
 Updated: [[sources/phase00-ai-export-backend-snapshot]], [[decisions/ai-export-versioned-snapshot-boundary]], [[decisions/ai-export-prompt-catalog]], [[entities/ai-export-snapshot-service]], [[problems/ai-export-cash-fx-valuation-basis-mismatch]], [[problems/ai-export-drawdown-selected-history-fallback]], [[problems/ai-export-clipboard-fallback-unreachable]].
 Archive: the chain is complete in `Release_2/Phase_0/01_signalMigration/02_aiExport/`; no move to `RoadmapV4_UI/phases/` is required.
@@ -412,7 +412,7 @@ Graph: ran `./dev.py graph update`, cached the five changed wiki pages, and recl
 
 ## [2026-07-26] ingest | Phase 0 AI Export backend snapshot and hard cutover
 
-Source: `LibreFolio_developer_journal/Release_2/Phase_0/01_signalMigration/02_aiExport/` plan, frozen task/profile contract, and migration equivalence report @ git:`untracked`. Recorded the 18-task × 3-detail = 54 versioned profile platform, backend-owned factual snapshot boundary, frontend-owned safe prompt/clipboard boundary, fail-closed compatibility, four-surface hard cutover, and MCP-ready service seam.
+Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/01_signalMigration/02_aiExport/` plan, frozen task/profile contract, and migration equivalence report @ git:`untracked`. Recorded the 18-task × 3-detail = 54 versioned profile platform, backend-owned factual snapshot boundary, frontend-owned safe prompt/clipboard boundary, fail-closed compatibility, four-surface hard cutover, and MCP-ready service seam.
 Created: [[sources/phase00-ai-export-backend-snapshot]], [[decisions/ai-export-versioned-snapshot-boundary]], [[entities/ai-export-snapshot-service]].
 Updated: [[decisions/ai-export-prompt-catalog]] (marked superseded by the Phase 0 architecture).
 
@@ -434,39 +434,39 @@ Recorded the Phase 0 technical-signal architecture (pure Python plugins, canonic
 
 ## [2026-07-01] ingest | Phase 09 — Portfolio Engine 3-Pool Refactor (commit 39106380)
 
-Source: `LibreFolio_developer_journal/RoadmapV4_UI/phase-09-subplan/Milestone_2/portfolio_engine/` @ HEAD:`d27902b7`.
+Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phase-09-subplan/Milestone_2/portfolio_engine/` @ HEAD:`d27902b7`.
 Major engine refactor: inline WAC single-pass (eliminates N×M `compute_wac_iterative` DB calls), 3-pool K/R/W event-driven state machine with SELL fix (read WAC before reducing pool → correct K/R split on full exit), LAST_BUY_PRICE(V(u)) as price fallback, pre-frame/frame separation (no market eval before t0), range-aware blob cache with fingerprint keys. Supporting analysis docs: architectural analysis, implementation status, P&L breakdown, asset contribution gap analysis.
 Created: [[sources/phase09-portfolio-engine-3pool-refactor]], [[concepts/inline-wac-computation]], [[concepts/pre-frame-frame-separation]].
 Updated: [[entities/portfolio-engine]] (inline WAC, fallback chain, blob cache, 3-pool, history), [[entities/portfolio-service]] (+612 lines noted, tech debt updated), [[concepts/3-pool-cash-model]] (full K/R/W event-driven semantics, SELL fix, reconciliation invariant).
 
 ## [2026-06-30] ingest | Group 1 — Phase 07 PlanD-D1D2: Split/Promote Full Stack
 
-Source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/PlanD-D1D2/README.md` @ git:`8f363d79`.
+Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/PlanD-D1D2/README.md` @ git:`8f363d79`.
 Batch ingest of sub-plan bundle (D1 backend batch pipeline, D2 frontend PromoteMergeModal, Centralize payload layer, 4 bugfix rounds). Key insights: `_PromoteCandidate` duck-typing, endpoint elimination (no standalone /split or /promote), centralized txPayloadHelpers.ts + txCommitApi.ts (9 callsites), PMC override UX.
 Created: [[sources/phase07-pland-split-promote]], [[decisions/batch-only-split-promote]], [[concepts/centralized-tx-payload]].
 
 ## [2026-06-30] ingest | Group 2 — Phase 07 Part 5: BRIM Import Wizard v5
 
-Source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte5/plan-phase07Part5-v5-ImportWizard.prompt.md` @ git:`5592f299`.
+Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte5/plan-phase07Part5-v5-ImportWizard.prompt.md` @ git:`5592f299`.
 Major paradigm shift v4→v5: single-file breadcrumb → multi-file 4-step stepper (z:70 wide modal). Schwab parser added. ImportTodo signals and WorkspaceIntent pattern documented. 4-level data pipeline captured.
 Created: [[sources/phase07-part5-import-wizard-v5]], [[entities/import-wizard-modal]], [[concepts/workspace-intent-pattern]], [[concepts/import-todo-signals]], [[decisions/import-wizard-v5-paradigm]].
 
 ## [2026-06-30] ingest | Group 3 — Phase 07 Standalone: PWA Mobile Optimizations
 
-Source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Standalone/plan-pwa-mobile-optimizations.prompt.md` @ git:`66f56432`.
+Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Standalone/plan-pwa-mobile-optimizations.prompt.md` @ git:`66f56432`.
 Archive re-anchor for PWA plan (already ingested as r2-parallel-features-pwa-borsa-fx). Two additional bugfixes captured: Svelte 5 runes reactivity fix for HelpMenu, and beforeinstallprompt race condition fix with early-capture in app.html.
 Created: [[sources/phase07-standalone-pwa]].
 Updated: [[features/F-098]] (cross-reference only, status remains implemented).
 
 ## [2026-06-30] ingest | Group 4 — Phase 08: Market Data Scheduler Backend
 
-Source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-08-subplan/plan-phase08Step1-2-backend.prompt.md` @ git:`5592f299`.
+Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-08-subplan/plan-phase08Step1-2-backend.prompt.md` @ git:`5592f299`.
 Embedded FastAPI scheduler daemon with leader election (psutil + file-lock), 2 job types (current-price + history-sync), 5 new settings, fetch_interval column removal, atomic state persistence, JSONL log. Test checkpoint covers Phase 07 Part 5 + Phase 08.
 Created: [[sources/phase08-scheduler-backend]], [[entities/market-data-scheduler]].
 
 ## [2026-06-30] ingest | Group 5 — Phase 09: Portfolio Engine + Dashboard (Milestone 2)
 
-Source: `LibreFolio_developer_journal/RoadmapV4_UI/phase-09-subplan/Milestone_2/portfolio_engine/ARCHITECTURE_CURRENT_STATE.md` @ git:`39106380`.
+Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phase-09-subplan/Milestone_2/portfolio_engine/ARCHITECTURE_CURRENT_STATE.md` @ git:`39106380`.
 Major: 4-layer portfolio architecture (Engine→Service→API→Store), 4-stage engine pipeline, 3-pool cash model, MWRR double-counting bug fix (initial_nav correction), unified /portfolio/report endpoint, L2 TTL cache, P&L breakdown analysis. 6 known issues documented.
 Created: [[sources/phase09-portfolio-engine-dashboard]], [[entities/portfolio-engine]], [[entities/portfolio-service]], [[concepts/3-pool-cash-model]], [[concepts/portfolio-report-unified]], [[decisions/mwrr-boundary-fix]].
 
@@ -479,7 +479,7 @@ Updated: [[concepts/workspace-intent-pattern]] (new page with correct categoriza
 
 ## [2026-06-30] ingest | Group 7 — Phase Final Bug Report 2026-06-25
 
-Source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-final-subplan/bug_vari_report20260625.md` @ git:`1400451d`.
+Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-final-subplan/bug_vari_report20260625.md` @ git:`1400451d`.
 Static code analysis on Docker build: 5 bug categories. Critical: broker icon race condition (3 pages), import wizard oncreated path skips identifier prompt, BulkModal toolbar clipped by overflow-y:auto after import.
 Created: [[sources/phase-final-bugs-2026-06-25]], [[problems/broker-icon-race-condition]], [[problems/import-wizard-identifier-prompt]], [[problems/bulk-modal-sticky-z-index]].
 
@@ -1438,7 +1438,7 @@ Batch ingest of 8 Phase 7 Part 4 plan files covering Round 5 Bugfix 1-3 and Roun
 **Pages updated**: 7 existing pages + index.md + ingest-registry.md.
 
 ## [2026-06-17] ingest | Phase 09 Dashboard Batch
-Source: `LibreFolio_developer_journal/RoadmapV4_UI/phase-09-subplan/` @ git:`24cdc40`.
+Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phase-09-subplan/` @ git:`24cdc40`.
 Extracted concepts regarding Dashboard KPI, TWRR, MWRR algorithms, and FIFO lot tracking implementations.
 Created: [[sources/phase09-dashboard-batch]], [[concepts/twrr-mwrr-algorithms]], [[concepts/fifo-lot-tracking]].
 Updated: [[features/F-054]].
@@ -1474,7 +1474,7 @@ False-deleted manifest paths (corpus/corpus/ double-prefix) ignored — full reb
 
 ## [2026-07-07] ingest | Phase 09 M1/M2 archive closeout (Holdings/Performance panel, verification pass)
 
-Source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/` (Milestone_1/, Milestone_2/ incl. `lowDashboard/`, `portfolio_engine/`, `Ai_consultant_engine/`, + 6 root cross-cutting docs) @ git:`1be3fc9c` (staged `git mv`, uncommitted at ingest time).
+Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/` (Milestone_1/, Milestone_2/ incl. `lowDashboard/`, `portfolio_engine/`, `Ai_consultant_engine/`, + 6 root cross-cutting docs) @ git:`1be3fc9c` (staged `git mv`, uncommitted at ingest time).
 Milestone_3 (Broker UI v2) intentionally NOT archived — still in progress at old `phase-09-subplan/Milestone_3/` path.
 
 This ingest is primarily a **closeout pass**: an exhaustive (non-sampled) verification against the current codebase found that ~20 items previously logged as "open" in `implementation_status_report.md` / `STATUS_REPORT_M2.md` / `ARCHITECTURE_CURRENT_STATE.md` (dated 2026-06-19/06-30) are now resolved by the Holdings/Performance refactor (commit `78aaa0a3`, 2026-07-06) and prior engine work (commit `39106380`, 2026-06-30): `get_summary()` wired to `PortfolioCalculationEngine`, `build_data_quality_report()` implemented, `first_position_date` present, GrowthChart stacked-area + rich tooltip, AllocationPanel Now/History toggle, DataQualityBanner unified field, TRANSACTION_IMPLIED fallback, tx double-click modal. ~7 items resolved *differently* than originally designed (architecture evolved) — recorded as [[decisions/portfolio-summary-direct-wiring]]. ~7 items remain genuinely open (low priority) — recorded in the source page and cross-linked from entity/domain pages. Per explicit user instruction, the MWRR "100x" result cap and Newton-only (non-Brent) solver choice are **deliberate design decisions, not bugs** — recorded as [[decisions/mwrr-solver-newton-cap]] with an explicit "do not record as a problem" note for future historians.
@@ -1530,7 +1530,7 @@ Filed: [[problems/pytest-exit-swallows-failures]], [[problems/resume-mode-stale-
 
 ## [2026-07-15] ingest | Phase 09 M3 archive (Broker UI v2 redesign, chart-resolution/semantic-zoom)
 
-Source: `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/` (+ root
+Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/` (+ root
 `implementation_plan.md` and 3 superseded pre-v2 designs) @ multiple git hashes (see `raw/ingest-registry.md`
 — `git mv` archive, staged/uncommitted at ingest time, same pattern as the 2026-07-07 M1/M2 closeout). This
 completes Phase 9 fully: all 3 Milestones now archived under `phases/phase-09-subplan/`.
@@ -1546,7 +1546,7 @@ existing `GET /portfolio/lots` engine output, no engine changes); daily→weekly
 bucketing (`timeSeriesAggregation.ts`) now shared across price/growth/allocation charts and 9 signal
 overlays, plus a static compact-card variant with no interactive resolution switching.
 
-**Explicit exclusion honored**: `LibreFolio_developer_journal/RoadmapV4_UI/fifo-engine/` (== the symlinked
+**Explicit exclusion honored**: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/fifo-engine/` (== the symlinked
 `LibreFolio_devWiki/corpus/roadmap/fifo-engine/`) was deliberately NOT read, summarized, or linked from any
 page in this pass, per user instruction — it is a separate, still-open FIFO/WAC/transfer engine-internals
 investigation ("Analisi tecnica completa... Domande aperte e raccomandazione", 2026-07-14), unrelated to this
@@ -1899,7 +1899,7 @@ Suite at filing time: 15/15 green in 46m 55s, lines 78,02 %, branch arms
 `plan-storico-undici-difetti-COMPLETO`, plus
 `plan-storico-scheduler-e-fx-COMPLETO` found in the directory but absent from the
 supplied inventory) — and four files from
-`LibreFolio_developer_journal/Release_2/Phase_0/06_betaTestingReportAndFixing/`
+`LibreFolio_developer_journal/librefolio/Release_2/Phase_0/06_betaTestingReportAndFixing/`
 (`571bcde0`, `6eac0225`), a folder never ingested before.
 
 **Created — 31 pages.**
@@ -3948,7 +3948,7 @@ Graph: not updated (see checkpoint).
 Sources: the coordinator's files `DECISIONI-ondata8-20261106.md`, `DECISIONI-giro2-backup-20261107.md`,
 `TRIAGE-feedback-ottobre-20261107.md`, `kickoff-w8.md`, `kickoff-w9-backup.md`, `kickoff-w9-email-guida.md`,
 `kickoff-w9-ottobre.md` (outside the repository, `untracked`); the commits of `dev_release2` on 06–07/11 up to
-`0008d32df`; `LibreFolio_developer_journal/Release_2/Phase_2/ATTIVITA_INIZIO_1.4.md` @ journal `625c14f`.
+`0008d32df`; `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/ATTIVITA_INIZIO_1.4.md` @ journal `625c14f`.
 The developer's answers win over the proposals: the automatic backup always runs and the restore is refused past the
 space limit (both reversed from the proposal); the P&L day change share was first «not done» in the October kickoff and
 decided the same day. Personal figures of the triage written as generic examples.

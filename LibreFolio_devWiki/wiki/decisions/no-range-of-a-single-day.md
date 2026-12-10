@@ -70,5 +70,5 @@ accepted:
 ## Links
 - [[features/F-045]]
 - [[problems/zrender-resets-cursor-on-every-move]]
-- Source: `LibreFolio_developer_journal/Release_2/Phase_1/09_dashboardCharts/plan-phase01DashboardCharts.prompt.md`,
+- Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/09_dashboardCharts/plan-phase01DashboardCharts.prompt.md`,
   sections «19/10 · Y-N65» and «Il lotto Y-N65».

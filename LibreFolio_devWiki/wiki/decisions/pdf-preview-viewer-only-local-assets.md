@@ -81,4 +81,4 @@ Delivered in `da6665fb9` («fix(files): local, viewer-only PDF preview»):
 | E2E (the empty viewer closes) | `frontend/e2e/files.spec.ts` |
 | Licences | `THIRD_PARTY_LICENSES.md` |
 | User guide | `mkdocs_src/docs/user/files/index.en.md` |
-| Journal (batch 7, step 20) | `LibreFolio_developer_journal/Release_2/Phase_0/27_releaseImages/plan-phase00ReleaseGallery.prompt.md` |
+| Journal (batch 7, step 20) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/27_releaseImages/plan-phase00ReleaseGallery.prompt.md` |

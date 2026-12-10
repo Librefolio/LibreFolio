@@ -126,5 +126,5 @@ fresh delta after each `/current` call; it always produced an empty
 | Backend delta reader | `backend/app/services/assets/refresh.py` (`_count_actual_price_changes`) |
 | Frontend live poll (correct pattern) | `frontend/src/lib/features/assets/detail/assetDetailLive.svelte.ts` (`#pollLivePriceOnce`; until 2026-10-15 `pollCurrentPriceOnce` in `frontend/src/routes/(app)/assets/[id]/+page.svelte`) |
 | Endpoints `/current` and `/sync` | `backend/app/api/v1/assets/prices.py` |
-| Post-mortem | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte3/plan-phase07-transaction-Part3_1_Closure_2.prompt.md` (§ "I-bis #24 — Auto-refresh mirato post-sync", v3→v4 paragraph) |
+| Post-mortem | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte3/plan-phase07-transaction-Part3_1_Closure_2.prompt.md` (§ "I-bis #24 — Auto-refresh mirato post-sync", v3→v4 paragraph) |
 

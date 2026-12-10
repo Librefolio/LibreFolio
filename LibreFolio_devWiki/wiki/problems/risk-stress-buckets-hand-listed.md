@@ -42,4 +42,4 @@ A list that mirrors a backend enum is derived from it, never typed again — the
 |------|------|
 | Accepts any `AssetType` bucket, shocks a missing one by 0 | `backend/app/services/risk_plugins/stress/plugin.py` |
 | The scenario catalogue checked against the enum | `backend/test_scripts/test_services/test_risk_scenario_catalog.py` |
-| Journal (R5) | `LibreFolio_developer_journal/Release_2/Phase_0/02_riskfolioIntegration/implementation_2/R5-post-merge-e-review.md` |
+| Journal (R5) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/implementation_2/R5-post-merge-e-review.md` |

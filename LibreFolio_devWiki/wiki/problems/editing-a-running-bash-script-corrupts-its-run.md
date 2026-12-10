@@ -39,4 +39,4 @@ The new part was run again on its own, in a new process.
 
 | Role | Path |
 |------|------|
-| Plan 45 (§10, U-2, the detour of 19:25) | `LibreFolio_developer_journal/Release_2/Phase_0/45_pluginModules/plan-phase00PluginModules.prompt.md` |
+| Plan 45 (§10, U-2, the detour of 19:25) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/45_pluginModules/plan-phase00PluginModules.prompt.md` |

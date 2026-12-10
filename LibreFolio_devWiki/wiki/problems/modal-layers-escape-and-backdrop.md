@@ -69,6 +69,6 @@ Tailwind 4 `space-y-*` is a margin on siblings, not a gap.
 | Test harness | `frontend/src/__tests__/harness/ModalEscapeLayersHarness.svelte` |
 | Wizard case | `frontend/src/lib/features/transactions/import/ReportSetCard.escape.test.ts` |
 | Backdrop E2E | `frontend/e2e/support-copy-and-go.spec.ts` |
-| Plans (steps 18–20) | `LibreFolio_developer_journal/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep18CoverageTriage.prompt.md` |
-| | `LibreFolio_developer_journal/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep19AppStartAuth.prompt.md` |
-| | `LibreFolio_developer_journal/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep20SimpleSelectEscape.prompt.md` |
+| Plans (steps 18–20) | `LibreFolio_developer_journal/librefolio/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep18CoverageTriage.prompt.md` |
+| | `LibreFolio_developer_journal/librefolio/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep19AppStartAuth.prompt.md` |
+| | `LibreFolio_developer_journal/librefolio/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep20SimpleSelectEscape.prompt.md` |
