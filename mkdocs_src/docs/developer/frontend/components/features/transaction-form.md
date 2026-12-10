@@ -287,14 +287,19 @@ with the reasons behind each window, is in [Linked Charges](../../../backend/tra
       `bulk/bulkCharges.ts`, the probe being the form's broker, asset and type): a row in both sources is the Bulk's, and
       `exclude` drops the saved rows the Bulk marked «del» or linked elsewhere. A new row carries a negative id, its key
       `_bulkKey` (`op-<tempId>`) and its name `_rowRef` (the picker's ID cell shows it); `chargeFromPicked` turns it into
-      the draft of that very row, which `applyChargeDrafts` links as `linkInBulk` does. The parent picker still reads the
-      database only.
+      the draft of that very row, which `applyChargeDrafts` links as `linkInBulk` does.
     - `groupSync` (66 TL-3b): the Bulk sets it on the Form of a row of an all-new group (`newGroupOf`), whose broker and
       asset move together; `TxFormSingleSection` shows a line under the broker (`tx-form-group-sync-hint`), never in a
       read-only Form.
     - «Link to a transaction…», in the form of a FEE or TAX with no parent: the rows of the same broker whose type has
       `charge_role` `parent`, on the charge's asset and not paired. One row; it shows as pending, with «Undo», and «Apply»
-      hands `_parent_link`.
+      hands `_parent_link`. Inside the Bulk (66 PARENT-PICK) `bulkCandidates('parent', probe)` adds the Bulk's rows in
+      the same way (`bulkParentCandidates`, the probe being the charge as the form shows it, free of its own links). A
+      new parent carries, besides `_bulkKey` and `_rowRef`, its group as the Bulk hands it (`_bulkHanded`, the shape of
+      `_newParent`): picked, the section names it by its row (`data-parent-key`), its group needs no read, «Apply» hands
+      `_parent_link_key`, and the form treats it as the charge's new parent (`linkedNewParent`: the windows of TL-16 and
+      of the role break draw its group, `brokenSavedLinks` does not see it as saved). The Bulk links it as «Link» does and
+      the group then follows the charge's broker and asset (`syncNewGroup`).
     - A failed fetch shows a toast and opens no picker. A change of broker or asset that would break a link not saved yet with a saved transaction (the saved charges picked or handed under a new parent, the saved parent of a new charge: `brokenSavedLinks`) goes through `changeContext`: `ConfirmModal` `tx-form-unlink-saved` draws the group with them marked (`tx-group-row` with `data-affected`); «Unlink» (`roleBreak.unlink`) unlinks them as the row's «Unlink» does and applies the change, «Cancel» writes nothing and redraws the selects (`revertSeq`, they keep a value of their own) (66 TL-12).
 - **«Open»** (`onOpenTransaction`): the host shows the other transaction in the same modal, in the same mode, and passes
   `highlightTxId` so the charge the user came from is highlighted in its parent's section. With unsaved changes the

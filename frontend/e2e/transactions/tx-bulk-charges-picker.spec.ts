@@ -17,6 +17,11 @@
  *   (5) a saved BUY P1 with a saved linked FEE, deleted in the Bulk with «Keep the charges» (the FEE stays under P1,
  *       unlinked, `byParentChoice`): another saved BUY P2 (same broker and asset) is offered the FEE; picked, Apply → the
  *       FEE under P2; «Save all» → on the server P1 is gone, the FEE's parent is P2, the TAX stays with no parent.
+ *   (6) 66 PARENT-PICK, the twin from the charge's side: a new BUY and a new FEE (same broker, asset and date), both rows
+ *       of the Bulk. The FEE's form, «Link to a transaction…» (`tx-form-parent-link`): the picker offers the new BUY by
+ *       its row reference (a synthetic negative id, no `#`); picked → the section is pending, keyed by the BUY's row
+ *       (`data-parent-key` = `op-<rowId>`) → Apply → the FEE sits under the BUY → «Save all» → on the server the FEE's
+ *       parent is the new BUY. RED until the parent picker reads the Bulk (today it reads the database only).
  *
  * testids relied on: tx-add-button · tx-bulk-modal · tx-bulk-modal-root · tx-bulk-body · tx-bulk-add-row ·
  * tx-bulk-row-label[data-charge-of] · tx-bulk-row-status[data-status] · tx-bulk-charge-state[data-state] ·
@@ -25,7 +30,8 @@
  * tx-bulk-commit · tx-form-modal · tx-form-type · tx-form-broker-wrap · tx-form-asset-trigger · tx-form-asset-search ·
  * search-select-option-<value> · tx-form-quantity · tx-form-cash-wrap · tx-form-optional-toggle · tx-form-description ·
  * tx-form-charges[data-state] · tx-form-charges-link-existing · tx-form-charge-row[data-charge-id][data-charge-key] ·
- * tx-form-charge-unlink-<key> · tx-form-save · tx-form-cancel · tx-picker-modal · tx-picker-add · tx-picker-cancel ·
+ * tx-form-charge-unlink-<key> · tx-form-parent[data-state][data-parent-key] · tx-form-parent-link · tx-form-save ·
+ * tx-form-cancel · tx-picker-modal · tx-picker-add · tx-picker-cancel ·
  * dt-row-checkbox-tx-<id> · tx-table · toolbar-action-edit · transactions-page.
  * The picker's table names its rows `tx-<id>` (`tr[data-row-id]`); a new row of the Bulk is offered under a synthetic
  * negative id, so `tr[data-row-id^="tx--"]` are the Bulk's new rows (the Bulk holds only this test's rows). A saved Bulk
@@ -243,6 +249,25 @@ async function pickAndAdd(picker: Locator, row: Locator): Promise<void> {
     await expect(add).toBeEnabled({timeout: 5_000});
     await add.click();
     await expect(picker).toBeHidden({timeout: 8_000});
+}
+
+/** ⋮ → «Edit row» on a Bulk charge with no parent: its form, its «Linked to» section empty (it offers to link one). */
+async function openChargeForm(p: Page, row: Locator): Promise<Locator> {
+    await bulkRowAction(p, row, 'edit-single');
+    const form = p.getByTestId('tx-form-modal');
+    await expect(form).toBeVisible({timeout: 8_000});
+    await expect(form.getByTestId('tx-form-parent')).toHaveAttribute('data-state', 'empty', {timeout: 8_000});
+    return form;
+}
+
+/** «Link to a transaction…» in a charge's form → the picker open. */
+async function openParentPicker(form: Locator): Promise<Locator> {
+    const link = form.getByTestId('tx-form-parent-link');
+    await expect(link, 'the charge’s form offers «Link to a transaction…»').toBeVisible({timeout: 8_000});
+    await link.click();
+    const picker = pageOf(form).getByTestId('tx-picker-modal');
+    await expect(picker).toBeVisible({timeout: 8_000});
+    return picker;
 }
 
 /** The section's rows that are new charges (no saved id). */
@@ -467,5 +492,54 @@ test.describe('Bulk — the charges picker of a parent’s form sees the Bulk’
         expect(after.get(s.feeId)?.parent_transaction_id ?? null, `the FEE points at P2: ${dump}`).toBe(buy2Id);
         expect(after.has(s.taxId), `the TAX stays: ${dump}`).toBe(true);
         expect(after.get(s.taxId)?.parent_transaction_id ?? null, `the TAX has no parent: ${dump}`).toBeNull();
+    });
+
+    test('(6) 66 PARENT-PICK: a new FEE’s form is offered the Bulk’s new BUY as its parent; picked, the FEE goes under it and saves linked', async ({page: p, request}) => {
+        const {broker, assetId, marker} = await openFundedAccount(p, request, owned, committedIds, 'chgp6', 'ChgP');
+        await navigateTo(p, '/transactions');
+        await waitForSettled(p.getByTestId('transactions-page'), 20_000);
+        await p.getByTestId('tx-add-button').click();
+        await expect(p.getByTestId('tx-bulk-modal')).toBeVisible({timeout: 8_000});
+
+        await writeRow(p, {type: 'BUY', brokerId: broker.id, brokerName: broker.name, assetId, quantity: '10', cash: '100', description: `Buy ${marker}`});
+        await p.getByTestId('tx-bulk-add-row').click();
+        await writeRow(p, {type: 'FEE', brokerId: broker.id, brokerName: broker.name, assetId, cash: '5', description: `Fee ${marker}`});
+        const buyRow = newBulkRow(p, `Buy ${marker}`);
+        const feeRow = newBulkRow(p, `Fee ${marker}`);
+        await expect(feeRow.getByTestId('tx-bulk-row-label'), 'premise: the FEE is a row of its own').not.toHaveAttribute('data-charge-of', /.+/);
+        const buyLabel = buyRow.getByTestId('tx-bulk-row-label');
+        await expect(buyLabel).toHaveText(/\d/);
+        const buyRef = ((await buyLabel.textContent()) ?? '').trim();
+        const buyRowId = await rowIdOf(buyRow);
+
+        const form = await openChargeForm(p, feeRow);
+        const picker = await openParentPicker(form);
+
+        // PARENT-PICK: the Bulk's new BUY is offered, named by its row reference, never as `#<id>`.
+        const offered = pickerNewRows(picker);
+        await expect(offered, '66 PARENT-PICK: the parent picker does not offer the Bulk’s new BUY (it reads the database only)').toHaveCount(1, {timeout: 8_000});
+        const idCell = offered.locator('td[data-column-id="id"]');
+        await expect(idCell).toContainText(buyRef);
+        await expect(idCell).not.toContainText('#');
+
+        await pickAndAdd(picker, offered);
+        const section = form.getByTestId('tx-form-parent');
+        await expect(section, 'the FEE’s parent is pending').toHaveAttribute('data-state', 'pending', {timeout: 8_000});
+        await expect(section, 'keyed by the BUY’s row of the Bulk').toHaveAttribute('data-parent-key', `op-${buyRowId}`);
+        await expect(section.getByTestId('tx-form-parent-summary'), 'never named by a synthetic id').not.toContainText('#');
+        await applyForm(form);
+
+        await expectUnder(feeRow, buyRow, 'the FEE');
+
+        const {body, payload} = await saveAll(p);
+        const createdIds = (body.results ?? []).filter((r) => r.operation === 'create').flatMap((r) => r.ids ?? []);
+        committedIds.push(...createdIds);
+        const created = [...(await readByIds(p, createdIds)).values()];
+        const dump = `created ${JSON.stringify(created)} — payload ${JSON.stringify(payload)}`;
+        const buys = created.filter((tx) => tx.type === 'BUY');
+        const fees = created.filter((tx) => tx.type === 'FEE');
+        expect(buys, `one BUY: ${dump}`).toHaveLength(1);
+        expect(fees, `one FEE: ${dump}`).toHaveLength(1);
+        expect(fees[0].parent_transaction_id, `the FEE points at the new BUY: ${dump}`).toBe(buys[0].id);
     });
 });
