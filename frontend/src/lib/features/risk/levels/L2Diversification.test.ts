@@ -388,7 +388,7 @@ describe('L2Diversification — the uncovered card says what its share is made o
 
             // Barrier: the click opened one page, so a red below is about where it leads, never whether.
             expect(open, 'the manual icon of the uncovered card opened nothing').toHaveBeenCalledTimes(1);
-            expect(String(open.mock.calls[0][0]), 'the manual icon of the uncovered card does not open the excluded-weight section of the data-quality page').toMatch(/data-quality\/#excluded-weight$/);
+            expect(String(open.mock.calls[0][0]), 'the manual icon of the uncovered card does not open the excluded-weight section of the data-quality exclusions page').toMatch(/data-quality\/exclusions\/#excluded-weight$/);
         } finally {
             open.mockRestore();
         }

@@ -103,13 +103,13 @@ section asks for is the table in [By Level](../../../../backend/risk/architectur
   `riskFreeRate.ts`): the Sharpe's rate is the threshold of Sortino, Omega and the semi-deviation.
 - **Bad month.** `MONTHLY_VAR_HORIZON_DAYS = 30` calendar days (`riskAnalysisHelpers.ts`). The engine turns them into
   observations at the observed frequency — about 21 on a trading-day calendar, 30 on an every-day one — as explained in
-  [Value at Risk](../../../../../financial-theory/technical-analysis/risk-metrics/value-at-risk.md#the-observation-count-is-not-the-history-length).
+  [Value at Risk](../../../../../financial-theory/technical-analysis/risk-metrics/value-at-risk/order-statistic.md#the-observation-count-is-not-the-history-length).
 - **One calendar per request.** The engine prepares one joint calendar per request from the scope, the window and the
   currency ([Request Flow](../../../../backend/risk/architecture/request_flow.md#request-flow), step 6). Requests that agree on
   those three share it, so a matrix cell, an L1° row and an L3° dot cover the same dates.
 - **The benchmark's window.** A benchmark joins only L3°'s request, so only L3°'s window can move with it; its period line says so. How a short
   history narrows the calendar is in
-  [Alignment](../../../../../financial-theory/technical-analysis/risk-metrics/data-quality.md#alignment-what-missing-data-actually-costs).
+  [Alignment](../../../../../financial-theory/technical-analysis/risk-metrics/data-quality/alignment.md#alignment-what-missing-data-actually-costs).
 - **L3° waits.** `labBenchmarkId()` passes a benchmark only in state `set`. `labL3Waits()` keeps L3°'s controller
   unmounted while the picker is `pending`, or while a chosen benchmark waits for the lab's verdicts. So L3° asks once
   and never tries a benchmark that turns out `blocked`.

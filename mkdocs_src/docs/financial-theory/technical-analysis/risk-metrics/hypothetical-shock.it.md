@@ -2,7 +2,7 @@
 
 Uno shock ipotetico sostituisce l'episodio storico con uno scelto, il che rende possibile testare uno scenario che la storia disponibile non ha mai contenuto.
 
-[Replay storico](historical-replay.md) chiede *cosa mi farebbe quell'episodio?* — i movimenti sono reali e scegli solo le date. Uno shock ipotetico chiede *cosa succederebbe se decidessi questo?* — sei tu a scegliere i movimenti. Nessuno dei due è una previsione, e la differenza tra loro sta nella provenienza dei numeri.
+[Replay storico](historical-replay/index.md) chiede *cosa mi farebbe quell'episodio?* — i movimenti sono reali e scegli solo le date. Uno shock ipotetico chiede *cosa succederebbe se decidessi questo?* — sei tu a scegliere i movimenti. Nessuno dei due è una previsione, e la differenza tra loro sta nella provenienza dei numeri.
 
 ---
 
@@ -102,7 +102,7 @@ Gli shock per settore e area geografica dipendono dal sapere a cosa è esposta o
 
 !!! info "La cifra di copertura su questa analitica non riguarda la densità dei dati"
 
-    Altrove nella sezione, la copertura descrive quanto densamente è stato campionato un periodo — vedi [Qualità dei dati](data-quality.md). Uno shock ipotetico non legge alcuno storico, quindi su questa analitica la cifra di copertura indica qualcosa di diverso: la quota del perimetro classificata sulla base di **metadati reali** invece di ricorrere al fallback su `Other`. Una cifra bassa non significa dati di prezzo radi; significa che gran parte dello scenario è finita sul bucket residuo invece che sui bucket che hai configurato.
+    Altrove nella sezione, la copertura descrive quanto densamente è stato campionato un periodo — vedi [Qualità dei dati](data-quality/index.md). Uno shock ipotetico non legge alcuno storico, quindi su questa analitica la cifra di copertura indica qualcosa di diverso: la quota del perimetro classificata sulla base di **metadati reali** invece di ricorrere al fallback su `Other`. Una cifra bassa non significa dati di prezzo radi; significa che gran parte dello scenario è finita sul bucket residuo invece che sui bucket che hai configurato.
 
 ---
 
@@ -134,14 +134,14 @@ Usato bene, questo è lo strumento per una domanda a cui la storia non può risp
 
 !!! warning "La composizione è quella di oggi"
 
-    Come [il replay storico](historical-replay.md), lo shock viene applicato al portafoglio così com'è ora. È un'affermazione sull'esposizione attuale, non su qualcosa che è stato detenuto in passato.
+    Come [il replay storico](historical-replay/index.md), lo shock viene applicato al portafoglio così com'è ora. È un'affermazione sull'esposizione attuale, non su qualcosa che è stato detenuto in passato.
 
 ---
 
 ## 🔗 Correlati {: #related }
 
-- ⏮️ **[Replay storico](historical-replay.md)** — la stessa struttura con un episodio reale invece che scelto
+- ⏮️ **[Replay storico](historical-replay/index.md)** — la stessa struttura con un episodio reale invece che scelto
 - 🧩 **[Contributo al rischio](risk-contribution.md)** — quali posizioni portano il rischio, derivato dalla storia anziché affermato
 - 🔗 **[Correlazione](correlation.md)** — i co-movimenti che uno shock ipotetico deliberatamente non usa
 - 📉 **[Drawdown massimo](max-drawdown.md)** — la prospettiva che tiene conto del percorso, che uno shock su un singolo periodo non può produrre
-- 🧪 **[Qualità dei dati](data-quality.md)** — cosa significa la copertura nelle analitiche che leggono davvero la storia
+- 🧪 **[Qualità dei dati](data-quality/index.md)** — cosa significa la copertura nelle analitiche che leggono davvero la storia

@@ -17,7 +17,7 @@ Ogni pagina di questa sezione esiste per rispondere a una di quattro domande, op
 | **[Drawdown a rischio](drawdown-at-risk.md)** | Il drawdown a rischio applica l'idea del quantile ai drawdown anziché ai rendimenti: è la profondità di drawdown che non dovrebbe essere superata a un livello di confidenza scelto. |
 | **[Drawdown a rischio condizionale](conditional-drawdown-at-risk.md)** | Il drawdown a rischio condizionale calcola la media dei drawdown che hanno effettivamente superato la soglia del drawdown a rischio, rispondendo a quanto è profonda la caduta una volta oltrepassato quel punto. |
 | **[Indice di Ulcer](ulcer-index.md)** | L'indice di Ulcer combina la profondità della caduta di un portafoglio con il tempo in cui rimane in territorio negativo, così una discesa contenuta ma persistente può ottenere un punteggio peggiore di una brusca che si riprende rapidamente. |
-| **[Value at Risk](value-at-risk.md)** | Una domanda volutamente ristretta: su un dato orizzonte e a un livello di confidenza scelto, qual è la perdita che non dovrebbe essere superata? |
+| **[Value at Risk](value-at-risk/index.md)** | Una domanda volutamente ristretta: su un dato orizzonte e a un livello di confidenza scelto, qual è la perdita che non dovrebbe essere superata? |
 | **[VaR condizionale](conditional-value-at-risk.md)** | Prende il testimone esattamente dove si ferma il Value at Risk: la perdita media nei casi in cui la soglia del Value at Risk è stata effettivamente superata. |
 | **[Peggior realizzazione](worst-realization.md)** | Il rendimento meno favorevole di un singolo periodo effettivamente osservato nella storia disponibile: un fatto osservato, non una stima. |
 
@@ -54,16 +54,16 @@ I gemelli positivi delle misure qui sopra, calcolati sugli stessi giorni: i mome
 
 | Metrica | A cosa risponde |
 |--------|-----------------|
-| **[Replay Storico](historical-replay.md)** | Cosa farebbero i movimenti di un episodio passato realmente accaduto al portafoglio così com'è composto oggi. |
+| **[Replay Storico](historical-replay/index.md)** | Cosa farebbero i movimenti di un episodio passato realmente accaduto al portafoglio così com'è composto oggi. |
 | **[Shock Ipotetico](hypothetical-shock.md)** | Sostituisce l'episodio storico con uno scelto, il che rende possibile testare uno scenario che la storia disponibile non ha mai contenuto. |
-| **[Modalità di Simulazione](simulation-modes.md)** | Ogni modalità si basa sui propri presupposti, e tali presupposti determinano tanto ciò che i suoi risultati non possono dire quanto ciò che possono dire. |
+| **[Modalità di Simulazione](simulation-modes/index.md)** | Ogni modalità si basa sui propri presupposti, e tali presupposti determinano tanto ciò che i suoi risultati non possono dire quanto ciò che possono dire. |
 
 ### 🔧 Metodo {: #method }
 
 | Pagina | A cosa risponde |
 |------|-----------------|
 | **[Annualizzazione Osservata](observed-annualization.md)** | Come una cifra per periodo diventa una cifra annuale, con il numero di periodi in un anno misurato dai dati anziché assunto in anticipo. |
-| **[Qualità dei Dati](data-quality.md)** | Una cifra di rischio è affidabile solo quanto le osservazioni che la sostengono, quindi la quantità e la freschezza dei dati sottostanti fanno parte della lettura del risultato. |
+| **[Qualità dei Dati](data-quality/index.md)** | Una cifra di rischio è affidabile solo quanto le osservazioni che la sostengono, quindi la quantità e la freschezza dei dati sottostanti fanno parte della lettura del risultato. |
 
 ---
 

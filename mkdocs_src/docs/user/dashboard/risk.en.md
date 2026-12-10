@@ -24,7 +24,7 @@ How much could you lose, and how bad has it already been? Every figure here is s
 **Tools shown**
 
 - **A bad day**, **Thirty bad days** — your average loss on the worst 5% of days, or of 30-day stretches → [Conditional Value at Risk](../../financial-theory/technical-analysis/risk-metrics/conditional-value-at-risk.md)
-- **VaR threshold** — on *Distribution of daily returns*: the daily loss that only the worst 5% of days went beyond; a dashed line marks it on the chart, and hovering a bar tells how many days fell in it and whether it lies beyond the threshold; the wheel or two fingers zoom into the chart, and with many bars a slider appears under it → [Value at Risk](../../financial-theory/technical-analysis/risk-metrics/value-at-risk.md)
+- **VaR threshold** — on *Distribution of daily returns*: the daily loss that only the worst 5% of days went beyond; a dashed line marks it on the chart, and hovering a bar tells how many days fell in it and whether it lies beyond the threshold; the wheel or two fingers zoom into the chart, and with many bars a slider appears under it → [Value at Risk](../../financial-theory/technical-analysis/risk-metrics/value-at-risk/index.md)
 - **The best days** — on the same chart, the right tail in green: the gain that only the best 5% of days went beyond, the mirror of the VaR threshold; the line under the chart says where it starts, and hovering a green bar says it is among the best days
 - **The worst day** — under *A bad day*: the single worst day of the period, and when it was → [Worst Realization](../../financial-theory/technical-analysis/risk-metrics/worst-realization.md)
 - **The worst 30 days** — under *Thirty bad days*: the worst 30-day stretch the portfolio really went through, and when it was. *Thirty bad days* itself is an average of the worst 5%, which no single stretch ever printed
@@ -80,7 +80,7 @@ Owning many holdings is not the same as being diversified. This block shows whic
 
 - **How many independent bets do I really hold?** — the effective number of positions: how evenly your money is spread among the positions that have a price — cash and holdings without prices are left out, so it never exceeds their count → [Concentration](../../financial-theory/technical-analysis/risk-metrics/concentration.md)
 - **Did spreading the money achieve anything?** — how much your holdings cushion each other: 1 means no benefit, higher means more, up to about √N for N positions → [Concentration](../../financial-theory/technical-analysis/risk-metrics/concentration.md)
-- **How much of me is not measured here?** — cash, plus holdings without usable prices → [Data Quality](../../financial-theory/technical-analysis/risk-metrics/data-quality.md#excluded-weight)
+- **How much of me is not measured here?** — cash, plus holdings without usable prices → [Data Quality](../../financial-theory/technical-analysis/risk-metrics/data-quality/exclusions.md#excluded-weight)
 - **Weight** and **risk contribution** — each holding's share of your money, and of your risk → [Risk Contribution](../../financial-theory/technical-analysis/risk-metrics/risk-contribution.md)
 - **Which of these are the same bet?** — how closely each pair of holdings moves together → [Correlation](../../financial-theory/technical-analysis/risk-metrics/correlation.md)
 
@@ -129,9 +129,9 @@ What would a past crisis, or a shock you imagine, do to the portfolio you hold t
 
 **Tools shown**
 
-- **Historical replay** — a real past period, applied to your portfolio as it is today → [Historical Replay](../../financial-theory/technical-analysis/risk-metrics/historical-replay.md)
+- **Historical replay** — a real past period, applied to your portfolio as it is today → [Historical Replay](../../financial-theory/technical-analysis/risk-metrics/historical-replay/index.md)
 - **Hypothetical shock** — a fall or a rise you assume for each asset class, sector or geography → [Hypothetical Shock](../../financial-theory/technical-analysis/risk-metrics/hypothetical-shock.md)
-- **Simulation** — a range of possible futures, built from your own history → [Simulation Modes](../../financial-theory/technical-analysis/risk-metrics/simulation-modes.md)
+- **Simulation** — a range of possible futures, built from your own history → [Simulation Modes](../../financial-theory/technical-analysis/risk-metrics/simulation-modes/index.md)
 
 **How to read it**
 
@@ -142,7 +142,7 @@ What would a past crisis, or a shock you imagine, do to the portfolio you hold t
 
 !!! note "The simulation depends on the history it reads"
 
-    It does not read the page's period: by default it uses all the history your holdings share, up to today, and the result says which dates and how many observations. Under **Days drawn from** you can choose **A period I choose** instead — a calmer or a rougher stretch of that shared history, never before it and never after today: a start too early moves to where the shared history begins, and the result says so. A holding with less history than the horizon stays out — its weight counts as cash, and the result names it — unless none of them reaches the horizon: then all take part, and when their shared history is shorter than the horizon an amber line says so — see [How Much History the Simulation Reads](../../financial-theory/technical-analysis/risk-metrics/simulation-modes.md#why-beta).
+    It does not read the page's period: by default it uses all the history your holdings share, up to today, and the result says which dates and how many observations. Under **Days drawn from** you can choose **A period I choose** instead — a calmer or a rougher stretch of that shared history, never before it and never after today: a start too early moves to where the shared history begins, and the result says so. A holding with less history than the horizon stays out — its weight counts as cash, and the result names it — unless none of them reaches the horizon: then all take part, and when their shared history is shorter than the horizon an amber line says so — see [How Much History the Simulation Reads](../../financial-theory/technical-analysis/risk-metrics/simulation-modes/index.md#why-beta).
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="risk" data-name="whatif-simulation" alt="The What if…? Simulation box: the model warning, the five modes with Reshuffled history recommended, horizon, paths and seed, and after Simulate the terminal figures, the cone and What this simulation assumed" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
@@ -156,7 +156,7 @@ A risk figure is only as good as the prices behind it. When data is missing or o
 
 **Tools shown**
 
-- **Data quality** — missing or old prices and rates, and the holdings they leave out → [Data Quality](../../financial-theory/technical-analysis/risk-metrics/data-quality.md)
+- **Data quality** — missing or old prices and rates, and the holdings they leave out → [Data Quality](../../financial-theory/technical-analysis/risk-metrics/data-quality/index.md)
 
 **How to read it**
 

@@ -24,7 +24,7 @@ Quanto potresti perdere e quanto è già andata male? Ogni valore qui rappresent
 **Strumenti mostrati**
 
 - **Un brutto giorno**, **Trenta brutti giorni** — la tua perdita media nel 5% peggiore dei giorni, o dei periodi di 30 giorni → [VaR condizionale](../../financial-theory/technical-analysis/risk-metrics/conditional-value-at-risk.md)
-- **Soglia VaR** — su *Distribuzione dei rendimenti giornalieri*: la perdita giornaliera che solo il 5% peggiore dei giorni ha superato; una linea tratteggiata la contrassegna sul grafico, e passando il mouse su una barra si vede quanti giorni vi sono ricaduti e se la barra si trova oltre la soglia; la rotellina o due dita ingrandiscono il grafico, e con molte barre compare un dispositivo di scorrimento (slider) sotto il grafico → [Value at Risk](../../financial-theory/technical-analysis/risk-metrics/value-at-risk.md)
+- **Soglia VaR** — su *Distribuzione dei rendimenti giornalieri*: la perdita giornaliera che solo il 5% peggiore dei giorni ha superato; una linea tratteggiata la contrassegna sul grafico, e passando il mouse su una barra si vede quanti giorni vi sono ricaduti e se la barra si trova oltre la soglia; la rotellina o due dita ingrandiscono il grafico, e con molte barre compare un dispositivo di scorrimento (slider) sotto il grafico → [Value at Risk](../../financial-theory/technical-analysis/risk-metrics/value-at-risk/index.md)
 - **I giorni migliori** — sullo stesso grafico, la coda destra in verde: il guadagno che solo il 5% migliore dei giorni ha superato, lo specchio della soglia VaR; la riga sotto il grafico dice da dove inizia, e passando il mouse su una barra verde viene indicato che è tra i giorni migliori
 - **Il giorno peggiore** — sotto *Un brutto giorno*: il singolo giorno peggiore del periodo e quando è avvenuto → [Peggior realizzazione](../../financial-theory/technical-analysis/risk-metrics/worst-realization.md)
 - **I 30 giorni peggiori** — sotto *Trenta brutti giorni*: il periodo di 30 giorni peggiore che il portafoglio ha realmente attraversato, e quando è avvenuto. *Trenta brutti giorni* è di per sé una media del 5% peggiore, che nessun singolo periodo ha mai registrato
@@ -80,7 +80,7 @@ Possedere molte posizioni non equivale a essere diversificati. Questo blocco mos
 
 - **Quante scommesse indipendenti detengo davvero?** — il numero effettivo di posizioni: quanto uniformemente il tuo denaro è distribuito tra le posizioni che hanno un prezzo — liquidità e posizioni senza prezzi sono escluse, quindi non supera mai il loro numero → [Concentrazione](../../financial-theory/technical-analysis/risk-metrics/concentration.md)
 - **Distribuire il denaro ha ottenuto qualcosa?** — quanto le tue posizioni si fanno da cuscinetto a vicenda: 1 significa nessun beneficio, un valore più alto significa di più, fino a circa √N per N posizioni → [Concentrazione](../../financial-theory/technical-analysis/risk-metrics/concentration.md)
-- **Quanto di me non è misurato qui?** — liquidità, più le posizioni senza prezzi utilizzabili → [Qualità dei dati](../../financial-theory/technical-analysis/risk-metrics/data-quality.md#excluded-weight)
+- **Quanto di me non è misurato qui?** — liquidità, più le posizioni senza prezzi utilizzabili → [Qualità dei dati](../../financial-theory/technical-analysis/risk-metrics/data-quality/exclusions.md#excluded-weight)
 - **Peso** e **contributo al rischio** — la quota di ciascuna posizione nel tuo denaro e nel tuo rischio → [Contributo al rischio](../../financial-theory/technical-analysis/risk-metrics/risk-contribution.md)
 - **Quali di queste sono la stessa scommessa?** — quanto strettamente si muove insieme ogni coppia di posizioni → [Correlazione](../../financial-theory/technical-analysis/risk-metrics/correlation.md)
 
@@ -129,9 +129,9 @@ Cosa farebbe una crisi passata, o uno shock che immagini, al portafoglio che det
 
 **Strumenti mostrati**
 
-- **Replay storico** — un periodo passato reale, applicato al tuo portafoglio così com'è oggi → [Replay storico](../../financial-theory/technical-analysis/risk-metrics/historical-replay.md)
+- **Replay storico** — un periodo passato reale, applicato al tuo portafoglio così com'è oggi → [Replay storico](../../financial-theory/technical-analysis/risk-metrics/historical-replay/index.md)
 - **Shock ipotetico** — un calo o un rialzo che assumi per ciascuna classe di asset, settore o area geografica → [Shock ipotetico](../../financial-theory/technical-analysis/risk-metrics/hypothetical-shock.md)
-- **Simulazione** — una gamma di futuri possibili, costruita dalla tua storia → [Modalità di simulazione](../../financial-theory/technical-analysis/risk-metrics/simulation-modes.md)
+- **Simulazione** — una gamma di futuri possibili, costruita dalla tua storia → [Modalità di simulazione](../../financial-theory/technical-analysis/risk-metrics/simulation-modes/index.md)
 
 **Come leggerlo**
 
@@ -142,7 +142,7 @@ Cosa farebbe una crisi passata, o uno shock che immagini, al portafoglio che det
 
 !!! note "La simulazione dipende dalla storia che legge"
 
-    Non legge il periodo della pagina: per impostazione predefinita usa tutta la storia condivisa dalle tue posizioni, fino a oggi, e il risultato indica quali date e quante osservazioni. In **Giorni estratti da** puoi scegliere invece **Un periodo che scelgo io** — un tratto più calmo o più turbolento di quella storia condivisa, mai prima del suo inizio e mai dopo oggi: un inizio troppo anticipato viene spostato all'inizio della storia condivisa, e il risultato lo dice. Una posizione con meno storia dell'orizzonte resta fuori — il suo peso conta come liquidità, e il risultato la nomina — a meno che nessuna di esse raggiunga l'orizzonte: in tal caso partecipano tutte, e quando la loro storia condivisa è più breve dell'orizzonte una riga color ambra lo segnala — vedi [Quanta storia legge la simulazione](../../financial-theory/technical-analysis/risk-metrics/simulation-modes.md#why-beta).
+    Non legge il periodo della pagina: per impostazione predefinita usa tutta la storia condivisa dalle tue posizioni, fino a oggi, e il risultato indica quali date e quante osservazioni. In **Giorni estratti da** puoi scegliere invece **Un periodo che scelgo io** — un tratto più calmo o più turbolento di quella storia condivisa, mai prima del suo inizio e mai dopo oggi: un inizio troppo anticipato viene spostato all'inizio della storia condivisa, e il risultato lo dice. Una posizione con meno storia dell'orizzonte resta fuori — il suo peso conta come liquidità, e il risultato la nomina — a meno che nessuna di esse raggiunga l'orizzonte: in tal caso partecipano tutte, e quando la loro storia condivisa è più breve dell'orizzonte una riga color ambra lo segnala — vedi [Quanta storia legge la simulazione](../../financial-theory/technical-analysis/risk-metrics/simulation-modes/index.md#why-beta).
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="risk" data-name="whatif-simulation" alt="Il riquadro Simulazione di E se…?: l'avviso sul modello, le cinque modalità con Storia rimescolata consigliata, orizzonte, percorsi e seed, e dopo Simula i valori terminali, il cono e Cosa ha ipotizzato questa simulazione" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
@@ -156,7 +156,7 @@ Un valore di rischio è affidabile solo quanto i prezzi su cui si basa. Quando i
 
 **Strumenti mostrati**
 
-- **Qualità dei dati** — prezzi e tassi mancanti o obsoleti, e le posizioni che ne restano escluse → [Qualità dei dati](../../financial-theory/technical-analysis/risk-metrics/data-quality.md)
+- **Qualità dei dati** — prezzi e tassi mancanti o obsoleti, e le posizioni che ne restano escluse → [Qualità dei dati](../../financial-theory/technical-analysis/risk-metrics/data-quality/index.md)
 
 **Come leggerlo**
 

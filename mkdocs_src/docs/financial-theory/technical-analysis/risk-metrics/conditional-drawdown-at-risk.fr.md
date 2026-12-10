@@ -2,7 +2,7 @@
 
 Le repli à risque conditionnel fait la moyenne des replis qui ont effectivement franchi le seuil de Repli à risque, répondant à la question : jusqu'où va la chute une fois ce point dépassé.
 
-[Repli à risque](drawdown-at-risk.md) indique **où commence la queue des replis**. Celui-ci indique **jusqu'où elle descend** — la même étape que [VaR conditionnelle](conditional-value-at-risk.md) franchit au-delà de [valeur à risque](value-at-risk.md), appliquée à la série des replis plutôt qu'à celle des pertes.
+[Repli à risque](drawdown-at-risk.md) indique **où commence la queue des replis**. Celui-ci indique **jusqu'où elle descend** — la même étape que [VaR conditionnelle](conditional-value-at-risk.md) franchit au-delà de [valeur à risque](value-at-risk/index.md), appliquée à la série des replis plutôt qu'à celle des pertes.
 
 Le mot *moyenne* dans cette première phrase porte plus de poids qu'il n'y paraît. Il s'agit d'une moyenne **pondérée**, et le poids est fixé par le niveau de confiance plutôt que par le nombre d'observations qui se trouvent dans la queue. Cette distinction fait l'objet de la majeure partie de cette page, car le raccourci qu'elle exclut est plausible.
 
@@ -49,7 +49,7 @@ La normalisation ci-dessus est $\alpha T$ : une quantité **fixe** déterminée 
 
 ## 🪤 Le même piège, en sens inverse {: #the-same-trap-in-the-opposite-sense }
 
-C'est la même forme d'erreur que celle décrite par la page [VaR conditionnelle](conditional-value-at-risk.md) pour la queue des pertes : une moyenne uniforme plausible, fausse d'une fraction de pour cent, dans la même direction — la sous-estimation de la queue. Et elle est régie par la **même quantité arithmétique**, $(1 - c) \cdot T$, que celle déjà exposée par la page [valeur à risque](value-at-risk.md#what-the-correction-changes).
+C'est la même forme d'erreur que celle décrite par la page [VaR conditionnelle](conditional-value-at-risk.md) pour la queue des pertes : une moyenne uniforme plausible, fausse d'une fraction de pour cent, dans la même direction — la sous-estimation de la queue. Et elle est régie par la **même quantité arithmétique**, $(1 - c) \cdot T$, que celle déjà exposée par la page [valeur à risque](value-at-risk/order-statistic.md#what-the-correction-changes).
 
 !!! warning "La même quantité, le sens opposé — ne transposez pas une règle à l'autre"
 
@@ -57,7 +57,7 @@ C'est la même forme d'erreur que celle décrite par la page [VaR conditionnelle
 
     | Mesure | Lorsque $(1 - c) \cdot T$ est un nombre entier |
     |---|---|
-    | [valeur à risque](value-at-risk.md#what-the-correction-changes) | les deux conventions **divergent** — la valeur se décale d'une observation entière |
+    | [valeur à risque](value-at-risk/order-statistic.md#what-the-correction-changes) | les deux conventions **divergent** — la valeur se décale d'une observation entière |
     | **Repli à risque conditionnel** | le raccourci **se trouve être juste** — les deux formes coïncident exactement |
 
     La divisibilité est la condition dans les deux cas ; elle sélectionne simplement le désaccord dans l'un et l'accord dans l'autre.
@@ -111,7 +111,7 @@ Lisez-le comme *jusqu'où l'on descend sous le sommet une fois le seuil franchi*
 
 !!! warning "Il est borné par l'historique qui lui est fourni"
 
-    Faire la moyenne de la queue des replis ne fait pas apparaître des baisses que le portefeuille n'a jamais connues. Une fenêtre ne contenant aucun épisode sévère produit une queue modérée, rapportée honnêtement. Un [Rejeu historique](historical-replay.md) ou un [Choc hypothétique](hypothetical-shock.md) est la manière dont un scénario extérieur à la fenêtre entre dans l'analyse.
+    Faire la moyenne de la queue des replis ne fait pas apparaître des baisses que le portefeuille n'a jamais connues. Une fenêtre ne contenant aucun épisode sévère produit une queue modérée, rapportée honnêtement. Un [Rejeu historique](historical-replay/index.md) ou un [Choc hypothétique](hypothetical-shock.md) est la manière dont un scénario extérieur à la fenêtre entre dans l'analyse.
 
 ---
 
@@ -119,7 +119,7 @@ Lisez-le comme *jusqu'où l'on descend sous le sommet une fois le seuil franchi*
 
 - 📉 **[Repli à risque](drawdown-at-risk.md)** — le seuil au-delà duquel cette valeur fait la moyenne
 - 🌊 **[VaR conditionnelle](conditional-value-at-risk.md)** — la même étape de sévérité, appliquée à la série des pertes
-- 📉 **[Valeur à risque](value-at-risk.md)** — où la règle de divisibilité est exposée en détail
+- 📉 **[Valeur à risque](value-at-risk/index.md)** — où la règle de divisibilité est exposée en détail
 - 📉 **[Perte maximale](max-drawdown.md)** — la chute la plus profonde unique, plutôt qu'une moyenne sur la queue
 - 🩹 **[indice d'Ulcer](ulcer-index.md)** — profondeur et durée ensemble, sans niveau de confiance
-- 🧪 **[Qualité des données](data-quality.md)** — la fenêtre et le nombre d'observations dont la queue est issue
+- 🧪 **[Qualité des données](data-quality/index.md)** — la fenêtre et le nombre d'observations dont la queue est issue
