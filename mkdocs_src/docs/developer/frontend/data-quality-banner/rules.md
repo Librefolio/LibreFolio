@@ -128,10 +128,12 @@ quantity, not split-linked, without `cost_basis_override` (see
 Both call `build_data_quality_report(missing_cost_basis_assets=...)`.
 
 **Where such a row comes from.** The app refuses to save one: `TransactionService._requires_cost_basis` answers
-`costBasisRequired`. `validate_cost_basis` (`backend/app/services/transactions/batch_costs.py`) checks every create and
-promote of a batch, and `_check_update_cost_basis` every update that changes the row's type, quantity, cost basis or
-asset event link, or names a `cost_basis_mode`; an edit of only the notes, tags or date keeps an unknown cost. Auto rows
-skip the check: the Auto step writes their cost, or blocks the batch when a rate is missing.
+`costBasisRequired`.
+
+- `validate_cost_basis` (`backend/app/services/transactions/batch_costs.py`) checks every create and promote of a batch.
+- `_check_update_cost_basis` checks every update that changes the row's type, quantity, cost basis or asset event link,
+  or names a `cost_basis_mode`; an edit of only the notes, tags or date keeps an unknown cost.
+- Auto rows skip the check: the Auto step writes their cost, or blocks the batch when a rate is missing.
 
 An `ADJUSTMENT` linked to a `SPLIT` and saved in Auto is stored without cost basis, since the split rescales the pool
 (`TransactionService._compute_wac_for_auto_items`). A retype of that `SPLIT` is refused with 409
