@@ -42,7 +42,7 @@
     <!-- R3-B5: Delta-days filter for promote suggestions -->
     <div class="inline-flex items-center gap-1.5 text-[11px] text-lf-muted">
         <span class="hidden sm:inline">{$t('transactions.promoteSuggest.deltaLabel') || 'Max Δ days'}</span>
-        <span class="sm:hidden" title="Max delta days">Δ</span>
+        <span class="sm:hidden" title={$t('transactions.promoteSuggest.deltaLabel')}>Δ</span>
         <input type="range" min="0" max="14" step="1" class="w-20 accent-lf-checked" bind:value={maxDeltaDays} data-testid="promote-suggest-delta-input" />
         <span class="text-[11px] font-mono w-5 text-center">{maxDeltaDays}</span>
     </div>
