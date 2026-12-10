@@ -219,6 +219,13 @@ a key, when it exists, replaces the plugin's message with the text in the UI lan
 - **Who follows it.** Trade Republic's three notes (`traderepublic_tax_refund`, `traderepublic_not_yet_settled`,
   `traderepublic_other_account`), the Scalable notices, Fineco's two notes and Danske Bank's `danske_trade_charges_*`
   notes. The other notes of DEGIRO, Crédit Agricole and Danske Bank keep the file's language.
+- **Figures in a keyed notice are written by the wizard, not by the plugin.** Send them in the notice's `context` as
+  plain decimals (`"5.000000"`), under the names the wizard knows (`BRIM_FIGURES` in `resolveBrimNotice.ts`):
+  `amount`, `cash`, `charges`, `nominale` and `delta` are money in the context's `currency`, `price` is a unit price in
+  it, `quantity` and `added_quantity` are units of an asset. Send `currency` with them, and let the wording name it
+  once, through the amount (`{amount}`, never `{amount} {currency}`): the wizard writes it with the currency's symbol,
+  flag and code, the separators of the user's language, and masks it under «Hide amounts». A figure under any other
+  name is shown as sent.
 - **Field todos** follow the same rule, keyed by their `reason_code` under the same namespace and resolved by
   `resolveBrimTodoMessage` (same file), wherever the wizard and the bulk editor list them. A todo gets a key only
   when its message has no file language to honour, like the Generic CSV's `corporate_action` or the shared
