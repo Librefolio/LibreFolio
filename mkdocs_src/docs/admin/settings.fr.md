@@ -15,7 +15,7 @@ Cliquez sur **Administration** : cela ouvre **Paramètres globaux** et une secon
 | Onglet | À quoi il sert |
 |---|---|
 | ⚙️ **Paramètres globaux** | Les paramètres de cette page |
-| 👥 **Utilisateurs** | Les comptes, les invitations et les liens de réinitialisation du mot de passe : [Utilisateurs et invitations](users.md) |
+| 👥 **Utilisateurs** | Les comptes, les invitations et les liens de réinitialisation du mot de passe : [Utilisateurs et invitations](users/index.md) |
 | 💾 **Sauvegarde** | Toute l'instance dans une archive, et sa restauration : [Sauvegarde, restauration et déplacement](backup_restore.md) ; pour en créer une depuis l'application, commencez par le [démarrage rapide](backup_restore.md#quick-start) |
 | ✉️ **Email** | Si LibreFolio peut envoyer des emails, et un email de test : [Email](email.md) |
 | 🛡️ **Sécurité** | Comment l'instance est configurée et ce qui demande votre attention : [Sécurité](#security-tab), ci-dessous |
@@ -91,12 +91,12 @@ Les nouveaux utilisateurs partent des trois valeurs par défaut : la [configurat
 
 ## 🚪 Qui peut s'inscrire {: #registration }
 
-**Où :** **Paramètres globaux › Sécurité › Inscription**, ou l'onglet [Utilisateurs](users.md#registration), à côté de **Inviter** : là, le mode est enregistré immédiatement, seul le mode **Ouverte** demande d'abord une confirmation.
+**Où :** **Paramètres globaux › Sécurité › Inscription**, ou l'onglet [Utilisateurs](users/places.md#registration), à côté de **Inviter** : là, le mode est enregistré immédiatement, seul le mode **Ouverte** demande d'abord une confirmation.
 
 | Mode | Qui peut créer un compte |
 |---|---|
 | 🌐 **Ouverte** | Quiconque atteint la page de connexion, avec **S'inscrire ici**. |
-| ✉️ **Sur invitation** (par défaut) | Uniquement les personnes disposant d'un lien d'invitation. Créez un lien par personne depuis l'onglet [Utilisateurs](users.md#invitations) ou depuis la [ligne de commande](cli_tools.md#invite), et envoyez-le. La page de connexion n'affiche pas **S'inscrire ici**. |
+| ✉️ **Sur invitation** (par défaut) | Uniquement les personnes disposant d'un lien d'invitation. Créez un lien par personne depuis l'onglet [Utilisateurs](users/invitations.md#invitations) ou depuis la [ligne de commande](users/command_line.md#invite), et envoyez-le. La page de connexion n'affiche pas **S'inscrire ici**. |
 | 🔒 **Fermée** | Personne, pas même avec un lien d'invitation. La page de connexion n'affiche pas **S'inscrire ici**. |
 
 - 👑 Le premier compte d'une nouvelle instance peut toujours être créé, quel que soit le mode : voir l'avertissement ci-dessous.
@@ -339,7 +339,7 @@ En l'absence de constat, l'onglet indique *Rien ne requiert votre attention.* So
 ## 🔗 Voir aussi
 
 - 📝 **[Variables d'environnement](configuration.md)** — Les paramètres qui résident plutôt dans le fichier `.env`
-- 👥 **[Utilisateurs et invitations](users.md)** — Les comptes de l'instance, les invitations et les liens de réinitialisation du mot de passe
+- 👥 **[Utilisateurs et invitations](users/index.md)** — Les comptes de l'instance, les invitations et les liens de réinitialisation du mot de passe
 - 👤 **[Préférences utilisateur](../user/settings/preferences.md)** — Ce que chaque utilisateur peut modifier pour lui-même
 - 🧑‍💻 Pour les développeurs : **[Système de paramètres](../developer/architecture/settings/index.md)**,
   **[Registre des caches](../developer/architecture/settings_cache.md)**,

@@ -186,7 +186,7 @@ Restart LibreFolio. With Docker Compose, run `docker compose up -d`.
 #### 📡 The Address Check of a Share Link {: #csp-address-check }
 
 The **Server address** field in the invitation and password-reset dialogs of the
-[Users](users.md#server-address) tab does not ask the address for data: the policy would stop it. It loads a tiny
+[Users](users/share_link.md#server-address) tab does not ask the address for data: the policy would stop it. It loads a tiny
 transparent image from the address you typed, `/api/v1/auth/address-probe.png`, which the policy allows, and reads its
 size: one size says that **this** instance answers there, another that something else does.
 

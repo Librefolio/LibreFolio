@@ -25,7 +25,7 @@ Qui peut **s’inscrire** à votre LibreFolio, combien de comptes il peut conten
 - **`LIBREFOLIO_MAX_USERS`** — les comptes actifs comptent, tout comme chaque invitation jusqu’à son utilisation, sa révocation ou son expiration, chaque compte en attente de la vérification de son e-mail tant que son lien est valide, et l’[administrateur initial](#initial-admin) tant qu’il attend son initialisation ; les comptes désactivés ne comptent pas.
 - **`LIBREFOLIO_DEFAULT_LANGUAGE`, `LIBREFOLIO_DEFAULT_CURRENCY`, `LIBREFOLIO_DEFAULT_TIMEZONE`** — dans l’application : **Langue par défaut** et **Devise par défaut** des [Paramètres globaux](settings.md), **Fuseau horaire** de la configuration du planificateur. La variable s’applique jusqu’à ce qu’un administrateur enregistre ce paramètre pour la première fois ; à partir de ce premier enregistrement, la valeur de l’administrateur l’emporte, même si elle revient à la valeur par défaut (anglais, `EUR`, `UTC`). La langue et la devise, quelle que soit la casse. Le serveur lui-même fonctionne toujours en UTC.
 - **`LIBREFOLIO_PUBLIC_URL`** — qui l’utilise :
-    - l’onglet [Utilisateurs](users.md) de Paramètres › Administration : les boîtes de dialogue d’invitation et de réinitialisation du mot de passe préremplissent leur champ **Adresse du serveur** avec cette valeur ; sans elle, avec l’adresse utilisée par le navigateur de l’administrateur. L’administrateur peut la modifier, et le navigateur vérifie ensuite que ce LibreFolio répond à cette adresse ;
+    - l’onglet [Utilisateurs](users/index.md) de Paramètres › Administration : les boîtes de dialogue d’invitation et de réinitialisation du mot de passe préremplissent leur champ **Adresse du serveur** avec cette valeur ; sans elle, avec l’adresse utilisée par le navigateur de l’administrateur. L’administrateur peut la modifier, et le navigateur vérifie ensuite que ce LibreFolio répond à cette adresse ;
     - la [ligne de commande](cli_tools.md) : elle la place devant les liens d’invitation et de réinitialisation du mot de passe qu’elle affiche ; sans elle, elle n’affiche que le chemin (`/invite#token=…`) et vous ajoutez l’adresse vous-même ;
     - les e-mails contenant un lien, sans fallback sur l’adresse du navigateur : sans elle, aucun e-mail d’invitation, aucun e-mail contenant le lien de réinitialisation du mot de passe et aucun e-mail de mot de passe oublié ([E-mail](email.md)).
 
@@ -38,7 +38,7 @@ Qui peut **s’inscrire** à votre LibreFolio, combien de comptes il peut conten
     | Valeur incorrecte | Ce que fait LibreFolio | `consequence` dans le journal |
     | --- | --- | --- |
     | `LIBREFOLIO_REGISTRATION` autre qu’un des trois modes | L’inscription est fermée et le paramètre global reste verrouillé | `registration stays closed until it is fixed` |
-    | `LIBREFOLIO_PUBLIC_URL` sans `http://` ou `https://`, ou avec un nom d’utilisateur ou un mot de passe | Ignorée, comme si elle n’était pas définie : la [ligne de commande](cli_tools.md) n’affiche que le chemin et indique pourquoi sous chaque lien ; les boîtes de dialogue de l’onglet [Utilisateurs](users.md) partent de l’adresse du navigateur ; aucun e-mail contenant un lien et, lorsque l’e-mail fonctionne, le journal de démarrage contient aussi un [avertissement](configuration_security.md#startup-checks) ([E-mail](email.md)) | `links show the bare path until it is fixed` |
+    | `LIBREFOLIO_PUBLIC_URL` sans `http://` ou `https://`, ou avec un nom d’utilisateur ou un mot de passe | Ignorée, comme si elle n’était pas définie : la [ligne de commande](cli_tools.md) n’affiche que le chemin et indique pourquoi sous chaque lien ; les boîtes de dialogue de l’onglet [Utilisateurs](users/index.md) partent de l’adresse du navigateur ; aucun e-mail contenant un lien et, lorsque l’e-mail fonctionne, le journal de démarrage contient aussi un [avertissement](configuration_security.md#startup-checks) ([E-mail](email.md)) | `links show the bare path until it is fixed` |
 
 - **Les cinq autres empêchent le serveur de démarrer** avec une valeur autre que celles autorisées dans le tableau ci-dessus (comme le fait une valeur inutilisable de l’[administrateur initial](#initial-admin)). L’erreur se trouve dans la sortie de la console du serveur (`docker compose logs librefolio` avec Docker) et nomme la variable et la valeur : `LIBREFOLIO_LOGIN_LIMIT='yes': expected on or off`, `LIBREFOLIO_MAX_USERS='abc': expected a whole number of at least 1`.
 
@@ -168,7 +168,7 @@ Une valeur vide équivaut à une variable non définie. Les espaces autour de l�
 | Avertissement dans le journal | Quand |
 | --- | --- |
 | `The initial administrator's setup link has expired: run ./dev.py user setup-link…` | Le lien a expiré |
-| `The initial administrator's setup link was withdrawn (cancelled, or its address changed): run ./dev.py user setup-link…` | Le lien a été [annulé](users.md#cancel-setup) ou l’adresse de l’administrateur a changé |
+| `The initial administrator's setup link was withdrawn (cancelled, or its address changed): run ./dev.py user setup-link…` | Le lien a été [annulé](users/waiting.md#cancel-setup) ou l’adresse de l’administrateur a changé |
 
 Cette commande affiche un nouveau lien ([Un nouveau lien d’initialisation](cli_tools.md)). Une nouvelle valeur de `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` donne aussi un nouveau lien, au démarrage suivant.
 

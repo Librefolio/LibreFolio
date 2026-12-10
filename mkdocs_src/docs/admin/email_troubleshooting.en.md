@@ -25,7 +25,7 @@ Where you act, in the tables of this page:
 | --- | --- | --- |
 | **`.env`** — LibreFolio's `.env` file ([where it lives](email.md#where-it-lives)) | The `LIBREFOLIO_SMTP_…` variables and `LIBREFOLIO_PUBLIC_URL` | Restart LibreFolio. With Docker Compose, run `docker compose up -d`. |
 | **SMTP server** — the server or the provider | Login, allowed senders, certificate, relay | Try the test email again. |
-| **Interface** — **Settings › Administration › Email**, [Profile](../user/settings/profile.md), [Users & Invitations](users.md#actions) | State, test email, your address, the accounts | No restart. |
+| **Interface** — **Settings › Administration › Email**, [Profile](../user/settings/profile.md), [Users & Invitations](users/accounts.md#actions) | State, test email, your address, the accounts | No restart. |
 | **Log** | The server's exact reply and the code | [What the Log Says](#logs): where to read it. |
 
 ### ⚙️ Configuration Problems {: #configuration-problems }
@@ -75,7 +75,7 @@ The server's exact reply is in the log ([What the Log Says](#logs)).
 | Email is off or not working on this instance. | `EMAIL_UNAVAILABLE` | Configuration changed since you opened the dialog, for example after a restart | **Interface**: [Settings › Administration › Email](email.md#email-tab). |
 | Emails cannot carry links: LIBREFOLIO_PUBLIC_URL is not set, or cannot start a link. | `EMAIL_LINKS_UNAVAILABLE` | The start of the links is missing | **`.env`**: set `LIBREFOLIO_PUBLIC_URL`, then restart ([Emails with a Link](email_flows.md#public-url)). |
 | This link no longer works: create a new one. | `EMAIL_LINK_INVALID` | Link expired, used or revoked | **Interface**: create a new link and send that one. |
-| The account is not active: activate it before sending it a reset link. | `EMAIL_ACCOUNT_INACTIVE` | Deactivated account | **Interface**: **Reactivate** in [Users & Invitations](users.md#actions); or **command line**: `user activate` ([CLI](cli_tools.md)). Then send the link again. |
+| The account is not active: activate it before sending it a reset link. | `EMAIL_ACCOUNT_INACTIVE` | Deactivated account | **Interface**: **Reactivate** in [Users & Invitations](users/accounts.md#actions); or **command line**: `user activate` ([CLI](cli_tools.md)). Then send the link again. |
 | Enter the address to send the invitation to. | `EMAIL_RECIPIENT_REQUIRED` | The invitation holds no address | **Interface**: type one in **Send to**. |
 | This is not one valid email address. | `EMAIL_RECIPIENT_INVALID` | Invalid address. For a reset, it is the account's own | **Interface**: correct **Send to**. For the reset, copy the link instead. |
 | The hourly email limit is reached: try again in … min. | `EMAIL_RATE_LIMITED` | Maximum of the hour reached | Wait the minutes shown. For more, **`.env`**: raise `LIBREFOLIO_SMTP_MAX_PER_HOUR` and restart. |

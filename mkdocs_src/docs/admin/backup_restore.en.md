@@ -503,7 +503,7 @@ docker compose exec librefolio python dev.py backup pending
 
 - 🔀 **The swap.** The database and the three folders of files change places with the checked copy, in an instant whatever the size. `secrets/`, `logs/`, `scheduler_state.json` and `backups/` stay as they are: the installation keeps its own instance key. The key a secure backup carries is never put in its place: the check already re-encrypted the keys of the data providers on the copy, with this installation's key.
 - 🚪 **Every session ends.** Everyone signs in again, on every device, with an account of the backup and the password it had then.
-- 🔗 **One-time links are revoked.** No invitation, password-reset or email-verification link sent before works any more, not even those in the backup: send new ones. An account still waiting for its email verification stops waiting: when its owner asks the sign-in page for a new link, the page answers that the account is disabled. An administrator reactivates it with **Reactivate** ([What Each Action Does](users.md#actions)) or deletes it ([Delete an Account](users.md#delete)) so that its owner signs up again.
+- 🔗 **One-time links are revoked.** No invitation, password-reset or email-verification link sent before works any more, not even those in the backup: send new ones. An account still waiting for its email verification stops waiting: when its owner asks the sign-in page for a new link, the page answers that the account is disabled. An administrator reactivates it with **Reactivate** ([What Each Action Does](users/accounts.md#actions)) or deletes it ([Delete an Account](users/delete.md#delete)) so that its owner signs up again.
 - ✅ **The first start must complete.** Only then is the restore kept and the former data removed. If it fails (failed migration, damaged file), the next start puts the former data back by itself, and `backup pending`, like the card in Settings › Administration › Backup, says that the rollback was done, with the reason.
 
 ### 🔌 Who Starts LibreFolio Again {: #supervisors }
@@ -527,7 +527,7 @@ You start the restore: with the restart of the command line, or with **Restore a
 - 🛠️ **[CLI Admin Tools: Backups](cli_backup.md)** — «Back Up the Instance»: every option and message of `backup create`, `inspect`, `restore`, `decrypt` and `pending`, and «Back Up with Docker»
 - 📂 **[Filesystem Structure](filesystem.md)** — The data directory, `secrets/` and a copy made by hand
 - 🐳 **[Installation with Docker](../user/installation.md)** — Installing LibreFolio and updating it
-- 👥 **[Users & Invitations](users.md)** — Reactivate or delete accounts and send new links
+- 👥 **[Users & Invitations](users/index.md)** — Reactivate or delete accounts and send new links
 - 📧 **[Email](email.md)** — The email variables, which no archive holds
 - 📝 **[Environment Variables](configuration.md)** — «The Instance Key» and every option of `.env`
 - 🧑‍💻 For developers: **[Restoring a Backup](../developer/architecture/security/backup-restore.md#backup-restore)** — The swap, the journal, the rollback and the restart

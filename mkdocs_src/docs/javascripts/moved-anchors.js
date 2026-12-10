@@ -47,6 +47,16 @@
         "backup-secure": "cli_backup",
         "check-an-archive": "cli_backup",
         "create-an-archive": "cli_backup",
+        "create-and-list-users": "users/command_line",
+        "grant-or-remove-administrator-rights": "users/command_line",
+        "invite": "users/command_line",
+        "manage-users": "users/command_line",
+        "reassign-owner": "users/command_line",
+        "reset-a-password-or-lock-an-account": "users/command_line",
+        "reset-link": "users/command_line",
+        "reset-onboarding": "users/command_line",
+        "set-email": "users/command_line",
+        "setup-link": "users/command_line",
         "use-an-archive-on-another-installation": "cli_backup",
         "what-the-archive-holds": "cli_backup"
     },
@@ -105,6 +115,23 @@
         "step-1-start-the-funnel-on-the-server": "service_exposure_funnel",
         "step-2-approve-and-wait-for-propagation": "service_exposure_funnel",
         "step-2-configure-docker-compose": "service_exposure_funnel"
+    },
+    "users": {
+        "account-links": "users/account_links",
+        "accounts": "users/accounts",
+        "action-off": "users/accounts",
+        "actions": "users/accounts",
+        "cancel-setup": "users/waiting",
+        "delete": "users/delete",
+        "invitations": "users/invitations",
+        "pending-setup": "users/waiting",
+        "places": "users/places",
+        "registration": "users/places",
+        "reset-links": "users/reset_links",
+        "send-by-email": "users/share_link",
+        "server-address": "users/share_link",
+        "usernames-with-at": "users/accounts",
+        "waiting": "users/waiting"
     }
 };
 
