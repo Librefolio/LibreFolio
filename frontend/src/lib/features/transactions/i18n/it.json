@@ -492,7 +492,6 @@
       "empty": "Ogni transazione che può avere un evento dell'asset ce l'ha.",
       "link": "Collega",
       "linkError": "Non è stato collegato nulla: il server ha rifiutato la modifica.",
-      "close": "Chiudi",
       "colAction": "Azione",
       "createOne": "Crea evento",
       "createTitle": "Crea gli eventi mancanti",

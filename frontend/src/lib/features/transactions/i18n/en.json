@@ -492,7 +492,6 @@
       "empty": "Every transaction that can have an asset event has one.",
       "link": "Link",
       "linkError": "Nothing was linked: the server refused the change.",
-      "close": "Close",
       "colAction": "Action",
       "createOne": "Create event",
       "createTitle": "Create the missing events",

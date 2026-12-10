@@ -492,7 +492,6 @@
       "empty": "Chaque transaction qui peut avoir un événement de l'actif en a un.",
       "link": "Relier",
       "linkError": "Rien n'a été relié : le serveur a refusé la modification.",
-      "close": "Fermer",
       "colAction": "Action",
       "createOne": "Créer l'événement",
       "createTitle": "Créer les événements manquants",
