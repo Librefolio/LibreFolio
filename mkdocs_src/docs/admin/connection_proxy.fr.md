@@ -254,6 +254,16 @@ Ne la définissez que si chaque requête traverse ce proxy ([avertissement ci-de
 
         LibreFolio sait que le navigateur utilise HTTPS et obtient l’adresse du visiteur.
 
+        Dans le même bloc, ajoutez aussi :
+
+        ```nginx
+        proxy_read_timeout 150s;
+        ```
+
+        Par défaut, Nginx ferme une connexion qui reste silencieuse pendant 60 s. Un calcul du Portfolio rebalancer
+        envoie une ligne à chacune de ses étapes, au plus à environ une demi-minute d’intervalle, et dure au plus 135 s
+        sur un serveur à un CPU : 150 s laissent une marge, et le proxy ne le coupe jamais.
+
     2. **Dans le `.env` de LibreFolio**, listez Nginx tel que LibreFolio le voit (avec Docker : son conteneur ou son
        réseau Docker) :
 
