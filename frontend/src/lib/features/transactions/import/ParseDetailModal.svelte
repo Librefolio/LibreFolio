@@ -16,12 +16,11 @@
     import {getTransactionTypeIconUrl} from '$lib/features/transactions/transactionTypeStore';
     import {getIndexColor} from '$lib/utils/colors';
     import {resolveIssueMessage, translateFieldName} from '$lib/features/transactions/resolveValidationMessage';
-    import {resolveBrimTodoMessage} from '$lib/features/transactions/resolveBrimNotice';
+    import {formatBrimMoney, resolveBrimTodoMessage} from '$lib/features/transactions/resolveBrimNotice';
     import {sanitizeHtml} from '$lib/utils/core/sanitizeHtml';
     import BrimNoticeList from '$lib/features/transactions/import/BrimNoticeList.svelte';
     import {splitNotices} from '$lib/features/transactions/import/importNotices';
     import BrimEvidenceTable from '$lib/features/transactions/import/BrimEvidenceTable.svelte';
-    import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import {maskable} from '$lib/utils/privacy/maskable';
     import type {BrimParseResponse, BrimAssetMapping, BrimValidationIssue, BrimFieldTodo, BrimNotice} from '$lib/types';
 
@@ -184,10 +183,9 @@
     /** Plugin hints read by the fix step, with nothing to tell the user here. */
     const TODO_SILENT_KEYS: ReadonlySet<string> = new Set(['split_hint', 'compare_nominal']);
 
+    /** A money fact of a todo, written by the notices' own rule (`formatBrimMoney`: the currency's decimals, personal). */
     function todoMoney(value: unknown, code: unknown): string | null {
-        const amount = typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN;
-        if (!Number.isFinite(amount) || typeof code !== 'string' || code === '') return null;
-        return formatCurrencyAmountPlain(amount, code);
+        return formatBrimMoney(value, code);
     }
 
     /** The shared todo rule: the localised wording of the reason code, else the plugin's own message. */

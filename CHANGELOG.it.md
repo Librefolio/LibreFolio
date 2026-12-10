@@ -178,6 +178,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - **Le etichette degli importer dicono da dove vengono i loro dati**: 🔬 Alpha indica una prima versione costruita con un utente che condivide export veri, 🧪 Beta una costruita su esempi trovati online. **XTB** e **Intesa Sanpaolo** passano in alpha, **Danske Bank** e **Revolut** non hanno più etichetta. La lista movimenti di Intesa elenca anche le righe che l'importer non riconosce o non riesce a leggere, nella tua lingua, con il link per aprire una issue.
 - Scalable Capital: un'imposta restituita (un'imposta negativa su una vendita, o una riga Taxes positiva) ora si importa come Interesse «Tax refund» invece che come Deposito: sono soldi resi dal guadagno dell'investimento, quindi contano nei rendimenti. Le transazioni importate prima mantengono il loro tipo.
+- Le cifre negli avvisi dell'importazione si scrivono come nel resto dell'app: un importo con simbolo, bandiera e codice della valuta, i separatori della tua lingua, un prezzo come prezzo, una quantità senza zeri in coda. «Nascondi importi» maschera anche questi importi. Nell'editor Bulk, una coppia di trasferimento rifiutata e una riga che potrebbe essere uno split scrivono quantità e importi allo stesso modo.
 
 #### 🧾 Transazioni e spese collegate
 
@@ -261,6 +262,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 🧮 Analisi dei lotti
 
 - Analisi dei lotti: nello stesso giorno gli acquisti e le rettifiche in entrata ora vengono prima delle vendite e delle rettifiche in uscita. Una vendita registrata prima dell'acquisto dello stesso giorno non fa più fallire l'analisi; su un broker che permette le vendite allo scoperto, uno scoperto aperto e chiuso nello stesso giorno ora appare come un lotto long, con lo stesso guadagno realizzato.
+- Analisi dei lotti: gli avvisi scrivono le cifre come il resto dell'app. Un provento o un costo non allocato mostra «5,00 € 🇪🇺 EUR», non più «5.000000 EUR», con la valuta nominata una volta sola; la quantità che una vendita toglie oltre quella detenuta dal broker perde gli zeri finali. «Nascondi importi» le maschera entrambe sul posto.
 
 #### 📉 Analisi del rischio
 

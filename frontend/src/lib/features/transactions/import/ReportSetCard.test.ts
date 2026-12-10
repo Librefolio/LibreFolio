@@ -117,6 +117,9 @@ vi.mock('$lib/api', async () => {
 import {fireEvent, render, screen, setupI18n, within} from '$test/component';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {formatIsoDay} from '$lib/features/transactions/import/importReportSets';
+import * as currencyStore from '$lib/stores/reference/currencyStore';
+import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
+import {flushSync} from 'svelte';
 
 // ---------------------------------------------------------------------------
 // Loading the component under test
@@ -1022,6 +1025,41 @@ describe('ReportSetCard — the timeline items are named by their period (85 BTN
             expect(infobox, `${what}: the infobox holds the period`).toContain(period(start, end));
             expect(trigger, `${what}: the description is the infobox, on one line`).toHaveAccessibleDescription(infobox);
             await fireEvent.keyDown(document.body, {key: 'Escape'});
+        }
+    });
+});
+
+/**
+ * 66 IMP-AMT: the figure of a set notice is written like the rest of the app. Crédit Agricole's `account_gap` sends the
+ * residual of a stretch no account export covers, a plain decimal, with the account's `currency`: the card writes it
+ * through the money formatter (en-US digits, symbol, flag, code) and masks its number in place under privacy. Sample
+ * figures only; the expected amount is built by Intl, the message is never compared whole.
+ */
+describe('ReportSetCard — the amount of a set notice (66 IMP-AMT)', () => {
+    const EUR: currencyStore.CurrencyInfo = {code: 'EUR', name: 'Euro', symbol: '€', flag_emoji: '🇪🇺', country_codes: [], country_names: []};
+    const GAP = {severity: 'warning', code: 'account_gap', message: 'plugin text', context: {start: '2025-07-01', end: '2025-07-31', amount: '1300.000000', currency: 'EUR', corrected: true}};
+    const amount = `${new Intl.NumberFormat('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}).format(1300)} € 🇪🇺 EUR`;
+    const shown = () => text(the('report-set-warning', {code: 'account_gap'}));
+
+    it('writes the residual with its currency, never as sent, and masks it in place under privacy', async () => {
+        const spy = vi.spyOn(currencyStore, 'getCurrencyInfo').mockImplementation((code: string) => (code === 'EUR' ? EUR : {code, name: code, symbol: code, flag_emoji: '🏳️', country_codes: [], country_names: []}));
+        try {
+            await mountCard({preview: {...PREVIEW, warnings: [GAP]}});
+            expect(shown(), 'control: the catalogue words the notice').not.toContain('plugin text');
+            expect(shown()).toContain(amount);
+            expect(shown()).not.toContain('1300.000000');
+
+            setPrivacyEnabled(true);
+            flushSync();
+            expect(shown()).toContain(`${PRIVACY_PLACEHOLDER} € 🇪🇺 EUR`);
+            expect(shown()).not.toContain(amount);
+
+            setPrivacyEnabled(false);
+            flushSync();
+            expect(shown()).toContain(amount);
+        } finally {
+            setPrivacyEnabled(false);
+            spy.mockRestore();
         }
     });
 });

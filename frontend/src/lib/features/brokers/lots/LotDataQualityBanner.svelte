@@ -20,7 +20,7 @@
     import {AlertTriangle, AlertCircle, Info, Crosshair} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import type {DataQualityIssue} from '$lib/components/ui/feedback/DataQualityBanner.svelte';
-    import {buildIssueGroups, groupedSeverity, type IssueGroup, type IssueSeverity} from './lotDataQualityHelpers';
+    import {buildIssueGroups, groupedSeverity, lotMessageValues, type IssueGroup, type IssueSeverity} from './lotDataQualityHelpers';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {DATA_QUALITY_TONE, STATUS_TONES} from '$lib/theme/toneClasses';
     import DataQualityIssueActions from '$lib/components/ui/feedback/DataQualityIssueActions.svelte';
@@ -103,7 +103,7 @@
                             {/if}
                             <div class="flex items-center gap-2 flex-wrap min-w-0" data-testid="lot-data-quality-message">
                                 <Icon size={13} class="shrink-0 {groupStyles.icon}" />
-                                <span>{$_(message.messageKey, {values: message.params})}</span>
+                                <span>{$_(message.messageKey, {values: lotMessageValues(message.params)})}</span>
                             </div>
                             {#if message.action}
                                 <DataQualityIssueActions issue={message.action} placement="items" chipClass={groupStyles.chip} {onaction} {busyCode} />
