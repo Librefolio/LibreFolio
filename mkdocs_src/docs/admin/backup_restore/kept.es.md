@@ -37,4 +37,4 @@ backups/librefolio-backup-20261015-121500-ui-1a2b3c4d/librefolio-backup-20261015
 - ⏰ La limpieza se ejecuta después de cada copia de seguridad y cuando LibreFolio se inicia, como máximo una vez por hora: un cambio guardado se aplica en el plazo de una hora.
 - 🏠 **Autoalojado:** ambos límites están desactivados hasta que los establezcas.
 - 🔍 Solo se limpian las copias de seguridad de la lista: nunca los archivos sueltos antiguos de `backups/`, una copia en curso o una que falló.
-- ⌨️ Las copias de seguridad de la línea de comandos se quedan en el mismo lugar y siguen los mismos límites: [Dónde se guardan las copias de seguridad](../cli_backup.md#backup-kept).
+- ⌨️ Las copias de seguridad de la línea de comandos se quedan en el mismo lugar y siguen los mismos límites: [Dónde se guardan las copias de seguridad](../cli_backup/create.md#backup-kept).

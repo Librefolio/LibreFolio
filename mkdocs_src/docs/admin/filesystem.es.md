@@ -172,7 +172,7 @@ Las demás variables y el archivo `.env`: [Configuración](configuration.md).
 
 La forma recomendada es un archivo de copia de seguridad, creado mientras LibreFolio sigue en funcionamiento: [Copia de seguridad, restauración y traslado de tu instancia](backup_restore/index.md).
 
-- **Desde la línea de comandos**, `./dev.py backup create`: un zip de la base de datos, los archivos subidos, los informes del bróker y los escenarios de estrés; de forma predeterminada, en una carpeta propia dentro de `<data>/backups/`. Consulta [Copia de seguridad de la instancia](cli_backup.md#backup) y, para el comando en el contenedor, [Copia de seguridad con Docker](cli_backup.md#backup-docker).
+- **Desde la línea de comandos**, `./dev.py backup create`: un zip de la base de datos, los archivos subidos, los informes del bróker y los escenarios de estrés; de forma predeterminada, en una carpeta propia dentro de `<data>/backups/`. Consulta [Copia de seguridad de la instancia](cli_backup/index.md#backup) y, para el comando en el contenedor, [Copia de seguridad con Docker](cli_backup/docker.md#backup-docker).
 - El archivo **deja fuera `secrets/`**, del que haces una copia de seguridad por separado ([Qué respaldar](#what-to-back-up)), a menos que lo hagas [seguro](backup_restore/secure.md#secure) con `--encrypt`: un archivo seguro contiene la clave de instancia que generó LibreFolio.
 - La alternativa es copiar el directorio de datos a mano, como se muestra a continuación.
 

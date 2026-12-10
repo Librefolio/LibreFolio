@@ -266,7 +266,7 @@ Un semplice `docker compose exec librefolio python dev.py <cmd>` gira come root:
 
 | Comando | Nell'immagine |
 | --- | --- |
-| `user`, `db`, `info`, `backup` | Funzionano ([Backup con Docker](cli_backup.md#backup-docker)) |
+| `user`, `db`, `info`, `backup` | Funzionano ([Backup con Docker](cli_backup/docker.md#backup-docker)) |
 | `test`, `i18n`, `mkdocs translate`, `mkdocs translate-validate` | Elencati, ma rispondono solo che *non sono disponibili in questa installazione*: l'immagine contiene l'applicazione, non l'albero di sviluppo |
 | `./dev.py docker exec test db populate` | Stessa risposta *non disponibile* di ogni comando `test` |
 | `./dev.py docker exec server --test` | Si ferma con `Frontend build failed. Server not started.`: la modalità test ricompila l'applicazione web in debug, che richiede Node.js e le sorgenti; l'immagine ha solo la build di produzione, senza Node.js. Come `./dev.py mkdocs gallery`, appartiene a un checkout di sviluppo |
@@ -413,7 +413,7 @@ sqlite3 ./LibreFolio-data/sqlite/app.db ".backup '/path/to/backups/app.db-$(date
 docker compose exec librefolio python dev.py backup create
 ```
 
-Risultato: una copia coerente di database, file caricati, report dei broker e scenari di stress in un unico archivio, in una propria cartella di `LibreFolio-data/backups/`, con il server in funzione ([Backup con Docker](cli_backup.md#backup-docker)).
+Risultato: una copia coerente di database, file caricati, report dei broker e scenari di stress in un unico archivio, in una propria cartella di `LibreFolio-data/backups/`, con il server in funzione ([Backup con Docker](cli_backup/docker.md#backup-docker)).
 Un archivio in chiaro esclude `secrets/`, che contiene la chiave dell'istanza: salva quella cartella come spiega [Cosa sottoporre a backup](filesystem.md#what-to-back-up). Un [archivio sicuro](backup_restore/secure.md#secure), con `--encrypt`, contiene la chiave, cifrata con la tua password.
 
 Elenco completo di ciò che vale la pena salvare (file caricati, report originali dei broker): [Struttura del filesystem](filesystem.md).
@@ -468,6 +468,6 @@ L'attestazione copre ogni tag che punta allo stesso digest (`1.3.0`, `latest`...
 
 - 📄 **[Guida all'installazione](../user/installation.md)** — Prima installazione, Varianti dell'immagine
 - 📄 **[Strumenti da riga di comando](cli_tools.md)** — Applicare le migrazioni, Correzioni post-migrazione
-- 📄 **[Backup](cli_backup.md#backup-docker)** — Backup con Docker
+- 📄 **[Backup](cli_backup/docker.md#backup-docker)** — Backup con Docker
 - 📄 **[Struttura del filesystem](filesystem.md)** — Cosa sottoporre a backup
 - 📄 **[Verifica della sicurezza della connessione](connection_checks.md)** — Dietro un reverse proxy, L'indirizzo del visitatore

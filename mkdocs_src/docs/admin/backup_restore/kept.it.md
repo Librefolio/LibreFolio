@@ -37,4 +37,4 @@ backups/librefolio-backup-20261015-121500-ui-1a2b3c4d/librefolio-backup-20261015
 - ⏰ La pulizia viene eseguita dopo ogni backup e all'avvio di LibreFolio, al massimo una volta all'ora: una modifica salvata si applica entro un'ora.
 - 🏠 **Self-hosted:** entrambi i limiti sono disattivati finché non li imposti.
 - 🔍 Vengono puliti solo i backup dell'elenco: mai gli archivi sciolti più vecchi in `backups/`, un backup in corso o uno non riuscito.
-- ⌨️ I backup da riga di comando restano nello stesso posto e seguono gli stessi limiti: [Dove restano i backup](../cli_backup.md#backup-kept).
+- ⌨️ I backup da riga di comando restano nello stesso posto e seguono gli stessi limiti: [Dove restano i backup](../cli_backup/create.md#backup-kept).

@@ -22,7 +22,7 @@ La commande affiche le chemin de l'archive et son `SHA-256:`.
 - 🙈 Il n'existe pas de `--password` : tous les utilisateurs du serveur lisent les commandes en cours d'exécution (`ps`), et le shell les conserve dans son historique.
 - 📏 Règles de mot de passe, comme dans Paramètres › Administration › Sauvegarde : au moins 12 caractères, une lettre majuscule, une lettre minuscule, un chiffre et un symbole. Sinon, la commande s'arrête avant d'écrire quoi que ce soit : `❌ The password of a backup needs at least 12 characters, with an uppercase and a lowercase letter, a digit and a symbol (password_too_weak: min_length, digit)`.
 - 🤖 Sans terminal (cron, script), `--encrypt` seul s'arrête : `❌ A password is needed: give it with --password-file or --password-stdin, or run the command at a terminal (password_required)`.
-- 📖 Toutes les options, tous les avertissements et toutes les erreurs : [Sauvegarder l’instance](../cli_backup.md#backup) et [Sauvegarder avec Docker](../cli_backup.md#backup-docker) dans Outils d’administration en ligne de commande : sauvegardes.
+- 📖 Toutes les options, tous les avertissements et toutes les erreurs : [Sauvegarder l’instance](../cli_backup/index.md#backup) et [Sauvegarder avec Docker](../cli_backup/docker.md#backup-docker) dans Outils d’administration en ligne de commande : sauvegardes.
 
 ??? example "🐳 Le mot de passe des sauvegardes comme secret Docker"
 

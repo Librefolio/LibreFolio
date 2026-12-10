@@ -13,6 +13,6 @@ Si vous avez encore l'ancienne clé, remettez-la en place **avant** que quiconqu
 2. **Sur le serveur, dans `secrets/` du répertoire de données** : placez votre copie de `secrets/instance.key` à la place de celle qui a été générée. Ou, **dans `.env`**, redéfinissez l'ancienne valeur de la variable (« La clé d'instance » dans [Variables d'environnement](../configuration.md)).
 3. Redémarrez LibreFolio.
 
-Si l'installation conserve sa propre clé, ou si ses secrets sont déjà chiffrés avec sa clé, elle utilise l'ancienne clé lors de la restauration : **depuis la ligne de commande**, restaurez avec `--instance-key-file` et votre copie de l'ancienne clé ; la vérification rechiffre ces secrets avec la clé de cette installation ([La clé d’instance d’une autre installation](../cli_backup.md#backup-restore-instance-key)).
+Si l'installation conserve sa propre clé, ou si ses secrets sont déjà chiffrés avec sa clé, elle utilise l'ancienne clé lors de la restauration : **depuis la ligne de commande**, restaurez avec `--instance-key-file` et votre copie de l'ancienne clé ; la vérification rechiffre ces secrets avec la clé de cette installation ([La clé d’instance d’une autre installation](../cli_backup/instance_key.md#backup-restore-instance-key)).
 
 Pour les paramètres de toute l'instance, chaque démarrage journalise l'erreur *Secrets de plugin enregistrés que la clé d'instance ne peut pas lire : …*, avec leur nombre, jusqu'à ce qu'ils soient saisis à nouveau ou que l'ancienne clé soit rétablie. Aucun plugin livré avec LibreFolio n'en conserve aujourd'hui.

@@ -172,7 +172,7 @@ The other variables and the `.env` file: [Configuration](configuration.md).
 
 The recommended way is a backup archive, made while LibreFolio keeps running: [Backup, Restore and Moving Your Instance](backup_restore/index.md).
 
-- **From the command line**, `./dev.py backup create`: one zip of database, uploaded files, broker reports and stress scenarios, by default in a folder of its own inside `<data>/backups/`. See [Back Up the Instance](cli_backup.md#backup) and, for the command in the container, [Back Up with Docker](cli_backup.md#backup-docker).
+- **From the command line**, `./dev.py backup create`: one zip of database, uploaded files, broker reports and stress scenarios, by default in a folder of its own inside `<data>/backups/`. See [Back Up the Instance](cli_backup/index.md#backup) and, for the command in the container, [Back Up with Docker](cli_backup/docker.md#backup-docker).
 - The archive **leaves out `secrets/`**, which you back up separately ([What to Back Up](#what-to-back-up)), unless you make it [secure](backup_restore/secure.md#secure) with `--encrypt`: a secure archive holds the instance key LibreFolio generated.
 - The alternative is to copy the data directory by hand, as below.
 
