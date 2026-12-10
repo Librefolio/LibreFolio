@@ -64,7 +64,7 @@ several files become one import without changing the single-file plugins.
 | Gap fix (`compute_gap_fix`) | `backend/app/services/brim/brim_gap_fix.py` |
 | Plugin hooks (`report_roles`, `detect_role`, `describe_member`, `combine`) | `backend/app/services/brim/brim_provider.py` |
 | `BRIMReportRole`, `batch_id`, `combined_into` | `backend/app/schemas/brim.py` |
-| Upload with `batch_id`; `/sets/preview`, `/sets/combine`, `/gap-fix` | `backend/app/api/v1/brokers.py` |
+| Upload with `batch_id`; `/sets/preview`, `/sets/combine`, `/gap-fix` | `backend/app/api/v1/brokers/` |
 | Danske Bank set plugin | `backend/app/services/brim_providers/broker_danske_bank/plugin.py` |
 | Wizard set logic | `frontend/src/lib/features/transactions/import/importReportSets.ts` |
 | Set card, gap-fix step | `frontend/src/lib/features/transactions/import/ReportSetCard.svelte` |

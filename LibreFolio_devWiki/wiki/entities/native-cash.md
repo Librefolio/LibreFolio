@@ -100,7 +100,7 @@ out on 2026-10-28, `559dbe072`.)
 | Layer docstring (module map) | `backend/app/services/financial_math/__init__.py` |
 | Engine caller (step 10c) | `backend/app/services/financial_math/portfolio/engine.py` |
 | Builder caller (`_revalue_foreign_cash`) | `backend/app/services/financial_math/portfolio/daily_state.py` |
-| Service caller | `backend/app/services/portfolio_service.py` |
+| Service caller | `backend/app/services/portfolio/portfolio_service.py` |
 | AI Export callers (`reconciled`) | `backend/app/services/ai_export/components/portfolio_financial.py`, `backend/app/services/ai_export/components/broker_financial.py` |
 | Unit tests | `backend/test_scripts/test_services/test_financial_math/test_native_cash.py` |
 | Test helper for builder constructions | `backend/test_scripts/test_services/_engine_native_cash.py` |

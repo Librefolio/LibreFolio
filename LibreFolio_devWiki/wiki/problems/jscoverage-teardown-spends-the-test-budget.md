@@ -51,6 +51,6 @@ every after-hook of the test, and fails in someone else's name.
 |------|------|
 | The `jsCoverage` fixture | `frontend/e2e/fixtures/playwright.ts` |
 | The test timeout | `frontend/playwright.config.ts` |
-| R's report (§3.2) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/38_postReleaseBacklog/report-R-full-run-coverage-20261012.md` |
-| V's lot (V-28) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/46_dataQualityE2E/plan-phase00DataQualityE2E.prompt.md` |
+| R's report (§3.2) | `LibreFolio_developer_journal/librefolio/Release_2/phases/38_postReleaseBacklog/report-R-full-run-coverage-20261012.md` |
+| V's lot (V-28) | `LibreFolio_developer_journal/librefolio/Release_2/phases/46_dataQualityE2E/plan-phase00DataQualityE2E.prompt.md` |
 | Developer docs | `mkdocs_src/docs/developer/test-walkthrough/coverage-model/playwright-fixture.md` |

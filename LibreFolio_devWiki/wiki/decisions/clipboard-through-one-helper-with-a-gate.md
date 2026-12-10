@@ -58,4 +58,4 @@ fallback, and the grid said «copied» even when nothing was (C-63). M-20 went t
 | AI Export's writer, through the helper | `frontend/src/lib/features/ai-export/aiExportClipboard.ts` |
 | File list and grid (C-63) | `frontend/src/lib/features/files/FilesTable.svelte`, `frontend/src/lib/features/files/FileGrid.svelte` |
 | Copy-and-go E2E | `frontend/e2e/support-copy-and-go.spec.ts` |
-| Plan 48 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/48_uiPolish/plan-phase00UiPolish.prompt.md` |
+| Plan 48 | `LibreFolio_developer_journal/librefolio/Release_2/phases/48_uiPolish/plan-phase00UiPolish.prompt.md` |

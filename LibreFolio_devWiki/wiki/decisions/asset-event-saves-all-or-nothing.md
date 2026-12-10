@@ -263,7 +263,7 @@ The provider-event test had to date its event yesterday: [[problems/provider-eve
 | Developer docs, the post-migration fixes | `mkdocs_src/docs/developer/architecture/database/index.md` |
 | User guide, the data editor | `mkdocs_src/docs/user/assets/detail/data-editor.en.md` |
 | User guide, events and «+ New event» | `mkdocs_src/docs/user/assets/detail/events.en.md` |
-| Plan 04 (sections E0, «Analisi di E1», E1) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/04_importTransactions/plan-phase01ImportTransactions.prompt.md` |
+| Plan 04 (sections E0, «Analisi di E1», E1) | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/04_importTransactions/plan-phase01ImportTransactions.prompt.md` |
 | Decisions 20–23 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/decisioni-analisi-20261014.md` |
 | Backlog W-B16, W-B26 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
-| Backlog I-09…I-12 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/38_postReleaseBacklog/README.md` |
+| Backlog I-09…I-12 | `LibreFolio_developer_journal/librefolio/Release_2/phases/38_postReleaseBacklog/README.md` |

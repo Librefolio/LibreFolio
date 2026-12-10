@@ -177,4 +177,4 @@ take the common math from the layer.
 | Map of where each calculation lives | `.github/instructions/backend.instructions.md` |
 | Developer guide | `mkdocs_src/docs/developer/backend/financial_math/index.md` |
 | Runner entry `services financial-math` | `scripts/test_runner/_backend_services.py` |
-| Plan (§1, §3, §4, §8, §10 T-1) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |
+| Plan (§1, §3, §4, §8, §10 T-1) | `LibreFolio_developer_journal/librefolio/Release_2/phases/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |

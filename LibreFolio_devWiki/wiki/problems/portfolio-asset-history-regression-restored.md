@@ -33,7 +33,7 @@ commit `852230803`; confirmed present again at `backend/app/api/v1/portfolio_api
 
 2026-11-07 lint: the route is gone again. `a711d39f7` («First iteration with fifo-engine», 2026-07-16) removed
 `GET /portfolio/asset-history` and added `POST /portfolio/lots/analysis`, whose response carries the per-asset series
-(`market_price_history`, `broker_wac_history`, `cumulative_wac_history` in `backend/app/schemas/portfolio.py`).
+(`market_price_history`, `broker_wac_history`, `cumulative_wac_history` in `backend/app/schemas/portfolio/`).
 `portfolio_api.py` today serves only `POST` routes (`/allocation-source`, `/report`, `/positions-series`,
 `/lots/analysis`).
 
@@ -54,5 +54,5 @@ fixed same day.
 | Role | Path |
 |------|------|
 | Endpoint (restored; removed again in `a711d39f7`) | `backend/app/api/v1/portfolio_api.py` |
-| The per-asset WAC and market series since `a711d39f7` (lots analysis) | `backend/app/schemas/portfolio.py` |
+| The per-asset WAC and market series since `a711d39f7` (lots analysis) | `backend/app/schemas/portfolio/` |
 | Gap analysis that found it | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/README.md` |

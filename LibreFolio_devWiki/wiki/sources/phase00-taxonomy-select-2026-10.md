@@ -97,6 +97,6 @@ doc; **K-25 the four devWiki pages — written on 2026-10-09** ([[problems/svelt
 | Step 13 (XSS, stale prices, PWA, layouts) | `LibreFolio_developer_journal/librefolio/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep13DevNotesFixes.prompt.md` |
 | Step 19 (app start) | `LibreFolio_developer_journal/librefolio/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep19AppStartAuth.prompt.md` |
 | Step 23 (bulk guard) | `LibreFolio_developer_journal/librefolio/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep23BulkCloneAndDiscardGuard.prompt.md` |
-| Backlog (K-1 … K-26) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/38_postReleaseBacklog/README.md` |
+| Backlog (K-1 … K-26) | `LibreFolio_developer_journal/librefolio/Release_2/phases/38_postReleaseBacklog/README.md` |
 | Title guard (step 12) | `frontend/src/routes/documentTitle.guard.test.ts` |
 | Preferences merge (step 21) | `frontend/src/lib/features/settings/tabs/PreferencesTab.svelte` |

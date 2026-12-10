@@ -117,5 +117,5 @@ ordered layers that use one another.")
 | BU1: the project root from the module's dotted name | `backend/app/utils/runtime/version.py` |
 | BU1: the two tests of the near-miss | `backend/test_scripts/test_utilities/test_version.py` |
 | BU2: precision and parsing tests | `backend/test_scripts/test_utilities/test_decimal_utils.py`, `backend/test_scripts/test_db/test_numeric_truncation.py` |
-| Plan (§P2.3, D-P7, BU1/BU2) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |
+| Plan (§P2.3, D-P7, BU1/BU2) | `LibreFolio_developer_journal/librefolio/Release_2/phases/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |
 | Backlog row T-BU1+BU2 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |

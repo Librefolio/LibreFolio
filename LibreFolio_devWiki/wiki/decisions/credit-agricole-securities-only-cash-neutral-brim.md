@@ -37,4 +37,4 @@ Coupons (`CEDOLA`) remain direct INTEREST rows with no automatic counter-entry, 
 | Report-set analysis (2.0.0) | `backend/app/services/brim_providers/broker_credit_agricole/_report_set.py` |
 | Causale registry | `backend/app/services/brim_providers/broker_credit_agricole/_classify.py` |
 | Tests | `backend/test_scripts/test_external/test_brim_providers.py` |
-| User docs | `mkdocs_src/docs/user/transactions/import/credit_agricole.en.md` |
+| User docs | `mkdocs_src/docs/user/transactions/import/credit_agricole/index.en.md` |

@@ -3,7 +3,7 @@ title: "Phase 0 / 27 — the release images, the translated code blocks and the 
 category: source
 source_type: plan
 date_ingested: 2026-10-12
-original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_0/27_releaseImages/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/27_releaseImages/
 tags: [phase0, release2, workstream-m, release, docker, gzip, gallery, playwright, translation, pdf, ci]
 related:
   - decisions/release-image-tags-latest-light
@@ -93,9 +93,9 @@ Pages updated: [[features/F-074]], [[features/F-062]], [[features/F-050]], [[fea
 
 | Role | Path |
 |------|------|
-| Plan: release images | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/27_releaseImages/plan-phase00ReleaseImages.prompt.md` |
-| Plan: translated code blocks | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/27_releaseImages/plan-phase00TranslatedCodeIndent.prompt.md` |
-| Plan: release pipeline (R12) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/27_releaseImages/plan-phase00ReleaseGallery.prompt.md` |
+| Plan: release images | `LibreFolio_developer_journal/librefolio/Release_2/phases/27_releaseImages/plan-phase00ReleaseImages.prompt.md` |
+| Plan: translated code blocks | `LibreFolio_developer_journal/librefolio/Release_2/phases/27_releaseImages/plan-phase00TranslatedCodeIndent.prompt.md` |
+| Plan: release pipeline (R12) | `LibreFolio_developer_journal/librefolio/Release_2/phases/27_releaseImages/plan-phase00ReleaseGallery.prompt.md` |
 | Release workflow | `.github/workflows/release.yml` |
 | Gallery spec | `frontend/e2e/gallery.spec.ts` |
 | Tailscale startup script | `mkdocs_src/docs/static/tailscale-guide/custom_startup.sh` |

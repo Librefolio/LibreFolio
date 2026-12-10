@@ -41,5 +41,5 @@ The contract files still mark K6 and K7 «agreed, not yet implemented»: the cod
 |------|------|
 | Contracts index | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/implementation/contracts/README.md` |
 | K1 home | `backend/app/services/risk/metrics.py` |
-| K4 home | `backend/app/schemas/risk.py` |
+| K4 home | `backend/app/schemas/risk/` |
 | K7 home | `frontend/src/lib/components/ui/DocsLink.svelte` |

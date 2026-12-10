@@ -90,5 +90,5 @@ languages, desktop and mobile.
 | The precedent (`frenchQuota`) | `frontend/e2e/brokers/brokers-detail.spec.ts` |
 | The digits-only alternative | `frontend/e2e/transactions/tx-import-degiro.spec.ts` |
 | The runner's exclusion of the gallery | `scripts/test_runner/_inventory.py` |
-| Journal of M (§17.2) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |
-| Journal of T (the finding, before the STOP) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |
+| Journal of M (§17.2) | `LibreFolio_developer_journal/librefolio/Release_2/phases/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |
+| Journal of T (the finding, before the STOP) | `LibreFolio_developer_journal/librefolio/Release_2/phases/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |

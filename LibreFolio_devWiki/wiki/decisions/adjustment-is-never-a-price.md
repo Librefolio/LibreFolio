@@ -78,15 +78,15 @@ The hierarchy is MARKET_PRICE > LAST_TRADE_PRICE > ESTIMATED_AT_COST > MISSING. 
 | Valuation at cost, transfer capital | `backend/app/services/financial_math/portfolio/daily_state.py` |
 | Valuation sources | `backend/app/services/financial_math/portfolio/models.py` |
 | `VALUED_AT_COST` issue | `backend/app/services/financial_math/portfolio/data_quality.py` |
-| Grace and listing | `backend/app/services/portfolio_service.py` |
+| Grace and listing | `backend/app/services/portfolio/portfolio_service.py` |
 | Cost pool (zero-cost convention) | `backend/app/services/financial_math/average_cost.py` |
 | Lots: reference price, days at cost (CP-7b) | `backend/app/services/financial_math/lots/prices.py` |
-| Lots: at-cost warning range | `backend/app/services/lots_analysis_service.py` |
+| Lots: at-cost warning range | `backend/app/services/portfolio/lots_analysis_service.py` |
 | AI Export semantics and unit price | `backend/app/services/ai_export/components/asset_core.py` |
 | PAC source mapping | `frontend/src/lib/features/tools/pac-allocator/planner/source.ts` |
 
 ## Links
 - [[decisions/financial-math-one-home]]
 - [[entities/portfolio-engine]]
-- Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md`,
+- Source: `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md`,
   §10 «J-17», «CP-7b — codice»; backlog J-17, J-28, J-29, J-33, J-35.

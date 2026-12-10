@@ -138,7 +138,7 @@ The developer answered «proposta A con la specifica che dentro __init__.py ci s
 giusto nella fase di registrazione…» ("proposal A, with the proviso that something inside `__init__.py` makes the
 registration call the right file…"), doubting A as it stood: «Non sono sicuro sia filosoficamente corretto mettere
 dentro __init__.py il codice dei plugin, o sbaglio?» ("I am not sure it is philosophically right to put the plugins'
-code in `__init__.py` — am I wrong?"). His idea, then, was an `__init__.py` that leads to the right file, not the code
+code in `__init__.py` — am I wrong?"). Their idea, then, was an `__init__.py` that leads to the right file, not the code
 inside `__init__.py`.
 
 The coordinator explained the trap: if `__init__.py` imports the contents of the real file, a test's `patch()` on the
@@ -213,9 +213,9 @@ plugins may grow over time or be imported "dynamically" by linking folders in th
 | Signal plugins today | `backend/app/services/signal_plugins/` |
 | Risk plugins today | `backend/app/services/risk_plugins/` |
 | Tool plugins today | `backend/app/services/tool_plugins/` |
-| Discovery (`PLUGIN_MODULE_NAME`) | `backend/app/services/provider_registry.py` |
+| Discovery (`PLUGIN_MODULE_NAME`) | `backend/app/services/platform/provider_registry.py` |
 | Layout gate (U-1) | `backend/test_scripts/test_utilities/test_plugin_layout_gate.py` |
-| Plan 45 of U | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/45_pluginModules/plan-phase00PluginModules.prompt.md` |
+| Plan 45 of U | `LibreFolio_developer_journal/librefolio/Release_2/phases/45_pluginModules/plan-phase00PluginModules.prompt.md` |
 | The generic vocabulary (`base`, U-2; 288 keys since U-3) | `frontend/src/lib/i18n/base/en.json` |
 | A subsystem's declared prefixes (U-3) | `frontend/src/lib/features/risk/i18n/prefixes.txt` |
 | A plugin's fragment (U-3) | `backend/app/services/risk_plugins/asset_risk_return/i18n/en.json` |

@@ -76,7 +76,7 @@ only report sets.
 |------|------|
 | `cannot_parse_detail`, `check_file_with_plugin` | `backend/app/services/brim/brim_provider.py` |
 | `BRIMRefusal`, `BRIMPluginCheck` | `backend/app/schemas/brim.py` |
-| The `plugin-check` endpoint | `backend/app/api/v1/brokers.py` |
+| The `plugin-check` endpoint | `backend/app/api/v1/brokers/` |
 | `findDefaultPluginMismatch`, `resolveParseRefusalMessage` | `frontend/src/lib/features/transactions/import/defaultPluginCheck.ts` |
 | The modal | `frontend/src/lib/features/transactions/import/ImportBrokerMismatchModal.svelte` |
 | `reviewDefaultPluginMismatches`, `step1Continuing` | `frontend/src/lib/features/transactions/import/ImportWizardModal.svelte` |

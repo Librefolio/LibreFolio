@@ -94,12 +94,12 @@ graph LR
 
 | Role | Path |
 |------|------|
-| Canonical contracts | `backend/app/schemas/signals.py` |
+| Canonical contracts | `backend/app/schemas/signals/` |
 | Signal service (façade) | `backend/app/services/signals/service.py` |
 | Batch plan, dedup, warm-up | `backend/app/services/signals/planning.py` |
 | Execution, availability, failure isolation | `backend/app/services/signals/execution.py` |
 | Output contract and sanitization | `backend/app/services/signals/validation.py` |
-| Plugin registry | `backend/app/services/provider_registry.py` |
+| Plugin registry | `backend/app/services/platform/provider_registry.py` |
 | Production plugins | `backend/app/services/signal_plugins/` |
 | Rolling risk helpers (RN-22 semi-deviation, Omega) | `backend/app/services/signals/risk_adapters.py` |
 | Catalog + schema mapper | `frontend/src/lib/features/signals/catalogMapper.ts`, `schemaMapper.ts` |

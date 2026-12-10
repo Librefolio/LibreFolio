@@ -102,7 +102,7 @@ overlay types, a shared `ResolutionBadge` + i18n keys, and the **static** compac
 | Fase 3 design | `.../Milestone_3/plan_ui_broker_transactions.md` |
 | Chart resolution study + 7 impl plans | `.../Milestone_3/chart_resolution/` |
 | Responsive toolbar guide | `.../Milestone_3/GUIDA-TOOLBAR-RESPONSIVE-v2.md` |
-| Broker schema (cash_balances) | `backend/app/schemas/portfolio.py` |
+| Broker schema (cash_balances) | `backend/app/schemas/portfolio/` |
 | Broker service (discovery) | `backend/app/services/brokers/broker_service.py` |
-| Broker API | `backend/app/api/v1/brokers.py` |
+| Broker API | `backend/app/api/v1/brokers/` |
 | Broker sharing/discovery components | `frontend/src/lib/features/brokers/BrokerSharingModal.svelte`, `BrokerSharingPanel.svelte`, `BrokerDiscoveryCard.svelte` |

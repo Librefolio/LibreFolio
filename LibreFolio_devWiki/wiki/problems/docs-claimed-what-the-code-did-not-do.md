@@ -73,4 +73,4 @@ migrations need no command.
 | Migrations at startup | `backend/app/services/platform/database_bootstrap.py` |
 | Gallery fallback base | `mkdocs_src/overrides/main.html` |
 | Admin page (migrations need no command) | `mkdocs_src/docs/admin/docker_advanced.en.md` |
-| Journal | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/32_docsEnglish12/plan-phase00DocsEnglish12.prompt.md` |
+| Journal | `LibreFolio_developer_journal/librefolio/Release_2/phases/32_docsEnglish12/plan-phase00DocsEnglish12.prompt.md` |

@@ -56,4 +56,4 @@ rebuild — [[concepts/echarts-chart-gotchas]].
 |------|------|
 | `seriesKey`, `needsFullInit`, the partial update | `frontend/src/lib/features/dashboard/GrowthChart.svelte` |
 | Replay test | `frontend/src/lib/features/dashboard/GrowthChart.test.ts` |
-| Journal (§1.3) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/47_chartAxisDayLabels/plan-phase00ChartAxisDayLabels.prompt.md` |
+| Journal (§1.3) | `LibreFolio_developer_journal/librefolio/Release_2/phases/47_chartAxisDayLabels/plan-phase00ChartAxisDayLabels.prompt.md` |
