@@ -24,6 +24,16 @@ The implementation returns `None` when:
 
     A one-week return annualized to 365 days can explode into meaningless percentages. LibreFolio therefore suppresses annualization below 30 days and displays an empty value instead of a mathematically correct but misleading CAGR.
 
+```mermaid
+xychart-beta
+    title "The same 1 % gain, annualized"
+    x-axis "Days in the window" [7, 14, 30, 90, 180, 365]
+    y-axis "Annualized return (%)" 0 --> 70
+    bar [68.0, 29.6, 12.9, 4.1, 2.0, 1.0]
+```
+
+The shorter the window, the more one lucky week is multiplied: 1 % in 7 days reads as 68 % a year, $(1.01)^{365/7}-1$. The two bars left of 30 days are the values LibreFolio never shows.
+
 ## 🧾 Holdings View
 
 For an open holding in “Your positions” / portfolio summary:
@@ -131,8 +141,8 @@ r_{\mathrm{ann}} =
 \operatorname{annualize}\left(\frac{\mathrm{PnL}_{period}}{\mathrm{CostOut}},\ t_{\mathrm{close}}-t_{\mathrm{start}}\right)
 $$
 
-- $C_s$ is the historical cost, in $C^*$, of each disposal the period's Realized counts — a SELL, or an outgoing ADJUSTMENT not linked to a split ([Portfolio Engine — §8](index.md#8-realized-gain-loss)). A disposal left out of Realized adds no cost.
-- $C_m$ is the historical cost each transfer to another broker of the scope moved out, when the row counts that transfer's tract: it left after $t_{\mathrm{from}}$, arrived by $t_{\mathrm{end}}$, and both its value on arrival and the cost moved are known ([Period P&L](period-pnl.md), developer decision P22). The row's result carries what those units did until they arrived (the tract adjustment), so their cost belongs in the base.
+- $C_s$ is the historical cost, in $C^*$, of each disposal the period's Realized counts — a SELL, or an outgoing ADJUSTMENT not linked to a split ([Portfolio Engine — §8](period-contribution.md#8-realized-gain-loss)). A disposal left out of Realized adds no cost.
+- $C_m$ is the historical cost each transfer to another broker of the scope moved out, when the row counts that transfer's tract: it left after $t_{\mathrm{from}}$, arrived by $t_{\mathrm{end}}$, and both its value on arrival and the cost moved are known ([Period P&L](period-pnl/index.md), developer decision P22). The row's result carries what those units did until they arrived (the tract adjustment), so their cost belongs in the base.
 - $V_a - C_a$ is, for each such transfer the position **received**, what its units gained before they arrived: their value on arrival less the historical cost moved with them. The row's result starts those units at $V_a$ (the tract adjustment takes back $V_a - C_a$), while $C_s$ and $C_m$ carry their historical cost, so the base adds the same amount and counts them at their value on arrival too (MF-A8). So $\mathrm{CostOut}$ is not only historical cost: for the units the position received, the base holds their value on arrival.
 - $t_{\mathrm{first\ opening}}$ is the position's first acquisition at that broker: a transfer opens it on its arrival there, a split never does. It is the first one ever, not the last lot's, so days at zero between two closes inside the period stay in the window.
 - The numerator is the row's whole $\mathrm{PnL}_{period}$: for a position held at $t_{\mathrm{from}}$, its $\Delta\mathrm{UGL}$ gives back the unrealized gain/loss it started with.
@@ -208,6 +218,6 @@ where $t_{\mathrm{lot\ end}}$ is the closing date for fully closed lots, otherwi
 
 - 🧭 [Price Resolution](price-resolution.md) — source of market and trade-origin valuations
 - 📉 [Simple ROI](roi.md) — headline and position-level return context
-- 📊 [Period PnL](period-pnl.md) — period decomposition
-- 🔬 [FIFO Lot Analysis](../fifo-engine/fifo-lot-analysis.md) — per-lot net metrics
+- 📊 [Period PnL](period-pnl/index.md) — period decomposition
+- 🔬 [FIFO Lot Analysis](../fifo-engine/fifo-lot-analysis/index.md) — per-lot net metrics
 - ⚙️ [Portfolio Engine](index.md) — full mathematical model
