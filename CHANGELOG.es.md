@@ -476,6 +476,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - El menú lateral ya no muestra una barra de desplazamiento vertical cuando sus páginas no caben (zoom fuerte, teléfono): sigue desplazándose con la rueda, con el dedo o con el teclado.
 - Ajustes de la ventana del calendario del activo: la ayuda muestra «días» en lugar de una clave de traducción; gráfico de comparación de lotes: la nota «rentabilidad no definible» ahora está traducida.
 - Muchos textos que quedaban en inglés en todos los idiomas ahora están traducidos: el calendario de intereses del activo, la ayuda CSV de precios y eventos, los resultados de la comprobación del proveedor, los errores de sincronización y eliminación en las páginas de activos, los errores de subida de archivos, la lista de rutas FX y el reloj del servidor en el planificador. Los interruptores y los iconos de los brókers tienen nombre en tu idioma para los lectores de pantalla.
+- Los nombres de los parámetros de las señales par de divisas y comparación de activos, la línea del volumen en el tooltip de velas y las líneas de vista previa del editor de datos del activo y de la página de bienvenida ahora aparecen en tu idioma.
 
 #### 🗂️ Archivos y almacenamiento
 
