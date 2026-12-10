@@ -83,10 +83,10 @@ reports follow the report rule (they write new bytes).
 | The rule, the estimate, the restore judgement | `backend/app/services/platform/storage_limit.py` |
 | What the data directory takes | `backend/app/services/platform/storage_usage.py` |
 | Upload refusal | `backend/app/api/v1/uploads.py` |
-| Broker report refusal | `backend/app/api/v1/brokers.py`, `backend/app/services/brim/brim_report_sets.py` |
+| Broker report refusal | `backend/app/api/v1/brokers/`, `backend/app/services/brim/brim_report_sets.py` |
 | Manual backup refusal | `backend/app/api/v1/backup/job_views.py` |
 | Restore refusal | `backend/app/services/platform/instance_backup/staging.py`, `backend/app/services/platform/instance_backup/apply.py` |
 | Frontend refusal message | `frontend/src/lib/components/ui/feedback/StorageLimitRefusal.svelte`, `frontend/src/lib/utils/files/storageLimit.ts` |
 | The bar (tick and stripes) | `frontend/src/lib/components/ui/display/LinkedStackedBar.svelte`, `frontend/src/lib/features/files/StorageBar.svelte` |
 | Tests | `backend/test_scripts/test_services/test_storage_limit.py`, `backend/test_scripts/test_api/test_storage_limit_api.py` |
-| Admin guide | `mkdocs_src/docs/admin/backup_restore.en.md`, `mkdocs_src/docs/admin/configuration.en.md` |
+| Admin guide | `mkdocs_src/docs/admin/backup_restore/index.en.md`, `mkdocs_src/docs/admin/configuration/index.en.md` |

@@ -124,7 +124,7 @@ graph TD
 | Translation pipeline | `mkdocs_src/docs/developer/docs/translation-pipeline/index.md` |
 | Frontend state | `mkdocs_src/docs/developer/frontend/state/index.md` |
 | Data editor | `mkdocs_src/docs/developer/frontend/components/core-ui/data-editor.md` |
-| Provider registry | `backend/app/services/provider_registry.py` |
+| Provider registry | `backend/app/services/platform/provider_registry.py` |
 | Tool platform | `backend/app/services/tools/registry.py` |
 | Tool plugins pattern | `mkdocs_src/docs/developer/architecture/patterns/tool_plugins/index.md` |
 | Thread isolation + 5-layer cache | `backend/app/services/assets/core.py` |

@@ -37,7 +37,7 @@ interface PortfolioReportResponse {
 }
 ```
 
-> 2026-11-07 lint: the sketch above is the original core. `PortfolioReportResponse` (`backend/app/schemas/portfolio.py`)
+> 2026-11-07 lint: the sketch above is the original core. `PortfolioReportResponse` (`backend/app/schemas/portfolio/`)
 > now also carries a mandatory `metadata`, plus optional `range`, `mwrr_line`, `broker_pnl_history`, `pnl_candles`,
 > `income_history`, `cost_history`, `deposit_history` and `acquisition_funding`, each behind its own `include_*` flag.
 
@@ -102,6 +102,6 @@ unico — nessun nuovo endpoint creato."* No separate endpoint is planned. See
 | Role | Path |
 |------|------|
 | API endpoint | `backend/app/api/v1/portfolio_api.py` |
-| Service method | `backend/app/services/portfolio_service.py` (`get_report()`) |
+| Service method | `backend/app/services/portfolio/portfolio_service.py` (`get_report()`) |
 | Frontend store | `frontend/src/lib/stores/portfolio/portfolioStore.svelte.ts` |
 | Dashboard page | `frontend/src/routes/(app)/dashboard/+page.svelte` |

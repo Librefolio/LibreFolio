@@ -61,7 +61,7 @@ I-11 limits of the events CSV round-trip · I-12 event delete not scoped to the 
 - [[decisions/portfolio-pnl-series-contracts]], [[concepts/echarts-chart-gotchas]],
   [[problems/asset-event-edit-delete-reinsert]] — new.
 - [[features/F-088]] — planned → documented, rewritten to the shipped design.
-- [[features/F-055]] — P&L modes; implemented → documented (`user/dashboard/charts.en.md`).
+- [[features/F-055]] — P&L modes; implemented → documented (`user/dashboard/charts/index.en.md`).
 - [[concepts/discard-the-answer-not-the-question]] — case 5; its dead route path remapped.
 
 ## Source files

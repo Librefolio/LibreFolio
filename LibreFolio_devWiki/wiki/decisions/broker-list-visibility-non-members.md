@@ -61,7 +61,7 @@ and `GET /brokers/{id}/access` 404'd outright for non-members.
 
 | Role | Path |
 |------|------|
-| `GET /brokers?include_inaccessible`, `GET /brokers/{id}/access` | `backend/app/api/v1/brokers.py` |
+| `GET /brokers?include_inaccessible`, `GET /brokers/{id}/access` | `backend/app/api/v1/brokers/` |
 | `get_all(include_inaccessible=...)` | `backend/app/services/brokers/broker_service.py` |
 | Discovery card | `frontend/src/lib/features/brokers/BrokerDiscoveryCard.svelte` |
 | Sharing panel and modal | `frontend/src/lib/features/brokers/BrokerSharingPanel.svelte`, `frontend/src/lib/features/brokers/BrokerSharingModal.svelte` |

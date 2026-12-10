@@ -67,7 +67,7 @@ A build drops the block: Vite defines `import.meta.hot` as `undefined` when it b
 Development only. Each hot update of the face added one listener: harmless writes to an orphaned `$state`, and a slow
 leak in a long `front dev` session. Nothing reached users, since a production build evaluates the module once. The
 experiment and its numbers are in plan 06 of workstream Z, section «Z-22»
-(`LibreFolio_developer_journal/librefolio/Release_2/Phase_1/06_sleepWake/plan-phase01SleepWake.prompt.md`).
+(`LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/06_sleepWake/plan-phase01SleepWake.prompt.md`).
 
 ## Source files
 | Role | Path |

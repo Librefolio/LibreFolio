@@ -104,9 +104,9 @@ graph TD
 - [[F-051]] Transaction ↔ AssetEvent Link — Phase 7: link `AssetEvent` records (dividends, splits) to `Transaction` records for accurate income tracking.
   *2026-11-07 lint: shipped — `implemented` since Phase 7 Part 3 (2026-04-25).*
 - [[F-029]] Metadata Refresh — already implemented but not yet documented; mkdocs page planned.
-  *2026-11-07 lint: shipped — documented in `mkdocs_src/docs/user/assets/create-edit.en.md`.*
+  *2026-11-07 lint: shipped — documented in `mkdocs_src/docs/user/assets/create-edit/index.en.md`.*
 - [[F-036]] Provider Comparison Modal — already implemented; mkdocs page planned.
-  *2026-11-07 lint: shipped — documented in `mkdocs_src/docs/user/assets/create-edit.en.md` («Check the provider's data»).*
+  *2026-11-07 lint: shipped — documented in `mkdocs_src/docs/user/assets/create-edit/index.en.md` («Check the provider's data»).*
 - [[F-094]] Sync Date Range Dialog — let users choose the historical range when syncing.
 - [[F-096]] Scheduled Investment — Decoupled Frequencies + Anchor Day — idea for finer-grained schedule control.
 

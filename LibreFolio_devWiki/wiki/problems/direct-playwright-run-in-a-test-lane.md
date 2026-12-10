@@ -104,4 +104,4 @@ report.
 | The runner that sets `LF_SETUP_DONE` for its own Playwright runs | `scripts/test_runner/_frontend_common.py` |
 | The runner's per-category options: no `--grep` | `scripts/test_runner/_cli.py` |
 | `populate --force` empties `broker_reports` (the third trap) | `backend/test_scripts/test_db/populate_mock_data.py` (`reset_broker_reports`) |
-| History (Y-22) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/09_dashboardCharts/plan-phase01DashboardCharts.prompt.md` |
+| History (Y-22) | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/09_dashboardCharts/plan-phase01DashboardCharts.prompt.md` |

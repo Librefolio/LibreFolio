@@ -28,7 +28,7 @@ divided by yesterday's portfolio value (NAV), which the second card also showed.
 3. A threshold in the backend that hides the P&L share near zero (left as a 1.4 note).
 
 The kickoff of the October lots (07/11) first said «D8 is not done», still under discussion. The developer decided the
-same day, and his answer wins.
+same day, and their answer wins.
 
 ## Decision
 
@@ -57,8 +57,8 @@ same day, and his answer wins.
 | Role | Path |
 |------|------|
 | The day change (amount and share of NAV) | `backend/app/services/financial_math/portfolio/period.py` |
-| Report schema (`PortfolioSummary`) | `backend/app/schemas/portfolio.py` |
-| Report assembly | `backend/app/services/portfolio_service.py` |
+| Report schema (`PortfolioSummary`) | `backend/app/schemas/portfolio/` |
+| Report assembly | `backend/app/services/portfolio/portfolio_service.py` |
 | KPI cards | `frontend/src/lib/features/dashboard/KpiSection.svelte` |
 | KPI cards test | `frontend/src/lib/features/dashboard/KpiSection.test.ts` |
 | User docs | `mkdocs_src/docs/user/dashboard/kpi-cards.en.md` |

@@ -101,4 +101,4 @@ in the developer page `mkdocs_src/docs/developer/frontend/state/app-state.md`, s
 | Lots panel's own tokens | `frontend/src/lib/features/brokers/lots/LotsAnalysisPanel.svelte` |
 | E2E | `frontend/e2e/portfolio/page-busy.spec.ts` |
 | Developer docs | `mkdocs_src/docs/developer/frontend/state/app-state.md` |
-| History (plan, steps 1–4b, the assets lot) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/09_dashboardCharts/plan-phase01DashboardCharts.prompt.md` |
+| History (plan, steps 1–4b, the assets lot) | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/09_dashboardCharts/plan-phase01DashboardCharts.prompt.md` |

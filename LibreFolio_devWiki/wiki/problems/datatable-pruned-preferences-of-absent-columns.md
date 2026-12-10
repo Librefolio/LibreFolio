@@ -49,4 +49,4 @@ preferences of absent columns and filters them only when drawing.
 | The chooser that reorders the columns on screen | `frontend/src/lib/components/table/ColumnVisibilityToggle.svelte` |
 | The Δ period columns from the backend (X-R53) | `frontend/src/lib/utils/periodChanges.ts` |
 | Developer page | `mkdocs_src/docs/developer/frontend/components/core-ui/data-table/index.md` |
-| Plan, «Y-27» | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/09_dashboardCharts/plan-phase01DashboardCharts.prompt.md` |
+| Plan, «Y-27» | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/09_dashboardCharts/plan-phase01DashboardCharts.prompt.md` |

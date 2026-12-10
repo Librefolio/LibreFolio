@@ -59,5 +59,5 @@ Schwab.
 | A bundled broker icon, the precedent | `frontend/static/icons/brokers/scalable.png` |
 | The icon chain | `frontend/src/lib/utils/broker/brokerIconChain.svelte.ts` |
 | The gallery's favicon mark | `frontend/e2e/fixtures/galleryReportSets.ts` (`FAVICON_MARK`, `keepFaviconImagesLoading`) |
-| M's lot 35 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |
-| U-6 and U-6b | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/45_pluginModules/plan-phase00PluginModules.prompt.md` |
+| M's lot 35 | `LibreFolio_developer_journal/librefolio/Release_2/phases/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |
+| U-6 and U-6b | `LibreFolio_developer_journal/librefolio/Release_2/phases/45_pluginModules/plan-phase00PluginModules.prompt.md` |

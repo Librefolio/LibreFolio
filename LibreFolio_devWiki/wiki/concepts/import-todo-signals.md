@@ -72,6 +72,6 @@ Backend BRIM plugins emit `field_todos` inside `BRIMParseResponse` for each row 
 | Parse merge (`field_todos` → `ImportTodo`) | `frontend/src/lib/features/transactions/import/importMerge.ts` |
 | Todo clearing | `frontend/src/lib/features/transactions/bulk/bulkTodos.ts` |
 | BRIM API schemas | `backend/app/schemas/brim.py` |
-| BRIM parse API | `backend/app/api/v1/brokers.py` |
+| BRIM parse API | `backend/app/api/v1/brokers/` |
 | Coinbase plugin (example) | `backend/app/services/brim_providers/broker_coinbase/plugin.py` |
 | mkdocs (transaction draft) | `mkdocs_src/docs/developer/frontend/state/transaction-draft.md` |

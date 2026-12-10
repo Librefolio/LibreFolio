@@ -83,7 +83,7 @@ ingests don't flag them as "incomplete" or regressions.
 
 | Role | Path |
 |------|------|
-| Service (get_summary, shared helper) | `backend/app/services/portfolio_service.py` |
+| Service (get_summary, shared helper) | `backend/app/services/portfolio/portfolio_service.py` |
 | Engine (position_states_end) | `backend/app/services/financial_math/portfolio/daily_state.py` |
 | Period boundaries and P&L (since `8c478997f`) | `backend/app/services/financial_math/portfolio/period.py` |
 | API (single /report entrypoint) | `backend/app/api/v1/portfolio_api.py` |

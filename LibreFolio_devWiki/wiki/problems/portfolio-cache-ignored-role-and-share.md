@@ -77,7 +77,7 @@ for up to 24 hours (CHANGELOG 1.4, Fixed). The key now holds an `asset_type_fing
 | Role | Path |
 |------|------|
 | Engine blob cache key | `backend/app/services/financial_math/portfolio/engine.py` |
-| Report cache key | `backend/app/services/portfolio_service.py` |
+| Report cache key | `backend/app/services/portfolio/portfolio_service.py` |
 | Share rule | `backend/app/services/financial_math/native_cash.py` (`effective_share`) |
 | Regression test | `backend/test_scripts/test_services/test_financial/test_portfolio_service.py` (`TestAccessFingerprintCacheBust`) |
 | Regression test, asset fingerprint | `backend/test_scripts/test_services/test_financial/test_portfolio_l2_asset_edit.py` |

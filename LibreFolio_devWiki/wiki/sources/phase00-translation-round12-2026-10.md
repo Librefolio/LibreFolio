@@ -3,7 +3,7 @@ title: "Phase 0 / 27 — translation round 12 (workstream M): M's four devWiki n
 category: source
 source_type: plan
 date_ingested: 2026-10-12
-original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_0/27_releaseImages/plan-phase00TranslationRound12.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/27_releaseImages/plan-phase00TranslationRound12.prompt.md
 tags: [phase0, release2, workstream-m, docs, i18n, translation, aphra, mkdocs, gallery, playwright]
 related:
   - problems/stamps-hide-stale-translations
@@ -166,7 +166,7 @@ closed two items that had waited for the shared runner file and for T's CP1 of M
 
 | Role | Path |
 |------|------|
-| Journal of round 12 (§5.7–§5.9, §6, §9.3, §10, §11, §14–§21) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |
+| Journal of round 12 (§5.7–§5.9, §6, §9.3, §10, §11, §14–§21) | `LibreFolio_developer_journal/librefolio/Release_2/phases/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |
 | Backlog section M (M-2 … M-16) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
 | Translation pipeline and its cache | `mkdocs_src/aphra-pipeline/translate_docs.py` |
 | Translation validator | `mkdocs_src/aphra-pipeline/validate_translations.py` |

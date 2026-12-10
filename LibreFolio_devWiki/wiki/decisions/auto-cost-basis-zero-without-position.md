@@ -28,7 +28,7 @@ then reads as gain. Typical cases: an opening position, a gift, the new line of 
 incoming rows, so the default path produces it. Checked at `111c2c8f3`:
 
 - the WAC facade `compute_wac_iterative()` returns `Currency(asset_currency, 0)` when there are no rows
-  (`backend/app/services/portfolio_service.py`, ~`:185-190`), and a pool emptied by sales has a unit cost of 0
+  (`backend/app/services/portfolio/portfolio_service.py`, ~`:185-190`), and a pool emptied by sales has a unit cost of 0
   (`CostStep.unit_cost_report`, `backend/app/services/financial_math/average_cost.py`, ~`:155`);
 - Auto writes that value: `if wac_result.wac:` is true for a `Currency` of amount 0
   (`_compute_wac_for_auto_items()`, `backend/app/services/transactions/transaction_service.py`, ~`:1012-1014`);
@@ -90,7 +90,7 @@ incoming rows, so the default path produces it. Checked at `111c2c8f3`:
 
 | Role | Path |
 |------|------|
-| WAC facade — zero WAC without rows | `backend/app/services/portfolio_service.py` |
+| WAC facade — zero WAC without rows | `backend/app/services/portfolio/portfolio_service.py` |
 | Auto writes the WAC (`_compute_wac_for_auto_items`) | `backend/app/services/transactions/auto_cost.py` |
 | Required-cost-basis check, Auto rows skipped | `backend/app/services/transactions/batch_costs.py` |
 | `ADD_ZERO_COST`, empty-pool unit cost | `backend/app/services/financial_math/average_cost.py` |

@@ -361,7 +361,7 @@ S    = broker_ids selected by the dashboard filter (S ⊆ V(u))
 | Unified price resolver (valuation) | `backend/app/services/financial_math/price_marks.py` |
 | ROI utilities | `backend/app/services/financial_math/returns.py` |
 | Valuation utilities | `backend/app/services/financial_math/valuation.py` |
-| Service layer | `backend/app/services/portfolio_service.py` |
+| Service layer | `backend/app/services/portfolio/portfolio_service.py` |
 | API layer | `backend/app/api/v1/portfolio_api.py` |
 | vNext unit tests (20 at creation) | `backend/test_scripts/test_services/test_portfolio_engine_vnext.py` |
 | Builder tests (`TestCostConversionThroughAverageCosts`) | `backend/test_scripts/test_services/test_financial/test_portfolio_engine/test_daily_state_builder.py` |

@@ -103,5 +103,5 @@ into its frontend plan and was not implemented.
 | Reconciled G6 plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/_archive-backendFirst-G0G6/plan-phase01Step6RiskFrontendIntegration.prompt.md` |
 | Risk service | `backend/app/services/risk/` |
 | Risk plugins | `backend/app/services/risk_plugins/` |
-| Risk API schemas | `backend/app/schemas/risk.py` |
+| Risk API schemas | `backend/app/schemas/risk/` |
 | Risk tests | `backend/test_scripts/test_services/test_risk_*.py`, `backend/test_scripts/test_api/test_risk_api.py` |

@@ -78,6 +78,6 @@ fee/income share.
 | Rejected flat-audit critique | `.../v4-fee_tax_integration/feasibility-analysis-v4-review.md` C1/§9 |
 | Executable plan | `.../v4-fee_tax_integration/implementation-plan-v5.md` §1.1, §3, §7.3-§7.4, Fase 2-8 |
 | Engine | `backend/app/services/financial_math/fifo/engine.py` |
-| Orchestration service | `backend/app/services/lots_analysis_service.py` |
+| Orchestration service | `backend/app/services/portfolio/lots_analysis_service.py` |
 | FX resolver of a lots analysis (`FxRateResolver`) | `backend/app/services/financial_math/lots/conversions.py` |
-| Public DTO | `backend/app/schemas/portfolio.py` |
+| Public DTO | `backend/app/schemas/portfolio/` |
