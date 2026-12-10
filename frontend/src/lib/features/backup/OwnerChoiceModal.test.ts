@@ -203,7 +203,7 @@ describe('OwnerChoiceModal — its words (OCM-13)', () => {
         ['backup.ownerChoice.ownerBadge', []],
         ['backup.ownerChoice.empty', []],
         ['backup.ownerChoice.confirm', []],
-        ['backup.ownerChoice.cancel', []],
+        ['common.cancel', []],
     ];
     const leafOf = (catalogue: unknown, key: string): unknown => key.split('.').reduce<unknown>((node, part) => (node !== null && typeof node === 'object' ? (node as Record<string, unknown>)[part] : undefined), catalogue);
     const placeholdersOf = (message: string): string[] => [...new Set([...message.matchAll(/\{\s*([A-Za-z_]\w*)\s*[,}]/g)].map((match) => match[1]))].sort();

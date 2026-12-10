@@ -64,7 +64,7 @@
         </section>
         <p class="mt-3 text-xs text-lf-muted" data-testid="instance-awaiting-restore-auto">{$_('instance.awaitingRestore.autoReload')}</p>
         <div class="mt-5 flex justify-end">
-            <Button label={$_('instance.awaitingRestore.retry')} variant="primary" onclick={() => onretry()} data-testid="instance-awaiting-restore-retry" />
+            <Button label={$_('common.tryAgain')} variant="primary" onclick={() => onretry()} data-testid="instance-awaiting-restore-retry" />
         </div>
     </div>
 </div>

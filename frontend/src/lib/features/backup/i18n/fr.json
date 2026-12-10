@@ -39,7 +39,6 @@
       "deleting": "Suppression de la sauvegarde…",
       "retention": "La sauvegarde reste sur ce serveur jusqu'à ce que vous la supprimiez. Téléchargez-la et conservez une copie ailleurs.",
       "recheck": "Vérifier à nouveau",
-      "retry": "Réessayer",
       "warningsTitle": "Sauvegarde terminée, avec des avertissements",
       "warnings": {
         "database_integrity": "La base de données a échoué au contrôle d'intégrité : elle a été archivée telle quelle.",
@@ -93,7 +92,6 @@
       },
       "inProgress": "Un démarrage de LibreFolio applique la restauration.",
       "choose": "Choisir une archive…",
-      "retry": "Réessayer",
       "limit": "Archives jusqu'à {limit} Mo.",
       "reason": {
         "first_start_failed": "le premier démarrage qui a suivi n'a pas abouti",
@@ -118,7 +116,6 @@
       "report": {
         "title": "Ce que ferait cette restauration",
         "madeBy": "Archive créée par LibreFolio {version} le {date}.",
-        "close": "Fermer",
         "same": "Sa base de données est à la version de ce LibreFolio : elle est restaurée telle quelle.",
         "upgrade": "Sa base de données a été mise à la version de ce LibreFolio sur la copie, avec {count, plural, one {# migration} other {# migrations}} :",
         "fixes": "Corrections appliquées à la copie : {fixes}.",
@@ -242,8 +239,7 @@
       "password": {
         "intro": "Une sauvegarde sécurisée : saisissez le mot de passe avec lequel elle a été faite.",
         "label": "Mot de passe de la sauvegarde",
-        "submit": "Vérifier la sauvegarde",
-        "cancel": "Annuler"
+        "submit": "Vérifier la sauvegarde"
       },
       "held": {
         "until": "Une restauration attend votre décision jusqu'au {date}.",
@@ -304,8 +300,7 @@
       "inactiveBadge": "Désactivé",
       "ownerBadge": "E-mail du titulaire",
       "empty": "Cette sauvegarde n'a aucun utilisateur à choisir.",
-      "confirm": "Confirmer et restaurer",
-      "cancel": "Annuler"
+      "confirm": "Confirmer et restaurer"
     },
     "list": {
       "title": "Sauvegardes sur ce serveur",
@@ -335,7 +330,6 @@
       },
       "actions": {
         "download": "Télécharger",
-        "delete": "Supprimer",
         "restore": "Restaurer"
       },
       "deleteConfirm": "Supprimer cette sauvegarde du serveur ? Téléchargez-la d'abord si vous en avez encore besoin.",
@@ -346,7 +340,6 @@
       "errors": {
         "load": "La liste des sauvegardes n'a pas pu être chargée. Réessayez."
       },
-      "retry": "Réessayer",
       "refresh": "Actualiser",
       "restored": {
         "header": "L'espace qu'occupent les contenus de la sauvegarde une fois restaurés, non compressés : la base de données, les fichiers téléversés et les rapports des courtiers.",
@@ -360,7 +353,6 @@
       "maxDays": "Conserver les sauvegardes (jours)",
       "hintSelfhosted": "Saisissez 0 pour désactiver cette règle.",
       "hintManaged": "Saisissez au moins 1 : cette règle ne peut pas être désactivée ici.",
-      "save": "Enregistrer",
       "saved": "Enregistré.",
       "latestKept": "La dernière sauvegarde est toujours conservée.",
       "errors": {

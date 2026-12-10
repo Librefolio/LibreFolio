@@ -32,7 +32,7 @@ export class AssetComparisonSignal extends ChartSignal {
     static override paramDescriptors: SignalParamDescriptor[] = [
         {
             key: 'assetId',
-            label: 'Asset',
+            label: 'chartSettings.params.comparisonAsset',
             type: 'select',
             default: '',
             dynamicOptionsKey: 'configuredAssets',

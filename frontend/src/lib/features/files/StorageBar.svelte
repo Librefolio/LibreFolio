@@ -164,7 +164,7 @@
         <div class="flex flex-wrap items-center gap-3 rounded-lg border border-lf-danger-line bg-lf-danger-soft p-3 text-sm text-lf-danger-on-soft" role="alert" data-testid="storage-error" data-error-code={errorCode}>
             <TriangleAlert class="shrink-0" size={16} aria-hidden="true" />
             <span class="min-w-0 flex-1">{$_('storage.errors.load')}</span>
-            <Button label={$_('storage.retry')} icon={RefreshCw} variant="chip" tone="danger" compact onclick={() => void load()} data-testid="storage-retry" />
+            <Button label={$_('common.tryAgain')} icon={RefreshCw} variant="chip" tone="danger" compact onclick={() => void load()} data-testid="storage-retry" />
         </div>
     {:else if model !== null && usage !== null}
         <!-- Pointing at a part of the bar lights its legend row, and the other way round (the planner's timing bar does the same). -->
@@ -200,7 +200,7 @@
                         <label class="block text-sm font-medium text-lf-secondary" for="storage-limit-mb">{$_('storage.limit.label')}</label>
                         <input class={fieldClass} id="storage-limit-mb" data-testid="storage-limit-mb" type="number" inputmode="numeric" min="0" step="1" value={limitText} disabled={locked} oninput={(event) => ((limitText = event.currentTarget.value), limitEdited())} />
                     </div>
-                    <Button label={$_('storage.limit.save')} variant="primary" busy={limitState === 'saving'} disabled={!canSave && limitState !== 'saving'} onclick={() => void saveLimit()} data-testid="storage-limit-save" />
+                    <Button label={$_('common.save')} variant="primary" busy={limitState === 'saving'} disabled={!canSave && limitState !== 'saving'} onclick={() => void saveLimit()} data-testid="storage-limit-save" />
                 </div>
                 <p class="text-xs text-lf-muted">{$_('storage.limit.hint')}</p>
                 {#if locked}

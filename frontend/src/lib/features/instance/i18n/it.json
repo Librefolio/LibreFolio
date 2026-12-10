@@ -73,8 +73,7 @@
     "awaitingRestore": {
       "title": "Stiamo ripristinando i tuoi dati",
       "message": "Stiamo rimettendo a posto i tuoi dati: riprova tra qualche minuto.",
-      "autoReload": "La pagina si ricarica da sola quando i dati sono pronti.",
-      "retry": "Riprova"
+      "autoReload": "La pagina si ricarica da sola quando i dati sono pronti."
     },
     "restoreInterrupted": {
       "title": "Il ripristino si è fermato a metà",

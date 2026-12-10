@@ -33,7 +33,8 @@
     "typeCandlestickShort": "Candele",
     "viewGroup": "Valori",
     "viewAbsoluteShort": "Abs",
-    "viewPercentageShort": "%"
+    "viewPercentageShort": "%",
+    "previewAverage": "Media"
   },
   "chartSettings": {
     "title": "Impostazioni Grafico",

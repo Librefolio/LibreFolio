@@ -33,7 +33,8 @@
     "typeCandlestickShort": "Candles",
     "viewGroup": "Values",
     "viewAbsoluteShort": "Abs",
-    "viewPercentageShort": "%"
+    "viewPercentageShort": "%",
+    "previewAverage": "Average"
   },
   "chartSettings": {
     "title": "Chart Settings",

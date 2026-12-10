@@ -300,7 +300,7 @@
             {#if controller.state === 'done'}
                 <Button label={$_('backup.download.createAgain')} icon={DatabaseBackup} disabled={!canCreate} onclick={create} data-testid="backup-create" />
             {:else}
-                <Button label={controller.state === 'failed' ? $_('backup.download.retry') : $_('backup.download.create')} icon={DatabaseBackup} variant="primary" disabled={!canCreate} onclick={create} data-testid="backup-create" />
+                <Button label={controller.state === 'failed' ? $_('common.tryAgain') : $_('backup.download.create')} icon={DatabaseBackup} variant="primary" disabled={!canCreate} onclick={create} data-testid="backup-create" />
             {/if}
         </div>
     {/if}

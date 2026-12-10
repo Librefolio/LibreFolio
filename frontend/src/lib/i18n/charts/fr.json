@@ -33,7 +33,8 @@
     "typeCandlestickShort": "Bougies",
     "viewGroup": "Valeurs",
     "viewAbsoluteShort": "Abs",
-    "viewPercentageShort": "%"
+    "viewPercentageShort": "%",
+    "previewAverage": "Moyenne"
   },
   "chartSettings": {
     "title": "Paramètres du Graphique",
