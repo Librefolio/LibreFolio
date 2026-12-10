@@ -178,6 +178,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - **Les étiquettes des importateurs disent d'où viennent leurs données** : 🔬 Alpha signale une première version construite avec un utilisateur qui partage de vrais exports, 🧪 Bêta une version construite à partir d'exemples trouvés en ligne. **XTB** et **Intesa Sanpaolo** passent en alpha, **Danske Bank** et **Revolut** n'ont plus d'étiquette. La liste des mouvements d'Intesa signale aussi les lignes que l'importateur ne reconnaît pas ou ne peut pas lire, dans votre langue, avec un lien pour ouvrir une issue.
 - Scalable Capital : un impôt restitué (un impôt négatif sur une vente, ou une ligne Taxes positive) est désormais importé comme Intérêt « Tax refund » au lieu d'un Dépôt : c'est de l'argent rendu sur le gain de l'investissement, il compte donc dans vos rendements. Les transactions importées avant gardent leur type.
+- Les chiffres des avis de l'import s'écrivent comme dans le reste de l'application : un montant avec le symbole, le drapeau et le code de sa devise, les séparateurs de votre langue, un prix comme un prix, une quantité sans zéros finaux. « Masquer les montants » masque aussi ces montants. Dans l'éditeur Bulk, une paire de transfert refusée et une ligne qui pourrait être un split écrivent leurs quantités et leurs montants de la même façon.
 
 #### 🧾 Transactions et frais liés
 
@@ -261,6 +262,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 🧮 Analyse des lots
 
 - Analyse des lots : dans une même journée, les achats et les ajustements entrants passent désormais avant les ventes et les ajustements sortants. Une vente enregistrée avant l'achat du même jour ne fait plus échouer l'analyse ; chez un courtier qui autorise la vente à découvert, un découvert ouvert et couvert dans la journée apparaît désormais comme un lot long, avec le même gain réalisé.
+- Analyse des lots : les avertissements écrivent leurs chiffres comme le reste de l'application. Un revenu ou un coût non alloué affiche « 5,00 € 🇪🇺 EUR », et non plus « 5.000000 EUR », avec sa devise nommée une seule fois ; la quantité qu'une vente retire au-delà de ce que détenait le courtier perd ses zéros finaux. « Masquer les montants » les masque toutes deux sur place.
 
 #### 📉 Analyse des risques
 

@@ -133,6 +133,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/transactions/transactionsFreshness.test.ts",
             "src/lib/features/transactions/commitRefusal.test.ts",
             "src/lib/features/transactions/resolveBrimNotice.test.ts",
+            "src/lib/features/transactions/resolveBrimNotice.amounts.test.ts",
             "src/lib/features/transactions/brimDanskeChargesNotices.test.ts",
             "src/lib/features/transactions/events/eventTypes.test.ts",
             "src/lib/features/transactions/form/signHintColor.test.ts",

@@ -178,6 +178,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The importers' labels say where their data comes from**: 🔬 Alpha marks a first version built with a user who shares real exports, 🧪 Beta one built from samples found online. **XTB** and **Intesa Sanpaolo** are now alpha, **Danske Bank** and **Revolut** have no label. Intesa's movements list also lists the rows the importer does not recognise or cannot read, in your language, with a link to open an issue.
 - Scalable Capital: a tax given back (a negative tax on a sale, or a positive Taxes row) is now imported as Interest «Tax refund» instead of a Deposit: it is money returned from your investment's gain, so it counts in your returns. Transactions imported before keep their type.
+- The figures inside the import notices are written like the rest of the app: an amount with its currency's symbol, flag and code, the separators of your language, a price as a price, a quantity without trailing zeros. «Hide amounts» masks the amounts there too. In the Bulk editor, a refused transfer pair and a row that may be a stock split write their quantities and amounts the same way.
 
 #### 🧾 Transactions and linked charges
 
@@ -261,6 +262,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🧮 Lots analysis
 
 - Lots analysis: within one day, purchases and incoming adjustments now come before sales and outgoing adjustments. A sale recorded before the purchase of the same day no longer makes the analysis fail; on a broker that allows short selling, a short opened and covered within one day now shows as a long lot, with the same realized gain.
+- Lots analysis: the warnings write their figures like the rest of the app. An income or a charge left unallocated shows «5.00 € 🇪🇺 EUR», no longer «5.000000 EUR», with its currency named once; the quantity a sale removes beyond what the broker held loses its trailing zeros. «Hide amounts» masks both in place.
 
 #### 📉 Risk Analysis
 
