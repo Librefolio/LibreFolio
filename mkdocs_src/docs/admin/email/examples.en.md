@@ -124,7 +124,7 @@ Replace `smtp.example.com`, the addresses and the password with your own, then r
       When Gmail refuses, the test email and the log report the refusal ([Sending Errors](../email_troubleshooting/sending.md#sending-errors)).
     - LibreFolio's limit is 50 emails an hour by default: up to 1,200 in a day. To
       stay under the personal limit, **in `.env`** add `LIBREFOLIO_SMTP_MAX_PER_HOUR=20`, that is 480 a
-      day, and restart. The count is per server process: [The Variables](index.md#variables).
+      day, and restart. The count is per server process: [`LIBREFOLIO_SMTP_MAX_PER_HOUR`](../configuration/email.md#librefolio-smtp-max-per-hour).
     - Google revokes app passwords when you change the password of your Google Account: create a new one,
       write it in place of the old one in `.env` and restart. Removing the app password, on the page where
       you created it, also stops LibreFolio from sending.
