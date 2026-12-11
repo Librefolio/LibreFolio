@@ -2,6 +2,8 @@
 
 To give the same type, status or link to a whole group of assets, select them instead of opening each one.
 
+<!-- [Screenshot Placeholder: assets/bulk-edit-modal — the Edit selected window open over the Assets table, with several assets ticked] -->
+
 1. On the **Assets** page, switch to the **table** view and tick the assets. They can sit in any of the three tables
    (yours, other users' and watched ones); the selection adds them up. The card view has no selection.
 2. In the selection bar at the bottom of the screen, click **Edit selected (N)** (on a narrow screen, just

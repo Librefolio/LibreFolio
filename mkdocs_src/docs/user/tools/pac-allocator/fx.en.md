@@ -1,4 +1,4 @@
-# 💱 FX (only when needed)
+# 💱 3. FX (only when needed)
 
 This step appears only when the scenario needs exchange rates: when some cash or some price is in a currency other
 than the valuation currency.
@@ -77,6 +77,7 @@ rounded.
 
 ---
 
-## 🔗 Next
-
-- 🧠 **[Strategy and calculation](strategy.md)** — how much the plan may spend to get closer to the targets
+<nav class="lf-step-nav" markdown>
+[← 2. Routing and targets](routing-targets.md){ .lf-step-nav__prev }
+[4. Strategy and calculation →](strategy.md){ .lf-step-nav__next }
+</nav>
