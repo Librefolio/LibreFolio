@@ -1,6 +1,6 @@
 # 📐 PPO — Oscillateur de Prix en Pourcentage
 
-Le PPO est le jumeau du MACD, avec une modification qui compte beaucoup en pratique : il exprime le momentum en **pourcentage** du prix plutôt qu'en unités de prix brutes, ce qui le rend directement comparable entre des actifs de niveaux de prix différents.
+Le PPO est le cousin du MACD, avec des modifications qui comptent beaucoup en pratique : il exprime le momentum en **pourcentage** du prix plutôt qu'en unités de prix brutes, ce qui le rend directement comparable entre des actifs de niveaux de prix différents.
 
 ---
 
@@ -12,13 +12,13 @@ Une lecture MACD de 2 € signifie quelque chose de très différent pour une ac
 
 ## 🔢 Formules Mathématiques
 
-1. **Ligne PPO** — le même écart EMA rapide/lente que le MACD, mais divisé par l'EMA lente et remis à l'échelle en pourcentage :
+1. **Ligne PPO** — l'écart entre une moyenne mobile **simple** rapide et une lente (le plugin ne transmet pas de mode de moyenne mobile, c'est donc le défaut de la bibliothèque, la SMA, qui s'applique ; le MACD utilise des EMA), divisé par la moyenne lente et remis à l'échelle en pourcentage :
 
     $$
-    PPO_t = 100 \cdot \frac{EMA_{rapide}(C_t) - EMA_{lente}(C_t)}{EMA_{lente}(C_t)}
+    PPO_t = 100 \cdot \frac{SMA_{rapide}(C_t) - SMA_{lente}(C_t)}{SMA_{lente}(C_t)}
     $$
 
-2. **Ligne de Signal** — un lissage EMA de la ligne PPO elle-même :
+2. **Ligne de Signal** — un lissage **exponentiel** (EMA) de la ligne PPO elle-même :
 
     $$
     Signal_t = EMA_{signal}(PPO_t)
@@ -34,25 +34,27 @@ Une lecture MACD de 2 € signifie quelque chose de très différent pour une ac
 
 ## ⚙️ Paramètres
 
+La période rapide doit être inférieure à la période lente ; sinon le plugin rejette la requête.
+
 | Paramètre | Clé | Défaut | Description |
 |---|---|---|---|
-| Période Rapide | `fastPeriod` | 12 | Fenêtre EMA à court terme (séances). |
-| Période Lente | `slowPeriod` | 26 | Fenêtre EMA à long terme (séances), également le dénominateur de normalisation du PPO. |
-| Période de Signal | `signalPeriod` | 9 | Lissage EMA appliqué à la ligne PPO (séances). |
+| Période Rapide | `fastPeriod` | 12 | Fenêtre de la moyenne mobile à court terme (séances). Plage 2–200 ; doit être inférieure à la période lente. |
+| Période Lente | `slowPeriod` | 26 | Fenêtre de la moyenne mobile à long terme (séances), également le dénominateur de normalisation du PPO. Plage 2–500. |
+| Période de Signal | `signalPeriod` | 9 | Lissage EMA appliqué à la ligne PPO (séances). Plage 2–100. |
 
 ---
 
 ## 🎛️ Équivalent en Traitement du Signal — Filtre Passe-Bande à Gain Normalisé
 
-La sortie passe-bande du MACD (voir [MACD](macd.md)) a une amplitude qui évolue avec le niveau absolu de l'entrée. Le PPO divise cette même sortie passe-bande par une estimation passe-bas du niveau propre du signal ($EMA_{lente}$) — c'est exactement le **Contrôle Automatique de Gain (CAG)** , une technique standard en traitement du signal pour maintenir la comparabilité de l'amplitude de sortie d'un filtre, quel que soit le niveau continu de l'entrée.
+La sortie passe-bande du MACD (voir [MACD](macd.md)) a une amplitude qui évolue avec le niveau absolu de l'entrée. Le PPO divise une sortie passe-bande comparable (moyenne mobile rapide moins lente) par une estimation passe-bas du niveau propre du signal ($SMA_{lente}$) — c'est exactement le **Contrôle Automatique de Gain (CAG)** , une technique standard en traitement du signal pour maintenir la comparabilité de l'amplitude de sortie d'un filtre, quel que soit le niveau continu de l'entrée.
 
 ```mermaid
 flowchart LR
-    C["💹 Clôture"] --> EF["📉 EMA rapide"]
-    C --> ES["📉 EMA lente"]
-    EF --> DIFF["➖ EMA rapide − EMA lente"]
+    C["💹 Clôture"] --> EF["📉 SMA rapide"]
+    C --> ES["📉 SMA lente"]
+    EF --> DIFF["➖ SMA rapide − SMA lente"]
     ES --> DIFF
-    DIFF --> AGC["🎚️ ÷ EMA lente ×100 (CAG)"]
+    DIFF --> AGC["🎚️ ÷ SMA lente ×100 (CAG)"]
     AGC --> PPO["📐 Ligne PPO"]
     PPO --> SIG["🔁 EMA(périodeSignal)"]
     PPO --> HIST["📊 Histogramme = PPO − Signal"]

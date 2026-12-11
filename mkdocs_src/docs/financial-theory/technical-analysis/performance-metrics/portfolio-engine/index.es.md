@@ -2,13 +2,39 @@
 
 ## 💡 Resumen
 
-Esta página define formalmente el modelo matemático que subyace al motor de cálculo de carteras de LibreFolio. Todas las demás páginas de métricas ([NAV](nav.md), [Valor contable](book-value.md), [P&L período](period-pnl/index.md), [Rendimiento sobre coste](yield-on-cost.md), [PMC](../weighted-average-cost.md), [Capital depositado](deposited-capital/index.md)) remiten a esta página para sus reglas precisas de cálculo.
+Estas páginas definen formalmente el modelo matemático en que se basa el motor de cálculo de cartera de LibreFolio. Las páginas de métricas ([NAV](nav.md), [Valor contable](book-value.md), [P&L del periodo](period-pnl/index.md), [Rendimiento sobre coste](yield-on-cost.md), [PMC](../weighted-average-cost.md), [Capital aportado](deposited-capital/index.md)) toman de aquí sus reglas de cálculo.
+
+```mermaid
+flowchart LR
+    TX["Transacciones,<br>cotizaciones, tipos FX"] --> RP["§9 Una reproducción diaria"]
+    RP --> MK["§2 Precio de valoración"]
+    RP --> WAC["§4 Fondo PMC"]
+    MK --> PS["§3 Estado de la posición"]
+    WAC --> PS
+    RP --> CP["§6 Fondos de efectivo K, R, W"]
+    PS --> AG["§5 NAV y valor contable"]
+    CP --> AG
+    PS --> PC["§7–8 Contribución del periodo,<br>realizado"]
+    AG --> L2["§10 Métricas de rendimiento"]
+```
+
+La reproducción es la única pasada por el tiempo: cada estado que devuelve se lee con las mismas reglas día a día. Las métricas del §10 vienen después y nunca la realimentan.
+
+| Sección | Página |
+|---|---|
+| §1 | [Notación y conjuntos](#1-notation-and-sets), más abajo |
+| §2–§4 | [Valoración y estado de la posición](position-state.md) |
+| §5 | [Agregación de la cartera](portfolio-aggregation.md) |
+| §6 | [Modelo de efectivo de tres fondos](cash-pools.md) |
+| §7–§8 | [Contribución del periodo y ganancia/pérdida realizada](period-contribution.md) |
+| §9 | [Una reproducción diaria](daily-replay.md) |
+| §10 | [Métricas de rendimiento (capa 2)](#10-performance-metrics-layer-2), más abajo |
 
 ---
 
-## 📐 1. Notación y conjuntos {: #1-notation-and-sets }
+## 📐 Notación y conjuntos {: #1-notation-and-sets }
 
-<span id="1-notacion-y-conjuntos"></span>
+*§1 del modelo.*
 
 | Símbolo | Significado |
 |--------|---------|
@@ -23,9 +49,9 @@ Esta página define formalmente el modelo matemático que subyace al motor de c�
 
 ---
 
-## 📐 10. Métricas de rendimiento (capa 2) {: #10-performance-metrics-layer-2 }
+## 📐 Métricas de rendimiento (capa 2) {: #10-performance-metrics-layer-2 }
 
-<span id="10-metricas-de-rendimiento-capa-2"></span>
+*§10 del modelo.*
 
 Se calculan **después** de los estados diarios, como una pasada separada:
 

@@ -1,33 +1,43 @@
-# 🎯 Contribution par actif {: #per-asset-contribution }
+# 🎯 Contribution par position {: #per-asset-contribution }
 
-<span id="contribution-par-actif"></span>
+Chaque ligne de la vue Période est une position $(a,b)$, un actif chez un courtier, avec sa propre part du P&L de la période. Les règles formelles se trouvent dans [§7 Contribution de la période](../period-contribution.md#7-period-contribution).
 
-Pour chaque position $(a,b)$ :
+<div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="positions-performance-table" alt="Vue du tableau de la période">
+</div>
 
 $$
 \mathrm{PnL}(a,b) = \Delta\mathrm{UGL}(a,b) + \mathrm{Realized}(a,b) + \mathrm{Income}(a,b) - \mathrm{FeesTaxes}(a,b)
 $$
 
-L’ensemble des positions inclut **toute l’activité** de la période :
+Les lignes incluent **chaque position ayant une activité** dans la période — un BUY, SELL, ADJUSTMENT, TRANSFER ou REWARD — ou avec une quantité à l'une ou l'autre borne :
 
 $$
-\mathcal{P} = \text{positions avec activité BUY/SELL/ADJUSTMENT/TRANSFER/REWARD ou quantité à la limite}
+\mathcal{P} = \text{positions ayant une activité BUY/SELL/ADJUSTMENT/TRANSFER/REWARD ou une quantité à l'une des bornes}
 $$
 
-Les valeurs de début et de fin d’une position sont la valorisation qu’en fait le portefeuille lui-même à la fin de $t_0$ et de $t_1$, les deux états de $\Delta\mathrm{UGL}$ ([Moteur de portefeuille — §3](../position-state.md#3-position-state)) :
+---
 
-- sa cotation ([§2](../position-state.md#2-valuation-price)) : une cotation de marché, ou sinon un prix d’achat ou de vente — ou, pour un actif sans autre élément encore, le coût d’un transfert entrant à titre d’estimation —, un prix de transaction étant retraité en fonction de toute division ultérieure ;
-- son coût de base, pour une position dont l’actif n’a aucune cotation (`ESTIMATED_AT_COST`) ;
-- converties au taux de change du jour limite lui-même.
+## 📏 Valeurs de début et de fin
 
-Les lignes s’additionnent donc pour former le portefeuille : lorsque chaque ligne est connue, $\sum_{(a,b)} \Delta\mathrm{UGL}(a,b) = \Delta\mathrm{UGL}$, et les lignes plus les autres effets de la période — revenus et coûts non alloués, effet de change sur les liquidités, transferts à la valeur de marché, le résidu — bouclent $\mathrm{PnL}_{\text{period}}$. Autre ne contient aucune différence de valorisation. Une position laissée avec $10^{-5}$ unités ou moins — du dust — n’est détenue ni par une ligne ni par le portefeuille, elle ne change donc rien dans l’identité ([§3](../position-state.md#3-position-state)) ; son coût figure dans le résidu (ci-dessus).
+Les valeurs de début et de fin d'une position correspondent à l'évaluation de cette position par le portefeuille lui-même à la fin de $t_0$ et de $t_1$, les deux états de $\Delta\mathrm{UGL}$ ([§3](../position-state.md#3-position-state)) :
 
-- **Transfert interne.** Un titre déplacé entre deux de vos courtiers au cours de la période répartit son résultat : la ligne du courtier émetteur répond des unités jusqu’à leur arrivée, celle du courtier récepteur à partir de leur arrivée, et le total reste inchangé. Un transfert déjà en transit à $t_0$, ou encore en transit à $t_1$, conserve les valeurs limites simples ([§7](../period-contribution.md#7-period-contribution)).
-- **Valeurs inconnues.** Une position détenue à une limite dont la plus ou moins-value latente y est inconnue — un taux de change manquant, un coût incomplet — a un $\Delta\mathrm{UGL}(a,b)$ inconnu, jamais la partie connue moins zéro.
+- son prix de valorisation ([§2](../position-state.md#2-valuation-price)) : une cotation de marché ou, à défaut, un prix BUY/SELL — ou, pour un actif sans autre donnée à ce stade, le coût d'un transfert entrant à titre d'estimation —, un prix de transaction étant retraité pour tenir compte de toute division ultérieure ;
+- son coût de base, pour une position dont l'actif n'a aucune valorisation (`ESTIMATED_AT_COST`) ;
+- converties au taux de change du jour même de la borne.
 
-Le rendement annualisé de la période borne le début de sa fenêtre à la plus tardive entre la date de début demandée et la date du lot ouvert le plus ancien. Il utilise $|\mathrm{StartValue}|$ comme base d’annualisation, en se repliant sur le coût de base de fin pour les positions ouvertes en cours de période. Voir [Rendement net annualisé](../net-annualized-return.md).
+Lorsque chaque ligne est connue, $\sum_{(a,b)} \Delta\mathrm{UGL}(a,b) = \Delta\mathrm{UGL}$. Les lignes, auxquelles s'ajoutent les autres effets de la période — revenus et coûts non alloués, effet de change sur les liquidités, transferts à la valeur de marché, le résidu —, bouclent $\mathrm{PnL}_{\text{period}}$, et la rubrique Autres ne présente aucune différence de valorisation.
 
-Une position clôturée dans la période — plus rien à $t_1$ — s’annualise différemment : sur le coût historique des unités qui l’ont quittée pendant la période — vendues, ou transférées vers un autre courtier du périmètre — sur la durée pendant laquelle elle a été détenue en son sein, depuis la plus tardive entre $t_0$ et sa première ouverture jusqu’au jour où ses dernières unités l’ont quittée. Son pourcentage de période conserve $|\mathrm{StartValue}|$ comme base. Voir [Rendement net annualisé — Positions clôturées dans la période](../net-annualized-return.md#closed-in-period).
+- **Poussière.** Une position dont il reste $10^{-5}$ unités ou moins n'est détenue ni par une ligne ni par le portefeuille ; elle ne change donc rien à l'identité ([§3](../position-state.md#3-position-state)). Son coût figure dans le [résidu](index.md#decomposition).
+- **Transfert interne.** Un titre déplacé entre deux de vos courtiers au cours de la période scinde son résultat : la ligne du courtier émetteur comptabilise les unités jusqu'à leur arrivée, celle du courtier récepteur à partir de leur arrivée. Le total reste inchangé ; un transfert déjà en transit à $t_0$, ou encore en transit à $t_1$, conserve les valeurs de borne simples ([§7](../period-contribution.md#7-period-contribution)).
+- **Valeurs inconnues.** Une position détenue à une borne où la plus-value/moins-value latente est inconnue — un taux de change manquant, un coût incomplet — a un $\Delta\mathrm{UGL}(a,b)$ inconnu, jamais le côté connu moins zéro.
 
-🔗 Voir **[Moteur de portefeuille — §7 Contribution de la période](../period-contribution.md#7-period-contribution)** pour plus de détails.
+---
 
+## 📈 Rendement annualisé de la période
+
+Le rendement annualisé de la période borne le début de sa fenêtre à la plus tardive entre la date de début demandée et celle du lot ouvert le plus ancien. Il utilise $|\mathrm{StartValue}|$ comme base d'annualisation, en se rabattant sur le coût de base final pour les positions ouvertes en cours de période ([Rendement annualisé net](../net-annualized-return.md)).
+
+Une position clôturée au cours de la période — plus rien à $t_1$ — est annualisée sur le coût historique des unités qui l'ont quittée pendant la période, vendues ou déplacées vers un autre courtier du périmètre. La durée retenue est celle pendant laquelle elle a été détenue dans la période, depuis la plus tardive entre $t_0$ et sa première ouverture jusqu'au jour où ses dernières unités sont sorties.
+
+Son pourcentage sur la période conserve $|\mathrm{StartValue}|$ comme base ([Rendement annualisé net — Positions clôturées au cours de la période](../net-annualized-return.md#closed-in-period)).

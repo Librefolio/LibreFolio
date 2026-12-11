@@ -16,6 +16,11 @@ Superpositions sur graphique qui extraient des informations de tendance, de mome
 - 📊 **[Volume](indicators/volume.md)** — OBV, MFI
 - ⚠️ **Risque** — Repli sous le sommet, Rendement glissant, Volatilité glissante, Ratio de Sharpe glissant, Semi-déviation glissante, Gains / pertes glissants (Omega), Bêta glissant (actifs uniquement ; les concepts sont traités dans [Métriques de risque](risk-metrics/index.md), et celui du rendement glissant dans [Rendements](../fundamentals/returns.md#rolling-return))
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-tree" alt="La recherche d’indicateurs du graphique de l’actif, regroupés par famille"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 🎯 [Benchmarks synthétiques](synthetic-benchmarks/index.md)
 
 Courbes de référence mathématiques superposées aux graphiques à des fins de comparaison. Contrairement aux indicateurs (calculés *à partir* des données de marché), les benchmarks synthétiques sont générés uniquement à partir de paramètres :
@@ -23,6 +28,11 @@ Courbes de référence mathématiques superposées aux graphiques à des fins de
 - **[Croissance linéaire](synthetic-benchmarks/linear.md)** — Modèle d'intérêt simple
 - **[Croissance composée](synthetic-benchmarks/compound.md)** — Modèle d'intérêts composés
 - **[Onde sinusoïdale](synthetic-benchmarks/sine-wave.md)** — Référence cyclique pour la saisonnalité
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-chart-synthetic-benchmark" alt="Un graphique d'actif avec un benchmark Croissance Composée tracé sur le prix"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 

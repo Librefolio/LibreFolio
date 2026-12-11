@@ -23,9 +23,17 @@ $$
 E^{\text{asset}}_A(t) + E^{\text{fx}}_A(t) = \mathrm{MV}_A(t) - \mathrm{Cost}^{*}_A(t) = \mathrm{UGL}_A(t)
 $$
 
-Para una cotización expresada en $A$, $\mathrm{MV}_A(t) = \frac{q}{qbq} \cdot \mathrm{mark}_A(t) \cdot r_A(t)$, por lo que el efecto del activo es el cambio propio de los activos en su moneda, convertido al tipo de cambio del día: $E^{\text{asset}}_A(t) = \bigl(\frac{q}{qbq} \cdot \mathrm{mark}_A(t) - \mathrm{Cost}^{A}_A(t)\bigr)\, r_A(t)$. El efecto del tipo de cambio es cero el día de cada compra. Para $A = C^*$, $r = 1$ y $\mathrm{Cost}^{A} = \mathrm{Cost}^{*}$: el efecto del tipo de cambio se anula, y los activos que ya están en la moneda del informe solo tienen efecto del activo.
+Para una cotización expresada en $A$, $\mathrm{MV}_A(t) = \frac{q}{qbq} \cdot \mathrm{mark}_A(t) \cdot r_A(t)$, por lo que el efecto del activo es el cambio propio de los activos en su moneda, convertido al tipo de cambio del día:
 
-Una posición en una moneda $A \neq C^*$ que no se puede desglosar en el día $t$ —sin valor de mercado, sin tipo $r_A(t)$, o con un coste incompleto en cualquiera de las dos monedas— suma en su lugar todo su $\mathrm{MV} - \mathrm{Cost}^{*}$ (con $\mathrm{MV} = 0$ cuando no tiene valor de mercado) a una parte **sin desglosar** $E^{\text{unsplit}}_A(t)$. Las posiciones en $C^*$ siempre cuentan en el efecto del activo. Una posición valorada a su coste porque su activo no tiene ninguna cotización ([Motor de cartera — §3](../position-state.md#3-position-state)) tiene $\mathrm{MV} = \mathrm{Cost}^{*}$ y no suma a ninguna parte: desglosarla inventaría un efecto del activo y un efecto del tipo de cambio de signo opuesto.
+$$
+E^{\text{asset}}_A(t) = \Bigl(\frac{q}{qbq} \cdot \mathrm{mark}_A(t) - \mathrm{Cost}^{A}_A(t)\Bigr)\, r_A(t)
+$$
+
+El efecto del tipo de cambio es cero el día de cada compra. Para $A = C^*$, $r = 1$ y $\mathrm{Cost}^{A} = \mathrm{Cost}^{*}$: el efecto del tipo de cambio se anula, y los activos que ya están en la moneda del informe solo tienen efecto del activo.
+
+Una posición en una moneda $A \neq C^*$ que no se puede desglosar en el día $t$ —sin valor de mercado, sin tipo $r_A(t)$, o con un coste incompleto en cualquiera de las dos monedas— suma en su lugar todo su $\mathrm{MV} - \mathrm{Cost}^{*}$ (con $\mathrm{MV} = 0$ cuando no tiene valor de mercado) a una parte **sin desglosar** $E^{\text{unsplit}}_A(t)$. Las posiciones en $C^*$ siempre cuentan en el efecto del activo.
+
+Una posición valorada a su coste porque su activo no tiene ninguna cotización ([Motor de cartera — §3](../position-state.md#3-position-state)) tiene $\mathrm{MV} = \mathrm{Cost}^{*}$ y no suma a ninguna parte: desglosarla inventaría un efecto del activo y un efecto del tipo de cambio de signo opuesto.
 
 Las filas del período son los cambios entre los dos estados límite del período —el último estado en $t_0$ o antes (cero si no hay ninguno) y el estado en $t_1$—, los mismos dos estados que $\Delta\mathrm{UGL}$:
 

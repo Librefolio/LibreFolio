@@ -43,12 +43,20 @@ Une méthode d’appariement décide **quel lot ouvert un flux sortant clôture*
 | Un flux sortant clôture | le lot ouvert le plus ancien d’abord | le lot ouvert le plus récent d’abord |
 | Ordre de la file | date d’ouverture, puis id de lot, croissant | date d’ouverture, puis id de lot, décroissant |
 
-**Les lots sont les mêmes dans les deux méthodes.** Un lot naît d’un flux entrant — un achat, un ajustement entrant — de sorte que sa date d’ouverture, sa quantité et son coût ne dépendent pas de la méthode. Ce qui change, c’est la part de chaque lot encore ouverte, ce que chaque clôture réalise, et quand. Une position entièrement clôturée réalise le même total dans les deux méthodes ; tant qu’elle est ouverte, la part réalisée et le coût de la partie encore ouverte diffèrent. Avec l’exemple de [Fiscalité](../../../../fundamentals/taxation.md#italy) — 10 unités à 100, 10 à 120, 10 vendues à 130 — le FIFO réalise $10 \times (130 - 100) = 300$ et conserve le lot à 120 ouvert ; le LIFO réalise $10 \times (130 - 120) = 100$ et conserve le lot à 100.
+**Les lots sont les mêmes dans les deux méthodes.** Un lot naît d’un flux entrant — un achat, un ajustement entrant — de sorte que sa date d’ouverture, sa quantité et son coût ne dépendent pas de la méthode. Ce qui change, c’est la part de chaque lot encore ouverte, ce que chaque clôture réalise, et quand.
+
+Une position entièrement clôturée réalise le même total dans les deux méthodes ; tant qu’elle est ouverte, la part réalisée et le coût de la partie encore ouverte diffèrent.
+
+!!! example "Deux lots, une vente"
+
+    Avec l’exemple de [Fiscalité](../../../../fundamentals/taxation.md#italy) — 10 unités à 100, 10 à 120, 10 vendues à 130 — le FIFO réalise $10 \times (130 - 100) = 300$ et conserve le lot à 120 ouvert. Le LIFO réalise
+    $10 \times (130 - 120) = 100$ et conserve le lot à 100.
 
 Trois règles s’appliquent dans les deux méthodes :
 
 - **La file est propre à chaque courtier.** Une vente clôture les lots détenus chez le courtier qui vend.
-- **Au sein d’une même journée, les flux entrants précèdent les flux sortants.** Les dates de transaction ne comportent pas d’heure : un achat et une vente du même jour sont appliqués en commençant par l’achat, quel que soit l’ordre dans lequel ils ont été enregistrés. Vendre puis racheter le même jour chez un courtier autorisant la vente à découvert fait donc intervenir un lot long, ouvert et clôturé ce jour-là, avec le même résultat réalisé qu’aurait produit une position courte.
+- **Au sein d’une même journée, les flux entrants précèdent les flux sortants.** Les dates de transaction ne comportent pas d’heure : un achat et une vente du même jour sont appliqués en commençant par l’achat, quel que soit l’ordre dans lequel ils ont été enregistrés.
+- **Vendre puis racheter le même jour** chez un courtier autorisant la vente à découvert fait donc intervenir un lot long, ouvert et clôturé ce jour-là, avec le même résultat réalisé qu’aurait produit une position courte.
 - **Un lot transféré conserve sa date d’achat** dans la file du courtier qu’il rejoint, lorsque les deux courtiers font partie de l’analyse. Vu depuis un seul courtier, les unités arrivent sans date d’achat et le lot naît le jour de leur arrivée ; le tableau de bord et la page d’un courtier peuvent donc clôturer un lot différent.
 
 La loi italienne retient le LIFO pour le régime déclaré et le prix de revient unitaire (PRU) pour le régime géré ; voir [Fiscalité](../../../../fundamentals/taxation.md#italy) pour les sources et les limites de l’appariement de LibreFolio.
@@ -79,7 +87,7 @@ Cette vue au niveau des lots aide à expliquer **d’où** vient le rendement. L
 - **TWRR** neutralise l’effet de calendrier des flux de trésorerie externes
 - l’analyse des lots FIFO explique la contribution et la trajectoire **à l’intérieur** d’une position
 
-La recherche des prix est délibérément extérieure au moteur FIFO lui-même. Le moteur produit les lots et les clôtures, et ne demande un prix que pour donner sa référence à un lot ouvert par un ajustement ; `LotsAnalysisService` répond à partir du résolveur unifié ([Résolution des prix](../../portfolio-engine/price-resolution.md)), puis applique le même résolveur et le fallback d’estimation au coût lors du calcul des métriques de valorisation.
+Le moteur FIFO produit les lots et les clôtures ; chaque prix avec lequel il les valorise provient du résolveur unifié ([Résolution des prix](../../portfolio-engine/price-resolution.md)), et il en va de même pour le fallback d’[estimation au coût](estimated-at-cost.md#estimated-at-cost).
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="dashboard" data-name="fifo-lots-table" alt="Table unifiée des lots — une ligne par lot avec la date d’ouverture, le rendement total, la valeur actuelle, la conservation et le statut, exactement les lignes par lot sur lesquelles les formules agrégées ci-dessus effectuent la somme">
@@ -164,6 +172,11 @@ La **Table unifiée des lots** liste exactement les lignes par lot $i$ sur lesqu
 
 ## 🔗 Voir aussi
 
+- 🧮 **[Rendement par lot](lot-returns.md)** — rendement ouvert, rendement total, mise à l’échelle `qbq`
+- 💱 **[Lots dans une autre devise](lots-in-another-currency.md)** — chaque jambe à son propre taux
+- 🛟 **[Estimation au coût](estimated-at-cost.md)** — jours sans aucun prix
+- 💸 **[Allocation des revenus](income-allocation.md)** — dividendes et intérêts, lot par lot
+- 🧾 **[Coûts et métriques nettes](costs.md)** — frais et taxes, bruts et nets
 - 📊 **[Prix de revient unitaire (PRU)](../../weighted-average-cost.md)** — vue du coût de base pondéré
 - 🔁 **[Achat et vente](../../../../instruments/transaction-types/buy-sell.md#fifo-matching)** — bref aperçu de l’appariement FIFO
 - 💸 **[Dividendes et intérêts](../../../../instruments/transaction-types/dividend-interest.md)** — source des événements de revenus liés à l’actif

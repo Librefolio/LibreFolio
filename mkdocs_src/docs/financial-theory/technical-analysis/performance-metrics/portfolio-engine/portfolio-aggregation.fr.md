@@ -1,4 +1,6 @@
-# 📐 5. Agrégation du portefeuille {: #5-portfolio-aggregation }
+# 📐 Agrégation du portefeuille {: #5-portfolio-aggregation }
+
+*§5 du modèle du [Moteur de portefeuille](index.md).*
 
 $$
 \mathrm{MV}(t) = \sum_{(a,b) \in S} \mathrm{MV}(a,b,t)
@@ -24,7 +26,9 @@ $$
 \mathrm{Cash}(t) = \sum_{b \in S} \sum_{c} N_{b,c}(t) \cdot \mathrm{fx}(c, C^*, t)
 $$
 
-où $N_{b,c}(t)$ est le solde du courtier $b$ dans la devise $c$ après ses mouvements datés du jour $t$ ou avant, mis à l'échelle par la [part de propriété](../../../../user/brokers/sharing.md) du courtier, et $\mathrm{fx}(c, C^*, t)$ est le dernier taux du jour $t$ ou avant ($1$ pour $c = C^*$). Le même terme figure dans la NAV et dans la valeur comptable, donc l'effet de taux de change sur la trésorerie s'annule dans l'UGL : il est comptabilisé comme résultat de change ([§6](cash-pools.md#6-three-pool-cash-model-per-broker-k_b-r_b-w)) et appartient au P&L total.
+où $N_{b,c}(t)$ est le solde du courtier $b$ dans la devise $c$ après ses mouvements datés du jour $t$ ou avant, mis à l'échelle par la [part de propriété](../../../../user/brokers/sharing.md) du courtier. $\mathrm{fx}(c, C^*, t)$ est le dernier taux du jour $t$ ou avant ($1$ pour $c = C^*$).
+
+Le même terme figure dans la NAV et dans la valeur comptable, donc l'effet de taux de change sur la trésorerie s'annule dans l'UGL : il est comptabilisé comme résultat de change ([§6](cash-pools.md#6-three-pool-cash-model-per-broker-k_b-r_b-w)) et appartient au P&L total.
 
 ## 🔀 Deux chiffres du P&L latent {: #two-unrealized-figures }
 
@@ -45,7 +49,13 @@ Ils ne diffèrent que par les titres en transit : un jour où aucun ne circule, 
 
 ## 🏦 Le courtier dans son ensemble {: #whole-broker }
 
-Chaque montant du courtier $b$ — ses quantités, sa trésorerie et ses flux — compte à la [part de propriété](../../../../user/brokers/sharing.md) $s_b$ du courtier : la part d'un propriétaire, $1$ pour un éditeur ou un lecteur. La vue **courtier dans son ensemble**, destinée à la page courtier, fixe $s_b = 1$ pour chaque courtier, comme un éditeur le voit, quelle que soit la part de l'utilisateur ; le tableau de bord conserve la part du propriétaire. Un courtier valant 10 000 € détenu à 30 % vaut 3 000 € sur le tableau de bord et 10 000 € dans son ensemble ; détenu à 0 %, 0 € et 10 000 €.
+Chaque montant du courtier $b$ — ses quantités, sa trésorerie et ses flux — compte à la [part de propriété](../../../../user/brokers/sharing.md) $s_b$ du courtier : la part d'un propriétaire, $1$ pour un éditeur ou un lecteur.
+
+La vue **courtier dans son ensemble**, destinée à la page courtier, fixe $s_b = 1$ pour chaque courtier, comme un éditeur le voit, quelle que soit la part de l'utilisateur. Le tableau de bord conserve la part du propriétaire.
+
+!!! example "Un courtier détenu à 30 %"
+
+    Un courtier valant 10 000 € détenu à 30 % vaut 3 000 € sur le tableau de bord et 10 000 € dans son ensemble. Détenu à 0 %, il vaut 0 € et 10 000 €.
 
 Pour un courtier unique, les ratios sont identiques dans les deux vues : chaque flux et chaque valeur est multiplié par la même constante $s_b$, qui s'annule dans le TWRR, le MWRR, le ROI simple, les pondérations et les pourcentages de période. Seuls les montants changent.
 

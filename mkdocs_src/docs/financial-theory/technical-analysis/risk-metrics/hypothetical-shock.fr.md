@@ -16,13 +16,21 @@ $$
 s_i = \sum_b e_{ib} \cdot \text{shock}_b
 $$
 
-où $e_{ib}$ est l'exposition de la position $i$ à la catégorie $b$. Cela compte plus qu'il n'y paraît : une position est rarement *dans* une seule catégorie. Un fonds diversifié réparti sur plusieurs secteurs reçoit un **mélange pondéré par l'exposition** des chocs que vous avez configurés, et non l'un d'entre eux. Le chiffre par position que vous lisez est déjà un mélange.
+où $e_{ib}$ est l'exposition de la position $i$ à la catégorie $b$. Une position est rarement *dans* une seule catégorie : un fonds diversifié réparti sur plusieurs secteurs reçoit un **mélange pondéré par l'exposition** des chocs que vous avez configurés, et non l'un d'entre eux.
 
 Deuxièmement, l'impact sur le portefeuille est la somme pondérée de ces chocs par position, et la contribution de chaque position est son propre terme :
 
 $$
 r_{shock} = \sum_i w_i \, s_i, \qquad \text{contribution}_i = w_i \, s_i
 $$
+
+!!! example "Un fonds réparti entre deux secteurs"
+
+    Un fonds détient 60 % de technologie et 40 % d'énergie, et pèse 25 % du portefeuille. Avec la technologie à −30 % et l'énergie à +5 % :
+
+    $$
+    s = 0.6 \times (-30\%) + 0.4 \times 5\% = -16\%, \qquad \text{contribution} = 0.25 \times (-16\%) = -4\%
+    $$
 
 Il n'y a aucun historique de rendements dans ce calcul. Contrairement à toutes les autres analyses de cette section, un choc hypothétique ne lit aucune observation passée : il a besoin des poids d'aujourd'hui et des classifications d'aujourd'hui, et de rien d'autre. Le résultat indique zéro observation pour exactement cette raison.
 
@@ -43,20 +51,35 @@ Le refus de la première ligne intervient dès l'entrée : un scénario sectorie
 
     Laisser une position sans choc ne la retire pas du scénario. Cela revient à affirmer que, tandis que les actions chutent de 30 %, cette position ne **bouge pas**. C'est une affirmation sur le monde, et dans une vente généralisée, elle est généralement généreuse.
 
-    Ce qui rend la conception défendable, ce n'est pas sa prudence — c'est que l'affirmation est **consignée**. Le scénario ne suppose pas discrètement que le reste du portefeuille reste immobile ; il enregistre, pour chaque position et chaque catégorie, qu'un zéro a été appliqué parce que rien n'avait été configuré. L'hypothèse reste une hypothèse. Simplement, elle n'est pas cachée.
+    L'affirmation est au moins **consignée** : le scénario enregistre, pour chaque position et chaque catégorie, qu'un zéro a été appliqué parce que rien n'avait été configuré. L'hypothèse reste une hypothèse, simplement pas cachée.
 
-L'asymétrie entre les dimensions mérite d'être connue plutôt que jugée : sur le secteur et la géographie, vous êtes **obligé** de déclarer le résidu ; sur la classe d'actifs, vous ne l'êtes pas. La dimension dans laquelle vous travaillez détermine ce que vous devez vérifier — et si vous appliquez un choc par classe d'actifs, ce qu'il faut vérifier est si quelque chose est revenu comme non configuré.
+Sur le secteur et la géographie, vous êtes **obligé** de déclarer le résidu ; sur la classe d'actifs, vous ne l'êtes pas. Si vous appliquez donc un choc par classe d'actifs, vérifiez si quelque chose est revenu comme non configuré.
 
 ---
 
 ## 🖥️ Ce que montre le résultat {: #what-the-result-shows }
 
-Un choc hypothétique est proposé dans l'onglet **Risque** du Tableau de bord et de la page d'un courtier, comme deuxième outil de **Et si… ?**, ainsi que dans l'onglet **Risque et scénarios** de la page de détail d'un actif, qui affiche le même panneau. L'[onglet Corrélation](../../../user/assets/correlation/what-if.md) de la page Actifs ne le propose pas : une sélection n'a pas de poids à choquer.
+Un choc hypothétique est proposé dans l'onglet **Risque** du Tableau de bord et de la page d'un courtier, comme deuxième outil de **Que se passe-t-il si… ?**, ainsi que dans l'onglet **Risque et scénarios** de la page de détail d'un actif, qui affiche le même panneau.
 
-Un scénario se lance en un clic. Chaque scénario nommé — *Aversion globale au risque*, *Krach actions*, *Crise bancaire*, *Choc Union européenne* — s'exécute dès qu'il est choisi, selon la dimension pour laquelle il est écrit. **Afficher le choc par catégorie** ouvre ses catégories, chacune avec son choc en pourcentage entier ; en modifier une écarte le scénario nommé, puisque ce qui est à l'écran n'est plus ce scénario, et **Exécuter le scénario** exécute celui qui a été modifié. Le résultat affiche :
+L'[onglet Corrélation](../../../user/assets/correlation/what-if.md) de la page Actifs ne le propose pas : une sélection n'a pas de poids à choquer.
+
+Un scénario se lance en un clic. Chaque scénario nommé — *Aversion globale au risque*, *Krach actions*, *Crise bancaire*, *Choc Union européenne* — s'exécute dès qu'il est choisi, selon la dimension pour laquelle il est écrit.
+
+- **Afficher le choc par catégorie** ouvre ses catégories, chacune avec son choc en pourcentage entier.
+- En modifier une écarte le scénario nommé, puisque les catégories à l'écran décrivent alors un autre scénario.
+- **Exécuter le scénario** exécute celui qui a été modifié.
+
+Le résultat affiche :
 
 - le total, $r_{shock}$, sous la forme *Ce scénario déplacerait le périmètre de …*, avec le montant qu'il représente ;
-- un tableau avec **une ligne par catégorie du scénario**, et non une par position, du pire au meilleur : le choc appliqué à la catégorie (**Rendement**), ce que les positions qui s'y trouvent ont fait au total (**Contribution** : le poids de chaque position multiplié par la part de son choc fournie par cette catégorie, le tout sommé sur les positions, afin que les lignes s'additionnent au total), et une barre de cette contribution (**Effet**), sur une même échelle partagée par toutes les lignes ;
+- un tableau avec **une ligne par catégorie du scénario**, et non une par position, du pire au meilleur :
+
+    | Colonne | Ce qu'elle contient |
+    |---|---|
+    | **Rendement** | Le choc appliqué à la catégorie |
+    | **Contribution** | Le poids de chaque position multiplié par la part de son choc fournie par cette catégorie, le tout sommé sur les positions — les lignes s'additionnent au total |
+    | **Effet** | Une barre de cette contribution, sur une même échelle partagée par toutes les lignes |
+
 - lorsqu'une catégorie présente en portefeuille a été laissée hors du scénario, une note la nommant : *Absente de ce scénario, donc avec un choc de 0*, le total la comptant comme non touchée ;
 - lorsque certaines positions n'ont pas pu être classées, une note indiquant la part qui a pu l'être — voir [Quand la classification manque](#when-the-classification-is-missing).
 
@@ -77,7 +100,19 @@ L'application ne dessine pas l'audit, mais l'analyse le renvoie avec le résulta
 | Contribution | Ce choc pondéré par l'exposition |
 | Règle | **Comment** la catégorie appliquée a été choisie |
 
-La dernière colonne est celle qu'il faut lire en premier, car deux positions peuvent afficher le même choc pour des raisons entièrement différentes, et seule la règle permet de les distinguer. Il existe six règles, nommées telles que l'API les renvoie, et sur la dimension géographique, elles forment une cascade essayée dans l'ordre :
+La dernière colonne est celle qu'il faut lire en premier : deux positions peuvent afficher le même choc pour des raisons entièrement différentes, et seule la règle permet de les distinguer. Il existe six règles, nommées telles que l'API les renvoie. Sur la dimension géographique, elles forment une cascade essayée dans l'ordre :
+
+```mermaid
+flowchart TD
+    H["Exposition pays d'une position"] --> M{"Classification<br/>disponible ?"}
+    M -- "non" --> MO["missing_metadata_other:<br/>Other 100%"]
+    M -- "oui" --> C{"Ce pays<br/>configuré ?"}
+    C -- "oui" --> CO["country"]
+    C -- "non" --> G{"Un groupe configuré<br/>le contient ?"}
+    G -- "oui, un" --> GG["geography_group"]
+    G -- "oui, deux ou plus" --> X["Refusé : le conflit est signalé"]
+    G -- "non" --> O["other: le résidu"]
+```
 
 | Règle | Quand une ligne la contient |
 |---|---|
@@ -88,11 +123,15 @@ La dernière colonne est celle qu'il faut lire en premier, car deux positions pe
 | `missing_metadata_other` | La classification de la position était indisponible, elle a donc été traitée comme `Other` à 100 % |
 | `unconfigured_zero` | Classe d'actifs uniquement : la catégorie n'a jamais été configurée et zéro a été appliqué |
 
-La lecture de cette liste de haut en bas indique à quel point un choc s'est éloigné de votre intention avant d'être appliqué. Une ligne `country` correspond au scénario que vous avez écrit ; une ligne `other` est le résidu qui rattrape ce que vous n'avez pas nommé ; une ligne `missing_metadata_other` est un problème de classification qui se présente sous les mêmes habits.
+La lecture de cette liste de haut en bas indique à quel point un choc s'est éloigné de votre intention avant d'être appliqué :
+
+- une ligne `country` correspond au scénario que vous avez écrit ;
+- une ligne `other` est le résidu qui rattrape ce que vous n'avez pas nommé ;
+- une ligne `missing_metadata_other` est un problème de classification qui se présente sous les mêmes habits.
 
 !!! info "L'ambiguïté est refusée, pas résolue"
 
-    Un pays peut appartenir à plusieurs groupes que vous avez configurés — une position dans un pays couvert par deux catégories régionales qui se chevauchent n'a pas de choc correct unique. Plutôt que d'en choisir un et de rapporter un chiffre, l'analyse **s'arrête et signale le conflit**, en nommant le pays et les groupes entrés en conflit. C'est le même principe que pour la catégorie résiduelle, appliqué à un cas que la plupart des utilisateurs n'anticiperaient jamais : lorsque le scénario est réellement indéterminé, la réponse n'est pas une valeur.
+    Un pays peut appartenir à plusieurs groupes que vous avez configurés : une position dans un pays couvert par deux catégories régionales qui se chevauchent n'a pas de choc correct unique. Plutôt que d'en choisir un, l'analyse **s'arrête et signale le conflit**, en nommant le pays et les groupes entrés en conflit. Lorsque le scénario est réellement indéterminé, la réponse n'est pas une valeur.
 
 ---
 
@@ -102,7 +141,9 @@ Les chocs sectoriels et géographiques dépendent de la connaissance de ce à qu
 
 !!! info "Le chiffre de couverture de cette analyse ne porte pas sur la densité des données"
 
-    Ailleurs dans cette section, la couverture décrit la densité d'échantillonnage d'une période — voir [Qualité des données](data-quality/index.md). Un choc hypothétique ne lit aucun historique ; dans cette analyse, le chiffre de couverture porte donc autre chose : la part du périmètre qui a été classée à partir de **métadonnées réelles** plutôt que par un fallback sur `Other`. Un chiffre faible ne signifie pas que les données de prix sont clairsemées ; il signifie qu'une grande partie du scénario a atterri sur la catégorie résiduelle au lieu des catégories que vous avez configurées.
+    Ailleurs dans cette section, la couverture décrit la densité d'échantillonnage d'une période — voir [Qualité des données](data-quality/index.md). Un choc hypothétique ne lit aucun historique ; ici, le chiffre de couverture est donc la part du périmètre classée à partir de **métadonnées réelles** plutôt que par un fallback sur `Other`.
+
+    Un chiffre faible ne signifie pas que les données de prix sont clairsemées : il signifie qu'une grande partie du scénario a atterri sur la catégorie résiduelle au lieu des catégories que vous avez configurées.
 
 ---
 
@@ -114,11 +155,11 @@ Chaque mot de cette phrase compte.
 
 - **Période unique.** Il n'y a pas de trajectoire. L'arithmétique donne un point d'arrivée, pas une séquence ; rien du chemin parcouru ne peut donc être lu dans le résultat — aucun repli en cours de route, aucun [temps de récupération](max-drawdown.md#recovery-time), aucun ordre des événements.
 - **Linéaire.** L'impact est exactement la somme pondérée de ce que vous avez spécifié. Il n'y a pas d'effets de second ordre, pas de rétroaction, pas de contagion d'une catégorie vers une autre.
-- **Aucune corrélation.** C'est la différence la plus marquée avec le reste de cette section. [Corrélation](correlation.md) et [Contribution au risque](risk-contribution.md) déduisent de l'historique la manière dont les positions évoluent ensemble ; un choc hypothétique ne consulte rien de tel. Si vous configurez une baisse de la technologie et des obligations stables, elles font exactement cela, quelle qu'ait été leur évolution conjointe par le passé. Les co-mouvements du scénario sont ceux que **vous** avez affirmés.
+- **Aucune corrélation.** C'est la différence la plus marquée avec le reste de cette section. [Corrélation](correlation.md) et [Contribution au risque](risk-contribution.md) déduisent de l'historique la manière dont les positions évoluent ensemble ; un choc hypothétique ne le consulte pas. Si vous configurez une baisse de la technologie et des obligations stables, elles font exactement cela : les co-mouvements du scénario sont ceux que **vous** avez affirmés.
 
 La part de liquidités ne subit aucun choc : elle ne contribue en rien à l'impact ; un portefeuille détenant des liquidités voit donc le résultat réduit proportionnellement à la seule fraction investie. Pour les liquidités, c'est une hypothèse bien moins lourde que pour une position non configurée — mais le mécanisme est le même.
 
-Bien utilisé, c'est l'outil pour une question à laquelle l'historique ne peut pas répondre, car le scénario que vous voulez tester ne s'est jamais produit. Utilisé sans discernement, c'est un moyen d'obtenir n'importe quel chiffre : le résultat ne peut être aussi solide que les chocs qui y sont saisis, et rien dans l'arithmétique ne vous dira qu'un scénario est invraisemblable.
+Bien utilisé, c'est l'outil pour une question à laquelle l'historique ne peut pas répondre, car le scénario que vous voulez tester ne s'est jamais produit. Utilisé sans discernement, il donne n'importe quel chiffre : rien dans l'arithmétique ne vous dira qu'un scénario est invraisemblable.
 
 ---
 

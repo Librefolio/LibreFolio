@@ -32,7 +32,7 @@ Un sous-type répond à une seule question : **quel type de base cet instrument 
 
 L’icône d’un sous-type est celle de sa famille, avec un petit disque dans le coin — une **pastille** — indiquant son contenu : le conteneur dit ce que l’instrument *est*, la pastille ce qu’il *détient*. La pastille est l’icône du type de base contenu par le sous-type ; l’ETF monétaire, qui ne contient aucun type de base, emprunte l’icône de liquidité. Partout où LibreFolio dessine l’icône de type, un sous-type affiche son icône composite — un actif doté d’une icône personnalisée conserve la sienne.
 
-### 📦 Famille ETF {: #etf-family }
+### ![](../../../static/icons/asset-types/etf.png){: width="24" style="vertical-align: middle;" } Famille ETF {: #etf-family }
 
 | | Type | Code | Contient | Se rattache à |
 |:---:|:---|:---|:---|:---|
@@ -46,7 +46,7 @@ L’icône d’un sous-type est celle de sa famille, avec un petit disque dans l
 
 L’instrument lui-même est décrit sur la page [ETF](etfs.md).
 
-### 🤝 Famille Crowdfunding {: #crowdfunding-family }
+### ![](../../../static/icons/asset-types/crowdfunding.png){: width="24" style="vertical-align: middle;" } Famille Crowdfunding {: #crowdfunding-family }
 
 | | Type | Code | Contient | Se rattache à |
 |:---:|:---|:---|:---|:---|

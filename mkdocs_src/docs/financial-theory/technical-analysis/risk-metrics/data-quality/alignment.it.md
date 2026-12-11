@@ -1,33 +1,105 @@
-# 🧮 Calendario comune e copertura
+# 🧮 Calendario condiviso e copertura
 
-## 🧮 Allineamento: quanto costa davvero un dato mancante {: #alignment-what-missing-data-actually-costs }
+Un'analisi che copre più posizioni — una matrice di correlazione, una scomposizione del contributo al rischio — viene calcolata su un
+**unico calendario condiviso**. È nella costruzione di quel calendario che i dati mancanti diventano un costo visibile; i rapporti di copertura
+poi indicano quanto di ciò che si sarebbe potuto osservare è stato effettivamente osservato.
 
-Quando un'analisi abbraccia più posizioni — una matrice di correlazione, una scomposizione del contributo al rischio — viene calcolata su un **unico calendario condiviso**, ed è nella costruzione di quel calendario che i dati mancanti si traducono in un costo visibile.
+---
 
-1. Una data è candidata se almeno una posizione aveva una quotazione fresca in quella data, senza che un [carry memorizzato](freshness.md#stored-carries) conti come tale: i candidati sono l'unione dei calendari di quotazione delle posizioni nella finestra richiesta.
-2. Una data candidata entra nell'analisi solo se **ogni** posizione poteva essere valorizzata in essa. Qui *valorizzata* include un prezzo o un tasso di cambio mantenuto da una data precedente, senza limite di età, quindi in pratica il test fallisce solo prima del primo prezzo utilizzabile di una posizione, o dove non è stato possibile risolvere la sua conversione nella valuta di destinazione. Le date che non superano questo test vengono scartate per tutte le posizioni, ma sono registrate come date di valorizzazione incomplete solo una volta iniziato il calendario — cioè dopo la baseline.
-3. La baseline è l'ultima data precedente l'inizio richiesto in cui tutte le posizioni erano valorizzabili; se non ce n'è nessuna, l'analisi parte invece all'interno della finestra richiesta, nella prima data in cui ogni posizione può essere valorizzata, e le posizioni responsabili dell'inizio tardivo vengono nominate.
+## 🧮 Allineamento: quanto costano davvero i dati mancanti {: #alignment-what-missing-data-actually-costs }
 
-La conseguenza merita di essere detta chiaramente: **una posizione che inizia tardi accorcia la finestra per tutti**. Un vuoto all'interno di una storia non accorcia nulla, perché il prezzo o il tasso di cambio mancante viene mantenuto. Nulla viene interpolato: un prezzo o un tasso mantenuto è l'ultimo conosciuto. Una volta mantenuto oltre la [soglia di obsolescenza](freshness.md#staleness-threshold), è conteggiato come punto mantenuto — questione che riguarda lo stato `carried_forward`, non la lunghezza della finestra. Uno più giovane non degrada lo stato, sebbene un prezzo mantenuto, qualunque sia la sua età, pesi comunque sulla misura di freschezza descritta in [Copertura](#coverage). Una posizione non è mai inclusa parzialmente in un calcolo congiunto: o la data vale per tutte oppure non è un'osservazione. Un inizio tardivo da solo non rende il risultato `partial`: le date che fa perdere non sono elencate come incomplete, il report nomina le posizioni responsabili nelle sue voci `short_history`, e la perdita si vede nel conteggio delle osservazioni e nella copertura del calendario condiviso descritta più sotto. Una data persa dopo l'inizio del calendario è diversa: viene elencata come incompleta e rende il risultato `partial`.
+1. **Date candidate.** Una data è candidata se almeno una posizione aveva una quotazione aggiornata in quella data; un
+   [riporto memorizzato](freshness.md#stored-carries) non conta. Le date candidate sono l'unione dei calendari di quotazione
+   delle posizioni nella finestra richiesta.
+2. **Ogni posizione valorizzata.** Una data candidata entra nell'analisi solo se **ogni** posizione poteva essere valorizzata
+   in quella data. Un prezzo o un tasso di cambio mantenuto da una data precedente conta, senza limite di età, quindi in pratica
+   il test fallisce solo prima del primo prezzo utilizzabile di una posizione, oppure quando non è stato possibile risolvere
+   la sua conversione nella valuta di destinazione.
+3. **La data di riferimento.** La data di riferimento è l'ultima data precedente all'inizio richiesto in cui tutte le posizioni
+   potevano essere valorizzate. Se non esiste, l'analisi inizia all'interno della finestra, nella prima data in cui ogni posizione
+   può essere valorizzata, e vengono indicate le posizioni responsabili dell'avvio tardivo.
+
+```mermaid
+flowchart LR
+    Q{"Almeno una posizione<br/>quotata quel giorno?"} -->|no| X["non è candidata"]
+    Q -->|sì| V{"Ogni posizione<br/>valorizzata?"}
+    V -->|sì| K["un'osservazione"]
+    V -->|no, prima dell'inizio del calendario| S["avvio tardivo:<br/>finestra più corta"]
+    V -->|no, dopo l'inizio| I["data incompleta:<br/>risultato parziale"]
+```
+
+Vale la pena enunciare chiaramente la conseguenza: **una posizione che parte tardi accorcia la finestra per tutte**. Una lacuna
+all'interno di una serie storica non accorcia nulla, perché il prezzo o il tasso di cambio mancante viene mantenuto. Non viene
+interpolato nulla: un valore mantenuto è l'ultimo conosciuto.
+
+!!! example "Una posizione quotata a marzo"
+
+    Analizzi un fondo quotato da gennaio insieme a un'azione quotata il 1° marzo. Ogni data precedente al 1° marzo fallisce
+    il passaggio 2, quindi il calendario condiviso parte da lì per entrambi: due mesi della storia del fondo non vengono usati.
+
+Una posizione non viene mai inclusa parzialmente: o la data va bene per tutte oppure non è un'osservazione. I due
+modi di perdere una data sono riportati in modo diverso:
+
+- **Un avvio tardivo** non rende il risultato `partial`. Le date perse a causa dell'avvio tardivo non vengono elencate come incomplete; il report
+  indica le posizioni responsabili nelle sue voci `short_history`, e la perdita si vede nel conteggio delle osservazioni e nella
+  copertura del calendario condiviso di seguito.
+- **Una data persa dopo l'avvio del calendario** viene elencata come incompleta e rende il risultato `partial`.
+
+Un valore mantenuto oltre la [soglia di obsolescenza](freshness.md#staleness-threshold) riguarda lo stato `carried_forward`, non la
+lunghezza della finestra. Uno più recente non peggiora lo stato, ma ogni prezzo mantenuto, qualunque sia la sua età, incide
+negativamente sulla misura di freschezza di seguito.
 
 ---
 
 ## 📏 Copertura {: #coverage }
 
-La copertura è normalmente il compagno di densità dello stato: risponde a *quanto di ciò che avrebbe potuto essere osservato è stato effettivamente osservato*. Rapporti diversi portano questo nome. Non condividono alcun denominatore e non misurano tutti lo stesso tipo di cosa: due di essi contano osservazioni, un terzo conta posizioni e non contiene alcuna osservazione.
+Rapporti diversi vanno sotto il nome di *copertura*. Non condividono alcun denominatore e non misurano tutti lo stesso
+tipo di cosa: due contano le osservazioni, il terzo conta le posizioni e non contiene alcuna osservazione.
 
-**Quanto è costato il calendario condiviso?** Tra le date in cui almeno una posizione aveva una quotazione fresca, è la quota che ha superato il requisito che ogni posizione fosse valorizzabile. Un valore ben inferiore a 1 indica che in molte delle date in cui qualche posizione era quotata, un'altra non poteva essere valorizzata — e poiché i vuoti vengono mantenuti, questo di solito rimanda a una posizione la cui storia inizia ben dopo l'inizio richiesto, o a conversioni che non è stato possibile risolvere, piuttosto che a vuoti.
+| Domanda | Il rapporto | A cosa fa pensare un valore basso |
+|---|---|---|
+| **Quanto è costato il calendario condiviso?** | Delle date candidate, la quota su cui ogni posizione poteva essere valorizzata | Una posizione la cui storia inizia molto dopo l'inizio richiesto, oppure conversioni non risolvibili — raramente lacune, poiché al posto delle lacune viene mantenuto l'ultimo valore |
+| **Quanta parte dei dati è davvero aggiornata?** | Su posizioni × osservazioni, la quota di punti il cui prezzo è stato quotato in quella data anziché mantenuto | Prezzi mantenuti di qualsiasi età |
+| **Quanta parte del portafoglio è stato possibile classificare?** | Delle posizioni nell'ambito, la quota di posizioni con settore o area geografica noti, anziché classificate come `Other` | Metadati dell'asset mancanti: non entrano né prezzi né date. Un [shock ipotetico](../hypothetical-shock.md) riporta questo rapporto |
 
-**Quanta parte dei dati è genuinamente fresca?** Sulla griglia posizioni × osservazioni, è la quota di punti il cui prezzo è stato quotato in quella data anziché mantenuto da una data precedente. Misura lo stesso tipo di imperfezione dello stato `carried_forward`, ma solo sulle osservazioni e con una soglia più severa: ogni prezzo mantenuto pesa su di essa, per quanto giovane, mentre lo stato conta solo quelli mantenuti oltre la soglia di obsolescenza. Inoltre conta solo i prezzi: una quotazione fresca che però è stata convertita con un tasso di cambio mantenuto conta comunque come fresca, perché le conversioni mantenute sono tracciate come segnale separato. Quindi una quota inferiore al 100% non significa di per sé `carried_forward`, e una quota del 100% non lo esclude di per sé — né, quindi, esclude un risultato `partial`.
+Il rapporto di freschezza usa un criterio più severo dello stato `carried_forward`: ogni prezzo mantenuto incide negativamente
+sul rapporto di freschezza, per quanto recente, mentre lo stato conta solo quelli oltre la soglia di obsolescenza. Inoltre conta solo i prezzi:
+una quotazione aggiornata convertita con un tasso di cambio mantenuto è comunque considerata aggiornata, perché le conversioni
+mantenute sono un segnale a sé.
 
-**Quanta parte del portafoglio ha potuto essere classificata?** Tra le posizioni nel perimetro, è la quota per cui erano disponibili i metadati di settore o area geografica, anziché mancanti e tali da far finire la posizione nel bucket generico `Other` al 100%. Questa è un'affermazione sui metadati: nessun prezzo, nessuna data e nessuna osservazione vi entra. Un [shock ipotetico](../hypothetical-shock.md) riporta questo rapporto.
+Quindi una freschezza inferiore al 100% non significa di per sé `carried_forward`, e una freschezza del 100% non lo esclude
+di per sé — né, di conseguenza, esclude un risultato `partial`.
 
-!!! warning "Un unico nome, due tipi di grandezza"
+### 🗓️ Il denominatore dipende dal percorso {: #the-denominator-depends-on-the-path }
 
-    Quando il valore è una misura di densità, il suo denominatore dipende dal percorso. Per un'analisi costruita dalle quotazioni degli strumenti, sono le date di quotazione candidate. Per una serie di portafoglio, sono i **giorni di osservazione** del portafoglio: l'analisi legge la serie di rendimenti propria del portafoglio, il suo [rendimento ponderato per il tempo](../../performance-metrics/portfolio-engine/twrr.md), solo nei giorni in cui almeno una posizione del perimetro aveva una quotazione propria, e concatena il rendimento di ogni altro giorno in quello successivo; il denominatore conta quei giorni lungo l'intero arco — o ogni giorno di calendario dell'arco, se nessuna posizione aveva una quotazione propria nella finestra. Su una serie di portafoglio quel valore è alto per costruzione — la storia del portafoglio ha un punto per ogni giorno di calendario, mantenendo l'ultimo valore noto dove nulla era quotato, così ogni giorno di osservazione ne ha uno — e quindi non certifica nulla sui prezzi che stanno dietro. Su una griglia di strumenti un valore più basso indica date che il calendario condiviso ha effettivamente perso — un inizio tardivo, o una conversione che non è stato possibile risolvere — mai un mercato chiuso: una data in cui nulla è stato quotato, o in cui gli unici prezzi memorizzati erano carry, non è candidata, e in una data in cui solo alcune posizioni erano quotate le altre vengono mantenute e comunque valorizzate, quindi la chiusura si vede nella misura di freschezza.
+Per un'analisi costruita dalle quotazioni degli strumenti, il denominatore della densità è costituito dalle date di quotazione
+candidate. Un valore più basso in quel caso indica date che il calendario condiviso ha effettivamente perso — un avvio tardivo
+o una conversione non risolvibile — mai a un mercato chiuso:
 
-    La domanda *questi prezzi sono stati quotati o mantenuti?* ha una risposta nel sistema, ma è la misura di freschezza qui sopra, non quella che un risultato porta sotto il nome di *copertura*. Quale misura raggiunga una data schermata è fuori da ciò che questa pagina descrive.
+- una data in cui non è stato quotato nulla, o in cui gli unici prezzi memorizzati erano riporti, non è candidata;
+- in una data in cui solo alcune posizioni sono state quotate, le altre vengono mantenute e comunque valorizzate, quindi la chiusura si riflette invece nella misura di freschezza.
 
-    Un solo discriminante lo risolve senza alcuna conoscenza degli interni. **Quando un risultato riporta `n_observations = 0` e `calendar_days = 0` accanto a una copertura diversa da zero, quella copertura non è un'affermazione sulla densità dei dati.** Non può esserlo: nulla è stato osservato. Sta riportando quanta parte del portafoglio è stata classificata.
+Per una serie di portafoglio, il denominatore è costituito dai **giorni di osservazione** del portafoglio. L'analisi legge il
+[rendimento ponderato per il tempo](../../performance-metrics/portfolio-engine/twrr.md) del portafoglio solo nei giorni in cui almeno una posizione
+dell'ambito aveva una propria quotazione, e concatena il rendimento di ogni altro giorno in quello successivo.
 
-    La distinzione cambia ciò che si dovrebbe fare con il numero. Una copertura dell'80%, letta con i primi due significati in mente, dice *un quinto dei prezzi manca*. Su un rapporto di classificazione dice che un quinto delle etichette di settore o area geografica manca. Uno è un vuoto nei dati di mercato, l'altro un vuoto nei metadati degli asset, e i due richiedono azioni completamente diverse. Vedi [Annualizzazione osservata](../observed-annualization.md) per come l'arco e il conteggio delle osservazioni producano anche il fattore di annualizzazione.
+Il denominatore conta quei giorni nell'intero arco — o ogni giorno di calendario coperto, se nessuna posizione aveva una quotazione
+propria.
+
+Su una serie di portafoglio quel valore è alto per costruzione. La storia del portafoglio ha un punto per ogni giorno di calendario,
+mantenendo l'ultimo valore noto dove non è stato quotato nulla, quindi il valore non certifica nulla sui prezzi sottostanti.
+
+Alla domanda *questi prezzi sono stati quotati o mantenuti?* risponde la misura di freschezza, non il valore che un
+risultato porta sotto il nome di *copertura*.
+
+!!! warning "Una copertura senza osservazioni è un rapporto di classificazione"
+
+    Quando un risultato riporta `n_observations = 0` e `calendar_days = 0` accanto a una copertura diversa da zero, quella copertura
+    non riguarda la densità dei dati: non è stato osservato nulla. Sta riportando quanta parte del portafoglio è stata classificata.
+
+    Le due cose richiedono azioni diverse. Una copertura dell'80% letta come densità dice *manca un quinto dei prezzi*;
+    letta come classificazione dice *manca un quinto delle etichette di settore o area geografica* — una lacuna nei metadati
+    dell'asset, non nei dati di mercato.
+
+Vedi [Annualizzazione osservata](../observed-annualization.md) per come l'arco e il conteggio delle osservazioni producano anche
+il fattore di annualizzazione.

@@ -18,7 +18,7 @@ Dividere per le due deviazioni standard è ciò che rende il risultato confronta
 
 !!! info "La correlazione è calcolata dopo la conversione di valuta"
 
-    I rendimenti entrano nel calcolo già convertiti nella valuta di destinazione richiesta per l'analisi — la stessa regola per un portafoglio e per un insieme di asset. Il valore descrive quindi ciò che ha sperimentato un detentore che misura in quella valuta, movimenti del tasso di cambio inclusi — non ciò che lo strumento ha fatto nella sua valuta di origine. Due asset quotati in valute diverse vengono confrontati sulla stessa base convertita.
+    I rendimenti entrano nel calcolo già convertiti nella valuta di destinazione richiesta per l'analisi — la stessa regola per un portafoglio e per un insieme di asset. Il valore descrive quindi ciò che ha sperimentato un detentore che misura in quella valuta, movimenti del tasso di cambio inclusi — non ciò che lo strumento ha fatto nella sua valuta di origine.
 
 ---
 
@@ -32,7 +32,7 @@ Il coefficiente ha tre punti di riferimento, e solo tre che non richiedono alcun
 | $\rho = 0$ | Nessuna relazione **lineare** tra le due serie nella finestra osservata |
 | $\rho = -1$ | Opposizione perfetta: una serie è una funzione lineare negativa esatta dell'altra |
 
-Tutto ciò che sta tra quei poli è una questione di grado. Per rendere leggibile la matrice, LibreFolio interpreta ogni coefficiente in una di quattro fasce, ovunque produca una matrice di correlazione — nella scheda Rischio della dashboard e in quella della pagina di un broker, e nella [scheda Correlazione](../../../user/assets/correlation/matrix.md) della pagina Asset — nel tooltip di ogni cella e nelle due liste di coppie accanto alla matrice:
+Tutto ciò che sta tra quei poli è una questione di grado. Per rendere leggibile la matrice, LibreFolio interpreta ogni coefficiente in una di quattro fasce, ovunque produca una matrice di correlazione — nella scheda Rischio della dashboard e in quella della pagina di un broker, e nella [scheda Correlazione](../../../user/assets/correlation/matrix.md) della pagina Asset:
 
 | Fascia | Intervallo | Lettura mostrata |
 |---|---|---|
@@ -41,7 +41,15 @@ Tutto ciò che sta tra quei poli è una questione di grado. Per rendere leggibil
 | Bassa | $-0.3 < \rho < 0.3$ | si muovono in modo indipendente |
 | Inversa | $\rho \le -0.3$ | si muovono in direzioni opposte |
 
-Le soglie sono simmetriche rispetto allo zero, quindi un coefficiente debole viene letto come indipendenza qualunque sia il suo segno: $\rho = -0.01$ non è prova che due asset si compensino. Le due liste mantengono solo i casi netti — *i più simili* della fascia alta, *quelli che si compensano* della fascia inversa — e una coppia con $\rho \ge 0.9$ è ulteriormente contrassegnata come *quasi identica*: due strumenti che, in pratica, sono un'unica esposizione. Una cella senza coefficiente non ricade in nessuna fascia: una correlazione sconosciuta non viene mai letta come una correlazione bassa.
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="risk" data-name="lab-correlation" alt="La scheda Correlazione della pagina Asset: la matrice degli asset selezionati ordinata per somiglianza, con i chip di settore e regione sopra, la scala di colori da −1 a +1 sotto, e accanto le liste I più simili, con una coppia quasi identica, e Quelli che si compensano" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+La fascia è la lettura nel tooltip di ogni cella e il taglio delle due liste accanto alla matrice. Le soglie sono simmetriche rispetto allo zero, quindi un coefficiente debole viene letto come indipendenza qualunque sia il suo segno: $\rho = -0.01$ non è prova che due asset si compensino.
+
+- **Le due liste mantengono solo i casi netti**: *i più simili* la fascia alta, *quelli che si compensano* la fascia inversa.
+- **Una coppia con $\rho \ge 0.9$ è contrassegnata come *quasi identica***: due strumenti che, in pratica, sono un'unica esposizione.
+- **Una cella senza coefficiente non ricade in nessuna fascia**: una correlazione sconosciuta non viene mai letta come bassa.
 
 Le fasce sono ausili di lettura, non verdetti. Non esiste un livello al quale una coppia diventi "troppo correlata", perché la risposta dipende da quanto del portafoglio rappresentano quelle due posizioni — una domanda a cui la sola matrice di correlazione non può rispondere.
 
@@ -49,13 +57,19 @@ Le fasce sono ausili di lettura, non verdetti. Non esiste un livello al quale un
 
 Il numero di posizioni è un conteggio; la diversificazione è un comportamento. Dieci posizioni che rispondono tutte allo stesso driver si comportano, in un mese negativo, come una sola posizione detenuta dieci volte. La matrice di correlazione è ciò che rende visibile questo: è la mappa delle relazioni, non un verdetto su di esse.
 
-Leggila per struttura più che per singoli valori — i cluster di posizioni che si muovono insieme, le coppie che davvero non si muovono insieme, e se un presunto diversificatore si comporta davvero come tale. La diagonale non porta alcuna informazione: ovunque contenga un valore, quel valore è $+1$ per costruzione — ma la cella diagonale di una serie piatta è `undefined`, e una matrice al di sotto della soglia minima di osservazioni non contiene alcun valore (vedi [Come viene calcolata ogni cella](#how-each-cell-is-computed)).
+Leggila per struttura più che per singoli valori — i cluster di posizioni che si muovono insieme, le coppie che davvero non si muovono insieme, e se un presunto diversificatore si comporta davvero come tale.
 
-L'ordine predefinito della matrice serve a questa lettura. Dispone gli asset tramite clustering agglomerativo con legame medio sulla distanza
+La diagonale non porta alcuna informazione: ovunque contenga un valore, quel valore è $+1$ per costruzione. La cella diagonale di una serie piatta è `undefined`, e una matrice al di sotto della soglia minima di osservazioni non contiene alcun valore (vedi [Come viene calcolata ogni cella](#how-each-cell-is-computed)).
+
+L'ordine predefinito della matrice, *Per somiglianza*, serve a questa lettura. Dispone gli asset tramite clustering agglomerativo con legame medio sulla distanza
 
 $$d_{ij} = 1 - |\rho_{ij}|$$
 
-così che le coppie fortemente legate — nella stessa direzione o in direzioni opposte — finiscano l'una accanto all'altra, e i cluster si mostrino come blocchi. Legame medio anziché legame singolo, perché il legame singolo crea catene: due gruppi non correlati uniti attraverso un solo asset intermedio verrebbero disegnati come un unico blocco. Una coppia senza coefficiente è collocata alla distanza massima, $d_{ij} = 1$, così che un valore mancante non possa mai trascinare due asset nello stesso blocco; i pareggi sono risolti per posizione, quindi la stessa matrice produce sempre lo stesso ordine.
+così che le coppie fortemente legate — nella stessa direzione o in direzioni opposte — finiscano l'una accanto all'altra, e i cluster si mostrino come blocchi.
+
+- **Legame medio anziché legame singolo**, perché il legame singolo crea catene: due gruppi non correlati uniti attraverso un solo asset intermedio verrebbero disegnati come un unico blocco.
+- **Una coppia senza coefficiente** è collocata alla distanza massima, $d_{ij} = 1$, così che un valore mancante non possa mai trascinare due asset nello stesso blocco.
+- **I pareggi sono risolti per posizione**, quindi la stessa matrice produce sempre lo stesso ordine.
 
 La correlazione risponde a *come* le posizioni si muovono insieme. Non dice nulla su **quanto** del portafoglio rappresenti ciascuna, ed è per questo che va letta insieme a [Concentrazione](concentration.md) e [Contributo al Rischio](risk-contribution.md): una forte correlazione tra due posizioni marginali conta molto meno di una moderata tra le due più grandi.
 
@@ -71,17 +85,29 @@ Ogni cella della matrice restituisce uno di tre stati, e ogni cella riporta il n
 | `insufficient` | Il calendario condiviso contiene meno osservazioni del minimo richiesto — ogni cella della matrice è allora in questo stato | Nessun valore — il conteggio è pubblicato senza coefficiente |
 | `undefined` | Almeno una delle due serie ha varianza (numericamente) nulla | Nessun valore — una serie che non si muove mai non ha una direzione da condividere |
 
-Il minimo è applicato alla **matrice nel suo complesso**, non coppia per coppia. Poiché ogni serie sta sullo stesso calendario condiviso (vedi sotto), ogni coppia è calcolata esattamente sulle stesse date, quindi c'è un unico conteggio di osservazioni per l'intera matrice: o supera la soglia oppure no, e quando non la supera ogni cella è segnalata come insufficiente. Una storia breve non lascia quindi mai alcune coppie calcolate e altre vuote — accorcia il calendario, e con esso il campione, per tutte le coppie contemporaneamente. La soglia predefinita è di 20 osservazioni, ed è un parametro regolabile dell'analisi (`min_observations`) anziché una regola codificata in modo fisso.
+Il minimo è applicato alla **matrice nel suo complesso**, non coppia per coppia. Poiché ogni serie sta sullo stesso calendario condiviso (vedi sotto), ogni coppia è calcolata esattamente sulle stesse date, quindi c'è un unico conteggio di osservazioni per l'intera matrice: o supera la soglia oppure ogni cella è segnalata come insufficiente.
 
-Ogni stato diverso da `ok` che si verifica almeno una volta genera anche un avviso sul risultato — rispettivamente `insufficient_pair_history` e `flat_series` — così una matrice totalmente o parzialmente inutilizzabile lo dichiara esplicitamente invece di lasciare che le celle vuote vengano interpretate. Nonostante il nome, `insufficient_pair_history` riguarda sempre l'intera matrice.
+La soglia predefinita è di 20 osservazioni, ed è un parametro regolabile dell'analisi (`min_observations`) anziché una regola codificata in modo fisso.
 
-Un terzo avviso, `low_pair_coverage`, riguarda il calendario stesso anziché una cella. L'analisi ha un secondo parametro regolabile, `min_coverage` (predefinito 0.6, ovvero 60%): quando la copertura del calendario condiviso sul periodo richiesto è inferiore a questa soglia, viene generato l'avviso. È esattamente ciò che causa una storia breve, poiché accorcia il calendario. La copertura è un unico valore per l'intera matrice, quello delle osservazioni del calendario rispetto a quelle del periodo richiesto, e ogni cella lo riporta; le coppie non vengono mai giudicate sulla propria copertura, perché condividono tutte le stesse date. La soglia di copertura non cambia lo stato di una cella: le celle possono ancora essere `ok` mentre l'avviso segnala che la finestra è molto più breve di quanto richiesto. Una serie piatta, al contrario, svuota solo la propria riga e la propria colonna e lascia intatte tutte le altre correlazioni.
+Ogni stato diverso da `ok` che si verifica almeno una volta genera un avviso sul risultato, così una matrice totalmente o parzialmente inutilizzabile lo dichiara esplicitamente invece di lasciare che le celle vuote vengano interpretate:
+
+| Avviso | Generato quando |
+|---|---|
+| `insufficient_pair_history` | La matrice è sotto la soglia — nonostante il nome, riguarda sempre l'intera matrice |
+| `flat_series` | Una serie è piatta: svuota solo la propria riga e la propria colonna, e lascia intatte tutte le altre correlazioni |
+| `low_pair_coverage` | Il calendario condiviso copre una parte del periodo richiesto inferiore a `min_coverage` (predefinito 0.6, ovvero 60%) |
+
+La copertura è un unico valore per l'intera matrice — quello delle osservazioni del calendario rispetto a quelle del periodo richiesto — e ogni cella lo riporta, poiché tutte le coppie condividono le stesse date.
+
+La sua soglia non cambia lo stato di una cella: le celle possono ancora essere `ok` mentre l'avviso segnala che la finestra è molto più breve di quanto richiesto, come fa una storia breve.
 
 !!! info "Tutte le serie condividono un unico calendario"
 
-    Prima che venga calcolata qualsiasi correlazione, ogni serie nell'ambito viene allineata su un unico calendario condiviso: una data entra nell'analisi solo se **ogni** posizione può essere valorizzata in quella data nella valuta di destinazione. Le coppie non vengono quindi mai calcolate su date non corrispondenti o interpolate — ma il costo è collettivo, perché una data che fallisce per una posizione viene scartata per tutte. Una posizione con una storia breve — una che non può essere valorizzata prima dell'inizio richiesto — accorcia la finestra per l'intera matrice: il calendario inizia alla prima data in cui ogni posizione può essere valorizzata, e il report sulla qualità dei dati nomina le posizioni interessate anziché elencare le date saltate. Un vuoto all'interno di una storia non rimuove date: un prezzo mancante, come un tasso di cambio mancante, viene sostituito con l'ultimo noto, mantenuto senza limite di età, e il report conta come punti mantenuti solo quelli portati oltre la [soglia di obsolescenza](data-quality/freshness.md#staleness-threshold). Una volta avviato il calendario, una data viene scartata solo se qualche posizione non ha ancora alcun valore in quella data nella valuta di destinazione, e tali date sono elencate nel report come incomplete. Vedi [Qualità dei Dati](data-quality/index.md).
+    Ogni serie nell'ambito viene allineata su un unico [calendario condiviso](data-quality/alignment.md#alignment-what-missing-data-actually-costs): una data entra nell'analisi solo se **ogni** posizione può essere valorizzata in quella data nella valuta di destinazione. Il costo è collettivo: una posizione con una storia breve accorcia la finestra per l'intera matrice.
 
-    Quando la matrice è costruita su un insieme di asset scelti direttamente, senza alcun portafoglio alle spalle, un asset **senza alcuna serie di prezzi** non è una storia breve ma una storia assente: viene escluso dall'ambito prima che il calendario sia costruito. Il risultato lo elenca come escluso — con il motivo `no_price_source` quando non gli è assegnata alcuna fonte di prezzo e nessun prezzo è mai stato registrato per esso, `missing_price` altrimenti — genera un avviso `assets_excluded` ed è contrassegnato come `partial`. L'asset non compare come riga piatta e non accorcia la finestra per gli altri asset. Vedi [Esclusioni](data-quality/exclusions.md#exclusions).
+    Un vuoto all'interno di una storia non rimuove date: l'ultimo prezzo o tasso di cambio noto viene mantenuto, e solo quelli mantenuti oltre la [soglia di obsolescenza](data-quality/freshness.md#staleness-threshold) contano contro il risultato.
+
+    Su un insieme di asset scelti direttamente, un asset **senza alcuna serie di prezzi** viene escluso dall'ambito prima che il calendario sia costruito, con un avviso `assets_excluded` e un risultato `partial`. Non compare come riga piatta e non accorcia la finestra per gli altri asset. Vedi [Esclusioni](data-quality/exclusions.md#exclusions).
 
 ---
 
@@ -93,7 +119,7 @@ Un terzo avviso, `low_pair_coverage`, riguarda il calendario stesso anziché una
 
 !!! warning "Un solo numero per l'intera finestra"
 
-    Una correlazione è una media sul periodo richiesto. Una coppia rimasta non correlata per gran parte della finestra e mossa insieme nel momento peggiore produce una media rassicurante. È questa l'asimmetria ben documentata della diversificazione: le correlazioni osservate in condizioni tranquille non sono una promessa sul comportamento sotto stress, quando posizioni che sembravano indipendenti smettono spesso di esserlo. La matrice descrive la finestra su cui è stata misurata, e nulla più.
+    Una correlazione è una media sul periodo richiesto. Una coppia rimasta non correlata per gran parte della finestra e mossa insieme nel momento peggiore produce una media rassicurante. Le correlazioni osservate in condizioni tranquille non sono una promessa sul comportamento sotto stress, quando posizioni che sembravano indipendenti smettono spesso di esserlo.
 
 !!! warning "La correlazione non è causalità, e non è grandezza"
 

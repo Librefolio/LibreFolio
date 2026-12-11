@@ -1,4 +1,6 @@
-# 📐 5. Aggregazione del Portafoglio {: #5-portfolio-aggregation }
+# 📐 Aggregazione del Portafoglio {: #5-portfolio-aggregation }
+
+*§5 del modello del [Motore del Portafoglio](index.md).*
 
 $$
 \mathrm{MV}(t) = \sum_{(a,b) \in S} \mathrm{MV}(a,b,t)
@@ -24,7 +26,9 @@ $$
 \mathrm{Cash}(t) = \sum_{b \in S} \sum_{c} N_{b,c}(t) \cdot \mathrm{fx}(c, C^*, t)
 $$
 
-dove $N_{b,c}(t)$ è il saldo di cassa del broker $b$ nella valuta $c$ dopo i suoi movimenti datati alla data $t$ o prima, scalato per la [quota di proprietà](../../../../user/brokers/sharing.md) del broker, e $\mathrm{fx}(c, C^*, t)$ è il tasso più recente alla data $t$ o prima ($1$ per $c = C^*$). Lo stesso termine è nel NAV e nel valore contabile, quindi l'effetto del tasso di cambio sulla liquidità si annulla nell'UGL: viene registrato come risultato di cambio ([§6](cash-pools.md#6-three-pool-cash-model-per-broker-k_b-r_b-w)) e appartiene al P&L totale.
+dove $N_{b,c}(t)$ è il saldo di cassa del broker $b$ nella valuta $c$ dopo i suoi movimenti datati alla data $t$ o prima, scalato per la [quota di proprietà](../../../../user/brokers/sharing.md) del broker. $\mathrm{fx}(c, C^*, t)$ è il tasso più recente alla data $t$ o prima ($1$ per $c = C^*$).
+
+Lo stesso termine è nel NAV e nel valore contabile, quindi l'effetto del tasso di cambio sulla liquidità si annulla nell'UGL: viene registrato come risultato di cambio ([§6](cash-pools.md#6-three-pool-cash-model-per-broker-k_b-r_b-w)) e appartiene al P&L totale.
 
 ## 🔀 Due Valori di P&L Latente {: #two-unrealized-figures }
 
@@ -45,7 +49,13 @@ Differiscono solo per i titoli in transito: in un giorno in cui nessuno è in vi
 
 ## 🏦 L'Intero Broker {: #whole-broker }
 
-Ogni importo del broker $b$ — le sue quantità, la liquidità e i flussi — conta alla [quota di proprietà](../../../../user/brokers/sharing.md) $s_b$ del broker: la quota di un proprietario, $1$ per un editor o un visualizzatore. La vista **intero broker**, pensata per la pagina del broker, imposta $s_b = 1$ per ogni broker, come la vede un editor, qualunque sia la quota dell'utente; la Dashboard mantiene la quota del proprietario. Un broker del valore di 10 000 € posseduto al 30 % vale 3 000 € nella Dashboard e 10 000 € intero; posseduto allo 0 %, 0 € e 10 000 €.
+Ogni importo del broker $b$ — le sue quantità, la liquidità e i flussi — conta alla [quota di proprietà](../../../../user/brokers/sharing.md) $s_b$ del broker: la quota di un proprietario, $1$ per un editor o un visualizzatore.
+
+La vista **intero broker**, pensata per la pagina del broker, imposta $s_b = 1$ per ogni broker, come la vede un editor, qualunque sia la quota dell'utente. La Dashboard mantiene la quota del proprietario.
+
+!!! example "Un broker posseduto al 30 %"
+
+    Un broker del valore di 10 000 € posseduto al 30 % vale 3 000 € nella Dashboard e 10 000 € intero. Posseduto allo 0 %, vale 0 € e 10 000 €.
 
 Per un singolo broker i rapporti sono gli stessi in entrambe le viste: ogni flusso e ogni valore è moltiplicato per la stessa costante $s_b$, che si annulla in TWRR, MWRR, ROI semplice, nei pesi e nelle percentuali di periodo. Cambiano solo gli importi.
 

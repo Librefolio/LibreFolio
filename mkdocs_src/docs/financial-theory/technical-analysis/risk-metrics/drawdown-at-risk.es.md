@@ -35,7 +35,7 @@ En la práctica, eso es un ejercicio de ordenación, exactamente como lo es para
 La cifra se lee de una lista ordenada, lo que fija de antemano dos de sus propiedades.
 
 - **Solo puede reportar una profundidad que la cartera realmente visitó.** No hay interpolación ni distribución supuesta; el número es una de las observaciones, seleccionada por posición. No puede describir una caída que el historial nunca contuvo.
-- **Es una función escalonada de un índice.** Entre una posición y la siguiente no se mueve en absoluto, y cuando la posición cambia, salta una observación entera. Este es el mismo mecanismo que hace que el valor en riesgo cambie de forma todo o nada, descrito en [qué cambia la corrección](value-at-risk/order-statistic.md#what-the-correction-changes).
+- **Es una función escalonada de un índice.** Entre una posición y la siguiente no se mueve en absoluto, y cuando la posición cambia, salta una observación entera. Este es el mismo mecanismo que hace que el valor en riesgo cambie de forma todo o nada, descrito en [Qué observación es el VaR](value-at-risk/order-statistic.md#why-the-change-is-all-or-nothing).
 
 ---
 

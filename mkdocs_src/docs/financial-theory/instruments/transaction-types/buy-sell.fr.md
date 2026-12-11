@@ -45,7 +45,7 @@ Les **frais** ne font pas partie de l'achat ni du lot. Une commission est une tr
 Lors d'une vente, LibreFolio apparie la vente aux lots existants selon le **FIFO** (First In, First Out) pour déterminer :
 
 $$
-\text{Realized P\&L} = Q_{matched} \times (P_{sell} - P_{buy})
+\text{Realized P}\&\text{L} = Q_{matched} \times (P_{sell} - P_{buy})
 $$
 
 Les frais ne sont **pas** soustraits dans ce chiffre : ils sont alloués aux lots et indiqués séparément. Pour une position courte, le signe est inversé, et lorsque les devises d'achat et de vente diffèrent, le P&L réalisé n'est pas calculé (il est vide).

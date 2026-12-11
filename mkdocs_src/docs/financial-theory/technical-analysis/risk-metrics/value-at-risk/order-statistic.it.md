@@ -1,72 +1,99 @@
 # 🎯 Quale osservazione è il VaR {: #what-the-correction-changes }
 
-La media della coda usata dal [VaR condizionale](../conditional-value-at-risk.md) è stata corretta, e la domanda naturale è se anche il Value at Risk si muova di conseguenza.
-
-Lo fa per alcune configurazioni e non per altre, e il confine tra le due è esatto. Da quale lato cade un dato valore è deciso dall'aritmetica, non dall'ispezione, quindi può essere verificato anziché dato per assunto.
-
-!!! info "La condizione, per intero"
-
-    Il Value at Risk riportato cambia **esattamente quando $(1-c) \cdot T$ è un numero intero**, dove $c$ è il livello di confidenza e $T$ è il numero di osservazioni che entrano nel calcolo della coda.
-
-    Quando quel prodotto non è un numero intero, entrambe le convenzioni selezionano la stessa osservazione e il valore non è soltanto vicino ma identico.
+Il Value at Risk qui è una **statistica d'ordine**: il calcolo ordina le perdite osservate, a partire dalla peggiore, e legge quella nella posizione indicata dal livello di confidenza. Il numero riportato è sempre una perdita che il portafoglio ha effettivamente subito. Questa pagina indica quale posizione è, e qual è il conteggio $T$ alla base.
 
 ---
 
-## 🎚️ Perché il cambiamento è tutto o niente {: #why-the-change-is-all-or-nothing }
+## 🔢 La posizione nella coda {: #the-position-in-the-tail }
 
-Uno studio di misurazione su 24 combinazioni di livello di confidenza e lunghezza dello storico, 300 campioni ciascuna — 7.200 prove — ha rilevato che ogni combinazione era una di quelle in cui **o ogni campione si muoveva o nessuno lo faceva**. Nessuna combinazione ha prodotto una proporzione intermedia.
+Con $T$ perdite ordinate a partire dalla peggiore e un livello di confidenza $c$, la coda nominale contiene $m = (1-c) \cdot T$ osservazioni, e il Value at Risk è la $\lceil m \rceil$-esima perdita peggiore:
 
-Ciò deriva da cos'è il valore. Qui il Value at Risk è una **statistica d'ordine**: il calcolo ordina le perdite osservate e legge quella nella posizione indicata dal livello di confidenza, quindi il numero riportato è sempre una perdita che il portafoglio ha effettivamente subito. È una funzione a gradini di un indice, non una funzione continua dei dati.
+$$
+VaR_c = L_{(\lceil m \rceil)}, \qquad m = (1 - c)\,T
+$$
 
-Quando la condizione sopra è soddisfatta, l'indice si sposta di una posizione — e un indice che si sposta non si sposta di poco. Seleziona un'**osservazione diversa**. Il valore salta quindi di un'intera statistica d'ordine, e il salto più grande misurato di questo tipo è stato **+4.587%**. Quando il prodotto non è un numero intero, le due convenzioni arrotondano allo stesso indice e l'output è identico bit per bit.
+Le perdite sono limitate inferiormente a zero: quando l'osservazione in quella posizione è un guadagno, il Value at Risk è zero, mai negativo.
 
-!!! info "Dove il valore si muove, si muove verso l'alto"
+!!! example "250 e 500 giorni al 95%"
 
-    Questo valore e il [VaR condizionale](../conditional-value-at-risk.md) si muovono entrambi nella stessa direzione: verso l'alto. Non è stata trovata alcuna configurazione in cui uno dei due numeri si muovesse verso una lettura più ottimistica. Dove un Value at Risk è cambiato, il rischio precedentemente riportato era **troppo basso**.
+    Con $T = 250$, $m = 12{,}5$: il Value at Risk è la 13ª perdita peggiore. Con $T = 500$, $m = 25$ esattamente: è la 25ª perdita peggiore — l'ultima osservazione all'interno della coda nominale.
 
 ---
 
-## 📅 Quali storici sono interessati {: #which-histories-are-affected }
+## 🎚️ Una funzione a gradini dell'indice {: #why-the-change-is-all-or-nothing }
 
-$(1-c) \cdot T$ è un numero intero quando $T$ è divisibile per 10 al 90% di confidenza, per 20 al 95% e per 100 al 99%:
+Poiché legge una sola posizione, il valore è una funzione a gradini di un indice, non una funzione continua dei dati. Tra una posizione e la successiva non si muove affatto; quando la posizione cambia, seleziona un'**osservazione diversa** e salta di un'intera statistica d'ordine.
+
+Quindi due modi di contare la coda o danno il valore identico, bit per bit, oppure differiscono di un'intera osservazione. Nulla nel mezzo è possibile.
+
+---
+
+## 📅 Quando $(1-c) \cdot T$ è un numero intero {: #which-histories-are-affected }
+
+Quando $m$ non è un numero intero, $\lceil m \rceil = \lfloor m \rfloor + 1$, e i due modi comuni di contare la coda scelgono la stessa osservazione. Quando $m$ è intero, si separano: LibreFolio prende la $m$-esima perdita peggiore, l'ultima all'interno della coda; una convenzione che conta $\lfloor m \rfloor + 1$ prende la $(m+1)$-esima, una perdita più lieve.
+
+$m$ è intero quando $T$ è divisibile per 10 al 90% di confidenza, per 20 al 95% e per 100 al 99%:
 
 | Osservazioni $T$ | 90% | 95% | 99% |
 |---|---|---|---|
-| 250 | si muove | — | — |
-| 500 | si muove | si muove | si muove |
-| 750 | si muove | — | — |
-| 1000 | si muove | si muove | si muove |
+| 250 | intero | — | — |
+| 500 | intero | intero | intero |
+| 750 | intero | — | — |
+| 1000 | intero | intero | intero |
 | 1003 | — | — | — |
-| 2000 | si muove | si muove | si muove |
+| 2000 | intero | intero | intero |
 
-Lo schema in quella tabella merita un nome, perché è l'opposto di un raro caso limite: **gli storici interessati sono quelli tondi**. Un anno, due anni, tre anni, mille giorni — i numeri tondi sono precisamente i numeri divisibili, e i numeri tondi sono quelli che un'interfaccia ti invita a digitare. Uno storico di 1.003 osservazioni, al contrario, non è interessato a nessun livello di confidenza.
+**I casi interi sono gli storici regolari.** Un anno, due anni, mille giorni: i numeri tondi sono quelli divisibili, e i numeri tondi sono quelli che un'interfaccia ti invita a digitare. Uno storico di 1.003 osservazioni non produce mai un valore intero, a nessun livello di confidenza.
 
-Questo è il fatto che risponde alla domanda che la correzione di solito suscita — **perché un'analisi è cambiata e quella di un collega no**. Due analisi dello stesso portafoglio allo stesso livello di confidenza possono discordare sul fatto che sia cambiato qualcosa, perché una è stata eseguita su una finestra tonda e l'altra no. Nessuna delle due è sbagliata, e la differenza tra loro non è una questione di grado: è la divisibilità di un singolo numero intero.
+!!! tip "Confronto con un altro strumento"
+
+    Su uno storico tondo, un valore calcolato altrove può risultare esattamente un'osservazione inferiore a questo, solo per questa ragione. Allinea la lunghezza dello storico e il livello di confidenza prima di attribuire un significato al divario.
 
 ---
 
-## ⏳ Il numero di osservazioni non è la lunghezza dello storico {: #the-observation-count-is-not-the-history-length }
+## ⏳ Il conteggio delle osservazioni non è la lunghezza dello storico {: #the-observation-count-is-not-the-history-length }
 
-$T$ non è il numero di giorni nella finestra. La coda è calcolata da rendimenti **composti sull'orizzonte** — ogni sequenza di $n$ rendimenti consecutivi composta in uno solo — quindi il numero di valori che entrano nel calcolo è
+$T$ non è il numero di giorni nella finestra. La coda è calcolata da rendimenti **composti sull'orizzonte** — ogni sequenza di $n$ rendimenti consecutivi composta in un unico rendimento — quindi il numero di valori che entrano nel calcolo è
 
 $$
 T = N - n + 1
 $$
 
-dove $N$ è il numero di rendimenti nella finestra e $n$ è l'orizzonte contato in osservazioni. Il parametro **Orizzonte (giorni)** $h$ è in **giorni di calendario**, e viene convertito in osservazioni al ritmo con cui la serie è stata effettivamente osservata — il suo [fattore di annualizzazione osservato](../observed-annualization.md) $f$:
+dove $N$ è il numero di rendimenti nella finestra e $n$ è l'orizzonte contato in osservazioni. Il parametro **Orizzonte (giorni)** $h$ è in **giorni di calendario**, convertito al tasso con cui la serie è stata osservata — il suo [fattore di annualizzazione osservato](../observed-annualization.md) $f$:
 
 $$
 n = \max\left(1,\ \operatorname{round}\left(\frac{h \cdot f}{365}\right)\right)
 $$
 
-Un orizzonte copre quindi lo stesso arco di calendario su ogni serie, all'osservazione più vicina. Trenta giorni — la scheda Trenta giorni negativi che l'app mostra accanto al giorno negativo — sono $n = 21$ osservazioni di una serie quotata nei giorni di contrattazione ($f \approx 252$) e $n = 30$ di una quotata ogni giorno di calendario ($f = 365$).
+Un orizzonte copre quindi lo stesso intervallo di calendario su ogni serie, all'osservazione più vicina.
 
-L'analisi calcola esattamente queste quantità e pubblica entrambe con il risultato: $n$ come orizzonte in osservazioni, $T$ come numero di osservazioni. È quel numero pubblicato, non la lunghezza della finestra, il $T$ a cui si applica la regola. È anche il numero rispetto al quale viene verificato il minimo di 20 osservazioni: con meno di 20 finestre composte il valore non viene calcolato, e il risultato viene restituito come non disponibile per storico insufficiente. Un mese negativo richiede quindi $N \ge 40$ rendimenti con $f \approx 252$, dove $n = 21$, e $N \ge 49$ con $f = 365$.
+!!! example "Trenta giorni su due tipi di serie"
 
-L'orizzonte è un campo del modulo dell'analisi, con valore predefinito $h = 1$ e valori accettati da 1 a 365. Con il valore predefinito, $n = 1$ su ogni serie — nessuna è osservata più di una volta per giorno di calendario, quindi $f \le 365$ — e si ha $T = N$; è per questo che gli storici tondi sono quelli interessati.
+    Trenta giorni — la scheda «Trenta giorni negativi» accanto a quella del «giorno negativo» — sono $n = 21$ osservazioni di una serie quotata nei giorni di negoziazione ($f \approx 252$), e $n = 30$ di una serie quotata ogni giorno di calendario ($f = 365$).
 
-Alzandolo, la tabella sopra si inverte. Con $h = 10$, una serie quotata nei giorni di contrattazione compone $n = 7$ osservazioni, quindi un $N$ tondo produce $T = N - 6$, un numero che termina con 4; una serie quotata ogni giorno di calendario compone $n = 10$, e $T = N - 9$ termina con 1. Nessuno dei due valori è mai divisibile per 10, 20 o 100, e lo stesso vale per qualsiasi serie osservata almeno 54,75 volte all'anno ($f \ge 54.75$): dieci giorni contengono allora tra 2 e 10 osservazioni, quindi un $N$ tondo ne perde tra 1 e 9. Sulle stesse lunghezze di storico, con $h = 10$ **250, 500, 750, 1000, 1250 e 2000 osservazioni non sono interessate a nessuno dei tre livelli di confidenza**, su entrambi i tipi di serie. L'orizzonte predefinito di 1 è proprio l'impostazione in cui gli storici tondi si muovono; un orizzonte di 10 lascia quegli stessi storici intatti — tranne su una serie osservata meno spesso, come un fondo settimanale ($f \approx 52$), dove dieci giorni arrotondano comunque a una singola osservazione e $T = N$. Questa è una conseguenza dell'aritmetica, non un suo difetto, ma significa che un confronto tra due analisi deve combaciare anche per l'orizzonte, oltre che per la finestra e il livello — e, poiché lo stesso orizzonte contiene un $n$ diverso a un $f$ diverso, anche per la frequenza osservata della serie.
+L'analisi pubblica entrambe le quantità insieme al risultato: $n$ come orizzonte in osservazioni, $T$ come conteggio delle osservazioni. È quel conteggio pubblicato, non la lunghezza della finestra, il $T$ della regola sopra.
 
-!!! info "Come verificare un caso specifico"
+È anche il conteggio rispetto al quale viene verificato il minimo di 20 osservazioni: con meno di 20 finestre composte il valore non viene calcolato e il risultato viene restituito come non disponibile per storico insufficiente. Un mese negativo richiede quindi $N \ge 40$ rendimenti con $f \approx 252$, dove $n = 21$, e $N \ge 49$ con $f = 365$.
 
-    Prendi il numero di osservazioni che il Value at Risk pubblica con i suoi valori — `observations`, già al netto dell'orizzonte e pubblicato accanto a `horizon_observations` — e moltiplicalo per $1 - c$. Un numero intero significa che il valore si è spostato, di un'osservazione; qualsiasi altro risultato significa che è invariato. Il numero di osservazioni nei metadati del risultato (`n_observations`, vedi [Qualità dei dati](../data-quality/index.md)) è $N$, contato prima della composizione: è uguale a $T$ solo quando $n = 1$.
+### 🔀 Come l'orizzonte sposta i casi interi {: #how-the-horizon-moves-the-whole-cases }
+
+L'orizzonte è un campo del modulo nella pagina di analisi, con valore predefinito $h = 1$ e valori accettati da 1 a 365. Al valore predefinito, $n = 1$ su ogni serie — nessuna serie è osservata più di una volta al giorno di calendario, quindi $f \le 365$ — e $T = N$: gli storici tondi sono quelli interi.
+
+Aumentandolo, la tabella sopra si inverte:
+
+- con $h = 10$, una serie quotata nei giorni di negoziazione compone $n = 7$ osservazioni, quindi un $N$ tondo produce $T = N - 6$, un numero che termina con 4;
+- una serie quotata ogni giorno di calendario compone $n = 10$, e $T = N - 9$ termina con 1.
+
+Nessuno dei due valori è mai divisibile per 10, 20 o 100. Lo stesso vale per qualsiasi serie osservata almeno 54,75 volte l'anno: dieci giorni contengono allora tra 2 e 10 osservazioni, quindi un $N$ tondo ne perde tra 1 e 9.
+
+Con $h = 10$, storici da 250, 500, 750, 1000, 1250 e 2000 osservazioni non danno un valore intero per nessuno dei tre livelli di confidenza, su nessuno dei due tipi di serie.
+
+L'eccezione è una serie osservata meno spesso, come un fondo settimanale ($f \approx 52$): dieci giorni si arrotondano comunque a una singola osservazione, e $T = N$.
+
+Quindi un confronto tra due analisi deve coincidere per orizzonte, finestra e livello — e, poiché lo stesso orizzonte dà un $n$ diverso a un $f$ diverso, anche per la frequenza osservata della serie.
+
+!!! info "Come verificare un caso particolare"
+
+    Prendi il conteggio delle osservazioni che il Value at Risk pubblica insieme ai suoi valori — `observations`, già al netto dell'orizzonte e pubblicato accanto a `horizon_observations` — e moltiplicalo per $1 - c$. Un numero intero significa che il valore è esattamente la $m$-esima perdita peggiore; qualsiasi altro risultato significa che è l'osservazione appena oltre $m$.
+
+    Il conteggio delle osservazioni nei metadati del risultato (`n_observations`, vedi [Qualità dei dati](../data-quality/index.md)) è $N$, contato prima della composizione: è uguale a $T$ solo quando $n = 1$.

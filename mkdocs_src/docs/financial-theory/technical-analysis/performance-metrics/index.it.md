@@ -23,6 +23,12 @@ Le metriche di performance di LibreFolio sono organizzate attorno a tre motori d
 
 Contabilità aggregata basata su PMC per l'intero portafoglio (o qualsiasi ambito broker/asset).
 
+<div class="chart-crop-container">
+    <img class="gallery-img" data-category="dashboard" data-name="main" alt="Grafico della crescita — Modalità assoluta: le aree Costo di acquisto, Rendimenti e Capitale, la linea del Valore Patrimoniale Netto e la linea tratteggiata del Capitale Versato">
+</div>
+
+Ogni linea e ogni area del grafico della crescita è uno stato giornaliero di questo motore.
+
 | Metrica / Concetto | Descrizione |
 |------------------|-------------|
 | **[Panoramica del Motore di Portafoglio](portfolio-engine/index.md)** | Modello matematico completo: resolver unificato dei prezzi, PMC, aggregazione, modello a 3 pool, contribuzione, un unico replay giornaliero. |
@@ -30,7 +36,8 @@ Contabilità aggregata basata su PMC per l'intero portafoglio (o qualsiasi ambit
 | **[Valore Patrimoniale Netto (NAV)](portfolio-engine/nav.md)** | Valutazione di mercato totale del portafoglio (asset + contante + in transito), utilizzando il resolver unificato. |
 | **[Valore Contabile](portfolio-engine/book-value.md)** | Costo contabile storico delle posizioni aperte (PMC × quantità) più contante. Differenza dal NAV = P&L non realizzato. |
 | **[P&L di Periodo](portfolio-engine/period-pnl/index.md)** | Profitto/perdita monetario rettificato per i flussi di cassa in un intervallo. Si scompone in: delta non realizzato + realizzato + reddito − commissioni. Include l'attribuzione del contributo per singolo asset. |
-| **[Capitale Versato e P&L Totale](portfolio-engine/deposited-capital/index.md)** | Capitale esterno netto dall'avvio. Documenta il modello di scomposizione della cassa **a 3 pool guidato dagli eventi** (K, R, W) con regole formali di aggiornamento a livello di transazione. |
+| **[Capitale Versato e P&L Totale](portfolio-engine/deposited-capital/index.md)** | Capitale esterno netto dall'avvio, e P&L Totale come il valore al di sopra di esso. |
+| **[Modello a Tre Pool di Liquidità](portfolio-engine/cash-pools.md)** | Suddivide la liquidità in base alla sua origine — capitale versato o rendimenti guadagnati — con regole di aggiornamento a livello di transazione (K, R, W). |
 | **[Effetto di Tempismo](portfolio-engine/timing-effect.md)** | Differenza tra MWRR Cumulativo e TWRR Cumulativo — quantifica l'impatto del tempismo dei flussi di cassa sui rendimenti. |
 | **[ROI Semplice](portfolio-engine/roi.md)** | Rendimento percentuale rispetto al capitale investito netto. Semplice ma soggetto alla diluizione dei flussi di cassa. |
 | **[Rendimento Annualizzato Netto](portfolio-engine/net-annualized-return.md)** | Definizioni del CAGR netto per posizioni, contributo di periodo e lotti FIFO, con finestra minima di 30 giorni. |
@@ -42,12 +49,24 @@ Contabilità aggregata basata su PMC per l'intero portafoglio (o qualsiasi ambit
 
 Contabilità per lotto: tiene traccia di ogni lotto di acquisizione attraverso il proprio ciclo di vita invece di fonderlo in un'unica media.
 
+<div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="fifo-lots-panel" alt="Analisi dei lotti FIFO della Dashboard — Panoramica">
+</div>
+
+Il pannello dei lotti di un asset è il punto in cui compaiono i lotti del motore, uno per uno.
+
 | Metrica / Concetto | Descrizione |
 |------------------|-------------|
 | **[Panoramica del Motore FIFO](fifo-engine/index.md)** | Stati del ciclo di vita del lotto, elaborazione cronologica degli eventi, abbinamento FIFO, split e trasferimenti tra broker. |
 | **[Analisi dei Lotti FIFO](fifo-engine/fifo-lot-analysis/index.md)** | Complemento per lotto del PMC: tiene traccia di ogni lotto di acquisizione attraverso il proprio ciclo di vita, abbina le vendite in ordine FIFO e calcola il rendimento aperto/totale per lotto. |
 
 ### 📊 Prezzo Medio di Carico (PMC)
+
+Un solo costo medio per posizione, che fonde ogni acquisizione; il motore del portafoglio lo legge e il pannello dei lotti lo disegna accanto ai lotti.
+
+<div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="fifo-lots-wac-chart" alt="Grafico PMC / Prezzo di Mercato — una bolla per lotto rispetto alle linee del PMC e alla linea del prezzo di mercato">
+</div>
 
 | Metrica / Concetto | Descrizione |
 |------------------|-------------|
@@ -117,7 +136,6 @@ Osserviamo un esempio estremo per vedere come TWRR, MWRR e ROI Semplice racconti
 Ecco cosa calcolerà LibreFolio per questo scenario:
 
 ### 📊 TWRR Cumulativo: +80,00%
-
 Gli asset che hai scelto sono saliti del +100% e poi sono scesi del -10%. Matematicamente:
 
 $$
@@ -127,7 +145,6 @@ $$
 Questo isola la performance pura dell'azione. La tua *selezione degli asset* è stata eccellente. Se avessi investito tutti i tuoi soldi il primo giorno, avresti ottenuto un rendimento dell'80%.
 
 ### 📉 ROI Semplice: -9,11%
-
 Hai depositato un totale di €101.000 di tasca tua (€1.000 + €100.000), ma attualmente detieni €91.800:
 
 $$
@@ -137,7 +154,6 @@ $$
 Questo rappresenta il tuo guadagno/perdita effettivo e non rettificato rispetto al capitale investito netto.
 
 ### 💵 MWRR Cumulativo: -16,99%
-
 Poiché hai depositato €100.000 proprio al picco, poco prima di un calo, il tuo tempismo ha trascinato significativamente al ribasso il tuo rendimento:
 
 $$
@@ -147,7 +163,6 @@ $$
 Questo rendimento cumulativo ponderato per il capitale rappresenta la performance di un "euro teorico" sottoposto al tuo effettivo tempismo dei flussi di cassa.
 
 ### 📈 MWRR Annualizzato: -67,19%
-
 Poiché il calo sostanziale si è verificato in una finestra temporale molto breve (31 giorni) su una base di capitale molto ampia (€100.000), il tasso di perdita composto annualizzato è molto elevato:
 
 $$

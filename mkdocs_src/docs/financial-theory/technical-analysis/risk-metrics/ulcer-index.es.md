@@ -75,6 +75,18 @@ La igualdad requeriría que la cartera permaneciera en su punto más profundo du
 
 ---
 
+## 🎛️ Equivalente en procesamiento de señales — El RMS de la curva bajo el máximo {: #signal-processing-equivalent }
+
+El índice de Ulcer es el **valor eficaz (root-mean-square)** de la salida del
+[detector de picos con retención](current-drawdown.md#signal-processing-equivalent): la serie de caídas se eleva al cuadrado, se promedia sobre las
+$T$ observaciones y se devuelve a sus unidades mediante la raíz.
+
+Donde la [caída máxima](max-drawdown.md) lee
+la única muestra más profunda de esa salida, el RMS lee su energía: profundidad y duración a la vez, con los tramos profundos
+pesando más que los superficiales por efecto del cuadrado.
+
+---
+
 ## 💡 Interpretación {: #interpretation }
 
 Lee la cifra como una profundidad *típica* más que como la peor — ponderada por duración, y expresada en las mismas unidades que las caídas a partir de las que se construye.

@@ -23,9 +23,17 @@ $$
 E^{\text{asset}}_A(t) + E^{\text{fx}}_A(t) = \mathrm{MV}_A(t) - \mathrm{Cost}^{*}_A(t) = \mathrm{UGL}_A(t)
 $$
 
-Per una quotazione espressa in $A$, $\mathrm{MV}_A(t) = \frac{q}{qbq} \cdot \mathrm{mark}_A(t) \cdot r_A(t)$, quindi l'effetto asset è la variazione propria degli asset nella loro valuta, tradotta al tasso del giorno: $E^{\text{asset}}_A(t) = \bigl(\frac{q}{qbq} \cdot \mathrm{mark}_A(t) - \mathrm{Cost}^{A}_A(t)\bigr)\, r_A(t)$. L'effetto cambio è zero il giorno di ciascun acquisto. Per $A = C^*$, $r = 1$ e $\mathrm{Cost}^{A} = \mathrm{Cost}^{*}$: l'effetto cambio svanisce, e gli asset già nella valuta di report hanno solo un effetto asset.
+Per una quotazione espressa in $A$, $\mathrm{MV}_A(t) = \frac{q}{qbq} \cdot \mathrm{mark}_A(t) \cdot r_A(t)$, quindi l'effetto asset è la variazione propria degli asset nella loro valuta, tradotta al tasso del giorno:
 
-Una posizione in una valuta $A \neq C^*$ che non può essere scomposta al giorno $t$ — nessun valore di mercato, nessun tasso $r_A(t)$, o un costo incompleto in una delle due valute — aggiunge invece il suo intero $\mathrm{MV} - \mathrm{Cost}^{*}$ (con $\mathrm{MV} = 0$ quando non ha valore di mercato) a una parte **non scomposta** $E^{\text{unsplit}}_A(t)$. Le posizioni in $C^*$ contano sempre nell'effetto asset. Una posizione valorizzata al suo costo perché il suo asset non ha alcuna quotazione ([Portfolio Engine — §3](../position-state.md#3-position-state)) ha $\mathrm{MV} = \mathrm{Cost}^{*}$ e non si aggiunge a nessuna parte: scomporla inventerebbe un effetto asset e un effetto cambio di segno opposto.
+$$
+E^{\text{asset}}_A(t) = \Bigl(\frac{q}{qbq} \cdot \mathrm{mark}_A(t) - \mathrm{Cost}^{A}_A(t)\Bigr)\, r_A(t)
+$$
+
+L'effetto cambio è zero il giorno di ciascun acquisto. Per $A = C^*$, $r = 1$ e $\mathrm{Cost}^{A} = \mathrm{Cost}^{*}$: l'effetto cambio svanisce, e gli asset già nella valuta di report hanno solo un effetto asset.
+
+Una posizione in una valuta $A \neq C^*$ che non può essere scomposta al giorno $t$ — nessun valore di mercato, nessun tasso $r_A(t)$, o un costo incompleto in una delle due valute — aggiunge invece il suo intero $\mathrm{MV} - \mathrm{Cost}^{*}$ (con $\mathrm{MV} = 0$ quando non ha valore di mercato) a una parte **non scomposta** $E^{\text{unsplit}}_A(t)$. Le posizioni in $C^*$ contano sempre nell'effetto asset.
+
+Una posizione valorizzata al suo costo perché il suo asset non ha alcuna quotazione ([Portfolio Engine — §3](../position-state.md#3-position-state)) ha $\mathrm{MV} = \mathrm{Cost}^{*}$ e non si aggiunge a nessuna parte: scomporla inventerebbe un effetto asset e un effetto cambio di segno opposto.
 
 Le righe del periodo sono le variazioni tra i due stati di confine del periodo — l'ultimo stato alla data $t_0$ o a una data precedente (zero se non esiste) e lo stato a $t_1$ —, gli stessi due stati di $\Delta\mathrm{UGL}$:
 

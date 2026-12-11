@@ -84,6 +84,27 @@ L'**information ratio** mette insieme le due cose: esprime la differenza media p
 
 ---
 
+## 🎛️ Equivalente nell'elaborazione del segnale — Un'identificazione di sistema a un solo coefficiente {: #signal-processing-equivalent }
+
+Si tratti i rendimenti del benchmark come l'ingresso di un sistema e quelli dell'asset come la sua uscita. Il miglior
+guadagno singolo $g$ che mappa l'uno sull'altro, $R_a \approx c + g\,R_b$ più rumore, nel senso dei minimi quadrati, è la
+covarianza incrociata divisa per l'autocovarianza dell'ingresso:
+
+$$
+g = \frac{\mathrm{Cov}(R_a, R_b)}{\mathrm{Var}(R_b)} = \beta
+$$
+
+Il beta è dunque un **filtro di Wiener a un solo coefficiente**: il guadagno del sistema al ritardo zero, stimato senza alcun termine di ritardo.
+Il segnale del grafico **Beta mobile** ristima quel guadagno su ogni finestra rettangolare di $w$ osservazioni (90 per
+impostazione predefinita), così la linea mostra come cambia nel tempo l'accoppiamento tra le due serie.
+
+- **Si vede solo l'accoppiamento istantaneo.** Un asset che segue il benchmark con un'osservazione di ritardo ha una
+  risposta al ritardo uno, che una stima a un solo coefficiente non può rappresentare: il suo beta risulta basso anche se i due si muovono insieme.
+- **Un benchmark che non si muove non lascia nulla da identificare.** Senza energia in ingresso nella finestra, il guadagno non
+  ha valore in quel punto.
+
+---
+
 ## ⚠️ Limitazioni {: #limitations }
 
 !!! warning "Ogni valore qui eredita il proprio benchmark"

@@ -35,7 +35,7 @@ In pratica si tratta di un esercizio di ordinamento, esattamente come per il Val
 La cifra viene letta da una lista ordinata, il che fissa in anticipo due delle sue proprietà.
 
 - **Può riportare solo una profondità che il portafoglio ha effettivamente visitato.** Non c'è interpolazione né distribuzione ipotizzata; il numero è una delle osservazioni, selezionata per posizione. Non può descrivere un drawdown che la storia non ha mai contenuto.
-- **È una funzione a gradini di un indice.** Tra una posizione e la successiva non si muove affatto, e quando la posizione cambia salta di un'intera osservazione. È lo stesso meccanismo che fa cambiare il Value at Risk in modo tutto-o-niente, descritto in [ciò che la correzione cambia](value-at-risk/order-statistic.md#what-the-correction-changes).
+- **È una funzione a gradini di un indice.** Tra una posizione e la successiva non si muove affatto, e quando la posizione cambia salta di un'intera osservazione. È lo stesso meccanismo che fa cambiare il Value at Risk in modo tutto-o-niente, descritto in [Quale osservazione è il VaR](value-at-risk/order-statistic.md#why-the-change-is-all-or-nothing).
 
 ---
 

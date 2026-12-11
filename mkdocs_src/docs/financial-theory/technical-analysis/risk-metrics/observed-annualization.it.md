@@ -1,6 +1,6 @@
 # 📅 Annualizzazione osservata
 
-Annualizzare una cifra di rischio richiede di sapere quanti periodi contiene un anno, e quel numero può essere misurato dai dati osservati invece di essere assunto in anticipo. LibreFolio lo misura: il fattore usato per rapportare una cifra per periodo a una cifra annuale è **contato dalla serie che è stata effettivamente analizzata**, mai preso da una convenzione di mercato fissata in anticipo.
+Annualizzare una cifra di rischio richiede di sapere quanti periodi contiene un anno. LibreFolio lo misura invece di assumerlo: il fattore usato per rapportare una cifra per periodo a una cifra annuale è **contato dalla serie che è stata effettivamente analizzata**, mai preso da una convenzione di mercato fissata in anticipo.
 
 ---
 
@@ -31,7 +31,9 @@ $$
 
 !!! info "È un conteggio, non una convenzione"
 
-    $f$ ha una lettura letterale: **osservazioni all'anno, contate**. Una serie con $N$ rendimenti distribuiti su $D$ giorni di calendario è stata osservata a un tasso di $N/D$ al giorno, quindi $365N/D$ all'anno. Non viene fatta alcuna ipotesi sullo strumento, sul suo calendario di mercato o sulla sua classe di attività — il tasso è quello che i dati risultano essere. L'unico elemento di conoscenza del calendario che entra in gioco decide cosa conta come osservazione, mai quante dovrebbero essercene: un prezzo memorizzato che ripete solo la chiusura precedente in un weekend o in un giorno festivo di mercato è un riporto, non una quotazione (vedi [sotto](#252-is-recovered-not-imposed)).
+    $f$ ha una lettura letterale: **osservazioni all'anno, contate**. Una serie con $N$ rendimenti distribuiti su $D$ giorni di calendario è stata osservata a un tasso di $N/D$ al giorno, quindi $365N/D$ all'anno. Non viene fatta alcuna ipotesi sullo strumento, sul suo calendario di mercato o sulla sua classe di attività.
+
+    L'unico elemento di conoscenza del calendario che entra in gioco decide cosa conta come osservazione, mai quante dovrebbero essercene: un prezzo memorizzato che ripete solo la chiusura precedente in un weekend o in un giorno festivo di mercato è un riporto, non una quotazione (vedi [sotto](#252-is-recovered-not-imposed)).
 
 Se l'intervallo collassa — una singola data di valutazione, quindi $D \leq 0$ — non esiste alcun fattore e non viene prodotta alcuna cifra annualizzata. L'alternativa sarebbe inventarne una.
 
@@ -55,11 +57,33 @@ Da quelle righe seguono quattro letture.
 
 Uno strumento quotato solo mentre il suo mercato è aperto contribuisce con circa 252 rendimenti in un anno solare completo, quindi $f = 252 \times 365 / 365 = 252$ e il familiare $\sqrt{252}$ emerge dalla misurazione. Il numero convenzionale è **un risultato** qui, non un input — ed è proprio per questo che non si perde nulla rifiutandosi di codificarlo in modo fisso.
 
-Viene fuori anche quando la fonte dei prezzi fornisce una riga per ogni giorno di calendario. Alcune fonti ripetono l'ultima chiusura nei giorni in cui il mercato è chiuso — justETF, per esempio, ripete la chiusura del venerdì il sabato e la domenica. Contate come quotazioni, quelle righe aggiungerebbero un rendimento nullo che nessun mercato ha prodotto per ogni giorno di chiusura, e spingerebbero $f$ verso 365. Non vengono contate: un prezzo memorizzato datato di sabato, domenica o in un giorno festivo infrasettimanale di mercato la cui chiusura ripete **esattamente** la chiusura della riga precedente è un **riporto** — l'ultima quotazione rimasta valida, non una nuova — e la sua data non aggiunge alcuna osservazione alla serie. Un prezzo che si è mosso in un giorno di chiusura resta una quotazione, come fanno i prezzi del fine settimana di un cripto-asset, e così fa un prezzo invariato in un normale giorno feriale, come un giorno piatto di un'obbligazione. Lo strumento mantiene i suoi giorni di negoziazione, e $f$ resta vicino a 252. La regola completa, con le borse i cui giorni festivi contano, è in [Qualità dei dati](data-quality/freshness.md#stored-carries).
+Viene fuori anche quando la fonte dei prezzi fornisce una riga per ogni giorno di calendario. Alcune fonti ripetono l'ultima chiusura nei giorni in cui il mercato è chiuso — justETF, per esempio, ripete la chiusura del venerdì il sabato e la domenica. Contate come quotazioni, quelle righe aggiungerebbero un rendimento nullo per ogni giorno di chiusura e spingerebbero $f$ verso 365.
+
+Ogni riga memorizzata passa attraverso un solo test:
+
+```mermaid
+flowchart TD
+    A["Un prezzo memorizzato"] --> B{"Datato di sabato, domenica<br/>o in un giorno festivo di mercato?"}
+    B -- "no" --> Q["Una quotazione:<br/>una osservazione"]
+    B -- "sì" --> C{"La sua chiusura ripete esattamente<br/>la chiusura della riga precedente?"}
+    C -- "no, si è mosso" --> Q
+    C -- "sì" --> K["Un riporto:<br/>nessuna osservazione"]
+```
+
+- **Un riporto** è l'ultima quotazione rimasta valida, non una nuova: la sua data non aggiunge alcuna osservazione.
+- **Un prezzo che si è mosso in un giorno di chiusura** resta una quotazione, come fanno i prezzi del fine settimana di un cripto-asset.
+- **Un prezzo invariato in un normale giorno feriale** resta anch'esso una quotazione, come un giorno piatto di un'obbligazione.
+
+Lo strumento mantiene i suoi giorni di negoziazione, e $f$ resta vicino a 252. La regola completa, con le borse i cui giorni festivi contano, è in [Qualità dei dati](data-quality/freshness.md#stored-carries).
 
 !!! info "Una serie di portafoglio viene letta nei giorni di quotazione delle sue posizioni"
 
-    Quella riga descrive i prezzi quotati di uno strumento; la serie dei rendimenti di un **portafoglio** vi arriva per un'altra via. Il [rendimento ponderato per il tempo](../performance-metrics/portfolio-engine/twrr.md) del portafoglio è calcolato un giorno di calendario alla volta, weekend e festivi inclusi, mantenendo l'ultimo prezzo noto dove nulla è stato quotato. L'analisi del rischio la legge solo nei suoi **giorni di osservazione** — i giorni in cui almeno una delle posizioni detenute alla fine del periodo analizzato aveva una quotazione propria — e concatena il rendimento di ogni altro giorno nel successivo giorno di osservazione, così il rendimento cumulato è esattamente quello che era: cambia solo il campionamento. Un portafoglio di azioni e fondi quotati nei giorni di negoziazione contribuisce quindi con circa 252 rendimenti all'anno, come la prima riga, sebbene la sua storia abbia un punto per ogni giorno di calendario; uno che detiene uno strumento quotato ogni giorno di calendario, come un cripto-asset, viene osservato ogni giorno, come la seconda. Il fattore segue la serie su cui è calcolata la metrica, ed è esattamente per questo che viene misurato anziché assunto.
+    La serie dei rendimenti di un **portafoglio** arriva alla prima riga per un'altra via. Il [rendimento ponderato per il tempo](../performance-metrics/portfolio-engine/twrr.md) del portafoglio è calcolato un giorno di calendario alla volta, weekend e festivi inclusi, mantenendo l'ultimo prezzo noto dove nulla è stato quotato.
+
+    L'analisi del rischio la legge solo nei suoi **giorni di osservazione** — i giorni in cui almeno una delle posizioni detenute alla fine del periodo analizzato aveva una quotazione propria. Concatena il rendimento di ogni altro giorno nel successivo giorno di osservazione, così il rendimento cumulato è invariato: cambia solo il campionamento.
+
+    - Un portafoglio di azioni e fondi quotati nei giorni di negoziazione contribuisce con circa 252 rendimenti all'anno, come la prima riga, sebbene la sua storia abbia un punto per ogni giorno di calendario.
+    - Uno che detiene uno strumento quotato ogni giorno di calendario, come un cripto-asset, viene osservato ogni giorno, come la seconda.
 
 ### 🪙 Uno strumento 24/7 dà ≈ √365 {: #a-247-instrument-gives-365 }
 
@@ -89,12 +113,21 @@ $$
 c = \frac{N}{Q}
 $$
 
-dove $Q$ è il numero di quei giorni. La copertura dice quanto **densamente** la serie è stata campionata, come frazione tra 0 e 1. Non è un secondo fattore di annualizzazione: $f$ dice a quale tasso la serie è stata osservata, $c$ dice quante delle sue possibili osservazioni ha mantenuto. Quali giorni contano in $Q$ dipende da come è costruita la serie:
+dove $Q$ è il numero di quei giorni. La copertura dice quanto **densamente** la serie è stata campionata, come frazione tra 0 e 1. Non è un secondo fattore di annualizzazione: $f$ dice a quale tasso la serie è stata osservata, $c$ dice quante delle sue possibili osservazioni ha mantenuto.
 
-- Una serie di **strumento** — e qualsiasi serie costruita dai prezzi di più asset — scorre su un calendario congiunto. Ogni data nella finestra richiesta in cui almeno uno degli asset ha una quotazione propria è una candidata, e una candidata diventa un'osservazione solo se ogni asset può essere valutato in essa, incluso un prezzo mantenuto da una data precedente. $Q$ conta le candidate, a parte la baseline. Per uno strumento quotato solo mentre il suo mercato è aperto, le candidate sono il calendario del mercato stesso, quindi i suoi giorni di chiusura non costano nulla: un riporto non è una quotazione, e non aggiunge alcuna candidata.
-- Una serie di **portafoglio** è il suo rendimento ponderato per il tempo letto nei suoi giorni di osservazione (vedi [sopra](#252-is-recovered-not-imposed)), con il suo primo punto mantenuto come baseline. $Q$ conta i giorni di osservazione dopo la baseline, fino all'ultimo rendimento. La storia del portafoglio ha un punto per ogni giorno di calendario, quindi per un portafoglio detenuto senza interruzioni ogni giorno di osservazione ne porta uno, e la copertura si colloca in cima al suo intervallo per costruzione. Solo se nessuna delle posizioni detenute ha una quotazione propria nella finestra viene mantenuto ogni giorno di calendario, e $Q$ è allora l'intervallo $D$.
+Quali giorni contano in $Q$ dipende da come è costruita la serie:
 
-Ciò che la copertura **non** dice è se i prezzi dietro quelle osservazioni fossero reali. Su un calendario congiunto, una data in cui solo alcuni degli asset erano quotati è comunque un'osservazione, gli altri entrano con un prezzo mantenuto; nel giorno di osservazione di un portafoglio, ogni posizione non quotata quel giorno entra al suo ultimo valore noto. Quindi una copertura alta non è un certificato e una bassa non è un difetto: entrambe descrivono *quante delle possibili osservazioni la serie ha mantenuto*, non la qualità di ciò che contengono. Quella seconda domanda — questi prezzi erano quotati, o mantenuti? — è compito di [Qualità dei dati](data-quality/index.md).
+| Serie | Giorni candidati | $Q$ conta |
+|---|---|---|
+| Uno **strumento**, o qualsiasi serie costruita dai prezzi di più asset | Ogni data nella finestra in cui almeno un asset ha una quotazione propria | Le candidate, a parte la baseline |
+| Un **portafoglio** | I suoi giorni di osservazione (vedi [sopra](#252-is-recovered-not-imposed)) | I giorni di osservazione dopo la baseline, fino all'ultimo rendimento |
+
+- **Su un calendario congiunto**, una candidata diventa un'osservazione solo se ogni asset può essere valutato in essa, incluso un prezzo mantenuto da una data precedente. Per uno strumento quotato solo mentre il suo mercato è aperto, le candidate sono il calendario del mercato stesso, quindi i suoi giorni di chiusura non costano nulla.
+- **Su un portafoglio**, la storia ha un punto per ogni giorno di calendario, quindi un portafoglio detenuto senza interruzioni mantiene ogni giorno di osservazione, e la copertura si colloca in cima al suo intervallo per costruzione. Solo se nessuna delle posizioni detenute ha una quotazione propria nella finestra viene mantenuto ogni giorno di calendario, e $Q$ è allora l'intervallo $D$.
+
+Ciò che la copertura **non** dice è se i prezzi dietro quelle osservazioni fossero reali: una data in cui solo alcune posizioni erano quotate è comunque un'osservazione, le altre entrano con il loro ultimo prezzo noto.
+
+Una copertura alta non è un certificato e una bassa non è un difetto. Stabilire se i prezzi fossero quotati o mantenuti è compito di [Qualità dei dati](data-quality/index.md).
 
 !!! info "Entrambe le cifre viaggiano con il risultato"
 

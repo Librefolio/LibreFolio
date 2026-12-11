@@ -24,11 +24,9 @@ La regola **D-1** mantiene pulito il giorno di registrazione: un acquisto effett
 
 Il reddito mantiene il suo segno: una correzione negativa di un dividendo o di un pagamento di interessi riduce il reddito del lotto, come accade nella Dashboard.
 
-!!! warning "Modificato in FIFO v5"
+!!! info "Nessun lotto ammissibile"
 
-    Le versioni precedenti utilizzavano la data del reddito stessa con **tutti** i broker ($\text{OpenQty}_i(t)$ su ogni lotto).
-    Il motore attuale utilizza l'ammissibilità D-1 limitata al broker pagatore. Se nessun lotto è ammissibile, il reddito viene
-    conservato come **reddito orfano a livello di asset** (mai scartato, mai assegnato al lotto sbagliato).
+    Se nessun lotto è ammissibile a D-1 presso il broker pagatore, il reddito viene conservato come **reddito orfano a livello di asset**: mai scartato, mai assegnato al lotto sbagliato.
 
 !!! tip "Regola di conservazione"
 

@@ -110,6 +110,26 @@ LibreFolio utilise la **convention du seuil avec le diviseur $N$** — la formul
 
 ---
 
+## 🎛️ Équivalent en traitement du signal — Un détecteur RMS à demi-onde {: #signal-processing-equivalent }
+
+Le signal de graphique **Semi-écart glissant** ne garde que la part de chaque rendement située sous l'objectif, l'élève au carré, en fait
+la moyenne sur une fenêtre rectangulaire de $w$ observations (30 par défaut) et en prend la racine :
+
+$$
+d_t^{(w)} = \sqrt{\frac{1}{w}\sum_{i=t-w+1}^{t} \min(R_i - R_f,\ 0)^2}\ \times \sqrt{f}
+$$
+
+Le $\min(\cdot, 0)$ est un **redresseur à demi-onde** : la moitié supérieure de l'onde est coupée avant de mesurer la puissance, si bien qu'une
+hausse n'ajoute rien et qu'une baisse ajoute son carré. Le diviseur est la fenêtre entière $w$, et non le nombre de baisses — la
+convention de [Deux conventions de déviation à la baisse](#two-downside-conventions) — si bien qu'une fenêtre sans une seule baisse lit
+zéro, une valeur définie.
+
+Face à la [volatilité glissante](volatility.md#signal-processing-equivalent), qui mesure l'énergie des deux moitiés
+autour de leur moyenne, l'écart entre les deux lignes lit l'asymétrie de la fenêtre. Pour des rendements répartis également autour
+de l'objectif, le semi-écart vaut environ $\sigma/\sqrt{2}$ ; bien en dessous, l'énergie se trouvait dans les hausses.
+
+---
+
 ## ⚠️ Limites {: #limitations }
 
 !!! warning "Biais des petits échantillons"

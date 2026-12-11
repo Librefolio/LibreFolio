@@ -43,12 +43,20 @@ Un método de emparejamiento decide **qué lote abierto cierra una salida**: una
 | Una salida cierra | primero el lote abierto más antiguo | primero el lote abierto más reciente |
 | Orden de la cola | fecha de apertura, luego id de lote, ascendente | fecha de apertura, luego id de lote, descendente |
 
-**Los lotes son los mismos en ambos métodos.** Un lote nace de una entrada —una compra, un ajuste entrante—, por lo que su fecha de apertura, su cantidad y su coste no dependen del método. Lo que cambia es cuánto de cada lote sigue abierto, qué realiza cada cierre y cuándo. Una posición cerrada en su totalidad realiza el mismo total en ambos métodos; mientras está abierta, la parte realizada y el coste abierto difieren. Con el ejemplo de [Fiscalidad](../../../../fundamentals/taxation.md#italy) — 10 unidades a 100, 10 a 120, 10 vendidas a 130 — FIFO realiza $10 \times (130 - 100) = 300$ y mantiene abierto el lote a 120; LIFO realiza $10 \times (130 - 120) = 100$ y mantiene el lote a 100.
+**Los lotes son los mismos en ambos métodos.** Un lote nace de una entrada —una compra, un ajuste entrante—, por lo que su fecha de apertura, su cantidad y su coste no dependen del método. Lo que cambia es cuánto de cada lote sigue abierto, qué realiza cada cierre y cuándo.
+
+Una posición cerrada en su totalidad realiza el mismo total en ambos métodos; mientras está abierta, la parte realizada y el coste abierto difieren.
+
+!!! example "Dos lotes, una venta"
+
+    Con el ejemplo de [Fiscalidad](../../../../fundamentals/taxation.md#italy) — 10 unidades a 100, 10 a 120, 10 vendidas a 130 — FIFO realiza $10 \times (130 - 100) = 300$ y mantiene abierto el lote a 120. LIFO realiza
+    $10 \times (130 - 120) = 100$ y mantiene el lote a 100.
 
 Tres reglas se cumplen en ambos métodos:
 
 - **La cola es por bróker.** Una venta cierra los lotes mantenidos en el bróker que vende.
-- **Dentro de un mismo día, las entradas van antes que las salidas.** Las fechas de las transacciones no llevan hora: una compra y una venta del mismo día se aplican primero la compra, sea cual sea el orden en que se registraron. Por tanto, vender y recomprar el mismo día en un bróker que permite ventas en corto toma un lote largo, abierto y cerrado ese mismo día, con el mismo resultado realizado que habría tenido un corto.
+- **Dentro de un mismo día, las entradas van antes que las salidas.** Las fechas de las transacciones no llevan hora: una compra y una venta del mismo día se aplican primero la compra, sea cual sea el orden en que se registraron.
+- **Vender y recomprar el mismo día** en un bróker que permite ventas en corto toma, por tanto, un lote largo, abierto y cerrado ese mismo día, con el mismo resultado realizado que habría tenido un corto.
 - **Un lote transferido conserva su fecha de compra** en la cola del bróker al que llega, cuando ambos brókers están en el análisis. Visto desde un solo bróker, las unidades llegan sin fecha de compra y el lote nace el día en que llegan, de modo que el panel y la página de un bróker pueden cerrar un lote distinto.
 
 La ley italiana prescribe LIFO para el régimen autodeclarado y el precio medio de compra para el gestionado; véase [Fiscalidad](../../../../fundamentals/taxation.md#italy) para las fuentes y los límites del emparejamiento de LibreFolio.
@@ -79,7 +87,7 @@ Esta vista a nivel de lote ayuda a explicar **de dónde** vino la rentabilidad. 
 - **TWRR** neutraliza el momento de los flujos de efectivo externos
 - el análisis de lotes FIFO explica la contribución y la trayectoria **dentro** de una posición
 
-La búsqueda de precios queda deliberadamente fuera del propio motor FIFO. El motor produce lotes y cierres, y solo pide un precio para dar su referencia a un lote abierto por un ajuste; `LotsAnalysisService` responde a partir del resolutor unificado ([Resolución de precios](../../portfolio-engine/price-resolution.md)), y luego aplica el mismo resolutor y el fallback de estimación a coste al derivar las métricas de valoración.
+El motor FIFO produce lotes y cierres; cada precio con el que los valora procede del resolutor unificado ([Resolución de precios](../../portfolio-engine/price-resolution.md)), y lo mismo ocurre con el fallback de [estimación a coste](estimated-at-cost.md#estimated-at-cost).
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="dashboard" data-name="fifo-lots-table" alt="Tabla unificada de lotes — una fila por lote con fecha de apertura, rentabilidad total, valor actual, custodia y estado, exactamente las filas por lote sobre las que suman las fórmulas de agregación anteriores">
@@ -164,6 +172,11 @@ La **Tabla unificada de lotes** lista exactamente las filas por lote $i$ sobre l
 
 ## 🔗 Relacionado
 
+- 🧮 **[Rendimiento por lote](lot-returns.md)** — rendimiento abierto, rendimiento total, escalado `qbq`
+- 💱 **[Lotes en otra moneda](lots-in-another-currency.md)** — cada tramo a su propio tipo
+- 🛟 **[Estimado a coste](estimated-at-cost.md)** — días sin ningún precio
+- 💸 **[Asignación de ingresos](income-allocation.md)** — dividendos e intereses, lote a lote
+- 🧾 **[Costes y métricas netas](costs.md)** — comisiones e impuestos, brutos y netos
 - 📊 **[Precio Medio de Compra (PMC)](../../weighted-average-cost.md)** — vista de coste base combinado
 - 🔁 **[Compra y venta](../../../../instruments/transaction-types/buy-sell.md#fifo-matching)** — breve resumen del emparejamiento FIFO
 - 💸 **[Dividendos e intereses](../../../../instruments/transaction-types/dividend-interest.md)** — origen de los eventos de ingresos vinculados a activos

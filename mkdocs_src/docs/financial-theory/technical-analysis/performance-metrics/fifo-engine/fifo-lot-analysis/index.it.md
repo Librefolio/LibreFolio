@@ -43,12 +43,20 @@ Un metodo di abbinamento decide **quale lotto aperto chiude un'uscita**: una ven
 | Un'uscita chiude | prima il lotto aperto più vecchio | prima il lotto aperto più recente |
 | Ordine della coda | data di apertura, poi id lotto, crescente | data di apertura, poi id lotto, decrescente |
 
-**I lotti sono gli stessi in entrambi i metodi.** Un lotto nasce da un afflusso — un acquisto, una rettifica in entrata — quindi la sua data di apertura, quantità e costo non dipendono dal metodo. Ciò che cambia è quanto di ciascun lotto è ancora aperto, cosa realizza ciascuna chiusura e quando. Una posizione chiusa per intero realizza lo stesso totale in entrambi i metodi; mentre è aperta, la quota realizzata e il costo aperto differiscono. Con l'esempio di [Tassazione](../../../../fundamentals/taxation.md#italy) — 10 unità a 100, 10 a 120, 10 vendute a 130 — FIFO realizza $10 \times (130 - 100) = 300$ e mantiene aperto il lotto a 120; LIFO realizza $10 \times (130 - 120) = 100$ e mantiene aperto il lotto a 100.
+**I lotti sono gli stessi in entrambi i metodi.** Un lotto nasce da un afflusso — un acquisto, una rettifica in entrata — quindi la sua data di apertura, quantità e costo non dipendono dal metodo. Ciò che cambia è quanto di ciascun lotto è ancora aperto, cosa realizza ciascuna chiusura e quando.
+
+Una posizione chiusa per intero realizza lo stesso totale in entrambi i metodi; mentre è aperta, la quota realizzata e il costo aperto differiscono.
+
+!!! example "Due lotti, una vendita"
+
+    Con l'esempio di [Tassazione](../../../../fundamentals/taxation.md#italy) — 10 unità a 100, 10 a 120, 10 vendute a 130 — FIFO realizza $10 \times (130 - 100) = 300$ e mantiene aperto il lotto a 120. LIFO realizza
+    $10 \times (130 - 120) = 100$ e mantiene il lotto a 100.
 
 Tre regole valgono in entrambi i metodi:
 
 - **La coda è per broker.** Una vendita chiude i lotti detenuti presso il broker che vende.
-- **Nell'arco di un giorno, gli afflussi precedono i deflussi.** Le date delle transazioni non hanno un orario: un acquisto e una vendita dello stesso giorno vengono applicati con l'acquisto per primo, qualunque sia l'ordine in cui sono stati registrati. Vendere e ricomprare nello stesso giorno presso un broker che consente le vendite allo scoperto genera quindi un lotto long, aperto e chiuso quel giorno, con lo stesso risultato realizzato che avrebbe avuto una posizione short.
+- **Nell'arco di un giorno, gli afflussi precedono i deflussi.** Le date delle transazioni non hanno un orario: un acquisto e una vendita dello stesso giorno vengono applicati con l'acquisto per primo, qualunque sia l'ordine in cui sono stati registrati.
+- **Vendere e ricomprare nello stesso giorno** presso un broker che consente le vendite allo scoperto genera quindi un lotto long, aperto e chiuso quel giorno, con lo stesso risultato realizzato che avrebbe avuto una posizione short.
 - **Un lotto trasferito conserva la sua data di acquisto** nella coda del broker a cui arriva, quando entrambi i broker sono inclusi nell'analisi. Visto da un solo broker, le unità arrivano senza una data di acquisto e il lotto nasce il giorno in cui arrivano, quindi la Dashboard e la pagina di un broker possono chiudere un lotto diverso.
 
 La legge italiana indica il LIFO per il regime autodichiarato e il prezzo medio di carico per quello gestito; vedi [Tassazione](../../../../fundamentals/taxation.md#italy) per le fonti e i limiti dell'abbinamento di LibreFolio.
@@ -79,7 +87,7 @@ Questa vista a livello di lotto aiuta a spiegare **da dove** proviene il rendime
 - **TWRR** neutralizza la tempistica dei flussi di cassa esterni
 - l'analisi dei lotti FIFO spiega il contributo e il percorso **all'interno** di una posizione
 
-La ricerca del prezzo è deliberatamente esterna al motore FIFO stesso. Il motore produce lotti e chiusure, e richiede un prezzo solo per dare a un lotto aperto da una rettifica il suo riferimento; `LotsAnalysisService` risponde dal risolutore unificato ([Risoluzione dei Prezzi](../../portfolio-engine/price-resolution.md)), poi applica lo stesso risolutore e il fallback stimato-al-costo quando deriva le metriche di valutazione.
+Il motore FIFO produce lotti e chiusure; ogni prezzo con cui li valuta proviene dal risolutore unificato ([Risoluzione dei Prezzi](../../portfolio-engine/price-resolution.md)), e così anche il fallback [stimato-al-costo](estimated-at-cost.md#estimated-at-cost).
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="dashboard" data-name="fifo-lots-table" alt="Tabella Unificata dei Lotti — una riga per lotto con data di apertura, rendimento totale, valore corrente, custodia e stato, esattamente le righe per lotto che le formule di aggregazione sopra sommano">
@@ -164,6 +172,11 @@ La **Tabella Unificata dei Lotti** elenca esattamente le righe per lotto $i$ che
 
 ## 🔗 Correlati
 
+- 🧮 **[Rendimento per Lotto](lot-returns.md)** — Rendimento Aperto, Rendimento Totale, scalatura `qbq`
+- 💱 **[Lotti in un'Altra Valuta](lots-in-another-currency.md)** — ogni gamba al proprio tasso
+- 🛟 **[Stimato al Costo](estimated-at-cost.md)** — giorni senza alcun prezzo
+- 💸 **[Allocazione del Reddito](income-allocation.md)** — dividendi e interessi, lotto per lotto
+- 🧾 **[Costi e Metriche Nette](costs.md)** — commissioni e tasse, lorde e nette
 - 📊 **[Prezzo Medio di Carico (PMC)](../../weighted-average-cost.md)** — vista del costo di carico ponderato
 - 🔁 **[Acquisto e Vendita](../../../../instruments/transaction-types/buy-sell.md#fifo-matching)** — breve panoramica dell'abbinamento FIFO
 - 💸 **[Dividendi e Interessi](../../../../instruments/transaction-types/dividend-interest.md)** — fonte degli eventi di reddito collegati all'asset

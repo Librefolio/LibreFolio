@@ -8,6 +8,13 @@ L'EMA segue il **trend** attenuando il rumore dei prezzi da seduta a seduta e at
 
 I trader sovrappongono EMA di periodi diversi su un grafico dei prezzi: quando un'EMA a periodo breve incrocia *verso l'alto* un'EMA a periodo lungo, segnala un momentum rialzista (un "golden cross"); l'incrocio opposto segnala un rallentamento ("death cross").
 
+Sul grafico dell'asset l'EMA è tracciata sopra il prezzo, nello stesso pannello:
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-ema" alt="Grafico dell'asset con una sovrapposizione EMA"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ---
 
 ## 🔢 Formula matematica

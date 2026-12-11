@@ -75,6 +75,18 @@ L'uguaglianza richiederebbe che il portafoglio restasse nel suo punto più profo
 
 ---
 
+## 🎛️ Equivalente nell'elaborazione del segnale — L'RMS della curva sotto il picco {: #signal-processing-equivalent }
+
+L'Ulcer Index è il **valore efficace (root-mean-square)** dell'uscita del
+[rivelatore di picco con tenuta](current-drawdown.md#signal-processing-equivalent): la serie del drawdown viene elevata al quadrato, mediata sulle
+$T$ osservazioni e riportata alle sue unità dalla radice.
+
+Dove il [drawdown massimo](max-drawdown.md) legge
+il singolo campione più profondo di quell'uscita, l'RMS ne legge l'energia: profondità e durata insieme, con i tratti profondi che
+pesano più di quelli superficiali a causa del quadrato.
+
+---
+
 ## 💡 Interpretazione {: #interpretation }
 
 Si legga la cifra come una profondità *tipica* piuttosto che come la peggiore — ponderata per la durata, ed espressa nelle stesse unità dei drawdown da cui è costruita.

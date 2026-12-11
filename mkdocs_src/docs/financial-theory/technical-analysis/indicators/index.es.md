@@ -27,6 +27,11 @@ Los indicadores de tendencia suavizan el precio o miden si se ha establecido un 
 | **ADX** | ¿Qué tan fuerte es la tendencia? | Máximo, Mínimo, Cierre | [📖](adx.md) |
 | **Aroon** | ¿Hace cuánto se produjeron nuevos extremos? | Máximo, Mínimo | [📖](aroon.md) |
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-ema" alt="Gráfico del activo con una superposición de EMA"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ➡️ [Resumen del grupo de tendencia](trend.md)
 
 ---
@@ -44,6 +49,11 @@ Los indicadores de momentum miden la velocidad, la presión direccional y la ace
 | **PPO** | ¿Cuál es el momentum de la media móvil en términos porcentuales? | Cierre | [📖](ppo.md) |
 | **CCI** | ¿Qué tan lejos está el precio de su media estadística reciente? | Máximo, Mínimo, Cierre | [📖](cci.md) |
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-macd" alt="Gráfico del activo con el MACD, su línea de señal y su histograma"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ➡️ [Resumen del grupo Momentum](momentum.md)
 
 ---
@@ -59,6 +69,11 @@ Los indicadores de volatilidad miden el rango, la dispersión y la amplitud del 
 | **NATR** | ¿Qué tan grande es la volatilidad en relación con el precio? | Máximo, Mínimo, Cierre | [📖](natr.md) |
 | **Canales de Donchian** | ¿Cuáles son el máximo más alto y el mínimo más bajo del periodo? | Máximo, Mínimo | [📖](donchian-channels.md) |
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-bollinger" alt="Gráfico del activo con las Bandas de Bollinger"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ➡️ [Resumen del grupo de volatilidad](volatility.md)
 
 ---
@@ -71,6 +86,11 @@ Los indicadores de volumen combinan la dirección del precio con la actividad de
 |---|---|---|---|
 | **OBV** | ¿El volumen con signo se está acumulando o distribuyendo? | Cierre, Volumen | [📖](obv.md) |
 | **MFI** | ¿El flujo de dinero es presión de compra o de venta? | Máximo, Mínimo, Cierre, Volumen | [📖](mfi.md) |
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-obv" alt="Un gráfico de activo con la línea OBV en su propio panel"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ➡️ [Resumen del grupo de volumen](volume.md)
 
@@ -89,6 +109,11 @@ Los indicadores de riesgo convierten la propia serie de precios en una lectura d
 | **Semidesviación móvil** | ¿Qué tan grandes son las caídas recientes por debajo de un objetivo? | Cierre | [📖](../risk-metrics/sortino-ratio.md#downside-deviation) |
 | **Ganancias / Pérdidas móviles (Omega)** | ¿Las ganancias recientes superaron a las pérdidas recientes? | Cierre | [📖](../risk-metrics/omega-ratio.md#rolling-signal) |
 | **Beta móvil** | ¿Qué tan sensible es el activo a un activo de comparación? | Cierre + activo de comparación | [📖](../risk-metrics/beta-active-return.md) |
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-drawdown" alt="Gráfico del activo con la línea de caída bajo el pico"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ➡️ [Resumen de métricas de riesgo](../risk-metrics/index.md)
 
