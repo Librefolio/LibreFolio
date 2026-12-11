@@ -145,6 +145,8 @@ import {GALLERY_PREMIUM_QUERY, serveGalleryPremiumSearch} from './fixtures/galle
 import {COINGECKO, GALLERY_COINGECKO_IDS, GALLERY_COINGECKO_QUERY, serveGalleryCoinGeckoSearch} from './fixtures/galleryCoinGecko';
 import {serveGalleryWhatsNew} from './fixtures/galleryWhatsNew';
 import {backToRestoreCard, rollBackRestoreOverlay, serveGalleryRestore} from './fixtures/galleryRestore';
+import {GALLERY_RESTORE_ADMINS, GALLERY_RESTORE_CHECK_ID, serveGalleryRestoreScene} from './fixtures/galleryRestoreReport';
+import {GALLERY_RESET_LINK_PATH, GALLERY_USERS_SETUP, GALLERY_USERS_TARGET, GALLERY_USERS_UNVERIFIED, serveGalleryUsers} from './fixtures/galleryUsers';
 import {serveGalleryCacheStatus} from './fixtures/galleryCache';
 import {expectGallerySecurityServed, GALLERY_SECURITY_ATTENTION_COUNT, GALLERY_SECURITY_FINDING_IDS, gallerySecurityReads, serveGallerySecurityChecks, serveGallerySecurityFindings} from './fixtures/gallerySecurity';
 import {extendScreenToBlock, fitScreenToDialog, PAGE_BLOCK, restoreTallScreen} from './fixtures/galleryTallShots';
@@ -196,10 +198,13 @@ interface IndicatorTreeState {
 /** How many of the walk's last keys a failure quotes: the ones where it went wrong. */
 const TREE_KEYS_QUOTED = 8;
 
-/** Read the indicator menu of `picker` (`signals-indicator-select`): TreeSelect renders the open menu inside its own root. */
-async function readIndicatorTree(picker: Locator): Promise<IndicatorTreeState> {
-    return picker.evaluate((root): IndicatorTreeState => {
-        const trigger = root.querySelector('[data-testid="signals-indicator-select-button"]');
+/**
+ * Read the menu of `picker` (`signals-indicator-select`, or another picker of the signals panel named by `triggerTestId`, its
+ * trigger's test id): TreeSelect renders the open menu inside its own root.
+ */
+async function readIndicatorTree(picker: Locator, triggerTestId = 'signals-indicator-select-button'): Promise<IndicatorTreeState> {
+    return picker.evaluate((root, triggerId): IndicatorTreeState => {
+        const trigger = root.querySelector(`[data-testid="${triggerId}"]`);
         const rows = Array.from(root.querySelectorAll('[data-testid^="signal-tree-group-"], [data-testid^="signal-tree-option-"]'));
         const testIdOf = (element: Element): string => element.getAttribute('data-testid') ?? '';
         const activeId = trigger?.getAttribute('aria-activedescendant') ?? '';
@@ -213,7 +218,7 @@ async function readIndicatorTree(picker: Locator): Promise<IndicatorTreeState> {
             active: activeId === '' ? '' : activeRow ? testIdOf(activeRow) : `#${activeId}`,
             pointer: under === null ? 'nothing' : (under.closest('[data-testid]')?.getAttribute('data-testid') ?? under.tagName.toLowerCase()),
         };
-    });
+    }, triggerTestId);
 }
 
 /** A state as a failure quotes it: open or closed, the highlighted row and the wanted one with their place among the rows, the pointer, the rows. */
@@ -232,8 +237,8 @@ function describeIndicatorTree(state: IndicatorTreeState, target: string): strin
  * screen order, family rows included (TreeSelect.test.ts pins it). From any row the target is fewer keys away than the menu
  * has rows, so the walk stops after their count and two more, and fails with the last state read and the last keys pressed.
  */
-async function walkIndicatorTreeTo(picker: Locator, search: Locator, target: string, shot: string): Promise<void> {
-    let state = await readIndicatorTree(picker);
+async function walkIndicatorTreeTo(picker: Locator, search: Locator, target: string, shot: string, triggerTestId?: string): Promise<void> {
+    let state = await readIndicatorTree(picker, triggerTestId);
     const bound = state.rows.length + 2;
     const keys: string[] = [];
     while (state.active !== target) {
@@ -245,7 +250,7 @@ async function walkIndicatorTreeTo(picker: Locator, search: Locator, target: str
         }
         const key = state.rows.indexOf(state.active) > to ? 'ArrowUp' : 'ArrowDown';
         await search.press(key);
-        state = await readIndicatorTree(picker);
+        state = await readIndicatorTree(picker, triggerTestId);
         keys.push(`${key === 'ArrowUp' ? '↑' : '↓'} ${state.active || 'none'}`);
     }
 }
@@ -270,11 +275,15 @@ async function walkIndicatorTreeTo(picker: Locator, search: Locator, target: str
  * row, → opens the family when it is closed, the walk goes on to the option ({@link walkIndicatorTreeTo}), and Enter chooses
  * the row `aria-activedescendant` names, wherever the list stands. A card's `data-signal-type` is the option's value: both
  * are the catalogue's signal type (ChartSignalsSection, `addSignal`).
+ *
+ * `pickerTestId` names another picker of the panel, the same TreeSelect: `signals-benchmark-select` (92 DOCS). A flat picker
+ * has no families: `groupKey` null walks straight to the option.
  */
-async function selectIndicatorFromTree(page: Page, groupKey: string, optionValue: string, shot: string): Promise<void> {
+async function selectIndicatorFromTree(page: Page, groupKey: string | null, optionValue: string, shot: string, pickerTestId = 'signals-indicator-select'): Promise<void> {
     const panel = page.getByTestId('asset-detail-signals-panel');
-    const picker = panel.getByTestId('signals-indicator-select');
-    const trigger = picker.getByTestId('signals-indicator-select-button');
+    const picker = panel.getByTestId(pickerTestId);
+    const triggerTestId = `${pickerTestId}-button`;
+    const trigger = picker.getByTestId(triggerTestId);
     // Assert-loud on purpose: the picker appears only once the backend signal catalogue has loaded, so a missing one is a
     // real failure, not a skip.
     await expect(trigger).toBeVisible({timeout: 15_000});
@@ -291,22 +300,24 @@ async function selectIndicatorFromTree(page: Page, groupKey: string, optionValue
     await expect(search, `${shot}: the indicator menu has not finished opening`).toBeFocused();
     await expect(trigger, `${shot}: the open indicator menu highlights no row`).toHaveAttribute('aria-activedescendant', /.+/);
 
-    // The family's options are rendered only while it is open: opened here only when it is closed.
-    const familyRow = `signal-tree-group-${groupKey}`;
-    const family = picker.getByTestId(familyRow);
-    await expect(family, `${shot}: the indicator menu has no ${groupKey} family`).toBeVisible();
-    if ((await family.getAttribute('aria-expanded')) !== 'true') {
-        await walkIndicatorTreeTo(picker, search, familyRow, shot);
-        await search.press('ArrowRight');
+    // The family's options are rendered only while it is open: opened here only when it is closed. A flat picker has none.
+    if (groupKey !== null) {
+        const familyRow = `signal-tree-group-${groupKey}`;
+        const family = picker.getByTestId(familyRow);
+        await expect(family, `${shot}: the indicator menu has no ${groupKey} family`).toBeVisible();
+        if ((await family.getAttribute('aria-expanded')) !== 'true') {
+            await walkIndicatorTreeTo(picker, search, familyRow, shot, triggerTestId);
+            await search.press('ArrowRight');
+        }
+        await expect(family, `${shot}: the ${groupKey} family did not open`).toHaveAttribute('aria-expanded', 'true');
     }
-    await expect(family, `${shot}: the ${groupKey} family did not open`).toHaveAttribute('aria-expanded', 'true');
 
     const optionRow = `signal-tree-option-${optionValue}`;
     const option = picker.getByTestId(optionRow);
-    await expect(option, `${shot}: the ${groupKey} family holds no ${optionValue}`).toBeVisible();
+    await expect(option, `${shot}: the ${groupKey ?? pickerTestId} menu holds no ${optionValue}`).toBeVisible();
     const optionId = await option.getAttribute('id');
     if (!optionId) throw new Error(`${shot}: the ${optionValue} row has no id for aria-activedescendant to name`);
-    await walkIndicatorTreeTo(picker, search, optionRow, shot);
+    await walkIndicatorTreeTo(picker, search, optionRow, shot, triggerTestId);
     await expect(search, `${shot}: Enter would act on another row than ${optionValue}`).toHaveAttribute('aria-activedescendant', optionId);
     await search.press('Enter');
 
@@ -1792,6 +1803,65 @@ test.describe('Gallery Screenshots', () => {
             });
         });
 
+        // User guide, Dashboard › Positions › Return chart (92 DOCS): two positions ticked in the holdings table, their lines
+        // drawn against the portfolio's own. On the lane's seeded data, not on the mocked report of the shots above: the chart
+        // asks the series of the ticked positions by their ids (POST /portfolio/positions-series), which only the lane's own
+        // positions answer. The rows are Apple's and Microsoft's, found by their asset ids, never by their place; unticked
+        // after the shot. `./dev.py mkdocs gallery -f "92 DOCS"` runs it with the other new shots.
+        test('dashboard positions return chart (92 DOCS) - all languages and themes', async ({page}, testInfo) => {
+            test.setTimeout(300_000);
+            const viewport = getViewport(testInfo);
+            const assetIds: number[] = [];
+            for (const name of ['Apple Inc.', 'Microsoft Corporation']) {
+                const response = await page.request.get(`/api/v1/assets/query?search=${encodeURIComponent(name)}`);
+                expect(response.ok(), `GET /api/v1/assets/query?search=${name} answered HTTP ${response.status()}`).toBe(true);
+                const match = ((await response.json()) as Array<{id: number; display_name: string}>).find((asset) => asset.display_name === name);
+                if (!match) throw new Error(`Asset "${name}" not found. Check populate_mock_data.py seeding.`);
+                assetIds.push(match.id);
+            }
+            const tick = async (rowId: string, ticked: boolean) => {
+                const box = page.getByTestId(`dt-row-checkbox-${rowId}`);
+                const state = ticked ? 'checked' : 'unchecked';
+                if ((await box.getAttribute('data-state')) !== state) await box.click();
+                await expect(box).toHaveAttribute('data-state', state);
+            };
+
+            await forEachLanguageAndTheme(page, async (lang, theme) => {
+                const shot = `${viewport}/${lang}/${theme}/dashboard/positions-return-chart`;
+                await page.goto('/dashboard');
+                await page.waitForLoadState('networkidle', {timeout: 20_000});
+                await selectOneYearPreset(page);
+                await freezeAnimations(page);
+                await page.getByTestId('dashboard-tab-posizioni').click();
+                const panel = page.getByTestId('positions-panel');
+                await expect(panel).toBeVisible({timeout: 15_000});
+                await expect(panel, 'the positions are in').toHaveAttribute('data-busy', 'false', {timeout: 30_000});
+                await setPositionsView(page, 'holdings', 'table');
+                const table = page.getByTestId('exposure-table');
+                await expect.poll(() => table.locator('tbody tr[data-row-id]').count(), {message: 'the holdings table lists no position: check populate_mock_data.py', timeout: 15_000}).toBeGreaterThan(0);
+                const rowIds = await table.locator('tbody tr[data-row-id]').evaluateAll((rows) => rows.map((row) => row.getAttribute('data-row-id') ?? ''));
+                const ticked = assetIds.map((assetId) => {
+                    const rowId = rowIds.find((id) => id.startsWith(`${assetId}-`));
+                    if (!rowId) throw new Error(`${shot}: no holdings row of asset ${assetId} ({assetId}-{brokerId}): check populate_mock_data.py (rows: ${rowIds.join(', ')})`);
+                    return rowId;
+                });
+                const chart = page.getByTestId('positions-return-chart');
+                await expect(chart, 'the return chart sits under the holdings table').toBeVisible({timeout: 15_000});
+                for (const rowId of ticked) await tick(rowId, false);
+                await expect(chart.getByTestId('positions-chart-legend-portfolio'), 'the portfolio line is drawn before any row is ticked').toBeVisible({timeout: 15_000});
+                const baseline = Number((await chart.getAttribute('data-line-count')) ?? '-1');
+                for (const rowId of ticked) await tick(rowId, true);
+                await expect(chart, 'the series of the ticked positions are in').toHaveAttribute('data-state', 'ready', {timeout: 30_000});
+                for (const rowId of ticked) await expect(chart.getByTestId(`positions-chart-legend-${rowId}`), `${rowId} has its line`).toBeVisible();
+                await expect(chart, 'one line more per ticked position').toHaveAttribute('data-line-count', String(baseline + ticked.length));
+                await expect(page.getByTestId('positions-chart-canvas')).toHaveAttribute('data-chart-ready', 'true', {timeout: 15_000});
+                await parkPointer(page);
+                await frameTarget(page, page.getByTestId('positions-chart-section'), shot);
+                await screenshot(page, viewport, lang, theme, 'dashboard', 'positions-return-chart', {subject: chart});
+                for (const rowId of ticked) await tick(rowId, false);
+            });
+        });
+
         test('dashboard AI export dialog with a dataset - all languages and themes', async ({page}, testInfo) => {
             // The AI Export panel of the Dashboard with a dataset chosen: the category, the selection, the detail level, the period
             // and the notes. Nothing is exported: the panel is opened, filled and closed, no snapshot is asked.
@@ -2932,6 +3002,260 @@ test.describe('Gallery Screenshots', () => {
             });
         });
 
+        // ---- 92 DOCS: the admin guide's Users and Backup pages -------------------------------------------------------------
+        // Every test below carries «(92 DOCS)» in its title: `./dev.py mkdocs gallery -f "92 DOCS"` runs them alone.
+
+        /**
+         * The Users tab, straight from its address, with the fixed accounts of galleryUsers.ts drawn: `rows` of them, so a route
+         * that missed — the lane's real lists on screen, the shot green — fails here. Returns the tab.
+         */
+        async function openGalleryUsersTab(page: Page, rows: number): Promise<Locator> {
+            await navigateTo(page, '/settings?tab=users');
+            await expect(page.getByTestId('settings-tab-users')).toHaveAttribute('aria-selected', 'true', {timeout: 10_000});
+            const usersTab = page.getByTestId('users-tab');
+            await waitForSettled(usersTab, 15_000);
+            await expect(usersTab.getByTestId('users-row'), 'the Users tab does not show the fixed accounts').toHaveCount(rows, {timeout: 5_000});
+            return usersTab;
+        }
+
+        /** Open the actions of `username`'s row: every load draws the rows closed (UserRow, `expanded`). */
+        async function openUserRow(usersTab: Locator, username: string): Promise<Locator> {
+            const row = usersTab.locator(`[data-testid="users-row"][data-username="${username}"]`);
+            const toggle = row.getByTestId('users-row-toggle');
+            if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+            await expect(toggle, `${username}'s actions are open`).toHaveAttribute('aria-expanded', 'true', {timeout: 5_000});
+            return row;
+        }
+
+        // Admin guide, Settings › Registration: the top of the Users tab, the Registration selector open on its three modes.
+        // Only opened, never chosen: a choice saves the global setting at once (UsersTab, `saveRegistrationMode`), and the
+        // fixture aborts it if one ever left. The mode shown is the lane's own, `open` (instance-config.ts).
+        test('users registration modes (92 DOCS) - all languages and themes', async ({page}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            await login(page, TEST_ADMIN);
+            // A read, nothing written: the signed-in admin keeps its own row («You»), told by its id.
+            const admin = schemas.AuthMeResponse.parse(await (await page.request.get('/api/v1/auth/me')).json()).user;
+            const server = await serveGalleryUsers(page, admin, 'accounts');
+            try {
+                await forEachLanguageAndTheme(page, async (lang, theme) => {
+                    const shot = `${viewport}/${lang}/${theme}/settings/users-registration`;
+                    const usersTab = await openGalleryUsersTab(page, 4);
+                    const registration = usersTab.getByTestId('users-registration');
+                    await expect(registration, 'LIBREFOLIO_REGISTRATION locks the mode on this lane: the selector cannot open').toHaveAttribute('data-locked', 'false');
+                    await expect(registration, 'no mode is being saved').toHaveAttribute('data-saving', 'false');
+                    await freezeAnimations(page);
+                    // The tab from its top, then the selector opened in place: a scroll after the opening would move the list.
+                    await frameTarget(page, usersTab, shot);
+                    await parkPointer(page);
+                    const trigger = registration.getByTestId('users-registration-mode-button');
+                    await expect(trigger, `${shot}: the selector starts closed`).toHaveAttribute('aria-expanded', 'false');
+                    await trigger.click();
+                    await expect(trigger, `${shot}: the selector opened`).toHaveAttribute('aria-expanded', 'true');
+                    const dropdown = page.getByTestId('users-registration-mode-dropdown');
+                    for (const mode of ['open', 'invite', 'disabled']) await expect(dropdown.getByTestId(`users-registration-option-${mode}`), `${shot}: the ${mode} mode is offered`).toBeVisible();
+                    await parkPointer(page);
+                    await screenshot(page, viewport, lang, theme, 'settings', 'users-registration', {subject: dropdown});
+                    // Closed without a choice.
+                    await page.keyboard.press('Escape');
+                    await expect(trigger, `${shot}: Escape closed the selector`).toHaveAttribute('aria-expanded', 'false');
+                    await expect(registration, 'nothing was chosen').toHaveAttribute('data-saving', 'false');
+                });
+                expect(server.problems, 'no registration mode was saved, no account changed').toEqual([]);
+            } finally {
+                await server.unroute();
+            }
+        });
+
+        // Admin guide, Users › Delete: an active account's Delete dialog, with the brokers that would go with it and those that
+        // stay (the preview of galleryAccount.ts, served by galleryUsers.ts), and «Deactivate instead». Opened and cancelled: nothing is deleted or
+        // deactivated, and the fixture aborts either if one ever left. marco, not an administrator: an administrator's Delete
+        // asks to demote it first (UserRow, `deleteReason`).
+        test('users delete dialog (92 DOCS) - all languages and themes', async ({page}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            await login(page, TEST_ADMIN);
+            const admin = schemas.AuthMeResponse.parse(await (await page.request.get('/api/v1/auth/me')).json()).user;
+            const server = await serveGalleryUsers(page, admin, 'accounts');
+            try {
+                await forEachLanguageAndTheme(page, async (lang, theme) => {
+                    const shot = `${viewport}/${lang}/${theme}/settings/users-delete-dialog`;
+                    const usersTab = await openGalleryUsersTab(page, 4);
+                    await freezeAnimations(page);
+                    const row = await openUserRow(usersTab, GALLERY_USERS_TARGET.username);
+                    const remove = row.getByTestId('users-action-delete');
+                    await expect(remove, `${GALLERY_USERS_TARGET.username} may be deleted`).not.toHaveAttribute('aria-disabled', 'true');
+                    await remove.click();
+                    const dialog = page.getByTestId('users-delete-dialog');
+                    await expect(dialog).toBeVisible({timeout: 5_000});
+                    await expect(dialog, 'the preview is in').toHaveAttribute('data-busy', 'false', {timeout: 15_000});
+                    await expect(dialog.getByTestId('users-delete-preview')).toBeVisible();
+                    await expect(dialog.getByTestId('users-delete-broker-deleted'), 'the two brokers that would go').toHaveCount(2);
+                    await expect(dialog.getByTestId('users-delete-broker-left'), 'the two brokers that stay').toHaveCount(2);
+                    await expect(dialog.getByTestId('users-delete-deactivate'), '«Deactivate instead» is offered: the account is active').toBeVisible();
+                    await expect(dialog.getByTestId('users-delete-error')).toHaveCount(0);
+                    await expect(dialog.getByTestId('users-delete-confirm-input')).toHaveValue('');
+                    await expect(dialog.getByTestId('users-delete-confirm'), 'nothing typed: the deletion is off').toBeDisabled();
+                    await parkPointer(page);
+                    if (viewport === 'desktop') await fitScreenToDialog(page, dialog, shot);
+                    await screenshot(page, viewport, lang, theme, 'settings', 'users-delete-dialog', {subject: dialog});
+                    await restoreTallScreen(page);
+                    await dialog.getByTestId('users-delete-cancel').click();
+                    await expect(dialog, 'the dialog closes, nothing deleted').toBeHidden();
+                });
+                expect(server.problems, 'no account was deleted or deactivated').toEqual([]);
+                expect(server.requests, 'the preview was asked for marco').toContain(`GET /api/v1/users/${GALLERY_USERS_TARGET.id}/deletion-preview`);
+            } finally {
+                await server.unroute();
+            }
+        });
+
+        // Admin guide, Users › Reset links: the password-reset link of an account, created and ready to copy. The creation is
+        // answered by galleryUsers.ts with a fixed body (an invented token): a real one would retire marco's links on the lane.
+        // Its success toast is dismissed before the shot (the dialog is the subject).
+        test('users reset link (92 DOCS) - all languages and themes', async ({page}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            await login(page, TEST_ADMIN);
+            const admin = schemas.AuthMeResponse.parse(await (await page.request.get('/api/v1/auth/me')).json()).user;
+            const server = await serveGalleryUsers(page, admin, 'accounts');
+            try {
+                await forEachLanguageAndTheme(page, async (lang, theme) => {
+                    const usersTab = await openGalleryUsersTab(page, 4);
+                    await freezeAnimations(page);
+                    const row = await openUserRow(usersTab, GALLERY_USERS_TARGET.username);
+                    await row.getByTestId('users-action-reset-link').click();
+                    const dialog = page.getByTestId('users-reset-dialog');
+                    await expect(dialog).toBeVisible({timeout: 5_000});
+                    await dialog.getByTestId('users-reset-create').click();
+                    // The link is drawn from the fixed answer, and the address check is idle (the address was not changed).
+                    await expect(dialog.getByTestId('link-share-link')).toHaveValue(new RegExp(`${GALLERY_RESET_LINK_PATH.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`), {timeout: 5_000});
+                    await expect(dialog.getByTestId('link-share-probe')).toHaveAttribute('data-state', 'idle', {timeout: 5_000});
+                    await expect(dialog.getByTestId('link-share-copy')).toBeVisible();
+                    await expect(page.getByTestId('toast-success'), 'the creation was announced').toBeVisible({timeout: 5_000});
+                    await closeSuccessToasts(page);
+                    await parkPointer(page);
+                    await screenshot(page, viewport, lang, theme, 'settings', 'users-reset-link', {subject: dialog});
+                    await dialog.getByTestId('users-reset-close').click();
+                    await expect(dialog).toBeHidden({timeout: 5_000});
+                });
+                expect(server.problems, 'no account was changed').toEqual([]);
+            } finally {
+                await server.unroute();
+            }
+        });
+
+        // Admin guide, Users › Waiting accounts: an account waiting for its email verification and the initial administrator
+        // (LIBREFOLIO_ADMIN_EMAIL) waiting for its setup link, each with its badge, beside the usual accounts. Neither state can
+        // be reached on the lane without SMTP or a restart: both rows, and the links they wait for, are galleryUsers.ts's.
+        test('users waiting accounts (92 DOCS) - all languages and themes', async ({page}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            await login(page, TEST_ADMIN);
+            const admin = schemas.AuthMeResponse.parse(await (await page.request.get('/api/v1/auth/me')).json()).user;
+            const server = await serveGalleryUsers(page, admin, 'waiting');
+            try {
+                await forEachLanguageAndTheme(page, async (lang, theme) => {
+                    const shot = `${viewport}/${lang}/${theme}/settings/users-waiting`;
+                    const usersTab = await openGalleryUsersTab(page, 6);
+                    const unverified = usersTab.locator(`[data-testid="users-row"][data-username="${GALLERY_USERS_UNVERIFIED}"]`);
+                    const setup = usersTab.locator(`[data-testid="users-row"][data-username="${GALLERY_USERS_SETUP}"]`);
+                    await expect(unverified, 'the account waiting for its email').toHaveAttribute('data-pending-verification', 'true');
+                    await expect(unverified.getByTestId('users-badge-pending-verification'), 'its badge').toBeVisible();
+                    await expect(setup, 'the initial administrator waiting for its setup').toHaveAttribute('data-pending-setup', 'true');
+                    await expect(setup.getByTestId('users-badge-pending-setup'), 'its badge').toBeVisible();
+                    await freezeAnimations(page);
+                    await parkPointer(page);
+                    // DESKTOP — the tall-screen rule (galleryTallShots.ts): the whole card, as the users shot frames it.
+                    // PHONE — the two waiting rows, from the first one's top.
+                    if (viewport === 'desktop') await extendScreenToBlock(page, page.getByTestId('settings-page'), shot);
+                    else await frameTarget(page, unverified, shot);
+                    await screenshot(page, viewport, lang, theme, 'settings', 'users-waiting');
+                    await restoreTallScreen(page);
+                });
+                expect(server.problems, 'no account was changed').toEqual([]);
+            } finally {
+                await server.unroute();
+            }
+        });
+
+        // Admin guide, Backup & Restore: the «Restore an archive» card before an archive is chosen. The status and the list of
+        // checks waiting are galleryRestoreReport.ts's (none): another test's check left on the lane would draw a list here.
+        test('restore card (92 DOCS) - all languages and themes', async ({page}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            const server = await serveGalleryRestoreScene(page, 'card');
+            // The kept backups under the card are the fixture's (galleryFilesBackups.ts), as in the backup-create shot.
+            await serveGalleryBackupList(page);
+            await login(page, TEST_ADMIN);
+
+            await forEachLanguageAndTheme(page, async (lang, theme) => {
+                await navigateTo(page, '/settings?tab=backup');
+                await expect(page.getByTestId('settings-tab-backup')).toHaveAttribute('aria-selected', 'true', {timeout: 10_000});
+                const card = page.getByTestId('restore-card');
+                await waitForSettled(card, 15_000);
+                await expect(card, 'nothing to restore yet: the card is idle').toHaveAttribute('data-state', 'idle');
+                await expect(card.getByTestId('restore-waiting'), 'no check waits for a decision').toHaveCount(0);
+                await expect(card.getByTestId('restore-choose')).toBeVisible();
+                await freezeAnimations(page);
+                await parkPointer(page);
+                await frameTarget(page, card, `${viewport}/${lang}/${theme}/settings/restore-card`);
+                await screenshot(page, viewport, lang, theme, 'settings', 'restore-card', {subject: card});
+            });
+            expect(server.problems, 'nothing was uploaded, confirmed or dropped').toEqual([]);
+        });
+
+        // Admin guide, Backup & Restore › Restore: «What this restore would do», the report of a checked archive — the archive,
+        // the database, the ledger totals, the backup's administrators, the word to type. The check is galleryRestoreReport.ts's,
+        // finished and waiting for a decision; «Resume» opens its report. The word is the language's list picked at random
+        // (RestoreReportModal, `seed`): Math.random answers 0 while the window opens, so every run shows the same word. Closed
+        // with ✕ («I'll decide later»): nothing is confirmed, and the fixture refuses a confirmation if one ever left.
+        test('restore report (92 DOCS) - all languages and themes', async ({page}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            const server = await serveGalleryRestoreScene(page, 'report');
+            // The kept backups behind the window are the fixture's (galleryFilesBackups.ts), as in the backup-create shot.
+            await serveGalleryBackupList(page);
+            await login(page, TEST_ADMIN);
+
+            await forEachLanguageAndTheme(page, async (lang, theme) => {
+                const shot = `${viewport}/${lang}/${theme}/settings/restore-report`;
+                await navigateTo(page, '/settings?tab=backup');
+                await expect(page.getByTestId('settings-tab-backup')).toHaveAttribute('aria-selected', 'true', {timeout: 10_000});
+                const card = page.getByTestId('restore-card');
+                await waitForSettled(card, 15_000);
+                await expect(card, 'the check waits for a decision: the card is idle').toHaveAttribute('data-state', 'idle');
+                const held = card.locator(`[data-testid="restore-waiting-check"][data-stage-id="${GALLERY_RESTORE_CHECK_ID}"]`);
+                await expect(held, 'the finished check is listed').toHaveAttribute('data-status', 'done');
+                await freezeAnimations(page);
+                await page.evaluate(() => {
+                    const own = window as unknown as {__galleryRandom?: () => number};
+                    own.__galleryRandom = Math.random;
+                    Math.random = () => 0;
+                });
+                await held.getByTestId('restore-waiting-resume').click();
+                const report = page.getByTestId('restore-report');
+                await expect(report).toBeVisible({timeout: 10_000});
+                await expect(card, 'the report is open').toHaveAttribute('data-state', 'report');
+                await page.evaluate(() => {
+                    const own = window as unknown as {__galleryRandom?: () => number};
+                    if (own.__galleryRandom) Math.random = own.__galleryRandom;
+                    delete own.__galleryRandom;
+                });
+                await expect(report.getByTestId('restore-report-backup')).toBeVisible();
+                await expect(report.getByTestId('restore-report-tables')).toBeVisible();
+                await expect(report.getByTestId('restore-report-totals'), 'the ledger totals match').toHaveAttribute('data-status', 'same');
+                await expect(report.getByTestId('restore-report-admin'), "the backup's administrators").toHaveCount(GALLERY_RESTORE_ADMINS.length);
+                await expect(report.getByTestId('restore-report-own-account'), 'no warning: the report raises none').toHaveCount(0);
+                await expect(report.getByTestId('restore-confirm-word')).toBeVisible();
+                await expect(report.getByTestId('restore-confirm-input')).toHaveValue('');
+                await expect(report.getByTestId('restore-confirm'), 'nothing typed: the restore is off').toBeDisabled();
+                await imagesSettled(report);
+                await parkPointer(page);
+                if (viewport === 'desktop') await fitScreenToDialog(page, report, shot);
+                await screenshot(page, viewport, lang, theme, 'settings', 'restore-report');
+                await restoreTallScreen(page);
+                await report.getByTestId('restore-report-close').click();
+                await expect(report).toBeHidden({timeout: 5_000});
+                await expect(card, 'closed for later: the card is idle again').toHaveAttribute('data-state', 'idle', {timeout: 15_000});
+            });
+            expect(server.problems, 'nothing was uploaded, confirmed or dropped').toEqual([]);
+        });
+
         test('scheduler config modal - all languages and themes', async ({page}, testInfo) => {
             const viewport = getViewport(testInfo);
             await login(page, TEST_ADMIN);
@@ -3909,6 +4233,36 @@ test.describe('Gallery Screenshots', () => {
                 });
             }
         }
+
+        // Financial theory › Transaction types › Reward (92 DOCS): the Add form with REWARD chosen. A test of its own rather than
+        // one more entry of TX_FORM_VARIANT_TYPES, which would shoot the eleven variants again with it. Nothing is saved: the
+        // form and the bulk window that hosts it are closed, discarded.
+        test('transaction form modal REWARD (92 DOCS) - all languages and themes', async ({page}, testInfo) => {
+            const viewport = getViewport(testInfo);
+
+            for (const lang of SUPPORTED_LANGUAGES) {
+                await setBrowserLocale(page, lang);
+                for (const theme of THEMES) {
+                    await navigateTo(page, '/transactions');
+                    await setLanguage(page, lang);
+                    await setTheme(page, theme);
+                    await waitForSettled(page.getByTestId('transactions-page'), 20_000);
+                    await expect(page.getByTestId('tx-table')).toBeVisible({timeout: 10_000});
+
+                    await page.getByTestId('tx-add-button').click();
+                    const formModal = page.getByTestId('tx-form-modal');
+                    await expect(formModal).toBeVisible({timeout: 8_000});
+                    // selectTransactionType asserts the type select offers REWARD before it picks it.
+                    await selectTransactionType(page, 'REWARD');
+                    await freezeAnimations(page);
+                    await parkPointer(page);
+                    if (viewport === 'desktop') await fitScreenToDialog(page, formModal, `desktop/${lang}/${theme}/transactions/form-modal-reward`, {body: page.getByTestId('tx-form-body')});
+                    await screenshot(page, viewport, lang, theme, 'transactions', 'form-modal-reward');
+                    await restoreTallScreen(page);
+                    await closeTxFormAndBulkModal(page, formModal);
+                }
+            }
+        });
 
         test('transaction picker modal - all languages and themes', async ({page}, testInfo) => {
             // Heavier than the default 3-min budget: nested modal navigation × 4 langs × 2 themes.
@@ -7248,6 +7602,333 @@ test.describe('Gallery Screenshots', () => {
                     await expect(enrichers).toBeHidden({timeout: 5_000});
                     await page.getByTestId('asset-modal-cancel').click();
                     await expect(page.getByTestId('asset-modal-form')).toBeHidden({timeout: 5_000});
+                }
+            }
+        });
+
+        // ---- 92 DOCS: the user guide's asset pages -------------------------------------------------------------------------
+        // Every test below carries «(92 DOCS)» in its title: `./dev.py mkdocs gallery -f "92 DOCS"` runs them alone.
+
+        /**
+         * Close the asset dialog without saving: its own «Cancel», then «Discard» when the test changed the form. `dirty` is what
+         * the caller did, asserted on the form (data-dirty) before the click, never read to decide.
+         */
+        async function closeAssetModalWithoutSaving(page: Page, dirty: boolean): Promise<void> {
+            const form = page.getByTestId('asset-modal-form');
+            await expect(form, dirty ? 'the form was changed: closing asks to discard' : 'the form was not changed').toHaveAttribute('data-dirty', String(dirty));
+            await page.getByTestId('asset-modal-cancel').click();
+            if (dirty) {
+                await expect(page.getByTestId('asset-modal-discard-confirm'), 'a changed form asks before discarding').toBeVisible({timeout: 5_000});
+                await page.getByTestId('confirm-modal-confirm').click();
+            }
+            await expect(form, 'the asset dialog closed, nothing saved').toBeHidden({timeout: 5_000});
+        }
+
+        /** Open the dialog's Provider Assignment section — a toggle: asked for its state, opened only when closed. */
+        async function expandAssetProviderSection(page: Page): Promise<Locator> {
+            const header = page.getByTestId('asset-modal-provider-header');
+            await expect(header).toBeVisible({timeout: 10_000});
+            if ((await header.getAttribute('data-expanded')) !== 'true') await header.click();
+            await expect(header).toHaveAttribute('data-expanded', 'true');
+            return header;
+        }
+
+        /**
+         * Frame the asset dialog for a shot of `section`. DESKTOP — the tall-screen rule (galleryTallShots.ts): the whole dialog,
+         * the form's box as its body, as the create-modal shot frames it. PHONE — the dialog's body scrolled so that `section`
+         * starts at its top: the dialog locks the page, so only its own box scrolls.
+         */
+        async function frameAssetModalAt(page: Page, viewport: 'desktop' | 'mobile', section: Locator, shot: string): Promise<void> {
+            await imagesSettled(page.getByTestId('asset-modal'));
+            if (viewport === 'desktop') {
+                await fitScreenToDialog(page, page.getByTestId('asset-modal'), shot, {body: page.getByTestId('asset-modal-form').locator('..')});
+                return;
+            }
+            await section.evaluate((element) => element.scrollIntoView({block: 'start', behavior: 'instant'}));
+            await boxStill(section, `${shot}: the section scrolled to the top of the dialog`);
+        }
+
+        /** The card of `signalType` reports no warning and no error: a signal it could not compute would be shot without its line. */
+        async function expectSignalCardHealthy(page: Page, signalType: string): Promise<void> {
+            const card = page.getByTestId('asset-detail-signals-panel').locator(`[data-testid^="signal-card-"][data-signal-type="${signalType}"]`);
+            await expect(card, `one ${signalType} card`).toHaveCount(1);
+            await expect(card.locator('[data-testid="signal-issue"][data-severity="error"], [data-testid="signal-issue"][data-severity="warning"]'), `the ${signalType} card reports a problem`).toHaveCount(0);
+        }
+
+        // User guide, Assets › Edit: the Edit Asset form of an existing asset, Apple, opened from its page and cancelled. Opening
+        // asks no provider anything (a probe starts only from a search result or «Test»).
+        test('Asset edit modal (92 DOCS)', async ({page}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            // The real enrichers' catalogue (galleryEnrichers.ts): the dialog's enrichers row would otherwise show the lane's mockenrich.
+            await serveGalleryEnrichers(page);
+
+            for (const lang of SUPPORTED_LANGUAGES) {
+                await setBrowserLocale(page, lang);
+                for (const theme of THEMES) {
+                    await goToAssetsPage(page);
+                    await setLanguage(page, lang);
+                    await setTheme(page, theme);
+                    await freezeAnimations(page);
+
+                    await openGalleryAsset(page, GALLERY_ASSET);
+                    const editBtn = page.getByTestId('asset-detail-edit-btn');
+                    await expect(editBtn).toBeEnabled({timeout: 10_000});
+                    await editBtn.click();
+                    const form = page.getByTestId('asset-modal-form');
+                    await expect(form).toBeVisible({timeout: 5_000});
+                    await expect(form, "the form holds the asset's stored values").toHaveAttribute('data-snapshot-ready', 'true', {timeout: 10_000});
+                    await expect(form, 'nothing changed yet').toHaveAttribute('data-dirty', 'false');
+                    await expect(page.getByTestId('asset-modal-display-name')).toHaveValue(GALLERY_ASSET);
+                    await parkPointer(page);
+                    await frameAssetModalAt(page, viewport, form, `${viewport}/${lang}/${theme}/assets/edit-modal`);
+                    await screenshot(page, viewport, lang, theme, 'assets', 'edit-modal');
+                    await restoreTallScreen(page);
+                    await closeAssetModalWithoutSaving(page, false);
+                }
+            }
+        });
+
+        // User guide, Asset detail › Profile › Realign: the seeded fund with its enrichers (justETF and Borsa Italiana), the
+        // real enrichers' catalogue served (galleryEnrichers.ts: a lane serves only mockenrich). The window is opened and
+        // closed: «Start» is never pressed, so no enricher is asked.
+        test('Asset realign window (92 DOCS)', async ({page}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            await serveGalleryEnrichers(page);
+
+            for (const lang of SUPPORTED_LANGUAGES) {
+                await setBrowserLocale(page, lang);
+                for (const theme of THEMES) {
+                    await goToAssetsPage(page);
+                    await setLanguage(page, lang);
+                    await setTheme(page, theme);
+                    await freezeAnimations(page);
+
+                    await openGalleryAsset(page, GALLERY_PROFILE_FUND);
+                    await page.getByTestId('asset-detail-tab-profile').click();
+                    await expect(page.getByTestId('asset-profile-tab')).toHaveAttribute('data-status', 'ready', {timeout: 15_000});
+                    const button = page.getByTestId('asset-detail-realign-btn');
+                    await expect(button, '«Realign» takes the place of «Sync» on the Profile tab').toBeVisible({timeout: 10_000});
+                    await expect(button, 'no realign is running').toHaveAttribute('data-state', 'idle', {timeout: 10_000});
+                    await expect(button, 'the fund has enrichers: «Realign» is on').not.toHaveAttribute('aria-disabled', 'true');
+                    await parkPointer(page);
+                    await button.click();
+                    const realign = page.getByTestId('profile-realign-modal');
+                    await expect(realign).toBeVisible({timeout: 5_000});
+                    await expect(realign.getByTestId('profile-realign-enricher'), "the fund's enrichers are listed").not.toHaveCount(0);
+                    await expect(realign.getByTestId('profile-realign-start'), 'the window waits for its Start').toBeVisible();
+                    await expect(realign.getByTestId('asset-sync-profile'), 'the Enrichers section').toBeVisible();
+                    await imagesSettled(realign);
+                    await parkPointer(page);
+                    if (viewport === 'desktop') await fitScreenToDialog(page, realign, `desktop/${lang}/${theme}/assets/realign-window`);
+                    await screenshot(page, viewport, lang, theme, 'assets', 'realign-window', {subject: realign});
+                    await restoreTallScreen(page);
+                    await realign.getByTestId('profile-realign-close').click();
+                    await expect(realign, 'closed without a start').toBeHidden({timeout: 5_000});
+                }
+            }
+        });
+
+        // User guide, Providers › Borsa Italiana, and Settings › Plugins › Configure: the create dialog with Borsa Italiana chosen
+        // in Provider Assignment and an ISIN typed (Enel's), then «Configure» opening Borsa Italiana's settings over the dialog.
+        // Nothing is created or saved: choosing a provider and typing an identifier ask the provider nothing (a probe starts only
+        // from a search result or «Test»), the settings are closed unsaved — they are the lane's, shared — and the dialog is
+        // discarded.
+        test('Asset provider Borsa Italiana and its Configure (92 DOCS)', async ({page}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            const provider = 'borsa_italiana';
+            // The real enrichers' catalogue (galleryEnrichers.ts): the dialog's enrichers row would otherwise show the lane's mockenrich.
+            await serveGalleryEnrichers(page);
+
+            for (const lang of SUPPORTED_LANGUAGES) {
+                await setBrowserLocale(page, lang);
+                for (const theme of THEMES) {
+                    await goToAssetsPage(page);
+                    await setLanguage(page, lang);
+                    await setTheme(page, theme);
+                    await freezeAnimations(page);
+
+                    await page.getByTestId('assets-add-button').click();
+                    const form = page.getByTestId('asset-modal-form');
+                    await expect(form).toBeVisible({timeout: 5_000});
+                    await expect(form).toHaveAttribute('data-snapshot-ready', 'true', {timeout: 10_000});
+                    const name = page.getByTestId('asset-modal-display-name');
+                    await name.fill('Enel S.p.A.');
+                    await expect(name).toHaveValue('Enel S.p.A.');
+                    const header = await expandAssetProviderSection(page);
+                    const select = page.getByTestId('provider-code-select-button');
+                    await expect(select).toBeEnabled({timeout: 10_000});
+                    await select.click();
+                    const option = page.getByTestId(`provider-option-${provider}`);
+                    await expect(option, 'the provider list offers Borsa Italiana').toBeVisible({timeout: 5_000});
+                    await option.click();
+                    await expect(page.getByTestId('provider-code-select-dropdown'), 'the provider list closed').toHaveCount(0);
+                    // Borsa Italiana takes an ISIN only: the identifier field is there, its type settled by itself.
+                    const identifier = page.getByTestId('provider-identifier');
+                    await expect(identifier).toBeVisible({timeout: 5_000});
+                    await identifier.fill('IT0003128367');
+                    await expect(identifier).toHaveValue('IT0003128367');
+                    const configure = page.getByTestId('provider-configure');
+                    await expect(configure, "Borsa Italiana has settings: «Configure» is offered (an administrator's)").toBeVisible({timeout: 10_000});
+                    await parkPointer(page);
+                    await frameAssetModalAt(page, viewport, header, `${viewport}/${lang}/${theme}/assets/provider-borsa-italiana`);
+                    await screenshot(page, viewport, lang, theme, 'assets', 'provider-borsa-italiana');
+                    await restoreTallScreen(page);
+
+                    await configure.click();
+                    const settings = page.getByTestId('plugin-settings-modal');
+                    await expect(settings).toBeVisible({timeout: 5_000});
+                    await expect(settings.locator(`[data-plugin="${provider}"]`), "the dialog is Borsa Italiana's").toHaveCount(1);
+                    await waitForSettled(settings, 15_000);
+                    const settingsForm = settings.getByTestId(`plugin-settings-form-${provider}`);
+                    await expect(settingsForm, "Borsa Italiana's settings are read and drawn").toBeVisible({timeout: 10_000});
+                    await expect(settingsForm.getByTestId('plugin-settings-save'), 'nothing changed: nothing to save').toBeDisabled();
+                    await expect(form, 'the asset dialog stays open under it').toBeVisible();
+                    await parkPointer(page);
+                    if (viewport === 'desktop') await fitScreenToDialog(page, settings, `desktop/${lang}/${theme}/settings/plugin-configure-from-asset`, {body: settings.getByTestId('plugin-settings-modal-body')});
+                    await screenshot(page, viewport, lang, theme, 'settings', 'plugin-configure-from-asset');
+                    await restoreTallScreen(page);
+                    await settings.getByTestId('plugin-settings-modal-close').click();
+                    await expect(settings, 'closed unsaved').toHaveCount(0);
+                    await closeAssetModalWithoutSaving(page, true);
+                }
+            }
+        });
+
+        // User guide, Providers › Scheduled Investment: Provider Assignment of the seeded BTP Italia 2028, with its interest
+        // schedule (populate_mock_data.py: 3.5 % simple, daily maturation, 2024 → 2028). Opened from the asset's page and
+        // cancelled: the schedule is calculated, no website is asked.
+        test('Asset provider Scheduled Investment (92 DOCS)', async ({page}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            // The real enrichers' catalogue (galleryEnrichers.ts): the dialog's enrichers row would otherwise show the lane's mockenrich.
+            await serveGalleryEnrichers(page);
+
+            for (const lang of SUPPORTED_LANGUAGES) {
+                await setBrowserLocale(page, lang);
+                for (const theme of THEMES) {
+                    await goToAssetsPage(page);
+                    await setLanguage(page, lang);
+                    await setTheme(page, theme);
+                    await freezeAnimations(page);
+
+                    await openGalleryAsset(page, 'BTP Italia 2028');
+                    const editBtn = page.getByTestId('asset-detail-edit-btn');
+                    await expect(editBtn).toBeEnabled({timeout: 10_000});
+                    await editBtn.click();
+                    const form = page.getByTestId('asset-modal-form');
+                    await expect(form).toBeVisible({timeout: 5_000});
+                    await expect(form).toHaveAttribute('data-snapshot-ready', 'true', {timeout: 10_000});
+                    const header = await expandAssetProviderSection(page);
+                    await expect(page.getByTestId('schedule-editor'), 'the seeded schedule is drawn (populate_mock_data.py: BTP Italia 2028 → scheduled_investment)').toBeVisible({timeout: 10_000});
+                    await expect(form, 'nothing changed').toHaveAttribute('data-dirty', 'false');
+                    await parkPointer(page);
+                    await frameAssetModalAt(page, viewport, header, `${viewport}/${lang}/${theme}/assets/provider-scheduled-investment`);
+                    await screenshot(page, viewport, lang, theme, 'assets', 'provider-scheduled-investment');
+                    await restoreTallScreen(page);
+                    await closeAssetModalWithoutSaving(page, false);
+                }
+            }
+        });
+
+        // User guide, Assets › Bulk edit: «Edit selected» over the Assets table, three seeded assets ticked (Apple, Microsoft,
+        // Tesla), on its first step. Closed without a check or a save; the rows are unticked again.
+        test('Asset bulk edit window (92 DOCS)', async ({page}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            const names = [GALLERY_ASSET, 'Microsoft Corporation', 'Tesla, Inc.'];
+            const ids: number[] = [];
+            for (const name of names) ids.push(await assetIdByName(page, name));
+            const tick = async (id: number, ticked: boolean) => {
+                const box = page.getByTestId(`dt-row-checkbox-${id}`);
+                const state = ticked ? 'checked' : 'unchecked';
+                if ((await box.getAttribute('data-state')) !== state) await box.click();
+                await expect(box).toHaveAttribute('data-state', state);
+            };
+
+            for (const lang of SUPPORTED_LANGUAGES) {
+                await setBrowserLocale(page, lang);
+                for (const theme of THEMES) {
+                    await goToAssetsPage(page);
+                    await setLanguage(page, lang);
+                    await setTheme(page, theme);
+                    await freezeAnimations(page);
+
+                    // The table view: the button sets it (it does not flip it); its panel is drawn only in that view.
+                    await page.getByTestId('view-mode-list').click();
+                    await expect(page.getByTestId('assets-table-panel-own'), 'the table view is on').toBeVisible({timeout: 10_000});
+                    await waitForSettled(page.getByTestId('assets-page'), 20_000);
+                    for (const id of ids) {
+                        await expect(page.getByTestId(`dt-row-checkbox-${id}`), `asset ${id} has its row in the table`).toBeVisible({timeout: 10_000});
+                        await tick(id, true);
+                    }
+                    await expect(page.getByTestId('selection-toolbar'), 'the three assets, and only them, are selected').toHaveAttribute('data-selected-count', String(ids.length));
+                    await parkPointer(page);
+                    await page.getByTestId('toolbar-action-edit').click();
+                    const bulk = page.getByTestId('asset-bulk-edit');
+                    await expect(bulk).toHaveAttribute('data-selected', String(ids.length), {timeout: 5_000});
+                    await expect(bulk).toHaveAttribute('data-step', 'fields');
+                    await expect(bulk, 'nothing changed yet').toHaveAttribute('data-modified', '0');
+                    await imagesSettled(bulk);
+                    await parkPointer(page);
+                    if (viewport === 'desktop') await fitScreenToDialog(page, bulk, `desktop/${lang}/${theme}/assets/bulk-edit-modal`, {body: bulk.getByTestId('asset-bulk-body')});
+                    await screenshot(page, viewport, lang, theme, 'assets', 'bulk-edit-modal');
+                    await restoreTallScreen(page);
+                    await bulk.getByTestId('asset-bulk-close').click();
+                    await expect(bulk, 'closed, nothing saved').toBeHidden({timeout: 5_000});
+                    for (const id of ids) await tick(id, false);
+                }
+            }
+        });
+
+        // Financial theory › Technical analysis: a Compound Growth benchmark over Apple's price, added from the signals panel's
+        // benchmark picker with its default parameters, over one year.
+        test('Asset detail synthetic benchmark (92 DOCS) - all languages and themes', async ({page}, testInfo) => {
+            const viewport = getViewport(testInfo);
+
+            for (const lang of SUPPORTED_LANGUAGES) {
+                await setBrowserLocale(page, lang);
+                for (const theme of THEMES) {
+                    await resetChartSettings(page); // each combo starts with no signals configured
+                    await goToAssetsPage(page);
+                    await setLanguage(page, lang);
+                    await setTheme(page, theme);
+                    await freezeAnimations(page);
+
+                    await openGalleryAsset(page, GALLERY_ASSET);
+                    await selectOneYearDateRange(page);
+                    await openSignalsPanel(page);
+                    // The benchmark picker is flat (ChartSignalsSection): no family to open on the way to Compound Growth.
+                    await selectIndicatorFromTree(page, null, 'compound', `${viewport}/${lang}/${theme}/assets/detail-chart-synthetic-benchmark`, 'signals-benchmark-select');
+                    await waitForSignalCardsSettled(page);
+                    await expectSignalCardHealthy(page, 'compound');
+                    await page.getByTestId('asset-detail-chart').evaluate((el) => el.scrollIntoView({block: 'center'}));
+                    await freezeAnimations(page);
+                    await screenshot(page, viewport, lang, theme, 'assets', 'detail-chart-synthetic-benchmark');
+                }
+            }
+        });
+
+        // Financial theory › Indicators: On-Balance Volume in its own pane under Apple's price (the seeded prices carry volume).
+        test('Asset detail signals OBV (92 DOCS) - all languages and themes', async ({page}, testInfo) => {
+            const viewport = getViewport(testInfo);
+
+            for (const lang of SUPPORTED_LANGUAGES) {
+                await setBrowserLocale(page, lang);
+                for (const theme of THEMES) {
+                    await resetChartSettings(page); // each combo starts with no signals configured
+                    await goToAssetsPage(page);
+                    await setLanguage(page, lang);
+                    await setTheme(page, theme);
+                    await freezeAnimations(page);
+
+                    await openGalleryAsset(page, GALLERY_ASSET);
+                    await selectOneYearDateRange(page);
+                    await openSignalsPanel(page);
+                    await selectIndicatorFromTree(page, 'volume', 'obv', `${viewport}/${lang}/${theme}/assets/detail-signals-obv`);
+                    await waitForSignalCardsSettled(page);
+                    // OBV needs a volume the provider calls meaningful: a card that says otherwise would be shot without its pane.
+                    await expectSignalCardHealthy(page, 'obv');
+                    await page.getByTestId('asset-detail-chart').evaluate((el) => el.scrollIntoView({block: 'center'}));
+                    await freezeAnimations(page);
+                    await screenshot(page, viewport, lang, theme, 'assets', 'detail-signals-obv');
                 }
             }
         });
