@@ -302,6 +302,33 @@
    "security",
    "sending-errors",
    "troubleshooting"
+  ],
+  "connection_proxy": [
+   "address-path",
+   "checking-connection-security-behind-a-reverse-proxy",
+   "client-address",
+   "path-docker-host",
+   "path-docker-network",
+   "path-host",
+   "path-own-header",
+   "paths",
+   "per-proxy",
+   "related",
+   "reverse-proxy",
+   "tailscale",
+   "untrusted-proxy"
+  ],
+  "service_exposure_funnel": [
+   "3-startup-and-approval",
+   "enabling-funnel-and-acls-on-the-console",
+   "exposing-securely-public-access-with-funnel",
+   "level-3-public-https-address-with-tailscale-funnel",
+   "level-4-multi-funnel-with-docker-sidecars",
+   "related",
+   "step-1-prepare-the-folder-and-the-script",
+   "step-1-start-the-funnel-on-the-server",
+   "step-2-approve-and-wait-for-propagation",
+   "step-2-configure-docker-compose"
   ]
  }
 }

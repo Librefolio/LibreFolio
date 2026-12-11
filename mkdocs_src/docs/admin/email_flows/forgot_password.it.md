@@ -95,7 +95,7 @@ Dove risiedono i conteggi:
 - Ogni email viene comunque inviata all'indirizzo esattamente come è registrato nell'account.
 - Una casella che accetta posta sotto qualsiasi nome, come un dominio catch-all o `anything@user.fastmail.com` di Fastmail, conta ogni nome separatamente: solo il limite orario dell'istanza li trattiene.
 
-**Dietro un reverse proxy**, l'indirizzo che conta è quello del visitatore, come lo legge LibreFolio ([L'indirizzo del visitatore](../connection_proxy.md#client-address)):
+**Dietro un reverse proxy**, l'indirizzo che conta è quello del visitatore, come lo legge LibreFolio ([L'indirizzo del visitatore](../connection_proxy/visitor_address.md#client-address)):
 
 ```mermaid
 ---
@@ -127,5 +127,5 @@ flowchart TD
 
     Mai `*`: uvicorn prenderebbe il primo indirizzo dell'header, che il visitatore può scrivere.
 
-- **Un proxy non fidato su un indirizzo locale**, come un container proxy davanti all'immagine Docker, la configurazione abituale: un visitatore non può esaurire per tutti il conteggio di **Password dimenticata?**, di **Invia di nuovo il link** e delle registrazioni. I limiti per nome utente o indirizzo email, per account e per casella, e il limite orario dell'istanza, contano comunque. Il log avverte una volta per processo del server, e i controlli di sicurezza lo segnalano come un avviso di `platform.client_address` ([L'indirizzo del visitatore](../connection_proxy.md#client-address)).
+- **Un proxy non fidato su un indirizzo locale**, come un container proxy davanti all'immagine Docker, la configurazione abituale: un visitatore non può esaurire per tutti il conteggio di **Password dimenticata?**, di **Invia di nuovo il link** e delle registrazioni. I limiti per nome utente o indirizzo email, per account e per casella, e il limite orario dell'istanza, contano comunque. Il log avverte una volta per processo del server, e i controlli di sicurezza lo segnalano come un avviso di `platform.client_address` ([L'indirizzo del visitatore](../connection_proxy/visitor_address.md#client-address)).
 - **Un proxy non fidato su un indirizzo pubblico**, come un CDN: le prime `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` richieste di chiunque esauriscono il conteggio attraverso il proxy per tutti, fino a un'ora. Segnala il proxy a LibreFolio.

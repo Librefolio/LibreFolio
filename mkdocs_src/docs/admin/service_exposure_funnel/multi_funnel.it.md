@@ -1,144 +1,8 @@
-# 🌍 Esporre in sicurezza: accesso pubblico con Funnel
-
-LibreFolio su internet con Tailscale Funnel, a un indirizzo HTTPS pubblico, senza aprire porte sul router:
-
-- la configurazione una tantum di **Funnel e ACL** nella console di Tailscale;
-- il **Livello 3**: un indirizzo per LibreFolio, con un comando sul server;
-- il **Livello 4**: un indirizzo per servizio, ciascuno con il proprio container Docker.
-
-Tailscale deve essere già installato sul server: il perché di Tailscale, il **Passaggio 0** (l'installazione) e i Livelli 1 e 2 privati sono in [Esporre in sicurezza](service_exposure.md).
-`6040` è la porta predefinita di LibreFolio: se nel tuo `.env` imposti una `PORT` diversa, usa quel numero.
-
----
-
-## 🔑 Abilitare Funnel e ACL nella console {: #enabling-funnel-and-acls-on-the-console }
-
-**Una tantum, necessaria per i Livelli 3 e 4.** Consente Funnel nelle regole di controllo degli accessi (ACL) di tutta la tailnet.
-
-!!! warning "🔐 Prima di rendere il servizio pubblico"
-
-    Con Funnel, chiunque su internet può aprire la pagina di accesso di LibreFolio.
-    Crea prima il tuo account: finché non esiste, chiunque può registrarsi e il primo account registrato diventa amministratore.
-    Poi una nuova istanza fa entrare solo con link di invito (**Registrazione** è **Su invito** per impostazione predefinita): inviane uno a ogni persona.
-    Se **Registrazione** in **Impostazioni globali** è **Aperta**, passala a **Su invito**, o a **Chiusa** se nessun altro deve unirsi ([Chi può registrarsi](settings/index.md)).
-
-**Dove: nella console di amministrazione di Tailscale, pagina [Controlli di accesso](https://login.tailscale.com/admin/acls).**
-
-1. Fai clic su **Aggiungi attributo nodo**.
-2. Compila il modulo:
-
-    | Campo | Valore |
-    |---|---|
-    | **Destinazioni** | I nodi autorizzati a usare Funnel. **Suggeriamo `tag:external_access`** (lo assegnerai ai container del Livello 4) oppure `autogroup:member` (tutti i dispositivi del tuo account). |
-    | **Attributi** | `funnel` |
-    | **Nota** | Qualche parola sul motivo della regola. |
-    | **Pool IP, App, Capacità, ecc.** | Lasciali vuoti o ai valori predefiniti. |
-
-![Aggiungi attributo nodo](../static/tailscale-guide/TailscaleNodeAttribute.png)
-
-Risultato: i nodi indicati possono attivare Funnel. Questa regola non è una chiave di autenticazione: le chiavi di autenticazione (Livello 4) registrano solo un nuovo dispositivo o container nella tailnet.
-
-??? example "📄 Visualizza la configurazione JSON completa delle ACL per abilitare Funnel"
-
-    **Dove: nel file dei criteri della tailnet**, se preferisci modificarlo direttamente. Abilita Funnel per i tuoi dispositivi e per i container con tag `tag:external_access`:
-
-    ```json
-    {
-      // Declaration of authorized tags
-      "tagOwners": {
-        "tag:external_access": ["autogroup:admin"]
-      },
-
-      // Standard access rules
-      "acls": [
-        // Allows all nodes in your private network to communicate
-        {"action": "accept", "src": ["*"], "dst": ["*:*"]}
-      ],
-
-      "ssh": [
-        {
-          "action": "check",
-          "src":    ["autogroup:member"],
-          "dst":    ["autogroup:self"],
-          "users":  ["autogroup:nonroot", "root"]
-        }
-      ],
-
-      // Enabling Funnel on specific nodes or tags
-      "nodeAttrs": [
-        {
-          "target": ["autogroup:member"],
-          "attr":   ["funnel"]
-        },
-        {
-          "target": ["tag:external_access"],
-          "attr":   ["funnel"]
-        }
-      ]
-    }
-    ```
-
----
-
-## 🥈 Livello 3: Indirizzo HTTPS pubblico con Tailscale Funnel {: #level-3-public-https-address-with-tailscale-funnel }
-
-**Ideale per un indirizzo pubblico, senza VPN sul client.** Funnel pubblica LibreFolio a `https://<server-name>.your-tailnet.ts.net`, che chiunque apre **senza installare Tailscale**.
-HTTPS è anche ciò che consente di [installare LibreFolio come app (PWA)](../user/pwa.md) sul telefono.
-
-**Prima di iniziare:** completa [Funnel e ACL nella console](#enabling-funnel-and-acls-on-the-console).
-
-```mermaid
-graph LR
-    User["👤 User (No VPN)"] -->|HTTPS Request| Funnel["☁️ Tailscale Funnel Ingress<br>(Tailscale Public Server)"]
-    Funnel -->|WireGuard Tunneling| Server["🖥️ Local Server (tailscaled)<br>(100.a.b.c)"]
-    subgraph LAN ["Local LAN Network"]
-        Server -->|Local forwarding| LibreFolio["📊 LibreFolio (Port 6040)"]
-        Server -.->|"<font color='red'><b>Cannot expose</b></font>"| Other["🔌 Other Local Services (Different ports)"]
-    end
-    style LibreFolio fill:#d4edda,color:#1b1b1b,stroke:#28a745,stroke-width:2px;
-    style Other fill:#f8d7da,color:#1b1b1b,stroke:#dc3545,stroke-width:2px;
-    linkStyle 3 stroke:#dc3545,stroke-width:2px;
-```
-
-### ▶️ Passaggio 1: Avvia il Funnel sul server
-
-**Dove: sul server, in un terminale.** Pubblica la porta locale di LibreFolio:
-
-```bash
-tailscale funnel --bg 6040
-```
-
-Risultato: LibreFolio è servito a `https://<server-name>.your-tailnet.ts.net` sulla porta 443. `--bg` lo mantiene in esecuzione dopo la chiusura del terminale; `tailscale funnel reset` lo arresta.
-
-- Nessuna chiave di autenticazione: il server si è già unito alla tailnet nel [Passaggio 0](service_exposure.md).
-- Nulla da configurare in LibreFolio: Funnel invia `X-Forwarded-Proto: https`, quindi con il valore predefinito `SESSION_COOKIE_SECURE=auto` il [cookie di sessione](configuration/index.md) è contrassegnato `Secure`. `never` serve solo per un proxy che dichiara HTTPS a un browser su HTTP non cifrato.
-
-### ✅ Passaggio 2: Approva e attendi la propagazione {: #step-2-approve-and-wait-for-propagation }
-
-La prima volta, il terminale avvisa che Funnel non è ancora consentito per questo nodo:
-
-```text
-Funnel is enabled, but the list of allowed nodes in the tailnet policy file does not include the one you are using.
-To give access to this node you can edit the tailnet policy file, or visit:
-
-         https://login.tailscale.com/f/funnel?node=xxxxxx
-```
-
-1. **Nel browser**: apri il link, accedi a Tailscale e approva Funnel per questo nodo.
-2. **Nel terminale del server**: compare il tuo URL pubblico.
-3. **Da una rete esterna**: attendi qualche minuto perché i record MagicDNS si propaghino, poi apri l'URL.
-
-Per controllare il risultato: [Verifica della sicurezza della connessione](connection_checks.md#checklist).
-
-⚠️ **Limiti:** una macchina ha un solo nome pubblico, condiviso da ogni servizio che pubblica. Il Livello 4 dà a ciascun servizio il proprio.
-
----
-
-## 🥇 Livello 4: Multi-Funnel con sidecar Docker {: #level-4-multi-funnel-with-docker-sidecars }
+# 🥇 Livello 4: Multi-Funnel con sidecar Docker {: #level-4-multi-funnel-with-docker-sidecars }
 
 **Ideale per gli utenti Docker che vogliono un indirizzo pubblico per servizio.** Ogni servizio riceve un piccolo container Tailscale (un *sidecar*), nodo autonomo della tailnet con il proprio `https://<name>.your-tailnet.ts.net`. Uno script di avvio installa **socat** nel sidecar, che inoltra il traffico Funnel all'IP statico LAN del servizio.
 
-**Prima di iniziare:** completa [Funnel e ACL nella console](#enabling-funnel-and-acls-on-the-console).
+**Prima di iniziare:** completa [Funnel e ACL nella console](index.md#enabling-funnel-and-acls-on-the-console).
 
 ??? info "🧰 Che cos'è socat?"
 
@@ -171,7 +35,9 @@ graph LR
     style LibreFolio fill:#d4edda,color:#1b1b1b,stroke:#28a745,stroke-width:2px;
 ```
 
-### 📁 Passaggio 1: Prepara la cartella e lo script
+---
+
+## 📁 Passaggio 1: Prepara la cartella e lo script {: #step-1-prepare-the-folder-and-the-script }
 
 **Dove: sul server, in un terminale.** Crea una cartella, ad esempio dove tieni i volumi persistenti di Docker:
 
@@ -216,7 +82,9 @@ Risultato: la cartella `<path_chosen>/tailscale-nodes` contiene `custom_startup.
 
     4. **Nel log del container**: `docker logs -f tailscale-librefolio` mostra `Tailscale is running.`, poi `Starting the funnel on port 6040...` e `Available on the internet:` con il tuo URL pubblico. Durante i 2 minuti di `start_period` dell'health check, Docker mostra il container **healthy** (`docker ps`, Portainer, CasaOS). Se continua a riavviarsi: pannello di risoluzione dei problemi nel [Passaggio 3](#3-startup-and-approval).
 
-### 🐳 Passaggio 2: Configura Docker Compose
+---
+
+## 🐳 Passaggio 2: Configura Docker Compose {: #step-2-configure-docker-compose }
 
 **Dove: nel `docker-compose.yml` del servizio esposto** (ad esempio LibreFolio), così i due restano insieme. Aggiungi il servizio Tailscale:
 
@@ -302,7 +170,7 @@ Risultato: al primo avvio del container la chiave una tantum è consumata, scomp
     * **`200`** quando LibreFolio è pronto a servire richieste;
     * **`503`** quando non lo è, con il controllo in errore nella risposta: `database` (`unreachable`) oppure `migrations` (`behind`, `ahead`, `unknown`).
 
-    I codici: [Guida avanzata a Docker](docker_advanced.md), sezione «Servizio: `librefolio`».
+    I codici: [Guida avanzata a Docker](../docker_advanced.md), sezione «Servizio: `librefolio`».
 
 ??? example "📄 Visualizza il file Docker Compose di produzione completo (LibreFolio + Tailscale)"
 
@@ -376,7 +244,9 @@ Risultato: al primo avvio del container la chiave una tantum è consumata, scomp
           start_period: 120s
     ```
 
-### 🚀 Passaggio 3: Avvia e approva il Funnel {: #3-startup-and-approval }
+---
+
+## 🚀 Passaggio 3: Avvia e approva il Funnel {: #3-startup-and-approval }
 
 1. **Sul server, nella cartella del `docker-compose.yml`**: avvia lo stack, servizio e sidecar insieme.
 
@@ -410,9 +280,9 @@ Risultato: al primo avvio del container la chiave una tantum è consumata, scomp
 
 4. **Da una rete esterna**: attendi qualche minuto perché i record MagicDNS si propaghino, poi apri l'URL.
 
-Risultato: il servizio è online. Nulla da configurare in LibreFolio: Funnel invia `X-Forwarded-Proto: https` e socat lo inoltra, quindi il [cookie di sessione](configuration/index.md) è `Secure` con il predefinito `SESSION_COOKIE_SECURE=auto` (vedi Livello 3, Passaggio 1).
+Risultato: il servizio è online. Nulla da configurare in LibreFolio: Funnel invia `X-Forwarded-Proto: https` e socat lo inoltra, quindi il [cookie di sessione](../configuration/sessions.md#session-cookie-secure) è `Secure` con il predefinito `SESSION_COOKIE_SECURE=auto` (vedi Livello 3, Passaggio 1).
 
-Per controllare il risultato: [Verifica della sicurezza della connessione](connection_checks.md#checklist).
+Per controllare il risultato: [Verifica della sicurezza della connessione](../connection_checks.md#checklist).
 
 ??? question "🛠️ Il container si riavvia in loop o viene contrassegnato come unhealthy"
 
@@ -428,13 +298,6 @@ Per controllare il risultato: [Verifica della sicurezza della connessione](conne
 
     Per tracciare ogni comando dello script: **nel `docker-compose.yml`**, aggiungi `DEBUG=1` alla sezione `environment`, ricrea il container e rileggi il log.
 
-Poiché la sua chiave di autenticazione porta un tag, Tailscale disabilita per impostazione predefinita la scadenza della chiave per il container. Con una chiave senza tag, disabilitala come per il server (suggerimento alla fine del [Passaggio 0](service_exposure.md)).
+Poiché la sua chiave di autenticazione porta un tag, Tailscale disabilita per impostazione predefinita la scadenza della chiave per il container. Con una chiave senza tag, disabilitala come per il server (suggerimento alla fine del [Passaggio 0](../service_exposure.md)).
 
 ⚠️ **Limiti:** richiede un terminale e un po' di modifica dei file Docker Compose.
-
----
-
-## 🔗 Correlati
-
-- 📄 **[Esporre in sicurezza](service_exposure.md)** — Perché non il semplice port forwarding?, Passaggio 0: installa Tailscale sui tuoi dispositivi, Livello 1: VPN privata punto-punto, …
-- 🔗 **[Link utili](service_exposure.md)** — La console Tailscale, le ACL e le guide ufficiali a Funnel e Docker

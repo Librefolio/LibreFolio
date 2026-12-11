@@ -161,10 +161,22 @@
         "startup-checks": "configuration_security/startup_checks"
     },
     "connection_checks": {
-        "client-address": "connection_proxy",
+        "client-address": "connection_proxy/visitor_address",
         "reverse-proxy": "connection_proxy",
-        "tailscale": "connection_proxy",
-        "untrusted-proxy": "connection_proxy"
+        "tailscale": "connection_proxy/tailscale_docker",
+        "untrusted-proxy": "connection_proxy/untrusted_proxy"
+    },
+    "connection_proxy": {
+        "address-path": "connection_proxy/visitor_address",
+        "client-address": "connection_proxy/visitor_address",
+        "path-docker-host": "connection_proxy/paths",
+        "path-docker-network": "connection_proxy/paths",
+        "path-host": "connection_proxy/paths",
+        "path-own-header": "connection_proxy/paths",
+        "paths": "connection_proxy/paths",
+        "per-proxy": "connection_proxy/per_proxy",
+        "tailscale": "connection_proxy/tailscale_docker",
+        "untrusted-proxy": "connection_proxy/untrusted_proxy"
     },
     "email": {
         "activation-limits": "email_flows/activation_limits",
@@ -206,14 +218,20 @@
         "sending-errors": "email_troubleshooting/sending"
     },
     "service_exposure": {
-        "3-startup-and-approval": "service_exposure_funnel",
+        "3-startup-and-approval": "service_exposure_funnel/multi_funnel",
         "enabling-funnel-and-acls-on-the-console": "service_exposure_funnel",
         "level-3-public-https-address-with-tailscale-funnel": "service_exposure_funnel",
-        "level-4-multi-funnel-with-docker-sidecars": "service_exposure_funnel",
-        "step-1-prepare-the-folder-and-the-script": "service_exposure_funnel",
+        "level-4-multi-funnel-with-docker-sidecars": "service_exposure_funnel/multi_funnel",
+        "step-1-prepare-the-folder-and-the-script": "service_exposure_funnel/multi_funnel",
         "step-1-start-the-funnel-on-the-server": "service_exposure_funnel",
         "step-2-approve-and-wait-for-propagation": "service_exposure_funnel",
-        "step-2-configure-docker-compose": "service_exposure_funnel"
+        "step-2-configure-docker-compose": "service_exposure_funnel/multi_funnel"
+    },
+    "service_exposure_funnel": {
+        "3-startup-and-approval": "service_exposure_funnel/multi_funnel",
+        "level-4-multi-funnel-with-docker-sidecars": "service_exposure_funnel/multi_funnel",
+        "step-1-prepare-the-folder-and-the-script": "service_exposure_funnel/multi_funnel",
+        "step-2-configure-docker-compose": "service_exposure_funnel/multi_funnel"
     },
     "settings": {
         "1-unlock-the-tab": "settings/change",

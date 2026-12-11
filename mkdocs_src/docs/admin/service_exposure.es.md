@@ -2,14 +2,14 @@
 
 Accede a LibreFolio fuera de casa **sin abrir ningún puerto en tu router**, con [Tailscale](https://tailscale.com/), una VPN de malla gratuita para uso doméstico. Los mismos pasos sirven para cualquier otro servicio de tu red local.
 
-Haz el **Paso 0** y luego solo el nivel que necesites. Los Niveles 1 y 2, **privados**, en esta página; los Niveles 3 y 4, **públicos**, en [Exponer de forma segura: acceso público con Funnel](service_exposure_funnel.md), después de la [configuración única de Funnel en la consola](service_exposure_funnel.md#enabling-funnel-and-acls-on-the-console).
+Haz el **Paso 0** y luego solo el nivel que necesites. Los Niveles 1 y 2, **privados**, en esta página; los Niveles 3 y 4, **públicos**, en [Exponer de forma segura: acceso público con Funnel](service_exposure_funnel/index.md), después de la [configuración única de Funnel en la consola](service_exposure_funnel/index.md#enabling-funnel-and-acls-on-the-console).
 
 | Nivel | Ideal para | Tailscale en tu teléfono/PC | Dirección HTTPS pública | Dónde se configura |
 |---|---|---|---|---|
 | 🏃 1. VPN privada | Solo para ti, con la configuración más rápida | Necesario | No | Solo el Paso 0 |
 | 🥉 2. Enrutador de subred | Todos los dispositivos de tu LAN doméstica, no solo LibreFolio | Necesario | No | Terminal del servidor + consola de Tailscale |
-| 🥈 [3. Funnel](service_exposure_funnel.md#level-3-public-https-address-with-tailscale-funnel) | Una dirección pública para LibreFolio, e instalarlo como aplicación | No necesario | Sí | Consola de Tailscale + terminal del servidor |
-| 🥇 [4. Multi-Funnel con Docker](service_exposure_funnel.md#level-4-multi-funnel-with-docker-sidecars) | Una dirección pública por servicio, cada uno en su propio contenedor | No necesario | Sí | Consola de Tailscale + `docker-compose.yml` |
+| 🥈 [3. Funnel](service_exposure_funnel/index.md#level-3-public-https-address-with-tailscale-funnel) | Una dirección pública para LibreFolio, e instalarlo como aplicación | No necesario | Sí | Consola de Tailscale + terminal del servidor |
+| 🥇 [4. Multi-Funnel con Docker](service_exposure_funnel/multi_funnel.md#level-4-multi-funnel-with-docker-sidecars) | Una dirección pública por servicio, cada uno en su propio contenedor | No necesario | Sí | Consola de Tailscale + `docker-compose.yml` |
 
 !!! tip "⭐ Nuestra recomendación: Nivel 4"
 
@@ -19,7 +19,7 @@ Haz el **Paso 0** y luego solo el nivel que necesites. Los Niveles 1 y 2, **priv
 
 !!! info "📚 Esta guía está repartida en varias páginas"
 
-    Aquí: por qué Tailscale, el Paso 0, los Niveles 1 y 2, MagicDNS. Los Niveles 3 y 4 y la configuración de Funnel: [Exponer de forma segura: acceso público con Funnel](service_exposure_funnel.md).
+    Aquí: por qué Tailscale, el Paso 0, los Niveles 1 y 2, MagicDNS. Los Niveles 3 y 4 y la configuración de Funnel: [Exponer de forma segura: acceso público con Funnel](service_exposure_funnel/index.md).
 
 ---
 
@@ -239,4 +239,4 @@ Para el acceso **público**, conserva la dirección `*.ts.net`: el certificado d
 
 ## 🔗 Relacionado
 
-- 📄 **[Exponer de forma segura: acceso público con Funnel](service_exposure_funnel.md)** — Habilitar Funnel y las ACL en la consola, Nivel 3: dirección HTTPS pública con Tailscale Funnel, Nivel 4: Multi-Funnel con sidecars de Docker
+- 📄 **[Exponer de forma segura: acceso público con Funnel](service_exposure_funnel/index.md)** — Habilitar Funnel y las ACL en la consola, Nivel 3: dirección HTTPS pública con Tailscale Funnel, Nivel 4: Multi-Funnel con sidecars de Docker

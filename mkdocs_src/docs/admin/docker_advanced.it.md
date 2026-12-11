@@ -373,9 +373,9 @@ Il primo account creato nel browser diventa l'amministratore: nessun comando. Pe
 | **Tailscale** (consigliato, il più semplice) | HTTPS automatico, senza porte del router né DNS pubblico | [Guida all'esposizione con Tailscale](service_exposure.md) |
 | **Reverse proxy classico** (Nginx, Traefik) | Hai già un'infrastruttura web, certificati SSL/TLS tuoi, più applicazioni su un server, header di sicurezza o limitazione della frequenza personalizzati | Sotto |
 
-Una volta esposto, [Verifica della sicurezza della connessione](connection_checks.md) mostra come controllare che gli utenti si connettano in modo sicuro e, [dietro un reverse proxy](connection_proxy.md#reverse-proxy), che il cookie di sessione sia `Secure`.
+Una volta esposto, [Verifica della sicurezza della connessione](connection_checks.md) mostra come controllare che gli utenti si connettano in modo sicuro e, [dietro un reverse proxy](connection_proxy/index.md#reverse-proxy), che il cookie di sessione sia `Secure`.
 
-Dietro un reverse proxy classico, **in `.env`** indica anche di quale proxy fidarsi (`FORWARDED_ALLOW_IPS`) o quale header contiene l'indirizzo del visitatore (`LIBREFOLIO_CLIENT_IP_HEADER`): altrimenti LibreFolio vede ogni visitatore con l'indirizzo del proxy, e lo segnala nel log e nei controlli di sicurezza. Vedi [L'indirizzo del visitatore](connection_proxy.md#client-address).
+Dietro un reverse proxy classico, **in `.env`** indica anche di quale proxy fidarsi (`FORWARDED_ALLOW_IPS`) o quale header contiene l'indirizzo del visitatore (`LIBREFOLIO_CLIENT_IP_HEADER`): altrimenti LibreFolio vede ogni visitatore con l'indirizzo del proxy, e lo segnala nel log e nei controlli di sicurezza. Vedi [L'indirizzo del visitatore](connection_proxy/visitor_address.md#client-address).
 
 Nella configurazione del proxy, non comprimere di nuovo: LibreFolio comprime già con gzip (JSON delle API, JavaScript e CSS, pagine della documentazione) e invia immagini e flusso in tempo reale della ricerca degli asset così come sono.
 

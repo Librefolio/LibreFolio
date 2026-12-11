@@ -373,9 +373,9 @@ The first account created in the browser becomes the administrator: no command. 
 | **Tailscale** (recommended, the simplest) | Automatic HTTPS, without router ports or public DNS | [Tailscale Exposure Guide](service_exposure.md) |
 | **Classic reverse proxy** (Nginx, Traefik) | You already have a web infrastructure, SSL/TLS certificates of your own, several applications on one server, custom security headers or rate limiting | Below |
 
-Once exposed, [Checking Connection Security](connection_checks.md) shows how to check that users connect securely and, [behind a reverse proxy](connection_proxy.md#reverse-proxy), that the session cookie is `Secure`.
+Once exposed, [Checking Connection Security](connection_checks.md) shows how to check that users connect securely and, [behind a reverse proxy](connection_proxy/index.md#reverse-proxy), that the session cookie is `Secure`.
 
-Behind a classic reverse proxy, **in `.env`** also say which proxy to trust (`FORWARDED_ALLOW_IPS`) or which header holds the visitor's address (`LIBREFOLIO_CLIENT_IP_HEADER`): otherwise LibreFolio sees every visitor with the proxy's address, and reports it in the log and in the security checks. See [The Visitor's Address](connection_proxy.md#client-address).
+Behind a classic reverse proxy, **in `.env`** also say which proxy to trust (`FORWARDED_ALLOW_IPS`) or which header holds the visitor's address (`LIBREFOLIO_CLIENT_IP_HEADER`): otherwise LibreFolio sees every visitor with the proxy's address, and reports it in the log and in the security checks. See [The Visitor's Address](connection_proxy/visitor_address.md#client-address).
 
 In the proxy configuration, do not compress again: LibreFolio already compresses with gzip (API JSON, JavaScript and CSS, documentation pages) and sends images and the live stream of the asset search as they are.
 

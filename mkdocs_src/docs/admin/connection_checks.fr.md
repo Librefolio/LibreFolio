@@ -8,13 +8,13 @@ Cette page s'adresse à celui ou celle qui administre le serveur : comment véri
 
 L'objectif :
 
-- une adresse HTTPS, fournie par Tailscale Serve ou Funnel ([Exposition sécurisée](service_exposure.md)) ou par un proxy inverse doté d'un certificat ([Derrière un proxy inverse](connection_proxy.md#reverse-proxy)) ;
+- une adresse HTTPS, fournie par Tailscale Serve ou Funnel ([Exposition sécurisée](service_exposure.md)) ou par un proxy inverse doté d'un certificat ([Derrière un proxy inverse](connection_proxy/index.md#reverse-proxy)) ;
 - un cookie de session marqué `Secure`.
 
 !!! info "📚 Ce guide est réparti sur plusieurs pages"
 
     Cette page est la liste de vérification : ce qu'affiche l'indicateur, comment consulter le point de vue du serveur et le cookie de session, et que faire lorsqu'une vérification échoue.
-    Si vous exécutez LibreFolio derrière un proxy inverse, [Vérification de la sécurité de la connexion : derrière un proxy inverse](connection_proxy.md) explique les en-têtes qu'il doit envoyer et comment LibreFolio prend connaissance de l'adresse du visiteur.
+    Si vous exécutez LibreFolio derrière un proxy inverse, [Vérification de la sécurité de la connexion : derrière un proxy inverse](connection_proxy/index.md) explique les en-têtes qu'il doit envoyer et comment LibreFolio prend connaissance de l'adresse du visiteur.
 
 ---
 
@@ -32,7 +32,7 @@ Vous avez besoin d'un compte administrateur et, pour les deux dernières vérifi
     - cette raison et le lien **Comment se connecter en toute sécurité** ;
     - un lien vers les [contrôles de sécurité](settings/security_tab.md#security-tab) lorsqu'ils signalent des erreurs ou des avertissements, par exemple **2 avertissements de sécurité**.
 
-    Une ligne supplémentaire concernant le cookie de session signifie que LibreFolio ne sait pas que la connexion est en HTTPS : voir [Derrière un proxy inverse](connection_proxy.md#reverse-proxy).
+    Une ligne supplémentaire concernant le cookie de session signifie que LibreFolio ne sait pas que la connexion est en HTTPS : voir [Derrière un proxy inverse](connection_proxy/index.md#reverse-proxy).
 
 3. **Interrogez le serveur.** Dans un nouvel onglet, ouvrez :
 
@@ -129,7 +129,7 @@ Bon à savoir :
 
 | Adresse | Valeur attendue |
 | --- | --- |
-| HTTPS | `true`. `false` fait apparaître la ligne administrateur à propos du cookie ([Derrière un proxy inverse](connection_proxy.md#reverse-proxy)) |
+| HTTPS | `true`. `false` fait apparaître la ligne administrateur à propos du cookie ([Derrière un proxy inverse](connection_proxy/index.md#reverse-proxy)) |
 | HTTP simple | `false` |
 
 **`client_class`** : d'où le serveur voit venir la requête.
@@ -209,11 +209,11 @@ La console ne peut pas l'afficher : `document.cookie` omet les cookies `HttpOnly
 | Ce que vous voyez | Pourquoi | Que faire |
 | --- | --- | --- |
 | L'adresse HTTPS n'affiche pas **Connexion : sécurisée** | La page n'est pas en HTTPS : la barre d'adresse affiche `http://` | Ouvrez l'adresse `https://`, et faites rediriger `http://` vers celle-ci par le proxy |
-| La ligne à propos du cookie de session, ou `"cookie_secure":false` sur l'adresse HTTPS | Le proxy n'envoie pas `X-Forwarded-Proto: https`, ou `SESSION_COOKIE_SECURE` vaut `never` | Corrigez le proxy ([Derrière un proxy inverse](connection_proxy.md#reverse-proxy)) ou remettez l'option sur `auto`, puis rechargez |
+| La ligne à propos du cookie de session, ou `"cookie_secure":false` sur l'adresse HTTPS | Le proxy n'envoie pas `X-Forwarded-Proto: https`, ou `SESSION_COOKIE_SECURE` vaut `never` | Corrigez le proxy ([Derrière un proxy inverse](connection_proxy/index.md#reverse-proxy)) ou remettez l'option sur `auto`, puis rechargez |
 | `"cookie_secure":true`, mais le cookie `session` n'est pas `Secure` | Le cookie a été défini avant la correction | Déconnectez-vous et reconnectez-vous |
 | `{"detail":"Not authenticated"}` | Aucune session à cette adresse | Connectez-vous à cette adresse, dans le même navigateur |
 | Chaque connexion renvoie à nouveau à la page de connexion | Le cookie est `Secure`, mais le navigateur utilise le HTTP simple : `SESSION_COOKIE_SECURE=always`, ou un proxy qui envoie `X-Forwarded-Proto: https` à un navigateur en HTTP simple | Utilisez l'adresse HTTPS ou corrigez le proxy : [Configuration](configuration/sessions.md#session-cookie-secure) |
-| Depuis l'extérieur, l'adresse HTTPS ne se charge pas | Une adresse Tailscale Serve est privée ; un nouveau Funnel nécessite une approbation et quelques minutes | Activez Tailscale sur le téléphone, ou utilisez Funnel ; approuvez le Funnel et attendez ([Exposition sécurisée : accès public avec Funnel](service_exposure_funnel.md#step-2-approve-and-wait-for-propagation)) |
+| Depuis l'extérieur, l'adresse HTTPS ne se charge pas | Une adresse Tailscale Serve est privée ; un nouveau Funnel nécessite une approbation et quelques minutes | Activez Tailscale sur le téléphone, ou utilisez Funnel ; approuvez le Funnel et attendez ([Exposition sécurisée : accès public avec Funnel](service_exposure_funnel/index.md#step-2-approve-and-wait-for-propagation)) |
 | Depuis l'extérieur, le HTTP simple `http://…:6040` se charge | Le port de LibreFolio est ouvert à l'internet : une redirection de port sur le routeur, ou un serveur avec une adresse publique | Fermez-le : supprimez la redirection de port ou bloquez le port dans le pare-feu du serveur. Tailscale n'a besoin d'aucun port ouvert, un proxy inverse uniquement du sien |
 | `client_class` renvoie `lan` ou `loopback` depuis les données mobiles, ou bien le HTTP simple depuis l'internet affiche **Connexion : réseau local**, *Incertaine* | Le serveur ne peut pas voir d'où viennent les visiteurs | Voir [Limites](#limits) ; avec Nginx, ajoutez la ligne `X-Forwarded-For` |
 | Une adresse Tailscale affiche **Connexion : réseau local** | Un nom MagicDNS court n'a pas de point, il compte donc comme local | Utilisez l'IP Tailscale, le nom `.ts.net` complet ou, mieux, l'adresse HTTPS |
@@ -233,7 +233,7 @@ Deux limites comptent lorsque vous vérifiez un déploiement.
 - Docker Engine sous Linux conserve l'adresse du visiteur en IPv4.
 - En IPv6, à moins que le conteneur ne dispose de sa propre adresse IPv6, les visiteurs IPv6 arrivent via le proxy de Docker, depuis la passerelle du réseau du conteneur : tous partagent cette même adresse locale, tant pour l'indicateur que pour les limites par adresse de visiteur, qui les comptent donc ensemble.
 - Le proxy de Docker n'ajoute aucun en-tête de transfert, si bien que LibreFolio ne peut pas le détecter : son avertissement concernant un proxy non fiable nécessite un tel en-tête.
-- Un proxy inverse en amont qui voit l'adresse de chaque visiteur, configuré comme l'explique [L'adresse du visiteur](connection_proxy.md#client-address), l'évite.
+- Un proxy inverse en amont qui voit l'adresse de chaque visiteur, configuré comme l'explique [L'adresse du visiteur](connection_proxy/visitor_address.md#client-address), l'évite.
 
 **Il ne vérifie pas les certificats.**
 
@@ -244,13 +244,13 @@ Ni l'indicateur ni le cookie de session n'ont besoin d'une liste de proxys de co
 - un `X-Forwarded-For` falsifié n'égare que l'indicateur de celui qui l'a envoyé ;
 - `X-Forwarded-Proto` ne peut qu'activer `Secure`, donc un `https` falsifié n'affecte que la connexion de l'expéditeur lui-même.
 
-Les limites par adresse de visiteur sont une autre affaire : [L'adresse du visiteur](connection_proxy.md#client-address).
+Les limites par adresse de visiteur sont une autre affaire : [L'adresse du visiteur](connection_proxy/visitor_address.md#client-address).
 
 ---
 
 ## 🔗 Voir aussi
 
-- 📄 **[Vérification de la sécurité de la connexion : derrière un proxy inverse](connection_proxy.md)** — Quels proxys LibreFolio considère comme fiables, l'adresse du visiteur, Tailscale avec Docker
+- 📄 **[Vérification de la sécurité de la connexion : derrière un proxy inverse](connection_proxy/index.md)** — Quels proxys LibreFolio considère comme fiables, l'adresse du visiteur, Tailscale avec Docker
 - 🔐 **[Sécurité de la connexion](../user/connection-security.md)** — Le guide utilisateur : les trois niveaux et quoi faire à chaque niveau
 - 🌐 **[Exposition sécurisée](service_exposure.md)** — Tailscale, d'un VPN privé à une adresse HTTPS publique
 - 🐳 **[Docker avancé](docker_advanced.md)** — Fichier Compose, variables d'environnement, proxy inverse

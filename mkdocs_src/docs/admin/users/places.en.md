@@ -16,7 +16,7 @@ The header counts the places: **3 / 10 accounts** with a user limit, **3 account
 | Initial administrator [waiting for its setup link](waiting.md#pending-setup) | ✅ |
 | Deactivated account | ❌ |
 
-**Where the limit is set:** in LibreFolio's `.env`, with `LIBREFOLIO_MAX_USERS`: «When the Instance Is Full» in [Environment Variables](../configuration_accounts/user_limit.md#user-limit).
+**Where the limit is set:** in LibreFolio's `.env`, with `LIBREFOLIO_MAX_USERS`: [When the Instance Is Full](../configuration_accounts/user_limit.md#user-limit).
 
 ---
 

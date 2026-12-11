@@ -1,6 +1,7 @@
 # ⚙️ Global Settings
 
 Global settings apply to the whole instance and to every user. They live in the database.
+
 Only administrators have the tab to see and change them. They are not secret: the app reads them for every signed-in user (the upload limit, the defaults of the [Preferences](../../user/settings/preferences.md)…) and any signed-in user can read them through the API.
 
 Some have a variable in the `.env` file that fixes them or comes first: each setting says so in [What Each Setting Does](what_each_setting.md).

@@ -102,7 +102,7 @@ Where the counts live:
 - Each email still goes to the address exactly as the account has it.
 - A mailbox that takes mail under any name, such as a catch-all domain or Fastmail's `anything@user.fastmail.com`, counts each name apart: only the hourly limit of the instance holds those back.
 
-**Behind a reverse proxy**, the address that counts is the visitor's, as LibreFolio reads it ([The Visitor's Address](../connection_proxy.md#client-address)):
+**Behind a reverse proxy**, the address that counts is the visitor's, as LibreFolio reads it ([The Visitor's Address](../connection_proxy/visitor_address.md#client-address)):
 
 ```mermaid
 ---
@@ -138,5 +138,5 @@ flowchart TD
 
     The limits per username or email address, per account and per mailbox, and the hourly limit of the instance, still count.
 
-    The log warns once per server process, and the security checks report it as a warning of `platform.client_address` ([The Visitor's Address](../connection_proxy.md#client-address)).
+    The log warns once per server process, and the security checks report it as a warning of `platform.client_address` ([The Visitor's Address](../connection_proxy/visitor_address.md#client-address)).
 - **An untrusted proxy on a public address**, such as a CDN: the first `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` requests of anyone use up the count through the proxy for everyone, for up to an hour. Tell LibreFolio about the proxy.
