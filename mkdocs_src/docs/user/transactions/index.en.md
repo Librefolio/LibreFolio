@@ -3,8 +3,9 @@
 Transactions are every movement in your portfolio: purchases, sales, dividends, fees, transfers, and cash in or out.
 LibreFolio computes your positions, performance and costs from them, so a complete ledger keeps every figure right.
 
-<div class="screenshot-container">
-    <img class="gallery-img" data-category="transactions" data-name="list" alt="Transaction List">
+<div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="transactions" data-name="list"
+         alt="The Transactions page: Relink events, Import and Add Transaction above the list, one row per transaction with its date, type, quantity, cash, unit price, links and asset, and the pages at the bottom">
 </div>
 
 The **Transactions** page lists the transactions of all the brokers you can access, newest first. Each broker also
@@ -36,8 +37,20 @@ and the link icon jumps to the partner row.
 
 - **Add Transaction** opens the [bulk workspace](bulk-workspace.md) on a **New transaction** form: fill it in
   ([Transaction Form](form.md)), click **Apply**, then **Save All**.
-- **Import** opens the workspace with the **Import Wizard**, which reads the files exported by your broker: see
-  [Import from Broker](import/index.md).
+- **Import** opens the workspace with the **Import Wizard**, which reads the files exported by your broker.
+
+<div class="lf-screenshot-carousel" data-carousel="transactions-add" data-carousel-interval="3000" data-show-titles="true">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="transactions" data-name="form-modal" data-title="Buy"
+         alt="The New transaction form for a Buy">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="transactions" data-name="form-modal-dividend" data-title="Dividend"
+         alt="The New transaction form for a Dividend">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="transactions" data-name="form-modal-transfer" data-title="Asset Transfer"
+         alt="The New transaction form for an Asset Transfer">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="brokers" data-name="import-wizard-step1" data-title="Import"
+         alt="Import Transactions at its Upload step: the drop zone for the broker's reports and Next: Select Files">
+</div>
+
+→ **[Transaction Form](form.md)** · **[Import from Broker](import/index.md)**
 
 ---
 
@@ -104,21 +117,38 @@ sending one takes the units out without a value, so their cost counts as a reali
 A **Fee** or a **Tax** can be linked to the transaction it was paid for. In the list a transaction's charges fold under
 it, behind the badge **N charges**; the selection bar links, unlinks and deletes them.
 
-All of it is in [Linked charges](linked-charges/index.md), and the list's gestures in
-[In the list and the workspace](linked-charges/list.md).
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="transactions" data-name="list-charges-open"
+         alt="The Transactions list with a Buy's charges open under it: the 2 charges badge after its type, and the Fee and the Tax below, each marked ↳">
+</div>
+
+→ **[Linked charges](linked-charges/index.md)** · the list's gestures: **[In the list and the workspace](linked-charges/list.md)**
 
 ---
 
 ## 🔁 Relink events {: #relink-events }
 
-Find the dividends, interest payments and adjustments that lost their event, and link them again:
-[Relink events](relink-events.md).
+Find the dividends, interest payments and adjustments that lost their event, and link them again.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="transactions" data-name="relink-events-modal"
+         alt="The Relink events window with its three groups, With one event, Without an event and Several events: each row holds the transaction, its date and movement, the event found and the action">
+</div>
+
+→ **[Relink events](relink-events.md)**
 
 ---
 
 ## 🧰 The bulk workspace {: #bulk-workspace }
 
-Prepare many changes in a grid of draft rows and save them together: [The bulk workspace](bulk-workspace.md).
+Prepare many changes in a grid of draft rows and save them together.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="transactions" data-name="bulk-todo-banner"
+         alt="Bulk workspace with the amber banner of fields to verify unfolded, one entry per row with its reason, above the imported rows">
+</div>
+
+→ **[The bulk workspace](bulk-workspace.md)**
 
 ---
 

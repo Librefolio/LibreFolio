@@ -127,6 +127,15 @@ The **Positions** tab lists what you hold at this broker, in the same panel as t
 
 ## 📑 In this section
 
+<div class="lf-screenshot-carousel" data-carousel="broker-sections" data-carousel-interval="3000" data-show-titles="true">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="brokers" data-name="transactions-tab" data-title="Transactions"
+         alt="A broker's Transactions tab: Uploaded Reports, View in Transactions, Import and Add Transaction above the broker's own list of transactions">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="brokers" data-name="info-tab" data-title="Info"
+         alt="A broker's Info tab: the Details card with the account and trading options, and the Share Broker card with the ownership gauge and the Owners, Editors and Viewers">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="brokers" data-name="sharing-modal" data-title="Sharing"
+         alt="The Share Broker window: the ownership gauge, allocated 90 % and available 10 %, then the Owners, Editors and Viewers, and Leave broker">
+</div>
+
 - 📥 **[Broker Transactions](import.md)** — add transactions to this broker, import statements and manage its uploaded reports.
 - ⚙️ **[Configuration & Info](info.md)** — account details, trading options and the sharing panel.
 - 🧠 **[Broker AI Export](../ai-export/broker.md)** — what a broker export contains, and the analyses you can ask an AI for.

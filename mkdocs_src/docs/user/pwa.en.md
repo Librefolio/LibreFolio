@@ -3,6 +3,8 @@
 LibreFolio can be installed as a **Progressive Web App (PWA)** on your phone, tablet or computer:
 it opens like a native app, from its own icon, without an app store.
 
+<!-- [Screenshot Placeholder: pwa-standalone — LibreFolio installed, open full screen from its own icon on a phone, no address bar] -->
+
 ---
 
 ## ✅ What You Get

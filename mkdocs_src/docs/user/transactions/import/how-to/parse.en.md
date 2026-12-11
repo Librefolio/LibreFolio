@@ -25,6 +25,7 @@ a row's **⋮** menu, opens the details, with the warnings and the notes listed 
   **Re-parse all** is in the analysis only once at least one file was read; if none was, go back to
   **Select Files** and click **Parse (N)**.
 
----
-
-Back to [How to Import Transactions](index.md)
+<nav class="lf-step-nav" markdown>
+[← Step 2: Select Files](select-files.md){ .lf-step-nav__prev }
+[Steps that appear only when needed →](extra-steps.md){ .lf-step-nav__next }
+</nav>

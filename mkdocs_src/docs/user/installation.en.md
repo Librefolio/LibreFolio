@@ -180,7 +180,7 @@ Each release is published with these tags:
 
 | Tag | Variant | Use it to |
 |-----|---------|-----------|
-| `latest` | 🪶 Light | Follow the newest release (the tag used by the `docker-compose.yml` above) |
+| <span class="lf-recommended"></span>`latest` | 🪶 Light | Follow the newest release (the tag used by the `docker-compose.yml` above) |
 | `X.Y.Z` (e.g. `1.1.0`) | 🗂️ Full | Pin a version, with the documentation fully offline |
 | `X.Y.Z-light` (e.g. `1.1.0-light`) | 🪶 Light | Pin a version and stay on the light variant |
 

@@ -95,12 +95,15 @@ plugins:
             "📘 User Manual": "📘 Manuale Utente"
             Overview: Panoramica
             Align with the bank: Allinearsi con la banca
+            Starting Point, Gaps and Limits: Punto di partenza, buchi e limiti
             Export from the bank: Esportare dalla banca
             Getting Started: Per Iniziare
             "1. Register Your Account": "1. Registra il tuo account"
             "2. Log In": "2. Accedi"
             "3. Welcome Setup & Quick Tour": "3. Configurazione iniziale e tour rapido"
             "4. Import Your First Statement": "4. Importa il tuo primo estratto conto"
+            First Start: Primo avvio
+            Installation: Installazione
             Installation (Docker): Installazione (Docker)
             Install as App (PWA): Installa come App (PWA)
             Connection Security: Sicurezza della connessione
@@ -613,12 +616,15 @@ plugins:
             "📘 User Manual": "📘 Manuel Utilisateur"
             Overview: "Vue d'ensemble"
             Align with the bank: "S'aligner sur la banque"
+            Starting Point, Gaps and Limits: Point de départ, lacunes et limites
             Export from the bank: Exporter depuis la banque
             Getting Started: Premiers Pas
             "1. Register Your Account": "1. Créez votre compte"
             "2. Log In": "2. Connexion"
             "3. Welcome Setup & Quick Tour": "3. Configuration d'accueil et visite rapide"
             "4. Import Your First Statement": "4. Importez votre premier relevé"
+            First Start: Premier démarrage
+            Installation: Installation
             Installation (Docker): Installation (Docker)
             Install as App (PWA): Installer comme App (PWA)
             Connection Security: Sécurité de la connexion
@@ -1131,12 +1137,15 @@ plugins:
             "📘 User Manual": "📘 Manual de Usuario"
             Overview: Resumen
             Align with the bank: Alinear con el banco
+            Starting Point, Gaps and Limits: Punto de partida, huecos y límites
             Export from the bank: Exportar desde el banco
             Getting Started: Primeros Pasos
             "1. Register Your Account": "1. Registra tu cuenta"
             "2. Log In": "2. Inicia sesión"
             "3. Welcome Setup & Quick Tour": "3. Configuración de bienvenida y recorrido rápido"
             "4. Import Your First Statement": "4. Importa tu primer extracto"
+            First Start: Primer inicio
+            Installation: Instalación
             Installation (Docker): Instalación (Docker)
             Install as App (PWA): Instalar como App (PWA)
             Connection Security: Seguridad de la conexión
@@ -1668,13 +1677,15 @@ nav:
       - Overview: user/index.md
       - Getting Started:
           - Overview: user/getting-started/index.md
-          - "1. Register Your Account": user/getting-started/register.md
-          - "2. Log In": user/getting-started/sign-in.md
-          - "3. Welcome Setup & Quick Tour": user/getting-started/welcome.md
-          - "4. Import Your First Statement": user/getting-started/first-import.md
-      - Installation (Docker): user/installation.md
-      - Install as App (PWA): user/pwa.md
-      - Connection Security: user/connection-security.md
+          - First Start:
+              - "1. Register Your Account": user/getting-started/register.md
+              - "2. Log In": user/getting-started/sign-in.md
+              - "3. Welcome Setup & Quick Tour": user/getting-started/welcome.md
+              - "4. Import Your First Statement": user/getting-started/first-import.md
+          - Installation:
+              - Installation (Docker): user/installation.md
+              - Install as App (PWA): user/pwa.md
+              - Connection Security: user/connection-security.md
       - 📊 Dashboard:
           - Overview: user/dashboard/index.md
           - KPI Cards: user/dashboard/kpi-cards.md
@@ -1723,6 +1734,7 @@ nav:
                   - "Step 3: Parse": user/transactions/import/how-to/parse.md
                   - Steps Only When Needed: user/transactions/import/how-to/extra-steps.md
                   - "Step 4: Review and Save": user/transactions/import/how-to/review.md
+                  - Align with the bank: user/transactions/import/how-to/align-with-the-bank.md
               - 📈 Stocks & ETFs:
                   - Interactive Brokers (IBKR): user/transactions/import/ibkr.md
                   - Degiro: user/transactions/import/degiro.md
@@ -1749,7 +1761,7 @@ nav:
                       - Export from the bank: user/transactions/import/credit_agricole/export-from-the-bank.md
                   - Danske Bank:
                       - Overview: user/transactions/import/danske-bank/index.md
-                      - Align with the bank: user/transactions/import/danske-bank/align-with-the-bank.md
+                      - Starting Point, Gaps and Limits: user/transactions/import/danske-bank/align-with-the-bank.md
                   - BUX: user/transactions/import/bux.md
                   - Rabobank: user/transactions/import/rabobank.md
               - 🪙 Crypto:

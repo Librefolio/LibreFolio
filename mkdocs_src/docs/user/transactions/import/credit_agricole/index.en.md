@@ -10,7 +10,11 @@ To import them without counting anything twice, download **both lists and upload
 
 ## 📤 Export from the bank
 
-How to download the account movements and the securities movements, step by step: [Export from the bank](export-from-the-bank.md).
+You download two lists from online banking, the account movements and the securities movements, for the same period.
+
+![Crédit Agricole — account activity export with period warning](../../../../static/broker-guides/CreditAgricole/MovimentiContiTotali/03C_CA_ExportMovimentiContiConWarning.png){ style="max-height: 460px; width: auto; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.15);" }
+
+Step by step: **[Export from the bank](export-from-the-bank.md)**.
 
 ## 🧺 Upload the set {: #upload-the-set }
 
@@ -54,7 +58,7 @@ An account row is never left out for lack of a partner: it is real cash that mov
 
 Imagine the account file ends on 30 June with a balance of 1,000.00 and the next one starts on 1 August with a starting balance of 900.00. Nothing says what happened in July: July is a **hole**.
 
-LibreFolio sees that the balances differ by −100.00 over a period that no file covers, tells you (**No account export covers 01/07 – 31/07**) and, in the **Align with the bank** step, proposes a cash correction of −100.00 on 31/07 (**After the gap**).
+LibreFolio sees that the balances differ by −100.00 over a period that no file covers, tells you (**No account export covers 01/07 – 31/07**) and, in the **[Align with the bank](../how-to/align-with-the-bank.md)** step, proposes a cash correction of −100.00 on 31/07 (**After the gap**).
 
 What to do:
 
