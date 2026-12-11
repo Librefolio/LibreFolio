@@ -45,7 +45,7 @@ A bond quoted per 100 is therefore not simply `quantity × unit_price`. The calc
 When you sell, LibreFolio matches the sale against existing lots using **FIFO** (First In, First Out) to determine:
 
 $$
-\text{Realized P\&L} = Q_{matched} \times (P_{sell} - P_{buy})
+\text{Realized P}\&\text{L} = Q_{matched} \times (P_{sell} - P_{buy})
 $$
 
 Fees are **not** subtracted in this figure: they are allocated to the lots and reported separately. For a short position the sign is reversed, and when the buy and sell currencies differ the realized P&L is not computed (it is empty).
