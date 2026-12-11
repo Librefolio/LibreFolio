@@ -199,7 +199,7 @@ An archive carries what you could not get back; the rest is rebuilt, or belongs 
 - The archive **leaves out `secrets/`**, which you back up separately ([What to Back Up](#what-to-back-up)), unless you make it [secure](backup_restore/secure.md#secure) with `--encrypt`: a secure archive holds the instance key LibreFolio generated.
 - The alternative is to copy the data directory by hand, as below.
 
-### 📦 Simple Backup
+### 📦 Copy by Hand {: #copy-by-hand }
 
 1. **Stop the server**, for the consistency of the database.
 2. **From the project folder**, copy the whole data directory:
