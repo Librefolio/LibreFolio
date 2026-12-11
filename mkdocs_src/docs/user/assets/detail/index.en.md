@@ -18,29 +18,57 @@ From top to bottom:
 
 Draw any of the **24 technical indicators**, another asset or currency pair, or a reference curve over the chart.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals" alt="Asset Signals Panel" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 📈 [Interactive Chart](chart.md)
 
 The price history, or the **[Rolling Return](chart.md#rolling-return)** over a window you choose (1W, 1M, 3M, 1Y or a custom length). Zoom, pan, and convert it to another currency.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-chart-rolling-return" alt="Asset chart in Rolling Return mode with the 1Y window and one comparison asset" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### ✏️ [Data Editor](data-editor.md)
 
 Add, fix or delete prices and events, one by one or from a CSV file.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-editor" alt="Asset Data Editor" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 📐 [Measures](measures.md)
 
 Click two points of the chart to read the change between them.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-measures" alt="Asset Measures Panel" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### 🗂️ [Classification](classification.md)
 
 The sector and country breakdown, at the top of the **Profile** tab, with the asset's description, key figures and details.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-classification" alt="Asset Classification Panel" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 👤 [Profile](profile/index.md)
 
 The **Profile** tab as a whole: what the asset is, the enrichers that read it once a week, **Realign**, **Edit data**, the latest changes and the history of each item.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-profile-changes" alt="The Latest changes panel: the annual cost read by justETF, corrected by hand, then read again" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 📅 [Events](events.md)
 
 Dividends, splits, interest and other asset events, drawn as markers on the chart.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-events" alt="Asset chart with an event marker hovered" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 

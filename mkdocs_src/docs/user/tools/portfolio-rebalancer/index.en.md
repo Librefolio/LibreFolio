@@ -33,10 +33,10 @@ below describe what is different here; where a step works exactly as in the
 PAC, they point to the [PAC allocator](../pac-allocator/index.md) instead of
 repeating it.
 
-- 🎬 **[Scenario, cash, brokers and positions](scenario.md)** — including [Assets and positions](scenario.md#assets-and-positions){: #assets-and-positions }
-- 🔀 **[Routing and targets](routing-targets.md)** — where each Asset is bought, and its [targets](routing-targets.md#targets){: #targets }
-- 🧠 **[Strategy and calculation](strategy.md)** — FX, [Strategy](strategy.md#strategy), Review, and what the engine does
-- 📊 **[Reading the result](result.md){: #reading-the-result }** — the plan, entry by entry and Broker by Broker
+- 🎬 **[1. Scenario, cash, brokers and positions](scenario.md)** — including [Assets and positions](scenario.md#assets-and-positions){: #assets-and-positions }
+- 🔀 **[2. Routing and targets](routing-targets.md)** — where each Asset is bought, and its [targets](routing-targets.md#targets){: #targets }
+- 🧠 **[3. Strategy and calculation](strategy.md)** — FX, [Strategy](strategy.md#strategy), Review, and what the engine does
+- 📊 **[4. Reading the result](result.md){: #reading-the-result }** — the plan, entry by entry and Broker by Broker
 
 ## ⚠️ Limits to know {: #limits }
 

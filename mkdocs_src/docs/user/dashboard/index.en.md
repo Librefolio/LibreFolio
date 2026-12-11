@@ -29,6 +29,10 @@ is performing, and where your money is allocated.
 | **[Growth Chart](charts/growth.md)** | Portfolio value over time in three views: absolute values (Abs), rates of return (%), and the money actually earned (P&L). |
 | **[Allocation Panel](charts/allocation-panel.md)** | What the portfolio is made of, by Type, Sector, Area or Asset, today and over time. |
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="main" alt="The Dashboard Overview: the KPI cards and Cash Balances at the top, then the Portfolio Growth chart in Abs view beside the Asset Allocation donut by type" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 🪙 Cash Balances
 
 The **Cash Balances** panel adds up your cash by currency: USD at one broker and EUR at another show side by side.
@@ -41,6 +45,10 @@ With the broker filter on, it counts only the cash of the selected brokers.
 The **Portfolio risk** panel answers five questions: **How much can it hurt?**, **How does it move?**, **Am I as
 diversified as I think?**, **Am I being paid for this risk?** and **What if…?** See [Risk Tab](risk/index.md).
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-hurt" alt="The How much can it hurt? block: the A bad day, Thirty bad days and The worst fall cards, each with its amount, and their detail lines (the worst day and when, the worst 30 days and when, the worst fall's dates and how long it lasted, recovery needed, Drawdown at risk, Average beyond the threshold, Ulcer index); then Time spent below the peak, and the Distribution of daily returns with the VaR threshold" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 It follows the dashboard's date range and target currency, and covers every broker you own with a share above 0%, or
 only those the broker filter keeps: a subtitle then says the risk is the one of that subset.
 
@@ -50,6 +58,10 @@ only those the broker filter keeps: a subtitle then says the risk is the one of 
 
 The operations of the selected range and brokers, in a list that works like a broker's Transactions tab, with the same
 buttons, columns, row actions and selection bar. See [Transactions](../transactions/index.md).
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="transactions-tab" alt="The Transactions tab of the Dashboard: the operations of the selected range and brokers, in the same list as a broker's Transactions tab" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 - With one broker in the filter, **Import** and **Add Transaction** start on it; with several, you pick the broker in
   the form.
@@ -122,6 +134,10 @@ loaded.* rather than the figures of your previous choice.
 
 When a price or an exchange rate is missing or old on the end date, a banner above the KPI cards says which assets or
 pairs it affects, and how to fix them: [Data Quality Banner](data-quality.md).
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="data-quality-banner" alt="Dashboard data-quality banner with per-asset links: two assets with outdated prices, and a pair with missing exchange rates" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 

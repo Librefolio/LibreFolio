@@ -1,4 +1,4 @@
-# 📊 Reading the result {: #reading-the-result }
+# 📊 4. Reading the result {: #reading-the-result }
 
 A calculated plan opens with the same header as in the PAC: the outcome badges,
 the **Score** with its $\lambda$, **Distance in money** $D/F$, and
@@ -59,3 +59,7 @@ positions too.
 
 - ⚖️ **[Portfolio rebalancer](index.md)** — the steps of the planner and its limits
 - 📊 **[Reading the result in the PAC allocator](../pac-allocator/result.md)** — the outcomes and the header in detail
+
+<nav class="lf-step-nav" markdown>
+[← 3. Strategy and calculation](strategy.md){ .lf-step-nav__prev }
+</nav>

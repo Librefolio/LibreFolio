@@ -1,4 +1,4 @@
-# 🎬 Scenario, cash, brokers and assets
+# 🎬 1. Scenario, cash, brokers and assets
 
 The first four steps of the planner say what money you have, where you can buy and what.
 
@@ -108,6 +108,7 @@ or typed, feeds only the exposure charts of the result, never the calculation.
 
 ---
 
-## 🔗 Next
-
-- 🔀 **[Routing and targets](routing-targets.md)** — which Broker may buy which Asset, and each Asset's target
+<nav class="lf-step-nav" markdown>
+[← PAC allocator](index.md){ .lf-step-nav__prev }
+[2. Routing and targets →](routing-targets.md){ .lf-step-nav__next }
+</nav>

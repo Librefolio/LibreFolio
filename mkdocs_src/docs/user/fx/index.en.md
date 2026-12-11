@@ -66,8 +66,42 @@ the list to one pair; ✕ clears both.
 
 ## 🔮 What's next?
 
-- ➕ **[Adding a Pair](add-pair.md)** — Create a pair with a direct or chain route
-- 🔄 **[Synchronization](sync.md)** — Download rates, by hand or on a schedule
-- 📊 **[Pair Detail Page](detail/index.md)** — Chart, signals, measures, rate editor and providers
-- ⚙️ **[Chart Settings](chart-settings.md)** — Chart look and overlay signals
-- 🔌 **[Providers](providers/index.md)** — The central banks LibreFolio reads, one page each
+### ➕ [Adding a Pair](add-pair.md)
+
+Create a pair with a direct or chain route.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="add-pair-routes" alt="Add Pair — Direct Routes" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+### 🔄 [Synchronization](sync.md)
+
+Download rates, by hand or on a schedule.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="sync-progress" alt="Sync Progress" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+### 📊 [Pair Detail Page](detail/index.md)
+
+Chart, signals, measures, rate editor and providers.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="detail-chart" alt="FX Detail Chart" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+### ⚙️ [Chart Settings](chart-settings.md)
+
+Chart look and overlay signals.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="chart-settings" alt="Chart Settings Modal" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+### 🔌 [Providers](providers/index.md)
+
+The central banks LibreFolio reads, one page each.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="provider-config" alt="Provider Configuration" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>

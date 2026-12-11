@@ -121,6 +121,10 @@ data](provider.md#provider-data-comparison) keeps your choice.
 
 Connect a provider, check its data against your form, change or remove it: [Price provider](provider.md).
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="create-provider-compare" alt="The Provider Data Comparison dialog over the Add Asset form: the TICKER row asking which code is the main one, with the provider's code chosen over the one already saved, which is kept as an alternate; the Type row with its current and provider values as icon badges; and Select All, Deselect All, Cancel and Apply Selected" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ## 🛠️ Edit an asset {: #editing-an-asset }
 
 Change an asset's details or its currency: [Edit an asset](edit.md).
@@ -132,6 +136,10 @@ One asset with all its codes: [Edit identifiers](edit.md#one-instrument-several-
 ## 🗺️ Set the description, sectors and countries {: #set-sector-and-country-distributions }
 
 The description and the sector and country breakdowns: [Description, sectors and countries](profile-data.md).
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="distribution-editor-sector" alt="Sector distribution editor in the Profile data window" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### 📥 Import a distribution from CSV {: #importing-a-distribution-csv }
 
