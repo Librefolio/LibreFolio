@@ -10,7 +10,7 @@ L'en-tête compte les places occupées : **3 / 10 comptes** avec une limite d'ut
 | Administrateur initial [en attente de son lien de configuration](waiting.md#pending-setup) | ✅ |
 | Compte désactivé | ❌ |
 
-**Où la limite est définie :** dans le fichier `.env` de LibreFolio, avec `LIBREFOLIO_MAX_USERS` : « Quand l'instance est pleine » dans [Variables d'environnement](../configuration_accounts.md#user-limit).
+**Où la limite est définie :** dans le fichier `.env` de LibreFolio, avec `LIBREFOLIO_MAX_USERS` : « Quand l'instance est pleine » dans [Variables d'environnement](../configuration_accounts/user_limit.md#user-limit).
 
 Lorsque **Inviter** est désactivé :
 

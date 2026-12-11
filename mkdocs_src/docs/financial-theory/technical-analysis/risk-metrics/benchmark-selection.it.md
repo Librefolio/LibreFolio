@@ -66,7 +66,7 @@ Il selettore del benchmark chiede al motore quali asset abbiano uno storico dei 
 
 ## 📏 La finestra condivisa {: #the-shared-window }
 
-Due serie raramente coprono esattamente le stesse date, quindi il confronto è calcolato sull'**intersezione** dei due calendari: a ogni data condivisa, ciascuna serie contribuisce con i rendimenti maturati dalla data condivisa precedente — per la prima data condivisa, dalla data precedente della serie primaria — composti in un unico valore. Un benchmark quotato nei giorni che la serie primaria salta — un crypto-asset nel fine settimana, accanto a un portafoglio letto nei suoi [giorni di osservazione](data-quality.md#coverage) — conserva quei movimenti.
+Due serie raramente coprono esattamente le stesse date, quindi il confronto è calcolato sull'**intersezione** dei due calendari: a ogni data condivisa, ciascuna serie contribuisce con i rendimenti maturati dalla data condivisa precedente — per la prima data condivisa, dalla data precedente della serie primaria — composti in un unico valore. Un benchmark quotato nei giorni che la serie primaria salta — un crypto-asset nel fine settimana, accanto a un portafoglio letto nei suoi [giorni di osservazione](data-quality/alignment.md#coverage) — conserva quei movimenti.
 
 Tre conseguenze sono pubblicate insieme al risultato.
 
@@ -137,5 +137,5 @@ dove:
 - 📈 **[Beta e rendimento attivo](beta-active-return.md)** — le due cifre che questa scelta determina
 - 🔗 **[Correlazione](correlation.md)** — se il riferimento scelto sia davvero pertinente
 - 📅 **[Annualizzazione osservata](observed-annualization.md)** — perché il fattore è rimisurato sulla sovrapposizione
-- 🧪 **[Qualità dei dati](data-quality.md)** — cosa scarta il calendario condiviso, e come viene riportato
+- 🧪 **[Qualità dei dati](data-quality/index.md)** — cosa scarta il calendario condiviso, e come viene riportato
 - 📐 **[Indice di Sharpe](sharpe-ratio.md)** — la pendenza della linea rischio/rendimento

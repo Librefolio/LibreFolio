@@ -13,7 +13,7 @@ only **extracts** the per-lot accumulators and audit groups, and withholds what 
   [Economic events and degraded pools](#degraded-economic-pools)).
 
 The theory page
-[FIFO Lot Analysis](../../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md)
+[FIFO Lot Analysis](../../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md)
 gives the math in financial terms.
 
 !!! info "Costs without an asset"

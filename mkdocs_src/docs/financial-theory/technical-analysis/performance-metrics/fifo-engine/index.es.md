@@ -4,13 +4,13 @@
 
 Mientras que el [Precio medio de compra (PMC)](../weighted-average-cost.md) fusiona cada adquisición de una posición en un único promedio acumulado, el motor FIFO de LibreFolio hace un seguimiento de los **lotes individuales** —uno por cada tanda de adquisición— a lo largo de todo su ciclo de vida: apertura, cierres parciales, traspasos entre brókers, desdoblamientos y, finalmente, el cierre total.
 
-Esta página describe la **mecánica** de ese motor: cómo se crean, se emparejan y se cierran los lotes. Para consultar las **métricas** derivadas de este motor (rentabilidad abierta/total, escalado qbq, asignación de ingresos, un ejemplo resuelto), véase [Análisis de lotes FIFO](fifo-lot-analysis.md).
+Esta página describe la **mecánica** de ese motor: cómo se crean, se emparejan y se cierran los lotes. Para consultar las **métricas** derivadas de este motor (rentabilidad abierta/total, escalado qbq, asignación de ingresos, un ejemplo resuelto), véase [Análisis de lotes FIFO](fifo-lot-analysis/index.md).
 
 El motor FIFO es independiente de la fuente de precios. Reproduce cantidades, lotes, fragmentos, traspasos y cierres realizados. Los niveles de valoración actuales quedan fuera de él: [Resolución de precios](../portfolio-engine/price-resolution.md) y `LotsAnalysisService` proporcionan los precios de referencia y actuales, así como el comportamiento de estimación a coste.
 
 !!! info "Dos motores, dos preguntas"
 
-    El [Motor de cartera](../index.md) (basado en PMC) responde: _"¿Cuál es mi coste base combinado para esta posición?"_
+    El [Motor de cartera](../portfolio-engine/index.md) (basado en PMC) responde: _"¿Cuál es mi coste base combinado para esta posición?"_
 
     El motor FIFO responde a una pregunta estructuralmente distinta: _"¿Qué tanda concreta de unidades estoy vendiendo y cómo ha rendido exactamente esa tanda?"_
 
@@ -38,6 +38,16 @@ Un **lote** es una tanda económica de adquisición de un activo: una única com
 | **OPEN** | Todavía no se ha emparejado nada — se sigue manteniendo la cantidad original completa |
 | **PARTIALLY_CLOSED** | Parte del lote, pero no todo, se ha emparejado con transacciones opuestas posteriores |
 | **CLOSED** | Todo el lote se ha emparejado — no queda nada abierto |
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> OPEN
+    OPEN --> PARTIALLY_CLOSED: parte emparejada
+    OPEN --> CLOSED: todo emparejado
+    PARTIALLY_CLOSED --> CLOSED: el resto emparejado
+    CLOSED --> [*]
+```
 
 Un lote pasa de OPEN → PARTIALLY_CLOSED → CLOSED estrictamente hacia adelante en el tiempo a medida que el emparejamiento lo consume; nunca se reabre. Independientemente de este ciclo de vida, un lote también puede etiquetarse:
 
@@ -88,9 +98,9 @@ $$
 
 $\text{ClosePrice}$ es el precio unitario de la operación en un SELL, o en un BUY que cierra un lote SHORT. Un ajuste no negocia nada: uno de entrada cierra a su **valor sobrescrito del coste base por unidad**, o a **cero** si no lo tiene. Un ajuste de salida no tiene valor: siempre cierra a **cero**, de modo que cada lote que consume realiza una pérdida igual al coste de esas unidades, sea cual sea el coste base que tenga la fila (véase [Ajustes de salida](../../../instruments/transaction-types/adjustment.md#outgoing-adjustments)).
 
-Por eso dos lotes del mismo activo, comprados en momentos y a precios distintos, pueden mostrar resultados realizados muy diferentes aunque después se emparejen el mismo día al mismo precio — véase el ejemplo resuelto en [Análisis de lotes FIFO](fifo-lot-analysis.md).
+Por eso dos lotes del mismo activo, comprados en momentos y a precios distintos, pueden mostrar resultados realizados muy diferentes aunque después se emparejen el mismo día al mismo precio — véase el ejemplo resuelto en [Análisis de lotes FIFO](fifo-lot-analysis/index.md).
 
-Ambas fórmulas toman los dos precios en la moneda propia del lote. En la moneda objetivo del análisis, cada pata del cierre se convierte a su propia fecha —el coste del lote a la fecha de apertura y el precio de cierre, en su propia moneda, a la fecha de cierre— y el P&L realizado es su diferencia (véase [Lotes en otra moneda](fifo-lot-analysis.md#lots-in-another-currency)).
+Ambas fórmulas toman los dos precios en la moneda propia del lote. En la moneda objetivo del análisis, cada pata del cierre se convierte a su propia fecha —el coste del lote a la fecha de apertura y el precio de cierre, en su propia moneda, a la fecha de cierre— y el P&L realizado es su diferencia (véase [Lotes en otra moneda](fifo-lot-analysis/lots-in-another-currency.md#lots-in-another-currency)).
 
 ---
 
@@ -135,9 +145,9 @@ Los problemas cuantitativos, en cambio, hacen que toda la reconstrucción no sea
 
 ## 🔗 Relacionado
 
-- 🔬 **[Análisis de lotes FIFO](fifo-lot-analysis.md)** — Métricas derivadas de este motor: rentabilidad abierta/total por lote, escalado qbq, asignación de ingresos, ejemplo resuelto
+- 🔬 **[Análisis de lotes FIFO](fifo-lot-analysis/index.md)** — Métricas derivadas de este motor: rentabilidad abierta/total por lote, escalado qbq, asignación de ingresos, ejemplo resuelto
 - 🧭 **[Resolución de precios](../portfolio-engine/price-resolution.md)** — Niveles de valoración usados por el servicio de lotes
-- ⚙️ **[Motor de cartera](../index.md)** — El motor complementario basado en agregados/PMC, y cómo se relacionan ambos
+- ⚙️ **[Motor de cartera](../portfolio-engine/index.md)** — El motor complementario basado en agregados/PMC, y cómo se relacionan ambos
 - 📊 **[Precio medio de compra (PMC)](../weighted-average-cost.md)** — Coste base combinado a nivel de posición
 - 🧬 **[Motor de lotes FIFO (manual del desarrollador)](../../../../developer/backend/transactions/fifo_lot_engine/index.md)** — Análisis en profundidad de la implementación: clases, despacho de eventos, restricciones a nivel de código
 - 📈 **[Resumen de métricas de rendimiento](../index.md)** — Todas las métricas de rendimiento de un vistazo

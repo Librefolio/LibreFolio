@@ -312,6 +312,20 @@ plugins:
             "Email Verification": "Verifica email"
             "Limits of the Verification Emails": "Limiti delle email di verifica"
             "Changing an Email Address": "Cambio dell'indirizzo email"
+            # 92 ADM-B: the pages of Email
+            "Examples by Server": "Esempi per server"
+            "The Email Tab": "La scheda Email"
+            "Configuration Problems": "Problemi di configurazione"
+            "Sending Errors": "Errori di invio"
+            "What the Log Says": "Cosa dice il log"
+            "Security Notes": "Note di sicurezza"
+            # 92 ADM-B: the pages of Accounts and Asset Search
+            "Accounts and Sign-ups": "Account e registrazioni"
+            "When the Instance Is Full": "Quando l'istanza è piena"
+            "Failed Sign-ins": "Accessi falliti"
+            "The Initial Administrator": "L'amministratore iniziale"
+            "Search Order and Active Providers": "Ordine nella ricerca e provider attivi"
+            "Web Search for New Assets": "Ricerca web per nuovi asset"
             # 89 ADMIN-CFG: the pages of Environment Variables
             "Main Options": "Opzioni principali"
             "Server, Data and Logs": "Server, dati e log"
@@ -456,6 +470,17 @@ plugins:
             "🔧 Method": "🔧 Metodo"
             Observed Annualization: Annualizzazione Osservata
             Data Quality: Qualità dei Dati
+            "Which Observation Is the VaR": "Quale Osservazione è il VaR"
+            "Holdings Without Enough History": "Posizioni Senza Storia Sufficiente"
+            "Reshuffled History (Block Bootstrap)": "Storia Rimescolata (Bootstrap a Blocchi)"
+            "Prescribed Regimes": "Regimi Prescritti"
+            "The Normal Curve (GBM)": "La Curva Normale (GBM)"
+            "The Drift Is an Estimate": "Il Drift è una Stima"
+            "Refusals and Size Limits": "Rifiuti e Limiti di Dimensione"
+            "Fresh and Held-Over Prices": "Prezzi Freschi e Riportati"
+            "Shared Calendar and Coverage": "Calendario Comune e Copertura"
+            "Exclusions": "Esclusioni"
+            "Result Status": "Stato del Risultato"
             Weighted Average Cost: Prezzo Medio di Carico
             FIFO Lot Analysis: Analisi Lotti FIFO
             NAV / Net Worth: NAV / Patrimonio Netto
@@ -505,6 +530,22 @@ plugins:
             "Deposited Capital & Total P&L": "Capitale versato & P&L totale"
             "Net Annualized Return": "Rendimento annualizzato netto"
             "Yield on Cost": "Rendimento sul costo"
+            # 92 FIN-A
+            "Return per Lot": "Rendimento per lotto"
+            "Lots in Another Currency": "Lotti in un'altra valuta"
+            "Estimated at Cost": "Stimato al costo"
+            "Income Allocation": "Ripartizione dei proventi"
+            "Costs and Net Metrics": "Costi e metriche nette"
+            "Valuation & Position State": "Valorizzazione e stato della posizione"
+            "Portfolio Aggregation": "Aggregazione del portafoglio"
+            "Three-Pool Cash Model": "Modello di liquidità a tre pool"
+            "Period Contribution & Realized": "Contributo di periodo e realizzato"
+            "Daily Replay": "Replay giornaliero"
+            "Other Period Effects": "Altri effetti del periodo"
+            "Unrealized Change by Currency": "Variazione non realizzata per valuta"
+            "Per-Position Contribution": "Contributo per posizione"
+            "Outgoing Adjustments": "Rettifiche in uscita"
+            "Transfers in the Broker Lines": "Trasferimenti nelle linee dei broker"
             "Drawdown at Risk": "Drawdown a rischio"
             "Conditional Drawdown at Risk": "Drawdown a rischio condizionale"
             "Ulcer Index": "Indice di Ulcer"
@@ -744,6 +785,20 @@ plugins:
             "Email Verification": "Vérification de l'e-mail"
             "Limits of the Verification Emails": "Limites des e-mails de vérification"
             "Changing an Email Address": "Changement d'adresse e-mail"
+            # 92 ADM-B: the pages of Email
+            "Examples by Server": "Exemples par serveur"
+            "The Email Tab": "L’onglet E-mail"
+            "Configuration Problems": "Problèmes de configuration"
+            "Sending Errors": "Erreurs d'envoi"
+            "What the Log Says": "Ce que dit le journal"
+            "Security Notes": "Notes de sécurité"
+            # 92 ADM-B: the pages of Accounts and Asset Search
+            "Accounts and Sign-ups": "Comptes et inscriptions"
+            "When the Instance Is Full": "Quand l’instance est pleine"
+            "Failed Sign-ins": "Connexions échouées"
+            "The Initial Administrator": "L’administrateur initial"
+            "Search Order and Active Providers": "Ordre dans la recherche et fournisseurs actifs"
+            "Web Search for New Assets": "Recherche web pour les nouveaux actifs"
             # 89 ADMIN-CFG: the pages of Environment Variables
             "Main Options": "Options principales"
             "Server, Data and Logs": "Serveur, données et journaux"
@@ -888,6 +943,17 @@ plugins:
             "🔧 Method": "🔧 Méthode"
             Observed Annualization: Annualisation Observée
             Data Quality: Qualité des Données
+            "Which Observation Is the VaR": "Quelle Observation est la VaR"
+            "Holdings Without Enough History": "Positions sans Historique Suffisant"
+            "Reshuffled History (Block Bootstrap)": "Historique Remélangé (Bootstrap par Blocs)"
+            "Prescribed Regimes": "Régimes Prescrits"
+            "The Normal Curve (GBM)": "La Courbe Normale (GBM)"
+            "The Drift Is an Estimate": "La Dérive est une Estimation"
+            "Refusals and Size Limits": "Refus et Limites de Taille"
+            "Fresh and Held-Over Prices": "Prix Frais et Reportés"
+            "Shared Calendar and Coverage": "Calendrier Commun et Couverture"
+            "Exclusions": "Exclusions"
+            "Result Status": "Statut du Résultat"
             Weighted Average Cost: Prix de Revient Unitaire
             FIFO Lot Analysis: Analyse des Lots FIFO
             NAV / Net Worth: NAV / Valeur Nette
@@ -937,6 +1003,22 @@ plugins:
             "Deposited Capital & Total P&L": "Capital versé et P&L total"
             "Net Annualized Return": "Rendement annualisé net"
             "Yield on Cost": "Rendement sur coût"
+            # 92 FIN-A
+            "Return per Lot": "Rendement par lot"
+            "Lots in Another Currency": "Lots dans une autre devise"
+            "Estimated at Cost": "Estimé au coût"
+            "Income Allocation": "Répartition des revenus"
+            "Costs and Net Metrics": "Coûts et métriques nettes"
+            "Valuation & Position State": "Valorisation et état de la position"
+            "Portfolio Aggregation": "Agrégation du portefeuille"
+            "Three-Pool Cash Model": "Modèle de liquidités à trois pools"
+            "Period Contribution & Realized": "Contribution de période et réalisé"
+            "Daily Replay": "Rejeu quotidien"
+            "Other Period Effects": "Autres effets de la période"
+            "Unrealized Change by Currency": "Variation latente par devise"
+            "Per-Position Contribution": "Contribution par position"
+            "Outgoing Adjustments": "Ajustements sortants"
+            "Transfers in the Broker Lines": "Transferts dans les lignes des courtiers"
             "Drawdown at Risk": "Repli à risque"
             "Conditional Drawdown at Risk": "Repli à risque conditionnel"
             "Ulcer Index": "Indice d'Ulcer"
@@ -1176,6 +1258,20 @@ plugins:
             "Email Verification": "Verificación de correo electrónico"
             "Limits of the Verification Emails": "Límites de los correos de verificación"
             "Changing an Email Address": "Cambio de dirección de email"
+            # 92 ADM-B: the pages of Email
+            "Examples by Server": "Ejemplos por servidor"
+            "The Email Tab": "La pestaña Correo"
+            "Configuration Problems": "Problemas de configuración"
+            "Sending Errors": "Errores de envío"
+            "What the Log Says": "Qué dice el registro"
+            "Security Notes": "Notas de seguridad"
+            # 92 ADM-B: the pages of Accounts and Asset Search
+            "Accounts and Sign-ups": "Cuentas y altas de usuario"
+            "When the Instance Is Full": "Cuando la instancia está llena"
+            "Failed Sign-ins": "Inicios de sesión fallidos"
+            "The Initial Administrator": "El administrador inicial"
+            "Search Order and Active Providers": "Orden en la búsqueda y proveedores activos"
+            "Web Search for New Assets": "Búsqueda web de nuevos activos"
             # 89 ADMIN-CFG: the pages of Environment Variables
             "Main Options": "Opciones principales"
             "Server, Data and Logs": "Servidor, datos y registros"
@@ -1320,6 +1416,17 @@ plugins:
             "🔧 Method": "🔧 Método"
             Observed Annualization: Anualización Observada
             Data Quality: Calidad de los Datos
+            "Which Observation Is the VaR": "Qué Observación es el VaR"
+            "Holdings Without Enough History": "Posiciones sin Historial Suficiente"
+            "Reshuffled History (Block Bootstrap)": "Historial Remezclado (Bootstrap por Bloques)"
+            "Prescribed Regimes": "Regímenes Prescritos"
+            "The Normal Curve (GBM)": "La Curva Normal (GBM)"
+            "The Drift Is an Estimate": "La Deriva es una Estimación"
+            "Refusals and Size Limits": "Rechazos y Límites de Tamaño"
+            "Fresh and Held-Over Prices": "Precios Frescos y Arrastrados"
+            "Shared Calendar and Coverage": "Calendario Común y Cobertura"
+            "Exclusions": "Exclusiones"
+            "Result Status": "Estado del Resultado"
             Weighted Average Cost: Precio Medio de Compra
             FIFO Lot Analysis: Análisis de Lotes FIFO
             NAV / Net Worth: NAV / Patrimonio Neto
@@ -1369,6 +1476,22 @@ plugins:
             "Deposited Capital & Total P&L": "Capital depositado y P&L total"
             "Net Annualized Return": "Rendimiento neto anualizado"
             "Yield on Cost": "Rendimiento sobre coste"
+            # 92 FIN-A
+            "Return per Lot": "Rendimiento por lote"
+            "Lots in Another Currency": "Lotes en otra divisa"
+            "Estimated at Cost": "Estimado al coste"
+            "Income Allocation": "Reparto de ingresos"
+            "Costs and Net Metrics": "Costes y métricas netas"
+            "Valuation & Position State": "Valoración y estado de la posición"
+            "Portfolio Aggregation": "Agregación de la cartera"
+            "Three-Pool Cash Model": "Modelo de liquidez de tres pools"
+            "Period Contribution & Realized": "Contribución del período y realizado"
+            "Daily Replay": "Reproducción diaria"
+            "Other Period Effects": "Otros efectos del período"
+            "Unrealized Change by Currency": "Variación no realizada por divisa"
+            "Per-Position Contribution": "Contribución por posición"
+            "Outgoing Adjustments": "Ajustes salientes"
+            "Transfers in the Broker Lines": "Transferencias en las líneas de los brókers"
             "Drawdown at Risk": "Caída en riesgo"
             "Conditional Drawdown at Risk": "Caída en riesgo condicional"
             "Ulcer Index": "Índice de Ulcer"
@@ -1639,9 +1762,19 @@ nav:
                   - Frame Protection: admin/configuration_security/frame_protection.md
                   - The Report-Only Policy: admin/configuration_security/report_only.md
                   - Stopping the Server: admin/configuration_security/shutdown.md
-              - Accounts and Asset Search: admin/configuration_accounts.md
+              - Accounts and Asset Search:
+                  - Overview: admin/configuration_accounts/index.md
+                  - Accounts and Sign-ups: admin/configuration_accounts/sign_ups.md
+                  - When the Instance Is Full: admin/configuration_accounts/user_limit.md
+                  - Failed Sign-ins: admin/configuration_accounts/login_limit.md
+                  - The Initial Administrator: admin/configuration_accounts/initial_admin.md
+                  - Search Order and Active Providers: admin/configuration_accounts/providers.md
+                  - Web Search for New Assets: admin/configuration_accounts/web_search.md
           - Email:
-              - Setup: admin/email.md
+              - Setup:
+                  - Overview: admin/email/index.md
+                  - Examples by Server: admin/email/examples.md
+                  - The Email Tab: admin/email/email_tab.md
               - Links and Messages:
                   - Overview: admin/email_flows/index.md
                   - Emails with a Link: admin/email_flows/public_url.md
@@ -1652,7 +1785,12 @@ nav:
                   - Waiting Accounts: admin/email_flows/verification_waiting.md
                   - Limits of the Verification Emails: admin/email_flows/verification_limits.md
                   - Changing an Email Address: admin/email_flows/email_change.md
-              - Troubleshooting: admin/email_troubleshooting.md
+              - Troubleshooting:
+                  - Overview: admin/email_troubleshooting/index.md
+                  - Configuration Problems: admin/email_troubleshooting/configuration.md
+                  - Sending Errors: admin/email_troubleshooting/sending.md
+                  - What the Log Says: admin/email_troubleshooting/logs.md
+                  - Security Notes: admin/email_troubleshooting/security.md
           - Global Settings:
               - Overview: admin/settings/index.md
               - Change a Setting: admin/settings/change.md
@@ -1787,11 +1925,23 @@ nav:
               - Overview: financial-theory/technical-analysis/performance-metrics/index.md
               - ⚙️ Portfolio Engine:
                   - Overview: financial-theory/technical-analysis/performance-metrics/portfolio-engine/index.md
+                  - Valuation & Position State: financial-theory/technical-analysis/performance-metrics/portfolio-engine/position-state.md
+                  - Portfolio Aggregation: financial-theory/technical-analysis/performance-metrics/portfolio-engine/portfolio-aggregation.md
+                  - Three-Pool Cash Model: financial-theory/technical-analysis/performance-metrics/portfolio-engine/cash-pools.md
+                  - Period Contribution & Realized: financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-contribution.md
+                  - Daily Replay: financial-theory/technical-analysis/performance-metrics/portfolio-engine/daily-replay.md
                   - Price Resolution: financial-theory/technical-analysis/performance-metrics/portfolio-engine/price-resolution.md
                   - NAV / Net Worth: financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md
                   - Book Value: financial-theory/technical-analysis/performance-metrics/portfolio-engine/book-value.md
-                  - Period P&L: financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md
-                  - Deposited Capital & Total P&L: financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md
+                  - Period P&L:
+                      - Overview: financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md
+                      - Other Period Effects: financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/other-effects.md
+                      - Unrealized Change by Currency: financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/by-currency.md
+                      - Per-Position Contribution: financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/per-position.md
+                  - Deposited Capital & Total P&L:
+                      - Overview: financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md
+                      - Outgoing Adjustments: financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/outgoing-adjustments.md
+                      - Transfers in the Broker Lines: financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/broker-lines.md
                   - Timing Effect: financial-theory/technical-analysis/performance-metrics/portfolio-engine/timing-effect.md
                   - ROI: financial-theory/technical-analysis/performance-metrics/portfolio-engine/roi.md
                   - TWRR: financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md
@@ -1800,7 +1950,13 @@ nav:
                   - Yield on Cost: financial-theory/technical-analysis/performance-metrics/portfolio-engine/yield-on-cost.md
               - 🔬 FIFO Engine:
                   - Overview: financial-theory/technical-analysis/performance-metrics/fifo-engine/index.md
-                  - FIFO Lot Analysis: financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md
+                  - FIFO Lot Analysis:
+                      - Overview: financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md
+                      - Return per Lot: financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/lot-returns.md
+                      - Lots in Another Currency: financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/lots-in-another-currency.md
+                      - Estimated at Cost: financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/estimated-at-cost.md
+                      - Income Allocation: financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/income-allocation.md
+                      - Costs and Net Metrics: financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/costs.md
               - Weighted Average Cost: financial-theory/technical-analysis/performance-metrics/weighted-average-cost.md
           - ⚠️ Risk Metrics:
               - Overview: financial-theory/technical-analysis/risk-metrics/index.md
@@ -1810,7 +1966,9 @@ nav:
                   - Drawdown at Risk: financial-theory/technical-analysis/risk-metrics/drawdown-at-risk.md
                   - Conditional Drawdown at Risk: financial-theory/technical-analysis/risk-metrics/conditional-drawdown-at-risk.md
                   - Ulcer Index: financial-theory/technical-analysis/risk-metrics/ulcer-index.md
-                  - Value at Risk: financial-theory/technical-analysis/risk-metrics/value-at-risk.md
+                  - Value at Risk:
+                      - Overview: financial-theory/technical-analysis/risk-metrics/value-at-risk/index.md
+                      - "Which Observation Is the VaR": financial-theory/technical-analysis/risk-metrics/value-at-risk/order-statistic.md
                   - Conditional Value at Risk: financial-theory/technical-analysis/risk-metrics/conditional-value-at-risk.md
                   - Worst Realization: financial-theory/technical-analysis/risk-metrics/worst-realization.md
               - "📈 How Does It Move?":
@@ -1827,12 +1985,25 @@ nav:
                   - Beta & Active Return: financial-theory/technical-analysis/risk-metrics/beta-active-return.md
                   - Benchmark Selection: financial-theory/technical-analysis/risk-metrics/benchmark-selection.md
               - "🎲 What If…?":
-                  - Historical Replay: financial-theory/technical-analysis/risk-metrics/historical-replay.md
+                  - Historical Replay:
+                      - Overview: financial-theory/technical-analysis/risk-metrics/historical-replay/index.md
+                      - "Holdings Without Enough History": financial-theory/technical-analysis/risk-metrics/historical-replay/missing-history.md
                   - Hypothetical Shock: financial-theory/technical-analysis/risk-metrics/hypothetical-shock.md
-                  - Simulation — What the Model Assumes: financial-theory/technical-analysis/risk-metrics/simulation-modes.md
+                  - Simulation — What the Model Assumes:
+                      - Overview: financial-theory/technical-analysis/risk-metrics/simulation-modes/index.md
+                      - "Reshuffled History (Block Bootstrap)": financial-theory/technical-analysis/risk-metrics/simulation-modes/bootstrap.md
+                      - "Prescribed Regimes": financial-theory/technical-analysis/risk-metrics/simulation-modes/regimes.md
+                      - "The Normal Curve (GBM)": financial-theory/technical-analysis/risk-metrics/simulation-modes/normal-curve.md
+                      - "The Drift Is an Estimate": financial-theory/technical-analysis/risk-metrics/simulation-modes/drift.md
+                      - "Refusals and Size Limits": financial-theory/technical-analysis/risk-metrics/simulation-modes/limits.md
               - 🔧 Method:
                   - Observed Annualization: financial-theory/technical-analysis/risk-metrics/observed-annualization.md
-                  - Data Quality: financial-theory/technical-analysis/risk-metrics/data-quality.md
+                  - Data Quality:
+                      - Overview: financial-theory/technical-analysis/risk-metrics/data-quality/index.md
+                      - "Fresh and Held-Over Prices": financial-theory/technical-analysis/risk-metrics/data-quality/freshness.md
+                      - "Shared Calendar and Coverage": financial-theory/technical-analysis/risk-metrics/data-quality/alignment.md
+                      - "Exclusions": financial-theory/technical-analysis/risk-metrics/data-quality/exclusions.md
+                      - "Result Status": financial-theory/technical-analysis/risk-metrics/data-quality/result-status.md
       - 📖 Fundamentals:
           - Overview: financial-theory/fundamentals/index.md
           - Day Count Conventions: financial-theory/fundamentals/day-count.md
@@ -2176,7 +2347,12 @@ nav:
                       - Privacy Masking: developer/frontend/state/app-state/privacy-masking.md
                       - Page Busy: developer/frontend/state/app-state/page-busy.md
                   - Reference State: developer/frontend/state/reference-state.md
-                  - Domain State: developer/frontend/state/domain-state.md
+                  - Domain State:
+                      - Overview: developer/frontend/state/domain-state.md
+                      - The Report Cache: developer/frontend/state/domain-state/report-cache.md
+                      - The Signal Bus: developer/frontend/state/domain-state/mutation-bus.md
+                      - How a Page Uses the Cache: developer/frontend/state/domain-state/page-cache.md
+                      - Lazy Sections After a Failure: developer/frontend/state/domain-state/lazy-retry.md
                   - Transaction Staging:
                       - Overview: developer/frontend/state/transaction-draft.md
                       - Pending Operations: developer/frontend/state/transaction-draft/pending-ops.md
@@ -2235,7 +2411,13 @@ nav:
                           - TreeSelect: developer/frontend/components/core-ui/select/tree-select.md
                           - Domain Selects: developer/frontend/components/core-ui/select/domain-selects.md
                           - AssetPickerPanel: developer/frontend/components/core-ui/select/asset-picker-panel.md
-                  - Transaction Form: developer/frontend/components/features/transaction-form.md
+                  - 📝 Transaction Form:
+                      - Overview: developer/frontend/components/features/transaction-form.md
+                      - Linked Event: developer/frontend/components/features/transaction-form/linked-event.md
+                      - Pairs and FX: developer/frontend/components/features/transaction-form/pairs.md
+                      - Client-Side Validation: developer/frontend/components/features/transaction-form/validation.md
+                      - Cost Basis: developer/frontend/components/features/transaction-form/cost-basis.md
+                      - Linked Charges: developer/frontend/components/features/transaction-form/linked-charges.md
                   - 📥 Import Wizard:
                       - Overview: developer/frontend/components/features/import-wizard.md
                       - Broker Mismatch: developer/frontend/components/features/import-wizard/broker-mismatch.md

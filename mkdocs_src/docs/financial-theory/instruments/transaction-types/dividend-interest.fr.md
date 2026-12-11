@@ -83,7 +83,7 @@ Le montant retenu est généralement enregistré comme une transaction `TAX` dis
 
 - 💰 **[Événements liés aux dividendes](../asset-events/dividend.md)** — Comment les dividendes affectent le prix des actifs
 - 📈 **[Événements liés aux intérêts](../asset-events/interest.md)** — Mécanismes d’accumulation et de coupons
-- 🔬 **[Analyse des lots FIFO](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md#income-allocation-across-lots)** — Comment les revenus sont répartis au prorata entre les lots ouverts
+- 🔬 **[Analyse des lots FIFO](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/income-allocation.md#income-allocation-across-lots)** — Comment les revenus sont répartis au prorata entre les lots ouverts
 - 💰 **[Fiscalité](../../fundamentals/taxation.md)** — Traitement fiscal du rendement
 - 🏛️ **[Obligations](../asset-types/bonds.md)** — Le principal actif productif d’intérêts
 - 📈 **[Actions](../asset-types/stocks.md)** — La principale classe d’actifs versant des dividendes

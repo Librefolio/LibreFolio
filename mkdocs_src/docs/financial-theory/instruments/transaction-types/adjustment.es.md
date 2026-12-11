@@ -59,11 +59,11 @@ Un ajuste positivo no se puede guardar sin un coste base: introdúcelo o elige *
 
 Los ajustes con cantidad negativa **disminuyen** la posición: unidades donadas, enviadas a una cuenta que LibreFolio no rastrea o eliminadas mediante una corrección. Ese ajuste **no tiene valor** —solo reduce la cantidad—, por lo que no admite **sobrescritura del coste base**:
 
-- **Capital y rentabilidades**: no sale capital, por lo que el ajuste no es un flujo para la [base de capital](../../technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md#outgoing-adjustments), TWRR o MWRR: el valor de las unidades sale del NAV, y los cálculos de rentabilidad lo interpretan como una pérdida.
+- **Capital y rentabilidades**: no sale capital, por lo que el ajuste no es un flujo para la [base de capital](../../technical-analysis/performance-metrics/portfolio-engine/deposited-capital/outgoing-adjustments.md#outgoing-adjustments), TWRR o MWRR: el valor de las unidades sale del NAV, y los cálculos de rentabilidad lo interpretan como una pérdida.
 - **Precio medio de compra**: la posición renuncia al precio medio de compra de esas unidades, por lo que el precio medio de compra (PMC) de lo que queda no cambia.
-- **P&L realizado**: las unidades salen a **cero**, por lo que el ajuste realiza un importe negativo igual a su coste, $-q \times \text{AverageCost}$, en el panel. Los lotes FIFO consumen los lotes abiertos del bróker empezando por los más antiguos, como hace una venta, y los cierran a cero: $q$ unidades tomadas de un lote realizan $-q \times \text{LotUnitCost}$, sin ingresos.
+- **P&L realizado**: las unidades salen a **cero**, por lo que el ajuste realiza un importe negativo igual a su coste, $-q \times \text{AverageCost}$, en el panel. Los lotes consumen los lotes abiertos del bróker en el orden del [método de emparejamiento](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md#fifo-or-lifo), como hace una venta, y los cierran a cero: $q$ unidades tomadas de un lote realizan $-q \times \text{LotUnitCost}$, sin ingresos.
 
-Para registrar unidades que salieron a cambio de dinero, usa una **Venta**. La API rechaza un coste base en un ajuste saliente (`costBasisNotAllowed`); uno almacenado en dicha fila por una versión anterior permanece en la base de datos, pero se ignora. Un ajuste vinculado a un **desdoblamiento** es la excepción: el desdoblamiento solo reparte el coste ya existente entre la nueva cantidad y no realiza nada.
+Para registrar unidades que salieron a cambio de dinero, usa una **Venta**. La API rechaza un coste base en un ajuste saliente (`costBasisNotAllowed`). Un ajuste vinculado a un **desdoblamiento** es la excepción: el desdoblamiento solo reparte el coste ya existente entre la nueva cantidad y no realiza nada.
 
 !!! example "Dos acciones regaladas"
 
@@ -73,6 +73,10 @@ Para registrar unidades que salieron a cambio de dinero, usa una **Venta**. La A
     - P&L realizado: $0 - 2 \times 50 = -100$; P&L no realizado: $8 \times (80 - 50) = +240$;
     - P&L total: $640 - 500 = +140$, es decir, $-100 + 240$;
     - el TWRR del día: $640 / 800 - 1 = -20\%$, ya que ningún flujo compensa el valor que salió.
+
+??? info "Datos de una versión anterior"
+
+    Un ajuste saliente guardado por una versión anterior puede contener todavía un coste base. Permanece en la base de datos y se ignora: el ajuste no tiene valor.
 
 ### 🏦 Coste base automático en transferencias y registros semilla
 

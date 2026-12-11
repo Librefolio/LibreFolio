@@ -2,7 +2,7 @@
 
 Conditional Value at Risk takes over exactly where Value at Risk stops: it measures the average loss in the cases where the Value at Risk threshold was in fact breached.
 
-[Value at Risk](value-at-risk.md) says **where the tail begins**. This says **how deep it goes**. That is the whole difference, and it is why this is the figure the section leads with.
+[Value at Risk](value-at-risk/index.md) says **where the tail begins**. This says **how deep it goes**. That is the whole difference, and it is why this is the figure the section leads with.
 
 ---
 
@@ -32,25 +32,35 @@ The average therefore weights that boundary observation by the fraction of it th
 
 ---
 
-## 📐 The Correction, and What It Does to Your Number {: #the-correction }
+## 📐 The Coherent Estimator {: #the-correction }
 
-This is a change to a number you may already have seen. The earlier estimator took a **uniform** average over the tail; the current one applies the fractional weighting described above.
+The computation is the coherent estimator of Acerbi and Tasche (Rockafellar and Uryasev). With the $T$ losses sorted
+worst first, $m = (1 - c) \cdot T$ and $k = \lfloor m \rfloor$:
 
-!!! warning "The new figure is not merely different — it is less optimistic"
+$$
+CVaR_c = \frac{1}{m} \left( \sum_{j=1}^{k} L_{(j)} + (m - k)\, L_{(k+1)} \right)
+$$
 
-    The correction moves the Conditional Value at Risk **upward at every confidence level**, in every sample of a measurement study of 2,000 simulated series: 2,000 out of 2,000, without a single exception in either direction.
+the sum of the $k$ worst losses plus the fraction $m - k$ of the next one, divided by $m$.
 
-    That direction is the point. The previous figure was **understating the tail**: it reported the average bad case as milder than the data said. A user who sees this number rise is not seeing a new methodology produce an arbitrary difference — they are seeing an optimistic estimate replaced by an accurate one.
+!!! example "250 days at 95%"
 
-The size of the old understatement was measured at about **0.27%** on the 2,000 samples of that study (the code documents this as the bias of the previous estimator).
+    $m = 12.5$ and $k = 12$: the twelve worst losses count in full, the 13th counts for half, and the total is divided
+    by 12.5.
 
-**The shift is expected to grow with the confidence level**, and the reason follows from the mechanism: the higher the level, the fewer observations lie in the tail, so the single partially-included one carries a larger share of the average. At 99% a handful of observations decide the figure, and mis-weighting one of them moves the result more than it would at 90%.
+!!! warning "A uniform average reads the tail as shallower"
 
-!!! info "The corrected figure is the coherent estimator"
+    Counting the boundary observation whole gives every tail observation the same weight, and that observation is the
+    smallest loss of the tail. Across 2,000 simulated series the uniform average came out lower than the coherent one
+    in every single series, by about 0.27% of its value on average: it reports the average bad case as milder than the data say.
 
-    The current computation is the coherent estimator of Acerbi and Tasche (Rockafellar and Uryasev): the sum of the $k = \lfloor m \rfloor$ worst losses plus the fraction $m - k$ of the next one, divided by $m = (1 - \text{confidence}) \times T$.
+The gap between the two grows with the confidence level: the higher the level, the fewer observations lie in the tail,
+so the single partially included one carries a larger share of the average. At 99% a handful of observations decide
+the figure.
 
-The threshold figure moves too, though under a far narrower condition: the [Value at Risk](value-at-risk.md) reported alongside this one changes only when the observation count is divisible in the way the confidence level requires, and where it does change it jumps by a whole observation rather than drifting slightly. The rule, and how to check a particular case, is set out under [what the correction changes](value-at-risk.md#what-the-correction-changes). The two are distinct changes that happen to arrive together: this one is to how the tail is averaged, not to where the tail starts.
+The [Value at Risk](value-at-risk/index.md) beside this figure is the observation at position $\lceil m \rceil$ — see
+[Which Observation Is the VaR](value-at-risk/order-statistic.md#what-the-correction-changes). The two answer different
+questions: this one how the tail is averaged, that one where the tail starts.
 
 ---
 
@@ -72,7 +82,7 @@ Read this figure as *how bad it gets when it goes bad* — the average outcome a
 
 !!! warning "It is still bounded by the history it was given"
 
-    Averaging the tail does not conjure losses the portfolio never experienced. If the window contains no severe episode, the tail it averages is a mild one — the measure will report honestly on a history that simply has not been tested. A [Historical Replay](historical-replay.md) or a [Hypothetical Shock](hypothetical-shock.md) is how a scenario outside the window enters the analysis.
+    Averaging the tail does not conjure losses the portfolio never experienced. If the window contains no severe episode, the tail it averages is a mild one — the measure will report honestly on a history that simply has not been tested. A [Historical Replay](historical-replay/index.md) or a [Hypothetical Shock](hypothetical-shock.md) is how a scenario outside the window enters the analysis.
 
 !!! warning "It describes severity, not likelihood"
 
@@ -82,8 +92,8 @@ Read this figure as *how bad it gets when it goes bad* — the average outcome a
 
 ## 🔗 Related {: #related }
 
-- 📉 **[Value at Risk](value-at-risk.md)** — the threshold this figure averages beyond
+- 📉 **[Value at Risk](value-at-risk/index.md)** — the threshold this figure averages beyond
 - 📉 **[Max Drawdown](max-drawdown.md)** — the worst cumulative fall along the path
 - 📊 **[Volatility](volatility.md)** — dispersion in both directions, rather than the loss tail alone
 - ⚡ **[Hypothetical Shock](hypothetical-shock.md)** — a scenario the observed history never contained
-- 🧪 **[Data Quality](data-quality.md)** — the window the tail was drawn from
+- 🧪 **[Data Quality](data-quality/index.md)** — the window the tail was drawn from

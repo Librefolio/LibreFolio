@@ -55,7 +55,7 @@ La recherche du compte et l'envoi viennent après la réponse : personne ne peut
 - **Le compte** est trouvé comme le fait la connexion : nom d'utilisateur ou adresse e-mail. L'e-mail est envoyé à son adresse.
 - **Le lien** remplace les liens de réinitialisation que des demandes antérieures ont envoyés au compte. Un lien créé par un administrateur, en revanche, n'est jamais annulé par une demande.
 
-C'est sûr car modifier l'adresse e-mail d'un compte demande le mot de passe actuel ([Profil](../../user/settings/profile.md)) : voir [Notes de sécurité](../email_troubleshooting.md#security).
+C'est sûr car modifier l'adresse e-mail d'un compte demande le mot de passe actuel ([Profil](../../user/settings/profile.md)) : voir [Notes de sécurité](../email_troubleshooting/security.md#security).
 
 **La page de connexion :**
 

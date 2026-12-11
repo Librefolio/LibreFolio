@@ -59,11 +59,11 @@ A positive adjustment cannot be saved without a cost basis: enter one, or choose
 
 Adjustments with negative quantity **decrease** the position: units given away, sent to an account LibreFolio does not track, or removed by a correction. Such an adjustment **has no value** — it only lowers the quantity — so it takes no **Cost Basis Override**:
 
-- **Capital and returns**: no capital leaves, so the adjustment is no flow for the [capital baseline](../../technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md#outgoing-adjustments), TWRR or MWRR: the value of the units leaves the NAV, and the returns read it as a loss.
+- **Capital and returns**: no capital leaves, so the adjustment is no flow for the [capital baseline](../../technical-analysis/performance-metrics/portfolio-engine/deposited-capital/outgoing-adjustments.md#outgoing-adjustments), TWRR or MWRR: the value of the units leaves the NAV, and the returns read it as a loss.
 - **Average cost**: the position gives up the average cost of those units, so the average cost (WAC) of what remains does not change.
-- **Realized**: the units leave at **zero**, so the adjustment realizes minus their cost, $-q \times \text{AverageCost}$ on the Dashboard. The FIFO lots consume the broker's open lots oldest first, as a sale does, and close them at zero: $q$ units taken from a lot realize $-q \times \text{LotUnitCost}$, with no proceeds.
+- **Realized**: the units leave at **zero**, so the adjustment realizes minus their cost, $-q \times \text{AverageCost}$ on the Dashboard. The lots consume the broker's open lots in the order of the [matching method](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md#fifo-or-lifo), as a sale does, and close them at zero: $q$ units taken from a lot realize $-q \times \text{LotUnitCost}$, with no proceeds.
 
-To record units that left for money, use a **Sell**. The API refuses a cost basis on an outgoing adjustment (`costBasisNotAllowed`); one stored on such a row by an earlier version stays in the database but is ignored. An adjustment linked to a **split** is the exception: the split only spreads the cost already held over the new quantity, and realizes nothing.
+To record units that left for money, use a **Sell**. The API refuses a cost basis on an outgoing adjustment (`costBasisNotAllowed`). An adjustment linked to a **split** is the exception: the split only spreads the cost already held over the new quantity, and realizes nothing.
 
 !!! example "Two shares given away"
 
@@ -73,6 +73,10 @@ To record units that left for money, use a **Sell**. The API refuses a cost basi
     - realized: $0 - 2 \times 50 = -100$; unrealized: $8 \times (80 - 50) = +240$;
     - Total P&L: $640 - 500 = +140$, that is $-100 + 240$;
     - the day's TWRR: $640 / 800 - 1 = -20\%$, since no flow offsets the value that left.
+
+??? info "Data from an earlier version"
+
+    An outgoing adjustment saved by an earlier version may still hold a cost basis. It stays in the database and is ignored: the adjustment has no value.
 
 ### 🏦 Automatic Cost Basis on Transfers and Seeds
 

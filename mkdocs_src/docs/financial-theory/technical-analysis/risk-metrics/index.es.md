@@ -17,7 +17,7 @@ Cada página de esta sección existe para responder a una de cuatro preguntas, o
 | **[Caída en riesgo](drawdown-at-risk.md)** | La caída en riesgo aplica la idea de cuantil a las caídas en lugar de a las rentabilidades: es la profundidad de caída que no debería superarse en un nivel de confianza elegido. |
 | **[Caída en riesgo condicional](conditional-drawdown-at-risk.md)** | La caída en riesgo condicional promedia las caídas que sí superaron el umbral de caída en riesgo, y responde hasta qué punto se profundiza la caída una vez superado ese punto. |
 | **[Índice de Ulcer](ulcer-index.md)** | El índice de Ulcer combina cuánto cae una cartera con cuánto tiempo permanece abajo, de modo que una caída leve que persiste puede puntuar peor que una pronunciada que se recupera rápidamente. |
-| **[Valor en riesgo](value-at-risk.md)** | Una pregunta deliberadamente acotada: en un horizonte dado y a un nivel de confianza elegido, ¿cuál es la pérdida que no debería superarse? |
+| **[Valor en riesgo](value-at-risk/index.md)** | Una pregunta deliberadamente acotada: en un horizonte dado y a un nivel de confianza elegido, ¿cuál es la pérdida que no debería superarse? |
 | **[VaR condicional](conditional-value-at-risk.md)** | El VaR condicional toma el relevo exactamente donde se detiene el valor en riesgo: la pérdida promedio en los casos en que el umbral de valor en riesgo sí se superó. |
 | **[Peor realización](worst-realization.md)** | La rentabilidad de un solo período menos favorable observada realmente en el historial disponible: un hecho observado, no una estimación. |
 
@@ -54,16 +54,16 @@ Las contrapartes positivas de las medidas anteriores, leídas en los mismos día
 
 | Métrica | Qué pregunta responde |
 |--------|-----------------|
-| **[Repetición histórica](historical-replay.md)** | Qué harían los movimientos de un episodio pasado real a la cartera tal como está compuesta hoy. |
+| **[Repetición histórica](historical-replay/index.md)** | Qué harían los movimientos de un episodio pasado real a la cartera tal como está compuesta hoy. |
 | **[Choque hipotético](hypothetical-shock.md)** | Sustituye el episodio histórico por uno elegido, lo que permite probar un escenario que el historial disponible nunca contuvo. |
-| **[Modos de simulación](simulation-modes.md)** | Cada modo se basa en sus propios supuestos, y esos supuestos determinan tanto lo que sus resultados no pueden decir como lo que sí pueden decir. |
+| **[Modos de simulación](simulation-modes/index.md)** | Cada modo se basa en sus propios supuestos, y esos supuestos determinan tanto lo que sus resultados no pueden decir como lo que sí pueden decir. |
 
 ### 🔧 Método {: #method }
 
 | Página | Qué pregunta responde |
 |------|-----------------|
 | **[Anualización observada](observed-annualization.md)** | Cómo una cifra por período se convierte en anual, con el número de períodos por año medido a partir de los datos en lugar de suponerse de antemano. |
-| **[Calidad de datos](data-quality.md)** | Una cifra de riesgo es tan fiable como las observaciones que la respaldan, por lo que la cantidad y la actualidad de los datos subyacentes forman parte de la lectura del resultado. |
+| **[Calidad de datos](data-quality/index.md)** | Una cifra de riesgo es tan fiable como las observaciones que la respaldan, por lo que la cantidad y la actualidad de los datos subyacentes forman parte de la lectura del resultado. |
 
 ---
 

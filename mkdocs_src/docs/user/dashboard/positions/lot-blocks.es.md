@@ -8,7 +8,7 @@
 
 - **Precio de mercado** — discontinuo donde LibreFolio lo estima a partir de tu última operación → [Cadena de precios de valoración](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md#valuation-price-chain)
 - **PMC** — una línea por bróker y una línea **Combinada** discontinua cuando el activo está en varios → [Precio medio de compra (PMC)](../../../financial-theory/technical-analysis/performance-metrics/weighted-average-cost.md)
-- **Burbujas** — una por lote largo, en su rentabilidad total, entre los marcadores de tus transacciones y pagos → [Análisis de lotes FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md)
+- **Burbujas** — una por lote largo, en su rentabilidad total, entre los marcadores de tus transacciones y pagos → [Análisis de lotes FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md)
 
 **Cómo leerlo**
 
@@ -38,8 +38,8 @@ Todos los lotes con sus cifras, siguiendo el filtro y la selección del panel.
 
 **Métricas mostradas**
 
-- **Fecha de apertura**, **P&L total**, **Rentabilidad total**, **Anualizada**, **Valor actual**, **Cantidad abierta** y **Custodia**, con una fila de **Totales** → [Análisis de lotes FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md)
-- **Ingresos** cuando un lote recibió alguno, y **Comisiones**, **Impuestos**, **P&L neto** y **Rentabilidad neta** cuando un lote soporta costes → [Costes y métricas netas](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md#costs-and-net-metrics)
+- **Fecha de apertura**, **P&L total**, **Rentabilidad total**, **Anualizada**, **Valor actual**, **Cantidad abierta** y **Custodia**, con una fila de **Totales** → [Análisis de lotes FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md)
+- **Ingresos** cuando un lote recibió alguno, y **Comisiones**, **Impuestos**, **P&L neto** y **Rentabilidad neta** cuando un lote soporta costes → [Costes y métricas netas](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/costs.md#costs-and-net-metrics)
 
 **Cómo leerlo**
 
@@ -54,7 +54,7 @@ Todos los lotes con sus cifras, siguiendo el filtro y la selección del panel.
 
 **Métricas mostradas**
 
-- **Valor** — **Valor residual**, **Ingresos por venta** e **Ingresos acumulados** apilados hasta el **Valor integral**, frente al **Valor de apertura** → [Análisis de lotes FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md)
+- **Valor** — **Valor residual**, **Ingresos por venta** e **Ingresos acumulados** apilados hasta el **Valor integral**, frente al **Valor de apertura** → [Análisis de lotes FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md)
 - **Rentabilidad** — el resultado desde la apertura, en dinero (**Abs**) o en porcentaje (**%**): una **Rentabilidad agregada**, más una línea por lote cuando comparas varios
 
 **Cómo leerlo**
@@ -69,8 +69,8 @@ Toda la historia de un lote. Ábrelo con **Ver detalle del lote** (⋮) o hacien
 
 **Métricas mostradas**
 
-- **Resumen** — valor de apertura y actual, producto de la venta, **P&L FIFO**, **P&L total**, **Rentabilidad total** y **Rendimiento en efectivo** cuando el lote recibió ingresos → [Análisis de lotes FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md)
-- **Desglose neto** — el P&L total menos las comisiones e impuestos asignados al lote → [Costes y métricas netas](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md#costs-and-net-metrics)
+- **Resumen** — valor de apertura y actual, producto de la venta, **P&L FIFO**, **P&L total**, **Rentabilidad total** y **Rendimiento en efectivo** cuando el lote recibió ingresos → [Análisis de lotes FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md)
+- **Desglose neto** — el P&L total menos las comisiones e impuestos asignados al lote → [Costes y métricas netas](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/costs.md#costs-and-net-metrics)
 - **Custodia actual** e **Historial** — dónde está el lote ahora y todos los eventos desde su apertura. Una transferencia entre dos de tus brókeres se muestra como dos filas, *A → En tránsito* y *En tránsito → B*, incluso cuando las unidades salen y llegan el mismo día
 
 **Cómo leerlo**

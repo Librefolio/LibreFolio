@@ -43,7 +43,7 @@ Trois autres limites restent telles quelles. Ce ne sont pas des compteurs d'e-ma
 
 | Limite | S'applique à |
 | --- | --- |
-| La limite de connexion sur les **mots de passe erronés** ([Connexions échouées](../configuration_accounts.md#login-limit)) | **Renvoyer le lien**, qui la partage avec la page de connexion. |
+| La limite de connexion sur les **mots de passe erronés** ([Connexions échouées](../configuration_accounts/login_limit.md#login-limit)) | **Renvoyer le lien**, qui la partage avec la page de connexion. |
 | **3 e-mails par heure vers la même boîte aux lettres** | LibreFolio ne peut pas servir à inonder l'adresse de quelqu'un d'autre. |
 | **1 e-mail toutes les 5 minutes, et 3 par heure, pour le même compte** | **Renvoyer le lien**. |
 

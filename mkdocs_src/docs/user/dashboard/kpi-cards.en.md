@@ -26,9 +26,9 @@ How much money did your investments make in the selected period? The **Period P&
 
 **Metrics shown**
 
-- **Period P&L** — the big number: $\text{NAV}_{\text{end}} - \text{NAV}_{\text{start}} - \text{Net flows}$, the net flows being the capital you moved in or out → [Period P&L](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md)
+- **Period P&L** — the big number: $\text{NAV}_{\text{end}} - \text{NAV}_{\text{start}} - \text{Net flows}$, the net flows being the capital you moved in or out → [Period P&L](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md)
 - **The line under it** — for example `-1,141 € (-1.95%)`: how much your Total P&L moved since yesterday, and that change as a percentage of yesterday's portfolio value (panel below)
-- **Unrealized change** — how the unrealized gain or loss of your holdings moved over the period, exchange-rate effect included → [Period PnL](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md)
+- **Unrealized change** — how the unrealized gain or loss of your holdings moved over the period, exchange-rate effect included → [Period PnL](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md)
 - **Sales** — the realized gain or loss of the period's sales, against the average cost of the units sold. An adjustment that removes units has no value: it counts here as a sale for nothing, a loss of what those units cost (see [Outgoing Adjustments](../../financial-theory/instruments/transaction-types/adjustment.md#outgoing-adjustments)) → [Weighted Average Cost](../../financial-theory/technical-analysis/performance-metrics/weighted-average-cost.md)
 - **Income** — what your assets and your cash paid you: dividends, interest (coupons and P2P interest included) and [Rewards](../../financial-theory/instruments/transaction-types/reward.md) at their value on receipt; its tooltip gives the three figures → [Dividend & Interest](../../financial-theory/instruments/transaction-types/dividend-interest.md)
 - **Fees & taxes** — commissions and taxes recorded as transactions; hover the row for the split → [Fee & Tax](../../financial-theory/instruments/transaction-types/fee.md)
@@ -36,7 +36,7 @@ How much money did your investments make in the selected period? The **Period P&
 **How to read it**
 
 - **Green is a gain, red a loss** — and a deposit or a withdrawal is neither.
-- **The four rows explain the big number.** What they cannot see goes to the [Period view](positions/period.md): what the exchange rates did to cash you hold in another currency appears there as **FX on cash**, a row for each broker whose cash the rates moved. When you look at only some of your brokers, securities moved to or from a broker outside your selection count at their market value on the day: the gain they made at the other broker appears as **Transfers at market value**, a row for each broker involved ([how it works](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md#transfers-at-market-value)). The rest — such as assets moving between two of your brokers on the first or last day — is the **Other / reconciliation residual**.
+- **The four rows explain the big number.** What they cannot see goes to the [Period view](positions/period.md): what the exchange rates did to cash you hold in another currency appears there as **FX on cash**, a row for each broker whose cash the rates moved. When you look at only some of your brokers, securities moved to or from a broker outside your selection count at their market value on the day: the gain they made at the other broker appears as **Transfers at market value**, a row for each broker involved ([how it works](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/other-effects.md#transfers-at-market-value)). The rest — such as assets moving between two of your brokers on the first or last day — is the **Other / reconciliation residual**.
 - **The longest bar** is the row that moved your result the most.
 
 ??? info "📏 The line under the big number — how it is computed"
@@ -70,7 +70,7 @@ There is a 📈 row for every currency, euro included, and a 💱 row for every 
     - 💱 **USD → EUR rate**: 500 × 0.75 − 400 = **−€25.00** — the dollar lost value against the euro;
     - together, the **Unrealized change**: 550 × 0.75 − 400 = **+€12.50**.
 
-🔗 **Theory**: [Unrealized change by currency](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md#unrealized-change-by-currency) — the formulas behind each row
+🔗 **Theory**: [Unrealized change by currency](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/by-currency.md#unrealized-change-by-currency) — the formulas behind each row
 
 ---
 
@@ -112,8 +112,8 @@ What is your portfolio worth at the end of the period, and what has it gained si
 - **The line under it** — for example `-1,141 € (-1.95%)`: your Total P&L since the start, and in brackets the ROI, that is the Total P&L as a percentage of the capital you put in (panel below)
 - **Market Value** — what the assets you hold are worth at market prices → [NAV / Net Worth](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)
 - **Purchase Cost** — what the positions you still hold cost you, each purchase at its own date's exchange rate → [Book Value](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/book-value.md)
-- **Cash** — the cash at your brokers; hover it to split the capital you deposited from the returns you made → [Cash pools](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md#three-pool-cash-model)
-- **Deposited Capital (Period)** — deposits minus withdrawals in the period, green to the right and red to the left; hover it for the totals → [Deposited Capital](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md)
+- **Cash** — the cash at your brokers; hover it to split the capital you deposited from the returns you made → [Cash pools](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/cash-pools.md#three-pool-cash-model)
+- **Deposited Capital (Period)** — deposits minus withdrawals in the period, green to the right and red to the left; hover it for the totals → [Deposited Capital](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)
 
 $$
 \text{Total P}\&\text{L} = \text{Net Worth} - \text{Capital put in since the start}

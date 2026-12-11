@@ -56,7 +56,7 @@ Dove:
 
     Una `FEE` / `TAX` **collegata a un asset** viene allocata ai lotti specifici a cui si riferisce e determina il
     **P&L netto / rendimento netto** di quel lotto (vedi
-    [Analisi dei Lotti FIFO → Costi e Metriche Nette](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md#costs-and-net-metrics)).
+    [Analisi dei Lotti FIFO → Costi e Metriche Nette](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/costs.md#costs-and-net-metrics)).
     Un costo **senza asset** (`asset_id = null`, es. una commissione fissa della piattaforma) è a livello di
     portafoglio ed è gestito invece dal Portfolio Engine — non finisce mai su un singolo lotto.
 

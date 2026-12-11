@@ -735,7 +735,7 @@ describe('SecurityTab — the guide of each check (SGUIDE-01…08, N69d)', () =>
         expect(button.tagName).toBe('BUTTON');
         expect(button).toHaveAccessibleName(containing(say(GUIDE)));
         expect(button.querySelector('svg'), 'the book').not.toBeNull();
-        expect(await opened(button)).toEqual(['/mkdocs/admin/configuration_accounts/#login-limit', '_blank', 'noopener']);
+        expect(await opened(button)).toEqual(['/mkdocs/admin/configuration_accounts/login_limit/#login-limit', '_blank', 'noopener']);
     });
 
     it('SGUIDE-02: in another language the page is the translated one — /mkdocs/<lang>/… — and the anchor is the same', async () => {

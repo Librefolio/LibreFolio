@@ -61,8 +61,8 @@ Per impostare la **Lingua predefinita** prima che un amministratore l'abbia salv
 LIBREFOLIO_DEFAULT_LANGUAGE=it
 ```
 
-Vedi [Variabili d'ambiente](../configuration_accounts.md#accounts).
+Vedi [Variabili d'ambiente](../configuration_accounts/sign_ups.md#accounts).
 
 - **Il link nell'email inizia con `LIBREFOLIO_PUBLIC_URL`**, qualunque **Indirizzo del server** mostri la finestra: solo la parte segreta del link viene inviata dalla finestra. La finestra lo dice sopra il pulsante.
-- Perché un'email non è partita: [Errori di invio](../email_troubleshooting.md#sending-errors).
+- Perché un'email non è partita: [Errori di invio](../email_troubleshooting/sending.md#sending-errors).
 - Ogni email conta ai fini del limite orario.

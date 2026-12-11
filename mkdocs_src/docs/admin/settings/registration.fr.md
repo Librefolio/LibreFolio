@@ -12,8 +12,8 @@
 - 🆕 Une nouvelle instance démarre en **Sur invitation**.
 - ✉️ Un lien d'invitation ne fonctionne qu'une fois, pendant 7 jours, et peut conférer au nouveau compte le rôle d'administrateur. Avec **Ouverte**, personne n'en a besoin, mais un lien confère tout de même son rôle.
 - 💻 Quel que soit le mode, la [ligne de commande](../cli_tools/index.md) peut créer des comptes avec `user create`.
-- 📏 Avec une limite d'utilisateurs, personne ne peut s'inscrire sans invitation une fois l'instance pleine : [Quand l'instance est pleine](../configuration_accounts.md#user-limit).
-- 🔒 **Dans le fichier `.env`**, `LIBREFOLIO_REGISTRATION` fixe le mode : le champ l'affiche aux deux endroits, ne peut pas être modifié et indique *Défini sur le serveur par LIBREFOLIO_REGISTRATION : modifiez-le à cet endroit*. **Tout réinitialiser par défaut** le laisse intact. Voir [Comptes et inscriptions](../configuration_accounts.md#accounts).
+- 📏 Avec une limite d'utilisateurs, personne ne peut s'inscrire sans invitation une fois l'instance pleine : [Quand l'instance est pleine](../configuration_accounts/user_limit.md#user-limit).
+- 🔒 **Dans le fichier `.env`**, `LIBREFOLIO_REGISTRATION` fixe le mode : le champ l'affiche aux deux endroits, ne peut pas être modifié et indique *Défini sur le serveur par LIBREFOLIO_REGISTRATION : modifiez-le à cet endroit*. **Tout réinitialiser par défaut** le laisse intact. Voir [Comptes et inscriptions](../configuration_accounts/sign_ups.md#accounts).
 
 ??? info "Données d'une version précédente"
 
@@ -31,7 +31,7 @@
 
     Avec Docker : `docker compose exec librefolio python dev.py user create <username> <email> <password>`.
 
-    Ou définissez `LIBREFOLIO_ADMIN_EMAIL` **dans le fichier `.env`** avant le premier démarrage : LibreFolio crée lui-même l'administrateur, avec un lien de configuration pour vous, et personne ne peut s'inscrire à sa place ([L'administrateur initial](../configuration_accounts.md#initial-admin)).
+    Ou définissez `LIBREFOLIO_ADMIN_EMAIL` **dans le fichier `.env`** avant le premier démarrage : LibreFolio crée lui-même l'administrateur, avec un lien de configuration pour vous, et personne ne peut s'inscrire à sa place ([L'administrateur initial](../configuration_accounts/initial_admin.md#initial-admin)).
 
 ---
 
@@ -41,7 +41,7 @@ Tant que l'**Inscription** est **Ouverte**, un administrateur qui ouvre LibreFol
 
 *L'inscription est ouverte et cette instance est joignable depuis l'extérieur de votre réseau local : quiconque la trouve peut créer un compte.*
 
-Son lien, **Changer qui peut s'inscrire**, ouvre **Paramètres › Administration › Paramètres globaux**. Lorsque `LIBREFOLIO_REGISTRATION` fixe le mode, l'avertissement nomme cette variable à la place et n'a pas de lien : seule la configuration du serveur (fichier `.env`) peut le changer ([Comptes et inscriptions](../configuration_accounts.md#accounts)).
+Son lien, **Changer qui peut s'inscrire**, ouvre **Paramètres › Administration › Paramètres globaux**. Lorsque `LIBREFOLIO_REGISTRATION` fixe le mode, l'avertissement nomme cette variable à la place et n'a pas de lien : seule la configuration du serveur (fichier `.env`) peut le changer ([Comptes et inscriptions](../configuration_accounts/sign_ups.md#accounts)).
 
 - 👑 Seuls les administrateurs le voient.
 - 🌐 Votre navigateur en décide, d'après le nom ou l'adresse IP de la barre d'adresse (le port n'a pas d'importance). Rien n'est envoyé au serveur et rien ne teste si l'instance est réellement joignable depuis internet. Ce qui suit compte comme local, sans avertissement :

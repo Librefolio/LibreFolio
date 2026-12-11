@@ -56,7 +56,7 @@
     },
     "accounts.login_limit": {
       "kind": "guide",
-      "path": "admin/configuration_accounts/#login-limit"
+      "path": "admin/configuration_accounts/login_limit/#login-limit"
     },
     "accounts.owner_email_change": {
       "kind": "support"
@@ -71,7 +71,7 @@
     },
     "email.links": {
       "kind": "guide",
-      "path": "admin/email/#links-check"
+      "path": "admin/email/email_tab/#links-check"
     },
     "platform.plugin_secrets": {
       "kind": "guide",

@@ -151,7 +151,7 @@ $$
 \mathrm{CB}(a,b,t) = q(a,b,t) \times \mathrm{WAC}^{T}(a,b,t)
 $$
 
-with **no exchange rate at $t$**: it is what was paid, and it does not move when exchange rates move. For an asset priced in another currency, the exchange-rate effect therefore sits in the unrealized gain/loss — market value at the day's rate minus historical cost — where the Dashboard splits it out (see [Period P&L](portfolio-engine/period-pnl.md#unrealized-change-by-currency)).
+with **no exchange rate at $t$**: it is what was paid, and it does not move when exchange rates move. For an asset priced in another currency, the exchange-rate effect therefore sits in the unrealized gain/loss — market value at the day's rate minus historical cost — where the Dashboard splits it out (see [Period P&L](portfolio-engine/period-pnl/by-currency.md#unrealized-change-by-currency)).
 
 The target currency depends on where the WAC is shown:
 
@@ -182,6 +182,12 @@ The latest acquisition's currency is the currency paid by the most recent transa
     When no rate exists on or before an acquisition date, LibreFolio never counts that cost as zero. The units enter the pool without their cost and the WAC is marked incomplete: the transaction preview shows no WAC and lists the missing pair with its dates, the Dashboard shows the position's average cost and unrealized P&L as unavailable, and the lots analysis leaves those days out of its WAC lines. The UI warns about the missing FX pairs and provides quick-actions to add or sync them.
 
 ## 🎯 Where WAC is Used in LibreFolio
+
+<div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="fifo-lots-wac-chart" alt="WAC / Market Price chart — one bubble per lot, colored by opening broker, sized by opening value, plotted against the market price line">
+</div>
+
+The lots panel draws the WAC of each broker, and of all brokers together, against the market price line, with one bubble per lot: the blended cost and the lots it blends, on one chart.
 
 - **Cost basis**: $\text{CB}(a,b,t) = q(a,b,t) \times \text{WAC}^{T}(a,b,t)$, historical, with no conversion at $t$
 - **Realized P&L on SELL**: $\text{realized} = P_{\text{sell}} - q_{\text{sold}} \times \text{WAC}^{T}_{\text{pre-sell}}$, with the proceeds $P_{\text{sell}}$ converted at the sale date and the units sold leaving at their historical cost. An outgoing adjustment realizes the same way with proceeds of zero, since it has no value: minus the historical cost of its units (see [Outgoing Adjustments](../../instruments/transaction-types/adjustment.md#outgoing-adjustments))
@@ -215,7 +221,7 @@ This prevents transient negative quantities and ensures SELL always reads the co
 
 ## 🔗 Related
 
-- 🔬 **[FIFO Lot Analysis](fifo-engine/fifo-lot-analysis.md)** — Per-lot complement: tracks each acquisition batch individually instead of blending them into one average
+- 🔬 **[FIFO Lot Analysis](fifo-engine/fifo-lot-analysis/index.md)** — Per-lot complement: tracks each acquisition batch individually instead of blending them into one average
 - 🔁 **[Buy & Sell](../../instruments/transaction-types/buy-sell.md)** — Transactions that feed the WAC pool
 - 📈 **[NAV / Net Worth](portfolio-engine/nav.md)** — How WAC-based book value differs from market-price NAV
 - 📖 **[Book Value](portfolio-engine/book-value.md)** — Open cost basis: the sum of historical costs

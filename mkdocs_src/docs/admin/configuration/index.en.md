@@ -10,7 +10,7 @@ The options you change from inside the app are the [Global Settings](../settings
 
     - [Configuration: Secrets and Plugin Settings](../configuration_secrets/index.md): the options that are secrets, how to read them from files, the instance key and the settings of the plugins.
     - [Configuration: Checks and Protections](../configuration_security/index.md): what LibreFolio checks at startup, the browser protections (Content-Security-Policy, frame protection) and how it stops.
-    - [Configuration: Accounts and Asset Search](../configuration_accounts.md): who can sign up, the limit on failed sign-ins, the initial administrator, the order of the price providers in the search and the web search.
+    - [Configuration: Accounts and Asset Search](../configuration_accounts/index.md): who can sign up, the limit on failed sign-ins, the initial administrator, the order of the price providers in the search and the web search.
 
 ---
 
@@ -46,7 +46,7 @@ A value of the wrong type or out of range stops the server at startup with an er
 | [Instance links: support, terms of service, privacy](instance_links.md) | [`LIBREFOLIO_SUPPORT_URL`](instance_links.md#librefolio-support-url), [`LIBREFOLIO_TOS_URL`](instance_links.md#librefolio-tos-url), [`LIBREFOLIO_PRIVACY_URL`](instance_links.md#librefolio-privacy-url) |
 | [Backup and space](backup_space.md) | [`LIBREFOLIO_BACKUP_MAX_UPLOAD_MB`](backup_space.md#librefolio-backup-max-upload-mb), [`LIBREFOLIO_BACKUP_MAX_RESTORE_MB`](backup_space.md#librefolio-backup-max-restore-mb), [`LIBREFOLIO_BACKUP_RECIPIENTS`](backup_space.md#librefolio-backup-recipients), [`LIBREFOLIO_STORAGE_LIMIT_MB`](backup_space.md#librefolio-storage-limit-mb) |
 | [Price providers and broker imports](providers.md) | [`LIBREFOLIO_PROVIDER_COOLDOWN_BASE_SECONDS`](providers.md#librefolio-provider-cooldown-base-seconds), [`LIBREFOLIO_PROVIDER_COOLDOWN_MAX_SECONDS`](providers.md#librefolio-provider-cooldown-max-seconds), [`LIBREFOLIO_PROBE_RATE_LIMIT`](providers.md#librefolio-probe-rate-limit), [`LIBREFOLIO_BRIM_PREWARM`](providers.md#librefolio-brim-prewarm) |
-| [Email](email.md) | `LIBREFOLIO_SMTP_*` and `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS`: their table is in [Email](../email.md#variables) |
+| [Email](email.md) | `LIBREFOLIO_SMTP_*` and `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS`: their table is in [Email](../email/index.md#variables) |
 | [Risk engine workers — advanced tuning](risk_workers.md) | [`RISK_SIMULATION_WORKERS`](risk_workers.md#risk-simulation-workers), [`RISK_OPTIMIZATION_WORKERS`](risk_workers.md#risk-simulation-workers), [`RISK_SIMULATION_QUEUE_CAPACITY`](risk_workers.md#risk-simulation-queue-capacity), [`RISK_OPTIMIZATION_QUEUE_CAPACITY`](risk_workers.md#risk-simulation-queue-capacity), [`RISK_SIMULATION_TIMEOUT_SECONDS`](risk_workers.md#risk-simulation-timeout-seconds), [`RISK_OPTIMIZATION_TIMEOUT_SECONDS`](risk_workers.md#risk-simulation-timeout-seconds), [`RISK_SIMULATION_IDLE_TIMEOUT_SECONDS`](risk_workers.md#risk-simulation-idle-timeout-seconds), [`RISK_OPTIMIZATION_IDLE_TIMEOUT_SECONDS`](risk_workers.md#risk-simulation-idle-timeout-seconds) |
 
 A `PORTFOLIO_BASE_CURRENCY` line in the `.env` file is ignored: new users start from the **Default Currency** in [Global Settings](../settings/index.md).
@@ -89,7 +89,7 @@ A variable with a wrong value still wins and leaves the plugin not configured. A
 
 - 📄 **[Configuration: Secrets and Plugin Settings](../configuration_secrets/index.md)** — Secrets, Plugin Settings
 - 📄 **[Configuration: Checks and Protections](../configuration_security/index.md)** — Startup Checks, Browser Protections, Stopping the Server
-- 📄 **[Configuration: Accounts and Asset Search](../configuration_accounts.md)** — Accounts and Sign-ups, The Order of the Price Providers in the Search, Optional: Web Search for New Assets
+- 📄 **[Configuration: Accounts and Asset Search](../configuration_accounts/index.md)** — Accounts and Sign-ups, The Order of the Price Providers in the Search, Optional: Web Search for New Assets
 - ⚙️ **[Global Settings](../settings/index.md)** — Options changed from inside the app
 - 🐳 **[Advanced Docker](../docker_advanced/index.md)** — Compose file, volumes, user and group IDs
 - 🧑‍💻 For developers: **[Settings System](../../developer/architecture/settings/index.md)** — How these values are loaded
