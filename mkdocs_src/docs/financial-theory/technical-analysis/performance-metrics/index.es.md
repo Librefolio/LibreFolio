@@ -29,8 +29,8 @@ Contabilidad agregada basada en PMC para toda la cartera (o cualquier ámbito de
 | **[Resolución de precios](portfolio-engine/price-resolution.md)** | Niveles del resolvedor unificado: MARKET → TRADE_AVG → CARRIED → MISSING, con marcas nativas y FX por fecha. |
 | **[Valor liquidativo (NAV)](portfolio-engine/nav.md)** | Valoración total de mercado de la cartera (activos + efectivo + en tránsito), utilizando el resolvedor unificado. |
 | **[Valor contable](portfolio-engine/book-value.md)** | Coste contable histórico de las posiciones abiertas (PMC × cantidad) más el efectivo. La diferencia con el NAV = P&L no realizado. |
-| **[P&L del período](portfolio-engine/period-pnl.md)** | Beneficio/pérdida monetarios ajustados por flujo de caja en un período. Se descompone en: delta no realizada + realizada + ingresos − comisiones. Incluye la atribución de la contribución por activo. |
-| **[Capital depositado y P&L total](portfolio-engine/deposited-capital.md)** | Capital externo neto desde el inicio. Documenta el modelo de descomposición del efectivo **de 3 grupos dirigido por eventos** (K, R, W) con reglas formales de actualización a nivel de transacción. |
+| **[P&L del período](portfolio-engine/period-pnl/index.md)** | Beneficio/pérdida monetarios ajustados por flujo de caja en un período. Se descompone en: delta no realizada + realizada + ingresos − comisiones. Incluye la atribución de la contribución por activo. |
+| **[Capital depositado y P&L total](portfolio-engine/deposited-capital/index.md)** | Capital externo neto desde el inicio. Documenta el modelo de descomposición del efectivo **de 3 grupos dirigido por eventos** (K, R, W) con reglas formales de actualización a nivel de transacción. |
 | **[Efecto de sincronización](portfolio-engine/timing-effect.md)** | Diferencia entre la MWRR acumulada y la TWRR acumulada — cuantifica el impacto de la sincronización de los flujos de caja en las rentabilidades. |
 | **[ROI simple](portfolio-engine/roi.md)** | Rentabilidad porcentual en relación con el capital neto invertido. Sencillo, pero sujeto a la dilución por los flujos de caja. |
 | **[Rentabilidad neta anualizada](portfolio-engine/net-annualized-return.md)** | Definiciones de CAGR neto para posiciones, contribución del período y lotes FIFO, con una ventana mínima de 30 días. |
@@ -45,7 +45,7 @@ Contabilidad por lote: realiza un seguimiento de cada lote de adquisición a lo 
 | Métrica / Concepto | Descripción |
 |------------------|-------------|
 | **[Resumen del motor FIFO](fifo-engine/index.md)** | Estados del ciclo de vida del lote, procesamiento cronológico de eventos, emparejamiento FIFO, desdoblamientos y transferencias entre brókeres. |
-| **[Análisis de lotes FIFO](fifo-engine/fifo-lot-analysis.md)** | Complemento por lote del PMC: realiza un seguimiento de cada lote de adquisición a lo largo de su propio ciclo de vida, empareja las ventas en orden FIFO y calcula la rentabilidad abierta/total por lote. |
+| **[Análisis de lotes FIFO](fifo-engine/fifo-lot-analysis/index.md)** | Complemento por lote del PMC: realiza un seguimiento de cada lote de adquisición a lo largo de su propio ciclo de vida, empareja las ventas en orden FIFO y calcula la rentabilidad abierta/total por lote. |
 
 ### 📊 Precio medio de compra (PMC)
 
@@ -69,7 +69,7 @@ Para ayudarte a elegir la métrica adecuada para tu análisis, utiliza esta guí
 * **Concepto de la fórmula:** $\text{Open Cost Basis} + \text{Cash} + \text{In Transit Book Value}$ utilizando el precio medio de compra (PMC).
 * **Mejor caso de uso:** Evaluar los costes de adquisición y compararlos con el valor de mercado actual (NAV) para encontrar ganancias latentes.
 
-### 📊 3. [P&L del período](portfolio-engine/period-pnl.md)
+### 📊 3. [P&L del período](portfolio-engine/period-pnl/index.md)
 * **Pregunta clave:** «¿Cuánto dinero gané o perdí realmente durante este período?»
 * **Concepto de la fórmula:** $\text{NAV}_{\text{end}} - \text{NAV}_{\text{start}} - \Delta\text{CapitalBaseline}$.
 * **Mejor caso de uso:** Medir las ganancias del período en términos monetarios absolutos, con independencia de las aportaciones/retiros de efectivo del inversor.
@@ -160,6 +160,12 @@ Esto representa la velocidad anualizada de pérdida de capital en esta ventana e
 
 ## ⚖️ Por qué LibreFolio muestra ambas una al lado de la otra
 
+<div class="kpi-card-crop-container card-returns">
+    <img class="gallery-img" data-category="dashboard" data-name="kpi-top" alt="Tarjeta Rentabilidades">
+</div>
+
+La cifra grande de la tarjeta **Rentabilidades** es la diferencia entre ambas, el [Efecto de sincronización](portfolio-engine/timing-effect.md).
+
 Al colocar TWRR y MWRR una al lado de la otra en tu Panel, LibreFolio te ofrece un diagnóstico de comportamiento inmediato:
 
 * **TWRR > MWRR:** *«Estás eligiendo buenas inversiones, pero tu sincronización es mala. Es probable que estés comprando en los máximos (FOMO) y lastrando tus rentabilidades personales.»*
@@ -172,6 +178,6 @@ Al colocar TWRR y MWRR una al lado de la otra en tu Panel, LibreFolio te ofrece 
 Para facilitar la navegación, las tres tarjetas KPI del Panel de LibreFolio — **P&L del período**, **Rentabilidad** y **Patrimonio neto** — tienen cada una un icono de ayuda. El camino hacia estos capítulos de teoría consta de dos pasos:
 
 1. El icono de ayuda abre la sección correspondiente de la página [Tarjetas KPI](../../../user/dashboard/kpi-cards.md) de la guía de usuario ([Tarjeta 1](../../../user/dashboard/kpi-cards.md#card-1-period-pl), [Tarjeta 2](../../../user/dashboard/kpi-cards.md#card-2-returns), [Tarjeta 3](../../../user/dashboard/kpi-cards.md#card-3-net-worth)).
-2. Desde allí, cada métrica enlaza con su capítulo de teoría financiera: [P&L del período](portfolio-engine/period-pnl.md), [Valor contable](portfolio-engine/book-value.md), [ROI](portfolio-engine/roi.md), [TWRR](portfolio-engine/twrr.md), [MWRR](portfolio-engine/mwrr.md), [Efecto de sincronización](portfolio-engine/timing-effect.md), [NAV / Patrimonio neto](portfolio-engine/nav.md), [Capital depositado y P&L total](portfolio-engine/deposited-capital.md).
+2. Desde allí, cada métrica enlaza con su capítulo de teoría financiera: [P&L del período](portfolio-engine/period-pnl/index.md), [Valor contable](portfolio-engine/book-value.md), [ROI](portfolio-engine/roi.md), [TWRR](portfolio-engine/twrr.md), [MWRR](portfolio-engine/mwrr.md), [Efecto de sincronización](portfolio-engine/timing-effect.md), [NAV / Patrimonio neto](portfolio-engine/nav.md), [Capital depositado y P&L total](portfolio-engine/deposited-capital/index.md).
 
 En el resto de la aplicación, la vista previa del PMC en el formulario de transacciones enlaza directamente con el capítulo [Precio medio de compra (PMC)](weighted-average-cost.md), la tabla de posiciones enlaza su columna YOC con [Rendimiento sobre coste](portfolio-engine/yield-on-cost.md), y cada señal/indicador de los gráficos enlaza con su propia página de teoría.

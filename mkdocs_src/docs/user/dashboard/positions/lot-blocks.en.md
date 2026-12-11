@@ -46,9 +46,9 @@ Every lot with its figures, following the panel's filter and selection.
 
 - **Opening Date**, **Total P&L**, **Total return**, **Annualized**, **Current Value**, **Open Quantity** and
   **Custody**, with a **Totals** row →
-  [FIFO Lot Analysis](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md)
+  [FIFO Lot Analysis](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md)
 - **Income** when a lot received some, and **Fees**, **Taxes**, **Net P&L** and **Net return** when a lot bears costs
-  → [Costs & Net Metrics](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md#costs-and-net-metrics)
+  → [Costs & Net Metrics](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/costs.md#costs-and-net-metrics)
 - More columns, such as **Opening Value**, wait behind the eye icon.
 
 **Click** a row to select it, **double-click** to find it in the timeline; the row colour is the opening broker. The

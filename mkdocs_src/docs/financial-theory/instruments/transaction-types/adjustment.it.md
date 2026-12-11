@@ -58,11 +58,11 @@ Una rettifica positiva non può essere salvata senza un costo di carico: inseris
 
 Le rettifiche con quantità negativa **riducono** la posizione: unità donate, inviate a un conto di cui LibreFolio non tiene traccia, o rimosse da una correzione. Una rettifica di questo tipo **non ha valore** — riduce solo la quantità — quindi non accetta alcun **Override del costo di carico**:
 
-- **Capitale e rendimenti**: nessun capitale esce, quindi la rettifica non è un flusso per la [base del capitale](../../technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md#outgoing-adjustments), il TWRR o il MWRR: il valore delle unità esce dal NAV e i rendimenti lo leggono come una perdita.
+- **Capitale e rendimenti**: nessun capitale esce, quindi la rettifica non è un flusso per la [base del capitale](../../technical-analysis/performance-metrics/portfolio-engine/deposited-capital/outgoing-adjustments.md#outgoing-adjustments), il TWRR o il MWRR: il valore delle unità esce dal NAV e i rendimenti lo leggono come una perdita.
 - **Costo medio**: la posizione rinuncia al costo medio di quelle unità, quindi il prezzo medio di carico (PMC) di ciò che resta non cambia.
-- **Realizzato**: le unità escono a **zero**, quindi la rettifica realizza un valore negativo pari al loro costo, $-q \times \text{AverageCost}$ nella Dashboard. I lotti FIFO consumano i lotti aperti del broker partendo dai più vecchi, come in una vendita, e li chiudono a zero: $q$ unità prelevate da un lotto realizzano $-q \times \text{LotUnitCost}$, senza alcun ricavo.
+- **Realizzato**: le unità escono a **zero**, quindi la rettifica realizza un valore negativo pari al loro costo, $-q \times \text{AverageCost}$ nella Dashboard. I lotti consumano i lotti aperti del broker nell'ordine del [metodo di abbinamento](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md#fifo-or-lifo), come in una vendita, e li chiudono a zero: $q$ unità prelevate da un lotto realizzano $-q \times \text{LotUnitCost}$, senza alcun ricavo.
 
-Per registrare unità uscite in cambio di denaro, usa una **Vendita**. L'API rifiuta un costo di carico su una rettifica in uscita (`costBasisNotAllowed`); uno memorizzato su tale riga da una versione precedente resta nel database ma viene ignorato. Fa eccezione una rettifica collegata a uno **split**: lo split si limita a ripartire il costo già posseduto sulla nuova quantità e non realizza nulla.
+Per registrare unità uscite in cambio di denaro, usa una **Vendita**. L'API rifiuta un costo di carico su una rettifica in uscita (`costBasisNotAllowed`). Fa eccezione una rettifica collegata a uno **split**: lo split si limita a ripartire il costo già posseduto sulla nuova quantità e non realizza nulla.
 
 !!! example "Due azioni donate"
 
@@ -72,6 +72,10 @@ Per registrare unità uscite in cambio di denaro, usa una **Vendita**. L'API rif
     - P&L realizzato: $0 - 2 \times 50 = -100$; P&L latente: $8 \times (80 - 50) = +240$;
     - P&L totale: $640 - 500 = +140$, cioè $-100 + 240$;
     - il TWRR del giorno: $640 / 800 - 1 = -20\%$, poiché nessun flusso compensa il valore uscito.
+
+??? info "Dati di una versione precedente"
+
+    Una rettifica in uscita salvata da una versione precedente può ancora contenere un costo di carico. Resta nel database e viene ignorato: la rettifica non ha valore.
 
 ### 🏦 Costo di carico automatico su trasferimenti e inizializzazioni
 

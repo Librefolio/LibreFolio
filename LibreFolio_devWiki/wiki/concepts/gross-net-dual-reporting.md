@@ -47,4 +47,4 @@ See [[decisions/fifo-v4-gross-net-status-model]] for the full decision record, i
 | `backend/app/schemas/portfolio/` |
 | `frontend/src/lib/features/brokers/lots/UnifiedLotsTable.svelte` |
 | `frontend/src/lib/features/brokers/lots/LotCustodyModal.svelte` |
-| `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.en.md` §"Costs & Net Metrics" → "Gross vs net" |
+| `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/costs.en.md` §"Costs & Net Metrics" → "Gross vs net" |

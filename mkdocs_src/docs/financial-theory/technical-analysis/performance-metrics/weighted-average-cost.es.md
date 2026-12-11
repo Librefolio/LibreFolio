@@ -151,7 +151,7 @@ $$
 \mathrm{CB}(a,b,t) = q(a,b,t) \times \mathrm{PMC}^{T}(a,b,t)
 $$
 
-sin **ningún tipo de cambio en $t$**: es lo que se pagó y no se mueve cuando se mueven los tipos de cambio. Por lo tanto, para un activo valorado en otra moneda, el efecto del tipo de cambio queda en la ganancia/pérdida no realizada — valor de mercado al tipo del día menos el coste histórico —, donde el panel lo separa (ver [P&L período](portfolio-engine/period-pnl.md#unrealized-change-by-currency)).
+sin **ningún tipo de cambio en $t$**: es lo que se pagó y no se mueve cuando se mueven los tipos de cambio. Por lo tanto, para un activo valorado en otra moneda, el efecto del tipo de cambio queda en la ganancia/pérdida no realizada — valor de mercado al tipo del día menos el coste histórico —, donde el panel lo separa (ver [P&L período](portfolio-engine/period-pnl/by-currency.md#unrealized-change-by-currency)).
 
 La moneda objetivo depende de dónde se muestra el PMC:
 
@@ -215,7 +215,7 @@ Esto evita cantidades negativas transitorias y garantiza que la VENTA siempre le
 
 ## 🔗 Relacionado
 
-- 🔬 **[Análisis de lotes FIFO](fifo-engine/fifo-lot-analysis.md)** — Complemento por lote: rastrea cada lote de adquisición individualmente en lugar de combinarlos en un único promedio
+- 🔬 **[Análisis de lotes FIFO](fifo-engine/fifo-lot-analysis/index.md)** — Complemento por lote: rastrea cada lote de adquisición individualmente en lugar de combinarlos en un único promedio
 - 🔁 **[Compra y venta](../../instruments/transaction-types/buy-sell.md)** — Transacciones que alimentan el pool del PMC
 - 📈 **[NAV / Patrimonio neto](portfolio-engine/nav.md)** — En qué se diferencia el valor contable basado en el PMC del NAV a precio de mercado
 - 📖 **[Valor contable](portfolio-engine/book-value.md)** — Coste base abierto: la suma de los costes históricos
