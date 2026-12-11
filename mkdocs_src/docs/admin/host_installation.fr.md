@@ -2,7 +2,7 @@
 
 Installez LibreFolio sur votre machine sans Docker, avec Python, Node.js et Pipenv : pratique quand les ressources sont limitées, et première étape vers un environnement de développement.
 
-Pour Docker, voir l'[Installation du Manuel Utilisateur](../user/installation.md) ou le [Guide Docker Avancé](docker_advanced.md).
+Pour Docker, voir l'[Installation du Manuel Utilisateur](../user/installation.md) ou le [Guide Docker Avancé](docker_advanced/index.md).
 
 ---
 

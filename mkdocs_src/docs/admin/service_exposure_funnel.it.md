@@ -302,7 +302,7 @@ Risultato: al primo avvio del container la chiave una tantum è consumata, scomp
     * **`200`** quando LibreFolio è pronto a servire richieste;
     * **`503`** quando non lo è, con il controllo in errore nella risposta: `database` (`unreachable`) oppure `migrations` (`behind`, `ahead`, `unknown`).
 
-    I codici: [Guida avanzata a Docker](docker_advanced.md), sezione «Servizio: `librefolio`».
+    I codici: [Guida avanzata a Docker](docker_advanced/index.md), sezione «Servizio: `librefolio`».
 
 ??? example "📄 Visualizza il file Docker Compose di produzione completo (LibreFolio + Tailscale)"
 

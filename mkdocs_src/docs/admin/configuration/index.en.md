@@ -64,7 +64,7 @@ From the highest priority to the lowest:
 3. The `.env` file.
 4. The defaults listed on this page.
 
-With Docker Compose, the `environment:` block of `docker-compose.yml` wins over `.env`: it fixes `HOST`, `LIBREFOLIO_DATA_DIR` and, inside the container, `PORT=6040` (your `PORT` still sets the port on the host). See [Advanced Docker](../docker_advanced.md#resolution-priority).
+With Docker Compose, the `environment:` block of `docker-compose.yml` wins over `.env`: it fixes `HOST`, `LIBREFOLIO_DATA_DIR` and, inside the container, `PORT=6040` (your `PORT` still sets the port on the host). See [Advanced Docker](../docker_advanced/compose.md#resolution-priority).
 
 For a [plugin setting](../configuration_secrets/plugin_settings.md#plugin-settings), from the highest priority to the lowest:
 
@@ -91,7 +91,7 @@ A variable with a wrong value still wins and leaves the plugin not configured. A
 - 📄 **[Configuration: Checks and Protections](../configuration_security/index.md)** — Startup Checks, Browser Protections, Stopping the Server
 - 📄 **[Configuration: Accounts and Asset Search](../configuration_accounts.md)** — Accounts and Sign-ups, The Order of the Price Providers in the Search, Optional: Web Search for New Assets
 - ⚙️ **[Global Settings](../settings/index.md)** — Options changed from inside the app
-- 🐳 **[Advanced Docker](../docker_advanced.md)** — Compose file, volumes, user and group IDs
+- 🐳 **[Advanced Docker](../docker_advanced/index.md)** — Compose file, volumes, user and group IDs
 - 🧑‍💻 For developers: **[Settings System](../../developer/architecture/settings/index.md)** — How these values are loaded
 - 🔒 For developers: **[Security Architecture](../../developer/architecture/security/index.md)** — Secrets, the instance key, the startup checks and the limit on failed sign-ins
 - 🧩 For developers: **[Plugin Settings](../../developer/architecture/patterns/plugin_settings/index.md)** — How plugins declare settings and how secrets are protected

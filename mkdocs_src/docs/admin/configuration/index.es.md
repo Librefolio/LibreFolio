@@ -51,7 +51,7 @@ De mayor a menor prioridad:
 3. El archivo `.env`.
 4. Los valores predeterminados que se indican en esta página.
 
-Con Docker Compose, el bloque `environment:` de `docker-compose.yml` prevalece sobre `.env`: fija `HOST`, `LIBREFOLIO_DATA_DIR` y, dentro del contenedor, `PORT=6040` (tu `PORT` sigue estableciendo el puerto del host). Consulta [Docker avanzado](../docker_advanced.md#resolution-priority).
+Con Docker Compose, el bloque `environment:` de `docker-compose.yml` prevalece sobre `.env`: fija `HOST`, `LIBREFOLIO_DATA_DIR` y, dentro del contenedor, `PORT=6040` (tu `PORT` sigue estableciendo el puerto del host). Consulta [Docker avanzado](../docker_advanced/compose.md#resolution-priority).
 
 Para una [configuración de plugin](../configuration_secrets/plugin_settings.md#plugin-settings), de mayor a menor prioridad:
 
@@ -78,7 +78,7 @@ Una variable con un valor incorrecto sigue prevaleciendo y deja el plugin sin co
 - 📄 **[Configuración: comprobaciones y protecciones](../configuration_security/index.md)** — Comprobaciones de arranque, protecciones del navegador, detención del servidor
 - 📄 **[Configuración: cuentas y búsqueda de activos](../configuration_accounts.md)** — Cuentas y altas, el orden de los proveedores de precios en la búsqueda, opcional: búsqueda web de nuevos activos
 - ⚙️ **[Configuración Global](../settings/index.md)** — Opciones que se cambian desde dentro de la aplicación
-- 🐳 **[Docker avanzado](../docker_advanced.md)** — Archivo Compose, volúmenes, ID de usuario y de grupo
+- 🐳 **[Docker avanzado](../docker_advanced/index.md)** — Archivo Compose, volúmenes, ID de usuario y de grupo
 - 🧑‍💻 Para desarrolladores: **[Sistema de configuración](../../developer/architecture/settings/index.md)** — Cómo se cargan estos valores
 - 🔒 Para desarrolladores: **[Arquitectura de seguridad](../../developer/architecture/security/index.md)** — Secretos, la clave de instancia, las comprobaciones de arranque y el límite de inicios de sesión fallidos
 - 🧩 Para desarrolladores: **[Configuración de plugins](../../developer/architecture/patterns/plugin_settings/index.md)** — Cómo declaran los plugins su configuración y cómo se protegen los secretos

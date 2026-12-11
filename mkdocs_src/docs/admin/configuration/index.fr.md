@@ -51,7 +51,7 @@ De la priorité la plus élevée à la plus faible :
 3. Le fichier `.env`.
 4. Les valeurs par défaut listées sur cette page.
 
-Avec Docker Compose, le bloc `environment:` de `docker-compose.yml` l'emporte sur `.env` : il fixe `HOST`, `LIBREFOLIO_DATA_DIR` et, à l'intérieur du conteneur, `PORT=6040` (votre `PORT` définit toujours le port de l'hôte). Voir [Docker avancé](../docker_advanced.md#resolution-priority).
+Avec Docker Compose, le bloc `environment:` de `docker-compose.yml` l'emporte sur `.env` : il fixe `HOST`, `LIBREFOLIO_DATA_DIR` et, à l'intérieur du conteneur, `PORT=6040` (votre `PORT` définit toujours le port de l'hôte). Voir [Docker avancé](../docker_advanced/compose.md#resolution-priority).
 
 Pour un [paramètre de plugin](../configuration_secrets/plugin_settings.md#plugin-settings), de la priorité la plus élevée à la plus faible :
 
@@ -78,7 +78,7 @@ Une variable dont la valeur est incorrecte l'emporte quand même et laisse le pl
 - 📄 **[Configuration : contrôles et protections](../configuration_security/index.md)** — Contrôles au démarrage, protections du navigateur, arrêt du serveur
 - 📄 **[Configuration : comptes et recherche d'actifs](../configuration_accounts.md)** — Comptes et inscriptions, l'ordre des fournisseurs de prix dans la recherche, facultatif : recherche web pour les nouveaux actifs
 - ⚙️ **[Paramètres globaux](../settings/index.md)** — Options modifiées depuis l'application
-- 🐳 **[Docker avancé](../docker_advanced.md)** — Fichier Compose, volumes, ID d'utilisateur et de groupe
+- 🐳 **[Docker avancé](../docker_advanced/index.md)** — Fichier Compose, volumes, ID d'utilisateur et de groupe
 - 🧑‍💻 Pour les développeurs : **[Système de paramètres](../../developer/architecture/settings/index.md)** — Comment ces valeurs sont chargées
 - 🔒 Pour les développeurs : **[Architecture de sécurité](../../developer/architecture/security/index.md)** — Secrets, clé d'instance, contrôles au démarrage et limite des connexions échouées
 - 🧩 Pour les développeurs : **[Paramètres des plugins](../../developer/architecture/patterns/plugin_settings/index.md)** — Comment les plugins déclarent des paramètres et comment les secrets sont protégés

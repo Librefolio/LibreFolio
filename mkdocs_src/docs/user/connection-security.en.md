@@ -129,7 +129,7 @@ one of two ways:
   devices of your tailnet, and Funnel a public one that needs no Tailscale on your devices. See
   [Exposing Securely](../admin/service_exposure.md).
 - **A reverse proxy** with a TLS certificate, such as Caddy, Traefik or Nginx: see
-  [Advanced Docker](../admin/docker_advanced.md).
+  [Advanced Docker](../admin/docker_advanced/index.md).
 
 Then follow a few good habits:
 
@@ -208,7 +208,7 @@ Whatever the indicator shows, the advice stays the same: use the HTTPS address.
   public HTTPS address
 - 🔍 **[Checking Connection Security](../admin/connection_checks.md)** — For administrators: the
   HTTPS address, the session cookie and the reverse proxy
-- 🐳 **[Advanced Docker](../admin/docker_advanced.md)** — Compose file, environment variables,
+- 🐳 **[Advanced Docker](../admin/docker_advanced/index.md)** — Compose file, environment variables,
   reverse proxy
 - 📝 **[Configuration](../admin/configuration/index.md)** — Every option of the `.env` file
 - 📦 **[Installation with Docker](installation.md)** — Local and remote access after installing

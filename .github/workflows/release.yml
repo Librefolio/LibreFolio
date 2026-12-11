@@ -413,7 +413,7 @@ jobs:
       # Build attestation (SLSA provenance) of the light image, signed keyless with the OIDC token of this run and
       # Sigstore: no secret to keep. It is attached to the image digest in GHCR, so it covers every tag of the
       # variant. Verify with `gh attestation verify oci://ghcr.io/librefolio/librefolio@sha256:<digest> --owner Librefolio`
-      # (docs: admin/docker_advanced, «Verify the Image You Pull»). v4 wraps actions/attest; the storage record is
+      # (docs: admin/docker_advanced/verify_image). v4 wraps actions/attest; the storage record is
       # off because it asks for one more permission (artifact-metadata) that nothing here uses.
       - name: Attest the Light Image (build provenance)
         if: steps.build-light.outputs.digest != ''
