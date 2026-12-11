@@ -2,7 +2,7 @@
 
 ## 📬 Cambi di email verificati {: #email-change-verified }
 
-Con l'email funzionante **e** un `LIBREFOLIO_PUBLIC_URL` utilizzabile ([Email con un link](public_url.md#public-url)) — la stessa condizione che **Email** mostra come «link pronti» — un nuovo indirizzo digitato in [Profilo](../../user/settings/profile.md#email-change-verified) non cambia l'account. Il cambio attende un link inviato al nuovo indirizzo, e l'account mantiene il suo indirizzo e le sue sessioni finché non si fa clic sul link.
+Con l'email funzionante **e** un `LIBREFOLIO_PUBLIC_URL` utilizzabile ([Email con un link](public_url.md#public-url)) — la stessa condizione che **Email** mostra come «link pronti» — un nuovo indirizzo digitato in [Profilo](../../user/settings/profile/email-change.md#email-change-verified) non cambia l'account. Il cambio attende un link inviato al nuovo indirizzo, e l'account mantiene il suo indirizzo e le sue sessioni finché non si fa clic sul link.
 
 ```mermaid
 flowchart TD
@@ -55,7 +55,7 @@ Invariato: non può cambiare il proprio indirizzo dal Profilo, e il cambio effet
 
 ## 🔔 Cambi di indirizzo email {: #email-change-notice }
 
-Quando l'indirizzo email di un account è cambiato, in [Profilo](../../user/settings/profile.md), LibreFolio scrive due brevi email, nella lingua dell'account: un **avviso** all'indirizzo che l'account aveva **prima**, e una **conferma** al **nuovo** indirizzo, che ora è quello dell'account. Quando il cambio ha atteso una [conferma](#email-change-verified), queste due partono una volta effettuato il clic.
+Quando l'indirizzo email di un account è cambiato, in [Profilo](../../user/settings/profile/index.md), LibreFolio scrive due brevi email, nella lingua dell'account: un **avviso** all'indirizzo che l'account aveva **prima**, e una **conferma** al **nuovo** indirizzo, che ora è quello dell'account. Quando il cambio ha atteso una [conferma](#email-change-verified), queste due partono una volta effettuato il clic.
 
 ```mermaid
 ---

@@ -9,7 +9,7 @@ shows what would go and offers to deactivate the account instead.
 
 **Where:** the account's row, **Delete** button. For an administrator, **Remove administrator** first; not for the initial administrator [waiting for its setup link](waiting.md#cancel-setup), which you delete directly. The command line does not delete accounts.
 
-The deletion follows the same rule as deleting one's own account ([Profile](../../user/settings/profile.md)):
+The deletion follows the same rule as deleting one's own account ([Profile](../../user/settings/profile/index.md)):
 
 1. For an active account, the dialog first offers **Deactivate** as an alternative.
 

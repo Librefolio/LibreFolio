@@ -16,7 +16,7 @@ When someone has forgotten their password, send them a link to choose a new one 
 
 3. Check the [server address](share_link.md#server-address), click **Copy** and send the link, or click **Send by email** ([Send by Email](share_link.md#send-by-email)). Then **Done**.
 
-    The person opens the link and chooses the password: [Getting Started](../../user/getting-started.md).
+    The person opens the link and chooses the password: [Getting Started](../../user/getting-started/index.md).
 
 ---
 

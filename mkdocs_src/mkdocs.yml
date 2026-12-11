@@ -97,6 +97,10 @@ plugins:
             Align with the bank: Allinearsi con la banca
             Export from the bank: Esportare dalla banca
             Getting Started: Per Iniziare
+            "1. Register Your Account": "1. Registra il tuo account"
+            "2. Log In": "2. Accedi"
+            "3. Welcome Setup & Quick Tour": "3. Configurazione iniziale e tour rapido"
+            "4. Import Your First Statement": "4. Importa il tuo primo estratto conto"
             Installation (Docker): Installazione (Docker)
             Install as App (PWA): Installa come App (PWA)
             Connection Security: Sicurezza della connessione
@@ -254,7 +258,19 @@ plugins:
             Correct and Look Back: Correggi e guarda indietro
             User Preferences: Preferenze Utente
             Plugins: Plugin
+            "One Plugin, One Form": "Un plugin, un modulo"
+            "Personal and Whole-Instance Settings": "Impostazioni personali e dell'intera istanza"
+            "Configured or To Configure": "Configurato o da configurare"
+            "Calls and Their Limits": "Le chiamate e i loro limiti"
+            "Configure, From an Asset": "Configurare, da un asset"
+            "Search Preferences": "Preferenze di ricerca"
+            "Changing Your Email": "Cambiare la tua email"
+            "Change Password": "Cambia password"
+            "Delete Account": "Elimina account"
             About: Informazioni
+            "Support LibreFolio": "Supporta LibreFolio"
+            "Plugin Diagnostics": "Diagnostica plugin"
+            "Changelog Modal": "Finestra modale del changelog"
             "🛠️ Admin Manual": "🛠️ Manuale Admin"
             "CLI Admin Tools": "Strumenti CLI di amministrazione"
             Global Settings: Impostazioni Globali
@@ -522,6 +538,10 @@ plugins:
             Align with the bank: "S'aligner sur la banque"
             Export from the bank: Exporter depuis la banque
             Getting Started: Premiers Pas
+            "1. Register Your Account": "1. Créez votre compte"
+            "2. Log In": "2. Connexion"
+            "3. Welcome Setup & Quick Tour": "3. Configuration d'accueil et visite rapide"
+            "4. Import Your First Statement": "4. Importez votre premier relevé"
             Installation (Docker): Installation (Docker)
             Install as App (PWA): Installer comme App (PWA)
             Connection Security: Sécurité de la connexion
@@ -678,7 +698,19 @@ plugins:
             Correct and Look Back: Corriger et revenir en arrière
             User Preferences: Préférences Utilisateur
             Plugins: Plugins
+            "One Plugin, One Form": "Un plugin, un formulaire"
+            "Personal and Whole-Instance Settings": "Paramètres personnels et propres à l’instance"
+            "Configured or To Configure": "Configuré ou à configurer"
+            "Calls and Their Limits": "Appels et leurs limites"
+            "Configure, From an Asset": "Configurer depuis un actif"
+            "Search Preferences": "Préférences de recherche"
+            "Changing Your Email": "Modifier votre adresse e-mail"
+            "Change Password": "Changer le mot de passe"
+            "Delete Account": "Supprimer le compte"
             About: À propos
+            "Support LibreFolio": "Soutenir LibreFolio"
+            "Plugin Diagnostics": "Diagnostics des plugins"
+            "Changelog Modal": "Modale du journal des modifications"
             Borsa Italiana: Borsa Italiana
             "🛠️ Admin Manual": "🛠️ Manuel Admin"
             "CLI Admin Tools": "Outils CLI d'administration"
@@ -947,6 +979,10 @@ plugins:
             Align with the bank: Alinear con el banco
             Export from the bank: Exportar desde el banco
             Getting Started: Primeros Pasos
+            "1. Register Your Account": "1. Registra tu cuenta"
+            "2. Log In": "2. Inicia sesión"
+            "3. Welcome Setup & Quick Tour": "3. Configuración de bienvenida y recorrido rápido"
+            "4. Import Your First Statement": "4. Importa tu primer extracto"
             Installation (Docker): Instalación (Docker)
             Install as App (PWA): Instalar como App (PWA)
             Connection Security: Seguridad de la conexión
@@ -1103,7 +1139,19 @@ plugins:
             Correct and Look Back: Corregir y mirar atrás
             User Preferences: Preferencias de Usuario
             Plugins: Plugins
+            "One Plugin, One Form": "Un plugin, un formulario"
+            "Personal and Whole-Instance Settings": "Configuración personal y de toda la instancia"
+            "Configured or To Configure": "Configurado o por configurar"
+            "Calls and Their Limits": "Llamadas y sus límites"
+            "Configure, From an Asset": "Configurar desde un activo"
+            "Search Preferences": "Preferencias de búsqueda"
+            "Changing Your Email": "Cambiar tu correo electrónico"
+            "Change Password": "Cambiar contraseña"
+            "Delete Account": "Eliminar cuenta"
             About: Acerca de
+            "Support LibreFolio": "Apoya a LibreFolio"
+            "Plugin Diagnostics": "Diagnóstico de plugins"
+            "Changelog Modal": "Modal del registro de cambios"
             Borsa Italiana: Borsa Italiana
             "🛠️ Admin Manual": "🛠️ Manual de Admin"
             "CLI Admin Tools": "Herramientas CLI de administración"
@@ -1387,7 +1435,12 @@ nav:
   - Home: index.md
   - 📘 User Manual:
       - Overview: user/index.md
-      - Getting Started: user/getting-started.md
+      - Getting Started:
+          - Overview: user/getting-started/index.md
+          - "1. Register Your Account": user/getting-started/register.md
+          - "2. Log In": user/getting-started/sign-in.md
+          - "3. Welcome Setup & Quick Tour": user/getting-started/welcome.md
+          - "4. Import Your First Statement": user/getting-started/first-import.md
       - Installation (Docker): user/installation.md
       - Install as App (PWA): user/pwa.md
       - Connection Security: user/connection-security.md
@@ -1567,11 +1620,27 @@ nav:
           - Overview: user/files/index.md
       - ⚙️ Settings:
           - Overview: user/settings/index.md
-          - Profile: user/settings/profile.md
+          - Profile:
+              - Overview: user/settings/profile/index.md
+              - Changing Your Email: user/settings/profile/email-change.md
+              - Change Password: user/settings/profile/password.md
+              - Delete Account: user/settings/profile/delete-account.md
           - User Preferences: user/settings/preferences.md
-          - Plugins: user/settings/plugins.md
+          - Plugins:
+              - Overview: user/settings/plugins/index.md
+              - One Plugin, One Form: user/settings/plugins/form.md
+              - Personal and Whole-Instance Settings: user/settings/plugins/personal-and-instance.md
+              - Secrets: user/settings/plugins/secrets.md
+              - Configured or To Configure: user/settings/plugins/status.md
+              - Calls and Their Limits: user/settings/plugins/calls.md
+              - Configure, From an Asset: user/settings/plugins/configure.md
+              - Search Preferences: user/settings/plugins/search-preferences.md
           - CoinGecko Key: user/settings/coingecko-key.md
-          - About: user/settings/about.md
+          - About:
+              - Overview: user/settings/about/index.md
+              - Support LibreFolio: user/settings/about/support.md
+              - Plugin Diagnostics: user/settings/about/diagnostics.md
+              - Changelog Modal: user/settings/about/changelog.md
       - 🧩 Misc:
           - Image Crop: user/misc/image-crop.md
   - 🛠️ Admin Manual:

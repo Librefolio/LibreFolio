@@ -145,7 +145,7 @@ rivela quali account esistono.
 
 - una password errata, oppure un nome utente o indirizzo email che nessun account ha;
 - **una password attuale errata** in **Cambia password**, o quando un utente cambia il proprio indirizzo email nella
-  scheda Profilo ([Profilo](../user/settings/profile.md)): conta come un accesso fallito con il nome utente
+  scheda Profilo ([Profilo](../user/settings/profile/index.md)): conta come un accesso fallito con il nome utente
   dell'account, dallo stesso indirizzo. Quindi 10 password attuali errate bloccano anche l'accesso con quel nome utente,
   e gli accessi falliti con il nome utente bloccano quei due controlli: **Cambia password** e la scheda Profilo dicono allora
   *Troppe password errate: attendi qualche minuto e riprova.* Eliminare il proprio account non richiede

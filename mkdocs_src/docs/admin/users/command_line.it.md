@@ -38,7 +38,7 @@ pipenv run ./dev.py user invite
 pipenv run ./dev.py user invite --admin --email anna@example.com
 ```
 
-Il comando stampa un link che funziona una sola volta, per 7 giorni: invialo alla persona, che lo apre e crea il proprio account con il nome utente, l'email e la password che sceglie ([cosa vede](../../user/getting-started.md#invitation-link)).
+Il comando stampa un link che funziona una sola volta, per 7 giorni: invialo alla persona, che lo apre e crea il proprio account con il nome utente, l'email e la password che sceglie ([cosa vede](../../user/getting-started/register.md#invitation-link)).
 
 - 👑 `--admin`: il nuovo account è un amministratore; senza, è un account normale.
 - ✉️ `--email`: solo una nota su a chi è destinato l'invito; la persona può registrarsi con un altro indirizzo.
@@ -80,7 +80,7 @@ pipenv run ./dev.py user activate <username>
 pipenv run ./dev.py user reset-link <username>
 ```
 
-Il comando stampa un link: la persona lo apre e sceglie da sola la nuova password, invece di ricevere quella scelta da te con `user reset` ([cosa vede](../../user/getting-started.md#password-reset-link)).
+Il comando stampa un link: la persona lo apre e sceglie da sola la nuova password, invece di ricevere quella scelta da te con `user reset` ([cosa vede](../../user/getting-started/sign-in.md#password-reset-link)).
 
 - ⏱️ Il link funziona una sola volta, per 30 minuti. Un nuovo link per lo stesso account annulla quelli precedenti; un cambio della password o dell'email dell'account — nel Profilo dell'utente, oppure con `user reset` o `user set-email` — li annulla tutti.
 - 🚪 Una volta impostata la nuova password, ogni dispositivo connesso viene disconnesso, come con `user reset`. Creare il link non disconnette nessuno.
@@ -112,7 +112,7 @@ Il comando stampa un nuovo link di configurazione per l'amministratore creato da
 pipenv run ./dev.py user set-email <username> <new_email>
 ```
 
-Lo stesso cambiamento di una nuova email nel [Profilo](../../user/settings/profile.md#email-change) dell'utente, senza la sua password: per chi non può cambiare da solo il proprio indirizzo, o per separare due account che ne condividono uno ([Due account con lo stesso indirizzo email](../cli_tools/email_case_conflict.md#email-case-conflict)).
+Lo stesso cambiamento di una nuova email nel [Profilo](../../user/settings/profile/email-change.md#email-change) dell'utente, senza la sua password: per chi non può cambiare da solo il proprio indirizzo, o per separare due account che ne condividono uno ([Due account con lo stesso indirizzo email](../cli_tools/email_case_conflict.md#email-case-conflict)).
 
 - 🔤 Un indirizzo appartiene a un solo account, indipendentemente dalle maiuscole: `Anna@example.com` e `anna@example.com` sono lo stesso indirizzo. Solo le lettere A-Z vengono confrontate così, non quelle accentate: `Émile@example.com` e `émile@example.com` sono due indirizzi diversi.
 - 🚪 Un nuovo indirizzo disconnette l'account da ogni dispositivo, annulla ogni link di reimpostazione password e ogni link di cambio email in sospeso, e viene registrato come non verificato; l'account può comunque accedere. Non tocca la password. Lo stesso indirizzo scritto con maiuscole diverse cambia solo il modo in cui è scritto: nessuno viene disconnesso e resta verificato.

@@ -135,7 +135,7 @@ You copy plain text: a short header (what was exported, the date, period, curren
 level) and your data in compact tables. **Request Analysis** adds the task and how to answer around
 them. The instructions for the AI are in English, except the LibreFolio paths and labels it may
 point you to, written in your interface language; the answer comes in your language. Every export
-carries LibreFolio's [legal notice](../settings/about.md#legal-notice) near the end, also in
+carries LibreFolio's [legal notice](../settings/about/index.md#legal-notice) near the end, also in
 English and without its links. Only a short closing follows it: with **Export Data**, how to reply;
 with **Request Analysis**, the line that asks the AI to answer in your LibreFolio interface
 language and, in the analyses with short answers, your question just before it.

@@ -8,9 +8,9 @@ username say what state the account is in.
          style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-The avatar is the picture the user chose in their [Profile](../../user/settings/profile.md); without one, the first
+The avatar is the picture the user chose in their [Profile](../../user/settings/profile/index.md); without one, the first
 letter of the username. Your own row has no actions: it links to **Profile**, where you change your details or
-[delete your account](../../user/settings/profile.md).
+[delete your account](../../user/settings/profile/index.md).
 
 ---
 
@@ -24,7 +24,7 @@ letter of the username. Your own row has no actions: it links to **Profile**, wh
 | **Protected** | The paying owner of a managed instance: nobody can deactivate, demote or delete it, reset its password or sign it out. Shown beside the other badges |
 | **Waiting for setup** | The [initial administrator](../configuration_accounts.md#initial-admin), not active yet: nobody has used its setup link, nor set it up another way. In the place of **Deactivated**: see [Waiting for Its Setup Link](waiting.md#pending-setup) |
 | **Waiting for verification** | An account that has not yet opened the verification link sent to its address, even after the link has expired. It cannot sign in and takes a place while the link is live. In the place of **Deactivated**: see [Accounts Waiting for Their Email](waiting.md#waiting) |
-| **Email change pending** | The account asked for a new address from its [Profile](../../user/settings/profile.md#email-change-verified) and waits for the link sent to it: the email shown in the row is still the old one. Added beside the other badges, whatever the account's state. Its link is in [Account Links](account_links.md#account-links), where you can revoke it; you cannot confirm in the user's place |
+| **Email change pending** | The account asked for a new address from its [Profile](../../user/settings/profile/email-change.md#email-change-verified) and waits for the link sent to it: the email shown in the row is still the old one. Added beside the other badges, whatever the account's state. Its link is in [Account Links](account_links.md#account-links), where you can revoke it; you cannot confirm in the user's place |
 
 ---
 
@@ -39,7 +39,7 @@ letter of the username. Your own row has no actions: it links to **Profile**, wh
 | **Remove administrator** | The account stays, as a regular user, and is signed out of every device | ✅ |
 | **Password-reset link** | A link to choose a new password: see [Password-Reset Links](reset_links.md#reset-links) | Its own dialog |
 | **Sign out everywhere** | The account is signed out of every device and signs in again on each one. It stays active | ✅ |
-| **Restart the guides** | The next time LibreFolio is opened, the [Welcome Setup](../../user/getting-started.md#welcome-setup) and every guide start again, as for a new account. Data and preferences stay | ✅ |
+| **Restart the guides** | The next time LibreFolio is opened, the [Welcome Setup](../../user/getting-started/welcome.md#welcome-setup) and every guide start again, as for a new account. Data and preferences stay | ✅ |
 | **Delete** | Removes the account for good: see [Delete an Account](delete.md#delete) | Its own dialog |
 
 ---
@@ -69,6 +69,6 @@ A new username cannot contain `@`: at sign-in, LibreFolio reads anything with an
 
     An account created by an earlier version may have an `@` in its username, for example `anna@example.com`:
 
-    - 🏷️ the username stays as it is: nothing renames it. The user can change it in their own [Profile](../../user/settings/profile.md), to a name without `@`;
+    - 🏷️ the username stays as it is: nothing renames it. The user can change it in their own [Profile](../../user/settings/profile/index.md), to a name without `@`;
     - 🔑 the account signs in with its own email address. The username works at sign-in only while no account has it as its email address: a typed address names the account that owns it;
     - 📧 no other account can take that username as its email address, in any capitals: registration, the Profile, `user create` and `user set-email` refuse it with *Email already registered*. The account itself can take it as its own address.

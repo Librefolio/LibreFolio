@@ -12,7 +12,7 @@ Welcome to the LibreFolio User Manual. This section provides guides on how to us
 
 ## 🏁 Getting Started
 
-- 🚀 **[Getting Started](getting-started.md)**: Register, log in, and create your first broker — a step-by-step onboarding guide.
+- 🚀 **[Getting Started](getting-started/index.md)**: Register, log in, and create your first broker — a step-by-step onboarding guide.
 - 🐳 **[Installation](installation.md)**: How to deploy LibreFolio using Docker.
 - 📱 **[Install as App (PWA)](pwa.md)**: Install LibreFolio on your phone, tablet or computer, so it opens from its own icon.
 - 🔒 **[Connection Security](connection-security.md)**: What the connection indicator in the sidebar tells you, and how to connect securely.

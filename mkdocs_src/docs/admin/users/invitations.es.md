@@ -16,7 +16,7 @@
 
 5. Haz clic en **Listo**.
 
-    La invitación aparece en [Enlaces de cuenta](account_links.md#account-links). La persona abre el enlace y crea la cuenta con el nombre de usuario, el correo electrónico y la contraseña que elija: [Primeros pasos](../../user/getting-started.md) muestra lo que ve.
+    La invitación aparece en [Enlaces de cuenta](account_links.md#account-links). La persona abre el enlace y crea la cuenta con el nombre de usuario, el correo electrónico y la contraseña que elija: [Primeros pasos](../../user/getting-started/index.md) muestra lo que ve.
 
 - 🔗 El enlace se muestra solo una vez, cuando lo creas. Si se pierde, revoca la invitación y crea una nueva.
 - 📏 Una invitación ocupa una plaza desde que la creas hasta que se usa, se revoca o caduca; la cuenta que crea ocupa después esa plaza.

@@ -76,6 +76,6 @@ Non hai mai bisogno di un Proprietario per andartene. Nel pannello di condivisio
 
     Se sei l'**unico Proprietario** rimasto, il pulsante diventa **Lascia ed elimina il broker**: andarsene *elimina definitivamente il broker insieme a tutte le sue transazioni e ai file dei report importati*. Questo non può essere annullato. Per mantenere il broker, rendi prima Proprietario un altro utente, poi lascia il broker.
 
-L'eliminazione del tuo account segue la stessa regola — vedi [Profilo](../settings/profile.md).
+L'eliminazione del tuo account segue la stessa regola — vedi [Profilo](../settings/profile/index.md).
 
 Per ottenere l'accesso al broker di qualcun altro, chiedi a uno dei suoi Proprietari. I broker che non puoi aprire sono elencati alla voce **Altri broker esistenti** nella pagina [Broker](index.md), e il loro pulsante di condivisione mostra chi ha accesso. Ogni utente autenticato di questa istanza LibreFolio può vedere chi ha accesso a qualsiasi broker, così le persone che condividono un'istanza possono trovarsi a vicenda.

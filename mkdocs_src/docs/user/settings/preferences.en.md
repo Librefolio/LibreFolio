@@ -4,7 +4,7 @@
     <img class="gallery-img" data-category="settings" data-name="user-preferences" alt="User Preferences">
 </div>
 
-The **Preferences** tab controls **how the app looks and behaves for you** — changes apply only to your account. Your identity (username, email, avatar, password) lives in the **[Profile](profile.md)** tab instead.
+The **Preferences** tab controls **how the app looks and behaves for you** — changes apply only to your account. Your identity (username, email, avatar, password) lives in the **[Profile](profile/index.md)** tab instead.
 
 | Setting | Category | Description |
 |---------|----------|-------------|
@@ -24,14 +24,19 @@ article table:first-of-type td:nth-child(-n + 2) {
 !!! info "🌍 Numbers and dates follow the interface language"
 
     Amounts, percentages and dates are written the way the interface language writes them: for example `14.788,01` and
-    `12 ott 2026` in Italian, `14 788,01` and `12 oct. 2026` in French, `14.788,01` and `12 oct 2026` in Spanish. Your browser
-    adds only its region, and only when it uses the same language: in English, a browser set to US English writes
-    `14,788.01` and `Oct 12, 2026`, and a browser in another language gets the British format, `14,788.01` and
-    `12 Oct 2026`.
+    `12 ott 2026` in Italian, `14 788,01` and `12 oct. 2026` in French, `14.788,01` and `12 oct 2026` in Spanish.
+
+    Your browser adds only its region, and only when it uses the same language. In English, a browser set to US
+    English writes `14,788.01` and `Oct 12, 2026`; a browser in another language gets the British format, `14,788.01`
+    and `12 Oct 2026`.
 
 !!! tip "Line shape of the charts"
 
-    **Preferences** also holds the **Line shape** of every chart — segments, steps or a smooth curve. It is kept with your account and applies once you **Save** it, like the other fields. Until you pick one it follows the administrator's default (a **Global** badge shows beside it); **↺** goes back to that default once saved. How the shapes look: **[Dashboard charts](../dashboard/charts/growth.md#line-shape)**.
+    **Preferences** also holds the **Line shape** of every chart: segments, steps or a smooth curve. It is kept with
+    your account and applies once you **Save** it, like the other fields.
+
+    Until you pick one it follows the administrator's default, with a **Global** badge beside it; **↺** goes back to
+    that default once saved. How the shapes look: **[Dashboard charts](../dashboard/charts/growth.md#line-shape)**.
 
 Pick a category in the sidebar — on a phone, in the **Category** menu — to show only its settings;
 **All Settings** shows everything.
@@ -97,10 +102,11 @@ leaves without saving).
 
 ??? note "💾 Where a replay is kept — this browser only"
 
-    A replay is kept in this browser, for your account: a half-finished one survives a reload,
-    closing the browser, or logging out and back in. It is not shared with other accounts,
-    browsers or devices. It ends when you finish or exit it, cancel it here, or an update brings a
-    newer version of the guide — and then it closes in your other open tabs too.
+    A replay is kept in this browser, for your account: a half-finished one survives a reload, closing the browser,
+    or logging out and back in. It is not shared with other accounts, browsers or devices.
+
+    It ends when you finish or exit it, cancel it here, or an update brings a newer version of the guide; it then
+    closes in your other open tabs too.
 
 If the guide list cannot be loaded, this section shows its own **Retry** button.
 
@@ -189,8 +195,8 @@ be looking at.
 
 ## 🔗 Related
 
-- 👤 **[Profile](profile.md)** — Username, email, avatar, password, delete account
+- 👤 **[Profile](profile/index.md)** — Username, email, avatar, password, delete account
 - ⚙️ **[Settings Overview](index.md)** — General settings summary
-- ℹ️ **[About](about.md)** — Version info, plugins, and changelog
+- ℹ️ **[About](about/index.md)** — Version info, plugins, and changelog
 - 🛡️ **[Global Settings](../../admin/settings/index.md)** — Administrator options and scheduler
 - 🛠️ **[Settings components](../../developer/frontend/components/features/settings/index.md)** — How this tab and its Onboarding list are built (for developers)
