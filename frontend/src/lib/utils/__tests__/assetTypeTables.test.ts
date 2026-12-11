@@ -69,6 +69,12 @@ const REPO_DIR = path.resolve(FRONTEND_DIR, '..');
 const MODELS_PY = path.join(REPO_DIR, 'backend', 'app', 'db', 'models.py');
 const ASSET_TYPES_TS = path.join(FRONTEND_DIR, 'src', 'lib', 'utils', 'assetTypes.ts');
 const GENERATED_TS = path.join(FRONTEND_DIR, 'src', 'lib', 'api', 'generated.ts');
+/**
+ * The budget of a block's setup that imports `assetTypes.ts` (K2, R15): its own, never a test's 5 s. The module brings
+ * `generated.ts`, some 32 000 lines of schemas, and under the coverage build (Istanbul instruments every module it
+ * loads) on a loaded machine its first import alone took more than 5 s.
+ */
+const IMPORT_BUDGET_MS = 60_000;
 const ASSET_TABLE_SVELTE = path.join(FRONTEND_DIR, 'src', 'lib', 'features', 'assets', 'AssetTable.svelte');
 const ASSET_CARD_SVELTE = path.join(FRONTEND_DIR, 'src', 'lib', 'features', 'assets', 'AssetCard.svelte');
 const PROVIDER_COMPARISON_MODAL_SVELTE = path.join(FRONTEND_DIR, 'src', 'lib', 'features', 'assets', 'ProviderComparisonModal.svelte');
@@ -449,13 +455,10 @@ describe('contract K2 — primaryAssetType behaviour', () => {
      * `beforeAll` fails this block, with its message, and the file and the run with it;
      * Vitest lists the block's two tests as skipped under the failed suite.
      *
-     * The import is the block's setup, in `beforeAll` with a budget of its own, never in a
-     * test's 5 s: `assetTypes.ts` brings `generated.ts`, some 32 000 lines of schemas, and
-     * under the coverage build (Istanbul instruments every module it loads) on a loaded
-     * machine its first import alone took more than 5 s — the first test timed out, the
-     * second, served from the module cache, passed.
+     * The import is the block's setup, in `beforeAll` with a budget of its own
+     * (`IMPORT_BUDGET_MS`), never in a test's 5 s: in a test, the first one timed out under
+     * coverage, and the second, served from the module cache, passed.
      */
-    const IMPORT_BUDGET_MS = 60_000;
     let primaryAssetType: (type: string | null | undefined) => string;
 
     beforeAll(async () => {
@@ -759,13 +762,21 @@ describe('composite icons of the subtypes (R16)', () => {
  * single translated word.
  */
 describe('the asset type tree and the family view (R15)', () => {
-    async function importAssetTypes(): Promise<typeof import('../assetTypes')> {
+    // The import is the block's setup, as in K2 (`IMPORT_BUDGET_MS`): a test only reads what it loaded.
+    let assetTypes: typeof import('../assetTypes');
+
+    beforeAll(async () => {
         expect(existsSync(GENERATED_TS), 'src/lib/api/generated.ts is absent, so assetTypes.ts cannot be imported and the type select cannot be built. Run `./dev.py api sync`.').toBe(true);
         const module = await import('../assetTypes');
         for (const name of ['buildAssetTypeTree', 'assetTypeFamily', 'isEtfSubtype', 'getAssetTypeIconUrl'] as const) {
             expect(typeof module[name], `src/lib/utils/assetTypes.ts no longer exports ${name}().`).toBe('function');
         }
-        return module;
+        assetTypes = module;
+    }, IMPORT_BUDGET_MS);
+
+    /** The module the block's setup imported. */
+    async function importAssetTypes(): Promise<typeof import('../assetTypes')> {
+        return assetTypes;
     }
 
     const identity = (key: string) => key;
