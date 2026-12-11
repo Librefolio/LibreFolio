@@ -14,21 +14,33 @@ $$
 \Omega(\tau) = \frac{\sum_{i=1}^{N} \max(r_i - \tau,\ 0)}{\sum_{i=1}^{N} \max(\tau - r_i,\ 0)}
 $$
 
-The numerator adds up how far each observation rose **above** the threshold; the denominator adds up how far each one fell **below** it. An observation exactly on the threshold adds nothing to either side. This is what `omega_ratio()` computes, in `backend/app/services/risk/metrics.py`.
+The numerator adds up how far each observation rose **above** the threshold; the denominator adds up how far each one
+fell **below** it. An observation exactly on the threshold adds nothing to either side. This is what `omega_ratio()`
+computes, in `backend/app/services/risk/metrics.py`.
 
 ### 🎯 The Threshold {: #threshold }
 
-The threshold is not chosen per analysis. It is the reader's **risk-free rate**, the one fixed annual rate set in the rate field of every risk page (under the period line on a single asset's Risk tab, beside the benchmark picker on the others) — 0% until it is set — and the same value the [Sortino ratio](sortino-ratio.md) and the semi-deviation use (see *The Risk-Free Rate* on the [Sharpe Ratio](sharpe-ratio.md) page). The engine receives it as the parameter `target_annual_return`, an **effective annual** rate $R_f$, and converts it into an effective per-period rate through the observed annualization factor $f$ of the series:
+The threshold is not chosen per analysis. It is the reader's **risk-free rate** — the one rate of every risk page, the
+same the [Sortino ratio](sortino-ratio.md) and the semi-deviation use; see
+[The Risk-Free Rate](sharpe-ratio.md#risk-free-rate).
+
+The engine receives it as the parameter `target_annual_return`, an **effective annual** rate $R_f$, and converts it
+into an effective per-period rate through the observed annualization factor $f$ of the series:
 
 $$
 \tau = (1 + R_f)^{1/f} - 1
 $$
 
-This is the same conversion as the Sharpe's and the Sortino's, through the same function (`daily_risk_free_rate`), so the three measures charge one rate on one period — see [Observed Annualization](observed-annualization.md) for $f$.
+This is the same conversion as the Sharpe's and the Sortino's, through the same function (`daily_risk_free_rate`), so
+the three measures charge one rate on one period — see [Observed Annualization](observed-annualization.md) for $f$.
 
 !!! info "The ratio itself is not annualized"
 
-    The factor $f$ enters **only** through $\tau$. Both sums are taken over the same observations, so their ratio is a pure number with no time unit: there is nothing to scale by $\sqrt{f}$ or by $f$. Two Omegas measured over windows of different lengths are therefore directly comparable as ratios — though, as with every estimate, the shorter window is the less reliable one.
+    The factor $f$ enters **only** through $\tau$. Both sums are taken over the same observations, so their ratio is a
+    pure number with no time unit: there is nothing to scale by $\sqrt{f}$ or by $f$.
+
+    Two Omegas measured over windows of different lengths are therefore directly comparable as ratios — though the
+    shorter window is the less reliable one.
 
 At the default rate of 0%, $\tau = 0$, and the formula simply divides the sum of the gains by the sum of the losses.
 
@@ -54,9 +66,15 @@ The reference value is **1×**: gains above the threshold equal losses below it.
 | $= 1$ | Gains and losses balanced exactly: the average return equals the threshold |
 | $> 1$ | The gains outweighed the losses: *1.25×* means 1.25 gained above the threshold for every 1 lost below it |
 
-The app writes the figure as a multiple with two decimals — *1.25×* — and the block's sentence reads it as *for every 1 lost on the bad days, 1.25 were gained on the good ones*. With a non-zero risk-free rate the sentence says so and names the rate the answer used: a "bad day" is then any day below that rate, not only a day that lost money.
+The app writes the figure as a multiple with two decimals — *1.25×* — and the block's sentence reads it as *for every 1
+lost on the bad days, 1.25 were gained on the good ones*.
 
-The ratio is never negative (both sums are non-negative), and it has no upper bound: a series whose few shortfalls are tiny can print a very large Omega. That is a true reading of the period, not a malfunction — but it is a reading of a small denominator, and it is the case to look at twice.
+With a non-zero risk-free rate the sentence names the rate
+the answer used: a "bad day" is then any day below that rate, not only a day that lost money.
+
+The ratio is never negative (both sums are non-negative), and it has no upper bound: a series whose few shortfalls are
+tiny can print a very large Omega. That is a true reading of the period, but of a small denominator — the case to look
+at twice.
 
 ---
 
@@ -84,7 +102,12 @@ Three consequences follow, each exact:
 
 - **The same sign.** $\Omega > 1$ exactly when the Sortino is positive, $\Omega = 1$ exactly when it is zero, and $\Omega < 1$ exactly when it is negative.
 - **The same blank.** Both are undefined in one case only: no observation below the threshold. The code tests that case once, on the semi-deviation (`_no_downside`), for both measures — so the app never prints a missing Sortino beside an enormous Omega.
-- **A different weighting of the losses.** $LPM_1$ is the *average* shortfall; $LPM_2$ squares each shortfall before averaging, so it lets a few deep losses dominate. Two series with the same average excess return and the same total of shortfalls have the same Omega; the one whose shortfalls are concentrated in a few large days has the higher semi-deviation and therefore the lower Sortino. Read together, the two say whether the losses were many and small or few and large.
+- **A different weighting of the losses.** $LPM_1$ is the *average* shortfall; $LPM_2$ squares each shortfall before
+  averaging, so a few deep losses dominate it.
+
+    Two series with the same average excess return and the same total of shortfalls have the same Omega; the one whose
+    shortfalls sit in a few large days has the lower Sortino. Read together, the two say whether the losses were many
+    and small or few and large.
 
 ---
 
@@ -96,11 +119,20 @@ Three consequences follow, each exact:
 | Correlation tab, table «How did each one move?» | The column *Gains / losses*, one value per selected asset | `asset_set_kpi`, one `omega_ratio` per item |
 | Asset chart, signal **Rolling Gains / Losses (Omega)** | A line of the ratio over a sliding window, with a reference line at **1×** (*Gains = losses*) | Signal `RISK_ROLLING_OMEGA` (`rolling_omega_values`) |
 
-On the Risk tab the series is the historical one the «How much can it hurt?» cards read: the time-weighted return on a portfolio or a broker, the price returns on an asset (a portfolio narrowed to some of its assets replays today's weights instead — see the [Max Drawdown](max-drawdown.md#formula) page). On the Correlation tab each asset is measured on its own price returns over the shared calendar of the selection.
+On the Risk tab the series is the historical one the «How much can it hurt?» cards read:
+
+- the time-weighted return on a portfolio or a broker;
+- the price returns on an asset;
+- today's weights replayed, on a portfolio narrowed to some of its assets — see the
+  [Max Drawdown](max-drawdown.md#formula) page.
+
+On the Correlation tab each asset is measured on its own price returns over the shared calendar of the selection.
 
 ### 📈 The Rolling Signal {: #rolling-signal }
 
-The chart signal applies the same formula to every window of $w$ consecutive price returns — 90 by default, between 2 and 500 — and plots the result at the end of each window. Its threshold is not a field of the signal: it is the reader's risk-free rate, shared with the risk pages (the parameter is declared with `x-control: "risk_free_rate"`), so a chart and a risk page never charge two different rates.
+The chart signal applies the same formula to every window of $w$ consecutive price returns — 90 by default, between 2
+and 500 — and plots the result at the end of each window. Its threshold is the reader's risk-free rate, shared with the
+risk pages (the parameter is declared with `x-control: "risk_free_rate"`), not a field of the signal.
 
 - A window with **no return below the threshold** has no value there (`null`, never a placeholder number), and the signal carries the warning `undefined_metric_window` with the number of undefined windows. Only when **every** window is undefined is the signal unavailable as a whole.
 - The axis starts at 0 and the reference level sits at **1×**: above it, the window gained more than it lost.
@@ -110,7 +142,12 @@ The chart signal applies the same formula to every window of $w$ consecutive pri
 
 ## ➖ When It Is Blank {: #when-it-is-blank }
 
-Omega is undefined — `null`, shown as «—» — when **no observation fell below the threshold**: the denominator is zero, and a ratio over nothing is not a large number but no number. The result then carries the warning `omega_undefined` — on the Correlation tab's table, one warning of that code naming the assets concerned — which does not mark the result as partial: the series is complete, it simply never fell below the rate.
+Omega is undefined — `null`, shown as «—» — when **no observation fell below the threshold**: the denominator is zero,
+and a ratio over nothing is not a large number but no number.
+
+The result then carries the warning `omega_undefined` — on the Correlation tab's table, one warning of that code naming
+the assets concerned. It does not mark the result as partial: the series is complete, it simply never fell below the
+rate.
 
 At a risk-free rate of 0% this means a period without a single losing observation. With a positive rate it is rarer still, because any return below the rate — even a small gain — is a shortfall.
 
@@ -128,7 +165,7 @@ At a risk-free rate of 0% this means a period without a single losing observatio
 
 !!! warning "It ignores the order of the days"
 
-    Like the Sortino ratio and the [Value at Risk](value-at-risk.md), Omega reads the distribution, not the path: shuffle the returns and it does not move. How deep and how long the falls were is the [Max Drawdown](max-drawdown.md)'s question.
+    Like the Sortino ratio and the [Value at Risk](value-at-risk/index.md), Omega reads the distribution, not the path: shuffle the returns and it does not move. How deep and how long the falls were is the [Max Drawdown](max-drawdown.md)'s question.
 
 ---
 

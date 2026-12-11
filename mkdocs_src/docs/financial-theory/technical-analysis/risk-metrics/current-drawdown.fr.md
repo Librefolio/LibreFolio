@@ -90,7 +90,7 @@ Parce qu'il est mesuré par rapport au sommet glissant, l'indicateur présente u
 
 !!! warning "Il hérite de la série sur laquelle il a été calculé"
 
-    La série sous le sommet est construite à partir des mêmes rendements que le reste de l'analyse, sur la même fenêtre d'observation. Une fenêtre plus courte ne peut contenir que les sommets qu'elle a vus : un portefeuille analysé sur une fenêtre récente peut apparaître proche de son sommet simplement parce que le sommet plus élevé se situe avant la date de début. Chaque résultat publie la fenêtre utilisée, son nombre d'observations et la base sur laquelle les rendements ont été calculés. Voir [Qualité des données](data-quality.md).
+    La série sous le sommet est construite à partir des mêmes rendements que le reste de l'analyse, sur la même fenêtre d'observation. Une fenêtre plus courte ne peut contenir que les sommets qu'elle a vus : un portefeuille analysé sur une fenêtre récente peut apparaître proche de son sommet simplement parce que le sommet plus élevé se situe avant la date de début. Chaque résultat publie la fenêtre utilisée, son nombre d'observations et la base sur laquelle les rendements ont été calculés. Voir [Qualité des données](data-quality/index.md).
 
 ---
 
@@ -99,4 +99,4 @@ Parce qu'il est mesuré par rapport au sommet glissant, l'indicateur présente u
 - 📉 **[Perte maximale](max-drawdown.md)** — la pire chute de l'historique, sa durée et son état de récupération
 - 🩹 **[Indice d'Ulcer](ulcer-index.md)** — profondeur et persistance combinées en un seul indicateur
 - 📊 **[Volatilité](volatility.md)** — l'ampleur des fluctuations du portefeuille, indépendamment de tout sommet
-- 🧪 **[Qualité des données](data-quality.md)** — la fenêtre et les observations à partir desquelles le repli a été lu
+- 🧪 **[Qualité des données](data-quality/index.md)** — la fenêtre et les observations à partir desquelles le repli a été lu

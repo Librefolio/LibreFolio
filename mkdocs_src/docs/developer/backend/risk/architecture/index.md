@@ -68,7 +68,7 @@ without `broker_ids` the backend would add the editor and viewer brokers too.
 ## 🔗 Related {: #related }
 
 - 📊 [Risk Metrics](../../../../financial-theory/technical-analysis/risk-metrics/index.md) — the theory behind every analytic
-- 🎲 [Simulation Modes](../../../../financial-theory/technical-analysis/risk-metrics/simulation-modes.md) · 🧪 [Data Quality](../../../../financial-theory/technical-analysis/risk-metrics/data-quality.md) · ⏮️ [Historical Replay](../../../../financial-theory/technical-analysis/risk-metrics/historical-replay.md) · ⚡ [Hypothetical Shock](../../../../financial-theory/technical-analysis/risk-metrics/hypothetical-shock.md)
+- 🎲 [Simulation Modes](../../../../financial-theory/technical-analysis/risk-metrics/simulation-modes/index.md) · 🧪 [Data Quality](../../../../financial-theory/technical-analysis/risk-metrics/data-quality/index.md) · ⏮️ [Historical Replay](../../../../financial-theory/technical-analysis/risk-metrics/historical-replay/index.md) · ⚡ [Hypothetical Shock](../../../../financial-theory/technical-analysis/risk-metrics/hypothetical-shock.md)
 - 🔌 [Registry Pattern](../../../architecture/patterns/registry_pattern.md) — the shared plugin discovery
 - 🧹 [Cache Registry & Admin](../../../architecture/settings_cache.md) — the `risk_simulation` and `risk_optimization` caches
 - 🗃️ [Domain State](../../../frontend/state/domain-state.md) — `riskStore` among the frontend caches

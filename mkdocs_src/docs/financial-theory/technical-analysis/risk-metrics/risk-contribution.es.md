@@ -112,7 +112,7 @@ La cifra marginal responde a otra pregunta y es la que hay que usar cuando se pi
 
 !!! warning "La matriz es una estimación, y hereda su ventana"
 
-    Las covarianzas se estiman a partir de una muestra finita sobre un calendario común. Una ventana corta, un tramo turbulento o un activo con un historial de precios escaso producen una estimación que otra ventana no reproduciría, y todas las contribuciones derivan de esa estimación. En particular, se sabe que las correlaciones se mueven cuando los mercados están bajo tensión. Cada resultado publica el recuento de observaciones y la ventana utilizada; consulte [Calidad de datos](data-quality.md).
+    Las covarianzas se estiman a partir de una muestra finita sobre un calendario común. Una ventana corta, un tramo turbulento o un activo con un historial de precios escaso producen una estimación que otra ventana no reproduciría, y todas las contribuciones derivan de esa estimación. En particular, se sabe que las correlaciones se mueven cuando los mercados están bajo tensión. Cada resultado publica el recuento de observaciones y la ventana utilizada; consulte [Calidad de datos](data-quality/index.md).
 
 !!! warning "La volatilidad cero devuelve ceros, no un resultado ausente"
 
@@ -126,4 +126,4 @@ La cifra marginal responde a otra pregunta y es la que hay que usar cuando se pi
 - 📊 **[Volatilidad](volatility.md)** — el total que se descompone
 - 🎯 **[Concentración](concentration.md)** — cuánto de la cartera está en tan pocas posiciones
 - 🗓️ **[Anualización observada](observed-annualization.md)** — el factor aplicado a la matriz de covarianzas
-- 🧪 **[Calidad de datos](data-quality.md)** — la ventana y las observaciones sobre las que se estimó la matriz
+- 🧪 **[Calidad de datos](data-quality/index.md)** — la ventana y las observaciones sobre las que se estimó la matriz

@@ -1,0 +1,28 @@
+# 💡 Statut du résultat
+
+## 💡 Interprétation {: #interpretation }
+
+Chaque résultat analytique porte son propre statut, distinct de celui des données sources :
+
+| Statut du résultat | Signification |
+|---|---|
+| `ok` | Calculé sans rien de manquant ou d’obsolète dans ses données sources, sans rien d’exclu de ce qu’il lit et sans avertissement dégradant |
+| `partial` | Calculé, mais avec des données sources manquantes ou obsolètes, quelque chose d’exclu de ce qu’il lit, ou un avertissement dégradant |
+| `unavailable` | Non calculé ; un code de motif stable explique pourquoi (historique insuffisant, données indisponibles, paramètres invalides, calcul trop volumineux pour être exécuté, périmètre ou mode incompatible, …) |
+| `failed` | Le calcul s’est interrompu sur une erreur que l’analyse ne déclare pas — une défaillance du calcul, jamais un verdict sur les données. Il porte le code `execution_failed` (*Le calcul backend a échoué.*), le serveur le journalise, et l’écran affiche **Échec du calcul** |
+
+Une défaillance n’est pas une valeur indéfinie. Une métrique qui n’a réellement aucune valeur pour des données bien formées — la corrélation d’une série qui n’a jamais bougé, un ratio de Sharpe sur une volatilité nulle — n’échoue pas : cette valeur revient vide, signalée `undefined` dans une cellule de corrélation ou expliquée par un avertissement tel que `sharpe_undefined`, et le reste du résultat demeure exploitable. À l’inverse, une erreur que l’analyse n’a pas anticipée n’est jamais rapportée comme une métrique indéfinie : cela transformerait une défaillance du calcul en affirmation sur vos données.
+
+Un résultat est `partial` lorsque **l’une** des conditions suivantes est remplie : un avertissement qui dégrade le résultat est présent ; un actif du périmètre que le résultat lit a été [exclu](exclusions.md#which-results-carry-an-exclusion) ; l’analyse elle-même a exclu quelque chose ; ou le statut du rapport sur les données sources sur lequel le résultat est jugé est différent de `ok`. Dans ce dernier cas, un avertissement explicite est également joint, de sorte que la dégradation n’est jamais déduite du seul statut.
+
+Ce rapport est celui des séries que le résultat a consommées :
+
+- un résultat construit à partir des séries par actif du périmètre — y compris les KPI, les chiffres de valeur à risque, le repli et la comparaison lorsqu’ils sont rejoués à partir de ces séries, sur la composition actuelle ou sur une tranche — est jugé sur le rapport de leur préparation, fusionné, lorsque le périmètre est un portefeuille, avec le rapport propre au portefeuille ;
+- sur le TWRR d’un portefeuille, les KPI, les chiffres de valeur à risque et le repli sont jugés sur le rapport sur les données sources propre au portefeuille : si l’historique du portefeuille lui-même est incomplet — une position qui n’a pas pu être valorisée, un taux de change manquant, un jour où la valeur nette n’a pas pu être valorisée intégralement —, ils restent `partial`, avec l’avertissement. Ce rapport suit ce qui n’a pas pu être valorisé, et non l’ancienneté d’une valorisation ; un prix reporté au-delà du seuil d’obsolescence dans l’historique du portefeuille ne les dégrade donc pas ;
+- la comparaison à un indice de référence sur le TWRR est jugée sur le rapport du portefeuille plus la préparation de son indice de référence, qui est aligné sur le calendrier partagé du périmètre : un prix ou un taux de change de ce calendrier reporté au-delà du [seuil d’obsolescence](freshness.md#staleness-threshold) — celui de l’indice de référence ou d’une position —, ou une date perdue de ce calendrier, rend encore cette comparaison `partial` ; les positions exclues du périmètre ne sont jamais entrées dans ce calendrier, leur exclusion ne le fait donc pas.
+
+!!! info "Comment lire un résultat partiel"
+
+    `partial` ne signifie pas *faux*. Cela signifie que le chiffre porte une imperfection connue : il peut reposer sur des prix ou des taux de change reportés au-delà du seuil d’obsolescence — même fenêtre, mêmes positions — ou répondre à une question légèrement différente de celle posée, sur un calendrier aux dates incomplètes ou sur moins de positions. Le chiffre et le motif voyagent ensemble dans la même charge utile, et ils sont faits pour être lus ensemble : une contribution au risque calculée avec deux positions exclues décrit un portefeuille dans lequel ces deux positions sont restées immobiles, comme des liquidités — et non le portefeuille tel qu’il est.
+
+Les analyses préfèrent également refuser de répondre plutôt que de mal répondre. Chacune déclare le nombre minimal d’observations dont elle a besoin, et en dessous de ce plancher elle n’est pas calculée du tout : le résultat revient `unavailable` avec un motif `insufficient_history` portant à la fois les observations disponibles et le nombre requis. La contribution au risque et la comparaison à un indice de référence, par exemple, exigent toutes deux au moins 20. Les chiffres de valeur à risque comptent leurs fenêtres composées sur l’horizon plutôt que leurs rendements ; un horizon plus long nécessite donc une fenêtre plus longue — voir [valeur à risque](../value-at-risk/order-statistic.md#the-observation-count-is-not-the-history-length). La [corrélation](../correlation.md#how-each-cell-is-computed) fait exception : elle n’est jamais refusée pour un historique court. Son plancher — un paramètre ajustable de l’analyse, 20 observations par défaut — s’applique à la matrice dans son ensemble : chaque série partage un même calendrier, donc chaque paire a le même nombre d’observations, et sous le plancher chaque cellule revient `insufficient` sans coefficient, dans un résultat marqué `partial` plutôt que `unavailable`.
