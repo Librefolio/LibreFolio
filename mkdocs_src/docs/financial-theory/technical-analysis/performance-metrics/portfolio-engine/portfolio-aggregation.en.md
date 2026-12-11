@@ -1,4 +1,6 @@
-# 📐 5. Portfolio Aggregation {: #5-portfolio-aggregation }
+# 📐 Portfolio Aggregation {: #5-portfolio-aggregation }
+
+*§5 of the [Portfolio Engine](index.md) model.*
 
 $$
 \mathrm{MV}(t) = \sum_{(a,b) \in S} \mathrm{MV}(a,b,t)
