@@ -10170,9 +10170,45 @@ test.describe('N64 asset detail: a signal result already answered is not asked a
         return {sent, stop: () => page.off('request', onRequest)};
     }
 
+    /**
+     * What the chart draws of a comparison peer: its line and its event markers, found by the peer's name, each with the
+     * values it holds. N64b compares these, never the series count: the page's own line is split into a series per colour
+     * run, and the live poll rewrites its last point on its own clock, outside the page token (`AssetDetailLive`,
+     * restarted by each period change), so the count of the main line's runs moves while the comparison stays put. Only the
+     * drawn values count: the peer's line is laid on the page's own dates, and a live tick on a new day adds an empty one.
+     */
+    async function readPeerSeries(page: Page, peerName: string): Promise<string[]> {
+        return page.evaluate((name): string[] => {
+            type Series = {name?: string; type?: string; data?: unknown[]};
+            type ChartHost = HTMLElement & {__lfChart?: {getOption: () => {series?: unknown}}};
+            const root = document.querySelector<HTMLElement>('[data-testid="asset-detail-chart"]');
+            if (!root) return [];
+            const candidates = [root, ...root.querySelectorAll<HTMLElement>('*')];
+            const host = candidates.find((candidate) => typeof (candidate as ChartHost).__lfChart?.getOption === 'function') as ChartHost | undefined;
+            const series = host?.__lfChart?.getOption().series;
+            if (!Array.isArray(series)) return [];
+            const value = (point: unknown): string | null => {
+                const raw = Array.isArray(point) ? point[1] : point !== null && typeof point === 'object' && 'value' in point ? (point as {value: unknown}).value : point;
+                const plain = Array.isArray(raw) ? raw[1] : raw;
+                return typeof plain === 'number' && Number.isFinite(plain) ? plain.toFixed(6) : null;
+            };
+            return (series as Series[])
+                .filter((item) => item.name === name || (item.name ?? '').startsWith(`Events: ${name} `))
+                .map(
+                    (item) =>
+                        `${item.type}:${item.name}:${(item.data ?? [])
+                            .map(value)
+                            .filter((drawn) => drawn !== null)
+                            .join(',')}`,
+                )
+                .sort();
+        }, peerName);
+    }
+
     test('N64b a comparison peer is asked once per period: the return to a period seen asks nothing and takes no page token, Refresh and a period seen before it ask again', async ({page}) => {
         const appleId = await assetIdByName(page, 'Apple Inc.');
-        const peerId = await assetIdByName(page, 'Microsoft Corporation');
+        const peerName = 'Microsoft Corporation';
+        const peerId = await assetIdByName(page, peerName);
         await seedChartComparisons(page, [[`asset-${appleId}`, [assetComparison('e2e-n64b-peer', peerId)]]]);
 
         // A full load on the page's default period (3M): the first load asks the peer, and is not the subject.
@@ -10211,7 +10247,9 @@ test.describe('N64 asset detail: a signal result already answered is not asked a
             return start;
         };
         const firstStart = await pickPeriodAsked(firstPeriod);
-        const seriesOfFirstPeriod = await readSeriesCount(page);
+        // The peer as drawn over the first period: the value the poll saw is kept, never read again
+        let peerOfFirstPeriod: string[] = [];
+        await expect.poll(async () => (peerOfFirstPeriod = await readPeerSeries(page, peerName)).some((series) => series.startsWith('line:')), {message: 'the comparison peer is drawn over the first period', timeout: 10_000}).toBe(true);
         await pickPeriodAsked(secondPeriod);
 
         // The return: asked and answered once, so it comes from the cache, in the same tick — no request for the peer, no page token.
@@ -10222,7 +10260,7 @@ test.describe('N64 asset detail: a signal result already answered is not asked a
         await expect(startInput, 'the range is the first period again').toHaveValue(firstStart);
         await expect(refresh, 'the page token of the period change is released').toHaveAttribute('data-busy', 'false', {timeout: 15_000});
         await waitForSettled(root, 20_000);
-        await expect.poll(() => readSeriesCount(page), {message: 'the cached period draws the comparison again', timeout: 10_000}).toBe(seriesOfFirstPeriod);
+        await expect.poll(() => readPeerSeries(page, peerName), {message: 'the cached period draws the comparison again', timeout: 10_000}).toEqual(peerOfFirstPeriod);
         returned.stop();
         const busyStates = await stopBusyWatch(page);
         expect(returned.sent, 'the return to a period already answered does not ask the comparison peer').toEqual([]);
