@@ -87,7 +87,10 @@ Volume indicators combine price direction with trading activity.
 | **OBV** | Is signed volume accumulating or distributing? | Close, Volume | [📖](obv.md) |
 | **MFI** | Is money flow buying or selling pressure? | High, Low, Close, Volume | [📖](mfi.md) |
 
-<!-- [Screenshot Placeholder: detail-signals-obv — asset chart with the OBV line in its own pane] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-obv" alt="An asset chart with the OBV line in its own pane"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ➡️ [Volume group overview](volume.md)
 

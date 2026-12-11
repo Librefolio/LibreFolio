@@ -360,7 +360,7 @@ it, **where** it runs (host terminal, inside the container, `.env`).
 
 ### Show it: screenshots and charts carry the idea (rule 10)
 
-A page about something the user sees **shows it**. The gallery holds about 220 shots per language and theme
+A page about something the user sees **shows it**. The gallery holds about 235 shots per language and theme
 (`mkdocs_src/docs/gallery/<viewport>/<lang>/<theme>/<category>/`): before writing a page about a screen, a dialog or a chart, look for its shots
 (`ls mkdocs_src/docs/gallery/desktop/en/light/<category>/`) and put the main one under the first heading. A user or
 admin page about a screen with no image at all is a page to fix. Models: `user/fx/detail/` and
