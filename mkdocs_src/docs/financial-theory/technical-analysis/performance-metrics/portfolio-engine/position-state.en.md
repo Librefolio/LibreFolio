@@ -1,6 +1,8 @@
 # 📐 Valuation and Position State
 
-## 📐 2. Valuation Price {: #2-valuation-price }
+## 📐 Valuation Price {: #2-valuation-price }
+
+*§2 of the [Portfolio Engine](index.md) model.*
 
 $$
 \operatorname{mark}(a,t)=
@@ -27,7 +29,9 @@ See [Price Resolution](price-resolution.md) for the resolver contract and data-q
 
 ---
 
-## 📐 3. Position State {: #3-position-state }
+## 📐 Position State {: #3-position-state }
+
+*§3 of the [Portfolio Engine](index.md) model.*
 
 A position $(a, b)$ is **held** on $t$ when its quantity is above the dust threshold $\varepsilon = 10^{-5}$ units: $q(a,b,t) > \varepsilon$. For each position held:
 
@@ -63,7 +67,9 @@ The same threshold decides which positions the Performance rows hold ([§7](peri
 
 ---
 
-## 📐 4. WAC Iterative Update {: #4-wac-iterative-update }
+## 📐 WAC Iterative Update {: #4-wac-iterative-update }
+
+*§4 of the [Portfolio Engine](index.md) model.*
 
 Maintained per-position $(a,b)$ with pool state $(\hat{q}, \hat{c})$, the cost $\hat{c}$ kept in $C^*$:
 

@@ -92,11 +92,15 @@ When multiple transactions occur on the same date:
     WAC = \frac{150 \times 10 + 0 \times 5}{10 + 5} = \frac{1500}{15} = 100.00
     $$
 
-    The WAC is **diluted** because 5 units entered at zero cost — an adjustment whose cost basis override is zero, a free addition of units recorded by hand. (An airdrop is not this case: it is a [reward](../../instruments/transaction-types/reward.md), valued on receipt.) A 3-for-2 split linked to its split event reaches the same $100.00 without any acquisition: the pool keeps its $1,500 and spreads it over 15 units.
+    The WAC is **diluted** because 5 units entered at zero cost: an adjustment whose cost basis override is zero, a free addition recorded by hand. An airdrop is not this case: it is a [reward](../../instruments/transaction-types/reward.md), valued on receipt.
+
+    A 3-for-2 split linked to its split event reaches the same $100.00 without any acquisition: the pool keeps its $1,500 and spreads it over 15 units.
 
 ## 🔄 Cost Basis Override {: #cost-basis-override }
 
-For transfers and adjustments, LibreFolio supports a **cost basis override**: a unit cost, in a currency of your choice, that represents the historical cost of the units coming in. A transfer or adjustment that adds quantity needs one: the transaction form requires it. A [reward](../../instruments/transaction-types/reward.md) (income in kind, such as staking or an airdrop) also adds quantity and always carries a stated cost basis, its value on receipt; it enters the WAC as a normal weighted acquisition at that cost and cannot use Auto mode.
+For transfers and adjustments, LibreFolio supports a **cost basis override**: a unit cost, in a currency of your choice, that represents the historical cost of the units coming in. A transfer or adjustment that adds quantity needs one: the transaction form requires it.
+
+A [reward](../../instruments/transaction-types/reward.md) (income in kind, such as staking or an airdrop) always carries a stated cost basis, its value on receipt. It enters the WAC as a normal weighted acquisition at that cost, and cannot use Auto mode.
 
 **When set (manual mode):**
 
@@ -151,7 +155,9 @@ $$
 \mathrm{CB}(a,b,t) = q(a,b,t) \times \mathrm{WAC}^{T}(a,b,t)
 $$
 
-with **no exchange rate at $t$**: it is what was paid, and it does not move when exchange rates move. For an asset priced in another currency, the exchange-rate effect therefore sits in the unrealized gain/loss — market value at the day's rate minus historical cost — where the Dashboard splits it out (see [Period P&L](portfolio-engine/period-pnl/by-currency.md#unrealized-change-by-currency)).
+with **no exchange rate at $t$**: it is what was paid, and it does not move when exchange rates move.
+
+For an asset priced in another currency, the exchange-rate effect therefore sits in the unrealized gain/loss — market value at the day's rate minus historical cost — where the Dashboard splits it out ([Period P&L](portfolio-engine/period-pnl/by-currency.md#unrealized-change-by-currency)).
 
 The target currency depends on where the WAC is shown:
 
@@ -179,7 +185,13 @@ The latest acquisition's currency is the currency paid by the most recent transa
 
 !!! warning "FX Rate Availability"
 
-    When no rate exists on or before an acquisition date, LibreFolio never counts that cost as zero. The units enter the pool without their cost and the WAC is marked incomplete: the transaction preview shows no WAC and lists the missing pair with its dates, the Dashboard shows the position's average cost and unrealized P&L as unavailable, and the lots analysis leaves those days out of its WAC lines. The UI warns about the missing FX pairs and provides quick-actions to add or sync them.
+    When no rate exists on or before an acquisition date, LibreFolio never counts that cost as zero. The units enter the pool without their cost and the WAC is marked incomplete:
+
+    - the transaction preview shows no WAC and lists the missing pair with its dates;
+    - the Dashboard shows the position's average cost and unrealized P&L as unavailable;
+    - the lots analysis leaves those days out of its WAC lines.
+
+    The UI warns about the missing FX pairs and offers quick actions to add or sync them.
 
 ## 🎯 Where WAC is Used in LibreFolio
 
@@ -190,14 +202,17 @@ The latest acquisition's currency is the currency paid by the most recent transa
 The lots panel draws the WAC of each broker, and of all brokers together, against the market price line, with one bubble per lot: the blended cost and the lots it blends, on one chart.
 
 - **Cost basis**: $\text{CB}(a,b,t) = q(a,b,t) \times \text{WAC}^{T}(a,b,t)$, historical, with no conversion at $t$
-- **Realized P&L on SELL**: $\text{realized} = P_{\text{sell}} - q_{\text{sold}} \times \text{WAC}^{T}_{\text{pre-sell}}$, with the proceeds $P_{\text{sell}}$ converted at the sale date and the units sold leaving at their historical cost. An outgoing adjustment realizes the same way with proceeds of zero, since it has no value: minus the historical cost of its units (see [Outgoing Adjustments](../../instruments/transaction-types/adjustment.md#outgoing-adjustments))
+- **Realized P&L on SELL**: $\text{realized} = P_{\text{sell}} - q_{\text{sold}} \times \text{WAC}^{T}_{\text{pre-sell}}$, with the proceeds $P_{\text{sell}}$ converted at the sale date and the units sold leaving at their historical cost
+    - An outgoing adjustment realizes the same way with proceeds of zero, since it has no value: minus the historical cost of its units ([Outgoing Adjustments](../../instruments/transaction-types/adjustment.md#outgoing-adjustments))
 - **Cash pool decomposition**: SELL returns $C = q_{\text{sold}} \times \text{WAC}^{T}_{\text{pre-sell}}$ to Capital Pool
 - **Yield on Cost**: the average purchase price of the [Yield on Cost](portfolio-engine/yield-on-cost.md) denominator
 - **Transfer form**: auto-suggests the receiving side's cost_basis_override from the sending position's WAC
 
 !!! warning "WAC is never a price"
 
-    WAC is an accounting construct for cost basis. Market value uses the unified resolver tiers: `MARKET → TRADE_AVG → CARRIED → MISSING`, exposed to portfolio rows as `MARKET_PRICE` or `LAST_TRADE_PRICE`. Only a position whose asset has no mark at all — no quote, no BUY or SELL, no [transfer cost estimate](portfolio-engine/price-resolution.md#transfer-cost-estimate) yet — is counted at its cost basis $q \times \text{WAC}^{T}$, as a declared estimate with no price and no unrealized P&L (`ESTIMATED_AT_COST`), or left unvalued (`MISSING`) when that cost is incomplete. See [Price Resolution](portfolio-engine/price-resolution.md).
+    WAC is an accounting construct for cost basis. Market value uses the unified resolver tiers: `MARKET → TRADE_AVG → CARRIED → MISSING`, exposed to portfolio rows as `MARKET_PRICE` or `LAST_TRADE_PRICE` ([Price Resolution](portfolio-engine/price-resolution.md)).
+
+    Only a position whose asset has no mark at all — no quote, no BUY or SELL, no [transfer cost estimate](portfolio-engine/price-resolution.md#transfer-cost-estimate) yet — is counted at its cost basis $q \times \text{WAC}^{T}$: a declared estimate with no price and no unrealized P&L (`ESTIMATED_AT_COST`), or no value at all (`MISSING`) when that cost is incomplete.
 
 ## ⚙️ Implementation: Position-Level Scope
 

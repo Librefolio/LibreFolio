@@ -23,6 +23,12 @@ LibreFolio's performance metrics are organized around three calculation engines.
 
 Aggregate, WAC-based accounting for the whole portfolio (or any broker/asset scope).
 
+<div class="chart-crop-container">
+    <img class="gallery-img" data-category="dashboard" data-name="main" alt="Growth Chart — Absolute Mode: the Purchase Cost, Returns and Capital areas, the Net Asset Value line and the dashed Deposited Capital line">
+</div>
+
+Every line and area of the Growth Chart is a daily state of this engine.
+
 | Metric / Concept | Description |
 |------------------|-------------|
 | **[Portfolio Engine Overview](portfolio-engine/index.md)** | Complete mathematical model: unified price resolver, WAC, aggregation, 3-pool model, contribution, one daily replay. |
@@ -30,7 +36,8 @@ Aggregate, WAC-based accounting for the whole portfolio (or any broker/asset sco
 | **[Net Asset Value (NAV)](portfolio-engine/nav.md)** | Total market valuation of the portfolio (assets + cash + in-transit), using the unified resolver. |
 | **[Book Value](portfolio-engine/book-value.md)** | Historical accounting cost of open positions (WAC × qty) plus cash. Difference from NAV = unrealized P&L. |
 | **[Period P&L](portfolio-engine/period-pnl/index.md)** | Cash-flow adjusted monetary profit/loss in a window. Decomposes into: unrealized delta + realized + income − fees. Includes per-asset contribution attribution. |
-| **[Deposited Capital & Total P&L](portfolio-engine/deposited-capital/index.md)** | Net external capital since inception. Documents the **3-pool event-driven** cash decomposition model (K, R, W) with formal transaction-level update rules. |
+| **[Deposited Capital & Total P&L](portfolio-engine/deposited-capital/index.md)** | Net external capital since inception, and Total P&L as the value above it. |
+| **[Three-Pool Cash Model](portfolio-engine/cash-pools.md)** | Splits the cash by where it came from — capital put in or returns earned — with transaction-level update rules (K, R, W). |
 | **[Timing Effect](portfolio-engine/timing-effect.md)** | Difference between Cumulative MWRR and Cumulative TWRR — quantifies the impact of cash flow timing on returns. |
 | **[Simple ROI](portfolio-engine/roi.md)** | Percentage return relative to net invested capital. Simple but subject to cash flow dilution. |
 | **[Net Annualized Return](portfolio-engine/net-annualized-return.md)** | Net CAGR definitions for holdings, period contribution, and FIFO lots, with 30-day minimum window. |
@@ -42,12 +49,24 @@ Aggregate, WAC-based accounting for the whole portfolio (or any broker/asset sco
 
 Per-lot accounting: tracks each acquisition batch through its own lifecycle instead of blending it into one average.
 
+<div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="fifo-lots-panel" alt="Dashboard FIFO Lots Analysis — Overview">
+</div>
+
+The lots panel of an asset is where the engine's lots appear, one by one.
+
 | Metric / Concept | Description |
 |------------------|-------------|
 | **[FIFO Engine Overview](fifo-engine/index.md)** | Lot lifecycle states, chronological event processing, FIFO matching, splits, and transfers between brokers. |
 | **[FIFO Lot Analysis](fifo-engine/fifo-lot-analysis/index.md)** | Per-lot complement to WAC: tracks each acquisition batch through its own lifecycle, matches sells in FIFO order, and computes open/total return per lot. |
 
 ### 📊 Weighted Average Cost
+
+One average cost per position, blending every acquisition; the portfolio engine reads it, and the lots panel draws it against the lots.
+
+<div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="fifo-lots-wac-chart" alt="WAC / Market Price chart — one bubble per lot against the WAC lines and the market price line">
+</div>
 
 | Metric / Concept | Description |
 |------------------|-------------|

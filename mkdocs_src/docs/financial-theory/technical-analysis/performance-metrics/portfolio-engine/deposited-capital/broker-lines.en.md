@@ -66,7 +66,13 @@ No flow happens while the value travels, so its price and exchange-rate moves st
 
 !!! example "Dollars travelling for three days"
 
-    $A$ receives a deposit of 1,000 USD on day 0 at 0.90 EUR per USD ($C_A = 900$) and sends the dollars on day 1; $B$ receives them on day 4. With the rate at 0.90, 0.91, 0.92, 0.93 on days 1–4, $A$'s line reads 0, +10, +20, +30 and $B$'s stays at 0.
+    $A$ receives a deposit of 1,000 USD on day 0 at 0.90 EUR per USD ($C_A = 900$) and sends the dollars on day 1; $B$ receives them on day 4.
+
+    | Day | 1 | 2 | 3 | 4 |
+    |---|---|---|---|---|
+    | EUR per USD | 0.90 | 0.91 | 0.92 | 0.93 |
+    | $A$'s line | 0 | +10 | +20 | +30 |
+    | $B$'s line | 0 | 0 | 0 | 0 |
 
     On day 4, $X = 930$ and $C_A = 900 - 930 = -30$. Once arrived, the dollars are $B$'s cash, revalued every day, so from day 5 $B$'s line moves with the rate: at 0.94, it reads +10.
 
@@ -85,37 +91,6 @@ No flow happens while the value travels, so its price and exchange-rate moves st
 - **ADJUSTMENT pairs.** They are not internal pairs: each leg follows its own rule ([What Counts](index.md#what-counts)). The receiver's capital rises by the cost its leg adds; the sender's leg has no value, so its capital does not move and it realizes its average cost as a loss ([Outgoing Adjustments](outgoing-adjustments.md#outgoing-adjustments)).
     - With the setup of the [example below](#example-securities-in-transit) and both legs on day 2, the receiving leg at a cost of 10: $A$'s line drops to $-100$ and $B$'s reads $+20$, so TotalPnL falls from $+20$ to $-80$.
     - To move units between two brokers without that loss, link the two adjustments as a TRANSFER pair.
-
-## 🔍 Filtered Views
-
-In a view with only some brokers, a TRANSFER leg whose other leg is outside $S$ — or missing, or never linked — cannot form an internal pair.
-
-- **Securities.** The leg is in-kind capital at market value on its own date, at that broker's share: $+\mathrm{MV}$ for securities received, $-\mathrm{MV}$ for securities sent. A security with no price at all counts at cost, as above; one that cannot be valued that day counts nothing.
-- **Capital, not result.** Unlike an internal flow, the leg moves the view's CapitalBaseline, so the view's TotalPnL, ROI, TWRR and MWRR treat it as capital, like an in-kind ADJUSTMENT.
-- **Cash.** A CASH\_TRANSFER or FX\_CONVERSION leg in the same position is external cash at its amount, like a deposit or a withdrawal. It moves the [cash pools](../cash-pools.md#three-pool-cash-model) as that deposit or withdrawal would, so the split of the view's cash, and the funding of its later purchases, follow it.
-
-When the broker holding the other leg is deleted, the remaining leg becomes what a split of the pair leaves. Securities become an ADJUSTMENT.
-
-- A received leg in-kind capital at cost when it carries a cost basis ([What Counts](index.md#what-counts)).
-- A sent leg an outgoing ADJUSTMENT without a value, which realizes the cost of its units as a loss ([Outgoing Adjustments](outgoing-adjustments.md#outgoing-adjustments)).
-- Cash becomes a DEPOSIT or a WITHDRAWAL.
-
-The converted rows follow the same rules in every view, the full one included.
-
-??? info "Data from an earlier version"
-
-    A broker deleted by an earlier version could leave the other leg of a pair without its partner. LibreFolio converts such a leg at startup, the same way as a deletion does today.
-
-Comparing a broker's own view with the combined view:
-
-- **The receiver alone matches its combined line.** In $B$'s own view the received securities are capital at their market value on $t_{arr}$, which is the $X$ of the combined view. This holds with equal shares and a price that both views can see: a price that comes only from trades at $A$ is not visible in $B$'s own view.
-- **The sender alone loses the moves in transit.** In $A$'s own view its capital drops on the departure day by $s_A \cdot V(t_{dep})$, while in the combined view the value stays with $A$ until it arrives.
-
-Writing $\mathrm{PnL}_A^{(S)}$ for $A$'s line in the view of scope $S$, from the departure day on:
-
-$$
-\mathrm{PnL}_A^{(A)}(t) = \mathrm{PnL}_A^{(A,B)}(t) - s_A\bigl[V(\min(t, t_{arr})) - V(t_{dep})\bigr]
-$$
 
 ## 📦 Example — Securities in Transit
 
@@ -169,3 +144,10 @@ $A$ receives a deposit of 5,000. Later, $A$ sends 1,000 to $B$, both legs on the
 
 The last row is the same transfer read without the internal flow: the move looks like a loss for $A$ and a gain for $B$. With $B$ owned at 50%, the step of −500 is the residual $(s_B - s_A)\,V = (0.5 - 1) \times 1{,}000$, and TotalPnL shows it too.
 
+---
+
+## 🔗 Related
+
+- 🔍 [Filtered Views](filtered-views.md) — a transfer leg whose other leg is outside the selected brokers
+- 💸 [Deposited Capital and Total PnL](index.md) — what counts as capital
+- 📊 [Three-Pool Cash Model](../cash-pools.md) — the cash side of a transfer
