@@ -1,6 +1,6 @@
 """
-FX rate storage: the alphabetical normalization of a pair (``normalize_rate_for_storage``) and the bulk upsert and
-delete of stored rates.
+FX rate storage: the alphabetical normalization of a pair (``normalize_rate_for_storage``), the bulk upsert and
+delete of stored rates, and the delete of every rate of a pair (``delete_all_rates``).
 """
 
 from bisect import bisect_left, bisect_right
@@ -183,6 +183,24 @@ async def upsert_rates_bulk(
     clear_cache("portfolio_layer2")
     clear_cache("portfolio_blob")
     return results
+
+
+async def delete_all_rates(session, from_currency: str, to_currency: str) -> tuple[int, int]:  # session: AsyncSession
+    """Delete every stored rate of one pair, asked in either order; returns ``(existing_count, deleted_count)``.
+
+    A rate deletion like ``delete_rates_bulk``'s, with the same rule for the portfolio caches: cleared when rows were
+    removed, left alone when none were (93-TRAIN: ``delete_all`` cleared nothing before).
+    """
+    base, quote = sorted((from_currency.upper(), to_currency.upper()))
+    existing_count = (await session.execute(sql_select(func.count()).select_from(FxRate).where(FxRate.base == base, FxRate.quote == quote))).scalar_one()
+    deleted_count = (await session.execute(sql_delete(FxRate).where(FxRate.base == base, FxRate.quote == quote))).rowcount
+    await session.commit()
+
+    if deleted_count > 0:
+        clear_cache("portfolio_layer2")
+        clear_cache("portfolio_blob")
+
+    return existing_count, deleted_count
 
 
 async def delete_rates_bulk(  # noqa: C901 — flat batch delete: normalize, count, chunked delete

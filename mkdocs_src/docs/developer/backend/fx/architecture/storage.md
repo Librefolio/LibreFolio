@@ -61,12 +61,7 @@ through `clear_cache()`, so the next report recomputes with the new rates:
 | Provider sync (`POST /api/v1/fx/currencies/sync`, scheduler) | `sync_pairs_bulk()` | At least one rate point changed |
 | Manual rates (`POST /api/v1/fx/currencies/rate`) | `upsert_rates_bulk()` | After the commit (any non-empty batch) |
 | Rate deletion by date range (`DELETE /api/v1/fx/currencies/rate`) | `delete_rates_bulk()` | At least one row was deleted |
-
-??? info "A `delete_all` deletion clears no cache"
-
-    A deletion item with `delete_all: true` is deleted by the handler itself (`delete_rates_endpoint()` in
-    `backend/app/api/v1/fx/currencies.py`), not by `delete_rates_bulk()`, and calls no `clear_cache()`. The cached
-    reports then expire on their TTL or on the FX fingerprint below.
+| Every rate of a pair (`DELETE /api/v1/fx/currencies/rate`, `delete_all: true`) | `delete_all_rates()` | At least one row was deleted |
 
 Both layers also key their entries on an FX fingerprint of the scope (`compute_portfolio_fx_cache_identity()` in
 `backend/app/services/financial_math/portfolio/engine.py`); the explicit clear drops entries at once instead of

@@ -112,7 +112,7 @@ La grandeur marginale répond à une autre question et c'est celle à utiliser l
 
 !!! warning "La matrice est une estimation, et elle hérite de sa fenêtre"
 
-    Les covariances sont estimées à partir d'un échantillon fini sur un calendrier commun. Une fenêtre courte, une période agitée ou un actif dont l'historique de prix est clairsemé produisent une estimation qu'une autre fenêtre ne reproduirait pas, et chaque contribution découle de cette estimation. On sait en particulier que les corrélations évoluent lorsque les marchés sont sous tension. Chaque résultat publie le nombre d'observations et la fenêtre utilisés — voir [Qualité des données](data-quality.md).
+    Les covariances sont estimées à partir d'un échantillon fini sur un calendrier commun. Une fenêtre courte, une période agitée ou un actif dont l'historique de prix est clairsemé produisent une estimation qu'une autre fenêtre ne reproduirait pas, et chaque contribution découle de cette estimation. On sait en particulier que les corrélations évoluent lorsque les marchés sont sous tension. Chaque résultat publie le nombre d'observations et la fenêtre utilisés — voir [Qualité des données](data-quality/index.md).
 
 !!! warning "Une volatilité nulle renvoie des zéros, pas un résultat absent"
 
@@ -126,4 +126,4 @@ La grandeur marginale répond à une autre question et c'est celle à utiliser l
 - 📊 **[Volatilité](volatility.md)** — le total qui est décomposé
 - 🎯 **[Concentration](concentration.md)** — quelle part du portefeuille repose sur un nombre réduit de positions
 - 🗓️ **[Annualisation observée](observed-annualization.md)** — le facteur appliqué à la matrice de covariance
-- 🧪 **[Qualité des données](data-quality.md)** — la fenêtre et les observations sur lesquelles la matrice a été estimée
+- 🧪 **[Qualité des données](data-quality/index.md)** — la fenêtre et les observations sur lesquelles la matrice a été estimée

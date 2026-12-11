@@ -12,7 +12,7 @@ Todos los usuarios disponen de cuatro pestañas; los administradores también ti
     - ⚙️ **[Configuración global](../../admin/settings/index.md)** — Configuración de toda la instancia, que se aplica a todos los usuarios.
     - 👥 **[Usuarios](../../admin/users/index.md)** — Las cuentas de la instancia, las invitaciones y los enlaces de restablecimiento de contraseña.
     - 💾 **[Copia de seguridad](../../admin/backup_restore/create_app.md#settings-backup)** — Los datos de toda la instancia en un único archivo, creado y descargado desde la aplicación.
-    - ✉️ **[Correo electrónico](../../admin/email.md#email-tab)** — Si LibreFolio puede enviar correos y un correo de prueba.
+    - ✉️ **[Correo electrónico](../../admin/email/email_tab.md#email-tab)** — Si LibreFolio puede enviar correos y un correo de prueba.
     - 🛡️ **Seguridad** — Cómo está configurada la instancia y qué necesita atención primero: consulta «Seguridad» en [Configuración global](../../admin/settings/index.md).
 
 ---

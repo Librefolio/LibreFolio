@@ -91,8 +91,8 @@ Solo i limiti di LibreFolio usano l'header.
 
 LibreFolio limita alcune richieste per indirizzo del visitatore:
 
-- gli accessi falliti ([Accessi falliti](configuration_accounts.md#login-limit));
-- le email di registrazione, **Invia di nuovo il link** e le password dimenticate ([Email](email.md)).
+- gli accessi falliti ([Accessi falliti](configuration_accounts/login_limit.md#login-limit));
+- le email di registrazione, **Invia di nuovo il link** e le password dimenticate ([Email](email/index.md)).
 
 Dietro un proxy inverso le connessioni provengono dal proxy: se LibreFolio non apprende l'indirizzo di ogni
 visitatore, tutte condividono quello del proxy e un unico conteggio:

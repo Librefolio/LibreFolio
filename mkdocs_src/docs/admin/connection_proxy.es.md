@@ -91,8 +91,8 @@ Solo los límites de LibreFolio usan la cabecera.
 
 LibreFolio limita algunas solicitudes por dirección del visitante:
 
-- los inicios de sesión fallidos ([Inicios de sesión fallidos](configuration_accounts.md#login-limit));
-- los correos de registro, **Enviar el enlace de nuevo** y las contraseñas olvidadas ([Correo electrónico](email.md)).
+- los inicios de sesión fallidos ([Inicios de sesión fallidos](configuration_accounts/login_limit.md#login-limit));
+- los correos de registro, **Enviar el enlace de nuevo** y las contraseñas olvidadas ([Correo electrónico](email/index.md)).
 
 Detrás de un proxy inverso las conexiones proceden del proxy: si LibreFolio no averigua la dirección de cada
 visitante, todos comparten la del proxy y un único recuento:

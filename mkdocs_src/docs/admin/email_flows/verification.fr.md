@@ -151,7 +151,7 @@ flowchart TD
     BROKEN -->|"désactiver"| OFF
 ```
 
-« Un e-mail avec un lien peut partir » = e-mail **Prêt** ([Paramètres › Administration › E-mail](../email.md#email-tab)) et un `LIBREFOLIO_PUBLIC_URL` utilisable ([E-mails avec un lien](public_url.md#public-url)).
+« Un e-mail avec un lien peut partir » = e-mail **Prêt** ([Paramètres › Administration › E-mail](../email/email_tab.md#email-tab)) et un `LIBREFOLIO_PUBLIC_URL` utilisable ([E-mails avec un lien](public_url.md#public-url)).
 
 | Étape | Ce que dit LibreFolio |
 | --- | --- |
@@ -159,4 +159,4 @@ flowchart TD
 | Cela change entre l'ouverture de l'onglet et l'enregistrement | L'enregistrement est refusé et rien n'en est stocké : *La vérification de l'e-mail nécessite qu'un e-mail avec un lien puisse partir, et aucun ne le peut maintenant : vérifiez Paramètres › Administration › E-mail.* |
 | Activé : enregistrement des autres paramètres | Fonctionne toujours, même lorsque l'e-mail a cessé de fonctionner depuis. |
 | Désactiver | Les comptes déjà en attente continuent d'attendre : leurs liens fonctionnent toujours, et **Renvoyer le lien** aussi. Pour en laisser entrer un immédiatement, activez-le ([Comptes en attente](verification_waiting.md#verification-waiting)). |
-| L'e-mail cesse de fonctionner alors qu'il est activé (le serveur ou une variable casse) | Personne ne peut plus s'inscrire, pas même avec une invitation, qui reste valide ; aucun compte n'est créé. La page d'inscription indique : *L'inscription n'est pas possible pour l'instant : cette instance ne peut pas envoyer l'e-mail de vérification. Réessayez plus tard, ou demandez à son administrateur.* Seul le premier compte d'une nouvelle instance est laissé passer. **Renvoyer le lien** échoue de la même façon. Réparez l'e-mail ([Quand il ne fonctionne pas](../email_troubleshooting.md#troubleshooting)) ou désactivez l'interrupteur. |
+| L'e-mail cesse de fonctionner alors qu'il est activé (le serveur ou une variable casse) | Personne ne peut plus s'inscrire, pas même avec une invitation, qui reste valide ; aucun compte n'est créé. La page d'inscription indique : *L'inscription n'est pas possible pour l'instant : cette instance ne peut pas envoyer l'e-mail de vérification. Réessayez plus tard, ou demandez à son administrateur.* Seul le premier compte d'une nouvelle instance est laissé passer. **Renvoyer le lien** échoue de la même façon. Réparez l'e-mail ([Quand il ne fonctionne pas](../email_troubleshooting/index.md#troubleshooting)) ou désactivez l'interrupteur. |

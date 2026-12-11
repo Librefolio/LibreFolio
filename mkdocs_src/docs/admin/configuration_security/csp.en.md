@@ -11,7 +11,7 @@ LibreFolio and the browser adds a script to the page ([A Script You Did Not Send
 | The pages of the web app | `worker-src 'self' blob:` | The workers of the PDF viewer. |
 | The API's own pages at `/api/v1/docs` and `/api/v1/redoc`, only where `LIBREFOLIO_API_DOCS` is on | `script-src 'self' https://cdn.jsdelivr.net`, `worker-src 'self' blob:`, `connect-src 'self'` | LibreFolio's own pages, not FastAPI's: Swagger UI and ReDoc from `cdn.jsdelivr.net` at a fixed version, with a checksum the browser verifies (Subresource Integrity). Start scripts from your instance: no inline script, no Google Fonts. The worker is ReDoc's search. With the pages off, none of this exists. |
 | The scripts of the web app's build, the files under `/_app/` | `script-src 'self'`, the same `connect-src` as the pages, `worker-src 'self' blob:`, `object-src 'none'`, `base-uri 'self'` | It applies only if a browser runs one of these files as a **worker**: it loads LibreFolio's scripts and nothing else, and connects only where the pages may. Today the only worker started from a file is the one that processes prices; the PDF viewer's worker starts from a `blob:` and keeps the page's policy. |
-| The pages of the web app | `connect-src 'self'`, the origin of [`LIBREFOLIO_PUBLIC_URL`](../configuration_accounts.md#accounts) when it is set, and `https://api.github.com` on a self-hosted install only | Where the page may send requests. GitHub is for the check for a new release, which your browser makes when an administrator signs in (never in the `managed` profile). |
+| The pages of the web app | `connect-src 'self'`, the origin of [`LIBREFOLIO_PUBLIC_URL`](../configuration_accounts/sign_ups.md#accounts) when it is set, and `https://api.github.com` on a self-hosted install only | Where the page may send requests. GitHub is for the check for a new release, which your browser makes when an administrator signs in (never in the `managed` profile). |
 | Every response, with [Frame Protection](frame_protection.md#frame-protection) on | `frame-ancestors 'self'` | Only LibreFolio's own pages may show it in a frame. |
 
 It does **not** enforce `default-src`, `style-src`, `img-src`, `font-src` and `frame-src`: images (the icons of assets and
@@ -78,7 +78,7 @@ browser tab.
 `connect-src`. A value that cannot be used (without `http://` or `https://`, or with a user name or a password) adds
 nothing: the server starts and serves as usual, and the log has the warning *LIBREFOLIO_PUBLIC_URL cannot be used*.
 
-Fix the value in **`.env`** ([Accounts and Sign-ups](../configuration_accounts.md#accounts)).
+Fix the value in **`.env`** ([Accounts and Sign-ups](../configuration_accounts/sign_ups.md#accounts)).
 Restart LibreFolio. With Docker Compose, run `docker compose up -d`.
 
 ## 📡 The Address Check of a Share Link {: #csp-address-check }

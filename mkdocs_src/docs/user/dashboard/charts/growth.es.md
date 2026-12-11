@@ -31,7 +31,7 @@ El gráfico recuerda tu última vista, incluida la subvista de P&L, en este nave
 | Área — **Rendimientos** | Esmeralda | Rendimientos mantenidos como efectivo (dividendos, intereses, ganancias realizadas aún no reinvertidas, ganancias por tipo de cambio en el efectivo que mantienes en otra divisa) |
 | Área — **Capital** | Verde grisáceo | Depósitos aún no invertidos, mantenidos como efectivo |
 | Línea — **[Valor neto](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)** | Verde oscuro sólido | Valor total de la cartera a los precios de mercado actuales |
-| Línea — **[Capital depositado](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md)** | Gris discontinua | Capital externo neto aportado a lo largo del tiempo |
+| Línea — **[Capital depositado](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)** | Gris discontinua | Capital externo neto aportado a lo largo del tiempo |
 
 **La brecha entre las dos líneas es tu P&L total**: todas las ganancias obtenidas (no realizadas, realizadas, intereses, dividendos y ganancias o pérdidas por tipo de cambio en el efectivo mantenido en otra divisa) menos las comisiones e impuestos. La información emergente muestra ambas líneas, el P&L total en verde o en rojo, y el desglose: **Activos a coste** (el área azul, incluidos los activos que se mueven entre tus brókeres), **Rendimientos** y **Capital**.
 
@@ -39,7 +39,7 @@ El gráfico recuerda tu última vista, incluida la subvista de P&L, en este nave
 
 **Dinero de un bróker fuera de la vista.** En la página de un bróker, o con el filtro de bróker activado, el dinero recibido de un bróker fuera de la vista es **Capital**, como lo sería un depósito —o **Rendimientos** de nuevo, si devuelve rendimientos que retiraste antes. El dinero enviado a un bróker fuera de la vista sale primero de **Capital** y luego de **Rendimientos**, como lo haría un retiro. Lo mismo ocurre con la mitad de una transferencia cuya otra mitad se eliminó o se desvinculó, en todas las vistas.
 
-🔗 **Teoría**: [Capital depositado y P&L total](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md) · [Descomposición del efectivo](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md#three-pool-cash-model)
+🔗 **Teoría**: [Capital depositado y P&L total](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md) · [Descomposición del efectivo](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/cash-pools.md#three-pool-cash-model)
 
 ## 📉 % — rentabilidad
 
@@ -65,7 +65,7 @@ Todos los gráficos unen sus puntos con una de tres formas: **Segmentos** (la pr
 
 - 💰 **[Tarjetas de KPI](../kpi-cards.md)** — Patrimonio neto, P&L período, Rentabilidades
 - 💼 **[NAV / Patrimonio neto](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)**
-- 💸 **[Capital depositado y P&L total](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md)**
+- 💸 **[Capital depositado y P&L total](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)**
 - 📈 **[TWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md)** · **[MWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)** · **[Efecto timing](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/timing-effect.md)**
 - 🛠️ **[Funcionamiento interno de los gráficos](../../../developer/frontend/components/charts/index.md)** — para desarrolladores: cómo se construyen estos gráficos
 

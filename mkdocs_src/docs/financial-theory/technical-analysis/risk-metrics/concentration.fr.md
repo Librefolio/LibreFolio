@@ -122,7 +122,7 @@ Aucun des deux chiffres ne dit **quelles** positions portent le risque. Cette at
 
 !!! warning "Sensible aux corrélations ne veut pas dire prospectif"
 
-    Le ratio de diversification dépend de volatilités et de corrélations estimées sur une fenêtre, et celles-ci changent — généralement dans la direction la moins commode, car les corrélations ont tendance à augmenter sur les marchés sous tension. Un ratio confortable mesuré sur une période calme est une mesure de cette période. Voir [Qualité des données](data-quality.md) pour la fenêtre sur laquelle chaque résultat a été calculé.
+    Le ratio de diversification dépend de volatilités et de corrélations estimées sur une fenêtre, et celles-ci changent — généralement dans la direction la moins commode, car les corrélations ont tendance à augmenter sur les marchés sous tension. Un ratio confortable mesuré sur une période calme est une mesure de cette période. Voir [Qualité des données](data-quality/index.md) pour la fenêtre sur laquelle chaque résultat a été calculé.
 
 !!! warning "La concentration n'est pas automatiquement un défaut"
 
@@ -135,4 +135,4 @@ Aucun des deux chiffres ne dit **quelles** positions portent le risque. Cette at
 - 🔗 **[Corrélation](correlation.md)** — le comportement par paires que résume le ratio de diversification
 - 🧩 **[Contribution au risque](risk-contribution.md)** — quelles positions portent le risque, une fois poids et co-mouvements combinés
 - 📊 **[Volatilité](volatility.md)** — la grandeur à laquelle le ratio de diversification se compare
-- 🧪 **[Qualité des données](data-quality.md)** — la fenêtre sur laquelle les volatilités et corrélations ont été estimées
+- 🧪 **[Qualité des données](data-quality/index.md)** — la fenêtre sur laquelle les volatilités et corrélations ont été estimées

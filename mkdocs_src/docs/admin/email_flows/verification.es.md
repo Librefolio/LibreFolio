@@ -151,7 +151,7 @@ flowchart TD
     BROKEN -->|"desactivar"| OFF
 ```
 
-«Un correo con un enlace puede salir» = correo electrónico **Listo** ([Configuración › Administración › Correo electrónico](../email.md#email-tab)) y una `LIBREFOLIO_PUBLIC_URL` utilizable ([Correos electrónicos con un enlace](public_url.md#public-url)).
+«Un correo con un enlace puede salir» = correo electrónico **Listo** ([Configuración › Administración › Correo electrónico](../email/email_tab.md#email-tab)) y una `LIBREFOLIO_PUBLIC_URL` utilizable ([Correos electrónicos con un enlace](public_url.md#public-url)).
 
 | Paso | Qué dice LibreFolio |
 | --- | --- |
@@ -159,4 +159,4 @@ flowchart TD
 | Eso cambia entre abrir la pestaña y guardar | Se rechaza el guardado y no se almacena nada de él: *La verificación de correo electrónico necesita que salga un correo con un enlace, y ahora no puede salir ninguno: revisa Configuración › Administración › Correo electrónico.* |
 | Activado: guardar el resto de la configuración | Siempre funciona, incluso cuando el correo electrónico ha dejado de funcionar desde entonces. |
 | Desactivarlo | Las cuentas que ya están esperando siguen esperando: sus enlaces siguen funcionando, y **Enviar el enlace de nuevo** también. Para dejar entrar a una de inmediato, actívala ([Cuentas en espera](verification_waiting.md#verification-waiting)). |
-| El correo electrónico deja de funcionar mientras está activado (el servidor o una variable falla) | Ya nadie puede registrarse, ni siquiera con una invitación, que sigue siendo válida; no se crea ninguna cuenta. La página de registro dice: *El registro no es posible ahora mismo: esta instancia no puede enviar el correo de verificación. Inténtalo más tarde o pide a su administrador.* Solo se deja pasar la primera cuenta de una instancia nueva. **Enviar el enlace de nuevo** falla de la misma manera. Arregla el correo electrónico ([Cuando no funciona](../email_troubleshooting.md#troubleshooting)) o desactiva el interruptor. |
+| El correo electrónico deja de funcionar mientras está activado (el servidor o una variable falla) | Ya nadie puede registrarse, ni siquiera con una invitación, que sigue siendo válida; no se crea ninguna cuenta. La página de registro dice: *El registro no es posible ahora mismo: esta instancia no puede enviar el correo de verificación. Inténtalo más tarde o pide a su administrador.* Solo se deja pasar la primera cuenta de una instancia nueva. **Enviar el enlace de nuevo** falla de la misma manera. Arregla el correo electrónico ([Cuando no funciona](../email_troubleshooting/index.md#troubleshooting)) o desactiva el interruptor. |

@@ -27,7 +27,7 @@ Quel que soit le résultat, sauf une adresse qui n'en est pas une, vous pouvez c
     LIBREFOLIO_PUBLIC_URL=https://librefolio.example.com
     ```
 
-    Le panneau part de là : « Comptes et inscriptions » dans [Variables d'environnement](../configuration_accounts.md#accounts). La [ligne de commande](command_line.md) la place également devant les liens qu'elle affiche.
+    Le panneau part de là : « Comptes et inscriptions » dans [Variables d'environnement](../configuration_accounts/sign_ups.md#accounts). La [ligne de commande](command_line.md) la place également devant les liens qu'elle affiche.
 
 ---
 
@@ -41,6 +41,6 @@ Condition : e-mail **Prêt** et `LIBREFOLIO_PUBLIC_URL` défini sur une adresse 
 | **Langue** | **Langue de l'e-mail** : la **Langue par défaut** de l'instance, sauf si vous en choisissez une autre | La langue du compte |
 
 - 🌐 **Le lien dans l'e-mail commence par `LIBREFOLIO_PUBLIC_URL`**, quel que soit le contenu de l'**Adresse du serveur** ci-dessus : la boîte de dialogue le précise.
-- 📨 **Le résultat** s'affiche dans la boîte de dialogue : *Envoyé à …* avec l'adresse et la langue de l'e-mail, et un rappel que le destinataire doit aussi vérifier le dossier de spam s'il n'arrive pas ; ou la raison pour laquelle l'e-mail n'est pas parti ([Erreurs d'envoi](../email_troubleshooting.md#sending-errors)).
+- 📨 **Le résultat** s'affiche dans la boîte de dialogue : *Envoyé à …* avec l'adresse et la langue de l'e-mail, et un rappel que le destinataire doit aussi vérifier le dossier de spam s'il n'arrive pas ; ou la raison pour laquelle l'e-mail n'est pas parti ([Erreurs d'envoi](../email_troubleshooting/sending.md#sending-errors)).
 
 Règles et limites : [Liens envoyés par un administrateur](../email_flows/admin_links.md#admin-links).

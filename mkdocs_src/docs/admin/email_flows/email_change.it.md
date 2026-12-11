@@ -41,7 +41,7 @@ Non riservato mentre attende. Se un altro account lo prende prima, il link smett
 
 ### 🚦 Limiti {: #change-limits }
 
-Per account: 5 email di conferma all'ora, e «Invia di nuovo» non prima di 60 secondi dall'ultima. Per la nuova casella: 3 all'ora, comunque sia scritto l'indirizzo ([Password dimenticate](forgot_password.md#forgot-password)). Per la vecchia casella: 3 avvisi «è stato richiesto un cambio» all'ora, a parte gli avvisi di un cambio completato. E il [limite orario](../email.md) dell'istanza. Superato un limite la richiesta è rifiutata (`429`, con l'attesa) e nulla viene scritto.
+Per account: 5 email di conferma all'ora, e «Invia di nuovo» non prima di 60 secondi dall'ultima. Per la nuova casella: 3 all'ora, comunque sia scritto l'indirizzo ([Password dimenticate](forgot_password.md#forgot-password)). Per la vecchia casella: 3 avvisi «è stato richiesto un cambio» all'ora, a parte gli avvisi di un cambio completato. E il [limite orario](../email/index.md) dell'istanza. Superato un limite la richiesta è rifiutata (`429`, con l'attesa) e nulla viene scritto.
 
 ### ⚠️ Quando l'email non parte {: #change-email-fails }
 
@@ -79,7 +79,7 @@ flowchart TD
 | | L'avviso e la conferma |
 | --- | --- |
 | **Destinatari** | L'avviso al vecchio indirizzo, poi la conferma al nuovo. Ognuna procede per conto proprio: se una non può partire, l'altra parte comunque, e nessuna delle due annulla il cambio. |
-| **Cosa non dicono** | L'avviso non mostra nulla del nuovo indirizzo, nemmeno il dominio; la conferma nulla del vecchio. Nessuna delle due ha il nome utente: entrambe si aprono con un semplice «Salve,» ([Note di sicurezza](../email_troubleshooting.md#security)). |
+| **Cosa non dicono** | L'avviso non mostra nulla del nuovo indirizzo, nemmeno il dominio; la conferma nulla del vecchio. Nessuna delle due ha il nome utente: entrambe si aprono con un semplice «Salve,» ([Note di sicurezza](../email_troubleshooting/security.md#security)). |
 | **Cosa dice l'avviso** | Che l'indirizzo è cambiato. Se il proprietario non ha fatto il cambio, qualcuno potrebbe stare usando il suo account: deve cambiare la password subito se ancora può, e dirlo a te. Nessun link. |
 | **Cosa dice la conferma** | Che questo indirizzo è ora quello dell'account: con esso si accede e lì arrivano le sue email. A chi non ha un account sull'istanza viene detto che qualcuno ha digitato l'indirizzo per errore, e di dirlo a te. Nessun link. |
 | **Nome dell'istanza** | L'host di `LIBREFOLIO_PUBLIC_URL`, con la sua porta se ne ha una, o «LibreFolio» quando la variabile non è impostata o non può essere usata: senza link, l'avviso non ne ha bisogno. |

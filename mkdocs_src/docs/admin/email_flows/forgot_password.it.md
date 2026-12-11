@@ -55,7 +55,7 @@ La ricerca dell'account e l'invio avvengono dopo la risposta: nessuno può usarl
 - **L'account** viene trovato come lo trova l'accesso: nome utente o indirizzo email. L'email va al suo indirizzo.
 - **Il link** sostituisce i link di reimpostazione che le richieste precedenti hanno inviato all'account. Un link creato da un amministratore, invece, non viene mai annullato da una richiesta.
 
-È sicuro perché cambiare l'indirizzo email di un account richiede la password attuale ([Profilo](../../user/settings/profile/index.md)): vedi [Note di sicurezza](../email_troubleshooting.md#security).
+È sicuro perché cambiare l'indirizzo email di un account richiede la password attuale ([Profilo](../../user/settings/profile/email-change.md)): vedi [Note di sicurezza](../email_troubleshooting/security.md#security).
 
 **La pagina di accesso:**
 

@@ -40,7 +40,7 @@ sequenceDiagram
 
 Before a row reaches the workspace, the single-row form checks what it can know locally: the fields its type requires,
 the exact quantity and the sign rules (see
-[Client-Side Validation](../../components/features/transaction-form.md#client-side-validation)).
+[Client-Side Validation](../../components/features/transaction-form/validation.md#client-side-validation)).
 
 ## ⚡ 2. Server-Side Validation (`/transactions/validate`)
 

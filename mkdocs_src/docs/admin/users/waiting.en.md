@@ -22,7 +22,7 @@ How the verification works, and its limits: [Email Verification](../email_flows/
 
 ## 👑 Waiting for Its Setup Link {: #pending-setup }
 
-When LibreFolio creates the administrator of `LIBREFOLIO_ADMIN_EMAIL` at the first start, the account waits, not active, until someone opens its setup link and chooses the password, or sets it up another way (below): [The Initial Administrator](../configuration_accounts.md#initial-admin). Until then:
+When LibreFolio creates the administrator of `LIBREFOLIO_ADMIN_EMAIL` at the first start, the account waits, not active, until someone opens its setup link and chooses the password, or sets it up another way (below): [The Initial Administrator](../configuration_accounts/initial_admin.md#initial-admin). Until then:
 
 - 🏷️ the row shows **Waiting for setup** instead of **Deactivated**, even after the link has expired or been [cancelled](#cancel-setup);
 - 📏 it takes a place, as an active account does;

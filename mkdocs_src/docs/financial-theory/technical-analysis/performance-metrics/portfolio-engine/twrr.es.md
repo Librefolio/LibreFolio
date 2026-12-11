@@ -3,7 +3,7 @@
 ## 💡 ¿Qué es?
 TWRR mide el **rendimiento "puro"** de los activos y la estrategia que has elegido (el mercado), ignorando por completo el momento y el tamaño de tus depósitos o retiros.
 
-LibreFolio detecta los cortes externos de subperiodos a partir de las variaciones de la línea base de capital. Esto incluye el capital de AJUSTE/TRANSFERENCIA en especie valorado, por lo que los activos aportados como capital inicial se tratan como capital del inversor que entra en la cartera, no como rendimiento del mercado. Un AJUSTE saliente no tiene valor y no constituye un flujo ([Capital depositado — Ajustes salientes](deposited-capital.md#outgoing-adjustments)): el valor de sus unidades sale del NAV y el rendimiento del día lo interpreta como una pérdida.
+LibreFolio detecta los cortes externos de subperiodos a partir de las variaciones de la línea base de capital. Esto incluye el capital de AJUSTE/TRANSFERENCIA en especie valorado, por lo que los activos aportados como capital inicial se tratan como capital del inversor que entra en la cartera, no como rendimiento del mercado. Un AJUSTE saliente no tiene valor y no constituye un flujo ([Capital depositado — Ajustes salientes](deposited-capital/outgoing-adjustments.md#outgoing-adjustments)): el valor de sus unidades sale del NAV y el rendimiento del día lo interpreta como una pérdida.
 
 Es la métrica estándar que utilizan los fondos de inversión y los ETF, ya que los gestores de fondos no tienen control sobre cuándo los clientes depositan o retiran capital; deben evaluarse únicamente por la rentabilidad de las inversiones subyacentes.
 

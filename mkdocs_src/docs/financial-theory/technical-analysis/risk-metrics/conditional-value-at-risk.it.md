@@ -2,7 +2,7 @@
 
 Il VaR condizionale prende il testimone esattamente dove si ferma il Value at Risk: misura la perdita media nei casi in cui la soglia del Value at Risk è stata effettivamente superata.
 
-Il [Value at Risk](value-at-risk.md) dice **dove inizia la coda**. Questo dice **quanto è profonda**. È tutta qui la differenza, ed è per questo che è la cifra con cui la sezione si apre.
+Il [Value at Risk](value-at-risk/index.md) dice **dove inizia la coda**. Questo dice **quanto è profonda**. È tutta qui la differenza, ed è per questo che è la cifra con cui la sezione si apre.
 
 ---
 
@@ -50,7 +50,7 @@ L'entità della vecchia sottostima è stata misurata in circa lo **0,27%** sui 2
 
     Il calcolo attuale è lo stimatore coerente di Acerbi e Tasche (Rockafellar e Uryasev): la somma delle $k = \lfloor m \rfloor$ perdite peggiori più la frazione $m - k$ della successiva, divisa per $m = (1 - \text{confidence}) \times T$.
 
-Anche il valore della soglia si muove, ma in una condizione molto più restrittiva: il [Value at Risk](value-at-risk.md) riportato accanto a questo cambia solo quando il numero di osservazioni è divisibile nel modo richiesto dal livello di confidenza, e dove cambia salta di un'osservazione intera anziché spostarsi leggermente. La regola, e come verificare un caso particolare, è esposta in [cosa cambia la correzione](value-at-risk.md#what-the-correction-changes). Si tratta di due modifiche distinte che si trovano ad arrivare insieme: questa riguarda come viene calcolata la media della coda, non dove inizia la coda.
+Anche il valore della soglia si muove, ma in una condizione molto più restrittiva: il [Value at Risk](value-at-risk/index.md) riportato accanto a questo cambia solo quando il numero di osservazioni è divisibile nel modo richiesto dal livello di confidenza, e dove cambia salta di un'osservazione intera anziché spostarsi leggermente. La regola, e come verificare un caso particolare, è esposta in [cosa cambia la correzione](value-at-risk/order-statistic.md#what-the-correction-changes). Si tratta di due modifiche distinte che si trovano ad arrivare insieme: questa riguarda come viene calcolata la media della coda, non dove inizia la coda.
 
 ---
 
@@ -72,7 +72,7 @@ Leggi questo valore come *quanto peggiora quando peggiora* — l'esito medio nei
 
 !!! warning "È comunque limitato dalla storia che gli è stata data"
 
-    Fare la media della coda non evoca perdite che il portafoglio non ha mai vissuto. Se la finestra non contiene nessun episodio severo, la coda di cui fa la media è mite — la misura riporterà onestamente su una storia che semplicemente non è stata messa alla prova. Un [Replay storico](historical-replay.md) o uno [Shock ipotetico](hypothetical-shock.md) è il modo in cui uno scenario esterno alla finestra entra nell'analisi.
+    Fare la media della coda non evoca perdite che il portafoglio non ha mai vissuto. Se la finestra non contiene nessun episodio severo, la coda di cui fa la media è mite — la misura riporterà onestamente su una storia che semplicemente non è stata messa alla prova. Un [Replay storico](historical-replay/index.md) o uno [Shock ipotetico](hypothetical-shock.md) è il modo in cui uno scenario esterno alla finestra entra nell'analisi.
 
 !!! warning "Descrive la severità, non la probabilità"
 
@@ -82,8 +82,8 @@ Leggi questo valore come *quanto peggiora quando peggiora* — l'esito medio nei
 
 ## 🔗 Correlati {: #related }
 
-- 📉 **[Value at Risk](value-at-risk.md)** — la soglia oltre la quale questa cifra fa la media
+- 📉 **[Value at Risk](value-at-risk/index.md)** — la soglia oltre la quale questa cifra fa la media
 - 📉 **[Drawdown massimo](max-drawdown.md)** — la peggior caduta cumulata lungo il percorso
 - 📊 **[Volatilità](volatility.md)** — dispersione in entrambe le direzioni, anziché la sola coda delle perdite
 - ⚡ **[Shock ipotetico](hypothetical-shock.md)** — uno scenario che la storia osservata non ha mai contenuto
-- 🧪 **[Qualità dei dati](data-quality.md)** — la finestra da cui è stata tratta la coda
+- 🧪 **[Qualità dei dati](data-quality/index.md)** — la finestra da cui è stata tratta la coda

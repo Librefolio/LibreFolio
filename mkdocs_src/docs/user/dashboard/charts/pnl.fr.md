@@ -30,7 +30,7 @@ Une seconde bascule, en haut à gauche du tracé, choisit comment le dessiner (i
 
 Avec un seul courtier, ou sur la page d'un courtier, seul le total est tracé.
 
-🔗 **Théorie** : [Transferts internes dans les lignes par courtier](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md#internal-transfers-broker-lines)
+🔗 **Théorie** : [Transferts internes dans les lignes par courtier](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/broker-lines.md#internal-transfers-broker-lines)
 
 ## Chandeliers — l'amplitude à l'intérieur de la période {: #pnl-candles }
 
@@ -98,7 +98,7 @@ Dans **Chandeliers** et **Revenus**, les boutons du coin supérieur droit du tra
 
 - 💰 **[Cartes KPI](../kpi-cards.md)** — Valeur nette, P&L période, Rendements
 - 💼 **[NAV / Valeur nette](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)**
-- 💸 **[Capital versé et P&L total](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md)**
+- 💸 **[Capital versé et P&L total](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)**
 - 📈 **[TWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md)** · **[MWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)** · **[Effet timing](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/timing-effect.md)**
 - 🛠️ **[Fonctionnement interne des graphiques](../../../developer/frontend/components/charts/index.md)** — pour les développeurs : comment ces graphiques sont construits
 

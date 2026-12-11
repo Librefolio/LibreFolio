@@ -2,7 +2,7 @@
 
 La caída en riesgo aplica la idea de cuantil a las caídas en lugar de a los rendimientos: es la profundidad de caída que no debería superarse a un nivel de confianza elegido.
 
-Todo lo que es el [valor en riesgo](value-at-risk.md), esto también lo es — con una sustitución. Donde esa cifra ordena las **pérdidas** que sufrió la cartera, esta ordena las **distancias por debajo de un pico** que atravesó. La estrechez es idéntica, y también la trampa: marca dónde comienza la cola de caídas y calla sobre todo lo que está más allá.
+Todo lo que es el [valor en riesgo](value-at-risk/index.md), esto también lo es — con una sustitución. Donde esa cifra ordena las **pérdidas** que sufrió la cartera, esta ordena las **distancias por debajo de un pico** que atravesó. La estrechez es idéntica, y también la trampa: marca dónde comienza la cola de caídas y calla sobre todo lo que está más allá.
 
 ---
 
@@ -35,7 +35,7 @@ En la práctica, eso es un ejercicio de ordenación, exactamente como lo es para
 La cifra se lee de una lista ordenada, lo que fija de antemano dos de sus propiedades.
 
 - **Solo puede reportar una profundidad que la cartera realmente visitó.** No hay interpolación ni distribución supuesta; el número es una de las observaciones, seleccionada por posición. No puede describir una caída que el historial nunca contuvo.
-- **Es una función escalonada de un índice.** Entre una posición y la siguiente no se mueve en absoluto, y cuando la posición cambia, salta una observación entera. Este es el mismo mecanismo que hace que el valor en riesgo cambie de forma todo o nada, descrito en [qué cambia la corrección](value-at-risk.md#what-the-correction-changes).
+- **Es una función escalonada de un índice.** Entre una posición y la siguiente no se mueve en absoluto, y cuando la posición cambia, salta una observación entera. Este es el mismo mecanismo que hace que el valor en riesgo cambie de forma todo o nada, descrito en [qué cambia la corrección](value-at-risk/order-statistic.md#what-the-correction-changes).
 
 ---
 
@@ -45,7 +45,7 @@ Un cuantil se detiene en el límite. Dos carteras pueden reportar la misma caíd
 
 | Lee la serie de **pérdidas** | Lee la serie de **caídas** | Qué responde |
 |---|---|---|
-| [valor en riesgo](value-at-risk.md) | **caída en riesgo** | ¿Dónde comienza la cola? |
+| [valor en riesgo](value-at-risk/index.md) | **caída en riesgo** | ¿Dónde comienza la cola? |
 | [VaR condicional](conditional-value-at-risk.md) | [caída en riesgo condicional](conditional-drawdown-at-risk.md) | ¿Hasta qué profundidad llega una vez que comienza? |
 
 Leer las columnas hacia abajo da los dos pares de umbral y severidad; leer las filas horizontalmente da la misma pregunta planteada a una distribución y a una trayectoria. Una imagen completa necesita los cuatro, y el par de la derecha es el que sabe que la cartera tenía un pico desde el que caer.
@@ -76,15 +76,15 @@ Interprétela como *cuánto por debajo del pico lo suele encontrar un mal día*,
 
 !!! warning "Hereda su ventana"
 
-    Un cuantil empírico está acotado por el historial del que se extrae. Una ventana sin episodios severos produce una caída en riesgo poco profunda — no porque la cartera sea segura, sino porque todavía no se ha observado nada peor. Una [repetición histórica](historical-replay.md) o un [choque hipotético](hypothetical-shock.md) es la forma en que un escenario fuera de la ventana entra en el análisis.
+    Un cuantil empírico está acotado por el historial del que se extrae. Una ventana sin episodios severos produce una caída en riesgo poco profunda — no porque la cartera sea segura, sino porque todavía no se ha observado nada peor. Una [repetición histórica](historical-replay/index.md) o un [choque hipotético](hypothetical-shock.md) es la forma en que un escenario fuera de la ventana entra en el análisis.
 
 ---
 
 ## 🔗 Relacionados {: #related }
 
 - 🌊 **[caída en riesgo condicional](conditional-drawdown-at-risk.md)** — hasta qué profundidad llega la cola de caídas más allá de este umbral
-- 📉 **[valor en riesgo](value-at-risk.md)** — la misma construcción de cuantil, aplicada a pérdidas en lugar de caídas
+- 📉 **[valor en riesgo](value-at-risk/index.md)** — la misma construcción de cuantil, aplicada a pérdidas en lugar de caídas
 - 🌊 **[VaR condicional](conditional-value-at-risk.md)** — la contraparte de severidad en la serie de pérdidas
 - 📉 **[caída máxima](max-drawdown.md)** — la caída más profunda, en lugar de una tasa
 - 🩹 **[índice de Ulcer](ulcer-index.md)** — toda la serie de caídas en un solo número, sin un nivel de confianza
-- 🧪 **[calidad de datos](data-quality.md)** — la ventana y el número de observaciones a partir de los que se leyó el cuantil
+- 🧪 **[calidad de datos](data-quality/index.md)** — la ventana y el número de observaciones a partir de los que se leyó el cuantil

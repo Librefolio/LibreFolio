@@ -58,7 +58,7 @@ $$
 - **Il "gap dell'investitore":** la distanza tra il rendimento della strategia e il rendimento effettivamente ottenuto dall'investitore, dovuta alla tempistica e all'entità dei flussi di cassa.
 
 ### 🚫 Cosa non rileva
-- **Profitto monetario assoluto:** Un effetto timing positivo di $+5$ pp può esistere anche se il portafoglio è in perdita netta (ad es., il TWRR è $-20\%$ e il MWRR è $-15\%$). Usa il [P&L periodo](period-pnl.md) per valutare i guadagni monetari.
+- **Profitto monetario assoluto:** Un effetto timing positivo di $+5$ pp può esistere anche se il portafoglio è in perdita netta (ad es., il TWRR è $-20\%$ e il MWRR è $-15\%$). Usa il [P&L periodo](period-pnl/index.md) per valutare i guadagni monetari.
 - **Rischio e volatilità:** Non indica il profilo di rischio o la volatilità degli asset.
 - **Impatto disaggregato di imposte e costi:** l'effetto timing non scompone imposte e costi; eventuali costi e imposte possono essere mostrati separatamente nel P&L periodo.
 - **Qualità intrinseca degli asset:** Un effetto timing elevato può verificarsi su un asset scarso se acquisti subito prima di un rimbalzo temporaneo. Controlla sempre il [TWRR](twrr.md) per giudicare la qualità dell'asset.
@@ -85,5 +85,5 @@ LibreFolio mostra l'effetto timing nella scheda **Rendimenti** della dashboard. 
 - **[ROI semplice](roi.md):** Misura il guadagno o la perdita percentuale assoluta rispetto al capitale investito.
 - **[TWRR](twrr.md):** Misura il rendimento della strategia o degli asset sottostanti, ignorando la tempistica dei flussi di cassa dell'investitore.
 - **[MWRR](mwrr.md):** Misura il rendimento del capitale dell'investitore, considerando sia la performance degli asset sia la tempistica dei flussi di cassa.
-- **[P&L periodo](period-pnl.md):** Misura il profitto o la perdita assoluti in valuta fiat generati dal portafoglio nell'intervallo di tempo selezionato.
+- **[P&L periodo](period-pnl/index.md):** Misura il profitto o la perdita assoluti in valuta fiat generati dal portafoglio nell'intervallo di tempo selezionato.
 - **[Panoramica delle metriche di performance](../index.md):** Tutte le metriche di performance a colpo d'occhio.

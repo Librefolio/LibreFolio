@@ -17,7 +17,7 @@ Cliquez sur **Administration** : cela ouvre **Paramètres globaux** et une secon
 | ⚙️ **Paramètres globaux** | Les paramètres de cette page |
 | 👥 **Utilisateurs** | Les comptes, les invitations et les liens de réinitialisation du mot de passe : [Utilisateurs et invitations](../users/index.md) |
 | 💾 **Sauvegarde** | Toute l'instance dans une archive, et sa restauration : [Sauvegarde, restauration et déplacement](../backup_restore/index.md) ; pour en créer une depuis l'application, commencez par le [démarrage rapide](../backup_restore/index.md#quick-start) |
-| ✉️ **Email** | Si LibreFolio peut envoyer des emails, et un email de test : [Email](../email.md) |
+| ✉️ **Email** | Si LibreFolio peut envoyer des emails, et un email de test : [Email](../email/index.md) |
 | 🛡️ **Sécurité** | Comment l'instance est configurée et ce qui demande votre attention : [Sécurité](security_tab.md#security-tab) |
 
 - 👤 Un utilisateur qui n'est pas administrateur n'a ni ce groupe ni ses onglets : ses **Paramètres** se terminent par **À propos**, et un lien vers un onglet du groupe ouvre son **Profil**.

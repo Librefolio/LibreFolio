@@ -8,7 +8,7 @@ Une ligne par compte, du plus ancien au plus récent : avatar, nom d'utilisateur
 | **Admin** | Un administrateur : il gère l'instance, ses paramètres, ses utilisateurs et ses invitations |
 | **Désactivé** | Le compte ne peut pas se connecter et ne prend aucune place |
 | **Protégé** | Le propriétaire payant d'une instance gérée : personne ne peut le désactiver, le rétrograder ou le supprimer, réinitialiser son mot de passe ni le déconnecter. Affiché à côté des autres badges |
-| **En attente de configuration** | L'[administrateur initial](../configuration_accounts.md#initial-admin), pas encore actif : personne n'a utilisé son lien de configuration, ni ne l'a configuré autrement. À la place de **Désactivé** : voir [En attente de son lien de configuration](waiting.md#pending-setup) |
+| **En attente de configuration** | L'[administrateur initial](../configuration_accounts/initial_admin.md#initial-admin), pas encore actif : personne n'a utilisé son lien de configuration, ni ne l'a configuré autrement. À la place de **Désactivé** : voir [En attente de son lien de configuration](waiting.md#pending-setup) |
 | **En attente de vérification** | Un compte qui n'a pas encore ouvert le lien de vérification envoyé à son adresse, même après l'expiration du lien. Il ne peut pas se connecter et prend une place tant que le lien est actif. À la place de **Désactivé** : voir [Comptes en attente de leur e-mail](waiting.md#waiting) |
 | **Changement d'e-mail en attente** | Le compte a demandé une nouvelle adresse depuis son [Profil](../../user/settings/profile/email-change.md#email-change-verified) et attend le lien qui lui a été envoyé : l'e-mail affiché dans la ligne est encore l'ancien. Ajouté à côté des autres badges, quel que soit l'état du compte. Son lien se trouve dans [Liens de compte](account_links.md#account-links), où vous pouvez le révoquer ; vous ne pouvez pas confirmer à la place de l'utilisateur |
 
@@ -51,7 +51,7 @@ LibreFolio désactive les actions que le serveur refuserait et explique pourquoi
 
 ## 🔤 Noms d'utilisateur contenant un @ {: #usernames-with-at }
 
-Un nouveau nom d'utilisateur ne peut pas contenir `@` : à la connexion, LibreFolio interprète tout ce qui contient un `@` comme une adresse e-mail. L'inscription, un changement de nom d'utilisateur dans le Profil et `user create` sur la [ligne de commande](command_line.md) le refusent ; un `LIBREFOLIO_ADMIN_USERNAME` contenant un `@` empêche le serveur de démarrer (« L'administrateur initial » dans [Variables d'environnement](../configuration_accounts.md#initial-admin)). Les espaces, les lettres accentuées et les signes tels que `.`, `_`, `-` ou `+` sont acceptés.
+Un nouveau nom d'utilisateur ne peut pas contenir `@` : à la connexion, LibreFolio interprète tout ce qui contient un `@` comme une adresse e-mail. L'inscription, un changement de nom d'utilisateur dans le Profil et `user create` sur la [ligne de commande](command_line.md) le refusent ; un `LIBREFOLIO_ADMIN_USERNAME` contenant un `@` empêche le serveur de démarrer (« L'administrateur initial » dans [Variables d'environnement](../configuration_accounts/initial_admin.md#initial-admin)). Les espaces, les lettres accentuées et les signes tels que `.`, `_`, `-` ou `+` sont acceptés.
 
 ??? info "Données d'une version précédente"
 

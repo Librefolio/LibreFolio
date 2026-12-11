@@ -8,7 +8,7 @@ Come si confronta il prezzo con quanto hai pagato, e a che punto sta ciascun lot
 
 - **Prezzo di mercato** — tratteggiato dove LibreFolio lo stima dal tuo ultimo scambio → [Catena dei prezzi di valutazione](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md#valuation-price-chain)
 - **Costo medio** — una linea per broker e una linea **Combinata** tratteggiata quando l'asset è presente presso più broker → [Prezzo medio di carico (PMC)](../../../financial-theory/technical-analysis/performance-metrics/weighted-average-cost.md)
-- **Bolle** — una per ogni lotto long, al suo rendimento totale, tra i marcatori delle tue transazioni e dei tuoi pagamenti → [Analisi lotti FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md)
+- **Bolle** — una per ogni lotto long, al suo rendimento totale, tra i marcatori delle tue transazioni e dei tuoi pagamenti → [Analisi lotti FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md)
 
 **Come leggerle**
 
@@ -38,8 +38,8 @@ Ogni lotto con le sue cifre, seguendo il filtro e la selezione del pannello.
 
 **Metriche mostrate**
 
-- **Data di apertura**, **P&L totale**, **Rendimento totale**, **Annualizzato**, **Valore attuale**, **Quantità aperta** e **Custodia**, con una riga **Totali** → [Analisi lotti FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md)
-- **Redditi** quando un lotto ne ha ricevuti, e **Commissioni**, **Imposte**, **P&L netto** e **Rendimento netto** quando un lotto sostiene costi → [Costi e metriche nette](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md#costs-and-net-metrics)
+- **Data di apertura**, **P&L totale**, **Rendimento totale**, **Annualizzato**, **Valore attuale**, **Quantità aperta** e **Custodia**, con una riga **Totali** → [Analisi lotti FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md)
+- **Redditi** quando un lotto ne ha ricevuti, e **Commissioni**, **Imposte**, **P&L netto** e **Rendimento netto** quando un lotto sostiene costi → [Costi e metriche nette](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/costs.md#costs-and-net-metrics)
 
 **Come leggerle**
 
@@ -54,7 +54,7 @@ Quanto valgono i lotti selezionati e quanto hanno guadagnato dall'apertura? Senz
 
 **Metriche mostrate**
 
-- **Valore** — **Valore residuo**, **Proventi di vendita** e **Redditi cumulati** impilati fino al **Valore complessivo**, rispetto al **Valore di apertura** → [Analisi lotti FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md)
+- **Valore** — **Valore residuo**, **Proventi di vendita** e **Redditi cumulati** impilati fino al **Valore complessivo**, rispetto al **Valore di apertura** → [Analisi lotti FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md)
 - **Rendimento** — il risultato dall'apertura, in denaro (**Abs**) o in percentuale (**%**): un **Rendimento aggregato**, più una linea per lotto quando ne confronti diversi
 
 **Come leggerle**
@@ -69,8 +69,8 @@ L'intera storia di un lotto. Aprilo con **Visualizza dettaglio lotto** (⋮) o f
 
 **Metriche mostrate**
 
-- **Riepilogo** — valore di apertura e attuale, proventi, **P&L FIFO**, **P&L totale**, **Rendimento totale** e **Rendimento cash** quando il lotto ha ricevuto redditi → [Analisi lotti FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md)
-- **Dettaglio netto** — il P&L totale meno le commissioni e le imposte allocate al lotto → [Costi e metriche nette](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md#costs-and-net-metrics)
+- **Riepilogo** — valore di apertura e attuale, proventi, **P&L FIFO**, **P&L totale**, **Rendimento totale** e **Rendimento cash** quando il lotto ha ricevuto redditi → [Analisi lotti FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md)
+- **Dettaglio netto** — il P&L totale meno le commissioni e le imposte allocate al lotto → [Costi e metriche nette](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/costs.md#costs-and-net-metrics)
 - **Custodia attuale** e **Storico** — dove si trova ora il lotto e ogni evento dalla sua apertura. Un trasferimento tra due tuoi broker appare come due righe, *A → In transito* e *In transito → B*, anche quando le unità partono e arrivano lo stesso giorno
 
 **Come leggerle**

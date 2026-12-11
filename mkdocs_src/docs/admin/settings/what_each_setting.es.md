@@ -2,7 +2,7 @@
 
 **Dónde:** la categoría indicada de la pestaña **Configuración global**.
 
-**En el archivo `.env`**, dos variables deciden, si están definidas, solo hasta que guardes la configuración por primera vez: desde el primer guardado, prevalece tu valor, incluso cuando vuelve a ser el predeterminado (`EUR`, `en`). Consulta [Variables de entorno](../configuration_accounts.md#accounts).
+**En el archivo `.env`**, dos variables deciden, si están definidas, solo hasta que guardes la configuración por primera vez: desde el primer guardado, prevalece tu valor, incluso cuando vuelve a ser el predeterminado (`EUR`, `en`). Consulta [Variables de entorno](../configuration_accounts/sign_ups.md#accounts).
 
 ```env
 LIBREFOLIO_DEFAULT_CURRENCY=EUR

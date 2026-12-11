@@ -8,7 +8,7 @@ Comment le prix se compare-t-il à ce que vous avez payé, et où en est chaque 
 
 - **Prix de marché** — en tirets lorsque LibreFolio l’estime à partir de votre dernière transaction → [Chaîne de prix de valorisation](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md#valuation-price-chain)
 - **PRU** — une ligne par courtier, et une ligne **Combinée** en tirets lorsque l’actif se trouve chez plusieurs → [Prix de revient unitaire (PRU)](../../../financial-theory/technical-analysis/performance-metrics/weighted-average-cost.md)
-- **Bulles** — une par lot long, à son rendement total, parmi les marqueurs de vos transactions et paiements → [Analyse des lots FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md)
+- **Bulles** — une par lot long, à son rendement total, parmi les marqueurs de vos transactions et paiements → [Analyse des lots FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md)
 
 **Comment le lire**
 
@@ -38,8 +38,8 @@ Chaque lot avec ses chiffres, selon le filtre et la sélection du panneau.
 
 **Indicateurs affichés**
 
-- **Date d’ouverture**, **P&L total**, **Rendement total**, **Annualisé**, **Valeur actuelle**, **Quantité ouverte** et **Conservation**, avec une ligne **Totaux** → [Analyse des lots FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md)
-- **Revenus** lorsqu’un lot en a reçu, et **Frais**, **Impôts**, **P&L net** et **Rendement net** lorsqu’un lot supporte des coûts → [Coûts et indicateurs nets](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md#costs-and-net-metrics)
+- **Date d’ouverture**, **P&L total**, **Rendement total**, **Annualisé**, **Valeur actuelle**, **Quantité ouverte** et **Conservation**, avec une ligne **Totaux** → [Analyse des lots FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md)
+- **Revenus** lorsqu’un lot en a reçu, et **Frais**, **Impôts**, **P&L net** et **Rendement net** lorsqu’un lot supporte des coûts → [Coûts et indicateurs nets](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/costs.md#costs-and-net-metrics)
 
 **Comment le lire**
 
@@ -54,7 +54,7 @@ Que valent les lots sélectionnés, et qu’ont-ils rapporté depuis leur ouvert
 
 **Indicateurs affichés**
 
-- **Valeur** — **Valeur résiduelle**, **Produit des ventes** et **Revenus cumulés** empilés jusqu’à la **Valeur globale**, face à la **Valeur d’ouverture** → [Analyse des lots FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md)
+- **Valeur** — **Valeur résiduelle**, **Produit des ventes** et **Revenus cumulés** empilés jusqu’à la **Valeur globale**, face à la **Valeur d’ouverture** → [Analyse des lots FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md)
 - **Rendement** — le résultat depuis l’ouverture, en montant (**Abs**) ou en pourcentage (**%**) : un **Rendement agrégé**, plus une ligne par lot lorsque vous en comparez plusieurs
 
 **Comment le lire**
@@ -69,8 +69,8 @@ Toute l’histoire d’un lot. Ouvrez-la avec **Voir le détail du lot** (⋮) o
 
 **Indicateurs affichés**
 
-- **Résumé** — valeur d’ouverture et valeur actuelle, produit, **P&L FIFO**, **P&L total**, **Rendement total**, et **Rendement en trésorerie** lorsque le lot a reçu des revenus → [Analyse des lots FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md)
-- **Décomposition nette** — le P&L total moins les frais et impôts alloués au lot → [Coûts et indicateurs nets](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md#costs-and-net-metrics)
+- **Résumé** — valeur d’ouverture et valeur actuelle, produit, **P&L FIFO**, **P&L total**, **Rendement total**, et **Rendement en trésorerie** lorsque le lot a reçu des revenus → [Analyse des lots FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md)
+- **Décomposition nette** — le P&L total moins les frais et impôts alloués au lot → [Coûts et indicateurs nets](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/costs.md#costs-and-net-metrics)
 - **Conservation actuelle** et **Historique** — où se trouve le lot maintenant, et chaque événement depuis son ouverture. Un transfert entre deux de vos courtiers s’affiche sur deux lignes, *A → En transit* et *En transit → B*, même lorsque les unités partent et arrivent le même jour
 
 **Comment le lire**

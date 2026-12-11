@@ -72,7 +72,7 @@ a sync of the period on screen would never reach them.
 After the answer — not after a transport error, when the backend may still be writing:
 
 1. The owner's `onDataChanged` runs. In the portfolio view it bumps `refreshVersion`, the signal **Refresh** sends too
-   ([How a page uses the cache](../state/domain-state.md#how-a-page-uses-the-cache)): an open `LotsAnalysisPanel` asks
+   ([How a page uses the cache](../state/domain-state/page-cache.md#how-a-page-uses-the-cache)): an open `LotsAnalysisPanel` asks
    `POST /api/v1/portfolio/lots/analysis` again with `force`, and a mounted `RiskLevelsPanel` (Risk tab) reloads.
 2. The owner reloads its report.
 3. One notification, `fx.rates.synced`, detail `{origin, pairs, start, end, outcome, stillMissing, stillStale}`. Its

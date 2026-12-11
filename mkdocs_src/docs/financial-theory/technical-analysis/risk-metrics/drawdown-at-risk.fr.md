@@ -2,7 +2,7 @@
 
 Le repli à risque applique l'idée de quantile aux replis plutôt qu'aux rendements : c'est la profondeur de repli qui ne devrait pas être dépassée à un niveau de confiance choisi.
 
-Tout ce qu'est la [valeur à risque](value-at-risk.md), celui-ci l'est — à une substitution près. Là où cette mesure trie les **pertes** subies par le portefeuille, celui-ci trie les **distances sous un sommet** qu'il a connues. L'étroitesse est identique, et le piège aussi : il marque où commence la queue de repli, et reste silencieux sur tout ce qui la dépasse.
+Tout ce qu'est la [valeur à risque](value-at-risk/index.md), celui-ci l'est — à une substitution près. Là où cette mesure trie les **pertes** subies par le portefeuille, celui-ci trie les **distances sous un sommet** qu'il a connues. L'étroitesse est identique, et le piège aussi : il marque où commence la queue de repli, et reste silencieux sur tout ce qui la dépasse.
 
 ---
 
@@ -35,7 +35,7 @@ En pratique, il s'agit d'un exercice de tri, exactement comme pour la valeur à 
 La valeur est lue sur une liste triée, ce qui fixe à l'avance deux de ses propriétés.
 
 - **Il ne peut signaler qu'une profondeur que le portefeuille a réellement connue.** Il n'y a ni interpolation ni distribution supposée ; le nombre est l'une des observations, sélectionnée par sa position. Il ne peut pas décrire un repli que l'historique n'a jamais contenu.
-- **C'est une fonction en escalier d'un indice.** Entre une position et la suivante, il ne bouge pas du tout, et lorsque la position change, il saute d'une observation entière. C'est le même mécanisme qui fait que la valeur à risque change de manière tout ou rien, décrit dans [ce que la correction change](value-at-risk.md#what-the-correction-changes).
+- **C'est une fonction en escalier d'un indice.** Entre une position et la suivante, il ne bouge pas du tout, et lorsque la position change, il saute d'une observation entière. C'est le même mécanisme qui fait que la valeur à risque change de manière tout ou rien, décrit dans [ce que la correction change](value-at-risk/order-statistic.md#what-the-correction-changes).
 
 ---
 
@@ -45,7 +45,7 @@ Un quantile s'arrête à la frontière. Deux portefeuilles peuvent afficher le m
 
 | Lit la série des **pertes** | Lit la série des **replis** | Ce à quoi il répond |
 |---|---|---|
-| [Valeur à risque](value-at-risk.md) | **Repli à risque** | Où commence la queue ? |
+| [Valeur à risque](value-at-risk/index.md) | **Repli à risque** | Où commence la queue ? |
 | [VaR conditionnelle](conditional-value-at-risk.md) | [Repli à risque conditionnel](conditional-drawdown-at-risk.md) | Jusqu'où va-t-elle une fois qu'elle commence ? |
 
 Lire les colonnes de haut en bas donne les deux paires seuil-et-sévérité ; lire les lignes horizontalement donne la même question posée à une distribution et à un chemin. Une image complète nécessite les quatre, et la paire de droite est celle qui sait que le portefeuille avait un sommet d'où chuter.
@@ -76,15 +76,15 @@ Lisez-le comme *la profondeur à laquelle un mauvais jour vous place typiquement
 
 !!! warning "Il hérite de sa fenêtre"
 
-    Un quantile empirique est borné par l'historique dont il est issu. Une fenêtre sans épisode sévère produit un repli à risque faible — non pas parce que le portefeuille est sûr, mais parce que rien de pire n'a encore été observé. Un [Rejeu historique](historical-replay.md) ou un [Choc hypothétique](hypothetical-shock.md) est la façon dont un scénario extérieur à la fenêtre entre dans l'analyse.
+    Un quantile empirique est borné par l'historique dont il est issu. Une fenêtre sans épisode sévère produit un repli à risque faible — non pas parce que le portefeuille est sûr, mais parce que rien de pire n'a encore été observé. Un [Rejeu historique](historical-replay/index.md) ou un [Choc hypothétique](hypothetical-shock.md) est la façon dont un scénario extérieur à la fenêtre entre dans l'analyse.
 
 ---
 
 ## 🔗 Voir aussi {: #related }
 
 - 🌊 **[Repli à risque conditionnel](conditional-drawdown-at-risk.md)** — jusqu'où la queue de repli va au-delà de ce seuil
-- 📉 **[Valeur à risque](value-at-risk.md)** — la même construction de quantile, appliquée aux pertes plutôt qu'aux replis
+- 📉 **[Valeur à risque](value-at-risk/index.md)** — la même construction de quantile, appliquée aux pertes plutôt qu'aux replis
 - 🌊 **[VaR conditionnelle](conditional-value-at-risk.md)** — la contrepartie de sévérité sur la série des pertes
 - 📉 **[Perte maximale](max-drawdown.md)** — la chute unique la plus profonde, plutôt qu'un taux
 - 🩹 **[Indice d'Ulcer](ulcer-index.md)** — toute la série de replis en un seul nombre, sans niveau de confiance
-- 🧪 **[Qualité des données](data-quality.md)** — la fenêtre et le nombre d'observations à partir desquels le quantile a été lu
+- 🧪 **[Qualité des données](data-quality/index.md)** — la fenêtre et le nombre d'observations à partir desquels le quantile a été lu
