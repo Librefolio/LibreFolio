@@ -43,7 +43,7 @@ Altri tre limiti restano come sono. Non sono contatori di email di attivazione, 
 
 | Limite | Si applica a |
 | --- | --- |
-| Il limite dell'accesso sulle **password errate** ([Accessi falliti](../configuration_accounts.md#login-limit)) | **Invia di nuovo il link**, che lo condivide con la pagina di accesso. |
+| Il limite dell'accesso sulle **password errate** ([Accessi falliti](../configuration_accounts/login_limit.md#login-limit)) | **Invia di nuovo il link**, che lo condivide con la pagina di accesso. |
 | **3 email all'ora alla stessa casella** | LibreFolio non può essere usato per inondare l'indirizzo di qualcun altro. |
 | **1 email ogni 5 minuti, e 3 all'ora, per lo stesso account** | **Invia di nuovo il link**. |
 

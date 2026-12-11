@@ -82,7 +82,7 @@ shared with the other pages that have one (Assets, FX, their detail pages and ea
 
 !!! tip "Scope matters"
 
-    When you filter to a single broker, cash transfers *to other brokers* become external flows for that scope. This affects [Deposited Capital](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md) and [P&L](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md) calculations.
+    When you filter to a single broker, cash transfers *to other brokers* become external flows for that scope. This affects [Deposited Capital](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md) and [P&L](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md) calculations.
 
 !!! note "Sharing affects these numbers"
 
@@ -137,6 +137,6 @@ pairs it affects, and how to fix them: [Data Quality Banner](data-quality.md).
 
 - **[NAV / Net Worth](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)**
 - **[Book Value](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/book-value.md)**
-- **[Period P&L](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md)**
-- **[Deposited Capital & Total P&L](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md)**
+- **[Period P&L](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md)**
+- **[Deposited Capital & Total P&L](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)**
 - **[Performance Metrics overview](../../financial-theory/technical-analysis/performance-metrics/index.md)**

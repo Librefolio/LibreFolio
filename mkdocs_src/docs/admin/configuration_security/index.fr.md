@@ -32,5 +32,5 @@ exécutez `docker compose up -d`. Pour les développeurs : [En-têtes de répons
 
 - 📄 **[Configuration](../configuration/index.md)** — Créer le fichier `.env`, Options principales, Paramètres définis par les outils, …
 - 📄 **[Configuration : secrets et paramètres des plugins](../configuration_secrets/index.md)** — Secrets, Paramètres des plugins
-- 📄 **[Configuration : comptes et recherche d'actifs](../configuration_accounts.md)** — Comptes et inscriptions, L'ordre des fournisseurs de prix dans la recherche, Facultatif : recherche web pour de nouveaux actifs
+- 📄 **[Configuration : comptes et recherche d'actifs](../configuration_accounts/index.md)** — Comptes et inscriptions, L'ordre des fournisseurs de prix dans la recherche, Facultatif : recherche web pour de nouveaux actifs
 - 📄 **[Paramètres globaux](../settings/security_tab.md#security-tab)** — L'onglet Sécurité

@@ -10,7 +10,7 @@ Détenir de nombreuses positions ne revient pas à être diversifié. Ce bloc mo
 
 - **Combien de paris indépendants est-ce que je détiens vraiment ?** — le nombre effectif de positions : à quel point votre argent est réparti uniformément entre les positions qui ont un prix — les liquidités et les positions sans prix sont exclues, il ne dépasse donc jamais leur nombre → [Concentration](../../../financial-theory/technical-analysis/risk-metrics/concentration.md)
 - **La répartition de l'argent a-t-elle apporté quelque chose ?** — à quel point vos positions s'amortissent mutuellement : 1 signifie aucun bénéfice, une valeur plus élevée signifie davantage, jusqu'à environ √N pour N positions → [Concentration](../../../financial-theory/technical-analysis/risk-metrics/concentration.md)
-- **Quelle part de mon portefeuille n'est pas mesurée ici ?** — les liquidités, plus les positions sans prix exploitables → [Qualité des données](../../../financial-theory/technical-analysis/risk-metrics/data-quality.md#excluded-weight)
+- **Quelle part de mon portefeuille n'est pas mesurée ici ?** — les liquidités, plus les positions sans prix exploitables → [Qualité des données](../../../financial-theory/technical-analysis/risk-metrics/data-quality/exclusions.md#excluded-weight)
 - **Poids** et **contribution au risque** — la part de votre argent et de votre risque que représente chaque position → [Contribution au risque](../../../financial-theory/technical-analysis/risk-metrics/risk-contribution.md)
 - **Lesquelles de ces positions sont le même pari ?** — à quel point chaque paire de positions évolue ensemble → [Corrélation](../../../financial-theory/technical-analysis/risk-metrics/correlation.md)
 

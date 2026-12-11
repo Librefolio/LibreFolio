@@ -10,7 +10,7 @@ Tener muchas posiciones no es lo mismo que estar diversificado. Este bloque mues
 
 - **¿Cuántas apuestas independientes tengo realmente?** — el número efectivo de posiciones: cuán uniformemente se reparte tu dinero entre las posiciones que tienen precio; el efectivo y las posiciones sin precio quedan fuera, así que nunca supera el número de las que tienen precio → [Concentración](../../../financial-theory/technical-analysis/risk-metrics/concentration.md)
 - **¿Sirvió de algo repartir el dinero?** — cuánto se amortiguan entre sí tus posiciones: 1 significa que no hay beneficio, un valor más alto significa más, hasta aproximadamente √N para N posiciones → [Concentración](../../../financial-theory/technical-analysis/risk-metrics/concentration.md)
-- **¿Cuánto de mí no se mide aquí?** — efectivo, más las posiciones sin precios utilizables → [Calidad de datos](../../../financial-theory/technical-analysis/risk-metrics/data-quality.md#excluded-weight)
+- **¿Cuánto de mí no se mide aquí?** — efectivo, más las posiciones sin precios utilizables → [Calidad de datos](../../../financial-theory/technical-analysis/risk-metrics/data-quality/exclusions.md#excluded-weight)
 - **Peso** y **contribución al riesgo** — la parte de tu dinero y de tu riesgo que corresponde a cada posición → [Contribución al riesgo](../../../financial-theory/technical-analysis/risk-metrics/risk-contribution.md)
 - **¿Cuáles de estas son la misma apuesta?** — cuán estrechamente se mueve cada par de posiciones → [Correlación](../../../financial-theory/technical-analysis/risk-metrics/correlation.md)
 

@@ -24,7 +24,7 @@ La carte en haut répond à la question *quels actifs sont comparés ?* Chaque p
 
 **Outils présentés**
 
-- **Vérification d'éligibilité** — si un actif dispose de suffisamment de cours sur la période pour être analysé → [Qualité des données](../../../financial-theory/technical-analysis/risk-metrics/data-quality.md)
+- **Vérification d'éligibilité** — si un actif dispose de suffisamment de cours sur la période pour être analysé → [Qualité des données](../../../financial-theory/technical-analysis/risk-metrics/data-quality/index.md)
 
 **Comment le lire**
 
@@ -46,7 +46,7 @@ Lorsque quelque chose ne va pas avec les données, l'onglet le signale une seule
 
 **Outils présentés**
 
-- **Qualité des données** — cours et taux de change manquants ou obsolètes, et les résultats qu'ils rendent partiels → [Qualité des données](../../../financial-theory/technical-analysis/risk-metrics/data-quality.md)
+- **Qualité des données** — cours et taux de change manquants ou obsolètes, et les résultats qu'ils rendent partiels → [Qualité des données](../../../financial-theory/technical-analysis/risk-metrics/data-quality/index.md)
 
 **Comment le lire**
 
@@ -60,7 +60,7 @@ Lorsque quelque chose ne va pas avec les données, l'onglet le signale une seule
 
 ## 🔎 Bon à savoir {: #reading-the-numbers }
 
-- **Une seule période pour tous les actifs.** Chaque chiffre couvre les mêmes jours pour chaque actif sélectionné, afin que les lignes puissent être comparées. Un actif à l'historique plus court raccourcit cette période pour tous, et leurs chiffres changent : c'est attendu → [Qualité des données](../../../financial-theory/technical-analysis/risk-metrics/data-quality.md#alignment-what-missing-data-actually-costs)
+- **Une seule période pour tous les actifs.** Chaque chiffre couvre les mêmes jours pour chaque actif sélectionné, afin que les lignes puissent être comparées. Un actif à l'historique plus court raccourcit cette période pour tous, et leurs chiffres changent : c'est attendu → [Qualité des données](../../../financial-theory/technical-analysis/risk-metrics/data-quality/alignment.md#alignment-what-missing-data-actually-costs)
 - **Une seule devise.** Les rendements sont mesurés dans votre **devise par défaut**, définie dans les [Préférences](../../settings/preferences.md) (celle par défaut de l'instance si vous n'en avez jamais choisi), variations des taux de change incluses.
 - **Un tiret n'est pas un zéro.** Le chiffre n'a pas pu être mesuré pour cet actif sur cette période ; survolez-le ou touchez-le pour en lire la raison.
 - **Le taux sans risque**, à côté de **Comparé à**, est ce que vous pourriez gagner sans prendre de risque : 0 % tant que vous ne le définissez pas, appliqué lorsque vous appuyez sur Entrée ou quittez le champ. Les ratios de Sharpe et de Sortino comptent le rendement au-dessus de ce taux ; **Gains / pertes** et la semi-déviation le prennent comme point de départ, et leurs phrases nomment le taux utilisé. C'est une seule valeur pour toutes les pages de risque. Le ⓘ à côté suggère où en lire un : le dernier rendement d'un bon du Trésor à court terme → [Ratio de Sharpe](../../../financial-theory/technical-analysis/risk-metrics/sharpe-ratio.md)

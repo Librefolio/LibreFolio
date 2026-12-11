@@ -10,7 +10,7 @@ Le opzioni che modifichi dall'interno dell'app sono invece le [Impostazioni glob
 
     - [Configurazione: Segreti e impostazioni dei plugin](../configuration_secrets/index.md): le opzioni che sono segreti, come leggerle dai file, la chiave dell'istanza e le impostazioni dei plugin.
     - [Configurazione: Controlli e protezioni](../configuration_security/index.md): ciò che LibreFolio controlla all'avvio, le protezioni del browser (Content-Security-Policy, protezione dei frame) e come si arresta.
-    - [Configurazione: Account e ricerca degli asset](../configuration_accounts.md): chi può registrarsi, il limite sugli accessi non riusciti, l'amministratore iniziale, l'ordine dei provider di prezzi nella ricerca e la ricerca web.
+    - [Configurazione: Account e ricerca degli asset](../configuration_accounts/index.md): chi può registrarsi, il limite sugli accessi non riusciti, l'amministratore iniziale, l'ordine dei provider di prezzi nella ricerca e la ricerca web.
 
 ---
 
@@ -76,7 +76,7 @@ Una variabile con un valore errato prevale comunque e lascia il plugin non confi
 
 - 📄 **[Configurazione: Segreti e impostazioni dei plugin](../configuration_secrets/index.md)** — Segreti, impostazioni dei plugin
 - 📄 **[Configurazione: Controlli e protezioni](../configuration_security/index.md)** — Controlli all'avvio, Protezioni del browser, Arresto del server
-- 📄 **[Configurazione: Account e ricerca degli asset](../configuration_accounts.md)** — Account e registrazioni, L'ordine dei provider di prezzi nella ricerca, Opzionale: ricerca web per nuovi asset
+- 📄 **[Configurazione: Account e ricerca degli asset](../configuration_accounts/index.md)** — Account e registrazioni, L'ordine dei provider di prezzi nella ricerca, Opzionale: ricerca web per nuovi asset
 - ⚙️ **[Impostazioni globali](../settings/index.md)** — Opzioni modificate dall'interno dell'app
 - 🐳 **[Docker avanzato](../docker_advanced.md)** — File Compose, volumi, ID utente e gruppo
 - 🧑‍💻 Per gli sviluppatori: **[Sistema delle impostazioni](../../developer/architecture/settings/index.md)** — Come vengono caricati questi valori

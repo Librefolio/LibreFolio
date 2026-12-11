@@ -32,7 +32,7 @@ avec $N_{b,c}(t)$ le solde que le courtier $b$ détient dans la devise $c$ à la
 
 Une position dont l'actif n'a pas encore de prix de valorisation — aucune cotation, aucun achat ni vente et aucune [estimation du coût de transfert](price-resolution.md#transfer-cost-estimate) à la date $t$ ou avant — est prise en compte dans $\mathrm{MV}(t)$ à son coût de base $\mathrm{CB}(a,b,t)$ lorsque ce coût est complet, et est exclue de la NAV sinon.
 
-🔗 Voir **[Moteur de portefeuille — §3 État de position](index.md#3-position-state)** et **[§5 Agrégation](index.md#5-portfolio-aggregation)** pour la dérivation complète.
+🔗 Voir **[Moteur de portefeuille — §3 État de position](position-state.md#3-position-state)** et **[§5 Agrégation](portfolio-aggregation.md#5-portfolio-aggregation)** pour la dérivation complète.
 
 ---
 
@@ -68,7 +68,7 @@ $$
 ## ⚖️ Distinctions clés
 
 - **NAV vs [Valeur comptable](book-value.md)** : NAV = valeur de marché ; Valeur comptable = coût d'acquisition. Différence = plus-values latentes.
-- **NAV vs [P&L période](period-pnl.md)** : NAV = instantané ; P&L période = variation ajustée des flux dans le temps.
+- **NAV vs [P&L période](period-pnl/index.md)** : NAV = instantané ; P&L période = variation ajustée des flux dans le temps.
 
 ---
 

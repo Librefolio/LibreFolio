@@ -56,7 +56,7 @@ Où :
 
     Un `FEE` / `TAX` **lié à un actif** est alloué aux lots spécifiques auxquels il se rapporte et détermine le
     **P&L net / rendement net** de ce lot (voir
-    [Analyse des Lots FIFO → Coûts & Métriques Nettes](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md#costs-and-net-metrics)).
+    [Analyse des Lots FIFO → Coûts & Métriques Nettes](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/costs.md#costs-and-net-metrics)).
     Un coût **sans actif** (`asset_id = null`, par ex. des frais de plateforme fixes) est au niveau du portefeuille
     et est géré par le Portfolio Engine à la place — il n'atterrit jamais sur un seul lot.
 

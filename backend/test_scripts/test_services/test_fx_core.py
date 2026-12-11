@@ -54,9 +54,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import delete
 
 import backend.app.services.financial_math.portfolio.engine as portfolio_engine_module
+from backend.app.api.v1.fx.currencies import delete_rates_endpoint
 from backend.app.db.models import FxRate
 from backend.app.db.precision import storable_fx_rate, truncate_fx_rate, usable_fx_rate_bounds
 from backend.app.db.session import get_async_engine
+from backend.app.schemas.fx import FXDeleteItem
 from backend.app.services.fx.storage import delete_rates_bulk, normalize_rate_for_storage, normalize_storable_rate, upsert_rates_bulk
 from backend.app.services.fx.sync import _count_actual_changes
 from backend.app.services.portfolio.report import _portfolio_l2_cache
@@ -791,3 +793,59 @@ class TestDeleteRatesBulkCacheInvalidation:
 
         assert self._portfolio_caches_populated(), "a no-op deletion (nothing existed to delete) falsely cleared the portfolio caches"
         print_success("No-op deletion left both portfolio cache layers untouched")
+
+
+@pytest.mark.asyncio
+class TestDeleteAllRatesCacheInvalidation:
+    """``DELETE /fx/currencies/rate`` with ``delete_all: true`` is a rate deletion like a date range: it clears the
+    portfolio_layer2 + portfolio_blob caches when it removes rows, and leaves them alone when it removes none (93-TRAIN).
+    The endpoint function is called directly, so the path a client takes is the one under test. Its currencies are
+    validated as ISO 4217, where BGN no longer is: these tests use the file's other pair, CHF/ISK."""
+
+    # The same sentinel as the date-range deletion's
+    _seed_portfolio_caches = TestDeleteRatesBulkCacheInvalidation._seed_portfolio_caches
+    _portfolio_caches_populated = TestDeleteRatesBulkCacheInvalidation._portfolio_caches_populated
+
+    @staticmethod
+    async def _delete_all(session: AsyncSession, from_currency: str, to_currency: str):
+        item = FXDeleteItem.model_validate({"from": from_currency, "to": to_currency, "delete_all": True})
+        return await delete_rates_endpoint([item], session=session, _current_user=None)
+
+    async def test_delete_all_clears_portfolio_caches(self):
+        print_section("DELETE /fx/currencies/rate delete_all: a pair emptied clears the portfolio caches")
+        engine = get_async_engine()
+        today = date.today()
+        async with AsyncSession(engine) as session:
+            session.add_all([FxRate(date=today - timedelta(days=offset), base=FX_CORE_BASE_ALT, quote=FX_CORE_QUOTE, rate=Decimal("1.5"), source="TEST") for offset in (0, 1)])
+            await session.commit()
+
+        self._seed_portfolio_caches()
+        assert self._portfolio_caches_populated(), "test setup: sentinel did not land in both portfolio caches"
+
+        async with AsyncSession(engine) as session:
+            # Asked the other way round (ISK → CHF): the endpoint stores and deletes the pair in alphabetical order
+            response = await self._delete_all(session, FX_CORE_QUOTE, FX_CORE_BASE_ALT)
+        assert response.total_deleted >= 2, f"the seeded rates were not deleted ({response.total_deleted}): the cache-clear precondition is not met"
+        async with AsyncSession(engine) as session:
+            left = (await session.execute(select(FxRate).where(FxRate.base == FX_CORE_BASE_ALT, FxRate.quote == FX_CORE_QUOTE))).scalars().all()
+        assert left == [], f"delete_all left {len(left)} rate(s) of {FX_CORE_BASE_ALT}/{FX_CORE_QUOTE}"
+
+        assert not self._portfolio_caches_populated(), "delete_all removed rates but did not clear the portfolio_layer2/portfolio_blob caches"
+        print_success("delete_all cleared both portfolio cache layers")
+
+    async def test_delete_all_of_an_empty_pair_leaves_portfolio_caches(self):
+        print_section("DELETE /fx/currencies/rate delete_all: a pair with no rates leaves the portfolio caches")
+        engine = get_async_engine()
+
+        self._seed_portfolio_caches()
+        assert self._portfolio_caches_populated(), "test setup: sentinel did not land in both portfolio caches"
+
+        async with AsyncSession(engine) as session:
+            # CHF/ISK: the autouse fixture emptied it, and nothing else writes it — a genuine miss
+            before = (await session.execute(select(FxRate).where(FxRate.base == FX_CORE_BASE_ALT, FxRate.quote == FX_CORE_QUOTE))).scalars().all()
+            assert before == [], f"test setup: {FX_CORE_BASE_ALT}/{FX_CORE_QUOTE} holds {len(before)} rate(s), so the delete would not be a no-op"
+            response = await self._delete_all(session, FX_CORE_BASE_ALT, FX_CORE_QUOTE)
+        assert response.total_deleted == 0, "test setup: expected nothing to match so the delete is a genuine no-op"
+
+        assert self._portfolio_caches_populated(), "a delete_all that removed nothing falsely cleared the portfolio caches"
+        print_success("delete_all of an empty pair left both portfolio cache layers untouched")

@@ -74,5 +74,5 @@ The pure math lives in the [financial math layer](../../financial_math/index.md)
 - 🧬 **[FIFO Lot Engine](../fifo_lot_engine/index.md)** — the pure event-sourced lot core
 - 🧮 **[Financial Math Layer](../../financial_math/index.md)** — the layer `financial_math/lots/` belongs to
 - ⚖️ **[WAC & Cost Basis](../wac/index.md)** — the average-cost function behind the WAC lines
-- 📖 **[FIFO Lot Analysis Theory](../../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md)** — the financial meaning of lot metrics
+- 📖 **[FIFO Lot Analysis Theory](../../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md)** — the financial meaning of lot metrics
 - 🖥️ **[Lots Analysis Frontend](../../../frontend/components/features/lots-analysis/index.md)** — `LotsAnalysisPanel` and its charts and tables

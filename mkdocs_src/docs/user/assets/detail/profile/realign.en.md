@@ -65,7 +65,7 @@ Beside each enricher:
   `https://www.borsaitaliana.it/borsa/search/scheda.html?code=IT0005634800&lang=it`.
 - **No page for this asset** means there is no page to open. ESMA (FIRDS), a public register, has none for a single
   instrument. An enricher no longer installed, or turned off by the administrator (**The Active Providers** in
-  [Configuration: Accounts and Asset Search](../../../../admin/configuration_accounts.md)), keeps its place in the list
+  [Configuration: Accounts and Asset Search](../../../../admin/configuration_accounts/index.md)), keeps its place in the list
   but has no link, and shows its code instead of its name.
 
 An asset with no enrichers has no such box: see [No enricher configured](#no-enricher).

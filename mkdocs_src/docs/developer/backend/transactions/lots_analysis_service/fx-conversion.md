@@ -159,7 +159,7 @@ fragment without a broker (in transit) or unknown. A lot opened at A, moved to B
 **Market P&L.** The lot summary keeps `market_pnl = pnl − realized_pnl`. Every closure's cost converts at the opening
 date, like `original_cost`. So a fully closed LONG lot has `market_pnl = 0` and `realized_pnl = pnl`, and the FX move
 between purchase and sale is realized with the units, as on the Dashboard. The theory page
-[FIFO Lot Analysis](../../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md)
+[FIFO Lot Analysis](../../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md)
 works an example through.
 
 !!! example "A lot bought in USD, sold in USD, reported in EUR"

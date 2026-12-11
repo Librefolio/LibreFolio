@@ -195,6 +195,10 @@ A negative income is not a bad input, but it leaves no yield to show. When every
 
 YOC appears in the shared **Holdings** table used by both the Dashboard Positions tab and each broker's Positions tab:
 
+<div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="positions-yoc" alt="Positions — Yield on Cost">
+</div>
+
 - visible by default immediately beside **Annualized**;
 - available values, including exact zero, are fixed to two decimal places;
 - positive values have no leading `+`;

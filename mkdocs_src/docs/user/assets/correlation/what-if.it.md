@@ -8,7 +8,7 @@ Questa sezione risponde a *come ha attraversato ciascuno di questi un vero episo
 
 **Strumenti mostrati**
 
-- **Replay storico** — il rendimento reale di ogni asset su un periodo passato → [Replay storico](../../../financial-theory/technical-analysis/risk-metrics/historical-replay.md)
+- **Replay storico** — il rendimento reale di ogni asset su un periodo passato → [Replay storico](../../../financial-theory/technical-analysis/risk-metrics/historical-replay/index.md)
 
 **Come leggerlo**
 

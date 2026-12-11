@@ -24,7 +24,7 @@ La tarjeta superior responde a *¿qué activos se comparan?* Cada chip es un act
 
 **Herramientas mostradas**
 
-- **Comprobación de elegibilidad** — si un activo tiene suficientes precios en el periodo para poder analizarse → [Calidad de datos](../../../financial-theory/technical-analysis/risk-metrics/data-quality.md)
+- **Comprobación de elegibilidad** — si un activo tiene suficientes precios en el periodo para poder analizarse → [Calidad de datos](../../../financial-theory/technical-analysis/risk-metrics/data-quality/index.md)
 
 **Cómo leerla**
 
@@ -46,7 +46,7 @@ Cuando algo va mal con los datos, la pestaña lo indica una sola vez, justo deba
 
 **Herramientas mostradas**
 
-- **Calidad de datos** — precios y tipos de cambio faltantes o desactualizados, y los resultados que dejan parciales → [Calidad de datos](../../../financial-theory/technical-analysis/risk-metrics/data-quality.md)
+- **Calidad de datos** — precios y tipos de cambio faltantes o desactualizados, y los resultados que dejan parciales → [Calidad de datos](../../../financial-theory/technical-analysis/risk-metrics/data-quality/index.md)
 
 **Cómo leerla**
 
@@ -60,7 +60,7 @@ Cuando algo va mal con los datos, la pestaña lo indica una sola vez, justo deba
 
 ## 🔎 Conviene saber {: #reading-the-numbers }
 
-- **Un periodo para todos los activos.** Cada cifra abarca los mismos días para cada activo seleccionado, de modo que las filas se pueden comparar. Un activo con menos historial acorta ese periodo para todos, y sus cifras cambian: es lo esperado → [Calidad de datos](../../../financial-theory/technical-analysis/risk-metrics/data-quality.md#alignment-what-missing-data-actually-costs)
+- **Un periodo para todos los activos.** Cada cifra abarca los mismos días para cada activo seleccionado, de modo que las filas se pueden comparar. Un activo con menos historial acorta ese periodo para todos, y sus cifras cambian: es lo esperado → [Calidad de datos](../../../financial-theory/technical-analysis/risk-metrics/data-quality/alignment.md#alignment-what-missing-data-actually-costs)
 - **Una sola divisa.** Las rentabilidades se miden en tu **Divisa predeterminada**, configurada en [Preferencias](../../settings/preferences.md) (la predeterminada de la instancia si nunca elegiste una), incluidos los movimientos de los tipos de cambio.
 - **Un guion no es un cero.** La cifra no se pudo medir para ese activo en este periodo; pasa el cursor o tócala para leer el motivo.
 - **La tasa libre de riesgo**, junto a **Comparar con**, es lo que podrías ganar sin asumir riesgo: 0 % hasta que la establezcas; se aplica al pulsar Intro o al salir del campo. Los ratios de Sharpe y de Sortino cuentan la rentabilidad por encima de ella; **Ganancias / pérdidas** y la semidesviación cuentan a partir de ella, y sus frases nombran la tasa utilizada. Es un único valor para todas las páginas de riesgo. El ⓘ que hay al lado sugiere dónde consultar una: la última rentabilidad de una letra del Tesoro a corto plazo → [Ratio de Sharpe](../../../financial-theory/technical-analysis/risk-metrics/sharpe-ratio.md)

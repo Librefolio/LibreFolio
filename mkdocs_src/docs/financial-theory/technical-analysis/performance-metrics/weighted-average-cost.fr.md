@@ -151,7 +151,7 @@ $$
 \mathrm{CB}(a,b,t) = q(a,b,t) \times \mathrm{PRU}^{T}(a,b,t)
 $$
 
-avec **aucun taux de change à $t$** : c'est ce qui a été payé, et cela ne bouge pas lorsque les taux de change évoluent. Pour un actif libellé dans une autre devise, l'effet du taux de change se trouve donc dans la plus ou moins-value latente — valeur de marché au taux du jour moins coût historique — que le tableau de bord isole (voir [P&L période](portfolio-engine/period-pnl.md#unrealized-change-by-currency)).
+avec **aucun taux de change à $t$** : c'est ce qui a été payé, et cela ne bouge pas lorsque les taux de change évoluent. Pour un actif libellé dans une autre devise, l'effet du taux de change se trouve donc dans la plus ou moins-value latente — valeur de marché au taux du jour moins coût historique — que le tableau de bord isole (voir [P&L période](portfolio-engine/period-pnl/by-currency.md#unrealized-change-by-currency)).
 
 La devise cible dépend de l'endroit où le PRU est affiché :
 
@@ -215,7 +215,7 @@ Cela évite les quantités négatives temporaires et garantit que la VENTE lit t
 
 ## 🔗 Voir aussi
 
-- 🔬 **[Analyse des lots FIFO](fifo-engine/fifo-lot-analysis.md)** — Complément par lot : suit chaque lot d'acquisition individuellement au lieu de les fondre dans une moyenne unique
+- 🔬 **[Analyse des lots FIFO](fifo-engine/fifo-lot-analysis/index.md)** — Complément par lot : suit chaque lot d'acquisition individuellement au lieu de les fondre dans une moyenne unique
 - 🔁 **[Achat et vente](../../instruments/transaction-types/buy-sell.md)** — Transactions qui alimentent le pool de PRU
 - 📈 **[NAV / Valeur nette](portfolio-engine/nav.md)** — En quoi la valeur comptable basée sur le PRU diffère de la NAV au prix de marché
 - 📖 **[Valeur comptable](portfolio-engine/book-value.md)** — Coût de base ouvert : la somme des coûts historiques

@@ -19,7 +19,7 @@ Un indicateur de risque ne vaut que ce que valent les prix qui le sous-tendent. 
 
 **Outils affichés**
 
-- **Qualité des données** — prix et taux manquants ou obsolètes, et les positions qu'ils excluent → [Qualité des données](../../../financial-theory/technical-analysis/risk-metrics/data-quality.md)
+- **Qualité des données** — prix et taux manquants ou obsolètes, et les positions qu'ils excluent → [Qualité des données](../../../financial-theory/technical-analysis/risk-metrics/data-quality/index.md)
 
 **Comment le lire**
 

@@ -17,7 +17,7 @@ Chaque page de cette section a pour but de répondre à l'une des quatre questio
 | **[Repli à risque](drawdown-at-risk.md)** | Le repli à risque applique l'idée de quantile aux replis plutôt qu'aux rendements : c'est la profondeur de repli qui ne devrait pas être dépassée à un niveau de confiance choisi. |
 | **[Repli à risque conditionnel](conditional-drawdown-at-risk.md)** | Le repli à risque conditionnel fait la moyenne des replis qui ont effectivement franchi le seuil du repli à risque, répondant à la question de savoir jusqu'où va la chute une fois ce point dépassé. |
 | **[Indice d'Ulcer](ulcer-index.md)** | L'indice d'Ulcer combine la profondeur de la chute d'un portefeuille et la durée pendant laquelle il reste bas, de sorte qu'une baisse modérée qui persiste peut obtenir un score pire qu'une baisse brutale qui se rétablit rapidement. |
-| **[Valeur à risque](value-at-risk.md)** | Une question volontairement étroite : sur un horizon donné et à un niveau de confiance choisi, quelle est la perte qui ne devrait pas être dépassée ? |
+| **[Valeur à risque](value-at-risk/index.md)** | Une question volontairement étroite : sur un horizon donné et à un niveau de confiance choisi, quelle est la perte qui ne devrait pas être dépassée ? |
 | **[VaR conditionnelle](conditional-value-at-risk.md)** | Elle prend le relais exactement là où la valeur à risque s'arrête : la perte moyenne dans les cas où le seuil de la valeur à risque a effectivement été franchi. |
 | **[Pire réalisation](worst-realization.md)** | Le rendement d'une seule période le plus défavorable effectivement observé dans l'historique disponible — un fait observé plutôt qu'une estimation. |
 
@@ -54,16 +54,16 @@ Les pendants positifs des mesures ci-dessus, observés sur les mêmes jours : le
 
 | Métrique | Ce à quoi elle répond |
 |--------|-----------------|
-| **[Rejeu historique](historical-replay.md)** | Ce que les mouvements d'un épisode réel du passé feraient au portefeuille tel qu'il est composé aujourd'hui. |
+| **[Rejeu historique](historical-replay/index.md)** | Ce que les mouvements d'un épisode réel du passé feraient au portefeuille tel qu'il est composé aujourd'hui. |
 | **[Choc hypothétique](hypothetical-shock.md)** | Remplace l'épisode historique par un épisode choisi, ce qui permet de tester un scénario que l'historique disponible n'a jamais contenu. |
-| **[Modes de simulation](simulation-modes.md)** | Chaque mode repose sur ses propres hypothèses, et ces hypothèses déterminent autant ce que ses résultats ne peuvent pas dire que ce qu'ils peuvent dire. |
+| **[Modes de simulation](simulation-modes/index.md)** | Chaque mode repose sur ses propres hypothèses, et ces hypothèses déterminent autant ce que ses résultats ne peuvent pas dire que ce qu'ils peuvent dire. |
 
 ### 🔧 Méthode {: #method }
 
 | Page | Ce à quoi elle répond |
 |------|-----------------|
 | **[Annualisation observée](observed-annualization.md)** | Comment un chiffre par période devient un chiffre annuel, le nombre de périodes dans une année étant mesuré à partir des données plutôt que supposé à l'avance. |
-| **[Qualité des données](data-quality.md)** | Un chiffre de risque ne vaut que ce que valent les observations qui le sous-tendent ; la quantité et la fraîcheur des données sous-jacentes font donc partie de la lecture du résultat. |
+| **[Qualité des données](data-quality/index.md)** | Un chiffre de risque ne vaut que ce que valent les observations qui le sous-tendent ; la quantité et la fraîcheur des données sous-jacentes font donc partie de la lecture du résultat. |
 
 ---
 

@@ -329,7 +329,7 @@ The most common changes. After (2)–(5), restart LibreFolio. With Docker Compos
 | (4) | All configuration | In `.env` (copied from `.env.example`) |
 | (5) | Run another image tag | In `.env`: `LIBREFOLIO_IMAGE`, for example `LIBREFOLIO_IMAGE=ghcr.io/librefolio/librefolio:1.1.0` |
 
-The first account created in the browser becomes the administrator: no command. To have LibreFolio create it at the first start, from `LIBREFOLIO_ADMIN_EMAIL`: [The Initial Administrator](configuration_accounts.md#initial-admin).
+The first account created in the browser becomes the administrator: no command. To have LibreFolio create it at the first start, from `LIBREFOLIO_ADMIN_EMAIL`: [The Initial Administrator](configuration_accounts/initial_admin.md#initial-admin).
 
 ??? example "📄 The repository's `docker-compose.yml`, annotated"
 

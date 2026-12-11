@@ -66,7 +66,7 @@ El selector de índice de referencia pregunta al motor qué activos tienen un hi
 
 ## 📏 La ventana compartida {: #the-shared-window }
 
-Dos series rara vez cubren exactamente las mismas fechas, así que la comparación se calcula sobre la **intersección** de los dos calendarios: en cada fecha compartida, cada serie aporta sus rendimientos desde la fecha compartida anterior —para la primera, desde la fecha previa de la principal—, capitalizados en uno solo. Un índice de referencia que cotiza en días que la principal omite —un criptoactivo durante el fin de semana, junto a una cartera leída en sus [días de observación](data-quality.md#coverage)— conserva esos movimientos.
+Dos series rara vez cubren exactamente las mismas fechas, así que la comparación se calcula sobre la **intersección** de los dos calendarios: en cada fecha compartida, cada serie aporta sus rendimientos desde la fecha compartida anterior —para la primera, desde la fecha previa de la principal—, capitalizados en uno solo. Un índice de referencia que cotiza en días que la principal omite —un criptoactivo durante el fin de semana, junto a una cartera leída en sus [días de observación](data-quality/alignment.md#coverage)— conserva esos movimientos.
 
 Con el resultado se publican tres consecuencias.
 
@@ -137,5 +137,5 @@ donde:
 - 📈 **[Beta y rendimiento activo](beta-active-return.md)** — las dos cifras que determina esta elección
 - 🔗 **[Correlación](correlation.md)** — si la referencia elegida tiene alguna relevancia
 - 📅 **[Anualización observada](observed-annualization.md)** — por qué el factor se vuelve a medir sobre el solapamiento
-- 🧪 **[Calidad de datos](data-quality.md)** — qué descarta el calendario compartido y cómo se informa
+- 🧪 **[Calidad de datos](data-quality/index.md)** — qué descarta el calendario compartido y cómo se informa
 - 📐 **[Ratio de Sharpe](sharpe-ratio.md)** — la pendiente de la línea riesgo/rendimiento

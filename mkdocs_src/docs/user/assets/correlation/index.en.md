@@ -26,7 +26,7 @@ The card at the top answers *which assets are compared?* Each chip is one select
 
 **Tools shown**
 
-- **Eligibility check** — whether an asset has enough prices in the period to be analysed → [Data Quality](../../../financial-theory/technical-analysis/risk-metrics/data-quality.md)
+- **Eligibility check** — whether an asset has enough prices in the period to be analysed → [Data Quality](../../../financial-theory/technical-analysis/risk-metrics/data-quality/index.md)
 
 **How to read it**
 
@@ -48,7 +48,7 @@ When something is wrong with the data, the tab says so once, right below the sel
 
 **Tools shown**
 
-- **Data quality** — missing or outdated prices and exchange rates, and the results they make partial → [Data Quality](../../../financial-theory/technical-analysis/risk-metrics/data-quality.md)
+- **Data quality** — missing or outdated prices and exchange rates, and the results they make partial → [Data Quality](../../../financial-theory/technical-analysis/risk-metrics/data-quality/index.md)
 
 **How to read it**
 
@@ -62,7 +62,7 @@ When something is wrong with the data, the tab says so once, right below the sel
 
 ## 🔎 Good to Know {: #reading-the-numbers }
 
-- **One period for all the assets.** Every figure covers the same days for every selected asset, so the rows can be compared. An asset with a shorter history shortens that period for all of them, and their figures change: this is expected → [Data Quality](../../../financial-theory/technical-analysis/risk-metrics/data-quality.md#alignment-what-missing-data-actually-costs)
+- **One period for all the assets.** Every figure covers the same days for every selected asset, so the rows can be compared. An asset with a shorter history shortens that period for all of them, and their figures change: this is expected → [Data Quality](../../../financial-theory/technical-analysis/risk-metrics/data-quality/alignment.md#alignment-what-missing-data-actually-costs)
 - **One currency.** Returns are measured in your **Default Currency**, set in [Preferences](../../settings/preferences.md) (the instance's default if you never chose one), exchange-rate moves included.
 - **A dash is not a zero.** The figure could not be measured for that asset over this period; hover or tap it to read why.
 - **The risk-free rate**, beside **Compared with**, is the same one as on every risk page: what it is and what it changes → [The Risk-Free Rate](../../dashboard/risk/index.md#risk-free-rate)

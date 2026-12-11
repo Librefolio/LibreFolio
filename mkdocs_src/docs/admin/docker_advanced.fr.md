@@ -329,7 +329,7 @@ Les changements les plus courants. Après (2)–(5), redémarrez LibreFolio. Ave
 | (4) | Toute la configuration | Dans `.env` (copié depuis `.env.example`) |
 | (5) | Exécuter un autre tag d’image | Dans `.env` : `LIBREFOLIO_IMAGE`, par exemple `LIBREFOLIO_IMAGE=ghcr.io/librefolio/librefolio:1.1.0` |
 
-Le premier compte créé dans le navigateur devient l’administrateur : aucune commande. Pour que LibreFolio le crée au premier démarrage, à partir de `LIBREFOLIO_ADMIN_EMAIL` : [L’administrateur initial](configuration_accounts.md#initial-admin).
+Le premier compte créé dans le navigateur devient l’administrateur : aucune commande. Pour que LibreFolio le crée au premier démarrage, à partir de `LIBREFOLIO_ADMIN_EMAIL` : [L’administrateur initial](configuration_accounts/initial_admin.md#initial-admin).
 
 ??? example "📄 Le `docker-compose.yml` du dépôt, annoté"
 

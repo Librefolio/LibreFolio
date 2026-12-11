@@ -110,7 +110,7 @@ The rungs are calendar periods (`growthLadderBuckets.ts`):
 - **The request is tracked on purpose.** What the page's loader reads before its first `await` becomes a dependency of
   the effect. So a saved Candles view asks again once the Dashboard knows its brokers (`canAsk`).
 - A failed request is asked again when a retry falls due, at most three times, 2, 4 and 8 s later
-  ([Lazy sections after a failure](../../state/domain-state.md#lazy-report-retry)). An `untrack` around the call would
+  ([Lazy sections after a failure](../../state/domain-state/lazy-retry.md#lazy-report-retry)). An `untrack` around the call would
   silence both.
 - **A bucket** takes the first open, the highest high, the lowest low and the last close of its days that have a candle
   (`ladderCandleMetric`). A bucket with none is a gap, whose tooltip prints `common.noData`.

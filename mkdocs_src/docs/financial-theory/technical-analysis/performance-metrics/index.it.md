@@ -29,8 +29,8 @@ Contabilità aggregata basata su PMC per l'intero portafoglio (o qualsiasi ambit
 | **[Risoluzione dei Prezzi](portfolio-engine/price-resolution.md)** | Livelli del resolver unificato: MARKET → TRADE_AVG → CARRIED → MISSING, con mark nativi e FX per data. |
 | **[Valore Patrimoniale Netto (NAV)](portfolio-engine/nav.md)** | Valutazione di mercato totale del portafoglio (asset + contante + in transito), utilizzando il resolver unificato. |
 | **[Valore Contabile](portfolio-engine/book-value.md)** | Costo contabile storico delle posizioni aperte (PMC × quantità) più contante. Differenza dal NAV = P&L non realizzato. |
-| **[P&L di Periodo](portfolio-engine/period-pnl.md)** | Profitto/perdita monetario rettificato per i flussi di cassa in un intervallo. Si scompone in: delta non realizzato + realizzato + reddito − commissioni. Include l'attribuzione del contributo per singolo asset. |
-| **[Capitale Versato e P&L Totale](portfolio-engine/deposited-capital.md)** | Capitale esterno netto dall'avvio. Documenta il modello di scomposizione della cassa **a 3 pool guidato dagli eventi** (K, R, W) con regole formali di aggiornamento a livello di transazione. |
+| **[P&L di Periodo](portfolio-engine/period-pnl/index.md)** | Profitto/perdita monetario rettificato per i flussi di cassa in un intervallo. Si scompone in: delta non realizzato + realizzato + reddito − commissioni. Include l'attribuzione del contributo per singolo asset. |
+| **[Capitale Versato e P&L Totale](portfolio-engine/deposited-capital/index.md)** | Capitale esterno netto dall'avvio. Documenta il modello di scomposizione della cassa **a 3 pool guidato dagli eventi** (K, R, W) con regole formali di aggiornamento a livello di transazione. |
 | **[Effetto di Tempismo](portfolio-engine/timing-effect.md)** | Differenza tra MWRR Cumulativo e TWRR Cumulativo — quantifica l'impatto del tempismo dei flussi di cassa sui rendimenti. |
 | **[ROI Semplice](portfolio-engine/roi.md)** | Rendimento percentuale rispetto al capitale investito netto. Semplice ma soggetto alla diluizione dei flussi di cassa. |
 | **[Rendimento Annualizzato Netto](portfolio-engine/net-annualized-return.md)** | Definizioni del CAGR netto per posizioni, contributo di periodo e lotti FIFO, con finestra minima di 30 giorni. |
@@ -45,7 +45,7 @@ Contabilità per lotto: tiene traccia di ogni lotto di acquisizione attraverso i
 | Metrica / Concetto | Descrizione |
 |------------------|-------------|
 | **[Panoramica del Motore FIFO](fifo-engine/index.md)** | Stati del ciclo di vita del lotto, elaborazione cronologica degli eventi, abbinamento FIFO, split e trasferimenti tra broker. |
-| **[Analisi dei Lotti FIFO](fifo-engine/fifo-lot-analysis.md)** | Complemento per lotto del PMC: tiene traccia di ogni lotto di acquisizione attraverso il proprio ciclo di vita, abbina le vendite in ordine FIFO e calcola il rendimento aperto/totale per lotto. |
+| **[Analisi dei Lotti FIFO](fifo-engine/fifo-lot-analysis/index.md)** | Complemento per lotto del PMC: tiene traccia di ogni lotto di acquisizione attraverso il proprio ciclo di vita, abbina le vendite in ordine FIFO e calcola il rendimento aperto/totale per lotto. |
 
 ### 📊 Prezzo Medio di Carico (PMC)
 
@@ -69,7 +69,7 @@ Per aiutarti a scegliere la metrica giusta per la tua analisi, utilizza questa g
 * **Concetto della Formula:** $\text{Costo di Carico Aperto} + \text{Contante} + \text{Valore Contabile in Transito}$ utilizzando il prezzo medio di carico (PMC).
 * **Caso d'Uso Ideale:** Valutare i costi di acquisizione e confrontarli con il valore di mercato attuale (NAV) per individuare plusvalenze latenti.
 
-### 📊 3. [P&L di Periodo](portfolio-engine/period-pnl.md)
+### 📊 3. [P&L di Periodo](portfolio-engine/period-pnl/index.md)
 * **Domanda Chiave:** "Quanti soldi ho effettivamente guadagnato o perso in questo periodo?"
 * **Concetto della Formula:** $\text{NAV}_{\text{fine}} - \text{NAV}_{\text{inizio}} - \Delta\text{BaselineCapitale}$.
 * **Caso d'Uso Ideale:** Misurare i guadagni di periodo in valuta assoluta, indipendentemente da iniezioni/prelievi di cassa dell'investitore.
@@ -160,6 +160,12 @@ Questo rappresenta la velocità annualizzata della perdita di capitale su questa
 
 ## ⚖️ Perché LibreFolio mostra entrambi fianco a fianco
 
+<div class="kpi-card-crop-container card-returns">
+    <img class="gallery-img" data-category="dashboard" data-name="kpi-top" alt="Scheda Rendimenti">
+</div>
+
+Il numero grande della scheda **Rendimenti** è lo scarto tra i due, l'[Effetto di Tempismo](portfolio-engine/timing-effect.md).
+
 Collocando TWRR e MWRR fianco a fianco nella tua Dashboard, LibreFolio ti fornisce una diagnosi comportamentale immediata:
 
 * **TWRR > MWRR:** *"Stai scegliendo buoni investimenti, ma il tuo tempismo è scarso. Probabilmente stai acquistando ai massimi (FOMO) e trascinando al ribasso i tuoi rendimenti personali."*
@@ -172,6 +178,6 @@ Collocando TWRR e MWRR fianco a fianco nella tua Dashboard, LibreFolio ti fornis
 Per facilitare la navigazione, le tre schede KPI nella dashboard di LibreFolio — **P&L di Periodo**, **Rendimenti** e **Patrimonio Netto** — hanno ciascuna un'icona di aiuto. Il percorso verso questi capitoli teorici è composto da due passaggi:
 
 1. L'icona di aiuto apre la sezione corrispondente della pagina [Schede KPI](../../../user/dashboard/kpi-cards.md) della guida utente ([Scheda 1](../../../user/dashboard/kpi-cards.md#card-1-period-pl), [Scheda 2](../../../user/dashboard/kpi-cards.md#card-2-returns), [Scheda 3](../../../user/dashboard/kpi-cards.md#card-3-net-worth)).
-2. Da lì, ogni metrica collega al proprio capitolo di teoria finanziaria: [P&L di Periodo](portfolio-engine/period-pnl.md), [Valore Contabile](portfolio-engine/book-value.md), [ROI](portfolio-engine/roi.md), [TWRR](portfolio-engine/twrr.md), [MWRR](portfolio-engine/mwrr.md), [Effetto di Tempismo](portfolio-engine/timing-effect.md), [NAV / Patrimonio Netto](portfolio-engine/nav.md), [Capitale Versato e P&L Totale](portfolio-engine/deposited-capital.md).
+2. Da lì, ogni metrica collega al proprio capitolo di teoria finanziaria: [P&L di Periodo](portfolio-engine/period-pnl/index.md), [Valore Contabile](portfolio-engine/book-value.md), [ROI](portfolio-engine/roi.md), [TWRR](portfolio-engine/twrr.md), [MWRR](portfolio-engine/mwrr.md), [Effetto di Tempismo](portfolio-engine/timing-effect.md), [NAV / Patrimonio Netto](portfolio-engine/nav.md), [Capitale Versato e P&L Totale](portfolio-engine/deposited-capital/index.md).
 
 Altrove nell'app, l'anteprima PMC nel modulo di transazione collega direttamente al capitolo [Prezzo Medio di Carico (PMC)](weighted-average-cost.md), la tabella delle posizioni collega la sua colonna YOC a [Rendimento sul costo](portfolio-engine/yield-on-cost.md), e ogni segnale/indicatore dei grafici collega alla propria pagina di teoria.
