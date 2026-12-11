@@ -77,6 +77,13 @@
  * same URL with another hash, a `setContent`), the teardown read adds only what came after, never the same hits twice. A navigation the
  * app makes on its own (`location.href = …`) is not one of these calls, and what that document counted is still lost.
  *
+ * Such a read runs inside the test, where the teardown's ran in the collection's own budget: the first read of a worker
+ * sends every file in full and takes tens of seconds on a loaded machine. So the read is the collection's time, not the
+ * test's: the fixture adds what each one took to the test's timeout (`spent`), and a read that has not answered within
+ * `budgetMs` is left to finish on its own while the call goes on — a navigation is never held by its collection. Without
+ * the first, a 30 s test that signs in and then opens its page spent most of its time reading; and since Playwright
+ * replaces the worker after a failed test, the next test met an empty sink and paid the full read again.
+ *
  * ### The stopwatches
  *
  * Under `LF_COV_TIMING=1` the fixture writes, per test, one line into `coverage-js/timing/worker-<i>-<pid>.jsonl` (`TimingLog`):
@@ -211,20 +218,40 @@ export type PageRead = {light: CoveragePayload; full?: CoveragePayload};
 /** The page calls that throw the document away, with its `window.__coverage__`: what `collectBeforeLeaving` reads before. */
 export const LEAVING_CALLS = ['goto', 'reload', 'goBack', 'goForward', 'setContent', 'close'] as const;
 
+/** How long a call that leaves waits for its collection, and who is told what the wait cost. */
+export type LeavingOptions = {
+    /** The longest wait, in milliseconds: past it the call goes on and the collection finishes on its own. */
+    budgetMs?: number;
+    /** Told, after each wait, how many milliseconds it took: the fixture adds them to the test's timeout. */
+    spent?: (ms: number) => void;
+};
+
 /**
  * Run `collect(page)` before each call of `page` that leaves its document (`LEAVING_CALLS`), then the call itself, with
- * its own arguments and result. Returns the undo, which puts back what each name was before. `collect` must not throw:
- * a failed collection is the caller's to report, never the test's.
+ * its own arguments and result. The call waits for the collection at most `budgetMs`; `spent` hears how long it waited.
+ * Returns the undo, which puts back what each name was before. A failed collection is the caller's to report, never the
+ * test's: a rejection is swallowed here.
  */
-export function collectBeforeLeaving<P extends object>(page: P, collect: (page: P) => Promise<void>): () => void {
+export function collectBeforeLeaving<P extends object>(page: P, collect: (page: P) => Promise<void>, {budgetMs = Infinity, spent}: LeavingOptions = {}): () => void {
     const target = page as unknown as Record<string, unknown>;
     const undo: Array<() => void> = [];
+    const waitFor = async (): Promise<void> => {
+        const start = performance.now();
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const budget = Number.isFinite(budgetMs) ? new Promise<void>((resolve) => (timer = setTimeout(resolve, budgetMs))) : new Promise<void>(() => {});
+        try {
+            await Promise.race([collect(page).catch(() => undefined), budget]);
+        } finally {
+            clearTimeout(timer);
+            spent?.(performance.now() - start);
+        }
+    };
     for (const name of LEAVING_CALLS) {
         const original = target[name];
         if (typeof original !== 'function') continue;
         const own = Object.prototype.hasOwnProperty.call(target, name);
         target[name] = async (...args: unknown[]) => {
-            await collect(page);
+            await waitFor();
             return (original as (...a: unknown[]) => unknown).apply(page, args);
         };
         undo.push(() => {
