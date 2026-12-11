@@ -39,25 +39,54 @@
 | `--instance-key-file FILE` | The instance key of another installation: [Another Installation's Key](instance_key.md#backup-restore-instance-key) |
 | `--identity-file FILE` | The private key of a [sealed archive](sealed.md#backup-sealed) |
 
-**What that start does:**
+---
 
-1. 🛑 **Only a start of the whole server.** Every server process holds a lock on the data directory from the beginning of its start until it exits. A start that finds it held by another process (a worker that uvicorn starts again beside its siblings, with `--workers`; a second server on the same directory) leaves the restore waiting (`server_running`). Restart the whole server, never one worker. A start that finds the restore applied by another server still running, or by another start, stops instead of serving data whose restore is not completed.
+## 🔄 What That Start Does {: #restore-next-start }
+
+```mermaid
+stateDiagram-v2
+    state "Rolled back" as RolledBack
+    [*] --> Checked: backup restore
+    Checked --> [*]: not confirmed, copy removed
+    Checked --> Waiting: restore
+    Waiting --> [*]: backup pending --cancel
+    Waiting --> Swapped: start of the whole server
+    Swapped --> Completed: the first start completes
+    Swapped --> RolledBack: the first start fails
+    RolledBack --> [*]: data as before
+    Completed --> [*]
+```
+
+Until the first start on the restored data completes, the data of before waits in `.restore/previous/`: that is why a failed start can always go back.
+
+1. 🛑 **Only a start of the whole server.** Every server process holds a lock on the data directory from the beginning of its start until it exits. A start that finds it held by another process leaves the restore waiting (`server_running`): restart the whole server, never one worker.
+    - The other process is a worker that uvicorn starts again beside its siblings, with `--workers`, or a second server on the same directory.
+    - A start that finds the restore applied by another server still running, or by another start, stops instead of serving data whose restore is not completed.
 2. 🔀 **The swap.** The instance's `sqlite/`, `custom-uploads/`, `broker_reports/` and `scenario_catalog/` swap places with those of the copy: renames inside the data directory, instant whatever the size. The instance's folders go to `.restore/previous/`.
 3. 🔒 **What stays.** `secrets/`, `logs/`, `scheduler_state.json` and `backups/` are not touched: the instance keeps its [instance key](../configuration_secrets/instance_key.md#instance-key), its logs and its archives.
 4. ✅ **The first start must complete.** It goes on, on the restored data, already at this LibreFolio's revision. Once through, before it answers anyone, it ends every session, revokes the one-time links of the backup and removes the former data and the copy: the restore is completed.
 5. ↩️ **Otherwise, back as before.** If that first start fails (a migration, a damaged file), the next start puts the data back as it was by itself and records the rollback with the reason ([Follow or Cancel a Restore](pending.md#backup-pending)). With Docker the container restarts by itself; if nothing restarts the server, start it yourself.
 
-**After the restore:**
+---
+
+## 🔑 After the Restore {: #restore-after }
 
 - 🔑 Everyone signs in again, on every device, with an account of the backup and the password of then. The report of the check names the administrators of the backup.
 - 🔗 No link sent before the restore works any more (invitations, password resets, email verifications), not even those still in the backup: send new ones.
-- 📧 An account the backup held waiting for its email verification loses its link and stops waiting: the sign-in page does not send it another one and answers that the account is disabled. An administrator activates it in [Users & Invitations](../users/accounts.md#actions), with the address staying unverified, or deletes it ([Delete an Account](../users/delete.md#delete)), so that its owner signs up again and receives a new link. Such an account never signed in: it holds no data.
+- 📧 An account the backup held waiting for its email verification loses its link and stops waiting: the sign-in page does not send it another one and answers that the account is disabled. Such an account never signed in: it holds no data.
+- 👤 An administrator activates it in [Users & Invitations](../users/accounts.md#actions), with the address staying unverified, or deletes it ([Delete an Account](../users/delete.md#delete)), so that its owner signs up again and receives a new link.
 - 🆘 If nobody remembers an administrator's password of then, whoever runs the server creates a reset link with [`user reset-link`](../users/command_line.md#reset-link), or sets a new password with `user reset`. Once in, an administrator sends reset links to the others from [Users & Invitations](../users/reset_links.md#reset-links).
 
-Good to know:
+---
 
-- 🚦 One restore at a time: while one waits or is being applied, `backup restore` stops before the check with `❌ A restore already waits for the next start: ./dev.py backup pending --cancel drops it (restore_already_pending)`, exit code `1`. It stops there too when it cannot read the state of the restore, because it cannot tell whether one waits: `❌ The state of the restore cannot be read: <reason> (restore_state_unreadable)`, exit code `1`, nothing checked. `--dry-run` still works.
+## 💡 Good to Know {: #restore-good-to-know }
+
+- 🚦 One restore at a time: while one waits or is being applied, `backup restore` stops before the check with `❌ A restore already waits for the next start: ./dev.py backup pending --cancel drops it (restore_already_pending)`, exit code `1`. `--dry-run` still works.
+- ❓ It stops there too when it cannot read the state of the restore, because it cannot tell whether one waits: `❌ The state of the restore cannot be read: <reason> (restore_state_unreadable)`, exit code `1`, nothing checked.
 - ❌ If the confirmation is refused, the command prints one line with a code, removes the copy and exits with `1`: `restore_stage_outdated` (LibreFolio updated between the check and the confirmation), `restore_stage_expired` (question waiting more than 24 hours), `restore_already_pending` (another restore confirmed meanwhile). Run the command again; after `restore_stage_outdated`, check the archive again.
 - 🔗 Keep the four folders real folders of the data directory: one that is a link, or mounted on its own, cannot be swapped. The start leaves the data as it is and records the rollback with `swap_failed`.
 - 💽 The swap needs no space of its own: the copy of the check becomes the instance's data, and the former data is removed once the first start completes.
-- 🗝️ The restore keeps this installation's instance key. The saved secrets of an archive of another installation are re-encrypted with it by the check if the archive holds the key that encrypted them (a [secure archive](secure.md#backup-secure), with a key LibreFolio generated) or if you give it with `--instance-key-file` ([The Instance Key of Another Installation](instance_key.md#backup-restore-instance-key)). Otherwise they cannot be read here: the report counts them, to enter again after the restore, unless you put that installation's key back first ([Saved Secrets and the Instance Key](../configuration_secrets/plugin_settings.md#plugin-secrets)). See «The instance key is in a secure archive only» above.
+- 🗝️ The restore keeps this installation's instance key. The check re-encrypts with it the saved secrets of an archive of another installation, when it knows their key:
+    - the archive holds it: a [secure archive](secure.md#backup-secure), with a key LibreFolio generated;
+    - you give it with `--instance-key-file` ([The Instance Key of Another Installation](instance_key.md#backup-restore-instance-key)).
+- 🔢 Otherwise they cannot be read here: the report counts them, to enter again after the restore, unless you put that installation's key back first ([Saved Secrets and the Instance Key](../configuration_secrets/plugin_settings.md#plugin-secrets)). See «The instance key is in a secure archive only» in [Check an Archive](inspect.md#check-an-archive).
