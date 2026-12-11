@@ -106,6 +106,7 @@ LOG_LEVEL=INFO
     - **Deep FX/price debugging**: `LOG_LEVEL=TRACE` — see every individual data point
 
 **Reading the log.** Each line is a JSON object: message in `event`, level in `level`, time (UTC) in `timestamp`, traceback in `exception`.
+
 A line written during a request carries its `request_id`; when something fails, the same id reaches the browser: `X-Request-Id` header of the response, body of the server error, `[API]` line in the browser's console (developer tools, **Console**).
 
 1. **Ask for the id** from the user who reports the error.
@@ -172,6 +173,28 @@ The other variables and the `.env` file: [Configuration](configuration/index.md)
 
 The recommended way is a backup archive, made while LibreFolio keeps running: [Backup, Restore and Moving Your Instance](backup_restore/index.md).
 
+```mermaid
+flowchart LR
+    subgraph A [In every backup archive]
+        DB["sqlite/app.db"]
+        UP["custom-uploads/"]
+        BR["broker_reports/"]
+        SC["scenario_catalog/"]
+    end
+    subgraph S [Only in a secure archive]
+        K["secrets/instance.key"]
+    end
+    subgraph N [Never in an archive]
+        L["logs/"]
+        C["cache/"]
+        B["backups/"]
+        R[".restore/"]
+        T["scheduler_state.json<br/>panel_tickets.sqlite3"]
+    end
+```
+
+An archive carries what you could not get back; the rest is rebuilt, or belongs to this server only. The instance key goes only into a secure archive, encrypted with its password.
+
 - **From the command line**, `./dev.py backup create`: one zip of database, uploaded files, broker reports and stress scenarios, by default in a folder of its own inside `<data>/backups/`. See [Back Up the Instance](cli_backup/index.md#backup) and, for the command in the container, [Back Up with Docker](cli_backup/docker.md#backup-docker).
 - The archive **leaves out `secrets/`**, which you back up separately ([What to Back Up](#what-to-back-up)), unless you make it [secure](backup_restore/secure.md#secure) with `--encrypt`: a secure archive holds the instance key LibreFolio generated.
 - The alternative is to copy the data directory by hand, as below.
@@ -228,6 +251,8 @@ At minimum, back up:
 
     Save `secrets/` together with the database and keep the copies as private as the database. Never change or delete the instance key in use: what is encrypted with it can no longer be read. When you restore, put `secrets/` back with the data before you start LibreFolio.
 
-    Only the user that runs LibreFolio can open `secrets/`. The same goes for `backups/`, created at the first backup, and `.restore/`, created the first time an archive is checked for a restore: LibreFolio creates both as `0700`, and the archives in `backups/` as `0600`. If `cp` reports `Permission denied` in one of them, for example with Docker when your host user is not the container's, copy as root and keep the permissions: `sudo cp -a`. Deleting an old archive from `backups/` fails the same way: use `sudo rm`.
+    Only the user that runs LibreFolio can open `secrets/`. The same goes for `backups/`, created at the first backup, and `.restore/`, created the first time an archive is checked for a restore: LibreFolio creates both as `0700`, and the archives in `backups/` as `0600`.
+
+    If `cp` reports `Permission denied` in one of them, for example with Docker when your host user is not the container's, copy as root and keep the permissions: `sudo cp -a`. Deleting an old archive from `backups/` fails the same way: use `sudo rm`.
 
 If storage is limited, keep at least `sqlite/app.db`, which holds all the structured data, and the small `secrets/` folder: files and reports can be uploaded again if you still have them.
