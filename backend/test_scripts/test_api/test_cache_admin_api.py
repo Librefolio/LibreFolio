@@ -15,6 +15,7 @@ is a count this test owns.
 Test IDs: CAPI-001..CAPI-008
 """
 
+import uuid
 from io import BytesIO
 from typing import Optional
 
@@ -73,13 +74,16 @@ def test_server():
 # ============================================================================
 
 _user_counter = 0
+#: A token of this pytest process in every username: a name reused by another run may be an admin it promoted (CAPI-008 alone
+#: promotes the second name it makes, CAPI-003's non-admin in a whole run), so each run signs up users of its own.
+_RUN_TOKEN = uuid.uuid4().hex[:8]
 _admin_credentials: Optional[tuple[str, str, str]] = None
 
 
 def _next_username() -> str:
     global _user_counter
     _user_counter += 1
-    return f"cache_api_test_{_user_counter}"
+    return f"cache_api_test_{_RUN_TOKEN}_{_user_counter}"
 
 
 async def _register_and_login(client: httpx.AsyncClient, username: str) -> Optional[str]:
@@ -314,10 +318,18 @@ class TestCacheClearAll:
 
 
 class TestCacheClearFunctional:
-    """Functional test: a cleared cache is observably empty afterwards."""
+    """Functional test: a cleared cache is observably empty afterwards.
+
+    The caches live in each server process, and the panel shows and clears those of the process that answered (admin
+    guide, «Several workers»). The shared test server runs one uvicorn worker per two clients, so on it the upload, the
+    clear and the status reads of one test can each land on a different process: a clear on one worker left the other's
+    entry in place, and the status read it (red in the coverage runs of 11/12/2026, two workers for three clients). The
+    sequence runs against the app in this process instead, through its real routes, sign-in included: one process by
+    construction, whatever the server's worker count.
+    """
 
     @pytest.mark.asyncio
-    async def test_clear_empties_populated_cache(self, test_server):
+    async def test_clear_empties_populated_cache(self):
         """CAPI-008: upload populates upload_metadata → clear → status reads size 0.
 
         Sequence: baseline clear (size 0, a state this test creates) → upload one
@@ -325,9 +337,11 @@ class TestCacheClearFunctional:
         → the entry is still listed (clear does not deregister) with size 0.
         """
         print_section("CAPI-008: clear/{name} empties a populated cache")
+        from backend.app.main import app  # noqa: PLC0415 — the app in this process, only for this test
 
         file_id: Optional[str] = None
-        async with httpx.AsyncClient() as user_client, httpx.AsyncClient() as admin_client:
+        in_process = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=in_process) as user_client, httpx.AsyncClient(transport=in_process) as admin_client:
             await _get_normal_session(user_client)
             await _get_admin_session(admin_client)
 
