@@ -43,7 +43,7 @@ Three more limits stay as they are. They are not counters of activation emails, 
 
 | Limit | Applies to |
 | --- | --- |
-| The sign-in's limit on **wrong passwords** ([Failed Sign-ins](../configuration_accounts.md#login-limit)) | **Send the link again**, which shares it with the login page. |
+| The sign-in's limit on **wrong passwords** ([Failed Sign-ins](../configuration_accounts/login_limit.md#login-limit)) | **Send the link again**, which shares it with the login page. |
 | **3 emails an hour to the same mailbox** | LibreFolio cannot be used to flood someone else's address. |
 | **1 email every 5 minutes, and 3 an hour, for the same account** | **Send the link again**. |
 

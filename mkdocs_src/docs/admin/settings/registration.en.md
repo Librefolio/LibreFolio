@@ -12,8 +12,8 @@
 - 🆕 A new instance starts **By invitation**.
 - ✉️ An invitation link works once, for 7 days, and can make the new account an administrator. With **Open**, nobody needs one, but a link still gives its role.
 - 💻 Whatever the mode, the [command line](../cli_tools/index.md) can create accounts with `user create`.
-- 📏 With a user limit, nobody can sign up without an invitation once the instance is full: [When the Instance Is Full](../configuration_accounts.md#user-limit).
-- 🔒 **In the `.env` file**, `LIBREFOLIO_REGISTRATION` fixes the mode: the field shows it in both places, cannot be changed and says *Set on the server by LIBREFOLIO_REGISTRATION: change it there*. **Reset All to Defaults** leaves it alone. See [Accounts and Sign-ups](../configuration_accounts.md#accounts).
+- 📏 With a user limit, nobody can sign up without an invitation once the instance is full: [When the Instance Is Full](../configuration_accounts/user_limit.md#user-limit).
+- 🔒 **In the `.env` file**, `LIBREFOLIO_REGISTRATION` fixes the mode: the field shows it in both places, cannot be changed and says *Set on the server by LIBREFOLIO_REGISTRATION: change it there*. **Reset All to Defaults** leaves it alone. See [Accounts and Sign-ups](../configuration_accounts/sign_ups.md#accounts).
 
 ??? info "Data from an earlier version"
 
@@ -33,7 +33,7 @@
 
     With Docker: `docker compose exec librefolio python dev.py user create <username> <email> <password>`.
 
-    Or set `LIBREFOLIO_ADMIN_EMAIL` **in the `.env` file** before the first start: LibreFolio creates the administrator itself, with a setup link for you, and nobody can register in its place ([The Initial Administrator](../configuration_accounts.md#initial-admin)).
+    Or set `LIBREFOLIO_ADMIN_EMAIL` **in the `.env` file** before the first start: LibreFolio creates the administrator itself, with a setup link for you, and nobody can register in its place ([The Initial Administrator](../configuration_accounts/initial_admin.md#initial-admin)).
 
 ---
 
@@ -43,7 +43,7 @@ While **Registration** is **Open**, an administrator who opens LibreFolio at an 
 
 *Registration is open and this instance is reachable from outside your local network: anyone who finds it can create an account.*
 
-Its link, **Change who can sign up**, opens **Settings › Administration › Global Settings**. When `LIBREFOLIO_REGISTRATION` fixes the mode, the warning names that variable instead and has no link: only the server's configuration (`.env` file) can change it ([Accounts and Sign-ups](../configuration_accounts.md#accounts)).
+Its link, **Change who can sign up**, opens **Settings › Administration › Global Settings**. When `LIBREFOLIO_REGISTRATION` fixes the mode, the warning names that variable instead and has no link: only the server's configuration (`.env` file) can change it ([Accounts and Sign-ups](../configuration_accounts/sign_ups.md#accounts)).
 
 - 👑 Only administrators see it.
 - 🌐 Your browser decides, from the name or IP address in the address bar (the port does not matter). Nothing is sent to the server and nothing tests whether the instance is really reachable from the internet. These count as local, with no warning:

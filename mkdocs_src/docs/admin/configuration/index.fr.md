@@ -10,7 +10,7 @@ Les options que vous modifiez depuis l'application sont quant à elles les [Para
 
     - [Configuration : secrets et paramètres des plugins](../configuration_secrets/index.md) : les options qui sont des secrets, comment les lire depuis des fichiers, la clé d'instance et les paramètres des plugins.
     - [Configuration : contrôles et protections](../configuration_security/index.md) : ce que LibreFolio vérifie à son démarrage, les protections du navigateur (Content-Security-Policy, protection contre l'encadrement) et comment il s'arrête.
-    - [Configuration : comptes et recherche d'actifs](../configuration_accounts.md) : qui peut s'inscrire, la limite des connexions échouées, l'administrateur initial, l'ordre des fournisseurs de prix dans la recherche et la recherche web.
+    - [Configuration : comptes et recherche d'actifs](../configuration_accounts/index.md) : qui peut s'inscrire, la limite des connexions échouées, l'administrateur initial, l'ordre des fournisseurs de prix dans la recherche et la recherche web.
 
 ---
 
@@ -76,7 +76,7 @@ Une variable dont la valeur est incorrecte l'emporte quand même et laisse le pl
 
 - 📄 **[Configuration : secrets et paramètres des plugins](../configuration_secrets/index.md)** — Secrets, paramètres des plugins
 - 📄 **[Configuration : contrôles et protections](../configuration_security/index.md)** — Contrôles au démarrage, protections du navigateur, arrêt du serveur
-- 📄 **[Configuration : comptes et recherche d'actifs](../configuration_accounts.md)** — Comptes et inscriptions, l'ordre des fournisseurs de prix dans la recherche, facultatif : recherche web pour les nouveaux actifs
+- 📄 **[Configuration : comptes et recherche d'actifs](../configuration_accounts/index.md)** — Comptes et inscriptions, l'ordre des fournisseurs de prix dans la recherche, facultatif : recherche web pour les nouveaux actifs
 - ⚙️ **[Paramètres globaux](../settings/index.md)** — Options modifiées depuis l'application
 - 🐳 **[Docker avancé](../docker_advanced.md)** — Fichier Compose, volumes, ID d'utilisateur et de groupe
 - 🧑‍💻 Pour les développeurs : **[Système de paramètres](../../developer/architecture/settings/index.md)** — Comment ces valeurs sont chargées

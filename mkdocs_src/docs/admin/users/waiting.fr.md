@@ -16,7 +16,7 @@ Fonctionnement de la vérification et ses limites : [Vérification de l'e-mail](
 
 ## 👑 En attente de son lien de configuration {: #pending-setup }
 
-Lorsque LibreFolio crée l'administrateur de `LIBREFOLIO_ADMIN_EMAIL` au premier démarrage, le compte attend, inactif, que quelqu'un ouvre son lien de configuration et choisisse le mot de passe, ou le configure d'une autre manière (ci-dessous) : [L'administrateur initial](../configuration_accounts.md#initial-admin). Jusque-là :
+Lorsque LibreFolio crée l'administrateur de `LIBREFOLIO_ADMIN_EMAIL` au premier démarrage, le compte attend, inactif, que quelqu'un ouvre son lien de configuration et choisisse le mot de passe, ou le configure d'une autre manière (ci-dessous) : [L'administrateur initial](../configuration_accounts/initial_admin.md#initial-admin). Jusque-là :
 
 - 🏷️ la ligne affiche **En attente de configuration** au lieu de **Désactivé**, même après l'expiration du lien ou son [annulation](#cancel-setup) ;
 - 📏 il prend une place, comme un compte actif ;

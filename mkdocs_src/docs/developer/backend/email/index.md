@@ -3,7 +3,7 @@
 The email service sends LibreFolio's transactional emails through an SMTP server that the administrator names in
 environment variables: a password-reset link, an invitation, an address to confirm, the activation link of the first
 administrator, a test message, the two emails of a changed address and the two emails of a change asked from Profile.
-The administrator's guide is [Email](../../../admin/email.md).
+The administrator's guide is [Email](../../../admin/email/index.md).
 
 The service lives in `backend/app/services/email/`, its configuration in `backend/app/config/email.py`, its routes in
 `backend/app/api/v1/email.py`, and its frontend in `frontend/src/lib/features/email/`.
@@ -89,9 +89,9 @@ flowchart LR
 
 ## 🔗 Related
 
-* 📧 **[Email](../../../admin/email.md)** — The administrator's guide: the variables, the Email tab, what to check
+* 📧 **[Email](../../../admin/email/index.md)** — The administrator's guide: the variables, the Email tab, what to check
   when email does not work
-* 📝 **[Configuration](../../../admin/configuration_accounts.md#accounts)** — `LIBREFOLIO_PUBLIC_URL`, in its
+* 📝 **[Configuration](../../../admin/configuration_accounts/sign_ups.md#accounts)** — `LIBREFOLIO_PUBLIC_URL`, in its
   «Accounts and Sign-ups» section
 * 🔐 **[Secrets from Files](../../architecture/security/secrets.md#secrets-from-files)** — `env_secret()` and the `_FILE`
   form of a secret

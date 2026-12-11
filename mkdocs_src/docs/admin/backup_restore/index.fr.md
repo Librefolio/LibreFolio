@@ -65,12 +65,12 @@ Jamais dans l'archive :
 - 🔑 `secrets/` : une [sauvegarde sécurisée](secure.md#secure) ne contient que la clé générée par LibreFolio, `secrets/instance.key`, jamais une clé que vous avez définie vous-même avec `LIBREFOLIO_INSTANCE_KEY` ou `LIBREFOLIO_INSTANCE_KEY_FILE` (« La clé d'instance » dans [Variables d'environnement](../configuration/index.md)) ;
 - 📝 `logs/` et `scheduler_state.json` (la dernière exécution des synchronisations planifiées) ;
 - 💾 `backups/`, où LibreFolio [conserve les sauvegardes qu'il produit](kept.md#kept-backups), et `.restore/`, le dossier de travail d'une restauration ;
-- ⚙️ la configuration : `.env` et les variables d'environnement, y compris les paramètres [e-mail](../email.md), qui ne vivent que dans l'environnement.
+- ⚙️ la configuration : `.env` et les variables d'environnement, y compris les paramètres [e-mail](../email/index.md), qui ne vivent que dans l'environnement.
 
 ### 🧭 Ce qui suit {: #what-follows }
 
 - 🔒 **Gardez-la privée.** Une archive en clair contient les données de chaque utilisateur, sans chiffrement : conservez-la, ainsi que chaque copie, avec la même confidentialité que le serveur. Une archive [sécurisée](secure.md#secure) ne s'ouvre qu'avec son mot de passe : conservez le mot de passe séparément de l'archive.
-- ⚙️ **Emportez votre configuration avec vous.** Conservez une copie de votre `.env` avec les archives : sur une autre installation, redéfinissez les options dont vous avez besoin, y compris celles de l'e-mail ([Où se trouve la configuration](../email.md#where-it-lives)).
+- ⚙️ **Emportez votre configuration avec vous.** Conservez une copie de votre `.env` avec les archives : sur une autre installation, redéfinissez les options dont vous avez besoin, y compris celles de l'e-mail ([Où se trouve la configuration](../email/index.md#where-it-lives)).
 - 🏠 **Toute installation peut l'accepter**, depuis Paramètres ou depuis la ligne de commande, si elle exécute la même version de LibreFolio ou une version plus récente, quelle que soit la personne qui a créé l'archive.
 
 ---
@@ -111,7 +111,7 @@ Sur une instance hébergée par quelqu'un d'autre, la ligne de commande se trouv
 - 📂 **[Structure du système de fichiers](../filesystem.md)** — Le répertoire de données, `secrets/` et une copie faite à la main
 - 🐳 **[Installation avec Docker](../../user/installation.md)** — Installer LibreFolio et le mettre à jour
 - 👥 **[Utilisateurs et invitations](../users/index.md)** — Réactiver ou supprimer des comptes et envoyer de nouveaux liens
-- 📧 **[E-mail](../email.md)** — Les variables d'e-mail, qu'aucune archive ne contient
+- 📧 **[E-mail](../email/index.md)** — Les variables d'e-mail, qu'aucune archive ne contient
 - 📝 **[Variables d'environnement](../configuration/index.md)** — « La clé d'instance » et toutes les options de `.env`
 - 🧑‍💻 Pour les développeurs : **[Restaurer une sauvegarde](../../developer/architecture/security/backup-restore.md#backup-restore)** — L'échange, le journal, le retour en arrière et le redémarrage
 - 🧑‍💻 Pour les développeurs : **[Sauvegardes sécurisées (`.lfbk`)](../../developer/architecture/security/secure-backups.md#secure-backups)** — L'enveloppe, le mot de passe et la clé d'instance qu'une sauvegarde sécurisée transporte

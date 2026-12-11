@@ -16,7 +16,7 @@ Cómo funciona la verificación y sus límites: [Verificación de correo electr�
 
 ## 👑 Esperando su enlace de configuración {: #pending-setup }
 
-Cuando LibreFolio crea el administrador de `LIBREFOLIO_ADMIN_EMAIL` en el primer arranque, la cuenta espera, inactiva, hasta que alguien abre su enlace de configuración y elige la contraseña, o la configura de otra forma (más abajo): [El administrador inicial](../configuration_accounts.md#initial-admin). Hasta entonces:
+Cuando LibreFolio crea el administrador de `LIBREFOLIO_ADMIN_EMAIL` en el primer arranque, la cuenta espera, inactiva, hasta que alguien abre su enlace de configuración y elige la contraseña, o la configura de otra forma (más abajo): [El administrador inicial](../configuration_accounts/initial_admin.md#initial-admin). Hasta entonces:
 
 - 🏷️ la fila muestra **Esperando configuración** en lugar de **Desactivada**, incluso después de que el enlace haya caducado o se haya [cancelado](#cancel-setup);
 - 📏 ocupa una plaza, como una cuenta activa;

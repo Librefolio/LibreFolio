@@ -5,7 +5,7 @@ Les contrôles de **Renvoyer le lien** figurent dans le diagramme de [Vérificat
 | Limite | Au-delà |
 | --- | --- |
 | `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` e-mails par heure (20 par défaut) depuis la même adresse, en comptant les e-mails qui partent : les inscriptions, **Renvoyer le lien** avec le bon mot de passe et **Mot de passe oublié ?** pour un compte qui existe. Une adresse IPv6 compte par son /64. | Les nouveaux comptes suivants sont quand même créés et attendent, mais leurs e-mails ne partent pas : la page de connexion l'indique juste après l'inscription, avec le temps d'attente ; les propriétaires redemandent le lien depuis la page de connexion une fois ce temps écoulé. **Renvoyer le lien** est refusé pendant le même temps. |
-| La limite de connexion elle-même sur les mots de passe erronés, partagée avec la page de connexion : 10 toutes les 15 minutes pour le même nom d'utilisateur ou la même adresse e-mail, 50 depuis la même adresse ([Connexions échouées](../configuration_accounts.md#login-limit)) | Refusé avant que le mot de passe ne soit vérifié : la page indique dans combien de minutes réessayer. Le bon mot de passe efface les échecs de ce qui a été saisi. |
+| La limite de connexion elle-même sur les mots de passe erronés, partagée avec la page de connexion : 10 toutes les 15 minutes pour le même nom d'utilisateur ou la même adresse e-mail, 50 depuis la même adresse ([Connexions échouées](../configuration_accounts/login_limit.md#login-limit)) | Refusé avant que le mot de passe ne soit vérifié : la page indique dans combien de minutes réessayer. Le bon mot de passe efface les échecs de ce qui a été saisi. |
 | 1 e-mail toutes les 5 minutes, et 3 par heure, pour le même compte, l'e-mail de l'inscription inclus | Refusé : la page indique dans combien de minutes réessayer. |
 | 3 e-mails par heure vers la même boîte aux lettres, quel que soit le compte concerné et quelle que soit l'écriture de son adresse ([Mots de passe oubliés](forgot_password.md#forgot-password)) : l'e-mail d'une inscription comme les liens renvoyés, et seuls les e-mails effectivement partis comptent | **Renvoyer le lien** est refusé : la page indique dans combien de minutes réessayer. Après une inscription, le compte est créé et attend, mais aucun e-mail ne part, et rien ne le dit au propriétaire : la page affiche son texte habituel, qui indique déjà quoi faire (vérifier le dossier de spam, puis se connecter pour obtenir un nouveau lien). |
 | La limite horaire de l'instance, `LIBREFOLIO_SMTP_MAX_PER_HOUR` | Refusé jusqu'à ce qu'un nouvel e-mail puisse être envoyé. Une inscription faite lorsqu'elle est épuisée est retenue comme une inscription au-delà de la limite de son adresse. |
@@ -19,7 +19,7 @@ Les contrôles de **Renvoyer le lien** figurent dans le diagramme de [Vérificat
 - l'e-mail ou `LIBREFOLIO_PUBLIC_URL` qui a cessé de fonctionner entre-temps ;
 - un redémarrage.
 
-Seul le journal l'indique ([Ce que dit le journal](../email_troubleshooting.md#logs)) :
+Seul le journal l'indique ([Ce que dit le journal](../email_troubleshooting/logs.md#logs)) :
 
 ```text
 Verification email: not sent

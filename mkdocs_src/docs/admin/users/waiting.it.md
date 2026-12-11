@@ -16,7 +16,7 @@ Come funziona la verifica e quali sono i suoi limiti: [Verifica email](../email_
 
 ## 👑 In attesa del suo link di configurazione {: #pending-setup }
 
-Quando LibreFolio crea l'amministratore di `LIBREFOLIO_ADMIN_EMAIL` al primo avvio, l'account resta in attesa, non attivo, finché qualcuno non apre il suo link di configurazione e sceglie la password, oppure lo configura in altro modo (di seguito): [L'amministratore iniziale](../configuration_accounts.md#initial-admin). Fino ad allora:
+Quando LibreFolio crea l'amministratore di `LIBREFOLIO_ADMIN_EMAIL` al primo avvio, l'account resta in attesa, non attivo, finché qualcuno non apre il suo link di configurazione e sceglie la password, oppure lo configura in altro modo (di seguito): [L'amministratore iniziale](../configuration_accounts/initial_admin.md#initial-admin). Fino ad allora:
 
 - 🏷️ la riga mostra **In attesa della configurazione** invece di **Disattivato**, anche dopo la scadenza del link o dopo che è stato [annullato](#cancel-setup);
 - 📏 occupa un posto, come un account attivo;

@@ -52,7 +52,7 @@ provider, la sua cronologia dei prezzi inizia a scaricarsi subito.
 prima le fonti **premium** (quelle garantite dalla tua istanza, come i dati con licenza), poi
 quelle **community**, ciascun gruppo per priorità. Nessuno dei provider inclusi in LibreFolio è
 premium, e tutti hanno la stessa priorità: i risultati appaiono man mano che i provider rispondono, a meno che il tuo
-amministratore [modifichi l'ordine](../../../admin/configuration_accounts.md#provider-order).
+amministratore [modifichi l'ordine](../../../admin/configuration_accounts/providers.md#provider-order).
 
 Quando la ricerca ha incluso una fonte premium, la lista ha due parti:
 

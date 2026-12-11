@@ -57,7 +57,7 @@ price history starts downloading right away.
 
 None of the providers that come with LibreFolio is premium, and all have the same priority: results appear as the
 providers answer, unless your administrator [changes the
-order](../../../admin/configuration_accounts.md#provider-order).
+order](../../../admin/configuration_accounts/providers.md#provider-order).
 
 When the search included a premium source, the list has two parts:
 

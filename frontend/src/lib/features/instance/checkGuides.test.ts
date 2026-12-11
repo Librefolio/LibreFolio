@@ -138,12 +138,12 @@ const EXPECTED_HELP: Readonly<Record<string, Help>> = {
     'backup.restore_limit': {kind: 'guide', path: 'admin/backup_restore/restore_limits/#restore-size-limit'},
     // L3 (B, 22/10): the recipients of the hosting panel's sealed backups.
     'backup.recipients': {kind: 'guide', path: 'admin/backup_sealed/#sealed'},
-    'accounts.login_limit': {kind: 'guide', path: 'admin/configuration_accounts/#login-limit'},
+    'accounts.login_limit': {kind: 'guide', path: 'admin/configuration_accounts/login_limit/#login-limit'},
     // H5-4 (A's request A5-1b): the host-started change of the owner's email, right after the login limit's
     'accounts.owner_email_change': {kind: 'support'},
     'email.smtp': {kind: 'guide', path: 'admin/email/#variables'},
     'email.smtp_encryption': {kind: 'guide', path: 'admin/email/#encryption-modes'},
-    'email.links': {kind: 'guide', path: 'admin/email/#links-check'},
+    'email.links': {kind: 'guide', path: 'admin/email/email_tab/#links-check'},
     'platform.plugin_secrets': {kind: 'guide', path: 'admin/configuration_secrets/plugin_settings/#plugin-secrets'},
     // H5-7 (D6): the instance key check (the key does not match what the data were saved with), right after the plugin secrets'.
     // Not `platform.instance_key`: that id is the key file's own check, mapped above to `#instance-key` (ID COLLISION, see test_instance_key_check.py).

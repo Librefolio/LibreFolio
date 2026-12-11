@@ -53,7 +53,7 @@ proveedor, su historial de precios empieza a descargarse de inmediato.
 primero las fuentes **premium** (aquellas que avala tu instancia, como datos con licencia), después las de
 **comunidad**, cada grupo por prioridad. Ninguno de los proveedores incluidos con LibreFolio es premium, y todos
 tienen la misma prioridad: los resultados aparecen a medida que responden los proveedores, a menos que tu
-administrador [cambie el orden](../../../admin/configuration_accounts.md#provider-order).
+administrador [cambie el orden](../../../admin/configuration_accounts/providers.md#provider-order).
 
 Cuando la búsqueda incluyó una fuente premium, la lista tiene dos partes:
 
