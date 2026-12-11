@@ -81,6 +81,7 @@ from backend.app.services.brim.storage import save_uploaded_file
 from backend.app.services.files.static_uploads import get_uploads_dir, save_upload, seed_default_avatars
 from backend.app.services.fx_providers.manual.plugin import MANUAL_PRIORITY
 from backend.app.services.portfolio.portfolio_service import PortfolioService
+from backend.app.services.transactions.charges import charge_link_issue
 from backend.app.services.transactions.transaction_batch_context import BalanceValidationError
 from backend.app.services.transactions.transaction_service import TransactionService
 from backend.app.utils.datetime_utils import utcnow
@@ -1400,16 +1401,17 @@ def populate_transactions(session: Session):
             "days_ago": 15,
             "description": "P2P lending - Roma Parioli",
         },
-        # Day -8: Receive dividend from AAPL (net of taxes)
+        # Day -8: Receive dividend from AAPL, gross: 15 shares x 0.25 USD. Its 30% withholding (1.13 USD) is a TAX linked
+        # to it (link_mock_charges): 2.62 USD net in cash.
         {
             "broker": ib,
             "asset": apple,
             "type": TransactionType.DIVIDEND,
             "quantity": Decimal("0"),
-            "amount": Decimal("2.62"),  # 3.75 - 1.13 taxes
+            "amount": Decimal("3.75"),
             "currency": "USD",
             "days_ago": 8,
-            "description": "Q4 dividend payment (net of 30% tax)",
+            "description": "Q4 dividend payment",
         },
         # Day -5: Sell some AAPL (taking profit)
         {
@@ -1417,22 +1419,23 @@ def populate_transactions(session: Session):
             "asset": apple,
             "type": TransactionType.SELL,
             "quantity": Decimal("-5.0"),  # Negative for sell
-            "amount": Decimal("909.00"),  # 5 * 182.00 - 1.00 fee
+            "amount": Decimal("910.00"),  # 5 * 182.00; the 1.00 USD commission is a FEE linked to it (link_mock_charges)
             "currency": "USD",
             "days_ago": 5,
-            "fee": Decimal("1.00"),
             "description": "Taking profits",
         },
-        # Day -3: Interest payment from loan 1
+        # Day -1: Interest payment from loan 1, gross. Its 26% withholding (24.89 EUR) is a TAX linked to it
+        # (link_mock_charges): 70.83 EUR net in cash. Dated a day ago so the row, with its
+        # charge badge, is on the first screen of the transactions list (gallery shot `transactions/list`).
         {
             "broker": recrowd,
             "asset": loan1,
             "type": TransactionType.INTEREST,
             "quantity": Decimal("0"),
-            "amount": Decimal("70.83"),
+            "amount": Decimal("95.72"),
             "currency": "EUR",
-            "days_ago": 3,
-            "description": "Monthly interest payment (8.5% annual)",
+            "days_ago": 1,
+            "description": "Monthly interest payment",
         },
         # Day -1: Fee transaction
         {
@@ -1475,7 +1478,7 @@ def populate_transactions(session: Session):
             "amount": Decimal("-1.13"),
             "currency": "USD",
             "days_ago": 4,
-            "description": "AAPL dividend withholding tax (asset-attached, feeds lot cost allocation)",
+            "description": "AAPL financial transaction tax (asset-attached, feeds lot cost allocation)",
         },
         # --- Directa SIM transactions ---
         # 2025-09-30: Initial deposit to Directa (EUR)
@@ -1508,10 +1511,9 @@ def populate_transactions(session: Session):
             "asset": tesla,
             "type": TransactionType.BUY,
             "quantity": Decimal("8.0"),
-            "amount": Decimal("-1845.00"),  # 8 * 230.00 + 5.00 fee
+            "amount": Decimal("-1840.00"),  # 8 * 230.00; the 5.00 USD commission is a FEE linked to it (link_mock_charges)
             "currency": "USD",
             "days_ago": 22,
-            "fee": Decimal("5.00"),
             "description": "Acquisto TSLA",
         },
         # Day -10: Buy Apple on Directa in EUR (WAC FX test — EUR != asset ccy USD)
@@ -2995,6 +2997,51 @@ def link_transactions_to_events(session: Session):  # noqa: C901 — sequential 
         print(f"  🔗 [Asym-f] CASH_TRANSFER EUR Hidden(none)→IB(OWNER) = LOCKED receiver (#{tx_asym_f_in.id} ↔ #{tx_asym_f_out.id})")
 
 
+#: The linked charges of the mock: (parent's broker, parent's description, charge type, amount, charge description).
+#: Each charge stands on its own row instead of inside its parent's amount (a trade's commission, an income's withholding):
+#: the parent is gross, so every cash balance is the same as with the charge folded in. A commission on a purchase and on
+#: a sale, a tax on a dividend and on an interest, on three brokers; the list shows a badge on each parent.
+MOCK_LINKED_CHARGES: list[tuple[str, str, TransactionType, Decimal, str]] = [
+    ("Directa SIM", "Acquisto TSLA", TransactionType.FEE, Decimal("-5.00"), "Commissione acquisto TSLA"),
+    ("Interactive Brokers", "Taking profits", TransactionType.FEE, Decimal("-1.00"), "Commission on AAPL sale"),
+    ("Interactive Brokers", "Q4 dividend payment", TransactionType.TAX, Decimal("-1.13"), "US withholding tax 30% on AAPL dividend"),
+    ("Recrowd", "Monthly interest payment", TransactionType.TAX, Decimal("-24.89"), "Withholding tax 26% on loan interest"),
+]
+
+
+def link_mock_charges(session: Session) -> None:
+    """Write the charges of ``MOCK_LINKED_CHARGES``, each linked to its parent as the product links one.
+
+    The link is ``parent_transaction_id`` (one-way, the parent knows nothing). Every link goes through
+    ``charge_link_issue``, the rules the batch checks (a fee or a tax, the parent's broker and asset, no pair): a mock
+    the product would refuse stops the populate. The charge takes the parent's date and currency.
+    """
+    print("\n🧾 Linking charges to their transactions...")
+    print("-" * 60)
+
+    for broker_name, parent_description, charge_type, amount, description in MOCK_LINKED_CHARGES:
+        parent = session.exec(select(Transaction).join(Broker, Broker.id == Transaction.broker_id).where(Broker.name == broker_name, Transaction.description == parent_description)).one()
+        charge = Transaction(
+            broker_id=parent.broker_id,
+            asset_id=parent.asset_id,
+            type=charge_type,
+            date=parent.date,
+            quantity=Decimal("0"),
+            amount=amount,
+            currency=parent.currency,
+            description=description,
+            tags="fees",
+            parent_transaction_id=parent.id,
+        )
+        issue = charge_link_issue(charge, parent, parent.id)
+        if issue is not None:
+            raise RuntimeError(f"mock charge {description!r} → #{parent.id}: {issue[0]} ({issue[1]})")
+        session.add(charge)
+        print(f"  🧾 {charge_type.value} {amount} {parent.currency} → {parent.type.value} #{parent.id} ({broker_name})")
+
+    session.commit()
+
+
 def create_split_transaction(session: Session):
     """Inject a 2:1 forward SPLIT on the isolated eToro AAPL lot so the split marker
     (◆) is visible/testable in the FIFO lots chart (LotWacPriceChart).
@@ -4033,6 +4080,7 @@ def main():  # noqa: C901 — sequential populate step driver
             populate_asset_events(session)
             link_transactions_to_events(session)
             create_split_transaction(session)
+            link_mock_charges(session)  # after every other transaction: the ids before it stay as they were
             add_balance_safe_cash_prefunds(session)
             date_legacy_profile_rows(session)  # after every price and transaction (A4b)
             populate_profile_history(session)  # after the legacy rows are dated (E12)
