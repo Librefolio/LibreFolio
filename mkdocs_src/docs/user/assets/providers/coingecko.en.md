@@ -36,6 +36,10 @@ is switched off, you cannot assign it to an asset, and no profile is read from i
 the type and the currency, and the coin's symbol as ticker. The CoinGecko id (`coingecko:bitcoin`) joins the asset's
 other identifiers.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="coingecko-search" alt="The Add Asset window: Search Online for «bitcoin» with three CoinGecko results — Bitcoin, Wrapped Bitcoin and Bitcoin Cash — each with its CoinGecko ID, currency and type" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 By hand, in **Provider Assignment**:
 
 1. Choose **CoinGecko** as **Provider**.

@@ -3,6 +3,10 @@
 Which positions made or lost money in the period, and how? **Period** lists every position of the period, open or
 closed since, the biggest movers first. LibreFolio computes it the first time you open it, so it can take a moment.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="positions-performance-table" alt="The Positions tab on Period, table view: one row per position of the period with its Period P&L split into unrealized change, sales, income and fees" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ---
 
 ## 📊 Columns
@@ -43,6 +47,10 @@ closed since, the biggest movers first. LibreFolio computes it the first time yo
 ## 🧩 Other Period Effects
 
 What belongs to no position gets rows of its own:
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="positions-fx-on-cash" alt="The Other period effects table under the Period list: Unallocated costs and FX on cash for one broker, each with its category, Period P&L and broker" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 | Row | What it holds |
 |---|---|

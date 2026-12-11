@@ -24,7 +24,7 @@ Two properties of this ladder matter more than the labels.
 
 A price or an exchange rate held over from an earlier date is ordinary in itself: weekends, holidays and instruments quoted on their own market calendars leave gaps all the time — and a price stored on a weekend or a market holiday that only repeats the close before it is held over too, not quoted (see [Stored Carries](#stored-carries)). A held-over value becomes **stale** only once it is more than **seven calendar days** older than the date it stands in for, and only a stale one counts against the per-asset series of an analysis: it is recorded as a carried-forward price or FX point, and a single one is enough for `carried_forward`. A younger one degrades nothing, but it is not invisible: a held-over price still gives a period return of zero, and that return enters the sample (see [Limitations](#limitations)). The threshold decides what counts as an imperfection, not how many imperfections are tolerable.
 
-Seven calendar days is the project's single staleness threshold, not a convention of this page: the [correlation laboratory](../../../user/assets/correlation.md) of the Assets page and the historical replay judge the age of a price by the same seven days, and the warnings that report stale prices or exchange rates quote it.
+Seven calendar days is the project's single staleness threshold, not a convention of this page: the [correlation laboratory](../../../user/assets/correlation/index.md) of the Assets page and the historical replay judge the age of a price by the same seven days, and the warnings that report stale prices or exchange rates quote it.
 
 ### 🔁 Stored Carries {: #stored-carries }
 

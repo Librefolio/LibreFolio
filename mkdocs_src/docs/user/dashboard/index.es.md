@@ -41,7 +41,7 @@ Cuando aplicas un filtro de brókeres, los saldos de efectivo se actualizan auto
 
 ## 🛡️ Pestaña Riesgo {: #risk-tab }
 
-La pestaña Riesgo contiene el panel **Riesgo de la cartera**, que responde a cinco preguntas sobre el riesgo de tu cartera: **¿Cuánto puede perjudicarme?**, **¿Cómo se mueve?**, **¿Estoy tan diversificado como creo?**, **¿Me están compensando por este riesgo?** y **¿Y si…?** Cubre todos los brókeres que posees con una participación superior al 0%, o solo los brókeres que conserva el filtro de brókeres, y sigue el rango de fechas y la divisa de destino del Panel: cuando hay un filtro activo, un subtítulo indica que el riesgo es el de ese subconjunto de brókeres. Consulta [Pestaña Riesgo](risk.md) para ver los bloques y las herramientas que muestran.
+La pestaña Riesgo contiene el panel **Riesgo de la cartera**, que responde a cinco preguntas sobre el riesgo de tu cartera: **¿Cuánto puede perjudicarme?**, **¿Cómo se mueve?**, **¿Estoy tan diversificado como creo?**, **¿Me están compensando por este riesgo?** y **¿Y si…?** Cubre todos los brókeres que posees con una participación superior al 0%, o solo los brókeres que conserva el filtro de brókeres, y sigue el rango de fechas y la divisa de destino del Panel: cuando hay un filtro activo, un subtítulo indica que el riesgo es el de ese subconjunto de brókeres. Consulta [Pestaña Riesgo](risk/index.md) para ver los bloques y las herramientas que muestran.
 
 ---
 

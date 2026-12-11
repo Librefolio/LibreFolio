@@ -63,7 +63,7 @@ Ogni analisi in questa pagina risponde nella forma breve descritta nella [panora
     - la **perdita di un mese negativo** (livello di confidenza del 95%, orizzonte di 30 giorni);
     - le **posizioni che si muovono insieme**: le coppie più correlate e quelle meno correlate.
 
-    Sono misurate sulle posizioni della data di esportazione, nei 12 mesi precedenti, qualunque periodo AI tu scelga. **Non sono i numeri della [scheda Rischio](../dashboard/risk.md)**: la scheda segue il periodo della Dashboard e misura il mese negativo sulla storia reale del portafoglio, mentre l'esportazione applica le posizioni attuali agli ultimi 12 mesi. Le posizioni senza una serie di prezzi utilizzabile sono escluse dalle misure, e i dati indicano quali.
+    Sono misurate sulle posizioni della data di esportazione, nei 12 mesi precedenti, qualunque periodo AI tu scelga. **Non sono i numeri della [scheda Rischio](../dashboard/risk/index.md)**: la scheda segue il periodo della Dashboard e misura il mese negativo sulla storia reale del portafoglio, mentre l'esportazione applica le posizioni attuali agli ultimi 12 mesi. Le posizioni senza una serie di prezzi utilizzabile sono escluse dalle misure, e i dati indicano quali.
 
 ??? note "🧭 Regime di mercato e gestione del rischio — la fase e il percorso"
 

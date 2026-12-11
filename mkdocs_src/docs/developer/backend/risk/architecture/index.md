@@ -74,4 +74,4 @@ without `broker_ids` the backend would add the editor and viewer brokers too.
 - 🗃️ [Domain State](../../../frontend/state/domain-state.md) — `riskStore` among the frontend caches
 - 🛡️ [Data Quality Banner](../../../frontend/data-quality-banner/index.md) — the banner the lab feeds
 - 🖥️ [Risk UI](../../../frontend/components/features/risk-lab/index.md) — the frontend of the Correlation tab and of the Dashboard's Risk tab
-- 📘 User manual: [Dashboard Risk tab](../../../../user/dashboard/risk.md) · [Correlation tab](../../../../user/assets/correlation.md) · [Asset detail](../../../../user/assets/detail/index.md)
+- 📘 User manual: [Dashboard Risk tab](../../../../user/dashboard/risk/index.md) · [Correlation tab](../../../../user/assets/correlation/index.md) · [Asset detail](../../../../user/assets/detail/index.md)
