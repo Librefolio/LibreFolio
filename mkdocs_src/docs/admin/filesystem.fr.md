@@ -106,6 +106,7 @@ LOG_LEVEL=INFO
     - **Débogage approfondi FX/prix** : `LOG_LEVEL=TRACE` — voyez chaque point de données individuel
 
 **Lire le journal.** Chaque ligne est un objet JSON : message dans `event`, niveau dans `level`, heure (UTC) dans `timestamp`, trace d'exception dans `exception`.
+
 Une ligne écrite pendant une requête porte son `request_id` ; quand quelque chose échoue, le même identifiant parvient au navigateur : en-tête `X-Request-Id` de la réponse, corps de l'erreur du serveur, ligne `[API]` dans la console du navigateur (outils de développement, **Console**).
 
 1. **Demandez l'identifiant** à l'utilisateur qui signale l'erreur.
@@ -172,11 +173,33 @@ Les autres variables et le fichier `.env` : [Configuration](configuration/index.
 
 La méthode recommandée est une archive de sauvegarde, réalisée pendant que LibreFolio continue de fonctionner : [Sauvegarde, restauration et déplacement de votre instance](backup_restore/index.md).
 
+```mermaid
+flowchart LR
+    subgraph A [Dans chaque archive de sauvegarde]
+        DB["sqlite/app.db"]
+        UP["custom-uploads/"]
+        BR["broker_reports/"]
+        SC["scenario_catalog/"]
+    end
+    subgraph S [Uniquement dans une archive sécurisée]
+        K["secrets/instance.key"]
+    end
+    subgraph N [Jamais dans une archive]
+        L["logs/"]
+        C["cache/"]
+        B["backups/"]
+        R[".restore/"]
+        T["scheduler_state.json<br/>panel_tickets.sqlite3"]
+    end
+```
+
+Une archive contient ce que vous ne pourriez pas récupérer ; le reste est reconstruit, ou n'appartient qu'à ce serveur. La clé d'instance ne va que dans une archive sécurisée, chiffrée avec son mot de passe.
+
 - **En ligne de commande**, `./dev.py backup create` : un zip de la base de données, des fichiers téléversés, des rapports de courtier et des scénarios de stress, par défaut dans un dossier qui lui est propre dans `<data>/backups/`. Voir [Sauvegarder l'instance](cli_backup/index.md#backup) et, pour la commande dans le conteneur, [Sauvegarder avec Docker](cli_backup/docker.md#backup-docker).
 - L'archive **exclut `secrets/`**, que vous sauvegardez séparément ([Ce qu'il faut sauvegarder](#what-to-back-up)), sauf si vous la rendez [sécurisée](backup_restore/secure.md#secure) avec `--encrypt` : une archive sécurisée contient la clé d'instance générée par LibreFolio.
 - L'alternative consiste à copier le répertoire de données à la main, comme ci-dessous.
 
-### 📦 Sauvegarde simple
+### 📦 Copie à la main {: #copy-by-hand }
 
 1. **Arrêtez le serveur**, pour la cohérence de la base de données.
 2. **Depuis le dossier du projet**, copiez tout le répertoire de données :
@@ -228,6 +251,8 @@ Au minimum, sauvegardez :
 
     Sauvegardez `secrets/` avec la base de données et gardez les copies aussi privées que la base de données. Ne modifiez ni ne supprimez jamais la clé d'instance en cours d'utilisation : ce qui est chiffré avec elle ne peut plus être lu. Lors d'une restauration, remettez `secrets/` avec les données avant de démarrer LibreFolio.
 
-    Seul l'utilisateur qui exécute LibreFolio peut ouvrir `secrets/`. Il en va de même pour `backups/`, créé à la première sauvegarde, et `.restore/`, créé la première fois qu'une archive est vérifiée pour une restauration : LibreFolio crée les deux avec les droits `0700`, et les archives dans `backups/` avec les droits `0600`. Si `cp` signale `Permission denied` dans l'un d'eux, par exemple avec Docker lorsque votre utilisateur hôte n'est pas celui du conteneur, copiez en tant que root et conservez les permissions : `sudo cp -a`. La suppression d'une ancienne archive de `backups/` échoue de la même manière : utilisez `sudo rm`.
+    Seul l'utilisateur qui exécute LibreFolio peut ouvrir `secrets/`. Il en va de même pour `backups/`, créé à la première sauvegarde, et `.restore/`, créé la première fois qu'une archive est vérifiée pour une restauration : LibreFolio crée les deux avec les droits `0700`, et les archives dans `backups/` avec les droits `0600`.
+
+    Si `cp` signale `Permission denied` dans l'un d'eux, par exemple avec Docker lorsque votre utilisateur hôte n'est pas celui du conteneur, copiez en tant que root et conservez les permissions : `sudo cp -a`. La suppression d'une ancienne archive de `backups/` échoue de la même manière : utilisez `sudo rm`.
 
 Si l'espace de stockage est limité, conservez au moins `sqlite/app.db`, qui contient toutes les données structurées, et le petit dossier `secrets/` : les fichiers et les rapports peuvent être téléversés à nouveau si vous les avez encore.

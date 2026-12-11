@@ -8,5 +8,11 @@ Per un'istanza `managed` il cui indirizzo del proprietario è stato confermato p
 
 - 👑 L'account assume l'indirizzo di `LIBREFOLIO_ADMIN_EMAIL`, diventa un amministratore attivo e l'unico proprietario: il contrassegno di proprietario di qualsiasi altro account viene rimosso.
 - 🔑 La sua password smette di funzionare e le sue sessioni terminano; ogni link dell'account viene annullato, compresi i [link di reimpostazione](reset_link.md#reset-link).
-- 📧 Un link di reimpostazione password viene inviato per email a quell'indirizzo: il proprietario lo apre e sceglie una password. Il comando non stampa mai il link. Se l'email non può partire, il link si trova solo nell'avviso *Password-reset link for the instance owner* che il comando scrive nel suo terminale; passalo al proprietario, oppure stampane un altro con [`user reset-link`](reset_link.md#reset-link).
-- ❌ Il comando viene rifiutato, con uscita `1` e senza cambiare nulla: un'istanza che non è `managed` (`This instance is not managed (LIBREFOLIO_PROFILE): the command is for managed instances only`); `LIBREFOLIO_ADMIN_EMAIL` non impostata (`LIBREFOLIO_ADMIN_EMAIL is not set: it holds the address the owner must have`); un nome utente sconosciuto (`User '<username>' not found`); un altro account che ha già quell'indirizzo, o lo ha come nome utente (`Another account already has the address of LIBREFOLIO_ADMIN_EMAIL, or has it as its username: free it first with user set-email`): liberalo prima con [`user set-email`](set_email.md#set-email).
+- 📧 Un link di reimpostazione password viene inviato per email a quell'indirizzo: il proprietario lo apre e sceglie una password. Il comando non stampa mai il link.
+
+  Se l'email non può partire, il link si trova solo nell'avviso *Password-reset link for the instance owner* che il comando scrive nel suo terminale; passalo al proprietario, oppure stampane un altro con [`user reset-link`](reset_link.md#reset-link).
+- ❌ Rifiutato, con uscita `1` e senza cambiare nulla:
+    - un'istanza che non è `managed`: `This instance is not managed (LIBREFOLIO_PROFILE): the command is for managed instances only`;
+    - `LIBREFOLIO_ADMIN_EMAIL` non impostata: `LIBREFOLIO_ADMIN_EMAIL is not set: it holds the address the owner must have`;
+    - un nome utente sconosciuto: `User '<username>' not found`;
+    - un altro account che ha già quell'indirizzo, o lo ha come nome utente: `Another account already has the address of LIBREFOLIO_ADMIN_EMAIL, or has it as its username: free it first with user set-email`. Liberalo prima con [`user set-email`](set_email.md#set-email).

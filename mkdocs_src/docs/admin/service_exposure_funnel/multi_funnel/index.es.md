@@ -36,3 +36,15 @@ graph LR
     end
     style LibreFolio fill:#d4edda,color:#1b1b1b,stroke:#28a745,stroke-width:2px;
 ```
+
+## 🧭 Los pasos {: #steps }
+
+Tres pasos, en este orden:
+
+1. [Preparar la carpeta y el script](prepare.md#step-1-prepare-the-folder-and-the-script): una carpeta para los nodos de Tailscale y el script de inicio.
+2. [Configurar Docker Compose](compose.md#step-2-configure-docker-compose): el sidecar junto al servicio en su `docker-compose.yml`, con su clave de autenticación.
+3. [Iniciar y aprobar Funnel](start.md#3-startup-and-approval): inicia la pila, aprueba el nodo, abre la dirección pública.
+
+<nav class="lf-step-nav" markdown>
+[1. Preparar la carpeta y el script →](prepare.md){ .lf-step-nav__next }
+</nav>

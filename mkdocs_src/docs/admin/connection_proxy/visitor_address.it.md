@@ -1,5 +1,8 @@
 # 🧭 L'indirizzo del visitatore dietro un proxy
 
+Dietro un proxy, LibreFolio vede l'indirizzo del proxy finché non gli parli del proxy: prima cosa succede all'indirizzo lungo il percorso,
+poi perché conta e come impostarlo.
+
 ## 🛤️ Cosa succede all'indirizzo del visitatore {: #address-path }
 
 ```mermaid

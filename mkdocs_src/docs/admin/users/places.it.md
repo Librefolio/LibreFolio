@@ -1,4 +1,15 @@
-# 📏 Posti {: #places }
+# 📏 Posti e registrazioni {: #places }
+
+In cima alla scheda **Utenti**, un contatore dice quanti posti sono occupati e un selettore dice chi può registrarsi.
+
+<div class="screenshot-container" style="max-width: 800px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="users" alt="La scheda Utenti: posti, account e link degli account"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+---
+
+## 🔢 I posti occupati {: #places-count }
 
 L'intestazione conta i posti occupati: **3 / 10 account** con un limite utenti, **3 account** senza.
 
@@ -12,7 +23,9 @@ L'intestazione conta i posti occupati: **3 / 10 account** con un limite utenti, 
 
 **Dove viene impostato il limite:** nel file `.env` di LibreFolio, con `LIBREFOLIO_MAX_USERS`: [Quando l'istanza è piena](../configuration_accounts/user_limit.md#user-limit).
 
-Quando **Invita** è disattivato:
+---
+
+## 🚫 Quando Invita è disattivato {: #invite-off }
 
 | Perché | Cosa dice la scheda | Cosa puoi fare |
 |---|---|---|

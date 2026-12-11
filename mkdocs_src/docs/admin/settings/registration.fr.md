@@ -2,6 +2,11 @@
 
 **Où :** **Paramètres globaux › Sécurité › Inscription**, ou l'onglet [Utilisateurs](../users/places.md#registration), à côté de **Inviter** : là, le mode est enregistré immédiatement, seul le mode **Ouverte** demande d'abord une confirmation.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="users-registration" alt="Le haut de l'onglet Utilisateurs, avec le sélecteur Inscription ouvert sur ses trois modes"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 | Mode | Qui peut créer un compte |
 |---|---|
 | 🌐 **Ouverte** | Quiconque atteint la page de connexion, avec **S'inscrire ici**. |
@@ -21,7 +26,9 @@
 
 !!! warning "🆕 Une nouvelle instance : créez d'abord votre compte"
 
-    Tant que le premier compte n'existe pas, quiconque atteint la page de connexion peut le créer avec **S'inscrire ici**, quel que soit le mode, `LIBREFOLIO_REGISTRATION` compris, et ce compte devient l'administrateur. Inscrivez-vous dès que le serveur est démarré, avant de le rendre joignable depuis internet. À partir du deuxième compte, le mode s'applique : avec **Sur invitation**, la valeur par défaut, la page de connexion n'affiche plus **S'inscrire ici**.
+    Tant que le premier compte n'existe pas, quiconque atteint la page de connexion peut le créer avec **S'inscrire ici**, quel que soit le mode, `LIBREFOLIO_REGISTRATION` compris, et ce compte devient l'administrateur.
+
+    Inscrivez-vous dès que le serveur est démarré, avant de le rendre joignable depuis internet. À partir du deuxième compte, le mode s'applique : avec **Sur invitation**, la valeur par défaut, la page de connexion n'affiche plus **S'inscrire ici**.
 
     Ou créez le premier administrateur **dans le terminal du serveur**, sans navigateur ([ligne de commande](../cli_tools/index.md)) :
 

@@ -1,13 +1,25 @@
 # 🧩 Paramètres des plugins {: #plugin-settings }
 
-Un plugin peut demander ses propres paramètres : la clé API d'une source de données payante, une région, une préférence. Plusieurs des plugins fournis avec LibreFolio ont des paramètres. Certains sont des préférences personnelles, comme la préférence de recherche de justETF et Borsa Italiana. D'autres sont propres à l'instance et un administrateur doit les définir : les fournisseurs de taux de change Banxico (le jeton API) et BoK (la clé API ECOS) ne peuvent pas fonctionner sans, et CoinGecko utilise une clé API partagée et un intervalle d'actualisation des prix. Deux types :
+Un plugin peut demander ses propres paramètres : la clé API d'une source de données payante, une région, une préférence. Plusieurs des plugins fournis avec LibreFolio ont des paramètres :
+
+- **des préférences personnelles**, comme la préférence de recherche de justETF et Borsa Italiana ;
+- **des paramètres propres à l'instance** qu'un administrateur doit définir : les fournisseurs de taux de change Banxico (le jeton API) et BoK (la clé API ECOS) ne peuvent pas fonctionner sans, et CoinGecko utilise une clé API partagée et un intervalle d'actualisation des prix.
+
+Deux types :
 
 | Type | Qui l'enregistre | Qui le lit | Depuis une variable d'environnement |
 | --- | --- | --- | --- |
 | **Propre à l'instance** | uniquement un administrateur | chaque utilisateur lit une valeur en clair ; s'agissant d'une valeur secrète, comme une clé API, il sait seulement si elle est définie | oui : [Les variables](#plugin-variables) |
 | **Personnel** | uniquement cet utilisateur | uniquement cet utilisateur ; les administrateurs ne le voient jamais | non |
 
-**Où les modifier** : dans **Paramètres › Plugins**, un onglet accessible à chaque utilisateur : chacun y gère ses paramètres personnels, seuls les administrateurs peuvent modifier les paramètres propres à l'instance (les autres utilisateurs les voient en lecture seule). Dans la boîte de dialogue d'un actif, **Configurer**, à côté du fournisseur de prix choisi, ouvre le même formulaire pour ce seul fournisseur. Ce que l'onglet affiche, paramètre par paramètre : [Paramètres des plugins](../../user/settings/plugins/index.md) dans le manuel utilisateur.
+**Où les modifier** : dans **Paramètres › Plugins**, un onglet accessible à chaque utilisateur : chacun y gère ses paramètres personnels, seuls les administrateurs peuvent modifier les paramètres propres à l'instance (les autres utilisateurs les voient en lecture seule).
+
+<div class="screenshot-container" style="max-width: 800px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="plugins" alt="Paramètres › Plugins pour un utilisateur : les paramètres personnels de Borsa Italiana, justETF et CSV générique, chacun avec son badge Configuré, Abandonner et Enregistrer"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+Dans la boîte de dialogue d'un actif, **Configurer**, à côté du fournisseur de prix choisi, ouvre le même formulaire pour ce seul fournisseur. Ce que l'onglet affiche, paramètre par paramètre : [Paramètres des plugins](../../user/settings/plugins/index.md) dans le manuel utilisateur.
 
 Les plugins qui ont des paramètres, avec les clés de leurs paramètres, sont listés par `GET /api/v1/settings/plugins` pour tout utilisateur connecté.
 
@@ -21,7 +33,8 @@ Les plugins qui ont des paramètres, avec les clés de leurs paramètres, sont l
 LIBREFOLIO_PLUGIN_<KIND>_<PLUGIN CODE>_<SETTING KEY>
 ```
 
-- `<KIND>` est la famille du plugin : `ASSET` pour un fournisseur de prix, `FX` pour un fournisseur de taux de change, `BRIM` pour un plugin d'import de courtier, `ENRICHER` pour un enrichisseur. Seuls les paramètres propres à l'instance ont une variable ; une famille qui n'a que des paramètres personnels (un outil) n'en a donc aucune. Un *groupe partagé* de paramètres, lu par plus d'un plugin, utilise `GROUP` comme famille et le nom du groupe comme code : la clé CoinGecko, partagée par le fournisseur de prix et l'enrichisseur, est `LIBREFOLIO_PLUGIN_GROUP_COINGECKO_API_KEY`.
+- `<KIND>` est la famille du plugin : `ASSET` pour un fournisseur de prix, `FX` pour un fournisseur de taux de change, `BRIM` pour un plugin d'import de courtier, `ENRICHER` pour un enrichisseur. Seuls les paramètres propres à l'instance ont une variable ; une famille qui n'a que des paramètres personnels (un outil) n'en a donc aucune.
+- Un *groupe partagé* de paramètres, lu par plus d'un plugin, utilise `GROUP` comme famille et le nom du groupe comme code : la clé CoinGecko, partagée par le fournisseur de prix et l'enrichisseur, est `LIBREFOLIO_PLUGIN_GROUP_COINGECKO_API_KEY`.
 - Tout en majuscules ; chaque caractère autre qu'une lettre ou un chiffre devient `_`. Le paramètre `api_key` du fournisseur de prix `my_provider` :
 
     ```env
@@ -29,7 +42,7 @@ LIBREFOLIO_PLUGIN_<KIND>_<PLUGIN CODE>_<SETTING KEY>
     ```
 
 - Chaque variable a aussi une forme `_FILE` : le chemin d'un fichier qui contient la valeur, comme un secret Docker, lu comme dans [Secrets dans des fichiers](secrets.md#secret-files). Un fichier illisible n'arrête jamais le serveur : voir [ci-dessous](#plugin-variable-lock).
-- Pour un paramètre secret, un plugin peut aussi accepter la variable qu'il lisait avant d'avoir des paramètres, afin qu'une installation existante continue de fonctionner. Si les deux sont définies, le nom ci-dessus l'emporte.
+- Pour un paramètre secret, un plugin peut aussi accepter un autre nom qui lui est propre pour la variable. Si les deux sont définies, le nom ci-dessus l'emporte.
 
 Redémarrez ensuite LibreFolio. Avec Docker Compose, exécutez `docker compose up -d`.
 
@@ -37,7 +50,9 @@ Redémarrez ensuite LibreFolio. Avec Docker Compose, exécutez `docker compose u
 
 ## 🔒 Une variable verrouille le paramètre {: #plugin-variable-lock }
 
-Tant que sa variable est définie, un paramètre prend sa valeur depuis celle-ci et personne ne peut le modifier depuis LibreFolio : un enregistrement est refusé (`LOCKED_BY_ENV`), et une valeur enregistrée auparavant est ignorée jusqu'à ce que vous supprimiez la variable et redémarriez. **Paramètres › Plugins** affiche le paramètre en lecture seule ; un secret s'affiche uniquement comme *Défini* : *Défini par la variable du serveur* et le nom de la variable pour les administrateurs, *Défini par le serveur* pour les autres utilisateurs.
+Tant que sa variable est définie, un paramètre prend sa valeur depuis celle-ci et personne ne peut le modifier depuis LibreFolio : un enregistrement est refusé (`LOCKED_BY_ENV`), et une valeur enregistrée auparavant est ignorée jusqu'à ce que vous supprimiez la variable et redémarriez.
+
+**Paramètres › Plugins** affiche le paramètre en lecture seule ; un secret s'affiche uniquement comme *Défini* : *Défini par la variable du serveur* et le nom de la variable pour les administrateurs, *Défini par le serveur* pour les autres utilisateurs.
 
 **Une valeur erronée** — c'est-à-dire une valeur que le paramètre n'accepte pas — ou un `_FILE` illisible verrouille tout de même le paramètre, et le plugin n'est alors pas configuré : LibreFolio refuse toute requête qui lui est adressée, même lorsque le paramètre est facultatif, jusqu'à ce que vous corrigiez la variable. Il n'utilise jamais de fallback : ni la valeur enregistrée ni la valeur par défaut du plugin n'est utilisée.
 
@@ -50,9 +65,13 @@ Corrigez la valeur **dans `.env` ou dans l'environnement du conteneur**, puis re
 
 ## 🔐 Secrets enregistrés et clé d'instance {: #plugin-secrets }
 
-Un paramètre enregistré dans LibreFolio est conservé dans la base de données. Un paramètre secret est d'abord chiffré (AES-256-GCM) avec une clé dérivée de la [clé d'instance](instance_key.md#instance-key), et n'est plus jamais affiché, pas même à celui qui l'a enregistré : **Paramètres › Plugins** indique seulement s'il est défini, *Défini le*, et la date à laquelle il a été enregistré. Une valeur fournie par une variable, secrète ou non, n'est jamais enregistrée dans la base de données.
+Un paramètre enregistré dans LibreFolio est conservé dans la base de données. Un paramètre secret est d'abord chiffré (AES-256-GCM) avec une clé dérivée de la [clé d'instance](instance_key.md#instance-key), et n'est plus jamais affiché, pas même à celui qui l'a enregistré : **Paramètres › Plugins** indique seulement s'il est défini, *Défini le*, et la date à laquelle il a été enregistré.
 
-**Si la clé d'instance change**, les secrets enregistrés ne peuvent plus être lus. LibreFolio les conserve, les signale comme illisibles et n'utilise jamais une valeur erronée. L'onglet l'indique sous chacun d'eux : *Enregistré, mais la clé de cette instance ne peut pas le lire. Si un administrateur peut remettre l'ancienne clé, c'est la priorité ; sinon, saisissez-le à nouveau.* Depuis le premier démarrage après le changement, et à chaque démarrage jusqu'à ce qu'ils soient saisis à nouveau ou que l'ancienne clé soit revenue, le journal contient une erreur qui recense les secrets propres à l'instance, s'il y en a : [Contrôles au démarrage](../configuration_security/startup_checks.md#startup-checks).
+Une valeur fournie par une variable, secrète ou non, n'est jamais enregistrée dans la base de données.
+
+**Si la clé d'instance change**, les secrets enregistrés ne peuvent plus être lus. LibreFolio les conserve, les signale comme illisibles et n'utilise jamais une valeur erronée. L'onglet l'indique sous chacun d'eux : *Enregistré, mais la clé de cette instance ne peut pas le lire. Si un administrateur peut remettre l'ancienne clé, c'est la priorité ; sinon, saisissez-le à nouveau.*
+
+Depuis le premier démarrage après le changement, et à chaque démarrage jusqu'à ce qu'ils soient saisis à nouveau ou que l'ancienne clé soit revenue, le journal contient une erreur qui recense les secrets propres à l'instance, s'il y en a : [Contrôles au démarrage](../configuration_security/startup_checks.md#startup-checks).
 
 | Situation | Que faire |
 | --- | --- |

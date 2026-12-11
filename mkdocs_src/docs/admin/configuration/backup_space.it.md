@@ -1,6 +1,6 @@
 # 💾 Backup e spazio {: #backup-and-space }
 
-- **Tutte e quattro sono lette solo dall'ambiente.**
+Tutte e quattro sono lette solo dall'ambiente.
 
 ## `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB` {: #librefolio-backup-max-upload-mb }
 
@@ -16,7 +16,13 @@ Lascialo non impostato. Dimensione massima, in megabyte, a cui un archivio può 
 
 **Predefinito**: _non impostato_: nessun limite.
 
-Un valore impostato da te prevale sempre, `0` incluso; anche `backup restore` da riga di comando lo rispetta. Un archivio oltre il limite è rifiutato prima di decomprimere qualsiasi cosa (`unpacked_too_large`). Con un valore che non è un numero intero il server non si arresta: i controlli di un ripristino rispondono `503` (`backup_restore_unavailable`), nel log compare un errore già dall'avvio ([Controlli all'avvio](../configuration_security/startup_checks.md#startup-checks)) e poi a ogni controllo, e la scheda **Sicurezza** di Impostazioni › Amministrazione lo segnala (`backup.restore_limit`).
+Un valore impostato da te prevale sempre, `0` incluso; anche `backup restore` da riga di comando lo rispetta. Un archivio oltre il limite è rifiutato prima di decomprimere qualsiasi cosa (`unpacked_too_large`).
+
+**Un valore che non è un numero intero** non arresta il server:
+
+- i controlli di un ripristino rispondono `503` (`backup_restore_unavailable`);
+- nel log compare un errore già dall'avvio ([Controlli all'avvio](../configuration_security/startup_checks.md#startup-checks)), poi a ogni controllo;
+- la scheda **Sicurezza** di Impostazioni › Amministrazione lo segnala (`backup.restore_limit`).
 
 ## `LIBREFOLIO_BACKUP_RECIPIENTS` {: #librefolio-backup-recipients }
 
@@ -24,7 +30,9 @@ Una o due chiavi pubbliche age (`age1…`), separate da virgole: `backup create 
 
 **Predefinito**: _non impostato_.
 
-Le chiavi come le stampano `backup keygen` o `age-keygen`; due solo mentre si cambia una chiave. Il backup sigillato è un `.tar` che aprono solo le chiavi private corrispondenti, mai la chiave dell'istanza. Un valore inutilizzabile (una chiave non `age1…`, più di due, la stessa due volte) non arresta il server: nel log compare un errore e la scheda **Sicurezza** di Impostazioni › Amministrazione lo segnala (`backup.recipients`).
+Le chiavi come le stampano `backup keygen` o `age-keygen`; due solo mentre si cambia una chiave. Il backup sigillato è un `.tar` che aprono solo le chiavi private corrispondenti, mai la chiave dell'istanza.
+
+Un valore inutilizzabile (una chiave non `age1…`, più di due, la stessa due volte) non arresta il server: nel log compare un errore e la scheda **Sicurezza** di Impostazioni › Amministrazione lo segnala (`backup.recipients`).
 
 ## `LIBREFOLIO_STORAGE_LIMIT_MB` {: #librefolio-storage-limit-mb }
 
@@ -32,4 +40,8 @@ Lascialo non impostato su un'installazione propria: il limite si imposta nella b
 
 **Predefinito**: _non impostato_.
 
-**`LIBREFOLIO_STORAGE_LIMIT_MB`** impostata: prevale sull'impostazione **Limite di spazio (MB)**, qualunque valore un amministratore abbia salvato, e la blocca: il campo nella barra dello spazio è disattivato (in grigio) e il salvataggio viene rifiutato. Non impostata: decide l'impostazione, `0` finché un amministratore non salva un altro valore. Un valore che non è un numero intero viene ignorato e vale l'impostazione. Oltre il limite, LibreFolio rifiuta un file caricato, un report del broker, un backup avviato a mano e un ripristino che porterebbe i dati oltre; non elimina nulla. L'amministratore non può alzarlo da qui: il messaggio chiede di farlo a chi ospita l'istanza.
+- **Impostata**: prevale sull'impostazione **Limite di spazio (MB)**, qualunque valore un amministratore abbia salvato, e la blocca: il campo nella barra dello spazio è disattivato (in grigio) e il salvataggio viene rifiutato.
+- **Non impostata**: decide l'impostazione, `0` finché un amministratore non salva un altro valore.
+- **Non un numero intero**: viene ignorato e vale l'impostazione.
+
+Oltre il limite, LibreFolio rifiuta un file caricato, un report del broker, un backup avviato a mano e un ripristino che porterebbe i dati oltre; non elimina nulla. L'amministratore non può alzarlo da qui: il messaggio chiede di farlo a chi ospita l'istanza.

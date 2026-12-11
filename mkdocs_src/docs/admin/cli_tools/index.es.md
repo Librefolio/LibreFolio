@@ -16,7 +16,15 @@
 
 !!! info "📚 Esta guía está repartida en varias páginas"
 
-    Además de esta página: [Herramientas de administración de la CLI: Copias de seguridad](../cli_backup/index.md), [Usuarios desde la línea de comandos](../users/command_line/index.md).
+    | Página | Comandos |
+    | --- | --- |
+    | [Iniciar el servidor](server.md) | `server` y sus opciones |
+    | [Mantener la base de datos](database.md) | `db upgrade`, `db current`, `db check`, `db currencies`, `user init-settings`, `db create-clean` |
+    | [Usuarios desde la línea de comandos](../users/command_line/index.md) | `user …`: cuentas, invitaciones, enlaces de restablecimiento |
+    | [Herramientas de administración de la CLI: Copias de seguridad](../cli_backup/index.md) | `backup …` |
+
+    Lo que puede detener una actualización: [Dos cuentas con la misma dirección de email](email_case_conflict.md),
+    [Correcciones posteriores a las migraciones](post_migration_fixes.md), [Códigos de divisa que no son códigos ISO](currency_codes.md).
 
 ---
 

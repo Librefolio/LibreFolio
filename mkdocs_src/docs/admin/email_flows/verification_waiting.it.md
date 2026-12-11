@@ -1,5 +1,7 @@
 # ⏳ Account in attesa {: #verification-waiting }
 
+Un account creato dalla pagina di registrazione mentre **Richiedi verifica email** è attivo attende finché il suo proprietario non apre il link che gli è stato inviato: fino ad allora non può accedere ([chi attende](verification.md#verification)). Come diventa attivo, o come lo respingi:
+
 **Verso Attivo:**
 
 ```mermaid

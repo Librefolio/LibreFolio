@@ -3,6 +3,7 @@
 Succede quando il proxy è su un **indirizzo locale** (`loopback`, `lan` o `vpn` in
 [La vista del server](../connection_checks.md#server-view), come `172.18.0.2` su una rete Docker) e LibreFolio non
 apprende l'indirizzo del visitatore né tramite `FORWARDED_ALLOW_IPS` né tramite `LIBREFOLIO_CLIENT_IP_HEADER`.
+
 Non riesce a distinguere i visitatori dietro il proxy: i limiti per indirizzo del visitatore escludono quelle
 richieste, così un solo visitatore non può bloccare tutti; i limiti per account o per indirizzo email continuano a
 conteggiarle.
@@ -26,6 +27,7 @@ conteggiarle.
 **Come risolvere.** Nel `.env` di LibreFolio, `FORWARDED_ALLOW_IPS` se il proxy inoltra `X-Forwarded-For`,
 `LIBREFOLIO_CLIENT_IP_HEADER` se imposta un header tutto suo e ogni richiesta lo attraversa: valori e riavvio in
 [L'indirizzo del visitatore](visitor_address.md#client-address), passi nella [scheda del tuo proxy](per_proxy.md#per-proxy).
+
 Tailscale Serve o Funnel con l'immagine Docker: [Tailscale Serve e Funnel con Docker](tailscale_docker.md#tailscale).
 
 **Nessun tuo proxy davanti a LibreFolio?** Allora l'header di inoltro (`X-Forwarded-For`, `Forwarded` o `X-Real-IP`)

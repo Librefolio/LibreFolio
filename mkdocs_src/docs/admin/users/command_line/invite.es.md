@@ -12,7 +12,9 @@ El comando imprime un enlace que funciona una sola vez, durante 7 días: envíal
 
 - 👑 `--admin`: la nueva cuenta es administradora; sin esta opción, es una cuenta normal.
 - ✉️ `--email`: solo una nota sobre a quién va dirigida la invitación; la persona puede registrarse con otra dirección.
-- 🌐 Con [`LIBREFOLIO_PUBLIC_URL`](../../configuration_accounts/sign_ups.md#accounts) definida, el enlace es completo (`https://librefolio.example.com/invite#token=…`). Sin ella, el comando imprime solo la ruta, `/invite#token=…`, y te recuerda que debes anteponerle la dirección del servidor (`http://192.168.1.10:6040`). Si la variable está definida pero no es una dirección `http://` o `https://`, el recordatorio dice `LIBREFOLIO_PUBLIC_URL is not valid (…)`, con el motivo. Esto vale para todos los enlaces de esta página.
+- 🌐 Con [`LIBREFOLIO_PUBLIC_URL`](../../configuration_accounts/sign_ups.md#accounts) definida, el enlace es completo (`https://librefolio.example.com/invite#token=…`). Sin ella, el comando imprime solo la ruta, `/invite#token=…`, y te recuerda que debes anteponerle la dirección del servidor (`http://192.168.1.10:6040`).
+
+  Si la variable está definida pero no es una dirección `http://` o `https://`, el recordatorio dice `LIBREFOLIO_PUBLIC_URL is not valid (…)`, con el motivo. Esto vale para todos los enlaces de esta página.
 - 🔒 La parte secreta va después de `#`: los navegadores nunca la envían al servidor, así que no acaba en los registros del servidor ni del proxy. Envía el enlace completo.
 - 🚪 Las invitaciones funcionan con el **Registro** **Abierto** o **Por invitación**. Con **Cerrado**, el comando se detiene con `Registration is disabled: invitations cannot be created` y sale con `1`; los enlaces ya enviados tampoco funcionan.
 - 📏 Una invitación ocupa una plaza del [límite de usuarios](../../configuration_accounts/user_limit.md#user-limit) hasta que se usa, se revoca o caduca. Al alcanzar el límite, el comando advierte y después crea la invitación de todos modos.

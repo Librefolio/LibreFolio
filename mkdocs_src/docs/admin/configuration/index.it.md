@@ -38,7 +38,20 @@ Le opzioni che modifichi dall'interno dell'app sono invece le [Impostazioni glob
 
 Un valore del tipo sbagliato o fuori intervallo arresta il server all'avvio con un errore. Le eccezioni sono scritte sotto ogni opzione, con ciò che compare nel log.
 
+| Pagina | Opzioni |
+| --- | --- |
+| [Server, dati e log](server.md) | [`PORT`](server.md#port), [`TEST_PORT`](server.md#test-port), [`LIBREFOLIO_DATA_DIR`](server.md#librefolio-data-dir), [`LOG_LEVEL`](server.md#log-level), [`PREVIEW_CACHE_MAX_MB`](server.md#preview-cache-max-mb) |
+| [Sessioni di accesso e reverse proxy](sessions.md) | [`JWT_SECRET`](sessions.md#jwt-secret), [`SESSION_COOKIE_SECURE`](sessions.md#session-cookie-secure), [`LIBREFOLIO_CLIENT_IP_HEADER`](sessions.md#librefolio-client-ip-header) |
+| [Protezioni del browser e documentazione dell'API](protections.md) | [`LIBREFOLIO_FRAME_PROTECTION`](protections.md#librefolio-frame-protection), [`LIBREFOLIO_CSP_REPORT_ONLY`](protections.md#librefolio-csp-report-only), [`LIBREFOLIO_API_DOCS`](protections.md#librefolio-api-docs) |
+| [Link dell'istanza: supporto, termini di servizio, privacy](instance_links.md) | [`LIBREFOLIO_SUPPORT_URL`](instance_links.md#librefolio-support-url), [`LIBREFOLIO_TOS_URL`](instance_links.md#librefolio-tos-url), [`LIBREFOLIO_PRIVACY_URL`](instance_links.md#librefolio-privacy-url) |
+| [Backup e spazio](backup_space.md) | [`LIBREFOLIO_BACKUP_MAX_UPLOAD_MB`](backup_space.md#librefolio-backup-max-upload-mb), [`LIBREFOLIO_BACKUP_MAX_RESTORE_MB`](backup_space.md#librefolio-backup-max-restore-mb), [`LIBREFOLIO_BACKUP_RECIPIENTS`](backup_space.md#librefolio-backup-recipients), [`LIBREFOLIO_STORAGE_LIMIT_MB`](backup_space.md#librefolio-storage-limit-mb) |
+| [Provider di prezzi e importazione dai broker](providers.md) | [`LIBREFOLIO_PROVIDER_COOLDOWN_BASE_SECONDS`](providers.md#librefolio-provider-cooldown-base-seconds), [`LIBREFOLIO_PROVIDER_COOLDOWN_MAX_SECONDS`](providers.md#librefolio-provider-cooldown-max-seconds), [`LIBREFOLIO_PROBE_RATE_LIMIT`](providers.md#librefolio-probe-rate-limit), [`LIBREFOLIO_BRIM_PREWARM`](providers.md#librefolio-brim-prewarm) |
+| [Email](email.md) | `LIBREFOLIO_SMTP_*` e `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS`: il server SMTP, il suo login, il mittente, i limiti orari |
+| [Worker del motore di rischio — regolazione avanzata](risk_workers.md) | [`RISK_SIMULATION_WORKERS`](risk_workers.md#risk-simulation-workers), [`RISK_OPTIMIZATION_WORKERS`](risk_workers.md#risk-simulation-workers), [`RISK_SIMULATION_QUEUE_CAPACITY`](risk_workers.md#risk-simulation-queue-capacity), [`RISK_OPTIMIZATION_QUEUE_CAPACITY`](risk_workers.md#risk-simulation-queue-capacity), [`RISK_SIMULATION_TIMEOUT_SECONDS`](risk_workers.md#risk-simulation-timeout-seconds), [`RISK_OPTIMIZATION_TIMEOUT_SECONDS`](risk_workers.md#risk-simulation-timeout-seconds), [`RISK_SIMULATION_IDLE_TIMEOUT_SECONDS`](risk_workers.md#risk-simulation-idle-timeout-seconds), [`RISK_OPTIMIZATION_IDLE_TIMEOUT_SECONDS`](risk_workers.md#risk-simulation-idle-timeout-seconds) |
+
 Una riga `PORTFOLIO_BASE_CURRENCY` nel file `.env` viene ignorata: i nuovi utenti partono dalla **Valuta predefinita** in [Impostazioni globali](../settings/index.md).
+
+Le variabili che `./dev.py` e Docker Compose impostano per te: [Parametri impostati dagli strumenti](tool_parameters.md).
 
 ---
 
@@ -55,7 +68,7 @@ Con Docker Compose, il blocco `environment:` di `docker-compose.yml` prevale su 
 
 Per un'[impostazione di un plugin](../configuration_secrets/plugin_settings.md#plugin-settings), dalla priorità più alta alla più bassa:
 
-1. La sua variabile: `LIBREFOLIO_PLUGIN_…` prima del vecchio nome usato dal plugin per essa, e ciascuna prima della rispettiva forma `_FILE`.
+1. La sua variabile: `LIBREFOLIO_PLUGIN_…` prima dell'altro nome che il plugin usa per essa, e ciascuna prima della rispettiva forma `_FILE`.
 2. Il valore salvato dentro LibreFolio.
 3. Il valore predefinito del plugin.
 

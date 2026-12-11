@@ -5,7 +5,7 @@ LibreFolio conserve en mémoire les réponses récentes des fournisseurs et les 
 **Où :** **Paramètres globaux › Mémoire › État des caches**, à la fin de la catégorie. Le panneau liste chaque cache avec **Taille / Max** et **TTL** (combien de temps une entrée est conservée). Cliquez sur un en-tête de colonne pour trier ; **Rafraîchir** met à jour les nombres.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="settings" data-name="cache-panel" alt="Panneau des caches du serveur dans les paramètres globaux (catégorie Mémoire)">
+    <img class="gallery-img" data-category="settings" data-name="cache-panel" alt="Le panneau État du cache : chaque cache avec sa taille par rapport à son maximum, sa durée de vie et un bouton Vider, sous Actualiser et Tout vider">
 </div>
 
 Le panneau affiche ses nombres même lorsque l'onglet est verrouillé. Une fois l'onglet déverrouillé, **Vider** vide un cache et **Tout vider** les vide tous, pour forcer des données fraîches sans redémarrage. Un redémarrage vide aussi tous les caches.

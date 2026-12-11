@@ -4,6 +4,13 @@
 **Email**, dopo **Backup** (su un telefono: icona dello scudo, poi icona della busta). Solo gli amministratori la
 vedono. L'icona del libro in alto apre la guida [Email](index.md).
 
+Se l'email funziona, quante email restano in quest'ora e un'email di prova a te stesso.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="email" alt="La scheda Email con l'email funzionante: lo stato Pronto, 47 di 50 email rimaste in quest'ora e il pulsante Invia un'email di prova"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ---
 
 ## 🚦 Lo stato {: #state }
@@ -79,6 +86,8 @@ invia un'email a te stesso.
 
 Il risultato compare sotto il pulsante. **Email di prova inviata al tuo indirizzo**: il server SMTP ha accettato il
 messaggio; controlla la posta in arrivo e la cartella spam. Altrimenti la scheda dice cosa è andato storto:
-[Errori di invio](../email_troubleshooting/sending.md#sending-errors). Mentre LibreFolio comunica con il server, il pulsante
+[Errori di invio](../email_troubleshooting/sending.md#sending-errors).
+
+Mentre LibreFolio comunica con il server, il pulsante
 indica **Invio in corso…**: LibreFolio attende fino a 20 secondi per ogni passaggio, quindi un server che non
 risponde impiega un po' prima di fallire.

@@ -1,5 +1,7 @@
 # ⏳ Cuentas en espera {: #verification-waiting }
 
+Una cuenta creada desde la página de registro mientras **Requerir verificación de correo electrónico** está activado espera hasta que su propietario abre el enlace que se le envió: hasta entonces no puede iniciar sesión ([quién espera](verification.md#verification)). Cómo pasa a estar activa, o cómo rechazarla:
+
 **Hacia Activa:**
 
 ```mermaid

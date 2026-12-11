@@ -5,12 +5,27 @@ contati dal segnale (SIGTERM da `docker stop`, `docker compose down` o un riavvi
 
 **Dove:** nel **file `.env`**.
 
-| Variabile | Predefinito | Cosa fa |
-| --- | --- | --- |
-| `LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS` | `8` | Il budget di arresto, in secondi: un intero da `2` a `600`, oppure `0` per nessun limite. Un valore che non può essere usato non ferma il server, a differenza delle [opzioni principali](../configuration/index.md#main-options): il log dice `Shutdown budget setting cannot be used: the default applies`, e il budget resta a 8 secondi. |
-| `UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN` | 3/8 del budget | Quanti secondi uvicorn, il web server, attende le richieste in corso: `3` con il budget predefinito. L'immagine Docker e `./dev.py server` lo calcolano dal budget. Un valore tuo ha la precedenza: tienilo sotto il budget, che conta comunque per l'intero arresto. |
+## `LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS` {: #librefolio-shutdown-timeout-seconds }
 
-Il budget viene speso in questo ordine:
+Il budget di arresto, in secondi. Alzalo insieme al tempo del container stesso (avviso sotto).
+
+**Predefinito**: `8`.
+
+Un intero da `2` a `600`, oppure `0` per nessun limite. Un valore che non può essere usato non ferma il server, a differenza delle
+[opzioni principali](../configuration/index.md#main-options): il log dice
+`Shutdown budget setting cannot be used: the default applies`, e il budget resta a 8 secondi.
+
+## `UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN` {: #uvicorn-timeout-graceful-shutdown }
+
+Quanti secondi uvicorn, il web server, attende le richieste in corso.
+
+**Predefinito**: 3/8 del budget: `3` con il budget predefinito.
+
+L'immagine Docker e `./dev.py server` lo calcolano dal budget. Un valore tuo ha la precedenza: tienilo sotto il budget, che conta comunque per l'intero arresto.
+
+## ⏱️ Come viene speso il budget {: #budget }
+
+In quest'ordine:
 
 1. **Richieste in corso**: il web server non ne accetta di nuove e concede a quelle in esecuzione 3/8 del budget, 3
    secondi per impostazione predefinita. Poi interrompe quelle ancora in corso, come un lungo import da un broker: ciò

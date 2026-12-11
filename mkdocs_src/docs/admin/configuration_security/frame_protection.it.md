@@ -9,9 +9,11 @@ LibreFolio da `http://homeassistant.local:6040`.
 | `false`, il predefinito su un'installazione tua | Qualsiasi pagina può mostrare LibreFolio in un frame. |
 | `true` | Solo le pagine di LibreFolio stesso possono mostrarlo in un frame; ovunque altro, il browser rifiuta di visualizzarlo. |
 
-**Quando attivarla:** su un'installazione tua, lascia spento se una tua pagina mostra LibreFolio in un frame, come una
-dashboard di Home Assistant: con l'interruttore attivo, il browser rifiuterebbe di mostrarlo lì. Se nessuna delle tue
-pagine lo fa, attivala: nessun altro sito potrà mostrare LibreFolio dentro le proprie pagine.
+**Quando attivarla:**
+
+- **Una tua pagina mostra LibreFolio in un frame**, come una dashboard di Home Assistant: lascia spento. Con l'interruttore attivo,
+  il browser rifiuterebbe di mostrarlo lì.
+- **Nessuna delle tue pagine lo fa**: attivala. Nessun altro sito potrà mostrare LibreFolio dentro le proprie pagine.
 
 1. **Nel file `.env`**, aggiungi:
 

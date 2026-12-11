@@ -1,18 +1,40 @@
 # 👑 El administrador inicial {: #initial-admin }
 
 LibreFolio puede crear por sí mismo el administrador de una instancia nueva, en su primer inicio, para la dirección que le
-indiques: nadie puede registrarse antes y ocupar su lugar. Está pensado para instalaciones hechas con un script o Docker
+indiques: nadie puede registrarse antes y ocupar su lugar.
+
+Está pensado para instalaciones hechas con un script o Docker
 Compose. Sin estas variables nada cambia, y la primera cuenta registrada se convierte en el administrador
 ([Quién puede registrarse](../settings/registration.md)).
 
-| Variable | Predeterminado | Qué hace |
-| --- | --- | --- |
-| `LIBREFOLIO_ADMIN_EMAIL` | _no definida_ | La dirección de correo del administrador. Definirla activa el administrador inicial. |
-| `LIBREFOLIO_ADMIN_USERNAME` | `admin` | El nombre de usuario del administrador: de 3 a 50 caracteres, sin `@`, como en el registro. |
-| `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` | _no definida_ | Opcional: el token del enlace de configuración, para un script que entregue el enlace por sí mismo. De 32 a 200 caracteres, solo letras, dígitos y `-` `.` `_` `~`, ya que viaja en un enlace: la salida de `openssl rand -hex 32`, por ejemplo. `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` lo lee de un archivo en su lugar: consulta [Secretos](../configuration_secrets/secrets.md#secrets). No definida: LibreFolio genera el token. |
+## 🔧 Las variables {: #variables }
+
+### `LIBREFOLIO_ADMIN_EMAIL` {: #librefolio-admin-email }
+
+La dirección de correo del administrador. Definirla activa el administrador inicial.
+
+**Predeterminado**: no definida.
+
+### `LIBREFOLIO_ADMIN_USERNAME` {: #librefolio-admin-username }
+
+El nombre de usuario del administrador: de 3 a 50 caracteres, sin `@`, como en el registro.
+
+**Predeterminado**: `admin`.
+
+### `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` {: #librefolio-admin-bootstrap-token }
+
+Opcional: el token del enlace de configuración, para un script que entregue el enlace por sí mismo. Consulta
+[Secretos](../configuration_secrets/secrets.md#secrets).
+
+**Predeterminado**: no definida: LibreFolio genera el token.
+
+De 32 a 200 caracteres, solo letras, dígitos y `-` `.` `_` `~`, como la salida de `openssl rand -hex 32`.
+`LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` lo lee de un archivo en su lugar.
 
 Un valor vacío cuenta como no definido. Los espacios alrededor del correo y del nombre de usuario no importan; el token se usa
 exactamente como está escrito, así que un espacio en él, incluso al final, lo vuelve inutilizable.
+
+## ▶️ Configúralo {: #set-up }
 
 **Dónde**: en el `.env` de LibreFolio, antes del primer inicio de la instancia.
 
@@ -34,19 +56,31 @@ exactamente como está escrito, así que un espacio en él, incluso al final, lo
 
 3. Entrega el enlace al administrador. Quién lo entregue depende del token:
 
-    - **Con `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN`**, quien lo haya elegido: el enlace es la dirección de la instancia seguida
-      de `/setup#token=` y el token. LibreFolio ni lo registra ni lo envía por correo.
-    - **Sin él**, LibreFolio genera el token y entrega el enlace por sí mismo:
-        - escribe el enlace **una vez** en su registro, como advertencia:
-          `Setup link of the initial administrator, single use: open it to choose the password`, con el enlace en
-          `link` (con Docker: `docker compose logs librefolio`). El enlace es la dirección completa cuando
-          `LIBREFOLIO_PUBLIC_URL` está definida; de lo contrario es la ruta, y `note` te pide que le antepongas la dirección de
-          tu servidor;
-        - envía el enlace por correo a `LIBREFOLIO_ADMIN_EMAIL` cuando el correo funciona, es decir, con un servidor SMTP configurado
-          ([Correo](../email/index.md)) y `LIBREFOLIO_PUBLIC_URL` definida. El correo está en el idioma predeterminado de la instancia
-          y se envía una vez que el servidor está en marcha, así que un servidor de correo lento nunca retrasa el inicio. Si no se puede
-          enviar, el registro tiene
-          `Setup link of the initial administrator not emailed`, con el motivo, y el enlace del registro sigue funcionando.
+    ```mermaid
+    flowchart LR
+        T{¿Token definido<br>en .env?} -- sí --> S[Tu script<br>entrega el enlace]
+        T -- no --> L[LibreFolio lo escribe<br>una vez en su registro]
+        L --> M{¿Funciona el correo?}
+        M -- sí --> E[...y lo envía por correo a<br>LIBREFOLIO_ADMIN_EMAIL]
+    ```
+
+    Un token que eliges tú sigue siendo tuyo: LibreFolio ni lo registra ni lo envía por correo, así que solo tu script conoce el enlace.
+
+    - **Con `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN`**: el enlace es la dirección de la instancia seguida
+      de `/setup#token=` y el token.
+    - **Sin él**, el registro tiene la advertencia
+      `Setup link of the initial administrator, single use: open it to choose the password`, con el enlace en `link`
+      (con Docker: `docker compose logs librefolio`).
+
+        El enlace es la dirección completa cuando `LIBREFOLIO_PUBLIC_URL` está definida; de lo contrario es la ruta, y `note`
+        te pide que le antepongas la dirección de tu servidor.
+
+    - **El correo funciona** cuando hay un servidor SMTP configurado ([Correo](../email/index.md)) y `LIBREFOLIO_PUBLIC_URL` está definida. El correo
+      está en el idioma predeterminado de la instancia y se envía una vez que el servidor está en marcha, así que un servidor de correo lento nunca
+      retrasa el inicio.
+
+        Si no se puede enviar, el registro tiene `Setup link of the initial administrator not emailed`, con el motivo,
+        y el enlace del registro sigue funcionando.
 
 4. El administrador abre el enlace: la página de configuración de la instancia, donde elige la contraseña e inicia sesión.
    A partir de entonces las variables no crean nada más: cada inicio registra

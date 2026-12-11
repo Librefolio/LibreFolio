@@ -1,6 +1,10 @@
 # 🔤 Dos cuentas con la misma dirección de email {: #email-case-conflict }
 
-Una dirección de email pertenece a una sola cuenta, sean cuales sean sus mayúsculas. Si la base de datos de una versión anterior tiene dos cuentas con direcciones que solo difieren en mayúsculas (`Anna@example.com` y `anna@example.com`), la actualización se detiene en la migración que comprueba esto y el servidor no arranca. Las migraciones anteriores quedan aplicadas, no se cambia ninguna cuenta y el siguiente arranque continúa desde ahí. El registro (o la salida de `db upgrade`) nombra las cuentas por id y nombre de usuario, nunca por dirección; un `;` separa un grupo del siguiente:
+Una dirección de email pertenece a una sola cuenta, sean cuales sean sus mayúsculas.
+
+Si la base de datos de una versión anterior tiene dos cuentas con direcciones que solo difieren en mayúsculas (`Anna@example.com` y `anna@example.com`), la actualización se detiene en la migración que comprueba esto y el servidor no arranca.
+
+Las migraciones anteriores quedan aplicadas, no se cambia ninguna cuenta y el siguiente arranque continúa desde ahí. El registro (o la salida de `db upgrade`) nombra las cuentas por id y nombre de usuario, nunca por dirección; un `;` separa un grupo del siguiente:
 
 ```text
 Email addresses must be unique regardless of case (release 1.3), and these accounts share one apart from upper and lower case: #3 'anna', #8 'anna_work'. Give all but one account of each group another address with …

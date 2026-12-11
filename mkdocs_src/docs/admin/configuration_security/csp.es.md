@@ -1,7 +1,9 @@
 # 🛡️ La Content-Security-Policy {: #csp }
 
 Indica al navegador qué puede ejecutar una página y a dónde puede conectarse. LibreFolio **siempre aplica** una, en
-cada perfil, sin ninguna opción para desactivarla. En el caso habitual no te pide nada: solo importa cuando algo entre
+cada perfil, sin ninguna opción para desactivarla.
+
+En el caso habitual no te pide nada: solo importa cuando algo entre
 LibreFolio y el navegador añade un script a la página ([Un script que no enviaste](#csp-blocked-script)).
 
 | Qué | Política | Efecto |
@@ -28,7 +30,9 @@ compilación: no necesitas reiniciarlo.
     navegador.
 
     Lo único que el lector descarga es texto en chino, japonés y coreano, y se lo pide a tu instancia
-    (`/api/v1/files/pdf-fonts/…`, solo para usuarios con sesión iniciada). La primera vez, **el servidor** descarga la
+    (`/api/v1/files/pdf-fonts/…`, solo para usuarios con sesión iniciada).
+
+    La primera vez, **el servidor** descarga la
     fuente desde `cdn.jsdelivr.net` (dirección y versión fijas), la conserva solo si su checksum (sha256) coincide con
     la lista que se distribuye con LibreFolio, y la guarda en `cache/pdf-fonts/` dentro del
     [directorio de datos](../filesystem.md).
@@ -86,6 +90,8 @@ Reinicia LibreFolio. Con Docker Compose, ejecuta `docker compose up -d`.
 ## 📡 La comprobación de dirección de un enlace para compartir {: #csp-address-check }
 
 El campo **Dirección del servidor** de los diálogos de invitación y de restablecimiento de contraseña de la pestaña
-[Usuarios](../users/share_link.md#server-address) no pide datos a la dirección: la política lo impediría. Carga una imagen
+[Usuarios](../users/share_link.md#server-address) no pide datos a la dirección: la política lo impediría.
+
+Carga una imagen
 diminuta y transparente desde la dirección que escribiste, `/api/v1/auth/address-probe.png`, que la política permite, y
 lee su tamaño: un tamaño dice que **esta** instancia responde ahí, otro dice que responde otra cosa.

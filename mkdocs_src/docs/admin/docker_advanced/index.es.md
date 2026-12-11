@@ -10,7 +10,7 @@ Dos archivos Compose:
 | `docker-compose.prod.yml` | La imagen oficial de GHCR. La guía de instalación lo guarda como `docker-compose.yml`. |
 | `docker-compose.yml`, en el repositorio | Una imagen que compilas tú mismo con `./dev.py docker build`. |
 
-Dónde se ejecutan los comandos de esta página:
+Dónde se ejecutan los comandos de estas páginas:
 
 | Comando | Dónde |
 | --- | --- |
@@ -18,6 +18,18 @@ Dónde se ejecutan los comandos de esta página:
 | `./dev.py docker …` | En el host, en la raíz de una copia del repositorio. |
 | `./dev.py docker exec <cmd>` | Desde la copia del repositorio; el comando se ejecuta **dentro del contenedor en marcha** ([detalles](commands.md#docker-exec)). |
 | `docker compose run --rm librefolio …` | En la carpeta de `docker-compose.yml`, con el servidor detenido: un contenedor de un solo uso ([correcciones](post_migration.md#post-migration-fixes)). |
+
+---
+
+## 📚 Las páginas de esta guía {: #pages }
+
+- 📄 **[El archivo Compose](compose.md)** — qué establece `docker-compose.yml`, qué valor prevalece, el directorio de datos, cómo personalizarlo, variables de entorno
+- 👤 **[Usuario y permisos](permissions.md)** — quién es propietario de los archivos de `LibreFolio-data/`, y cómo hacer coincidir el usuario del host
+- 🛠️ **[Comandos de Docker](commands.md)** — compilar y ejecutar la imagen, `docker exec`, modo de pruebas
+- 📈 **[Monitorizar LibreFolio](monitoring.md)** — la comprobación `/api/v1/system/ready` para Uptime Kuma o un orquestador
+- 🩹 **[Correcciones posteriores a la migración](post_migration.md)** — las reparaciones en cada arranque, y cómo ejecutarlas con el servidor detenido
+- 💾 **[Copia de seguridad de la base de datos](database_backup.md)** — una copia coherente de la base de datos, con o sin parada
+- ✅ **[Verificar la imagen que descargas](verify_image.md)** — comprueba que una imagen procede de la cadena de LibreFolio
 
 ---
 
@@ -49,11 +61,13 @@ Etapas de compilación, contenido y arranque: [Resumen de la arquitectura → Im
 
 ## 🏭 Consideraciones de producción {: #production-considerations }
 
+Antes de usar LibreFolio en serio: [personaliza el archivo Compose](compose.md#1-customizing-docker-composeyml), define las [variables de entorno](compose.md#4-environment-variables), planifica la [copia de seguridad de la base de datos](database_backup.md) y [verifica la imagen](verify_image.md). Después, exponla:
+
 ### 🔒 Seguridad y exposición (Tailscale y proxy inverso) {: #2-security-and-exposure-tailscale-and-reverse-proxy }
 
 | Vía | Cuándo | Guía |
 | --- | --- | --- |
-| **Tailscale** (recomendada, la más sencilla) | HTTPS automático, sin puertos del router ni DNS público | [Guía de exposición con Tailscale](../service_exposure.md) |
+| <span class="lf-recommended"></span>**Tailscale** (recomendada, la más sencilla) | HTTPS automático, sin puertos del router ni DNS público | [Guía de exposición con Tailscale](../service_exposure.md) |
 | **Proxy inverso clásico** (Nginx, Traefik) | Ya tienes una infraestructura web, certificados SSL/TLS propios, varias aplicaciones en un servidor, cabeceras de seguridad personalizadas o limitación de peticiones | Más abajo |
 
 Una vez expuesto, [Comprobar la seguridad de la conexión](../connection_checks.md) muestra cómo verificar que los usuarios se conectan de forma segura y, [detrás de un proxy inverso](../connection_proxy/index.md#reverse-proxy), que la cookie de sesión es `Secure`.

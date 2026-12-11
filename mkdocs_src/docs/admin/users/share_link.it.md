@@ -1,5 +1,14 @@
 # 🌐 Condividere un link
 
+Un link di invito o di reimpostazione password, una volta creato, compare nello stesso pannello: controlli da dove parte, poi lo copi o lasci che sia LibreFolio a inviarlo per email.
+
+<div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="users-invite-link" alt="L'indirizzo del server, il link e le sue azioni"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+---
+
 ## 🌐 L'indirizzo del server di un link {: #server-address }
 
 I link di invito e di reimpostazione password compaiono nello stesso pannello:
@@ -14,10 +23,17 @@ Quando cambi l'indirizzo, mezzo secondo dopo che smetti di digitare il browser v
 | *Si sta verificando che questa istanza di LibreFolio risponda a questo indirizzo…* | La verifica è in corso |
 | *Questa istanza risponde a questo indirizzo.* | Il link raggiunge questa istanza di LibreFolio |
 | *Qualcosa risponde a questo indirizzo, ma non questa istanza: controlla prima di condividere.* | Un'altra istanza di LibreFolio risponde lì: probabilmente non è l'indirizzo che intendevi |
-| *Non è stato possibile verificare questo indirizzo da questo browser: puoi comunque condividere il link.* | Il browser non ha caricato l'immagine. Non risponde nulla lì (un indirizzo errato o chiuso, oppure nessuna risposta entro 8 secondi); una pagina `https://` verifica un indirizzo `http://`, cosa che il browser blocca; una pagina su un indirizzo pubblico verifica un indirizzo locale, che alcuni browser bloccano o consentono solo dopo aver chiesto il tuo permesso; un'istanza bloccata non serve l'immagine; oppure risponde una versione più vecchia di LibreFolio, che non può essere verificata |
+| *Non è stato possibile verificare questo indirizzo da questo browser: puoi comunque condividere il link.* | Il browser non ha caricato l'immagine ([perché](#probe-unverifiable)) |
 | *Inserisci un indirizzo che inizi con http:// o https://, senza ? o #.* | Non è un indirizzo: **Copia** resta disattivato finché non lo correggi |
 
 Qualunque sia il risultato, tranne per un indirizzo che non è tale, puoi copiare il link: la verifica è solo un consiglio. Tornando all'indirizzo inserito, il messaggio scompare. Come funziona: [Sonda dell'indirizzo](../../developer/architecture/security/address-probe.md#address-probe), per gli sviluppatori.
+
+### ❓ Perché un indirizzo non può essere verificato {: #probe-unverifiable }
+
+- Lì non risponde nulla: un indirizzo errato o chiuso, oppure nessuna risposta entro 8 secondi.
+- Una pagina `https://` verifica un indirizzo `http://`, cosa che il browser blocca.
+- Una pagina su un indirizzo pubblico verifica un indirizzo locale, che alcuni browser bloccano o consentono solo dopo aver chiesto il tuo permesso.
+- Un'istanza bloccata non serve l'immagine, e una versione più vecchia di LibreFolio non può essere verificata.
 
 !!! tip "🌐 Imposta l'indirizzo una volta"
 

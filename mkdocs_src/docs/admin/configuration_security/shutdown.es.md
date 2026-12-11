@@ -6,12 +6,27 @@ Ctrl+C).
 
 **Dónde:** en el **archivo `.env`**.
 
-| Variable | Predeterminado | Qué hace |
-| --- | --- | --- |
-| `LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS` | `8` | El presupuesto de apagado, en segundos: un número entero de `2` a `600`, o `0` para indicar que no hay límite. Un valor que no se puede usar no detiene el servidor, a diferencia de las [opciones principales](../configuration/index.md#main-options): el registro dice `Shutdown budget setting cannot be used: the default applies`, y el presupuesto se queda en 8 segundos. |
-| `UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN` | 3/8 del presupuesto | Cuántos segundos espera uvicorn, el servidor web, a las peticiones en curso: `3` con el presupuesto predeterminado. La imagen de Docker y `./dev.py server` lo calculan a partir del presupuesto. Un valor propio prevalece: mantenlo por debajo del presupuesto, que sigue contando para la detención completa. |
+## `LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS` {: #librefolio-shutdown-timeout-seconds }
 
-El presupuesto se gasta en este orden:
+El presupuesto de apagado, en segundos. Súbelo junto con el tiempo del propio contenedor (aviso más abajo).
+
+**Predeterminado**: `8`.
+
+Un número entero de `2` a `600`, o `0` para indicar que no hay límite. Un valor que no se puede usar no detiene el servidor, a diferencia de las
+[opciones principales](../configuration/index.md#main-options): el registro dice
+`Shutdown budget setting cannot be used: the default applies`, y el presupuesto se queda en 8 segundos.
+
+## `UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN` {: #uvicorn-timeout-graceful-shutdown }
+
+Cuántos segundos espera uvicorn, el servidor web, a las peticiones en curso.
+
+**Predeterminado**: 3/8 del presupuesto: `3` con el presupuesto predeterminado.
+
+La imagen de Docker y `./dev.py server` lo calculan a partir del presupuesto. Un valor propio prevalece: mantenlo por debajo del presupuesto, que sigue contando para la detención completa.
+
+## ⏱️ Cómo se gasta el presupuesto {: #budget }
+
+En este orden:
 
 1. **Peticiones en curso**: el servidor web no acepta nuevas y da a las que ya se están ejecutando 3/8 del
    presupuesto, 3 segundos por defecto. Luego cancela las que siguen ejecutándose, como una importación larga de

@@ -25,7 +25,9 @@ L'amministratore vede l'account contrassegnato **Cambio email in sospeso** nella
 
 ### 📧 Le due email {: #change-emails }
 
-Una **conferma** con il link al nuovo indirizzo, e un **avviso** «è stato richiesto un cambio» all'indirizzo che l'account ha ora, inviato dopo la risposta. Entrambe si aprono con un semplice «Salve,» e non dicono nulla dell'altro indirizzo; l'avviso non ha link. La conferma scrive anche il link per esteso sotto il suo pulsante, per i programmi di posta che rimuovono i link dai pulsanti.
+Una **conferma** con il link al nuovo indirizzo, e un **avviso** «è stato richiesto un cambio» all'indirizzo che l'account ha ora, inviato dopo la risposta. Entrambe si aprono con un semplice «Salve,» e non dicono nulla dell'altro indirizzo; l'avviso non ha link.
+
+La conferma scrive anche il link per esteso sotto il suo pulsante, per i programmi di posta che rimuovono i link dai pulsanti.
 
 ### 🔗 Il link {: #change-link }
 
@@ -33,7 +35,13 @@ Una **conferma** con il link al nuovo indirizzo, e un **avviso** «è stato rich
 
 ### 👤 Chi può confermare {: #change-who-confirms }
 
-Solo l'account che l'ha chiesto, con accesso effettuato. Appena il link si apre, la pagina lo controlla senza spenderlo: senza quella sessione chiede di accedere; con quella di un altro account dice che il link non è di quell'account, mai di chi sia; un link non più valido dice perché a chiunque. Solo il clic su **Conferma** cambia qualcosa, quindi un programma di posta che apre i link da solo non conferma nulla.
+Solo l'account che l'ha chiesto, con accesso effettuato. Appena il link si apre, la pagina lo controlla senza spenderlo:
+
+- senza quella sessione, chiede di accedere;
+- con quella di un altro account, dice che il link non è di quell'account, mai di chi sia;
+- un link non più valido dice perché a chiunque.
+
+Solo il clic su **Conferma** cambia qualcosa, quindi un programma di posta che apre i link da solo non conferma nulla.
 
 ### 🚫 Un indirizzo occupato {: #change-taken-address }
 
@@ -41,7 +49,12 @@ Non riservato mentre attende. Se un altro account lo prende prima, il link smett
 
 ### 🚦 Limiti {: #change-limits }
 
-Per account: 5 email di conferma all'ora, e «Invia di nuovo» non prima di 60 secondi dall'ultima. Per la nuova casella: 3 all'ora, comunque sia scritto l'indirizzo ([Password dimenticate](forgot_password.md#forgot-password)). Per la vecchia casella: 3 avvisi «è stato richiesto un cambio» all'ora, a parte gli avvisi di un cambio completato. E il [limite orario](../email/index.md) dell'istanza. Superato un limite la richiesta è rifiutata (`429`, con l'attesa) e nulla viene scritto.
+- **Per account**: 5 email di conferma all'ora, e «Invia di nuovo» non prima di 60 secondi dall'ultima.
+- **Per la nuova casella**: 3 all'ora, comunque sia scritto l'indirizzo ([Password dimenticate](forgot_password.md#forgot-password)).
+- **Per la vecchia casella**: 3 avvisi «è stato richiesto un cambio» all'ora, a parte gli avvisi di un cambio completato.
+- Il [limite orario](../email/index.md) dell'istanza.
+
+Superato un limite la richiesta è rifiutata (`429`, con l'attesa) e nulla viene scritto.
 
 ### ⚠️ Quando l'email non parte {: #change-email-fails }
 
