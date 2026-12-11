@@ -1,52 +1,126 @@
-# 📊 Leer el resultado {: #reading-the-result }
+# 📊 5. Leer el resultado {: #reading-the-result }
 
-Un plan calculado se abre con un encabezado: la fecha del escenario, la divisa de valoración y la revisión del borrador, luego una fila de insignias. Cada insignia se explica cuando la señalas, la tocas o la enfocas. Un plan también muestra su **distancia L2** a los objetivos (la $D$ del paso **Estrategia**), cuánto es **No invertido** y cuántas notas dejó el cálculo; las notas se enumeran justo debajo, en **Notas sobre el cálculo**. **Editar configuración** te lleva de vuelta al paso **Revisión**, y **Calcular nuevo plan** ejecuta el cálculo de nuevo.
+Un plan calculado se abre con una cabecera: la fecha del escenario, la divisa de valoración, la revisión del borrador y la versión del backend, y después una fila de insignias. Pasa el puntero sobre una insignia, tócala o enfócala para leer qué significa.
+
+- La **Puntuación** es la $J$ del plan ([Estrategia](strategy.md)); su explicación da el $\lambda$, la
+  **Distancia en dinero** y los **Costes y comisiones**.
+- Una insignia cuenta las notas que dejó el cálculo; se listan en **Notas sobre el cálculo**.
+- **Editar configuración** te devuelve a **Revisión**; **Calcular nuevo plan** ejecuta el cálculo de nuevo.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="tools" data-name="pac-result" alt="Un plan calculado: el encabezado con sus insignias de resultado, la distancia L2, No invertido y las notas, Editar configuración y Calcular nuevo plan; las Cifras clave, cada una con sus partes, junto a la caja de Cálculo; y la tabla Asignación por Activo, con la parte objetivo de cada Activo junto a su parte después del plan, su valor después del plan y su valor ideal, y los totales">
+    <img class="gallery-img" data-category="tools" data-name="pac-result" alt="Un plan calculado: la cabecera con sus insignias de resultado, la Puntuación y las notas, Editar configuración y Calcular nuevo plan; las Cifras clave, con las partes de la mayoría de ellas y, bajo Queda en liquidez, el efectivo al inicio y al final divisa por divisa, junto a la caja de Cálculo; y la tabla de Asignación por partida, con la parte objetivo de cada activo junto a su parte final, su valor ideal y su valor final, y luego las filas de Liquidez libre y Costes de la base, cada una explicada bajo la tabla">
 </div>
 
-Un cálculo termina con uno de estos resultados:
+---
+
+## 🏁 El resultado
 
 | Resultado | Qué significa |
 |---|---|
-| **Plan disponible** | Un plan que respeta todas las restricciones. Una segunda insignia dice cuánto vale. **Óptimo demostrado**: el solucionador demostró, dentro de su pequeño margen de cálculo (que crece con los importes), que no existe un plan mejor, objetivo por objetivo en el orden del paso **Estrategia**, y la comprobación exacta del plan coincide con sus números. **Optimalidad no demostrada**: el solucionador alcanzó su límite de tiempo o de nodos, o sus propios números no coinciden con la comprobación exacta del plan; entonces es el mejor plan encontrado, pero no está demostrado que sea el mejor. |
-| **Ninguna operación** | Con el efectivo que elegiste, ninguna compra cumple las restricciones: el plan es no hacer nada. Ninguna orden, ningún cambio de divisas y ninguna financiación. |
-| **Inviable con estas restricciones** | Marcado **Inviabilidad demostrada**: ninguna combinación cumple todas las restricciones duras a la vez. Se enumeran las restricciones implicadas (cada **Compra obligatoria**, y la liquidez que puede llegar a los brókeres), cada una con un enlace al paso donde puedes cambiarla. El planificador no elige cuál relajar, y ningún plan parcial se muestra como válido. |
-| **Ningún plan dentro de los límites** | El solucionador no encontró ningún plan antes de alcanzar su límite. Esto no es una prueba de que no exista. Una búsqueda más ligera ayuda: menos Activos o rutas, una **Compra máxima** más baja o un **Incremento** mayor. |
-| **Se necesitan más datos** | Falta algo. Tu borrador está intacto, y ningún Activo se elimina en silencio: añade el dato que falta o elimina el Activo tú mismo. |
-| **Entrada no válida** | Algunos de los datos no son válidos. |
-| **Escenario no admitido** | No es un error en tus datos: la herramienta aún no maneja este caso. |
+| **Plan disponible** | Un plan que respeta todas las restricciones. Una segunda insignia indica su calidad: ver más abajo |
+| **Ninguna operación** | Con el efectivo que elegiste, ninguna compra cumple las restricciones: el plan es no hacer nada |
+| **Inviable con estas restricciones** | Ninguna combinación cumple todas las restricciones duras a la vez (**Inviabilidad demostrada**). No se muestra ningún plan parcial |
+| **Ningún plan dentro de los límites** | La búsqueda no encontró ningún plan antes de su límite (**Optimalidad no demostrada**). No es una prueba de que no exista |
+| **Se necesitan más datos** | Falta algo. Tu borrador está intacto: añade el dato que falta o elimina el activo |
+| **Entrada no válida** | Algunos datos no son válidos |
+| **Escenario no admitido** | No es un error en tus datos: la herramienta no maneja este caso |
 
-Cada plan mostrado se ha comprobado de nuevo en aritmética decimal exacta, independientemente del solucionador: esa es la insignia **Verificado en decimal**. Una última insignia indica cómo terminó la búsqueda: **Completado** (el solucionador terminó su búsqueda por sí mismo), **Límite de tiempo** o **Límite de nodos**. Cuando se encontró un plan pero la búsqueda se detuvo en un límite, un aviso añade que puede existir un plan mejor; el resultado sigue completo y se puede consultar. Si el redondeo a la unidad mínima de una divisa deja a un bróker ligeramente corto, un aviso indica cuánto efectivo más necesita ese bróker para ejecutar el plan.
+Para los tres últimos resultados no se calcula nada. Los problemas se listan con un enlace a su paso; **Detalles** añade el código de cada problema.
 
-Los tres últimos resultados significan que el cálculo no pudo comenzar con tus datos: no se calcula nada, y se enumeran los problemas encontrados, con un enlace al paso correspondiente cuando lo haya. **Detalles** añade el código de backend de cada problema.
+### 🏅 Demostrado o no
 
-Los errores de plataforma, como un tiempo de espera agotado, una cola llena o un trabajador caído, no son conclusiones financieras sobre tu escenario: tu borrador permanece intacto, así que inténtalo de nuevo más tarde. Si la herramienta no está disponible, consulta [Configuración → Acerca de → Diagnóstico de plugins](../../settings/about/index.md).
+Un **Plan disponible** lleva una de dos insignias:
 
-## 🗂️ Cómo se estructura un plan
+- **Óptimo demostrado**: ningún plan tiene mejor puntuación, y la comprobación exacta del plan coincide con sus cifras.
+- **Óptimo local**: el mejor plan encontrado, pero no se ha demostrado que sea el mejor. La búsqueda se detuvo en un límite de tiempo o de nodos, sus cifras no coincidieron con la comprobación exacta, o una segunda búsqueda no lo confirmó. **Óptimo local (dentro de …)** indica como máximo cuánto mejor podría ser el mejor plan:
+  una estimación, no una prueba.
 
-Debajo del resultado, un plan se estructura en este orden:
+Todo plan mostrado se ha vuelto a comprobar en aritmética decimal exacta, al margen del solver: **Verificado en Decimal**. La última insignia indica cómo terminó la búsqueda: **Completado**, **Límite de tiempo** o **Límite de nodos**.
 
-1. **Cifras clave**: el plan en unos pocos números, **Base de los objetivos**, **Invertido después**, **No invertido**, **Efectivo elegido**, **Costes** y **Órdenes**, cada uno con un **?** que lo explica y, bajo el valor, las partes que lo componen. Junto a ellos, la caja **Cálculo** muestra cuánto tiempo trabajó el optimizador, el tiempo que se le permitió para cada objetivo y cuántos objetivos cerró.
-2. **Asignación por Activo**: para cada Activo, su parte objetivo junto a su parte después del plan, con su valor ideal $w_i\,R$, su valor después del plan $V_i$, la diferencia respecto al ideal $V_i - w_i\,R$, y el valor comprado.
-3. **Plan operativo**: los pasos a seguir, en orden. Primero el efectivo (**Efectivo disponible**, **Transferencia**, **Depósito**), luego los cambios de divisas que haces tú mismo, luego una tabla de órdenes por bróker, con la **Instrucción** que introducir en el bróker, el **Precio**, el **Importe de la orden** y la **Comisión**. Una conversión que el bróker hace por sí mismo cuando compras no tiene número: aparece encima de las órdenes de ese bróker como **Conversión automática**. Esta sección se muestra solo cuando el plan tiene algo que hacer.
-4. **Exposiciones – ideal vs real**: mapas y barras por país, tipo y sector, construidos a partir de las composiciones de los Activos. Los gráficos no cambian el plan.
-5. **Saldos por bróker y divisa**: cómo se mueve cada saldo de efectivo y qué queda.
-6. **Prueba y solver**: cómo se estableció el resultado. Las insignias de resultado, prueba y parada, el valor exacto de cada objetivo, las etapas del solucionador y los tiempos del backend.
+??? info "Avisos sobre un plan"
 
-**Asignación por Activo** y **Plan operativo** se abren al inicio; las demás secciones se abren a petición, y **Expandir todo** / **Contraer todo** las abre o cierra juntas. Sin plan (**Inviable con estas restricciones** o **Ningún plan dentro de los límites**), **Prueba y solver** es la única sección, y las cifras clave muestran solo la caja **Cálculo**.
+    - Cuando la búsqueda se detuvo en un límite, o por un error numérico dentro del solver, un aviso indica que puede
+      existir un plan mejor. Cuando solo se detuvo un desempate, indica que puede existir un plan igual de bueno.
+    - Si el redondeo deja a un bróker con un ligero déficit, un aviso indica cuánto más efectivo necesita ese bróker.
+    - Con importes de unos diez mil millones de unidades de una divisa o más, el solver puede perder precisión: la
+      herramienta puede detenerse con un error, o marcar el plan como **Óptimo local**.
+
+### 🚧 Cuando nada encaja
+
+- **Inviable con estas restricciones** con límites en los objetivos se lee como **Ninguna solución con estos límites**. Enumera
+  cada entrada con límite, cada una con un enlace al paso **Objetivos**. De lo contrario, enumera el efectivo que puede llegar a
+  los brókers, con un enlace al paso **Liquidez**. El planificador no elige qué relajar.
+- **Ningún plan dentro de los límites**: prueba una búsqueda más ligera, con menos activos o rutas, una **Compra máxima** más baja o un
+  **Incremento** mayor.
+- Un tiempo de espera agotado, una cola llena o un worker caído es un error de la plataforma, no una conclusión sobre tu escenario. Tu borrador
+  permanece intacto: inténtalo de nuevo más tarde y, si la herramienta no está disponible, consulta
+  [Configuración → Acerca de → Diagnóstico de plugins](../../settings/about/index.md).
+
+---
+
+## 🗂️ Cómo se organiza un plan
+
+**Asignación por partida** y **Plan operativo** empiezan abiertas; las demás secciones se abren a petición. **Expandir todo** y
+**Contraer todo** actúan sobre todas ellas a la vez.
+
+1. **Cifras clave**: **Base de los objetivos**, **Invertido después**, **Queda en liquidez**, **Liquidez elegida**, **Costes y comisiones**
+   y **Órdenes**, cada una con un **?** que la explica. Debajo de la mayoría de ellas, las partes que las componen. Junto a ellas,
+   la caja **Cálculo**: cuánto tiempo trabajó el optimizador, con sus límites.
+2. **Asignación por partida**: para cada activo, su **Parte objetivo** junto a su **Parte final**, su **Valor ideal**,
+   su **Valor final** y su **Diferencia con el ideal**. Las dos últimas filas, **Liquidez libre** y **Costes de la base**, completan el
+   100 % de la base. Cuando una entrada tiene un límite, aparecen las columnas **Mínimo** y **Máximo**.
+3. **Plan operativo**: los pasos a seguir, en orden: el efectivo (**Efectivo disponible**, **Transferencia**, **Depósito**),
+   los cambios de divisas que haces tú mismo y, después, una tabla de órdenes por bróker. Una conversión que hace el bróker cuando compras
+   se muestra encima de sus órdenes como **Conversión automática**.
+4. **Exposiciones – ideal vs real**: mapas y barras por país, tipo y sector, a partir de las composiciones de los activos.
+   No modifican el plan.
+5. **Saldos por bróker y divisa**: cómo evoluciona cada saldo de efectivo y qué queda.
+6. **Prueba y solver**: las insignias de resultado, demostración y parada, el valor exacto de la puntuación, los desempates en su
+   orden, las etapas del solver y los tiempos. **Prueba y tiempos**, en la parte superior del resultado, abre la sección.
+
+!!! example "Leer una fila de Asignación por partida"
+
+    La base de los objetivos es 1.000,00 EUR y un ETF tiene un objetivo del 60 %. Su **Valor ideal** es 600,00; el plan
+    compra 11 unidades a 52,00, así que su **Valor final** es 572,00 y su **Diferencia con el ideal** −28,00.
+
+Sin un plan (**Inviable con estas restricciones** o **Ningún plan dentro de los límites**), **Prueba y solver** es la
+única sección, y las cifras clave muestran solo la caja **Cálculo**.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="tools" data-name="pac-result-plan" alt="El plan operativo: pasos numerados, primero las transferencias y el depósito que llevan el efectivo a un bróker, luego un cambio de divisa con su tipo, cada uno con su importe; después las órdenes de ese bróker, con Instrucción, Precio, Importe de la orden y Comisión; y las órdenes del siguiente bróker">
+    <img class="gallery-img" data-category="tools" data-name="pac-result-plan" alt="El Plan operativo: pasos numerados, primero las transferencias y el depósito que llevan el efectivo a un bróker, luego un cambio de divisas con su tipo de cambio, cada uno con su importe; después las órdenes de ese bróker, con Instrucción, Precio, Importe de la orden y Comisión; y las órdenes del siguiente bróker">
 </div>
-
-Haz clic en una orden, o en su botón **Detalle**, para abrir su detalle: la instrucción, la cantidad económica, los precios usados (precio de origen, precio medio y precio de cargo con el margen sobre el precio), el débito de efectivo y la comisión, las conversiones que la pagan, y la prioridad, el límite y los mínimos de su ruta. **Mostrar procedencia** enumera de dónde proviene cada valor, **Copiado** o **Manual**, con la fecha y hora de la copia o de tu introducción.
-
-**Prueba y tiempos**, en la parte superior del resultado, abre **Prueba y solver** y se desplaza hasta él.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="tools" data-name="pac-result-proof" alt="La sección Prueba y solucionador: las insignias de Resultado, Prueba y Parada; el valor exacto de cada objetivo, en orden, con el desempate final; la tabla de Etapas del solucionador; los Tiempos del backend; y Dónde se fue el tiempo, una barra de las fases del cálculo">
+    <img class="gallery-img" data-category="tools" data-name="pac-result-proof" alt="La sección Prueba y solver: las insignias de Resultado, Demostración y Parada; el valor exacto de la Puntuación, con su λ, Distancia en dinero y Costes y comisiones; los desempates en orden, Menos operaciones, Prioridad de brókeres y fuentes y un orden fijo de activos y brókers; la tabla de Etapas del solver; los Tiempos del backend; y Reparto del tiempo, una barra de las fases del cálculo">
 </div>
 
-Cada cifra proviene de la contabilidad del backend; la interfaz no suma nada. Con el modo privacidad activado (consulta [Preferencias de usuario](../../settings/preferences.md)), el resultado oculta lo que revelaría cuánto posees: cada importe (cifras clave, valores, saldos, importes de órdenes, comisiones y costes, y los valores de objetivo y del solucionador medidos en dinero, incluida la **distancia L2**), cada cantidad y los límites de compra de una ruta (**Compra mínima**, **Compra obligatoria**, **Compra máxima**). Los importes de los problemas enumerados cuando un cálculo no pudo comenzar también se ocultan. Los precios de mercado, tipos de cambio, porcentajes (objetivos, partes, pesos de exposición, spreads y márgenes sobre el precio), incrementos, prioridades, recuentos y fechas permanecen visibles, porque no dicen nada sobre cuánto posees.
+### 🔎 Una orden en detalle
+
+Haz clic en una orden, o en su botón **Detalle**. El detalle muestra la instrucción, la cantidad, los precios usados (origen,
+medio y con el margen sobre el precio), el cargo en efectivo y la comisión, las conversiones que la financian y la prioridad, el límite y
+los mínimos de su ruta. **Mostrar procedencia** enumera de dónde vino cada valor, **Copiado** o **Manual**, con su
+fecha y hora.
+
+---
+
+## 🙈 Modo privacidad
+
+Todas las cifras vienen del backend; la página no suma nada. Con el modo privacidad activado
+([Preferencias de usuario](../../settings/preferences.md)), el resultado oculta lo que revelaría cuánto posees:
+
+- **oculto**: todos los importes, incluidas la **Puntuación** y la **Distancia en dinero**, todas las cantidades, y la **Compra mínima** y la **Compra máxima** de una ruta;
+- **visible**: precios de mercado, tipos de cambio, porcentajes, el $\lambda$, incrementos, prioridades, recuentos y fechas.
+
+Lo mismo se aplica en los pasos: las sumas de los límites, **Revisa los límites**, el **Coste máximo aceptable** y la
+cifra **Personalizada** quedan ocultos.
+
+---
+
+## 🔗 Relacionado
+
+- 🧮 **[Asignador PAC](index.md)** — resumen del planificador
+- 🧠 **[Estrategia y cálculo](strategy.md)** — la puntuación y la fidelidad a los objetivos
+
+<nav class="lf-step-nav" markdown>
+[← 4. Estrategia y cálculo](strategy.md){ .lf-step-nav__prev }
+</nav>

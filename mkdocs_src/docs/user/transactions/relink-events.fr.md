@@ -1,21 +1,64 @@
 # 🔁 Relier les événements {: #relink-events }
 
-Un dividende, un paiement d'intérêts ou un ajustement peut être lié à l'**événement** de l'actif (le dividende annoncé par le fournisseur, une division…). Le lien est perdu lorsque la [modification de la devise d’un actif](../assets/create-edit/edit.md#changing-the-currency) supprime les événements vers lesquels il pointait, et un dividende que vous avez enregistré avant le téléchargement de son événement n'en a jamais eu. **Relier les événements**, dans la barre d'outils au-dessus du tableau, trouve ces transactions et propose l'événement à lier.
+Un dividende, un paiement d'intérêts ou un ajustement peut être lié à l'**événement** de l'actif : le dividende annoncé par le fournisseur, une division… **Relier les événements** trouve les transactions sans événement et propose l'événement à lier.
 
-La fenêtre liste vos **dividendes, intérêts et ajustements** qui ont un actif et aucun événement, sur les courtiers où vous êtes au moins Éditeur, les plus récents en premier. Chaque ligne indique l'actif, la date, le type et ce qui a été trouvé :
+Une transaction perd son événement lorsque [le changement de devise d'un actif](../assets/create-edit/edit.md#changing-the-currency) supprime cet événement. Un dividende que vous avez enregistré avant que son événement ne soit téléchargé n'en a jamais eu.
 
-| Ce que vous voyez | Signification | Ce que vous pouvez faire |
-|--------------|---------|-----------------|
-| **Un événement ce jour-là** | Exactement un événement du même actif, le même jour, du type correspondant | **Lier** la ligne |
-| **Aucun événement ce jour-là** | L'actif n'a aucun événement de ce type ce jour-là | Rien ici : ajoutez l'événement, ou liez-en un autre dans la transaction |
-| **N événements ce jour-là** | Plus d'un candidat | Rien ici : LibreFolio ne devine jamais. Choisissez le bon dans la transaction |
+---
 
-**Lier toutes les lignes avec un seul événement** lie d'un coup toutes les lignes du premier type, en un seul enregistrement : si l'une est refusée, aucune n'est liée. Rien n'est lié tant que vous ne cliquez pas.
+## 🔗 Lier les événements
 
-!!! info "L'événement doit être à la même date"
+1. Sur la page **Transactions**, cliquez sur **Relier les événements** dans la barre d'outils au-dessus du tableau.
+2. Lisez les trois groupes (ci-dessous) : chaque ligne associe une transaction à l'événement qu'elle pourrait recevoir.
+3. **Relier** une ligne, **Choisir l'événement** lorsqu'il y en a plusieurs, ou **Créer l'événement** lorsqu'il n'y en a aucun.
 
-    Un candidat n'est proposé que s'il est **daté du même jour** que la transaction. Il doit aussi concerner le même actif et être du type correspondant : un dividende avec un dividende, un paiement d'intérêts avec un événement d'intérêts, un ajustement avec un ajustement de prix ou une division.
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="transactions" data-name="relink-events-modal" alt="La fenêtre Relier les événements avec ses trois groupes, Avec un événement, Sans événement et Plusieurs événements : chaque ligne contient la transaction, sa date et son mouvement, l'événement trouvé et l'action, Relier, Créer l'événement ou Choisir l'événement" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
-    Par exemple, vous avez enregistré un dividende le **12 mars**. Un événement du même actif daté du **12 mars** est proposé. Un événement daté du **10 mars** ne l'est **pas**, même s'il est le seul à proximité : la ligne affiche *Aucun événement ce jour-là*.
+La fenêtre liste, du plus récent au plus ancien, vos **dividendes, paiements d'intérêts et ajustements** qui portent sur un actif et n'ont aucun événement, chez les courtiers où vous êtes au moins éditeur. Rien n'est lié tant que vous ne cliquez pas.
 
-    C'est ce qui se produit lorsque votre courtier a crédité le dividende quelques jours après l'événement. Ouvrez la transaction et choisissez vous-même l'événement dans **Événement lié** ([Formulaire de transaction](form.md)).
+| Groupe | Signification | Ce que vous pouvez faire |
+|-------|---------|-----------------|
+| **Avec un événement** | Exactement un événement du même actif, le même jour, du type correspondant | **Relier** la ligne, ou **Tout relier** |
+| **Sans événement** | L'actif n'a aucun événement de ce type ce jour-là | **Créer l'événement** (ou **Tout créer**) : saisissez sa valeur ; l'événement est créé et la ligne liée |
+| **Plusieurs événements** | Plus d'un candidat | **Choisir l'événement** : choisissez-en un dans la liste, puis **Relier** |
+
+Un groupe sans transaction n'est pas affiché. L'action de chaque ligne figure aussi dans le menu contextuel (clic droit) ; sur un téléphone, appuyez longuement dessus.
+
+!!! example "Un dividende du 12 mars"
+
+    Vous avez enregistré un dividende de 25,00 EUR le 12 mars. L'actif possède un événement de dividende daté du 12 mars : la ligne se trouve dans **Avec un événement**, et **Relier** les associe.
+
+---
+
+## ☑️ Agir sur plusieurs lignes
+
+- **Tout relier** et **Tout créer** agissent sur les lignes qui restent après les filtres du groupe et indiquent le nombre de lignes concernées.
+- Pour n'agir que sur certaines lignes, cochez-les dans les deux premiers groupes. La barre au-dessus des tableaux affiche **Relier** et **Créer l'événement**, chacune de ces actions indiquant le nombre de lignes qu'elle traite.
+- Les lignes liées quittent la liste. Les autres lignes cochées restent cochées ; ainsi, après **Relier**, la barre propose toujours **Créer l'événement** pour les lignes restantes.
+
+Lorsque vous faites défiler la fenêtre vers le bas, la barre se déplace en bas de la fenêtre ; sur cette barre, **Échap** efface la sélection et laisse la fenêtre ouverte.
+
+??? info "Quand un lien est refusé"
+
+    - **Tout relier** lie ses lignes en une seule sauvegarde : si l'une d'elles est refusée, aucune n'est liée.
+    - Après **Créer l'événement**, une ligne n'est liée que si, à ce moment-là, son jour compte exactement un événement correspondant. Une ligne qui aboutit à plusieurs événements attend **Choisir l'événement**.
+    - Si le lien est refusé, les événements créés sont conservés et les lignes apparaissent sous **Avec un événement**, prêtes à être reliées avec **Relier**.
+
+---
+
+## 📅 L'événement doit tomber le même jour
+
+Un candidat n'est proposé que s'il tombe **le même jour** que la transaction, pour le même actif et du type correspondant : un dividende avec un dividende, un paiement d'intérêts avec un événement d'intérêts, un ajustement avec un ajustement de prix ou une division.
+
+!!! example "Un dividende crédité deux jours plus tard"
+
+    Votre courtier a crédité le dividende le **12 mars** ; l'événement est daté du **10 mars**. La ligne se trouve dans **Sans événement**, avec l'événement *à créer*. Pour utiliser à la place l'événement du 10 mars, ouvrez la transaction et choisissez-le vous-même dans **Événement lié** ([Formulaire de transaction](form.md)).
+
+---
+
+## 🔗 Voir aussi
+
+- 💸 **[Transactions](index.md)** — la liste, ses filtres et ses actions
+- ✏️ **[Changer la devise](../assets/create-edit/edit.md#changing-the-currency)** — ce qui supprime les événements d'un actif

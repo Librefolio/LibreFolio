@@ -20,6 +20,7 @@ Les tuiles sous le tableau comptabilisent ce qui sera réellement importé ; **T
 - **Avertissements et notes** : **Continuer** liste d’abord les avertissements, puis les notes ; lisez-les, puis cliquez sur **Continuer quand même**. Un avertissement concernant des lignes que l’importateur a omises, parce qu’il ne les connaît pas ou ne peut pas les lire, comporte un lien pour ouvrir un ticket sur GitHub.
 - **Un fichier a échoué** : une bannière en indique la raison. Corrigez son plugin dans **Sélectionner les fichiers**, puis analysez à nouveau. **Tout réanalyser** n’apparaît dans l’analyse qu’une fois qu’au moins un fichier a été lu ; si aucun ne l’a été, revenez à **Sélectionner les fichiers** et cliquez sur **Analyser (N)**.
 
----
-
-Retour à [Comment importer des transactions](index.md)
+<nav class="lf-step-nav" markdown>
+[← Étape 2 : Sélectionner les fichiers](select-files.md){ .lf-step-nav__prev }
+[Étapes qui n’apparaissent qu’en cas de besoin →](extra-steps.md){ .lf-step-nav__next }
+</nav>

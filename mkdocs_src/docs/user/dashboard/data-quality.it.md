@@ -1,35 +1,130 @@
 # 🌡️ Banner di qualità dei dati {: #data-quality-banner }
 
-Se alla data finale mancano prezzi o tassi FX, in alto compare un banner che spiega quali asset non è stato possibile valutare.
+I tuoi numeri valgono quanto i prezzi e i tassi di cambio che ci stanno dietro. Quando uno di essi manca o è obsoleto alla
+data finale, un banner sopra le schede KPI indica quali asset o coppie di valute sono interessati, e i suoi pulsanti risolvono ciò che si può
+risolvere da qui.
+
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="dashboard" data-name="data-quality-banner" alt="Banner di qualità dei dati della Dashboard con link per singolo asset">
+    <img class="gallery-img" data-category="dashboard" data-name="data-quality-banner" alt="Banner di qualità dei dati nella dashboard con link per singolo asset: due asset con prezzi obsoleti e una coppia con tassi di cambio mancanti" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
- Gli asset privi di un provider dei prezzi (inseriti manualmente, come i progetti di crowdfunding immobiliare) sono valutati al prezzo del loro ultimo acquisto o della loro ultima vendita, a meno che tu non inserisca un prezzo più recente — questo è intenzionale e non genera un avviso. Un asset che ha un provider dei prezzi ma alla data finale è ancora privo di un prezzo di mercato, a più di due settimane dal tuo primo acquisto, viene anch'esso valutato nel frattempo al prezzo del suo ultimo acquisto o della sua ultima vendita, e il banner lo elenca: per esempio un'obbligazione acquistata all'emissione, prima della sua prima quotazione.
-
-Una rettifica registra quanto sono costate le unità, mai un prezzo. Lo stesso fa un trasferimento, con un'eccezione: per un asset che non ha ancora nient'altro — nessun prezzo di mercato, nessun acquisto o vendita, nessuna rettifica, nessun trasferimento in uscita precedente — il costo che hai dato a un trasferimento in entrata vale come suo prezzo, una stima, finché un prezzo reale o un'operazione non lo sostituisce. Un tale asset è valutato a quel costo convertito al tasso di cambio di ogni giorno, quindi il suo valore si muove con il tasso, e il banner lo tratta come un asset valutato al suo ultimo acquisto o alla sua ultima vendita: per un asset dotato di provider dei prezzi, viene elencato a più di due settimane dall'arrivo del trasferimento, se è ancora privo di un prezzo di mercato. Un asset quotato spostato tra i tuoi broker mantiene il suo prezzo di mercato. Un asset che detieni senza alcun prezzo — nessun prezzo di mercato, nessun acquisto o vendita e nessun trasferimento di quel tipo, come uno ricevuto tramite una rettifica — è valutato a quanto ti è costato, quando quel costo è noto, senza plusvalenze o minusvalenze non realizzate. Per un asset manuale questo è intenzionale e non genera alcun avviso; per un asset dotato di provider dei prezzi, da più di due settimane dal tuo primo acquisto, il banner lo elenca come *valutato al costo* finché non ottiene un prezzo.
-
-Il banner ti avvisa anche quando un asset che detieni ha un provider dei prezzi ma il suo prezzo più recente è **più vecchio di una settimana** alla data finale: fai clic su **Sincronizza prezzi** per recuperare i prezzi mancanti, e l'avviso scompare una volta che sono aggiornati. Gli asset manuali non vengono mai segnalati in questo modo, dato che non c'è nulla da sincronizzare.
-
-Lo stesso vale per i **tassi di cambio obsoleti**. Quando il portafoglio è valutato alla data finale con un tasso di cambio il cui tasso memorizzato più recente è **più vecchio di una settimana**, una riga di avviso elenca le coppie di valute interessate, con un unico pulsante **Sincronizza tassi** per tutte. Se la sincronizzazione riesce ma il provider non ha ancora un tasso più recente, un avviso lo dice — *Il provider non ha ancora tassi più recenti per USD → EUR: riprova più tardi* — invece di un semplice messaggio di successo; riprova più tardi, e la riga scompare una volta che viene memorizzato un tasso più recente.
-
-Elenca anche gli asset con un **valore di acquisto mancante**: un trasferimento o una rettifica che ha portato unità senza un costo di carico. LibreFolio non può sapere quanto sono costate quelle unità, quindi le conta a zero nel tuo valore di acquisto e mostra il costo medio e il P&L latente di quella posizione come non disponibili (`—`). Per risolvere, trova quel trasferimento o quella rettifica tra le tue [transazioni](../transactions/index.md) e assegnagli il suo costo di carico.
-
-Ti avvisa anche dei **codici valuta che non sono codici ISO**: un numero o un nome, come `978` o `EURO`, salvato così come digitato da una versione precedente di LibreFolio. LibreFolio salva solo codici come `EUR`, quindi gli importi in un tale valore non possono essere convertiti, e una riga che lo contiene non può essere salvata di nuovo dopo una modifica finché il suo codice non viene corretto. L'avviso indica il valore e il codice che rappresenta (`978` è `EUR`), e non elenca alcun tasso di cambio da aggiungere per esso, dato che nessuno sarebbe d'aiuto. Quando il valore è la tua valuta predefinita, ti dice di sceglierla di nuovo in **Impostazioni › Preferenze**. Il tuo amministratore può elencare ogni valore di questo tipo con `./dev.py db currencies` ([Strumenti di amministrazione CLI](../../admin/cli_tools/index.md), «Codici valuta che non sono codici ISO»).
-
-Segnala anche, senza chiederti di correggere nulla, i **trasferimenti tra broker che possiedi con quote diverse**: ogni lato conta alla quota del proprio broker, quindi ciò che esce da un broker e ciò che arriva all'altro differiscono, e LibreFolio conta quella differenza come guadagno o perdita.
-
-I tassi di cambio vengono verificati per ogni transazione fino alla data finale — ogni acquisto, vendita e movimento di cassa è convertito al tasso della propria data — e, per valutare ciò che detieni, in ogni giorno del periodo visualizzato: i tuoi titoli, e anche la liquidità che tieni in un'altra valuta, valutata ogni giorno al tasso di quel giorno. Quando una coppia FX configurata con un provider non ha **alcun tasso** per alcune di quelle date, il banner la elenca con l'intervallo delle date mancanti. LibreFolio converte un importo con il tasso più recente alla data o a una data precedente, per quanto vecchio, quindi queste date cadono *prima* del primo tasso memorizzato della coppia — spesso ben prima del periodo visualizzato, perché ogni transazione passata contribuisce a totali quali il P&L totale e il valore di acquisto. Fai clic su **Sincronizza tassi** per riempirle:
-
-- LibreFolio scarica quell'intervallo di date con **una settimana extra su ciascun lato** (mai oltre oggi), qualunque periodo stia mostrando la dashboard. La settimana extra copre i fine settimana e i giorni festivi, quando i provider non pubblicano nulla: un tale giorno al bordo dell'intervallo prende quindi il tasso del giorno lavorativo precedente.
-- Una volta terminato il download, la dashboard si aggiorna e un messaggio riporta il risultato per ogni coppia.
-- Se il download va a buon fine ma le stesse coppie sono ancora segnalate, il provider non ha tassi per le date ancora mancanti — tipicamente perché precedono l'inizio della sua cronologia. Il messaggio diventa allora un avviso che lo dice: inserisci quei tassi a mano nell'[editor dati](../fx/detail/data-editor.md) della coppia.
-
-Le coppie con soli tassi manuali (senza provider) ricevono un avviso proprio: il suo pulsante **Visualizza FX** apre la pagina della prima coppia elencata, dove aggiungi tu stesso i tassi.
-
-!!! tip "Compila in una volta l'intera storia di una coppia"
-
-    Apri la [pagina FX](../fx/index.md), scegli l'intervallo **All** e fai clic su [Sincronizza tutto](../fx/sync.md): LibreFolio scarica tutto ciò che i provider pubblicano per le tue coppie, fino a oggi. Una coppia che aggiungi con un provider lo fa da sola — vedi [Aggiungere una coppia di valute](../fx/add-pair.md).
 
 ---
 
-*[⬅️ Torna alla dashboard](index.md)*
+## 💲 Prezzi {: #prices }
+
+### 🕰️ Valorizzato all'ultimo acquisto o all'ultima vendita {: #latest-trade }
+
+Un asset privo di un provider di prezzi (inserito a mano, come un progetto di crowdfunding immobiliare) è valorizzato al prezzo
+del suo ultimo acquisto o della sua ultima vendita, a meno che tu non inserisca personalmente un prezzo più recente. È intenzionale: nessun avviso.
+
+Un asset che ha un provider di prezzi ma che alla data finale non ha ancora un prezzo di mercato, a più di due settimane dal tuo
+primo acquisto, viene nel frattempo valorizzato allo stesso modo, e il banner lo elenca: per esempio un'obbligazione acquistata
+all'emissione, prima della sua prima quotazione.
+
+### 🧾 Valorizzato al costo {: #valued-at-cost }
+
+Una rettifica registra quanto sono costate le quote, mai un prezzo, e lo stesso vale per un trasferimento, con un'eccezione:
+
+- **Un trasferimento verso un asset che non ha ancora nient'altro** — nessun prezzo di mercato, nessun acquisto o vendita, nessuna rettifica, nessuna
+  uscita precedente. Il costo che gli hai attribuito vale come suo prezzo, una stima, finché un prezzo o uno scambio reale non lo sostituisce. Il suo valore
+  varia con il tasso di cambio di ogni giorno, e il banner lo tratta come un asset valorizzato al suo ultimo acquisto o all'ultima vendita:
+  con un provider di prezzi, viene elencato a partire da due settimane dopo l'arrivo del trasferimento.
+- **Un asset quotato spostato tra i tuoi broker** mantiene il suo prezzo di mercato.
+- **Un asset senza alcun prezzo** (nessun prezzo di mercato, nessun acquisto o vendita e nessun trasferimento di questo tipo, come uno ricevuto
+  tramite una rettifica) è valorizzato a quanto ti è costato, quando tale costo è noto, senza plusvalenze o minusvalenze non realizzate. Per un asset
+  manuale è intenzionale; con un provider di prezzi, il banner lo elenca come *valorizzato al costo* a partire da due settimane dopo
+  che l'hai acquisito per la prima volta, finché non ottiene un prezzo.
+
+### 🔄 Prezzi obsoleti {: #old-prices }
+
+Un asset con un provider di prezzi il cui ultimo prezzo è **più vecchio di una settimana** alla data finale viene elencato. Fai clic su **Sincronizza
+prezzi**: l'avviso scompare una volta che i prezzi sono aggiornati. Gli asset manuali non vengono mai segnalati in questo modo, poiché non
+c'è nulla da sincronizzare.
+
+---
+
+## 💱 Tassi di cambio {: #rates }
+
+### 🔄 Tassi obsoleti {: #old-rates }
+
+Quando il portafoglio viene valorizzato alla data finale con un tasso il cui ultimo valore memorizzato è **più vecchio di una settimana**, una
+riga elenca le coppie, con un unico pulsante **Sincronizza tassi** per tutte. Se il provider non ha ancora un tasso più recente, un avviso
+lo segnala invece di un semplice esito positivo, ad esempio *Il provider non ha ancora tassi più recenti per USD → EUR: riprova più tardi*; la
+riga scompare una volta che viene memorizzato un tasso più recente.
+
+### 🕳️ Tassi mancanti {: #missing-rates }
+
+Ogni transazione fino alla data finale viene convertita al tasso della propria data, e ciò che possiedi, inclusa la liquidità in un'altra
+valuta, viene convertito al tasso di ogni giorno del periodo visualizzato. Quando una coppia con un provider non ha **alcun tasso** per alcune di
+quelle date, il banner la elenca con l'intervallo delle date mancanti.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="data-quality-sync-rates" alt="Il banner di qualità dei dati con il pulsante Sincronizza tassi sopra una riga che indica due coppie e l'intervallo delle loro date mancanti" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+Un importo viene convertito con il tasso più recente alla sua data o precedente, per quanto vecchio. Le date mancanti si collocano quindi
+*prima* del primo tasso memorizzato della coppia, spesso molto prima del periodo visualizzato: ogni transazione passata contribuisce a totali
+quali il P&L totale e il valore di acquisto.
+
+Fai clic su **Sincronizza tassi** per colmarle:
+
+- LibreFolio scarica quell'intervallo con **una settimana in più su ciascun lato** (mai oltre oggi), qualunque periodo
+  mostri la dashboard. La settimana extra copre i fine settimana e i giorni festivi: un giorno al bordo dell'intervallo assume il tasso del
+  giorno lavorativo precedente.
+- Terminato il download, la dashboard si aggiorna e un messaggio riporta il risultato per ciascuna coppia.
+- Se le stesse coppie risultano ancora segnalate, il provider non ha tassi per quelle date, tipicamente perché precedono
+  l'inizio della sua cronologia. Il messaggio lo indica: inserisci quei tassi a mano nell'[Editor dati](../fx/detail/data-editor.md)
+  della coppia.
+
+Le coppie con soli tassi manuali (senza provider) ricevono un avviso dedicato: il relativo pulsante **Vedi FX** apre la pagina della
+prima coppia elencata, dove aggiungi i tassi tu stesso.
+
+!!! tip "Compila in una volta sola l'intera cronologia di una coppia"
+
+    Apri la [pagina FX](../fx/index.md), scegli l'intervallo **Tutto** e fai clic su [Sincronizza tutto](../fx/sync.md): LibreFolio scarica tutto ciò che i provider pubblicano per le tue coppie, fino a oggi. Una coppia che aggiungi con un provider lo fa da sola — vedi [Aggiungere una coppia di valute](../fx/add-pair.md).
+
+---
+
+## 🧾 Dati da correggere nelle tue transazioni {: #fix-transactions }
+
+### ❓ Valore di acquisto mancante {: #missing-cost }
+
+Un trasferimento o una rettifica hanno introdotto quote senza un costo di carico. LibreFolio non può sapere quanto siano costate quelle quote, quindi
+le conta a zero nel tuo valore di acquisto e mostra il costo medio e il P&L latente di quella posizione come non disponibili
+(`—`). Per correggerlo, individua quel trasferimento o quella rettifica tra le tue [transazioni](../transactions/index.md) e attribuisci il relativo
+costo di carico.
+
+### 🔤 Codici valuta che non sono codici ISO {: #non-iso-codes }
+
+LibreFolio salva solo codici come `EUR`. Un importo espresso con un numero o un nome come `978` o `EURO` non può essere
+convertito, e una riga che lo contiene non può essere salvata di nuovo dopo una modifica finché il suo codice non viene corretto. L'avviso indica
+il valore e il codice che rappresenta (`978` è `EUR`) e non offre alcun tasso di cambio da aggiungere, poiché non servirebbe.
+
+- Quando il valore è la tua valuta predefinita, l'avviso ti dice di sceglierla di nuovo in **Impostazioni › Preferenze**.
+- Il tuo amministratore può elencare tutti questi valori con `./dev.py db currencies`
+  ([Codici valuta che non sono codici ISO](../../admin/cli_tools/currency_codes.md#currency-codes)).
+
+??? info "Dati da una versione precedente"
+
+    Tali codici sono stati salvati così come digitati da una versione precedente di LibreFolio.
+
+---
+
+## ℹ️ Trasferimenti tra broker con quote diverse {: #different-shares }
+
+Il banner li segnala senza chiederti di correggere nulla. Ciascun lato del trasferimento è conteggiato secondo la
+[quota di proprietà](../brokers/sharing.md) del rispettivo broker, quindi ciò che esce da un broker e ciò che arriva all'altro differiscono, e LibreFolio
+conta quella differenza come una plusvalenza o minusvalenza.
+
+!!! example "Un trasferimento da un broker condiviso"
+
+    Sposti 1.000 € da un broker che possiedi al 50 % a uno che possiedi al 100 %. Nei tuoi totali escono 500 € e arrivano
+    1.000 €: la differenza di 500 € conta come plusvalenza.
+
+---
+
+## 🔗 Correlati
+
+- 📊 **[Dashboard](index.md)** — la pagina in cui si trova il banner
+- 💱 **[Sincronizzazione FX](../fx/sync.md)** — il download dei tassi di cambio
+- 🤝 **[Condivisione broker](../brokers/sharing.md)** — le quote di proprietà

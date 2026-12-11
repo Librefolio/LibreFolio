@@ -8,6 +8,8 @@ Gli indicatori di momentum misurano la **velocità e la persistenza** dei movime
 
 Matematicamente, la maggior parte degli indicatori di momentum sono derivate discrete o derivate riscalate del prezzo (o di un altro oscillatore, come nel caso dello Stochastic RSI). Oscillano all'interno di un intervallo limitato o approssimativamente limitato, il che li rende candidati naturali per l'interpretazione di **ipercomprato/ipervenduto** e l'analisi delle **divergenze** (il prezzo fa un nuovo massimo mentre il momentum no).
 
+**Come filtri**, la maggior parte parte da una differenza, un filtro passa-alto che elimina il livello lento del prezzo. Smussata a sua volta, come in [MACD](macd.md) e [PPO](ppo.md), diventa un filtro passa-banda; gli altri la riscalano in un intervallo limitato, come fa l'[RSI](rsi.md) con il suo duty cycle di guadagni e perdite.
+
 ---
 
 ## 📋 Indicatori in Questa Categoria

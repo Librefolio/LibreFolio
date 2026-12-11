@@ -140,6 +140,8 @@ Un grafico del drawdown rappresenta $DD_t$ nel tempo. È sempre zero o negativo,
 - Vedere con quale frequenza si verificano i drawdown
 - Confrontare i pattern di recupero tra strategie diverse
 
+Sul grafico dell'asset questo è il segnale **Drawdown dal massimo**. Visto come filtro, divide la serie per un rivelatore di picco con tenuta — vedi [Drawdown attuale](current-drawdown.md#signal-processing-equivalent).
+
 ---
 
 ## 🔗 Correlati {: #related }

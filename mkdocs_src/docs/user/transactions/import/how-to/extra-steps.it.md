@@ -37,9 +37,9 @@ A seconda di ciò che trova **Analizza**, fino a tre passaggi possono precedere 
       **Applica correzione**. Una commissione o un'imposta può appartenere a **Nessuno strumento (addebito del broker)**.
     - **Dividila**: separa il prezzo dalle commissioni, dalle imposte o dagli interessi maturati indicati nella
       nota contrattuale. Ogni addebito diventa una **Commissione** o un'**Imposta** (gli interessi maturati sono una
-      **Commissione**) [collegata all'operazione](../../form.md): nell'editor bulk resta sotto
+      **Commissione**) [collegata all'operazione](../../form.md#linked-charges): nell'editor bulk resta sotto
       l'operazione, in un gruppo chiuso che si apre con il chip **N spese**
-      ([Spese collegate nel workspace](../../bulk-workspace.md)), e resta collegata una volta
+      ([Spese collegate nel workspace](../../bulk-workspace.md#bulk-linked-charges)), e resta collegata una volta
       salvata. Se deselezioni l'operazione in **Revisione**, o lì è deselezionata perché duplicata, le sue spese
       arrivano come righe a sé. Un'importazione non collega mai righe che hai salvato prima.
     - **Mantieni come registrata**: accetta ciò che ha letto l'importatore.
@@ -68,6 +68,7 @@ A seconda di ciò che trova **Analizza**, fino a tre passaggi possono precedere 
     I gruppi sono elencati sotto **Sovrapposizione totale** (copie identiche) e **Sovrapposizione parziale** (qualcosa
     differisce).
 
----
-
-Torna a [Come importare le transazioni](index.md)
+<nav class="lf-step-nav" markdown>
+[← Passaggio 3: Analizza](parse.md){ .lf-step-nav__prev }
+[Passaggio 4: Revisione →](review.md){ .lf-step-nav__next }
+</nav>

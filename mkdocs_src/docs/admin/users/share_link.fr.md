@@ -1,5 +1,14 @@
 # 🌐 Partager un lien
 
+Un lien d'invitation ou de réinitialisation du mot de passe, une fois créé, s'affiche dans le même panneau : vous vérifiez d'où il part, puis vous le copiez ou laissez LibreFolio l'envoyer par e-mail.
+
+<div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="users-invite-link" alt="L'adresse du serveur, le lien et ses actions"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+---
+
 ## 🌐 L'adresse du serveur d'un lien {: #server-address }
 
 Les liens d'invitation et de réinitialisation du mot de passe s'affichent dans le même panneau :
@@ -14,10 +23,17 @@ Lorsque vous modifiez l'adresse, une demi-seconde après que vous avez cessé de
 | *Vérification que ce LibreFolio répond à cette adresse…* | La vérification est en cours |
 | *Cette instance répond à cette adresse.* | Le lien atteint ce LibreFolio |
 | *Quelque chose répond à cette adresse, mais pas cette instance : vérifiez avant de partager.* | Un autre LibreFolio y répond : probablement pas l'adresse que vous vouliez |
-| *Cette adresse n'a pas pu être vérifiée depuis ce navigateur : vous pouvez tout de même partager le lien.* | Le navigateur n'a pas chargé l'image. Rien n'y répond (une adresse erronée ou fermée, ou pas de réponse en 8 secondes) ; une page `https://` vérifie une adresse `http://`, ce que le navigateur bloque ; une page sur une adresse publique vérifie une adresse locale, ce que certains navigateurs bloquent ou n'autorisent qu'après avoir demandé votre permission ; une instance bloquée ne sert pas l'image ; ou un LibreFolio plus ancien répond, ce qui ne peut pas être vérifié |
+| *Cette adresse n'a pas pu être vérifiée depuis ce navigateur : vous pouvez tout de même partager le lien.* | Le navigateur n'a pas chargé l'image ([pourquoi](#probe-unverifiable)) |
 | *Saisissez une adresse commençant par http:// ou https://, sans ? ni #.* | Ce n'est pas une adresse : **Copier** reste désactivé jusqu'à ce que vous la corrigiez |
 
 Quel que soit le résultat, sauf une adresse qui n'en est pas une, vous pouvez copier le lien : la vérification n'est qu'un conseil. De retour sur l'adresse saisie, le message disparaît. Fonctionnement : [Sonde d'adresse](../../developer/architecture/security/address-probe.md#address-probe), pour les développeurs.
+
+### ❓ Pourquoi une adresse ne peut pas être vérifiée {: #probe-unverifiable }
+
+- Rien n'y répond : une adresse erronée ou fermée, ou pas de réponse en 8 secondes.
+- Une page `https://` vérifie une adresse `http://`, ce que le navigateur bloque.
+- Une page sur une adresse publique vérifie une adresse locale, ce que certains navigateurs bloquent ou n'autorisent qu'après avoir demandé votre permission.
+- Une instance bloquée ne sert pas l'image, et un LibreFolio plus ancien ne peut pas être vérifié.
 
 !!! tip "🌐 Définissez l'adresse une fois pour toutes"
 

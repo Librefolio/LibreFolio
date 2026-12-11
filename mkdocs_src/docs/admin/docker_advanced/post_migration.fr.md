@@ -31,4 +31,5 @@ Orphan broker folder: broker_reports/uploaded/broker_7
 ```
 
 Chaque correctif est `clean` (rien à faire), `would_apply` (simulation), `applied` ou `failed` ; il liste aussi une sauvegarde conservée, les erreurs et chaque transfert de titres envoyé à un courtier supprimé, avec le coût qu’il prend ou la raison pour laquelle il reste tel quel ([détails](../cli_tools/post_migration_fixes.md#post-migration-fixes)).
+
 Code de sortie `0` quand rien n’a échoué, simulation comprise ; `1` si un correctif, le contrôle d’intégrité ou la conversion de ces transferts a échoué.

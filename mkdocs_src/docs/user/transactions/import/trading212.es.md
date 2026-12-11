@@ -29,7 +29,7 @@ Para exportar tu extracto de transacciones desde Trading212:
 - Admite compras y ventas de acciones/ETF, dividendos, intereses sobre efectivo, depósitos y retiros.
 - Se admiten cuentas multidivisa.
 - Las transferencias entre tus propias cuentas se omiten sin avisar, ya que no cambian nada.
-- La retención de una fila, normalmente la de un dividendo, es un **Impuesto** [vinculado](../form.md) a la operación de esa fila.
+- La retención de una fila, normalmente la de un dividendo, es un **Impuesto** [vinculado](../form.md#linked-charges) a la operación de esa fila.
 
 ## 🔀 Desdoblamientos de acciones
 

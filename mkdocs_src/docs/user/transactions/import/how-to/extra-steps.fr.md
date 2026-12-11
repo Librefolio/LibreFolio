@@ -28,7 +28,7 @@ Selon ce que **Analyser** trouve, jusqu’à trois étapes peuvent précéder **
     Les lignes sont regroupées par question. Donnez une réponse à chacune :
 
     - **Corriger** : choisissez le type et, le cas échéant, le titre et la quantité, puis **Appliquer la correction**. Des frais ou un impôt peuvent relever de **Aucun instrument (frais du courtier)**.
-    - **Séparer** : séparez le prix des commissions, impôts ou intérêts courus indiqués sur votre avis d’opéré. Chaque charge devient des **Frais** ou un **Impôt** (les intérêts courus sont des **Frais**) [lié à l’opération](../../form.md) : dans l’éditeur groupé, il attend sous l’opération, dans un groupe fermé que la pastille **N frais** ouvre ([Frais liés dans l’espace de travail](../../bulk-workspace.md)), et il reste lié une fois enregistré. Si vous décochez l’opération dans **Vérification**, ou si elle y est décochée comme doublon, ses frais arrivent comme des lignes à part entière. Une importation ne lie jamais des lignes que vous avez enregistrées avant.
+    - **Séparer** : séparez le prix des commissions, impôts ou intérêts courus indiqués sur votre avis d’opéré. Chaque charge devient des **Frais** ou un **Impôt** (les intérêts courus sont des **Frais**) [lié à l’opération](../../form.md#linked-charges) : dans l’éditeur groupé, il attend sous l’opération, dans un groupe fermé que la pastille **N frais** ouvre ([Frais liés dans l’espace de travail](../../bulk-workspace.md#bulk-linked-charges)), et il reste lié une fois enregistré. Si vous décochez l’opération dans **Vérification**, ou si elle y est décochée comme doublon, ses frais arrivent comme des lignes à part entière. Une importation ne lie jamais des lignes que vous avez enregistrées avant.
     - **Conserver la ligne telle que consignée** : acceptez ce que l’importateur a lu.
 
     **Ligne N du fichier** affiche la ligne d’origine, et **Rétablir** annule une réponse. **Continuer** attend toutes les réponses ; **Conserver les N lignes restantes telles que lues** répond à toutes celles qui sont ouvertes.
@@ -51,6 +51,7 @@ Selon ce que **Analyser** trouve, jusqu’à trois étapes peuvent précéder **
 
     Les groupes sont listés sous **Chevauchement total** (copies identiques) et **Chevauchement partiel** (quelque chose diffère).
 
----
-
-Retour à [Comment importer des transactions](index.md)
+<nav class="lf-step-nav" markdown>
+[← Étape 3 : Analyser](parse.md){ .lf-step-nav__prev }
+[Étape 4 : Vérification →](review.md){ .lf-step-nav__next }
+</nav>

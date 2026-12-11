@@ -2,6 +2,11 @@
 
 **Dove:** la categoria indicata nella scheda **Impostazioni globali**.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="global-settings" alt="Impostazioni globali, scheda bloccata: le categorie a sinistra, ogni impostazione con il suo valore, poi lo stato dello scheduler, la sua pianificazione e le cache del server"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 **Nel file `.env`**, due variabili decidono, se impostate, solo finché non salvi l'impostazione per la prima volta: dal primo salvataggio, il tuo valore ha la precedenza, anche quando è di nuovo quello predefinito (`EUR`, `en`). Vedi [Variabili d'ambiente](../configuration_accounts/sign_ups.md#accounts).
 
 ```env
@@ -43,7 +48,11 @@ Il file più grande che gli utenti possono caricare, inclusi i report del broker
 
 ## 🧠 Spazio totale di LibreFolio (MB) {: #setting-librefolio-total-space-mb }
 
-Il numero massimo di megabyte che l'istanza può occupare: è la linea rispetto alla quale viene disegnata la barra dello spazio di **File**. `0` significa nessun limite: la barra mostra quindi il disco. Lo stesso campo si trova sotto quella barra, in **Avanzate**. `LIBREFOLIO_STORAGE_LIMIT_MB`, quando impostata, ha la precedenza e la blocca: il campo è di sola lettura e indica che è chi ospita l'istanza a impostarla ([Variabili d'ambiente](../configuration/backup_space.md#librefolio-storage-limit-mb)). **Apri le impostazioni**, in caso di rifiuto del limite, apre questa scheda con la riga evidenziata; la scheda resta bloccata. Vedi [La barra dello spazio](../backup_restore/space.md#space-used).
+Il numero massimo di megabyte che l'istanza può occupare: è la linea rispetto alla quale viene disegnata la barra dello spazio di **File**. `0` significa nessun limite: la barra mostra quindi il disco. Lo stesso campo si trova sotto quella barra, in **Avanzate**.
+
+`LIBREFOLIO_STORAGE_LIMIT_MB`, quando impostata, ha la precedenza e la blocca: il campo è di sola lettura e indica che è chi ospita l'istanza a impostarla ([Variabili d'ambiente](../configuration/backup_space.md#librefolio-storage-limit-mb)).
+
+**Apri le impostazioni**, in caso di rifiuto del limite, apre questa scheda con la riga evidenziata; la scheda resta bloccata. Vedi [La barra dello spazio](../backup_restore/space.md#space-used).
 
 **Dove**: 🧠 Memoria · **Predefinito**: `0`, nessun limite.
 

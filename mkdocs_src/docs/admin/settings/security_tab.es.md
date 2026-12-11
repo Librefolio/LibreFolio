@@ -4,7 +4,7 @@
 No es la categoría 🛡️ **Seguridad** de Configuración global, que contiene **Registro** y **Requerir verificación por correo electrónico**.
 
 <div class="screenshot-container" style="max-width: 800px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="settings" data-name="security" alt="The Security tab: the findings, then the passed checks"
+    <img class="gallery-img" data-category="settings" data-name="security" alt="La pestaña Seguridad: los hallazgos, luego las comprobaciones superadas"
          style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
@@ -48,13 +48,19 @@ Los hallazgos sin enlace se corrigen en la configuración del servidor (**archiv
 
 **Seguridad** muestra cuántos errores y advertencias enumera; **Administración** muestra el mismo número, visible desde cada pestaña de Configuración. La información se enumera, pero nunca se cuenta: si solo hay información, no hay número, y la pestaña tampoco dice *Nada requiere tu atención.*
 
-Fuera de Configuración, el mismo recuento te acompaña en cada página, como un punto en la línea de conexión situada al final de la barra lateral: rojo con al menos un error, ámbar solo con advertencias, ninguno solo con información. Haz clic en la línea: después de su motivo, los detalles enlazan a esta pestaña con el recuento, por ejemplo **2 advertencias de seguridad**, errores incluidos. En un teléfono, el botón de menú también lleva el punto. Cómo se ve: [Advertencias de seguridad para administradores](../../user/connection-security.md#security-warnings).
+Fuera de Configuración, el mismo recuento te acompaña en cada página, como un punto en la línea de conexión situada al final de la barra lateral: rojo con al menos un error, ámbar solo con advertencias, ninguno solo con información.
+
+Haz clic en la línea: después de su motivo, los detalles enlazan a esta pestaña con el recuento, por ejemplo **2 advertencias de seguridad**, errores incluidos. En un teléfono, el botón de menú también lleva el punto. Cómo se ve: [Advertencias de seguridad para administradores](../../user/connection-security.md#security-warnings).
 
 ---
 
 ## 🔄 Cuándo comprueba {: #security-refresh }
 
-LibreFolio lee las comprobaciones una vez, en cuanto se abre en tu navegador, sea cual sea la página: la línea de conexión de la barra lateral las solicita, así que el punto y el número de la pestaña ya están ahí cuando abres **Configuración**. Si esa lectura falla, abrir **Configuración** lo vuelve a intentar. Las comprobaciones no cambian mientras usas la aplicación: después de cambiar la configuración del servidor (archivo `.env`) y reiniciar, haz clic en **Comprobar de nuevo**, en la parte superior de la pestaña, o recarga la página. El hallazgo de registro abierto sigue a **Registro** de inmediato: guardarlo en Configuración global actualiza la lista, el número y el punto.
+LibreFolio lee las comprobaciones una vez, en cuanto se abre en tu navegador, sea cual sea la página: la línea de conexión de la barra lateral las solicita, así que el punto y el número de la pestaña ya están ahí cuando abres **Configuración**. Si esa lectura falla, abrir **Configuración** lo vuelve a intentar.
+
+Las comprobaciones no cambian mientras usas la aplicación: después de cambiar la configuración del servidor (archivo `.env`) y reiniciar, haz clic en **Comprobar de nuevo**, en la parte superior de la pestaña, o recarga la página.
+
+El hallazgo de registro abierto sigue a **Registro** de inmediato: guardarlo en Configuración global actualiza la lista, el número y el punto.
 
 - ⏳ Hasta la primera respuesta, la pestaña muestra filas de marcador de posición.
 - ⚠️ Cuando no se pueden leer las comprobaciones, la pestaña dice *No se pudieron cargar las comprobaciones de seguridad.*, con **Reintentar**. Después de una **Comprobar de nuevo** que falla, los últimos resultados permanecen listados más abajo.
@@ -63,4 +69,6 @@ LibreFolio lee las comprobaciones una vez, en cuanto se abre en tu navegador, se
 
 ## ✅ Comprobaciones superadas {: #security-passed }
 
-Sin ningún hallazgo, la pestaña dice *Nada requiere tu atención.* Debajo de los hallazgos, una sección plegada, **N comprobaciones superadas**, enumera las comprobaciones superadas, cada una con su propia frase (por ejemplo, *Las sesiones se firman con una clave establecida por el administrador.*): haz clic en ella para desplegarla. El correo electrónico desactivado, o enviado sin cifrar a un servidor de tu propia red, cuenta como superado y así lo indica allí.
+Sin ningún hallazgo, la pestaña dice *Nada requiere tu atención.*
+
+Debajo de los hallazgos, una sección plegada, **N comprobaciones superadas**, enumera las comprobaciones superadas, cada una con su propia frase (por ejemplo, *Las sesiones se firman con una clave establecida por el administrador.*): haz clic en ella para desplegarla. El correo electrónico desactivado, o enviado sin cifrar a un servidor de tu propia red, cuenta como superado y así lo indica allí.

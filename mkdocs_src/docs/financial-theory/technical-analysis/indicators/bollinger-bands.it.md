@@ -8,6 +8,13 @@ Le Bande di Bollinger misurano dinamicamente la **volatilità** e tracciano una 
 
 Quando le bande sono ampie, il mercato è volatile; quando si stringono (squeeze), un breakout è imminente. Un prezzo che tocca la banda superiore segnala un'esuberanza statistica; il contatto con la banda inferiore segnala un calo anomalo.
 
+Sul grafico dell'asset le bande sono tracciate sopra il prezzo:
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-bollinger" alt="Grafico dell'asset con le Bande di Bollinger"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ---
 
 ## 🔢 Formule Matematiche

@@ -16,7 +16,8 @@ Questa sezione risponde a *quali di questi si muovono insieme?* — per individu
 - **Un quadrato per ogni coppia**: blu quando i due asset si muovono insieme, rosso quando si muovono in direzioni opposte, grigio quando si muovono in modo indipendente. Passa il mouse o toccalo per il valore a parole.
 - **Parti dalle due liste**: **Le più simili** indica le coppie che sono quasi la stessa esposizione; la lista **Quelle che compensano** indica le coppie che si fanno da cuscinetto. Una lista vuota è già un risultato. Clicca una coppia per trovarla nella matrice.
 - **Un trattino non è uno zero**: non è stato possibile misurare la coppia — storia troppo breve, o un prezzo che non si è mai mosso.
-- **I pulsanti di ordinamento** riordinano la matrice; non cambiano mai un valore. Ci sono sempre tutti e cinque — per similarità, tipo, settore, regione e nome; quello per cui la selezione non ha dati è in grigio, e toccandolo dice perché: nessun tipo, settore o regione noto per questi asset, oppure i loro dettagli ancora in caricamento o non caricati — ricarica la pagina per riprovare.
+- **I pulsanti di ordinamento** — per similarità, tipo, settore, regione e nome — riordinano la matrice; non cambiano mai un valore.
+- **Un pulsante di ordinamento in grigio** non ha dati per questa selezione: nessun tipo, settore o regione noto per questi asset, oppure i loro dettagli non ancora caricati. Toccalo per leggere il perché; ricarica la pagina per riprovare.
 - **Sopra la matrice**, una riga di badge per tipo, settore e regione indica cosa contiene la selezione, indicando per ogni gruppo quanti asset copre.
 
 ---

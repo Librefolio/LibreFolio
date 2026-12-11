@@ -127,6 +127,15 @@ L'onglet **Positions** liste ce que vous détenez chez ce courtier, dans le mêm
 
 ## 📑 Dans cette section
 
+<div class="lf-screenshot-carousel" data-carousel="broker-sections" data-carousel-interval="3000" data-show-titles="true">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="brokers" data-name="transactions-tab" data-title="Transactions"
+         alt="L'onglet Transactions d'un courtier : Rapports téléversés, Voir dans Transactions, Importer et Ajouter une transaction au-dessus de la liste des transactions du courtier">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="brokers" data-name="info-tab" data-title="Infos"
+         alt="L'onglet Infos d'un courtier : la carte Détails avec les options du compte et de négociation, et la carte Partager le Courtier avec la jauge de propriété et les Propriétaires, les Éditeurs et les Lecteurs">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="brokers" data-name="sharing-modal" data-title="Partage"
+         alt="La fenêtre Partager le Courtier : la jauge de propriété, alloué 90 % et disponible 10 %, puis les Propriétaires, les Éditeurs et les Lecteurs, et Quitter le courtier">
+</div>
+
 - 📥 **[Transactions du courtier](import.md)** — ajoutez des transactions à ce courtier, importez des relevés et gérez ses rapports téléversés.
 - ⚙️ **[Configuration et infos](info.md)** — détails du compte, options de négociation et panneau de partage.
 - 🧠 **[Export IA du courtier](../ai-export/broker.md)** — ce que contient un export de courtier et les analyses que vous pouvez demander à une IA.

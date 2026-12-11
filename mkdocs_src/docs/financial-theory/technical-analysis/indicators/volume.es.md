@@ -8,6 +8,8 @@ Los indicadores de volumen incorporan la **actividad de negociación** al análi
 
 Un movimiento de precio con alto volumen refleja una amplia participación y es más probable que persista; el mismo movimiento con bajo volumen es frágil. Los indicadores de volumen combinan la dirección del precio con la cantidad negociada para construir una medida acumulativa de presión compradora o vendedora que el precio por sí solo no puede revelar.
 
+**Como filtros**, el [OBV](obv.md) es un integrador del volumen con el signo de la dirección del cierre, y el [MFI](mfi.md) un ciclo de trabajo del dinero que entra frente al que sale: ambos ponderan la dirección del precio según lo negociado.
+
 ---
 
 ## 📋 Indicadores en Esta Categoría

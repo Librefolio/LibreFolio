@@ -1,6 +1,6 @@
 # ✏️ Éditeur de données et import CSV
 
-L’éditeur de données vous permet d’ajouter, de modifier et de supprimer un par un les taux enregistrés d’une paire, ou d’en charger plusieurs d’un coup depuis un fichier CSV. Rien n’est enregistré tant que vous n’avez pas cliqué sur **Enregistrer**.
+L’éditeur de données vous permet d’ajouter, de modifier et de supprimer un par un les taux enregistrés d’une paire, ou d’en charger plusieurs d’un coup depuis un fichier CSV, et de les exporter. Rien n’est enregistré tant que vous n’avez pas cliqué sur **Enregistrer**.
 
 ---
 
@@ -37,11 +37,20 @@ Cliquez sur 🗑️ dans une ligne, ou sélectionnez des lignes et cliquez sur l
 
 Vos modifications apparaissent sur le graphique sous forme d’une ligne **Aperçu** violette. **Enregistrer (N)** les enregistre toutes ; **Annuler** les abandonne. Un taux doit être supérieur à zéro : un taux nul, négatif ou vide est ignoré. Un taux que la base de données ne peut pas conserver — plus de 14 chiffres avant le séparateur décimal, ou inférieur à 0,0000000001 — est refusé lors de l’enregistrement et n’est pas stocké. La limite s’applique au taux tel qu’il est stocké : LibreFolio conserve chaque paire dans l’ordre alphabétique ; ainsi, sur la page USD/EUR, elle s’applique à 1 ÷ le taux que vous saisissez.
 
-Si le serveur refuse certains de vos taux, par exemple un taux trop grand ou trop petit pour être stocké, il enregistre les autres. Un avertissement nomme ensuite jusqu’à cinq dates refusées, chacune avec sa raison, et indique combien d’autres dates ont été refusées ; il reste affiché pendant 20 secondes, afin que vous puissiez les noter et les saisir à nouveau. S’il refuse l’enregistrement entier, par exemple parce qu’une date est postérieure à demain, ou parce qu’aucun des taux ne peut être stocké, rien n’est enregistré : le message en explique la raison, et l’éditeur reste ouvert avec vos modifications.
+Si le serveur refuse certains de vos taux, par exemple un taux trop grand ou trop petit pour être stocké, il enregistre les autres. Un avertissement nomme ensuite jusqu’à cinq dates refusées, chacune avec sa raison, et indique combien d’autres dates ont été refusées ; il reste affiché pendant 20 secondes, afin que vous puissiez les noter et les saisir à nouveau. S’il refuse l’enregistrement entier, par exemple parce qu’une date est postérieure à demain, parce qu’aucun des taux ne peut être stocké, ou parce qu’il contient plus de 10 000 taux nouveaux et modifiés, rien n’est enregistré : le message en explique la raison, et l’éditeur reste ouvert avec vos modifications. Découpez un CSV plus volumineux en plusieurs fichiers, chacun importé et enregistré séparément.
 
 !!! warning "Les données synchronisées écrasent les modifications manuelles"
 
     Une synchronisation ultérieure des mêmes dates remplace vos valeurs par celles du fournisseur. Pour un contrôle manuel complet, utilisez une paire sans fournisseur — voir [Configuration du fournisseur](provider.md).
+
+---
+
+## 📤 Exporter les taux
+
+1. Dans l’éditeur, cliquez sur **Exporter**.
+2. Dans **Exporter les taux**, choisissez **CSV** ou **JSON**, puis cliquez sur **Exporter**.
+
+Le fichier contient tous les taux enregistrés de la paire, quelle que soit la période, avec leur date, leurs devises, le taux, la source et l’heure de téléchargement. Les devises sont dans l’ordre alphabétique, comme LibreFolio enregistre la paire.
 
 ---
 

@@ -5,7 +5,7 @@ LibreFolio mantiene en memoria las respuestas recientes de los proveedores y los
 **Dónde:** **Configuración global › Memoria › Estado de la caché**, al final de la categoría. El panel enumera cada caché con **Tamaño / Máx.** y **TTL** (cuánto se conserva una entrada). Haz clic en la cabecera de una columna para ordenar; **Actualizar** actualiza las cifras.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="settings" data-name="cache-panel" alt="Panel de cachés del servidor en Configuración global (categoría Memoria)">
+    <img class="gallery-img" data-category="settings" data-name="cache-panel" alt="El panel Estado de la caché: cada caché con su tamaño frente a su máximo, su duración y un botón Vaciar, bajo Actualizar y Vaciar todo">
 </div>
 
 El panel muestra sus cifras incluso con la pestaña bloqueada. Con la pestaña desbloqueada, **Vaciar** vacía una caché y **Vaciar todo** todas ellas, para forzar datos nuevos sin reiniciar. Un reinicio también vacía todas las cachés.

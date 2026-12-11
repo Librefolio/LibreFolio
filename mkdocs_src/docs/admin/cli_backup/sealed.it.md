@@ -1,6 +1,8 @@
 # 🔏 Un archivio sigillato {: #backup-sealed }
 
-Un archivio sigillato è un `.tar` la cui password è generata da LibreFolio e cifrata per una o due chiavi pubbliche age: solo la chiave privata corrispondente lo apre, il server che lo ha creato non può. È pensato per backup eseguiti autonomamente, ad esempio ogni notte da cron. Cosa contiene, come conservare e cambiare la chiave: [Backup sigillati](../backup_sealed.md#sealed).
+Un archivio sigillato è un `.tar` la cui password è generata da LibreFolio e cifrata per una o due chiavi pubbliche age: solo la chiave privata corrispondente lo apre, il server che lo ha creato non può.
+
+È pensato per backup eseguiti autonomamente, ad esempio ogni notte da cron. Cosa contiene, come conservare e cambiare la chiave: [Backup sigillati](../backup_sealed.md#sealed).
 
 1. **Su un tuo computer, non sul server**: la chiave privata non deve restare sul server.
 
@@ -34,17 +36,45 @@ Un archivio sigillato è un `.tar` la cui password è generata da LibreFolio e c
 
     Risultato: `🔏 Sealed backup <path>: its password opened with <key file>`, poi il comando prosegue come per un archivio sicuro con la sua password.
 
-| Opzione | Effetto |
-| --- | --- |
-| `--recipient age1…` | Sigilla per quella chiave; due volte per due chiavi, durante un cambio di chiave |
-| `--sealed` | Sigilla per le chiavi di `LIBREFOLIO_BACKUP_RECIPIENTS` ([Variabili d'ambiente](../configuration/index.md)); senza `--recipient` |
-| `--identity-file FILE` | Apre un `.tar` per `inspect`, `restore` e `decrypt`: un file di chiave come lo scrive `age-keygen`, letto prima di qualsiasi cambio di utente, come `--password-file`: un Docker secret funziona |
+---
 
-Da sapere:
+## ⚙️ Opzioni {: #sealed-options }
+
+### `--recipient age1…` {: #sealed-recipient }
+
+Sigilla per quella chiave; due volte per due chiavi, durante un cambio di chiave.
+
+**Predefinito**: nessuno.
+
+### `--sealed` {: #sealed-sealed }
+
+Sigilla per le chiavi di [`LIBREFOLIO_BACKUP_RECIPIENTS`](../configuration/backup_space.md#librefolio-backup-recipients); senza `--recipient`.
+
+**Predefinito**: disattivato.
+
+### `--identity-file FILE` {: #sealed-identity }
+
+Apre un `.tar` per `inspect`, `restore` e `decrypt`: un file di chiave come lo scrive `age-keygen`, letto prima di qualsiasi cambio di utente, come `--password-file`: un Docker secret funziona.
+
+**Predefinito**: nessuno: un `.tar` senza di essa si ferma con `sealed_backup_needs_key`.
+
+---
+
+## 💡 Da sapere {: #sealed-good-to-know }
 
 - 🔑 **Nessuna password da fornire**: `--sealed` e `--recipient` vanno senza `--encrypt`, `--password-file` e `--password-stdin`, altrimenti il comando si ferma prima che qualsiasi cosa venga scritta. Non richiede un terminale: funziona da cron così com'è.
 - 🗝️ **Mai la chiave dell'istanza**, nemmeno una generata da LibreFolio: a differenza di un [archivio sicuro](secure.md#backup-secure), un archivio sigillato lascia fuori `secrets/instance.key`.
 - 💽 **Spazio**: la sigillatura scrive il `.tar` accanto al `.lfbk`, quindi la cartella di lavoro in `backups/` richiede di nuovo la dimensione del `.lfbk`, più 64 MB, altrimenti `backup_no_space`.
 - 🔓 **Come si apre**: il comando verifica il `.tar` e il suo manifest, apre la password con la chiave, la verifica rispetto a `backup.lfbk`, poi copia `backup.lfbk` in una cartella privata della cartella temporanea di sistema, rimossa alla fine.
 - ❌ Un `.tar` senza `--identity-file` si ferma con `sealed_backup_needs_key`; `--identity-file` con qualsiasi altro archivio si ferma con `❌ --identity-file opens a sealed backup (.tar) only: <path> is not one`.
-- 🧾 **I rifiuti**, alla fine del messaggio: `sealed_identity_invalid` (il file non contiene una chiave age, o non può essere letto), `sealed_no_identity` (nessuna chiave del file apre la password), `sealed_tar_invalid` (non contiene i tre file di un archivio sigillato, in ordine, come file ustar semplici), `sealed_manifest_invalid` (il suo `manifest.json` non lo descrive), `sealed_password_invalid` (ciò che la chiave ha aperto non è una password scritta da LibreFolio), poi quelli di un archivio sicuro: `wrong_password` (non apre `backup.lfbk`) e `envelope_damaged`. Ogni messaggio, con cosa fare: [Creare o aprire un backup sigillato](../backup_moving.md#sealed-problems).
+- 🧾 **I rifiuti**, alla fine del messaggio. Ogni messaggio, con cosa fare: [Creare o aprire un backup sigillato](../backup_moving.md#sealed-problems).
+
+    | Codice | Perché |
+    | --- | --- |
+    | `sealed_identity_invalid` | Il file non contiene una chiave age, o non può essere letto |
+    | `sealed_no_identity` | Nessuna chiave del file apre la password |
+    | `sealed_tar_invalid` | Non contiene i tre file di un archivio sigillato, in ordine, come file ustar semplici |
+    | `sealed_manifest_invalid` | Il suo `manifest.json` non lo descrive |
+    | `sealed_password_invalid` | Ciò che la chiave ha aperto non è una password scritta da LibreFolio |
+    | `wrong_password` | Come per un archivio sicuro: la password non apre `backup.lfbk` |
+    | `envelope_damaged` | Come per un archivio sicuro: `backup.lfbk` è danneggiato |

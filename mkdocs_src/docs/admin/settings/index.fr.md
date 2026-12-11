@@ -1,9 +1,74 @@
 # ⚙️ Paramètres globaux
 
 Les paramètres globaux s'appliquent à toute l'instance et à chaque utilisateur. Ils résident dans la base de données.
+
 Seuls les administrateurs disposent de l'onglet pour les voir et les modifier. Ils ne sont pas secrets : l'application les lit pour chaque utilisateur connecté (la limite de téléversement, les valeurs par défaut des [Préférences](../../user/settings/preferences.md)…) et tout utilisateur connecté peut les lire via l'API.
 
 Certains ont une variable dans le fichier `.env` qui les fixe ou qui prime : chaque paramètre l'indique dans [Ce que fait chaque paramètre](what_each_setting.md).
+
+---
+
+## ✏️ Modifier un paramètre {: #change }
+
+Déverrouillez l'onglet, modifiez, enregistrez.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="global-settings" alt="Paramètres globaux, onglet verrouillé : les catégories à gauche, chaque paramètre avec sa valeur, puis l'état du planificateur, sa planification et les caches du serveur"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+➡️ [Modifier un paramètre](change.md)
+
+## 📋 Ce que fait chaque paramètre {: #what-each-setting }
+
+Chaque paramètre, sa valeur par défaut et quand le changer.
+
+➡️ [Ce que fait chaque paramètre](what_each_setting.md)
+
+## 🚪 Qui peut s'inscrire {: #who-can-sign-up }
+
+**Ouvert**, **Sur invitation** ou **Fermé**, et l'avertissement d'une instance ouverte.
+
+➡️ [Qui peut s'inscrire](registration.md)
+
+## 🕐 Planificateur de données de marché {: #scheduler }
+
+Les mises à jour automatiques des prix, des taux et des profils, leur planification et leur journal.
+
+<div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="scheduler-config" alt="La boîte de dialogue Configuration de la planification : l'horloge UTC du serveur, le fuseau horaire, l'intervalle d'actualisation, les heures et les jours de synchronisation, et l'horizon de lookback"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+➡️ [Planificateur de données de marché](scheduler.md)
+
+## ⏸️ Pauses des fournisseurs {: #about-provider-pauses }
+
+Ce qui se passe quand un fournisseur répond « trop de requêtes ».
+
+➡️ [Pauses des fournisseurs](provider_pauses.md)
+
+## 🗄️ Caches du serveur {: #about-server-caches }
+
+Les réponses des fournisseurs et les résultats gardés en mémoire, et comment les vider.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="cache-panel" alt="Le panneau État du cache : chaque cache avec sa taille par rapport à son maximum, sa durée de vie et un bouton Vider, sous Actualiser et Tout vider"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+➡️ [Caches du serveur](server_caches.md)
+
+## 🛡️ Sécurité {: #security }
+
+Les contrôles de la configuration de l'instance.
+
+<div class="screenshot-container" style="max-width: 800px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="security" alt="L'onglet Sécurité : les constats, puis les contrôles réussis"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+➡️ [Sécurité](security_tab.md)
 
 ---
 

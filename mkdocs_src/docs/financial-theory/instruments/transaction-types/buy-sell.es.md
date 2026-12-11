@@ -45,7 +45,7 @@ Las **comisiones** no forman parte de la compra ni del lote. Una comisión es un
 Cuando vendes, LibreFolio empareja la venta con los lotes existentes usando **FIFO** (First In, First Out) para determinar:
 
 $$
-\text{P\&L realizado} = Q_{matched} \times (P_{sell} - P_{buy})
+\text{P}\&\text{L realizado} = Q_{matched} \times (P_{sell} - P_{buy})
 $$
 
 Las comisiones **no** se restan en esta cifra: se asignan a los lotes y se informan por separado. Para una posición corta, el signo se invierte, y cuando las divisas de compra y venta difieren, el P&L realizado no se calcula (está vacío).

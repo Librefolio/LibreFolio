@@ -70,8 +70,8 @@ How much of that window each mode uses depends on what it carries to the calcula
 
 - **The reshuffled-history modes** — the bootstrap and its regimes — carry the history itself, and keep its **most
   recent** observations that fit: at most 5 000, and at most 250 000 divided by the number of holdings. The first bound
-  governs up to 50 holdings; the second beyond them, down to 2 500 observations, about ten years of trading days, at
-  100. A longer history is never refused: its oldest observations are left out.
+  governs up to 50 holdings; the second beyond them, down to 2 500 observations, about ten years of trading days,
+  at 100. A longer history is never refused: its oldest observations are left out.
 - **The normal curve** carries only its estimates — drift, volatility, correlation — and fits them on the whole window.
 
 ### 💬 What the Result Says About Its History {: #what-the-result-says-about-its-history }

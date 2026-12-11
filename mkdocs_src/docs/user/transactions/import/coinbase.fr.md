@@ -46,7 +46,7 @@ Pour exporter votre relevé de transactions depuis Coinbase :
 
 ## ⚠️ Limites {: #limits }
 
-- **Les frais comptent deux fois.** Le montant d'un achat ou d'une vente est la colonne `Total (inclusive of fees and/or spread)`, qui inclut déjà les frais, et la colonne `Fees and/or Spread` est aussi importée comme une ligne **Frais** distincte. L'importateur ne relie pas les deux, donc votre trésorerie est inférieure à celle de Coinbase de la somme de ces frais. Après l'import, supprimez les lignes **Frais**, ou fixez le montant de chaque transaction à son `Subtotal` et conservez les frais, [liés à la transaction](../form.md).
+- **Les frais comptent deux fois.** Le montant d'un achat ou d'une vente est la colonne `Total (inclusive of fees and/or spread)`, qui inclut déjà les frais, et la colonne `Fees and/or Spread` est aussi importée comme une ligne **Frais** distincte. L'importateur ne relie pas les deux, donc votre trésorerie est inférieure à celle de Coinbase de la somme de ces frais. Après l'import, supprimez les lignes **Frais**, ou fixez le montant de chaque transaction à son `Subtotal` et conservez les frais, [liés à la transaction](../form.md#linked-charges).
 
 ## 🔗 Référence pour les Développeurs
 

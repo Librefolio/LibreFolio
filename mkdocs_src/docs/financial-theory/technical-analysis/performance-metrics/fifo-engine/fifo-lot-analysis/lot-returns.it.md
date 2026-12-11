@@ -1,5 +1,7 @@
 # 🧮 Rendimento per lotto
 
+Due rendimenti per lotto: il **Rendimento Aperto**, la sola variazione di prezzo, e il **Rendimento Totale**, tutto ciò che il lotto ha prodotto. Entrambi leggono il prezzo sull'asse di quotazione dell'asset, che è fissato dalla scalatura `qbq`.
+
 ## 🧮 Rendimento Aperto per Lotto
 
 Il **Rendimento Aperto** isola la variazione **solo di prezzo** di un lotto rispetto al suo prezzo di riferimento di apertura.
@@ -11,18 +13,23 @@ $$
 $\text{MarketPrice}$ è la quotazione dell'asset fornita dal [risolutore unificato](../../portfolio-engine/price-resolution.md): alla data finale per il riepilogo del lotto, a ogni giorno per la cronologia dei rendimenti. Il riferimento dipende da ciò che ha aperto il lotto:
 
 - **Un'operazione** — un BUY, o una SELL che apre un lotto short: il prezzo unitario del lotto stesso, anche quando l'asset ha una quotazione di mercato quel giorno. Un'operazione è un prezzo.
-- **Una rettifica** — una posizione di apertura, una successione, un trasferimento da un broker non tracciato: il suo costo di carico è un costo, non un prezzo, quindi il riferimento è la quotazione dell'asset il giorno di apertura. Ovvero il prezzo dell'ultimo giorno, pari o precedente, che ne abbia uno — la sua quotazione di mercato o, in assenza di quotazione, il prezzo medio delle sue operazioni BUY e SELL, mai una rettifica — mantenuto. Per un asset ancora privo di altro, anche il costo di un trasferimento in entrata è un tale prezzo, come [stima](../../portfolio-engine/price-resolution.md#transfer-cost-estimate): un trasferimento da un broker fuori dall'ambito, su un asset senza quotazione e senza altre operazioni in quel giorno o nei giorni precedenti, ottiene il proprio costo come riferimento, contrassegnato come fallback (`REFERENCE_PRICE_FALLBACK`).
+- **Una rettifica** — una posizione di apertura, una successione, un trasferimento da un broker non tracciato: il suo costo di carico è un costo, non un prezzo, quindi il riferimento è la quotazione dell'asset il giorno di apertura. Ovvero il prezzo dell'ultimo giorno, pari o precedente, che ne abbia uno — la sua quotazione di mercato o, in assenza di quotazione, il prezzo medio delle sue operazioni BUY e SELL, mai una rettifica — mantenuto.
+- **Un trasferimento come primo prezzo** — per un asset ancora privo di altro, anche il costo di un trasferimento in entrata è un tale prezzo, come [stima](../../portfolio-engine/price-resolution.md#transfer-cost-estimate). Un trasferimento da un broker fuori dall'ambito, su un asset senza quotazione e senza altre operazioni in quel giorno o nei giorni precedenti, ottiene il proprio costo come riferimento, contrassegnato come fallback (`REFERENCE_PRICE_FALLBACK`).
 - **Una rettifica prima di qualsiasi prezzo** — nessuna quotazione, BUY, SELL o stima del costo di trasferimento in quel giorno o nei giorni precedenti la sua data di apertura: il prezzo unitario del lotto stesso, il suo costo di carico unitario. Senza un costo di carico quel prezzo è zero, e il lotto non ha Rendimento Aperto.
 
 `reference_price_source` è `exact` per una quotazione di mercato del giorno di apertura stesso e per il prezzo del lotto stesso, e `fallback` per una quotazione mantenuta da un giorno precedente o un prezzo derivato da operazioni. Il banner di qualità dei dati segnala tale fallback (`REFERENCE_PRICE_FALLBACK`), e una rettifica senza prezzo in quel giorno o nei giorni precedenti la sua data di apertura (`REFERENCE_PRICE_UNAVAILABLE`).
 
-Ogni prezzo viene convertito nella valuta di destinazione al tasso del proprio giorno: $\text{MarketPrice}$ al tasso del giorno che valuta, il riferimento al tasso della data di apertura, anche quando deriva da una quotazione o un'operazione precedente. Per un prezzo in una valuta diversa da quella di destinazione, il Rendimento Aperto include quindi la variazione del tasso di cambio dall'apertura.
+Ogni prezzo viene convertito nella valuta di destinazione al tasso del proprio giorno: $\text{MarketPrice}$ al tasso del giorno che valuta, il riferimento al tasso della data di apertura, anche quando deriva da una quotazione o un'operazione precedente.
+
+Per un prezzo in una valuta diversa da quella di destinazione, il Rendimento Aperto include quindi la variazione del tasso di cambio dall'apertura.
 
 Questa metrica esclude dividendi, interessi e proventi di vendita realizzati. Risponde a: _"Quanto si è mosso il prezzo di mercato da quando questo lotto è stato aperto?"_
 
 !!! example "Un lotto ricevuto per successione"
 
-    Un asset è quotato a 50 il 7 marzo e acquistato a 52 il 9 marzo, senza quotazioni da allora. Un lotto ricevuto per successione il 10 marzo ha un riferimento di **52**: il BUY è il prezzo più recente dell'asset in quel giorno o nei giorni precedenti, mantenuto. Il suo `reference_price_source` è `fallback`, poiché 52 non è una quotazione del 10 marzo; una quotazione del 10 marzo stesso sarebbe il riferimento, con `exact`.
+    Un asset è quotato a 50 il 7 marzo e acquistato a 52 il 9 marzo, senza quotazioni da allora. Un lotto ricevuto per successione il 10 marzo ha un riferimento di **52**: il BUY è il prezzo più recente dell'asset in quel giorno o nei giorni precedenti, mantenuto.
+
+    Il suo `reference_price_source` è `fallback`, poiché 52 non è una quotazione del 10 marzo; una quotazione del 10 marzo stesso sarebbe il riferimento, con `exact`.
 
 !!! tip "Il prezzo del lotto stesso, sull'asse della quotazione"
 
@@ -34,7 +41,7 @@ Questa metrica esclude dividendi, interessi e proventi di vendita realizzati. Ri
     <img class="gallery-img" data-category="dashboard" data-name="fifo-lots-wac-chart" alt="Grafico PMC / Prezzo di Mercato — una bolla per lotto, colorata in base al broker di apertura, dimensionata in base al valore di apertura, tracciata rispetto alla linea del prezzo di mercato">
 </div>
 
-Il grafico **PMC / Prezzo di Mercato** traccia ogni lotto come una bolla rispetto alla linea del prezzo di mercato: il colore della bolla indica il broker presso cui il lotto è stato aperto, la dimensione della bolla è proporzionale al valore di apertura del lotto. Un lotto il cui valore corrente è stimato al costo — il suo asset non ha alcun prezzo alla data finale, vedi [Stimato al Costo](estimated-at-cost.md#estimated-at-cost) — viene disegnato con un contorno tratteggiato.
+Ogni bolla è un lotto, tracciato rispetto alla linea del prezzo di mercato: il suo colore indica il broker presso cui il lotto è stato aperto, la sua dimensione il valore di apertura del lotto. Un lotto il cui valore corrente è [stimato al costo](estimated-at-cost.md#estimated-at-cost) ha un contorno tratteggiato.
 
 ---
 

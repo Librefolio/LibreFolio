@@ -39,7 +39,24 @@ Un secret par installation : LibreFolio en dérive ses propres clés de chiffrem
 
 ## 🔏 Le contrôle de la clé {: #instance-key-check }
 
-À côté de la clé, LibreFolio conserve une **valeur de contrôle** : `secrets/instance.key.check` dans le répertoire de données (dossier `0700`, fichier `0600`), une courte empreinte de la clé à partir de laquelle la clé ne peut pas être retrouvée. À chaque démarrage, il compare l'empreinte de la clé qu'il possède maintenant à celle qui est stockée : elles diffèrent lorsqu'il démarre avec **une clé autre que celle avec laquelle les données ont été écrites** (une machine qui a reçu la mauvaise clé, un fichier de clé remplacé par un nouveau).
+À côté de la clé, LibreFolio conserve une **valeur de contrôle** : `secrets/instance.key.check` dans le répertoire de données (dossier `0700`, fichier `0600`), une courte empreinte de la clé à partir de laquelle la clé ne peut pas être retrouvée.
+
+À chaque démarrage, il compare l'empreinte de la clé qu'il possède maintenant à celle qui est stockée : elles diffèrent lorsqu'il démarre avec **une clé autre que celle avec laquelle les données ont été écrites** (une machine qui a reçu la mauvaise clé, un fichier de clé remplacé par un nouveau).
+
+```mermaid
+flowchart TD
+    S([LibreFolio démarre]) --> A{LIBREFOLIO_INSTANCE_KEY_ACCEPT définie ?}
+    A -- oui --> R[Valeur de contrôle remplacée,<br>avertissement dans le journal]
+    A -- non --> F{Valeur de contrôle stockée ?}
+    F -- oui --> M{Même empreinte ?}
+    M -- oui --> OK[ok]
+    M -- non --> E[Erreur dans le journal,<br>l'onglet Sécurité l'indique]
+    F -- non --> P{Secrets de plugins enregistrés,<br>et la clé n'en lit aucun ?}
+    P -- oui --> E
+    P -- non --> W[Valeur de contrôle écrite]
+```
+
+Une fois une valeur de contrôle stockée, seule `LIBREFOLIO_INSTANCE_KEY_ACCEPT` la remplace : sans elle, une clé différente est seulement signalée.
 
 - **Le premier démarrage** écrit le fichier. Il ne l'écrit pas si des secrets de plugins enregistrés existent déjà et que la clé actuelle n'en lit aucun : il prendrait la mauvaise clé pour la bonne. Le contrôle indique alors que la clé ne correspond pas jusqu'à ce que vous remettiez la bonne.
 - **Avec une clé qui ne correspond pas** : une erreur dans le journal au démarrage, et l'onglet **Sécurité** de Paramètres › Administration l'indique (le contrôle est `platform.instance_key_check`). **L'instance continue de fonctionner** : vos données ne dépendent pas de cette clé, seuls les secrets de plugins enregistrés en dépendent.

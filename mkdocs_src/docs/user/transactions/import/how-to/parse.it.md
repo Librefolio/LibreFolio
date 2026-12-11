@@ -20,6 +20,7 @@ I riquadri sotto la tabella contano ciò che verrà realmente importato; **Visua
 - **Avvisi e note**: **Continua** elenca prima gli avvisi, poi le note; leggili, quindi fai clic su **Continua comunque**. Un avviso sulle righe che l'importatore ha lasciato fuori, perché non le conosce o non riesce a leggerle, ha un link per aprire una issue su GitHub.
 - **Elaborazione di un file non riuscita**: un banner ne indica il motivo. Correggi il suo plugin in **Seleziona file**, quindi analizza di nuovo. **Rianalizza tutto** è presente nell'analisi solo dopo che è stato letto almeno un file; se nessuno lo è stato, torna a **Seleziona file** e fai clic su **Analizza (N)**.
 
----
-
-Torna a [Come importare le transazioni](index.md)
+<nav class="lf-step-nav" markdown>
+[← Passaggio 2: Seleziona file](select-files.md){ .lf-step-nav__prev }
+[Passaggi che compaiono solo quando servono →](extra-steps.md){ .lf-step-nav__next }
+</nav>

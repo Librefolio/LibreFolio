@@ -140,6 +140,8 @@ Un graphique de repli représente $DD_t$ au fil du temps. La valeur représenté
 - Voir à quelle fréquence les replis se produisent
 - Comparer les profils de récupération entre différentes stratégies
 
+Sur le graphique de l'actif, c'est le signal **Repli depuis le sommet**. Vu comme un filtre, il divise la série par un détecteur de crête à maintien — voir [Repli actuel](current-drawdown.md#signal-processing-equivalent).
+
 ---
 
 ## 🔗 Voir aussi {: #related }

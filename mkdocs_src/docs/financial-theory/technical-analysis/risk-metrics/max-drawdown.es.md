@@ -140,6 +140,8 @@ Un gráfico de caídas representa $DD_t$ a lo largo del tiempo. Siempre es cero 
 - Ver con qué frecuencia se producen las caídas
 - Comparar los patrones de recuperación entre distintas estrategias
 
+En el gráfico del activo, esta es la señal **Caída desde el máximo**. Visto como un filtro, divide la serie por un detector de picos con retención — véase [Caída actual](current-drawdown.md#signal-processing-equivalent).
+
 ---
 
 ## 🔗 Relacionado {: #related }

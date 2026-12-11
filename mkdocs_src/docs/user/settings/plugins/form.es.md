@@ -1,10 +1,24 @@
 # 🧾 Un plugin, un formulario {: #form }
 
-Cada plugin tiene su propio formulario: su icono y su nombre (una pieza de puzle cuando el plugin no tiene icono), una [insignia](status.md#configured) que indica si puede funcionar y, después, su configuración. Cada ajuste muestra su nombre, un **\*** rojo cuando es obligatorio, de quién es —**Personal** o **Toda la instancia**— y qué hace.
+Cada plugin tiene su propio formulario, que se guarda por separado: cambia lo que necesites y luego haz clic en
+**Guardar** al final de ese formulario.
 
-- Cambia lo que necesites y luego haz clic en **Guardar** al final del formulario de ese plugin: cada plugin se guarda por separado. **Descartar** descarta los cambios que no hayas guardado.
+<div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="plugin-group-coingecko"
+         alt="El formulario de la cuenta de CoinGecko: su icono y su nombre, una insignia Por configurar, un campo Clave de API marcado como obligatorio y Toda la instancia, una lista Plan en Demo (gratis), el bloque Llamadas con cinco casillas y los botones Descartar y Guardar">
+</div>
+
+Junto a su nombre, la [insignia](status.md) indica si el plugin puede funcionar. Cada ajuste indica si es obligatorio
+(un **\*** rojo) y [de quién es](personal-and-instance.md), **Personal** o **Toda la instancia**; un plugin sin icono
+muestra una pieza de puzle.
+
+---
+
+## 💾 Guardar o descartar {: #save }
+
 - **Guardar** conserva todos los cambios del plugin, o ninguno: cuando uno se rechaza, no se guarda nada, y el ajuste problemático indica por qué.
-- Antes de guardar, LibreFolio comprueba lo que has escrito según las reglas del plugin —un número, un número entero, un mínimo o un máximo, una longitud, una de las opciones— e indica bajo el ajuste qué está mal, por ejemplo, *Al menos 8 caracteres*. **Guardar** permanece deshabilitado hasta que se corrija.
+- **Descartar** descarta los cambios que no hayas guardado.
+- Antes de guardar, LibreFolio comprueba cada valor según las reglas del plugin (un número, un mínimo, una longitud, una de las opciones) e indica bajo el ajuste qué está mal, por ejemplo, *Al menos 8 caracteres*. **Guardar** permanece deshabilitado hasta que se corrija.
 - Un cambio guardado se muestra en el propio ajuste, sin ningún mensaje. Un plugin cuya configuración no puedes cambiar no tiene botones.
 
 ??? note "💬 Cuando un guardado no se completa"
@@ -20,4 +34,16 @@ Cada plugin tiene su propio formulario: su icono y su nombre (una pieza de puzle
 
 ## ↩️ Volver al valor predeterminado {: #use-the-default }
 
-Una vez que hayas guardado un valor propio en un ajuste que puedes cambiar, aparece **Usar el valor predeterminado** debajo. Elimina el valor guardado cuando haces clic en **Guardar**, y el ajuste vuelve al valor predeterminado del plugin: *El valor guardado se eliminará cuando guardes: se aplica el valor predeterminado.*, con **Deshacer**. Vaciar un campo de texto que muestra un valor guardado hace lo mismo. Un secreto no tiene valor predeterminado: **Borrar** lo elimina ([Secretos](secrets.md#secrets)).
+Una vez que hayas guardado un valor propio, aparece **Usar el valor predeterminado** bajo el ajuste:
+
+1. Haz clic en **Usar el valor predeterminado**. El ajuste dice *El valor guardado se eliminará cuando guardes: se aplica el valor predeterminado.*; **Deshacer** conserva tu valor.
+2. Haz clic en **Guardar**: se elimina el valor guardado y se aplica el valor predeterminado del plugin.
+
+Vaciar un campo de texto que muestra un valor guardado hace lo mismo. Un secreto no tiene valor predeterminado: **Borrar** lo elimina ([Secretos](secrets.md)).
+
+---
+
+## 🔗 Relacionado {: #related }
+
+- 🧩 **[Configuración de plugins](index.md)** — La pestaña, su menú y su búsqueda
+- 🚦 **[Configurado o por configurar](status.md)** — La insignia, y qué dice un ajuste con un problema

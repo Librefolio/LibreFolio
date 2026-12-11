@@ -2,7 +2,7 @@
 
 La contribución al riesgo atribuye el riesgo total de la cartera a las posiciones individuales, y lo que aporta cada posición generalmente no coincide con la proporción de la cartera que representa.
 
-Conocer los pesos no aporta nada nuevo: son visibles en la propia cartera. Saber de dónde viene el **riesgo** normalmente sí, porque la contribución de una posición depende de su volatilidad y de cómo se mueve junto con todo lo demás que se mantiene a su lado.
+Los pesos son visibles en la propia cartera. De dónde viene el **riesgo**, en cambio, no: la contribución de una posición depende de su volatilidad y de cómo se mueve junto con todo lo demás que se mantiene a su lado.
 
 ---
 
@@ -28,11 +28,24 @@ $$
 | $CCTR_i$ — componente | Esa sensibilidad multiplicada por el peso realmente mantenido | *¿Cuánto del riesgo total aporta esta posición, en unidades de volatilidad?* |
 | $PCTR_i$ — porcentaje | El componente como proporción de la volatilidad total | *¿Qué fracción del riesgo de la cartera representa esta posición?* |
 
-La cifra marginal es la derivada $\partial \sigma_p / \partial w_i$: describe la **siguiente** unidad de la posición, no la que ya se mantiene. La cifra de componente es la que describe la posición tal como está.
+La cifra marginal es la derivada $\partial \sigma_p / \partial w_i$: describe la **siguiente** unidad de la posición, no la que ya se mantiene. La cifra de componente describe la posición tal como está.
+
+!!! example "Dos posiciones a partes iguales"
+
+    Un activo oscila un 20% al año, el otro un 10%, con una correlación de 0,5, cada uno con un peso del 50%. Entonces $(\Sigma w) = (0.025,\ 0.010)$ y $\sigma_p = \sqrt{0.0175} \approx 13.2\%$:
+
+    | Posición | Peso | $MCTR$ | $CCTR$ | $PCTR$ |
+    |---|---|---|---|---|
+    | El activo del 20% | 50% | 18,9% | 9,4% | **71%** |
+    | El activo del 10% | 50% | 7,6% | 3,8% | **29%** |
+
+    La mitad del dinero, casi tres cuartas partes del riesgo. Los dos componentes suman el 13,2% de la cartera.
 
 !!! info "La anualización se aplica a la matriz de covarianzas"
 
-    Cada entrada de $\Sigma$ se multiplica por el factor de anualización observado $f$ antes de ejecutar la descomposición, de modo que la volatilidad de la cartera y las tres cifras de contribución resultan en base anual. Escalar una covarianza por $f$ es la forma matricial de multiplicar una desviación estándar por $\sqrt{f}$: la misma operación, y el mismo factor medido, que utiliza [Volatilidad](volatility.md). Consulte [Anualización observada](observed-annualization.md) para saber de dónde proviene $f$.
+    Cada entrada de $\Sigma$ se multiplica por el factor de anualización observado $f$ antes de ejecutar la descomposición, de modo que la volatilidad de la cartera y las tres cifras de contribución resultan en base anual.
+
+    Escalar una covarianza por $f$ es la forma matricial de multiplicar una desviación estándar por $\sqrt{f}$: la misma operación, y el mismo factor medido, que utiliza [Volatilidad](volatility.md). Consulte [Anualización observada](observed-annualization.md) para saber de dónde proviene $f$.
 
 ---
 
@@ -46,9 +59,9 @@ $$
 \sum_i PCTR_i = 1
 $$
 
-No se trata de una aproximación que casualmente resulta cercana, ni de una normalización aplicada a posteriori para forzar a que los números sumen un total redondo. Es la descomposición de Euler, y se cumple porque $\sigma_p$ es **homogénea de grado 1** en los pesos: duplicar todos los pesos duplica la volatilidad de la cartera. Cualquier función de este tipo se recupera exactamente mediante la suma de sus argumentos multiplicados por sus propias derivadas parciales, que es precisamente la suma anterior.
+No se trata de una aproximación, ni de una normalización aplicada a posteriori para forzar un total redondo. Es la descomposición de Euler, y se cumple porque $\sigma_p$ es **homogénea de grado 1** en los pesos: duplicar todos los pesos duplica la volatilidad de la cartera. Cualquier función de este tipo se recupera exactamente mediante la suma de sus argumentos multiplicados por sus propias derivadas parciales.
 
-La consecuencia práctica es la razón por la que esta métrica se publica: dado que las proporciones son exactas y suman uno, **una contribución porcentual puede compararse directamente con un peso**. Una posición que representa el 10% de la cartera y concentra el 30% del riesgo es una afirmación sin ningún escalado oculto.
+Dado que las proporciones son exactas y suman uno, **una contribución porcentual puede compararse directamente con un peso**. Una posición que representa el 10% de la cartera y concentra el 30% del riesgo es una afirmación sin ningún escalado oculto.
 
 ---
 
@@ -63,27 +76,37 @@ Esa segunda razón explica por qué la contribución no puede leerse de una sola
 
 !!! tip "Dónde se justifica esta métrica"
 
-    Una posición pequeña en algo volátil y estrechamente ligado al resto de la cartera puede concentrar una proporción de riesgo varias veces superior a su proporción de capital, y la vista de cartera nunca lo mostrará, porque la vista de cartera muestra pesos. A la inversa, una posición grande que se mueve a destiempo con todo lo demás puede aportar mucho menos riesgo de lo que su tamaño sugiere. La diversificación se hace visible aquí de una forma en la que no se ve solo en [Correlación](correlation.md): la correlación dice qué pares se mueven juntos; esto dice cuánto cuesta eso una vez contabilizadas las cantidades mantenidas.
+    Una posición pequeña en algo volátil y estrechamente ligado al resto de la cartera puede concentrar una proporción de riesgo varias veces superior a su proporción de capital, y la vista de cartera, que muestra pesos, nunca lo mostrará. A la inversa, una posición grande que se mueve a destiempo con todo lo demás puede aportar mucho menos riesgo de lo que su tamaño sugiere.
+
+    La [correlación](correlation.md) dice qué pares se mueven juntos; esto dice cuánto cuesta eso una vez contabilizadas las cantidades mantenidas.
+
+En la pestaña **Riesgo**, el bloque **¿Estoy tan diversificado como creo?** dibuja una barra por posición: la diferencia entre su proporción de riesgo y su peso, roja donde aporta más riesgo que peso, verde donde aporta menos.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-diversification" alt="El bloque ¿Estoy tan diversificado como creo? del Panel: bajo tres tarjetas de resumen, una fila por posición con una barra desde el centro, roja hacia la derecha para una posición que aporta más riesgo que peso y verde hacia la izquierda para una que aporta menos, con su peso y su contribución al riesgo escritos bajo la barra" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 
 ## 🧾 Qué deben cumplir las entradas {: #what-the-inputs-must-satisfy }
 
-La descomposición rechaza las entradas que no puede descomponer con honestidad. Estos son **límites declarados de la primera oleada**, no lagunas dejadas por omisión:
+La descomposición rechaza las entradas que no puede descomponer con honestidad. Estos son **límites declarados** del contrato, no lagunas dejadas por omisión:
 
 | Requisito | Comportamiento cuando se incumple |
 |---|---|
-| Los pesos deben ser no negativos | Se rechaza: las posiciones cortas quedan fuera del contrato de la primera oleada |
+| Los pesos deben ser no negativos | Se rechaza: las posiciones cortas quedan fuera del contrato |
 | La composición no debe estar apalancada | Se rechaza en una etapa anterior: los pesos de los activos que superen el 100% del valor del alcance quedan fuera del contrato |
 | La matriz de covarianzas debe ser simétrica | Se rechaza, con una tolerancia numérica para el ruido de coma flotante |
 | Las dimensiones de la matriz deben coincidir con los pesos | Se rechaza |
 | Todas las series de rendimientos deben compartir un calendario común | Se rechaza: la matriz de covarianzas se construye sobre un único calendario de observación |
 
-Los pesos negativos se rechazan (`risk_contributions_from_covariance` lanza una excepción cuando se le pasan), por lo que toda posición que ve la descomposición es larga. Eso **no** hace que todas las contribuciones sean positivas. El signo de una contribución por componente es el signo de $(\Sigma w)_i = \sum_j \sigma_{ij} w_j$, la covarianza del activo $i$ con la cartera en su conjunto: una posición larga que tiende a moverse **en contra** del resto de la cartera —una cobertura, o cualquier activo correlacionado negativamente con la cartera— tiene $(\Sigma w)_i < 0$ y, por tanto, una contribución marginal, por componente y porcentual negativa, con un peso positivo.
+Los pesos negativos se rechazan (`risk_contributions_from_covariance` lanza una excepción cuando se le pasan), por lo que toda posición que ve la descomposición es larga. Eso **no** hace que todas las contribuciones sean positivas.
 
-Esa proporción negativa se publica tal como se calcula: nada la fija a cero. No es un defecto de la aritmética, sino su afirmación más clara —la posición **resta** volatilidad a la cartera—, y las proporciones siguen sumando exactamente $1$; las demás suman entonces más de $1$ entre todas.
+El signo de una contribución por componente es el signo de $(\Sigma w)_i = \sum_j \sigma_{ij} w_j$, la covarianza del activo $i$ con la cartera en su conjunto. Una posición larga que tiende a moverse **en contra** del resto de la cartera —una cobertura— tiene $(\Sigma w)_i < 0$ y, por tanto, una contribución marginal, por componente y porcentual negativa, con un peso positivo.
 
-El efectivo se gestiona sin que aparezca en absoluto en la matriz. Los pesos de los activos suman uno menos la proporción de efectivo, por lo que la volatilidad calculada ya es la de la cartera **completa**, incluido el efectivo, y el efectivo nunca aparece como contribuyente, porque una posición que no se mueve tiene una contribución marginal de cero. La proporción de efectivo se publica junto a las contribuciones para que el lector pueda ver cuál es el resto.
+Esa proporción negativa se publica tal como se calcula: nada la fija a cero. La posición **resta** volatilidad a la cartera, y las proporciones siguen sumando exactamente $1$; las demás suman entonces más de $1$ entre todas.
+
+El efectivo se gestiona sin que aparezca en absoluto en la matriz. Los pesos de los activos suman uno menos la proporción de efectivo, por lo que la volatilidad calculada ya es la de la cartera **completa**, incluido el efectivo. El efectivo nunca aparece como contribuyente, porque una posición que no se mueve tiene una contribución marginal de cero; la proporción de efectivo se publica junto a las contribuciones.
 
 ---
 
@@ -104,7 +127,7 @@ La cifra marginal responde a otra pregunta y es la que hay que usar cuando se pi
 
 !!! warning "Descompone la volatilidad, no la pérdida"
 
-    Cada cifra de esta página es una proporción de la **volatilidad de la cartera**. La volatilidad cuenta movimientos en ambas direcciones, por lo que una posición que contribuye con el 30% del riesgo no por ello se espera que produzca el 30% de ninguna pérdida. Las contribuciones a una medida de pérdidas son otra descomposición, y esta no es esa. Para saber qué capta la fluctuación y qué no, consulte [Volatilidad](volatility.md).
+    Cada cifra de esta página es una proporción de la **volatilidad de la cartera**. La volatilidad cuenta movimientos en ambas direcciones, por lo que una posición que contribuye con el 30% del riesgo no por ello se espera que produzca el 30% de ninguna pérdida. Las contribuciones a una medida de pérdidas son otra descomposición. Para saber qué capta la fluctuación y qué no, consulte [Volatilidad](volatility.md).
 
 !!! warning "Es una instantánea de la composición actual"
 
@@ -112,11 +135,15 @@ La cifra marginal responde a otra pregunta y es la que hay que usar cuando se pi
 
 !!! warning "La matriz es una estimación, y hereda su ventana"
 
-    Las covarianzas se estiman a partir de una muestra finita sobre un calendario común. Una ventana corta, un tramo turbulento o un activo con un historial de precios escaso producen una estimación que otra ventana no reproduciría, y todas las contribuciones derivan de esa estimación. En particular, se sabe que las correlaciones se mueven cuando los mercados están bajo tensión. Cada resultado publica el recuento de observaciones y la ventana utilizada; consulte [Calidad de datos](data-quality/index.md).
+    Las covarianzas se estiman a partir de una muestra finita sobre un calendario común. Una ventana corta, un tramo turbulento o un activo con un historial de precios escaso producen una estimación que otra ventana no reproduciría, y todas las contribuciones derivan de esa estimación. Las correlaciones en particular se mueven cuando los mercados están bajo tensión.
+
+    Cada resultado publica el recuento de observaciones y la ventana utilizada; consulte [Calidad de datos](data-quality/index.md).
 
 !!! warning "La volatilidad cero devuelve ceros, no un resultado ausente"
 
-    Si la volatilidad de la cartera es indistinguible de cero, las tres cifras de contribución se devuelven como exactamente cero. Esa es la respuesta, no un valor provisional: si no hay riesgo que atribuir, cada proporción de él es genuinamente nada. Merece la pena contrastarlo con la página [Beta y rendimiento activo](beta-active-return.md), donde un índice de referencia sin varianza produce **ningún valor en absoluto**: allí la cantidad sería una división por cero, así que no hay nada que informar; aquí la cantidad existe y es igual a cero.
+    Si la volatilidad de la cartera es indistinguible de cero, las tres cifras de contribución se devuelven como exactamente cero. Esa es la respuesta, no un valor provisional: si no hay riesgo que atribuir, cada proporción de él es nada.
+
+    En [Beta y rendimiento activo](beta-active-return.md), en cambio, un índice de referencia sin varianza no produce **ningún valor**: allí la cantidad sería una división por cero; aquí existe y es igual a cero.
 
 ---
 

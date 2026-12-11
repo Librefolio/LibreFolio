@@ -1,10 +1,16 @@
 # 🛡️ Configuración: comprobaciones y protecciones
 
-Esta página cubre:
+Qué comprueba LibreFolio y cómo protege sus páginas:
 
-- las **comprobaciones al arrancar**: qué significa cada hallazgo, dónde corregirlo y con qué valor;
-- las **protecciones del navegador**: la Content-Security-Policy y la protección de marcos;
-- **detener el servidor**.
+| Página | Qué contiene |
+| --- | --- |
+| [Comprobaciones al arrancar](startup_checks.md) | Qué significa cada hallazgo, dónde corregirlo y con qué valor |
+| [La Content-Security-Policy](csp.md) | La política que lleva cada página, y qué hacer cuando el navegador bloquea algo |
+| [Protección de marcos](frame_protection.md) | Quién puede mostrar LibreFolio en un marco |
+| [La política de solo informe](report_only.md) | Una segunda política, más amplia, que solo informa |
+| [Detener el servidor](shutdown.md) | Cómo se detiene LibreFolio y cuánto espera |
+
+Las protecciones del navegador se resumen más abajo.
 
 Las opciones que examinan estas comprobaciones se explican en [Configuración](../configuration/index.md); los secretos, en
 [Configuración: secretos y configuración de plugins](../configuration_secrets/index.md).

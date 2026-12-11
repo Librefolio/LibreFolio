@@ -65,7 +65,9 @@
 
     No hay nada que añadir a la configuración de Tailscale: Serve y Funnel escriben `X-Forwarded-For` por su cuenta, en
     lugar de cualquier cabecera enviada por el visitante (la dirección de Tailscale del dispositivo, `100.x.y.z`; a través de
-    Funnel, la dirección del visitante en internet). Por HTTPS (el modo predeterminado de Serve, el único de Funnel) también
+    Funnel, la dirección del visitante en internet).
+
+    Por HTTPS (el modo predeterminado de Serve, el único de Funnel) también
     `X-Forwarded-Proto: https`. Con `tailscale serve --http=…` ninguna de las dos, con razón: el navegador también está en
     HTTP sin cifrar.
 

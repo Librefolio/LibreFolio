@@ -19,6 +19,15 @@ Los precios, los historiales de precios y los tipos de cambio los comparte todo 
 
 ## 🔒 Establecido por el servidor {: #set-by-the-server }
 
-Un administrador también puede proporcionar un ajuste de toda la instancia mediante la configuración del servidor, con una variable de entorno. El ajuste muestra entonces su valor en solo lectura; un secreto, solo como *Establecido*, con :material-lock-outline: *Establecido por el servidor*: nadie puede cambiarlo aquí, ni siquiera un administrador. Los administradores también ven el nombre de la variable, *Establecido por la variable del servidor*, seguido de dicho nombre.
+Un administrador también puede proporcionar un ajuste de toda la instancia mediante la configuración del servidor, con una variable de entorno. Nadie puede entonces cambiarlo aquí, ni siquiera un administrador.
+
+El ajuste muestra su valor en solo lectura; un secreto, solo como *Establecido*, con :material-lock-outline: *Establecido por el servidor*. Los administradores también ven el nombre de la variable, *Establecido por la variable del servidor*, seguido de dicho nombre.
 
 Para cambiar un ajuste así, un administrador cambia la variable y reinicia LibreFolio: consulta [Una variable bloquea el ajuste](../../../admin/configuration_secrets/plugin_settings.md#plugin-variable-lock).
+
+---
+
+## 🔗 Relacionado {: #related }
+
+- 🔐 **[Secretos](secrets.md)** — Lo que ve un usuario que no es administrador de un secreto de toda la instancia
+- 🛠️ **[Configuración de plugins para administradores](../../../admin/configuration_secrets/plugin_settings.md#plugin-settings)** — Las variables del servidor

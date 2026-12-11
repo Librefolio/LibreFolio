@@ -40,7 +40,11 @@ Variantes de l’image :
 
     La **première construction exige Internet** (ou un cache préchauffé). Une fois le réseau rétabli, relancez la construction ; `./dev.py cache js` actualise le cache à la main (`--force` retélécharge tout).
 
-    **Le frontend est une construction de débogage.** L’image doit contenir la construction de production de l’application web. `./dev.py docker build` reconstruit `frontend/build/` en production quand la dernière construction était une construction de débogage (`./dev.py server --test`, `./dev.py server --debug`, lanceur de tests), quand les sources ont changé ou quand elle n’a pas été construite pour cette version ([détails](../../developer/dev_workflow.md#docker-build-steps)). `docker build` ou `docker compose build` sautent cette étape : avec `frontend/build/` en débogage ou instrumenté pour la couverture, la construction s’arrête :
+    **Le frontend est une construction de débogage.** L’image doit contenir la construction de production de l’application web.
+
+    `./dev.py docker build` reconstruit `frontend/build/` en production quand la dernière construction était une construction de débogage (`./dev.py server --test`, `./dev.py server --debug`, lanceur de tests), quand les sources ont changé ou quand elle n’a pas été construite pour cette version ([détails](../../developer/dev_workflow.md#docker-build-steps)).
+
+    `docker build` ou `docker compose build` sautent cette étape : avec `frontend/build/` en débogage ou instrumenté pour la couverture, la construction s’arrête :
 
     ```text
     ERROR: /build is not a production frontend build: it is a debug build (.build-debug = 1)
@@ -65,7 +69,7 @@ Variantes de l’image :
 
 ## 📡 `docker exec` — Exécuter des commandes dans le conteneur {: #docker-exec }
 
-**Où : depuis la copie du dépôt ; la commande s’exécute dans le conteneur en cours d’exécution**, sous l’utilisateur du serveur : le `LIBREFOLIO_UID:LIBREFOLIO_GID` numérique de l’image (Utilisateur et permissions, ci-dessus), pas root. Les fichiers créés dans `LibreFolio-data/` appartiennent tout de suite à cet utilisateur. Par exemple :
+**Où : depuis la copie du dépôt ; la commande s’exécute dans le conteneur en cours d’exécution**, sous l’utilisateur du serveur : le `LIBREFOLIO_UID:LIBREFOLIO_GID` numérique de l’image ([Utilisateur et permissions](permissions.md#user-and-permissions)), pas root. Les fichiers créés dans `LibreFolio-data/` appartiennent tout de suite à cet utilisateur. Par exemple :
 
 ```bash
 ./dev.py docker exec user create admin admin@example.com Pass123!
@@ -87,15 +91,24 @@ Un simple `docker compose exec librefolio python dev.py <cmd>` s’exécute en r
 | `./dev.py docker exec test db populate` | La même réponse *non disponible* que toute commande `test` |
 | `./dev.py docker exec server --test` | S’arrête avec `Frontend build failed. Server not started.` : le mode test reconstruit l’application web en débogage, ce qui exige Node.js et les sources ; l’image n’a que la construction de production, sans Node.js. Comme `./dev.py mkdocs gallery`, il relève d’une copie de développement du dépôt |
 
-**Les migrations de base de données ne demandent aucune commande.** Le serveur applique celles en attente à chaque démarrage : après `docker compose pull` et `docker compose up -d`, il n’y a rien d’autre à faire ; `docker compose restart librefolio` les relance après un échec.
-Le redémarrage ne sert à rien quand la mise à niveau vers la 1.3 s’arrête parce que deux comptes ont la même adresse e-mail à la casse près : séparez d’abord les deux comptes, comme l’explique « Deux comptes avec la même adresse e-mail » dans [Outils en ligne de commande](../cli_tools/index.md).
+---
+
+## 🔁 Les migrations de base de données ne demandent aucune commande {: #database-migrations }
+
+Le serveur applique celles en attente à chaque démarrage : après `docker compose pull` et `docker compose up -d`, il n’y a rien d’autre à faire. `docker compose restart librefolio` les relance après un échec.
+
 N’utilisez pas `./dev.py docker exec db upgrade` : `db upgrade` exige le serveur arrêté, et dans le conteneur le serveur est le processus principal, toujours en cours d’exécution.
+
+??? info "Données d’une version antérieure"
+
+    Une base de données avec deux comptes dont les adresses e-mail ne diffèrent que par les majuscules arrête la mise à niveau, et un redémarrage n’y change rien. Donnez d’abord une autre adresse à l’un d’eux : [Deux comptes avec la même adresse e-mail](../cli_tools/email_case_conflict.md#email-case-conflict).
 
 ---
 
 ## 🧪 Mode test {: #test-mode }
 
 L’image n’a pas de mode test : elle écoute uniquement sur `6040`, le serveur de production, et les deux fichiers Compose ne publient que ce port.
+
 Le serveur de test (`./dev.py server --test`, port `6041` par défaut) est un outil de développeur : **sur l’hôte, depuis une copie des sources**. Sa base de données, `backend/data/test/sqlite/app.db` par défaut, est distincte de `LibreFolio-data/` ; `./dev.py test db populate --force` la supprime et la recrée avec des données fictives.
 
 Comment le démarrer, et pourquoi il ne démarre pas dans le conteneur : [Flux de travail du développeur](../../developer/dev_workflow.md#docker-test-mode).

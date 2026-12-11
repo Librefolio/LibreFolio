@@ -92,11 +92,15 @@ Lorsque plusieurs transactions ont lieu à la même date :
     PRU = \frac{150 \times 10 + 0 \times 5}{10 + 5} = \frac{1500}{15} = 100.00
     $$
 
-    Le PRU est **dilué** parce que 5 unités sont entrées à coût nul — un ajustement dont la substitution du coût de base est nulle, un ajout gratuit d'unités enregistré manuellement. (Un airdrop n'entre pas dans ce cas : il s'agit d'une [récompense](../../instruments/transaction-types/reward.md), valorisée à la réception.) Une division 3 pour 2 liée à son événement de division atteint les mêmes 100,00 $ sans aucune acquisition : le pool conserve ses 1 500 $ et le répartit sur 15 unités.
+    Le PRU est **dilué** parce que 5 unités sont entrées à coût nul : un ajustement dont la substitution du coût de base est nulle, un ajout gratuit enregistré manuellement. Un airdrop n'entre pas dans ce cas : il s'agit d'une [récompense](../../instruments/transaction-types/reward.md), valorisée à la réception.
+
+    Une division 3 pour 2 liée à son événement de division atteint les mêmes 100,00 $ sans aucune acquisition : le pool conserve ses 1 500 $ et le répartit sur 15 unités.
 
 ## 🔄 Substitution du coût de base {: #cost-basis-override }
 
-Pour les transferts et les ajustements, LibreFolio prend en charge une **substitution du coût de base** : un coût unitaire, dans une devise de votre choix, qui représente le coût historique des unités entrantes. Un transfert ou un ajustement qui ajoute de la quantité en a besoin : le formulaire de transaction l'exige. Une [récompense](../../instruments/transaction-types/reward.md) (revenu en nature, tel que du staking ou un airdrop) ajoute aussi de la quantité et porte toujours un coût de base déclaré, sa valeur à la réception ; elle entre dans le PRU comme une acquisition pondérée normale à ce coût et ne peut pas utiliser le mode Auto.
+Pour les transferts et les ajustements, LibreFolio prend en charge une **substitution du coût de base** : un coût unitaire, dans une devise de votre choix, qui représente le coût historique des unités entrantes. Un transfert ou un ajustement qui ajoute de la quantité en a besoin : le formulaire de transaction l'exige.
+
+Une [récompense](../../instruments/transaction-types/reward.md) (revenu en nature, tel que du staking ou un airdrop) porte toujours un coût de base déclaré, sa valeur à la réception. Elle entre dans le PRU comme une acquisition pondérée normale à ce coût et ne peut pas utiliser le mode Auto.
 
 **Lorsqu'elle est définie (mode manuel) :**
 
@@ -151,7 +155,9 @@ $$
 \mathrm{CB}(a,b,t) = q(a,b,t) \times \mathrm{PRU}^{T}(a,b,t)
 $$
 
-avec **aucun taux de change à $t$** : c'est ce qui a été payé, et cela ne bouge pas lorsque les taux de change évoluent. Pour un actif libellé dans une autre devise, l'effet du taux de change se trouve donc dans la plus ou moins-value latente — valeur de marché au taux du jour moins coût historique — que le tableau de bord isole (voir [P&L période](portfolio-engine/period-pnl/by-currency.md#unrealized-change-by-currency)).
+avec **aucun taux de change à $t$** : c'est ce qui a été payé, et cela ne bouge pas lorsque les taux de change évoluent.
+
+Pour un actif libellé dans une autre devise, l'effet du taux de change se trouve donc dans la plus ou moins-value latente — valeur de marché au taux du jour moins coût historique — que le tableau de bord isole ([P&L période](portfolio-engine/period-pnl/by-currency.md#unrealized-change-by-currency)).
 
 La devise cible dépend de l'endroit où le PRU est affiché :
 
@@ -179,19 +185,34 @@ La devise de la dernière acquisition est la devise payée par la transaction la
 
 !!! warning "Disponibilité des taux de change"
 
-    Lorsqu'aucun taux n'existe à la date d'une acquisition ou avant celle-ci, LibreFolio ne compte jamais ce coût comme zéro. Les unités entrent dans le pool sans leur coût et le PRU est marqué comme incomplet : l'aperçu de transaction n'affiche aucun PRU et liste la paire FX manquante avec ses dates, le tableau de bord affiche le coût moyen et le P&L latent de la position comme indisponibles, et l'analyse des lots exclut ces jours de ses lignes de PRU. L'interface signale les paires FX manquantes et fournit des actions rapides pour les ajouter ou les synchroniser.
+    Lorsqu'aucun taux n'existe à la date d'une acquisition ou avant celle-ci, LibreFolio ne compte jamais ce coût comme zéro. Les unités entrent dans le pool sans leur coût et le PRU est marqué comme incomplet :
+
+    - l'aperçu de transaction n'affiche aucun PRU et liste la paire FX manquante avec ses dates ;
+    - le tableau de bord affiche le coût moyen et le P&L latent de la position comme indisponibles ;
+    - l'analyse des lots exclut ces jours de ses lignes de PRU.
+
+    L'interface signale les paires FX manquantes et propose des actions rapides pour les ajouter ou les synchroniser.
 
 ## 🎯 Où le PRU est utilisé dans LibreFolio
 
+<div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="fifo-lots-wac-chart" alt="Graphique PRU / Prix du marché — une bulle par lot, colorée selon le courtier d'ouverture, dimensionnée selon la valeur d'ouverture, tracée par rapport à la ligne du prix du marché">
+</div>
+
+Le panneau des lots trace le PRU de chaque courtier, et de tous les courtiers ensemble, par rapport à la ligne du prix du marché, avec une bulle par lot : le coût moyen et les lots qu'il fusionne, sur un seul graphique.
+
 - **Coût de base** : $\text{CB}(a,b,t) = q(a,b,t) \times \text{PRU}^{T}(a,b,t)$, historique, sans conversion à $t$
-- **P&L réalisé sur une VENTE** : $\text{realized} = P_{\text{sell}} - q_{\text{sold}} \times \text{PRU}^{T}_{\text{pre-sell}}$, avec le produit $P_{\text{sell}}$ converti à la date de la vente et les unités vendues sortant à leur coût historique. Un ajustement sortant se réalise de la même manière avec un produit nul, puisqu'il n'a pas de valeur : moins le coût historique de ses unités (voir [Ajustements sortants](../../instruments/transaction-types/adjustment.md#outgoing-adjustments))
+- **P&L réalisé sur une VENTE** : $\text{realized} = P_{\text{sell}} - q_{\text{sold}} \times \text{PRU}^{T}_{\text{pre-sell}}$, avec le produit $P_{\text{sell}}$ converti à la date de la vente et les unités vendues sortant à leur coût historique
+    - Un ajustement sortant se réalise de la même manière avec un produit nul, puisqu'il n'a pas de valeur : moins le coût historique de ses unités ([Ajustements sortants](../../instruments/transaction-types/adjustment.md#outgoing-adjustments))
 - **Décomposition du pool de trésorerie** : la VENTE renvoie $C = q_{\text{sold}} \times \text{PRU}^{T}_{\text{pre-sell}}$ au pool de capital
 - **Rendement sur coût** : le prix d'achat moyen du dénominateur du [rendement sur coût](portfolio-engine/yield-on-cost.md)
 - **Formulaire de transfert** : suggère automatiquement le cost_basis_override du côté récepteur à partir du PRU de la position émettrice
 
 !!! warning "Le PRU n'est jamais un prix"
 
-    Le PRU est une construction comptable destinée au coût de base. La valeur de marché utilise les paliers unifiés du résolveur : `MARKET → TRADE_AVG → CARRIED → MISSING`, exposés aux lignes de portefeuille sous la forme `MARKET_PRICE` ou `LAST_TRADE_PRICE`. Seule une position dont l'actif n'a aucune valorisation — aucune cotation, aucun ACHAT ni VENTE, aucune [estimation de coût de transfert](portfolio-engine/price-resolution.md#transfer-cost-estimate) pour l'instant — est comptée à son coût de base $q \times \text{PRU}^{T}$, comme une estimation déclarée sans prix ni P&L latent (`ESTIMATED_AT_COST`), ou laissée non valorisée (`MISSING`) lorsque ce coût est incomplet. Voir [Résolution des prix](portfolio-engine/price-resolution.md).
+    Le PRU est une construction comptable destinée au coût de base. La valeur de marché utilise les paliers unifiés du résolveur : `MARKET → TRADE_AVG → CARRIED → MISSING`, exposés aux lignes de portefeuille sous la forme `MARKET_PRICE` ou `LAST_TRADE_PRICE` ([Résolution des prix](portfolio-engine/price-resolution.md)).
+
+    Seule une position dont l'actif n'a aucune valorisation — aucune cotation, aucun ACHAT ni VENTE, aucune [estimation de coût de transfert](portfolio-engine/price-resolution.md#transfer-cost-estimate) pour l'instant — est comptée à son coût de base $q \times \text{PRU}^{T}$, comme une estimation déclarée sans prix ni P&L latent (`ESTIMATED_AT_COST`), ou laissée non valorisée (`MISSING`) lorsque ce coût est incomplet.
 
 ## ⚙️ Implémentation : portée au niveau de la position
 

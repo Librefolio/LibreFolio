@@ -31,33 +31,88 @@
 
     Résultat : ce démarrage applique la restauration avant de lire la moindre donnée (ci-dessous).
 
-| Option | Effet |
-| --- | --- |
-| `--dry-run` | Le contrôle uniquement : [Essayer une restauration sur une copie](dry_run.md#backup-restore-dry-run) |
-| `--yes`, `-y` | Confirme sans demander. Sans terminal, par exemple dans un script, elle est obligatoire : sinon `❌ No terminal to ask on: add --yes to confirm the restore. Nothing restored: the copy was removed.`, code de sortie `1` |
-| `--password-file FILE`, `--password-stdin` | Le mot de passe d’une [archive sécurisée](secure.md#backup-secure), obligatoire sans terminal |
-| `--instance-key-file FILE` | La clé d’instance d’une autre installation : [ci-dessous](instance_key.md#backup-restore-instance-key) |
-| `--identity-file FILE` | La clé privée d’une [archive scellée](sealed.md#backup-sealed) |
+---
 
-**Ce que fait ce démarrage :**
+## ⚙️ Options {: #restore-options }
 
-1. 🛑 **Uniquement un démarrage de tout le serveur.** Chaque processus serveur détient un verrou sur le répertoire de données du début de son démarrage jusqu’à sa sortie. Un démarrage qui le trouve détenu par un autre processus (un worker qu’uvicorn relance à côté de ses frères, avec `--workers` ; un second serveur sur le même répertoire) laisse la restauration en attente (`server_running`). Redémarrez tout le serveur, jamais un seul worker. Un démarrage qui trouve la restauration appliquée par un autre serveur encore en cours, ou par un autre démarrage, s’arrête au lieu de servir des données dont la restauration n’est pas terminée.
+### `--dry-run` {: #restore-dry-run }
+
+Le contrôle uniquement, et l’instance reste telle quelle : [Essayer une restauration sur une copie](dry_run.md#backup-restore-dry-run).
+
+**Valeur par défaut** : désactivé, la restauration elle-même.
+
+### `--yes`, `-y` {: #restore-yes }
+
+Confirme sans demander. Sans terminal, par exemple dans un script, elle est obligatoire : sinon `❌ No terminal to ask on: add --yes to confirm the restore. Nothing restored: the copy was removed.`, code de sortie `1`.
+
+**Valeur par défaut** : désactivé : la commande demande de saisir `restore`.
+
+### `--password-file FILE`, `--password-stdin` {: #restore-password }
+
+Le mot de passe d’une [archive sécurisée](secure.md#secure-password), obligatoire sans terminal.
+
+**Valeur par défaut** : demandé au terminal.
+
+### `--instance-key-file FILE` {: #restore-instance-key }
+
+La clé d’instance d’une autre installation : [La clé d’une autre installation](instance_key.md#backup-restore-instance-key).
+
+**Valeur par défaut** : aucune.
+
+### `--identity-file FILE` {: #restore-identity }
+
+La clé privée d’une [archive scellée](sealed.md#backup-sealed).
+
+**Valeur par défaut** : aucune.
+
+---
+
+## 🔄 Ce que fait ce démarrage {: #restore-next-start }
+
+```mermaid
+stateDiagram-v2
+    state "Annulée" as RolledBack
+    [*] --> Checked: backup restore
+    Checked --> [*]: not confirmed, copy removed
+    Checked --> Waiting: restore
+    Waiting --> [*]: backup pending --cancel
+    Waiting --> Swapped: démarrage de tout le serveur
+    Swapped --> Completed: le premier démarrage se termine
+    Swapped --> RolledBack: le premier démarrage échoue
+    RolledBack --> [*]: data as before
+    Completed --> [*]
+```
+
+Tant que le premier démarrage sur les données restaurées n’est pas terminé, les données d’avant attendent dans `.restore/previous/` : c’est pourquoi un démarrage qui échoue peut toujours revenir en arrière.
+
+1. 🛑 **Uniquement un démarrage de tout le serveur.** Chaque processus serveur détient un verrou sur le répertoire de données du début de son démarrage jusqu’à sa sortie. Un démarrage qui le trouve détenu par un autre processus laisse la restauration en attente (`server_running`) : redémarrez tout le serveur, jamais un seul worker.
+    - L’autre processus est un worker qu’uvicorn relance à côté de ses frères, avec `--workers`, ou un second serveur sur le même répertoire.
+    - Un démarrage qui trouve la restauration appliquée par un autre serveur encore en cours, ou par un autre démarrage, s’arrête au lieu de servir des données dont la restauration n’est pas terminée.
 2. 🔀 **L’échange.** Les dossiers `sqlite/`, `custom-uploads/`, `broker_reports/` et `scenario_catalog/` de l’instance échangent leur place avec ceux de la copie : des renommages à l’intérieur du répertoire de données, instantanés quelle que soit la taille. Les dossiers de l’instance vont dans `.restore/previous/`.
 3. 🔒 **Ce qui reste.** `secrets/`, `logs/`, `scheduler_state.json` et `backups/` ne sont pas touchés : l’instance conserve sa [clé d’instance](../configuration_secrets/instance_key.md#instance-key), ses journaux et ses archives.
 4. ✅ **Le premier démarrage doit aller au bout.** Il continue, sur les données restaurées, déjà à la révision de ce LibreFolio. Une fois terminé, avant de répondre à quiconque, il met fin à toutes les sessions, révoque les liens à usage unique de la sauvegarde et supprime les anciennes données et la copie : la restauration est terminée.
 5. ↩️ **Sinon, retour à l’état antérieur.** Si ce premier démarrage échoue (une migration, un fichier endommagé), le démarrage suivant remet les données comme elles étaient de lui-même et enregistre le retour arrière avec la raison ([Suivre ou annuler une restauration](pending.md#backup-pending)). Avec Docker, le conteneur redémarre tout seul ; si rien ne redémarre le serveur, démarrez-le vous-même.
 
-**Après la restauration :**
+---
+
+## 🔑 Après la restauration {: #restore-after }
 
 - 🔑 Tout le monde se reconnecte, sur chaque appareil, avec un compte de la sauvegarde et le mot de passe d’alors. Le rapport du contrôle nomme les administrateurs de la sauvegarde.
 - 🔗 Aucun lien envoyé avant la restauration ne fonctionne plus (invitations, réinitialisations de mot de passe, vérifications d’adresse e-mail), pas même ceux encore présents dans la sauvegarde : envoyez-en de nouveaux.
-- 📧 Un compte que la sauvegarde contenait en attente de sa vérification d’adresse e-mail perd son lien et cesse d’attendre : la page de connexion ne lui en envoie pas d’autre et répond que le compte est désactivé. Un administrateur l’active dans [Utilisateurs et invitations](../users/accounts.md#actions), l’adresse restant non vérifiée, ou le supprime ([Supprimer un compte](../users/delete.md#delete)), afin que son propriétaire se réinscrive et reçoive un nouveau lien. Un tel compte ne s’est jamais connecté : il ne contient aucune donnée.
+- 📧 Un compte que la sauvegarde contenait en attente de sa vérification d’adresse e-mail perd son lien et cesse d’attendre : la page de connexion ne lui en envoie pas d’autre et répond que le compte est désactivé. Un tel compte ne s’est jamais connecté : il ne contient aucune donnée.
+- 👤 Un administrateur l’active dans [Utilisateurs et invitations](../users/accounts.md#actions), l’adresse restant non vérifiée, ou le supprime ([Supprimer un compte](../users/delete.md#delete)), afin que son propriétaire se réinscrive et reçoive un nouveau lien.
 - 🆘 Si personne ne se souvient du mot de passe d’un administrateur d’alors, la personne qui gère le serveur crée un lien de réinitialisation avec [`user reset-link`](../users/command_line/reset_link.md#reset-link), ou définit un nouveau mot de passe avec `user reset`. Une fois connecté, un administrateur envoie des liens de réinitialisation aux autres depuis [Utilisateurs et invitations](../users/reset_links.md#reset-links).
 
-Bon à savoir :
+---
 
-- 🚦 Une restauration à la fois : pendant qu’une attend ou est en cours d’application, `backup restore` s’arrête avant le contrôle avec `❌ A restore already waits for the next start: ./dev.py backup pending --cancel drops it (restore_already_pending)`, code de sortie `1`. Elle s’arrête aussi là lorsqu’elle ne peut pas lire l’état de la restauration, car elle ne peut pas dire si une attend : `❌ The state of the restore cannot be read: <reason> (restore_state_unreadable)`, code de sortie `1`, rien n’est vérifié. `--dry-run` fonctionne encore.
+## 💡 Bon à savoir {: #restore-good-to-know }
+
+- 🚦 Une restauration à la fois : pendant qu’une attend ou est en cours d’application, `backup restore` s’arrête avant le contrôle avec `❌ A restore already waits for the next start: ./dev.py backup pending --cancel drops it (restore_already_pending)`, code de sortie `1`. `--dry-run` fonctionne encore.
+- ❓ Elle s’arrête aussi là lorsqu’elle ne peut pas lire l’état de la restauration, car elle ne peut pas dire si une attend : `❌ The state of the restore cannot be read: <reason> (restore_state_unreadable)`, code de sortie `1`, rien n’est vérifié.
 - ❌ Si la confirmation est refusée, la commande affiche une ligne avec un code, supprime la copie et sort avec `1` : `restore_stage_outdated` (LibreFolio mis à jour entre le contrôle et la confirmation), `restore_stage_expired` (question en attente depuis plus de 24 heures), `restore_already_pending` (une autre restauration confirmée entre-temps). Relancez la commande ; après `restore_stage_outdated`, vérifiez de nouveau l’archive.
 - 🔗 Gardez les quatre dossiers comme de vrais dossiers du répertoire de données : un dossier qui est un lien, ou monté séparément, ne peut pas être échangé. Le démarrage laisse les données comme elles sont et enregistre le retour arrière avec `swap_failed`.
 - 💽 L’échange n’a pas besoin d’espace propre : la copie du contrôle devient les données de l’instance, et les anciennes données sont supprimées une fois le premier démarrage terminé.
-- 🗝️ La restauration conserve la clé d’instance de cette installation. Les secrets enregistrés d’une archive d’une autre installation sont rechiffrés avec elle par le contrôle si l’archive contient la clé qui les a chiffrés (une [archive sécurisée](secure.md#backup-secure), avec une clé générée par LibreFolio) ou si vous la fournissez avec `--instance-key-file` ([La clé d’instance d’une autre installation](instance_key.md#backup-restore-instance-key)). Sinon, ils ne peuvent pas être lus ici : le rapport les compte, pour les saisir de nouveau après la restauration, sauf si vous remettez d’abord la clé de cette installation ([Secrets enregistrés et clé d’instance](../configuration_secrets/plugin_settings.md#plugin-secrets)). Voir « La clé d’instance n’est que dans une archive sécurisée » ci-dessus.
+- 🗝️ La restauration conserve la clé d’instance de cette installation. Le contrôle rechiffre avec elle les secrets enregistrés d’une archive d’une autre installation, lorsqu’il connaît leur clé :
+    - l’archive la contient : une [archive sécurisée](secure.md#backup-secure), avec une clé générée par LibreFolio ;
+    - vous la fournissez avec `--instance-key-file` ([La clé d’instance d’une autre installation](instance_key.md#backup-restore-instance-key)).
+- 🔢 Sinon, ils ne peuvent pas être lus ici : le rapport les compte, pour les saisir de nouveau après la restauration, sauf si vous remettez d’abord la clé de cette installation ([Secrets enregistrés et clé d’instance](../configuration_secrets/plugin_settings.md#plugin-secrets)). Voir « La clé d’instance n’est que dans une archive sécurisée » dans [Vérifier une archive](inspect.md#check-an-archive).

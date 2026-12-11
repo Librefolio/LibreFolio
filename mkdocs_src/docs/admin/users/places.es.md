@@ -1,4 +1,15 @@
-# 📏 Plazas {: #places }
+# 📏 Plazas y registro {: #places }
+
+En la parte superior de la pestaña **Usuarios**, un contador indica cuántas plazas están ocupadas y un selector indica quién puede registrarse.
+
+<div class="screenshot-container" style="max-width: 800px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="users" alt="La pestaña Usuarios: plazas, cuentas y enlaces de cuenta"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+---
+
+## 🔢 Las plazas ocupadas {: #places-count }
 
 El encabezado cuenta las plazas ocupadas: **3 / 10 cuentas** con límite de usuarios, **3 cuentas** sin él.
 
@@ -12,7 +23,9 @@ El encabezado cuenta las plazas ocupadas: **3 / 10 cuentas** con límite de usua
 
 **Dónde se establece el límite:** en el archivo `.env` de LibreFolio, con `LIBREFOLIO_MAX_USERS`: [Cuando la instancia está llena](../configuration_accounts/user_limit.md#user-limit).
 
-Cuando **Invitar** está desactivado:
+---
+
+## 🚫 Cuando Invitar está desactivado {: #invite-off }
 
 | Motivo | Lo que dice la pestaña | Qué puedes hacer |
 |---|---|---|

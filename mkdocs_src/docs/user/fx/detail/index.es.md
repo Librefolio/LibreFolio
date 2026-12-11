@@ -22,21 +22,41 @@ para analizar, editar y configurar el par.
 
 El historial de tipos de cambio, con zoom, desplazamiento, una vista **Abs** / **%** y preajustes de periodo.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="detail-chart" alt="Gráfico de detalle FX" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 📊 [Señales](signals.md)
 
 Indicadores, comparaciones y curvas de índices de referencia dibujadas en el gráfico; diez indicadores funcionan con tipos de cambio de pares FX.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="detail-signals" alt="Panel de señales FX" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### 📐 [Medidas](measures.md)
 
 La variación, la variación en % y la tasa anual entre dos puntos del gráfico.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="detail-measures" alt="Panel de medidas FX" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### ✏️ [Editor de datos](data-editor.md)
 
 Añade, edita o elimina tipos de cambio individuales, o importa muchos tipos de cambio a la vez desde un archivo CSV.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="detail-editor" alt="Editor de datos FX" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### ⚙️ [Configuración del proveedor](provider.md)
 
 **Proveedores** cambia el origen de los tipos de cambio: el proveedor, las rutas de respaldo y las cadenas.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="provider-config" alt="Configuración del proveedor" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### 🧠 Exportación IA
 

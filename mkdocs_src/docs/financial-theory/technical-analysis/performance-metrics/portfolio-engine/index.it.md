@@ -2,13 +2,39 @@
 
 ## 💡 Panoramica
 
-Questa pagina definisce formalmente il modello matematico alla base del motore di calcolo del portafoglio di LibreFolio. Tutte le altre pagine delle metriche ([NAV](nav.md), [Valore contabile](book-value.md), [P&L periodo](period-pnl/index.md), [Rendimento sul costo](yield-on-cost.md), [PMC](../weighted-average-cost.md), [Capitale versato](deposited-capital/index.md)) fanno riferimento a questa pagina per le loro regole di calcolo precise.
+Queste pagine definiscono formalmente il modello matematico alla base del motore di calcolo del portafoglio di LibreFolio. Le pagine delle metriche ([NAV](nav.md), [Valore contabile](book-value.md), [P&L periodo](period-pnl/index.md), [Rendimento sul costo](yield-on-cost.md), [PMC](../weighted-average-cost.md), [Capitale versato](deposited-capital/index.md)) prendono da qui le loro regole di calcolo.
+
+```mermaid
+flowchart LR
+    TX["Transazioni,<br>quotazioni, tassi FX"] --> RP["§9 Un replay giornaliero"]
+    RP --> MK["§2 Prezzo di valorizzazione"]
+    RP --> WAC["§4 Pool PMC"]
+    MK --> PS["§3 Stato della posizione"]
+    WAC --> PS
+    RP --> CP["§6 Pool di liquidità K, R, W"]
+    PS --> AG["§5 NAV e valore contabile"]
+    CP --> AG
+    PS --> PC["§7–8 Contributo di periodo,<br>realizzato"]
+    AG --> L2["§10 Metriche di performance"]
+```
+
+Il replay è l'unico passaggio nel tempo: ogni stato che restituisce è letto dalle stesse regole giorno per giorno. Le metriche del §10 vengono dopo e non rientrano mai in esso.
+
+| Sezione | Pagina |
+|---|---|
+| §1 | [Notazione e Insiemi](#1-notation-and-sets), qui sotto |
+| §2–§4 | [Valorizzazione e stato della posizione](position-state.md) |
+| §5 | [Aggregazione del Portafoglio](portfolio-aggregation.md) |
+| §6 | [Modello di liquidità a tre pool](cash-pools.md) |
+| §7–§8 | [Contributo di periodo e guadagno/perdita realizzati](period-contribution.md) |
+| §9 | [Un replay giornaliero](daily-replay.md) |
+| §10 | [Metriche di Performance (Livello 2)](#10-performance-metrics-layer-2), qui sotto |
 
 ---
 
-## 📐 1. Notazione e Insiemi {: #1-notation-and-sets }
+## 📐 Notazione e Insiemi {: #1-notation-and-sets }
 
-<span id="1-notazione-e-insiemi"></span>
+*§1 del modello.*
 
 | Simbolo | Significato |
 |--------|---------|
@@ -23,9 +49,9 @@ Questa pagina definisce formalmente il modello matematico alla base del motore d
 
 ---
 
-## 📐 10. Metriche di Performance (Livello 2) {: #10-performance-metrics-layer-2 }
+## 📐 Metriche di Performance (Livello 2) {: #10-performance-metrics-layer-2 }
 
-<span id="10-metriche-di-performance-livello-2"></span>
+*§10 del modello.*
 
 Calcolate **dopo** gli stati giornalieri, come passaggio separato:
 

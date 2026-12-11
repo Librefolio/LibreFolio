@@ -180,7 +180,7 @@ Chaque version est publiée avec ces tags :
 
 | Tag | Variante | À utiliser pour |
 |-----|---------|-----------|
-| `latest` | 🪶 Légère | Suivre la version la plus récente (le tag utilisé par le `docker-compose.yml` ci-dessus) |
+| <span class="lf-recommended"></span>`latest` | 🪶 Légère | Suivre la version la plus récente (le tag utilisé par le `docker-compose.yml` ci-dessus) |
 | `X.Y.Z` (par ex. `1.1.0`) | 🗂️ Complète | Épingler une version, avec la documentation entièrement hors ligne |
 | `X.Y.Z-light` (par ex. `1.1.0-light`) | 🪶 Légère | Épingler une version et rester sur la variante légère |
 

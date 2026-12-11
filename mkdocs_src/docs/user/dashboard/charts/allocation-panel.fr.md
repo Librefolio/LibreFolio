@@ -1,6 +1,9 @@
 # 🥧 Panneau de l'allocation {: #allocation-panel }
 
-Le panneau **Allocation des actifs** montre comment votre portefeuille se répartit, aujourd'hui et au fil du temps. Choisissez une dimension avec les boutons **Type**, **Secteur**, **Zone** et **Actif**, chacun accompagné de son icône (la même que dans l'[onglet Allocation](../allocation.md#dimensions-and-views)) : quand la carte est trop étroite pour les noms, seules les icônes restent, et s'arrêter sur l'une d'elles, ou un appui long, affiche son nom. Choisissez une vue avec les deux boutons du coin supérieur droit : le camembert pour **Maintenant**, le graphique en aires pour **Historique**.
+De quoi se compose le portefeuille, et comment cela a-t-il changé ? Le panneau **Allocation des actifs** le répartit par **Type**,
+**Secteur**, **Zone** ou **Actif**, au dernier jour de la plage (**Maintenant**) ou dans le temps (**Historique**). Sur une carte étroite,
+les quatre onglets ne gardent que leurs icônes, comme dans l'[onglet Allocation](../allocation.md#dimensions-and-views) : arrêtez-vous sur
+l'une, ou appuyez longuement, pour lire son nom.
 
 <div class="lf-screenshot-carousel" data-carousel="carousel-alloc" data-carousel-interval="5000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
   <div class="lf-screenshot-carousel-item is-active alloc-crop-container" data-title="Type (actuel)" alt="Allocation par Type — Actuelle">
@@ -34,12 +37,16 @@ Le panneau **Allocation des actifs** montre comment votre portefeuille se répar
 
 ## 🕰️ Maintenant et Historique
 
-- **Maintenant** — l'allocation au dernier jour de la plage sélectionnée : un diagramme en anneau pour **Type**, **Secteur** et **Actif**, une carte du monde pour **Zone**. Survolez une part ou un pays pour obtenir son pourcentage et son montant ; par type, l'infobulle affiche aussi le type d'actif sous forme de badge (Liquidités, votre trésorerie, n'en a pas). Par type, le diagramme peut comporter [deux anneaux](#allocation-type-rings).
-- **Historique** — un graphique en aires empilées à 100 % montrant l'évolution de l'allocation au fil du temps, pratique pour voir le rééquilibrage. Par type, chaque famille forme une aire ; survoler une date liste ses sous-types, comme *ETF générique* et *ETF actions*.
+- **Maintenant** est la répartition au dernier jour de la plage. Survolez une part ou un pays pour obtenir son pourcentage
+  et son montant ; par type, l'infobulle affiche aussi le type d'actif sous forme de badge (Liquidités, votre trésorerie,
+  n'en a pas), et le diagramme en anneau peut comporter [deux anneaux](#allocation-type-rings).
+- **Historique** montre comment la répartition a évolué, pratique pour voir le rééquilibrage. Par type, chaque famille forme une aire ;
+  survoler une date liste ses sous-types, comme *ETF générique* et *ETF actions*.
 
 Le panneau mémorise la vue et l'onglet dans ce navigateur, pour chaque utilisateur, et les partage avec les pages de courtier.
 
-Pour n'examiner qu'une partie de votre portefeuille, avec des filtres, un tableau et une matrice des classes par dimension, cliquez sur le badge **Analyser** à droite du panneau : il termine la rangée des onglets quand le panneau est assez large, sinon il se place avant les boutons de vue. Il ouvre l'[onglet Allocation](../allocation.md).
+Pour n'examiner qu'une partie de votre portefeuille, avec des filtres, un tableau et une matrice des classes par dimension, cliquez sur le
+badge **Analyser** : il ouvre l'[onglet Allocation](../allocation.md).
 
 ## 🧩 Actif {: #allocation-by-asset }
 

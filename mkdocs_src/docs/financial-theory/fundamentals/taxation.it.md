@@ -128,7 +128,16 @@ Con $P = 10{,}000$, $r = 7\%$, $\tau = 26\%$, $n = 20$ anni:
 | Tassazione alla fine | 31.236 € | 5,86% p.a. |
 | **Vantaggio del differimento** | **+3.778 €** | **+0,68% p.a.** |
 
-Il vantaggio cresce esponenzialmente con il tempo — su 30 anni, il divario si amplia a oltre 13.000 € sullo stesso investimento di 10.000 €.
+```mermaid
+xychart-beta
+    title "10.000 € al 7 %, imposta 26 %"
+    x-axis "Anni" [0, 5, 10, 15, 20, 25, 30]
+    y-axis "Valore finale (€)" 10000 --> 60000
+    line [10000, 12873, 16570, 21330, 27458, 35345, 45498]
+    line [10000, 12979, 17157, 23017, 31236, 42763, 58931]
+```
+
+La linea superiore è l'imposta pagata alla fine, quella inferiore l'imposta pagata ogni anno. Il divario è piccolo per un decennio, poi cresce più in fretta di entrambe le linee: su 30 anni supera i 13.000 € sullo stesso investimento di 10.000 €.
 
 ---
 

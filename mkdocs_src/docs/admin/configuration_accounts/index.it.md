@@ -1,13 +1,22 @@
 # 👥 Configurazione: Account e ricerca degli asset
 
-Chi può **registrarsi** sul tuo LibreFolio, quanti account può contenere, il limite sugli accessi falliti e
-l'**amministratore iniziale**; poi due opzioni della ricerca degli asset: l'ordine dei provider di prezzi nei
+Chi può **registrarsi** sul tuo LibreFolio, quanti account può ospitare, il limite sugli accessi falliti e
+l'**amministratore iniziale**; poi le opzioni della ricerca degli asset: quali provider sono attivi, il loro ordine nei
 risultati e la ricerca web opzionale.
 
 - **Dove scriverlo**: nel file `.env` di LibreFolio ([Configurazione](../configuration/index.md), la prima pagina della guida,
   spiega il file e le sue altre opzioni). Poi riavvia LibreFolio. Con Docker Compose, esegui `docker compose up -d`.
 - **Dall'interno dell'app**: le scelte corrispondenti sono in [Impostazioni globali](../settings/index.md)
   (**Impostazioni › Amministrazione**). Una variabile impostata ha la precedenza: ogni pagina spiega come.
+
+| Pagina | Cosa imposta |
+| --- | --- |
+| 👥 [Account e registrazioni](sign_ups.md) | Chi può registrarsi, il limite di account, i valori predefiniti di un nuovo account, l'indirizzo usato nei link |
+| 📏 [Quando l'istanza è piena](user_limit.md) | Cosa succede al limite di account, e quando gli account attivi lo superano |
+| 🚦 [Accessi falliti](login_limit.md) | Il limite che blocca i tentativi di indovinare la password, il suo comportamento dietro un proxy e la possibilità di disattivarlo |
+| 👑 [L'amministratore iniziale](initial_admin.md) | Un amministratore creato al primo avvio, con un link di configurazione |
+| 🔌 [Ordine di ricerca e provider attivi](providers.md) | Quali provider un'istanza mantiene, e quali vengono prima nella ricerca |
+| 🔎 [Ricerca web per nuovi asset](web_search.md) | La ricerca web che trova la pagina di un asset quando nessun provider riesce a trovarla |
 
 ---
 

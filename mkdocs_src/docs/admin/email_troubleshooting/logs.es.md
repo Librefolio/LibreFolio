@@ -7,8 +7,12 @@
 | Docker | `docker compose logs librefolio` |
 | En el host | `logs/librefolio.log` en la carpeta de datos ([Estructura del sistema de archivos](../filesystem.md)); el servidor también lo imprime en la consola |
 
-En cada arranque, justo después de `Starting LibreFolio`, el servidor comprueba la configuración, incluido el correo ([Comprobaciones de arranque](../configuration_security/startup_checks.md#startup-checks)): una configuración que no se puede usar (las dos primeras líneas de abajo), `none` hacia un servidor fuera de tu red local (una línea), `LIBREFOLIO_PUBLIC_URL` ausente o no válido (una línea).
-Ninguna de ellas detiene el arranque.
+En cada arranque, justo después de `Starting LibreFolio`, el servidor comprueba la configuración, incluido el correo ([Comprobaciones de arranque](../configuration_security/startup_checks.md#startup-checks)). Ninguna de estas comprobaciones detiene el arranque:
+
+- una configuración que no se puede usar: las dos primeras líneas de abajo;
+- `none` hacia un servidor fuera de tu red local: una línea;
+- `LIBREFOLIO_PUBLIC_URL` ausente o no válido: una línea.
+
 Las mismas tres comprobaciones están en **Configuración › Administración › Seguridad** y se leen de nuevo cuando lo solicitas; un hallazgo enlaza a la [pestaña Correo electrónico](../email/email_tab.md#email-tab) (consulta «Seguridad» en [Configuración global](../settings/security_tab.md)).
 
 **Arranque y envío**
@@ -73,6 +77,11 @@ Cada enlace de restablecimiento también deja una línea `Password reset link cr
 | `Email change notice: not sent` | `warning` | El correo está configurado pero no se puede usar ahora, se alcanzó el límite por hora, una dirección no es una sola dirección simple, o el envío falló: `reason` y `code` indican cuál, y `recipient` (`previous` o `new`) cuál de los dos correos, cuando es uno de ellos. |
 | `Email change notice: the request failed` | `error` | Un error inesperado, con su tipo en `error` y el `user_id`, nada más. |
 
-Ninguna de estas líneas contiene la contraseña SMTP, el contenido de un correo, un enlace o su parte secreta, lo que alguien escribió para solicitar un enlace de restablecimiento o verificación, ni la dirección completa del destinatario: solo su dominio, en `recipient_domain`.
+Ninguna de estas líneas contiene:
+
+- la contraseña SMTP, el contenido de un correo, un enlace o su parte secreta;
+- lo que alguien escribió para solicitar un enlace de restablecimiento o verificación;
+- la dirección completa del destinatario: solo su dominio, en `recipient_domain`.
+
 La respuesta del servidor también se enmascara, porque a menudo cita la dirección rechazada: `550 5.1.1 <***@example.com>: Recipient address rejected`.
 Las líneas de un cambio de correo no nombran ni la dirección anterior ni la nueva.

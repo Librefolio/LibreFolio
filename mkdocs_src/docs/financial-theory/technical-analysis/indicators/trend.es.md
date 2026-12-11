@@ -8,6 +8,10 @@ Los indicadores de tendencia responden a la pregunta más básica del análisis 
 
 Un indicador de tendencia estima la **media local** del proceso de precios (o, para ADX/Aroon, la *fuerza* y la *oportunidad* de los movimientos direccionales). Ninguno predice el futuro; describen el pasado reciente de una manera menos ruidosa que el precio de cierre sin procesar, lo que facilita la acción sobre cruces y cambios de pendiente.
 
+**Como filtros**, las tres medias móviles son filtros paso bajo — un FIR rectangular para la [SMA](sma.md), un IIR de primer orden para la [EMA](ema.md), un IIR adaptativo para la [KAMA](kama.md): conservan la parte lenta del precio y la pagan con retardo.
+
+[ADX](adx.md) y [Aroon](aroon.md) son detectores: de la fuerza de un movimiento y de su antigüedad.
+
 ---
 
 ## 📋 Indicadores en Esta Categoría

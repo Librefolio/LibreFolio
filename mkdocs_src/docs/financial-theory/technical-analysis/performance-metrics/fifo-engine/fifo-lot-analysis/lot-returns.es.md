@@ -1,5 +1,7 @@
 # 🧮 Rendimiento por lote
 
+Dos rentabilidades por lote: la **rentabilidad abierta**, solo el movimiento del precio, y la **rentabilidad total**, todo lo que el lote ha generado. Ambas leen el precio en el eje de cotización del activo, que fija el escalado `qbq`.
+
 ## 🧮 Rentabilidad abierta por lote
 
 La **rentabilidad abierta** aísla el movimiento **solo de precio** de un lote respecto a su precio de referencia de apertura.
@@ -11,18 +13,23 @@ $$
 $\text{MarketPrice}$ es la marca del activo según el [resolutor unificado](../../portfolio-engine/price-resolution.md): en la fecha final para el resumen del lote, y en cada día para el historial de rentabilidad. La referencia depende de qué abrió el lote:
 
 - **Una operación** — una compra, o una venta que abre un lote corto: el propio precio unitario del lote, incluso cuando el activo tiene una cotización de mercado ese día. Una operación es un precio.
-- **Un ajuste** — una posición de apertura, una sucesión, una transferencia desde un bróker no seguido: su coste base es un coste, no un precio, así que la referencia es la marca del activo en el día de apertura. Es decir, el precio del último día, igual o anterior a este, del que se disponga —su cotización de mercado o, si no hay cotización, el precio medio de sus operaciones de compra y venta, nunca un ajuste—, arrastrado hacia delante. Para un activo que aún no tiene nada más, el coste de una transferencia entrante también es un precio de ese tipo, como [estimación](../../portfolio-engine/price-resolution.md#transfer-cost-estimate): una transferencia desde un bróker fuera del alcance, sobre un activo sin cotización y sin ninguna otra operación ese día ni antes, recibe su propio coste como referencia, marcado como fallback (`REFERENCE_PRICE_FALLBACK`).
+- **Un ajuste** — una posición de apertura, una sucesión, una transferencia desde un bróker no seguido: su coste base es un coste, no un precio, así que la referencia es la marca del activo en el día de apertura. Es decir, el precio del último día, igual o anterior a este, del que se disponga —su cotización de mercado o, si no hay cotización, el precio medio de sus operaciones de compra y venta, nunca un ajuste—, arrastrado hacia delante.
+- **Una transferencia como primer precio** — para un activo que aún no tiene nada más, el coste de una transferencia entrante también es un precio de ese tipo, como [estimación](../../portfolio-engine/price-resolution.md#transfer-cost-estimate). Una transferencia desde un bróker fuera del alcance, sobre un activo sin cotización y sin ninguna otra operación ese día ni antes, recibe su propio coste como referencia, marcado como fallback (`REFERENCE_PRICE_FALLBACK`).
 - **Un ajuste anterior a cualquier precio** — sin cotización, compra, venta ni estimación de coste de transferencia en su día de apertura o antes: el propio precio unitario del lote, su coste base por unidad. Sin coste base, ese precio es cero y el lote no tiene rentabilidad abierta.
 
 `reference_price_source` es `exact` para una cotización de mercado del propio día de apertura y para el precio propio del lote, y `fallback` para una cotización arrastrada desde un día anterior o un precio derivado de operaciones. El banner de calidad de datos informa de ese fallback (`REFERENCE_PRICE_FALLBACK`) y de un ajuste sin precio en su día de apertura o antes (`REFERENCE_PRICE_UNAVAILABLE`).
 
-Cada precio se convierte a la moneda objetivo al tipo de cambio de su propio día: $\text{MarketPrice}$ al tipo del día que valora, la referencia al tipo de la fecha de apertura, incluso cuando se arrastró desde una cotización u operación anterior. Por tanto, para un precio en una moneda distinta de la objetivo, la rentabilidad abierta incluye la variación del tipo de cambio desde la apertura.
+Cada precio se convierte a la moneda objetivo al tipo de cambio de su propio día: $\text{MarketPrice}$ al tipo del día que valora, la referencia al tipo de la fecha de apertura, incluso cuando se arrastró desde una cotización u operación anterior.
+
+Por tanto, para un precio en una moneda distinta de la objetivo, la rentabilidad abierta incluye la variación del tipo de cambio desde la apertura.
 
 Esta métrica excluye dividendos, intereses y el producto de ventas realizadas. Responde a: _"¿Cuánto se ha movido el precio de mercado desde que se abrió este lote?"_
 
 !!! example "Un lote recibido por sucesión"
 
-    Un activo cotiza a 50 el 7 de marzo y se compra a 52 el 9 de marzo, sin cotización desde entonces. Un lote recibido por sucesión el 10 de marzo tiene una referencia de **52**: la compra es el precio más reciente del activo en ese día o antes, arrastrado hacia delante. Su `reference_price_source` es `fallback`, ya que 52 no es una cotización del 10 de marzo; una cotización del propio 10 de marzo sería la referencia, con `exact`.
+    Un activo cotiza a 50 el 7 de marzo y se compra a 52 el 9 de marzo, sin cotización desde entonces. Un lote recibido por sucesión el 10 de marzo tiene una referencia de **52**: la compra es el precio más reciente del activo en ese día o antes, arrastrado hacia delante.
+
+    Su `reference_price_source` es `fallback`, ya que 52 no es una cotización del 10 de marzo; una cotización del propio 10 de marzo sería la referencia, con `exact`.
 
 !!! tip "El precio propio del lote, en el eje de cotización"
 
@@ -34,7 +41,7 @@ Esta métrica excluye dividendos, intereses y el producto de ventas realizadas. 
     <img class="gallery-img" data-category="dashboard" data-name="fifo-lots-wac-chart" alt="Gráfico PMC / Precio de mercado — una burbuja por lote, coloreada según el bróker de apertura, dimensionada por el valor de apertura y representada frente a la línea de precio de mercado">
 </div>
 
-El gráfico **PMC / Precio de mercado** representa cada lote como una burbuja frente a la línea de precio de mercado: el color de la burbuja indica el bróker donde se abrió el lote y el tamaño de la burbuja escala con el valor de apertura del lote. Un lote cuyo valor actual se estima a coste — su activo no tiene ningún precio en la fecha final, véase [Estimado a coste](estimated-at-cost.md#estimated-at-cost) — se dibuja con un contorno discontinuo.
+Cada burbuja es un lote, representado frente a la línea de precio de mercado: su color indica el bróker donde se abrió el lote, su tamaño el valor de apertura del lote. Un lote cuyo valor actual está [estimado a coste](estimated-at-cost.md#estimated-at-cost) tiene un contorno discontinuo.
 
 ---
 

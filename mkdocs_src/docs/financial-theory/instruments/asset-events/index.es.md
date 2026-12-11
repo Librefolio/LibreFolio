@@ -49,6 +49,10 @@ Los eventos se pueden añadir manualmente mediante el **Editor de datos** o la *
 
 ## 📈 Marcadores de eventos en el gráfico
 
+<div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-events" alt="Gráfico de detalle del activo con los marcadores de eventos">
+</div>
+
 Los eventos aparecen como **marcadores de color** en el gráfico interactivo de precios. Cada tipo de evento tiene un color y una forma distintivos: rombo para interés, triángulo para dividendo, rectángulo para ajuste de precio, rectángulo redondeado para liquidación al vencimiento, flecha para desdoblamiento. Pasa el cursor sobre un marcador para ver todos los detalles (fecha, tipo, valor, divisa, notas).
 
 Al hacer doble clic en un marcador de evento con el editor de datos abierto, se **desplazará directamente a la fila de ese evento** en la pestaña Eventos.

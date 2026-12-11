@@ -1,4 +1,4 @@
-# 🐳 Passaggio 2: Configura Docker Compose {: #step-2-configure-docker-compose }
+# 🐳 2. Configura Docker Compose {: #step-2-configure-docker-compose }
 
 **Dove: nel `docker-compose.yml` del servizio esposto** (ad esempio LibreFolio), così i due restano insieme. Aggiungi il servizio Tailscale:
 
@@ -48,7 +48,7 @@ Imposta questi valori per la tua rete:
 
 | Valore | Cosa inserire |
 |---|---|
-| `<path_chosen>` | Il percorso assoluto del Passaggio 1, dove risiedono lo script e i dati di stato (ad esempio `/home/user/docker`). |
+| `<path_chosen>` | Il percorso assoluto del [passaggio 1](prepare.md#step-1-prepare-the-folder-and-the-script), dove risiedono lo script e i dati di stato (ad esempio `/home/user/docker`). |
 | `HOST_IP` | L'IP statico LAN della macchina che esegue il servizio. |
 | `HOST_PORT` | La porta reale del servizio su quella macchina: per LibreFolio, la `PORT` del tuo `.env` (`6040` per impostazione predefinita). |
 | `TAILSCALE_FUNNEL_PORT` | La porta su cui il container ascolta e pubblica tramite Funnel. Stesso valore di `HOST_PORT`. |
@@ -65,7 +65,9 @@ Risultato: al primo avvio del container la chiave una tantum è consumata, scomp
 
 ??? info "🩺 Watchdog e health check — cosa fanno le impostazioni extra"
 
-    * **Watchdog (riavvio automatico)**, nello script: se Tailscale non si avvia (niente internet all'avvio, un flag errato), non raggiunge lo stato *Running* entro `STARTUP_TIMEOUT` secondi, oppure Tailscale, socat o il Funnel si arrestano in seguito, lo script esce con errore e Docker riavvia il container (`restart: unless-stopped`). Il container non resta mai "in esecuzione" senza nulla dietro; `docker stop` arresta comunque tutto in modo pulito.
+    * **Watchdog (riavvio automatico)**, nello script: se Tailscale non si avvia (niente internet all'avvio, un flag errato), non raggiunge lo stato *Running* entro `STARTUP_TIMEOUT` secondi, oppure Tailscale, socat o il Funnel si arrestano in seguito, lo script esce con errore e Docker riavvia il container (`restart: unless-stopped`).
+
+        Il container non resta mai "in esecuzione" senza nulla dietro; `docker stop` arresta comunque tutto in modo pulito.
     * **Health check (solo stato)**, nel compose: `TS_ENABLE_HEALTH_CHECK=true` attiva l'endpoint `/healthz` di Tailscale (Tailscale 1.78 o successivo): `200` mentre il nodo ha un IP Tailscale, `503` altrimenti. Docker, Portainer e CasaOS mostrano *healthy* o *unhealthy*.
 
     Docker semplice (fuori da Swarm) **non** riavvia un container *unhealthy*: il riavvio deriva dall'uscita dello script. Non serve un container "autoheal": richiederebbe anche il socket Docker, cioè pieno controllo dell'host.
@@ -79,6 +81,7 @@ Risultato: al primo avvio del container la chiave una tantum è consumata, scomp
 ??? tip "📈 Monitorare LibreFolio con un monitor (Uptime Kuma)"
 
     Il servizio `librefolio` ha un proprio health check, su `GET /api/v1/system/health` (vedi il file compose sotto): dice a Docker che il server risponde.
+
     Per monitorarlo da un altro dispositivo, ad esempio con **Uptime Kuma**, punta il monitor su `/api/v1/system/ready` all'indirizzo con cui apri LibreFolio, come `https://librefolio.your-tailnet.ts.net/api/v1/system/ready`. Non richiede accesso e risponde:
 
     * **`200`** quando LibreFolio è pronto a servire richieste;
@@ -157,3 +160,8 @@ Risultato: al primo avvio del container la chiave una tantum è consumata, scomp
           retries: 3
           start_period: 120s
     ```
+
+<nav class="lf-step-nav" markdown>
+[← 1. Prepara la cartella e lo script](prepare.md){ .lf-step-nav__prev }
+[3. Avvia e approva il Funnel →](start.md){ .lf-step-nav__next }
+</nav>

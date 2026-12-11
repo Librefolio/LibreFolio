@@ -1,6 +1,12 @@
 # 💰 Tarjetas KPI
 
-Las tres tarjetas de la parte superior del panel responden a tres preguntas de un vistazo: **cuánto gané en este período**, **cómo de bien trabajó mi dinero** y **cuánto vale mi cartera**. Siguen el rango temporal y el filtro de bróker de la parte superior de la página, y la página de un bróker muestra las mismas tarjetas solo para ese bróker. El icono **?** en la esquina de una tarjeta abre su sección más abajo.
+Las tres tarjetas de la parte superior del panel responden a tres preguntas de un vistazo: **cuánto gané en este período**, **cómo de bien trabajó mi dinero** y **cuánto vale mi cartera**.
+
+Siguen el rango temporal y el filtro de bróker de la parte superior de la página, y la página de un bróker muestra las mismas tarjetas solo para ese bróker. El icono **?** en la esquina de una tarjeta abre su sección más abajo.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1.5rem auto 2rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="kpi-top" alt="La parte superior del panel: los controles de período, divisa y bróker, y después las tres tarjetas KPI — P&L período con sus cuatro filas, Rentabilidades con el efecto timing y cuatro rentabilidades, Patrimonio neto con sus filas y barras">
+</div>
 
 - 📉 **[Tarjeta 1 — P&L período](#card-1-period-pl)** — el dinero que generaron tus inversiones en el período
 - 📈 **[Tarjeta 2 — Rentabilidades](#card-2-returns)** — tus rentabilidades en porcentaje, y qué hizo tu timing con ellas
@@ -9,10 +15,6 @@ Las tres tarjetas de la parte superior del panel responden a tres preguntas de u
 !!! note "Los brókeres compartidos se computan según tu participación"
 
     El panel suma los brókeres que **posees** con una participación superior al 0%, cada uno en proporción a esa participación: un propietario del 50% ve la mitad del valor y del P&L de ese bróker. Los brókeres en los que eres editor o lector no se cuentan aquí; su propia página los muestra, con sus importes completos. Consulta [Compartir brókeres](../brokers/sharing.md).
-
-<div class="screenshot-container" style="max-width: 700px; margin: 1.5rem auto 2rem auto;">
-    <img class="gallery-img" data-category="dashboard" data-name="kpi-top" alt="Vista general de las tarjetas KPI">
-</div>
 
 ---
 
@@ -29,14 +31,17 @@ Las tres tarjetas de la parte superior del panel responden a tres preguntas de u
 - **P&L período** — la cifra grande: $\text{NAV}_{\text{fin}} - \text{NAV}_{\text{inicio}} - \text{Flujos netos}$, siendo los flujos netos el capital que moviste hacia dentro o hacia fuera → [P&L período](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md)
 - **La línea que hay debajo** — por ejemplo `-1,141 € (-1.95%)`: cuánto se movió tu P&L total desde ayer, y ese cambio como porcentaje del valor de la cartera de ayer (panel de abajo)
 - **Variación no realizada** — cómo se movió la ganancia o pérdida no realizada de tus posiciones durante el período, incluido el efecto del tipo de cambio → [P&L período](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md)
-- **Ventas** — la ganancia o pérdida realizada de las ventas del período, frente al coste medio de las unidades vendidas. Un ajuste que retira unidades no tiene valor: cuenta aquí como una venta por nada, una pérdida de lo que costaron esas unidades (consulta [Ajustes salientes](../../financial-theory/instruments/transaction-types/adjustment.md#outgoing-adjustments)) → [Precio medio de compra (PMC)](../../financial-theory/technical-analysis/performance-metrics/weighted-average-cost.md)
+- **Ventas** — la ganancia o pérdida realizada de las ventas del período, frente al coste medio de las unidades vendidas → [Precio medio de compra (PMC)](../../financial-theory/technical-analysis/performance-metrics/weighted-average-cost.md). Un ajuste que retira unidades cuenta como una venta por nada: una pérdida de lo que costaron esas unidades ([Ajustes salientes](../../financial-theory/instruments/transaction-types/adjustment.md#outgoing-adjustments))
 - **Ingresos** — lo que te pagaron tus activos y tu efectivo: dividendos, intereses (cupones e intereses de P2P incluidos) y [Recompensas](../../financial-theory/instruments/transaction-types/reward.md) a su valor en el momento de recibirlos; su información emergente ofrece las tres cifras → [Dividendos e intereses](../../financial-theory/instruments/transaction-types/dividend-interest.md)
 - **Comisiones e impuestos** — comisiones e impuestos registrados como transacciones; pasa el ratón por la fila para ver el desglose → [Comisión e impuesto](../../financial-theory/instruments/transaction-types/fee.md)
 
 **Cómo leerlo**
 
 - **Verde es ganancia, rojo es pérdida** — y un depósito o un retiro no es ninguna de las dos cosas.
-- **Las cuatro filas explican la cifra grande.** Lo que no pueden ver va a la [vista Período](positions/period.md): lo que los tipos de cambio hicieron al efectivo que mantienes en otra divisa aparece allí como **Efecto del tipo de cambio sobre el efectivo**, una fila por cada bróker cuyo efectivo movieron los tipos de cambio. Cuando miras solo algunos de tus brókeres, los valores trasladados desde o hacia un bróker fuera de tu selección cuentan a su valor de mercado del día: la ganancia que obtuvieron en el otro bróker aparece como **Traspasos a valor de mercado**, una fila por cada bróker implicado ([cómo funciona](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/other-effects.md#transfers-at-market-value)). El resto — como activos que se mueven entre dos de tus brókeres el primer o el último día — es el **Residual de otros / conciliación**.
+- **Las cuatro filas explican la cifra grande.** Lo que no pueden ver está en la [vista Período](positions/period.md):
+    - **Efecto del tipo de cambio sobre el efectivo** — lo que los tipos de cambio hicieron al efectivo que mantienes en otra divisa, una fila por cada bróker cuyo efectivo movieron los tipos de cambio;
+    - **Traspasos a valor de mercado** — cuando miras solo algunos de tus brókeres, los valores trasladados desde o hacia un bróker fuera de tu selección cuentan a su valor de mercado del día, una fila por cada bróker implicado ([cómo funciona](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/other-effects.md#transfers-at-market-value));
+    - **Residual de otros / conciliación** — el resto, como activos que se mueven entre dos de tus brókeres el primer o el último día.
 - **La barra más larga** es la fila que más movió tu resultado.
 
 ??? info "📏 La línea bajo la cifra grande — cómo se calcula"
@@ -47,8 +52,10 @@ Las tres tarjetas de la parte superior del panel responden a tres preguntas de u
     \Delta = \text{P}\&\text{L total}_{\text{hoy}} - \text{P}\&\text{L total}_{\text{ayer}} \qquad \text{porcentaje} = \frac{\Delta}{\left|\text{Patrimonio neto}_{\text{ayer}}\right|} \times 100
     $$
 
-    - **El signo y el color siguen al cambio**, incluso cuando el P&L total es una pérdida: de `-558.10 €` a `-466.79 €` sobre un patrimonio neto de 10,000 €, la línea dice `+91.31 € (+0.91%)`. La base es la cartera, no el P&L total: cerca de cero, un P&L total convertiría el mismo cambio en un porcentaje enorme que no dice nada.
-    - **Solo falta cuando el período termina en el primer día de tu cartera**, ya que no hay día anterior con el que comparar; el porcentaje se omite cuando el patrimonio neto de ayer es exactamente cero, y un día sin cambios muestra `0.00%`. Un lunes la línea abarca todo el fin de semana, ya que un día sin mercado mantiene los precios del último día de negociación.
+    - **El signo y el color siguen al cambio**, incluso cuando el P&L total es una pérdida: de `-558,10 €` a `-466,79 €` sobre un patrimonio neto de 10.000 €, la línea dice `+91,31 € (+0,91%)`.
+    - **La base es la cartera, no el P&L total**: cerca de cero, un P&L total convertiría el mismo cambio en un porcentaje enorme que no dice nada.
+    - **Solo falta cuando el período termina en el primer día de tu cartera**: no hay día anterior con el que comparar. El porcentaje se omite cuando el patrimonio neto de ayer es exactamente cero; un día sin cambios muestra `0,00%`.
+    - **Un lunes** la línea abarca todo el fin de semana, ya que un día sin mercado mantiene los precios del último día de negociación.
 
 ### 💱 Variación no realizada por divisa {: #unrealized-change-by-currency }
 
@@ -60,7 +67,9 @@ Pasa el ratón por **Variación no realizada** para desglosarla por la divisa en
 | 💱 **Tipo USD → EUR** | Qué hizo el tipo de cambio con lo que pagaste por ellos |
 | ❔ **USD, sin desglosar** | Solo cuando, en el primer o el último día, algunos de esos activos no tenían tipo de cambio o un coste de compra incompleto: su variación, sin desglosar |
 
-Hay una fila 📈 por cada divisa, incluido el euro, y una fila 💱 por cada divisa distinta de tu divisa de visualización; en conjunto, las filas suman **exactamente** la variación no realizada. En un día en que un activo se valora por lo que te costó, porque no tiene ningún precio, no tiene ninguna ganancia ni pérdida no realizada y no suma nada a ninguna fila.
+Hay una fila 📈 por cada divisa, incluido el euro, y una fila 💱 por cada divisa distinta de tu divisa de visualización; en conjunto, las filas suman **exactamente** la variación no realizada.
+
+Un activo sin ningún precio se valora por lo que te costó: ese día no tiene ninguna ganancia ni pérdida no realizada y no suma nada a ninguna fila.
 
 ??? example "Un ETF estadounidense en un panel en euros"
 
@@ -94,7 +103,11 @@ Hay una fila 📈 por cada divisa, incluido el euro, y una fila 💱 por cada di
 - **Timing favorable** (verde): tendías a depositar antes de que subieran los precios. **Timing desfavorable** (rojo): tendías a depositar en los máximos. Cerca de cero se lee **Timing neutro**, ni verde ni rojo.
 - **El TWRR juzga la estrategia, el MWRR tu resultado personal** — como para un gestor de fondos y un inversor.
 - **Las cuatro filas cubren todo el período.**
-- **`—` significa que no hay valor**: una rentabilidad que LibreFolio no puede calcular para el período muestra `—` en lugar de una cifra. El TWRR y el MWRR muestran `—` cuando tu cartera vale cero o menos al final del período, por ejemplo después de venderlo todo y retirar el efectivo; el TWRR también muestra `—` cuando el período no contiene ningún depósito ni retiro ([Cuándo no se muestra el TWRR](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr), [MWRR](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)). El efecto timing necesita tanto el TWRR como el MWRR: cuando falta uno, muestra un `—` gris, sin etiqueta de timing. El ROI nunca es `—`: sin capital invertido en el período se lee `0.00%`.
+- **`—` significa que no hay valor**: una rentabilidad que LibreFolio no puede calcular para el período.
+    - **El TWRR y el MWRR** muestran `—` cuando tu cartera vale cero o menos al final del período, por ejemplo después de venderlo todo y retirar el efectivo ([MWRR](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)).
+    - **El TWRR** también muestra `—` cuando el período no contiene ningún depósito ni retiro ([Cuándo no se muestra el TWRR](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr)).
+    - **El efecto timing** necesita ambos: cuando falta uno, muestra un `—` gris, sin etiqueta de timing.
+    - **El ROI nunca es `—`**: sin capital invertido en el período se lee `0,00%`.
 
 ---
 

@@ -27,6 +27,11 @@ Les indicateurs de tendance lissent le prix ou mesurent si un mouvement directio
 | **ADX** | Quelle est la force de la tendance ? | Haut, Bas, Clôture | [📖](adx.md) |
 | **Aroon** | À quand remontent les nouveaux extrêmes ? | Haut, Bas | [📖](aroon.md) |
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-ema" alt="Graphique de l’actif avec une superposition EMA"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ➡️ [Vue d'ensemble du groupe Tendance](trend.md)
 
 ---
@@ -44,6 +49,11 @@ Les indicateurs de momentum mesurent la vitesse, la pression directionnelle et l
 | **PPO** | Quel est le momentum de moyenne mobile en pourcentage ? | Clôture | [📖](ppo.md) |
 | **CCI** | À quelle distance le prix se trouve-t-il de sa moyenne statistique récente ? | Haut, Bas, Clôture | [📖](cci.md) |
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-macd" alt="Graphique de l’actif avec le MACD, sa ligne de signal et son histogramme"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ➡️ [Vue d'ensemble du groupe Momentum](momentum.md)
 
 ---
@@ -59,6 +69,11 @@ Les indicateurs de volatilité mesurent l'amplitude, la dispersion et la largeur
 | **NATR** | Quelle est l'ampleur de la volatilité relativement au prix ? | Haut, Bas, Clôture | [📖](natr.md) |
 | **Canaux de Donchian** | Quels sont le plus haut et le plus bas de la période ? | Haut, Bas | [📖](donchian-channels.md) |
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-bollinger" alt="Graphique de l’actif avec les Bandes de Bollinger"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ➡️ [Vue d'ensemble du groupe Volatilité](volatility.md)
 
 ---
@@ -71,6 +86,11 @@ Les indicateurs de volume combinent la direction du prix avec l'activité de né
 |---|---|---|---|
 | **OBV** | Le volume signé est-il en accumulation ou en distribution ? | Clôture, Volume | [📖](obv.md) |
 | **MFI** | Le flux monétaire traduit-il une pression acheteuse ou vendeuse ? | Haut, Bas, Clôture, Volume | [📖](mfi.md) |
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-obv" alt="Un graphique d'actif avec la ligne OBV dans son propre panneau"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ➡️ [Vue d'ensemble du groupe Volume](volume.md)
 
@@ -89,6 +109,11 @@ Les indicateurs de risque transforment la série de prix elle-même en une lectu
 | **Semi-déviation glissante** | Quelle est l'ampleur des baisses récentes sous un objectif ? | Clôture | [📖](../risk-metrics/sortino-ratio.md#downside-deviation) |
 | **Gains / Pertes glissants (Omega)** | Les gains récents ont-ils dépassé les pertes récentes ? | Clôture | [📖](../risk-metrics/omega-ratio.md#rolling-signal) |
 | **Bêta glissant** | Quelle est la sensibilité de l'actif à un actif de comparaison ? | Clôture + actif de comparaison | [📖](../risk-metrics/beta-active-return.md) |
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-drawdown" alt="Graphique de l’actif avec la ligne de repli sous le sommet"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ➡️ [Vue d'ensemble des métriques de risque](../risk-metrics/index.md)
 

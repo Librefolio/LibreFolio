@@ -18,21 +18,41 @@ Clicca su una coppia FX nella [lista FX](../index.md) per aprire la sua pagina: 
 
 La cronologia dei tassi, con zoom, pan, una vista **Abs** / **%** e preimpostazioni di periodo.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="detail-chart" alt="Grafico di dettaglio FX" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 📊 [Segnali](signals.md)
 
 Indicatori, confronti e curve di benchmark tracciati sul grafico; dieci indicatori operano sui tassi FX.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="detail-signals" alt="Pannello Segnali FX" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### 📐 [Misure](measures.md)
 
 La variazione, la variazione in % e il tasso annuale tra due punti del grafico.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="detail-measures" alt="Pannello Misure FX" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### ✏️ [Editor dati](data-editor.md)
 
 Aggiungi, modifica o elimina singoli tassi, oppure importane molti in una volta da un file CSV.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="detail-editor" alt="Editor dati FX" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### ⚙️ [Configurazione provider](provider.md)
 
 **Provider** cambia da dove provengono i tassi: il provider, i percorsi di backup e le catene.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="provider-config" alt="Configurazione del provider" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### 🧠 AI Export
 

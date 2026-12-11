@@ -16,6 +16,11 @@ Sovrapposizioni grafiche che estraggono dai dati di mercato informazioni su tren
 - 📊 **[Volume](indicators/volume.md)** — OBV, MFI
 - ⚠️ **Rischio** — Drawdown sotto il picco, Rendimento rolling, Volatilità rolling, Indice di Sharpe rolling, Semi-deviazione rolling, Guadagni / Perdite rolling (Omega), Beta rolling (solo per asset; i concetti sono trattati in [Metriche di rischio](risk-metrics/index.md), mentre il concetto di Rendimento rolling è trattato in [Rendimenti](../fundamentals/returns.md#rolling-return))
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-tree" alt="La ricerca degli indicatori nel grafico dell'asset, raggruppati per famiglia"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 🎯 [Benchmark sintetici](synthetic-benchmarks/index.md)
 
 Curve di riferimento matematiche sovrapposte ai grafici per il confronto. A differenza degli indicatori (calcolati *a partire dai* dati di mercato), i benchmark sono generati esclusivamente da parametri:
@@ -23,6 +28,11 @@ Curve di riferimento matematiche sovrapposte ai grafici per il confronto. A diff
 - **[Crescita lineare](synthetic-benchmarks/linear.md)** — Modello a interesse semplice
 - **[Crescita composta](synthetic-benchmarks/compound.md)** — Modello a interesse composto
 - **[Onda sinusoidale](synthetic-benchmarks/sine-wave.md)** — Riferimento ciclico per la stagionalità
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-chart-synthetic-benchmark" alt="Un grafico dell'asset con un benchmark Crescita Composta disegnato sopra il prezzo"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 

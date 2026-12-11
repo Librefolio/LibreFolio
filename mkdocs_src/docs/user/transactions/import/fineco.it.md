@@ -79,7 +79,7 @@ Due esempi, con numeri inventati:
 Le righe senza commissione, i dividendi (già al netto delle imposte, come li stampa Fineco) e le altre
 operazioni restano invariati. Lo stesso vale per i report senza le colonne delle commissioni.
 
-**Ogni commissione è [collegata](../form.md) all'operazione della sua riga**: la
+**Ogni commissione è [collegata](../form.md#linked-charges) all'operazione della sua riga**: la
 **Commissione** di un acquisto sta sotto quell'**Acquisto**, quella di una vendita sotto quella **Vendita**, e lo stesso
 per un *Rimborso*, un dividendo o una cedola. Solo la commissione di un *Aumento capitale* resta una
 **Commissione** a sé, perché una **Rettifica** non può avere spese.

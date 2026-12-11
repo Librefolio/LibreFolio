@@ -7,8 +7,12 @@
 | Docker | `docker compose logs librefolio` |
 | Sull'host | `logs/librefolio.log` nella cartella dei dati ([Struttura del filesystem](../filesystem.md)); il server lo stampa anche nella console |
 
-A ogni avvio, subito dopo `Starting LibreFolio`, il server controlla la configurazione, email inclusa ([Controlli all'avvio](../configuration_security/startup_checks.md#startup-checks)): una configurazione che non può essere usata (le prime due righe sotto), `none` verso un server fuori dalla tua rete locale (una riga), `LIBREFOLIO_PUBLIC_URL` mancante o non valida (una riga).
-Nessuna di queste ferma l'avvio.
+A ogni avvio, subito dopo `Starting LibreFolio`, il server controlla la configurazione, email inclusa ([Controlli all'avvio](../configuration_security/startup_checks.md#startup-checks)). Nessuno di questi controlli ferma l'avvio:
+
+- una configurazione che non può essere usata: le prime due righe sotto;
+- `none` verso un server fuori dalla tua rete locale: una riga;
+- `LIBREFOLIO_PUBLIC_URL` mancante o non valida: una riga.
+
 Gli stessi tre controlli sono in **Impostazioni › Amministrazione › Sicurezza**, riletti quando ne fai richiesta; un esito rimanda alla [scheda Email](../email/email_tab.md#email-tab) (vedi «Sicurezza» in [Impostazioni globali](../settings/security_tab.md)).
 
 **Avvio e invio**
@@ -73,6 +77,11 @@ Ogni collegamento di reimpostazione lascia anche una riga `Password reset link c
 | `Email change notice: not sent` | `warning` | L'email è configurata ma non può essere usata ora, il limite orario è raggiunto, un indirizzo non è un semplice indirizzo, o l'invio è fallito: `reason` e `code` dicono quale, e `recipient` (`previous` o `new`) quale delle due email, quando è una di esse. |
 | `Email change notice: the request failed` | `error` | Un errore inatteso, con il suo tipo in `error` e lo `user_id`, nient'altro. |
 
-Nessuna di queste righe contiene la password SMTP, il contenuto di un'email, un collegamento o la sua parte segreta, ciò che qualcuno ha digitato per chiedere un collegamento di reimpostazione o di verifica, o l'indirizzo completo del destinatario: solo il suo dominio, in `recipient_domain`.
+Nessuna di queste righe contiene:
+
+- la password SMTP, il contenuto di un'email, un collegamento o la sua parte segreta;
+- ciò che qualcuno ha digitato per chiedere un collegamento di reimpostazione o di verifica;
+- l'indirizzo completo del destinatario: solo il suo dominio, in `recipient_domain`.
+
 Anche la risposta del server è mascherata, perché spesso cita l'indirizzo rifiutato: `550 5.1.1 <***@example.com>: Recipient address rejected`.
 Le righe di un cambio di email non nominano né il vecchio né il nuovo indirizzo.

@@ -1,6 +1,6 @@
 # 💾 Sauvegarde et espace {: #backup-and-space }
 
-- **Les quatre sont lues uniquement depuis l'environnement.**
+Les quatre sont lues uniquement depuis l'environnement.
 
 ## `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB` {: #librefolio-backup-max-upload-mb }
 
@@ -16,7 +16,13 @@ Laissez-la non définie. La taille maximale qu'une archive peut atteindre une fo
 
 **Valeur par défaut**: _non défini_ : aucune limite.
 
-Une valeur que vous définissez l'emporte toujours, `0` compris ; `backup restore` en ligne de commande la suit aussi. Une archive dépassant la limite est refusée avant toute décompression (`unpacked_too_large`). Avec une valeur qui n'est pas un nombre entier, le serveur ne s'arrête pas : les contrôles d'une restauration répondent `503` (`backup_restore_unavailable`), le journal contient une erreur dès le démarrage ([Contrôles au démarrage](../configuration_security/startup_checks.md#startup-checks)) puis à chaque contrôle, et l'onglet **Sécurité** de Paramètres › Administration le signale (`backup.restore_limit`).
+Une valeur que vous définissez l'emporte toujours, `0` compris ; `backup restore` en ligne de commande la suit aussi. Une archive dépassant la limite est refusée avant toute décompression (`unpacked_too_large`).
+
+**Une valeur qui n'est pas un nombre entier** n'arrête pas le serveur :
+
+- les contrôles d'une restauration répondent `503` (`backup_restore_unavailable`) ;
+- le journal contient une erreur dès le démarrage ([Contrôles au démarrage](../configuration_security/startup_checks.md#startup-checks)), puis à chaque contrôle ;
+- l'onglet **Sécurité** de Paramètres › Administration le signale (`backup.restore_limit`).
 
 ## `LIBREFOLIO_BACKUP_RECIPIENTS` {: #librefolio-backup-recipients }
 
@@ -24,7 +30,9 @@ Une ou deux clés publiques age (`age1…`), séparées par des virgules : `back
 
 **Valeur par défaut**: _non défini_.
 
-Les clés telles que les affichent `backup keygen` ou `age-keygen` ; deux uniquement pendant un changement de clé. La sauvegarde scellée est un `.tar` que seules les clés privées correspondantes ouvrent, jamais la clé d'instance. Une valeur inutilisable (une clé qui n'est pas `age1…`, plus de deux, la même deux fois) n'arrête pas le serveur : le journal contient une erreur et l'onglet **Sécurité** de Paramètres › Administration le signale (`backup.recipients`).
+Les clés telles que les affichent `backup keygen` ou `age-keygen` ; deux uniquement pendant un changement de clé. La sauvegarde scellée est un `.tar` que seules les clés privées correspondantes ouvrent, jamais la clé d'instance.
+
+Une valeur inutilisable (une clé qui n'est pas `age1…`, plus de deux, la même deux fois) n'arrête pas le serveur : le journal contient une erreur et l'onglet **Sécurité** de Paramètres › Administration le signale (`backup.recipients`).
 
 ## `LIBREFOLIO_STORAGE_LIMIT_MB` {: #librefolio-storage-limit-mb }
 
@@ -32,4 +40,8 @@ Laissez-la non définie sur votre propre installation : la limite se définit da
 
 **Valeur par défaut**: _non défini_.
 
-**`LIBREFOLIO_STORAGE_LIMIT_MB`** définie : elle l'emporte sur le paramètre **Espace total de LibreFolio (Mo)**, quelle que soit la valeur qu'un administrateur a enregistrée, et le verrouille : le champ de la barre d'occupation de l'espace est désactivé (grisé) et tout enregistrement est refusé. Non définie : le paramètre décide, `0` jusqu'à ce qu'un administrateur enregistre une autre valeur. Une valeur qui n'est pas un nombre entier est ignorée et le paramètre s'applique. Au-delà de la limite, LibreFolio refuse un fichier téléversé, un rapport de courtier, une sauvegarde lancée à la main et une restauration qui porterait les données au-delà ; il ne supprime rien. L'administrateur ne peut pas la relever d'ici : le message demande de le faire à qui héberge l'instance.
+- **Définie** : elle l'emporte sur le paramètre **Espace total de LibreFolio (Mo)**, quelle que soit la valeur qu'un administrateur a enregistrée, et le verrouille : le champ de la barre d'occupation de l'espace est désactivé (grisé) et tout enregistrement est refusé.
+- **Non définie** : le paramètre décide, `0` jusqu'à ce qu'un administrateur enregistre une autre valeur.
+- **Pas un nombre entier** : ignorée, le paramètre s'applique.
+
+Au-delà de la limite, LibreFolio refuse un fichier téléversé, un rapport de courtier, une sauvegarde lancée à la main et une restauration qui porterait les données au-delà ; il ne supprime rien. L'administrateur ne peut pas la relever d'ici : le message demande de le faire à qui héberge l'instance.

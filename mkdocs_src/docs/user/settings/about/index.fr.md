@@ -1,39 +1,42 @@
 # ℹ️ À propos
 
+Quelle version s'exécute ici, sous quelle licence, et où obtenir de l'aide.
+
 <div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="settings" data-name="about" alt="À propos">
+    <img class="gallery-img" data-category="settings" data-name="about"
+         alt="L'onglet À propos : le logo et la version de LibreFolio, la description du projet, les cartes Site officiel, Dépôt GitHub et Licence (AGPL-3.0), et le haut de la carte Soutenir LibreFolio avec Buy Me a Coffee">
 </div>
 
-L'onglet **À propos** affiche :
+Sous la capture d'écran, l'onglet contient :
 
-- La **version** actuelle de LibreFolio
-- La **licence** (AGPL-3.0)
-- Des liens vers le **dépôt GitHub** et la **documentation**
-- Une carte **Soutenir LibreFolio** avec le lien café et les boutons de partage — voir [Soutenir LibreFolio](support.md#support-librefolio) ci-dessous
-- Une carte **Mentions légales** — voir [Mentions légales](#legal-notice) ci-dessous
-- Une grille d'**informations système** (version de Python, système d'exploitation, mode de déploiement — Docker ou local —, navigateur, viewport, thème et langue) avec un bouton **copier pour un ticket** qui rassemble ces détails dans un rapport de bug prêt à coller
-- Les **plugins installés** : des listes dépliables des fournisseurs de prix d'actifs, des enrichisseurs (affichés lorsqu'au moins un est installé), des fournisseurs de taux de change, des plugins d'import de courtiers et des indicateurs de signaux détectés au démarrage, suivies des **Diagnostics des plugins**
+- la grille **Informations Système** : version de Python, système d'exploitation, mode de déploiement (Docker ou local), navigateur,
+  zone d'affichage, thème et langue. **Copier pour Issue** rassemble ces détails dans un rapport de bogue prêt à coller ;
+- les **plugins installés** : listes dépliables des fournisseurs de prix, des enrichisseurs (lorsqu'au moins un est
+  installé), des fournisseurs de taux de change, des plugins d'importation de données de courtiers et des indicateurs de signaux détectés au démarrage.
 
 ---
 
 ## 📚 Dans cette section {: #in-this-section }
 
-- **[❤️ Soutenir LibreFolio](support.md){: #support-librefolio }** — [☕ La fenêtre de don](support.md#donation-popup){: #donation-popup }
-- **[🧩 Diagnostics des plugins](diagnostics.md){: #plugin-diagnostics }** — [🧰 Outils et diagnostics des outils](diagnostics.md#tool-diagnostics){: #tool-diagnostics }
-- **[📜 Modale du journal des modifications](changelog.md){: #changelog-modal }** — [✨ Nouveautés après une mise à jour](changelog.md#whats-new){: #whats-new }
+| Page | Ce qu'elle couvre |
+|---|---|
+| ❤️ **[Soutenir LibreFolio](support.md){: #support-librefolio }** | Le lien café, les boutons de partage et [la fenêtre de don](support.md#donation-popup){: #donation-popup } |
+| 🧩 **[Diagnostic des plugins](diagnostics.md){: #plugin-diagnostics }** | Pourquoi un plugin est absent, et le [Diagnostic des outils](diagnostics.md#tool-diagnostics){: #tool-diagnostics } |
+| 📜 **[Modale du journal des modifications](changelog.md){: #changelog-modal }** | Ce qui a changé à chaque version, [la vérification des mises à jour](changelog.md#checking-for-updates){: #checking-for-updates } et [les nouveautés après une mise à jour](changelog.md#whats-new){: #whats-new } |
 
 ---
 
 ## ⚖️ Mentions légales {: #legal-notice }
 
-La carte **Mentions légales** contient un court avertissement : LibreFolio vous aide à suivre vos investissements,
-et ne constitue pas un conseil financier. Si votre instance en dispose, la carte renvoie également à ses
-**Conditions d'utilisation** et à sa **Politique de confidentialité** : chaque lien s'ouvre dans un nouvel onglet.
+La carte **Mentions légales** contient un court avertissement : LibreFolio vous aide à suivre vos investissements ; il ne s'agit pas d'un conseil financier. Si votre instance les propose, la carte renvoie également à ses **Conditions d'utilisation** et à sa **Politique de confidentialité**,
+chacune dans un nouvel onglet.
 
-Vous retrouvez le même avertissement sous la carte de la page d'accueil. Une version plus courte, sur une ligne avec les
-mêmes liens, figure sous la carte de chaque page de connexion et au pied de la barre latérale, sous le
-numéro de version, lorsque la barre latérale est dépliée. Chaque texte que vous copiez avec
-[l'export IA](../../ai-export/index.md) comporte aussi l'avertissement, près de sa fin et sans les liens.
+Le même avertissement apparaît :
+
+- sous la carte de la page d'accueil ;
+- en version plus courte, sur une seule ligne avec les mêmes liens, sous la carte de chaque page de connexion, et au pied de la
+  barre latérale dépliée, sous le numéro de version ;
+- vers la fin de chaque texte que vous copiez avec l'[export IA](../../ai-export/index.md), sans les liens.
 
 ---
 
@@ -42,4 +45,4 @@ numéro de version, lorsque la barre latérale est dépliée. Chaque texte que v
 - ⚙️ **[Vue d'ensemble des paramètres](../index.md)** — Résumé des paramètres généraux
 - 👤 **[Profil](../profile/index.md)** — Nom d'utilisateur, e-mail, avatar, mot de passe
 - 🎛️ **[Préférences utilisateur](../preferences.md)** — Langue, devise de base et thème
-- 🛡️ **[Paramètres globaux](../../../admin/settings/index.md)** — Options d'administrateur et planificateur
+- 🛡️ **[Paramètres globaux](../../../admin/settings/index.md)** — Options administrateur et planificateur

@@ -1,4 +1,4 @@
-# 💡 Ejemplos {: #examples }
+# 💡 Ejemplos por servidor {: #examples }
 
 **En el `.env` de LibreFolio**, en la sección que empieza por `# Email`: el `.env.example` de esta versión
 la incluye. Si tu `.env` no tiene esa sección, añade el bloque del ejemplo al final.
@@ -84,7 +84,9 @@ Sustituye `smtp.example.com`, las direcciones y la contraseña por los tuyos y, 
        solo existen con ella.
     2. **En [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords)**: crea una contraseña de
        aplicación, con un nombre como `LibreFolio`. Google la muestra como un código de 16 caracteres, en cuatro grupos
-       de cuatro: cópiala. Si la página no ofrece ninguna forma de crear una,
+       de cuatro: cópiala.
+
+       Si la página no ofrece ninguna forma de crear una,
        [la página de ayuda de Google](https://support.google.com/accounts/answer/185833) explica por qué. Una cuenta de trabajo o
        del centro educativo puede necesitar a su administrador.
     3. **En `.env`**, sección **Email**, o al final si tu `.env` no la tiene:
@@ -117,11 +119,13 @@ Sustituye `smtp.example.com`, las direcciones y la contraseña por los tuyos y, 
 
     - Una cuenta personal de Gmail envía unos 500 correos al día: superado ese límite, Gmail se niega a enviar durante un período de 1 a 24
       horas. Una cuenta de Google Workspace tiene 2.000 al día a través de `smtp.gmail.com`. Estos son los
-      [límites de Google](https://support.google.com/mail/answer/22839), y Google puede cambiarlos. Cuando Gmail
+      [límites de Google](https://support.google.com/mail/answer/22839), y Google puede cambiarlos.
+
+      Cuando Gmail
       se niega, el correo de prueba y el registro informan del rechazo ([Errores de envío](../email_troubleshooting/sending.md#sending-errors)).
     - El límite de LibreFolio es de 50 correos por hora de forma predeterminada: hasta 1.200 al día. Para
       mantenerte por debajo del límite personal, **en `.env`** añade `LIBREFOLIO_SMTP_MAX_PER_HOUR=20`, es decir, 480 al
-      día, y reinicia. El recuento es por proceso del servidor: [Las variables](../configuration/email.md#variables).
+      día, y reinicia. El recuento es por proceso del servidor: [`LIBREFOLIO_SMTP_MAX_PER_HOUR`](../configuration/email.md#librefolio-smtp-max-per-hour).
     - Google revoca las contraseñas de aplicación cuando cambias la contraseña de tu Cuenta de Google: crea una nueva,
       escríbela en lugar de la anterior en `.env` y reinicia. Eliminar la contraseña de aplicación, en la página donde
       la creaste, también impide que LibreFolio envíe.

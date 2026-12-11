@@ -9,6 +9,11 @@ Justo después de la línea `Starting LibreFolio`, el servidor comprueba su prop
 | El registro del servidor | Una línea por hallazgo, en su nivel, con el nombre de la comprobación en `check` (p. ej. `platform.jwt_secret`). |
 | **Configuración › Administración › Seguridad** (solo administradores) | Las mismas comprobaciones, en el idioma de la aplicación; un número en la pestaña cuenta los errores y las advertencias. Cuando hayas corregido y reiniciado, haz clic en **Comprobar de nuevo** ([Seguridad](../settings/security_tab.md#security-tab)). |
 
+<div class="screenshot-container" style="max-width: 800px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="security" alt="La pestaña Seguridad: los hallazgos de las comprobaciones, los más graves primero, cada uno con su enlace a la Guía, y después la lista plegada de las comprobaciones superadas"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 **Dónde las corriges:** salvo que la tabla diga otra cosa, en el **archivo `.env`** de LibreFolio.
 Luego reinicia LibreFolio. Con Docker Compose, ejecuta `docker compose up -d`.
 

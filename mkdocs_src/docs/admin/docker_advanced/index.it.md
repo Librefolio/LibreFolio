@@ -10,7 +10,7 @@ Due file Compose:
 | `docker-compose.prod.yml` | L'immagine ufficiale da GHCR. La guida all'installazione lo salva come `docker-compose.yml`. |
 | `docker-compose.yml`, nel repository | Un'immagine compilata da te con `./dev.py docker build`. |
 
-Dove si lanciano i comandi di questa pagina:
+Dove si lanciano i comandi di queste pagine:
 
 | Comando | Dove |
 | --- | --- |
@@ -18,6 +18,18 @@ Dove si lanciano i comandi di questa pagina:
 | `./dev.py docker …` | Sull'host, nella radice di un checkout del repository. |
 | `./dev.py docker exec <cmd>` | Dal checkout; il comando gira **dentro il container** in esecuzione ([dettagli](commands.md#docker-exec)). |
 | `docker compose run --rm librefolio …` | Nella cartella di `docker-compose.yml`, con il server fermo: un container usa e getta ([correzioni](post_migration.md#post-migration-fixes)). |
+
+---
+
+## 📚 Le pagine di questa guida {: #pages }
+
+- 📄 **[Il file Compose](compose.md)** — cosa imposta `docker-compose.yml`, quale valore prevale, la directory dei dati, come personalizzarlo, variabili d'ambiente
+- 👤 **[Utente e permessi](permissions.md)** — chi possiede i file di `LibreFolio-data/`, e come far coincidere l'utente dell'host
+- 🛠️ **[Comandi Docker](commands.md)** — compilare ed eseguire l'immagine, `docker exec`, modalità di test
+- 📈 **[Monitorare LibreFolio](monitoring.md)** — il controllo `/api/v1/system/ready` per Uptime Kuma o un orchestratore
+- 🩹 **[Correzioni post-migrazione](post_migration.md)** — le riparazioni a ogni avvio, e come eseguirle con il server fermo
+- 💾 **[Backup del database](database_backup.md)** — una copia coerente del database, con o senza arresto
+- ✅ **[Verificare l'immagine che scarichi](verify_image.md)** — controlla che un'immagine provenga dalla pipeline di LibreFolio
 
 ---
 
@@ -49,11 +61,13 @@ Fasi di build, contenuto e avvio: [Panoramica dell'architettura → Immagine Doc
 
 ## 🏭 Considerazioni sulla produzione {: #production-considerations }
 
+Prima di usare LibreFolio sul serio: [personalizza il file Compose](compose.md#1-customizing-docker-composeyml), imposta le [variabili d'ambiente](compose.md#4-environment-variables), pianifica il [backup del database](database_backup.md) e [verifica l'immagine](verify_image.md). Poi esponilo:
+
 ### 🔒 Sicurezza ed esposizione (Tailscale e reverse proxy) {: #2-security-and-exposure-tailscale-and-reverse-proxy }
 
 | Via | Quando | Guida |
 | --- | --- | --- |
-| **Tailscale** (consigliato, il più semplice) | HTTPS automatico, senza porte del router né DNS pubblico | [Guida all'esposizione con Tailscale](../service_exposure.md) |
+| <span class="lf-recommended"></span>**Tailscale** (consigliato, il più semplice) | HTTPS automatico, senza porte del router né DNS pubblico | [Guida all'esposizione con Tailscale](../service_exposure.md) |
 | **Reverse proxy classico** (Nginx, Traefik) | Hai già un'infrastruttura web, certificati SSL/TLS tuoi, più applicazioni su un server, header di sicurezza o limitazione della frequenza personalizzati | Sotto |
 
 Una volta esposto, [Verifica della sicurezza della connessione](../connection_checks.md) mostra come controllare che gli utenti si connettano in modo sicuro e, [dietro un reverse proxy](../connection_proxy/index.md#reverse-proxy), che il cookie di sessione sia `Secure`.

@@ -23,9 +23,17 @@ $$
 E^{\text{asset}}_A(t) + E^{\text{fx}}_A(t) = \mathrm{MV}_A(t) - \mathrm{Cost}^{*}_A(t) = \mathrm{UGL}_A(t)
 $$
 
-Pour une cotation exprimée en $A$, $\mathrm{MV}_A(t) = \frac{q}{qbq} \cdot \mathrm{mark}_A(t) \cdot r_A(t)$, donc l’effet de l’actif est la variation propre des actifs dans leur devise, convertie au taux du jour : $E^{\text{asset}}_A(t) = \bigl(\frac{q}{qbq} \cdot \mathrm{mark}_A(t) - \mathrm{Cost}^{A}_A(t)\bigr)\, r_A(t)$. L’effet de change est nul le jour de chaque achat. Pour $A = C^*$, $r = 1$ et $\mathrm{Cost}^{A} = \mathrm{Cost}^{*}$ : l’effet de change disparaît, et les actifs déjà dans la devise de référence n’ont qu’un effet de l’actif.
+Pour une cotation exprimée en $A$, $\mathrm{MV}_A(t) = \frac{q}{qbq} \cdot \mathrm{mark}_A(t) \cdot r_A(t)$, donc l’effet de l’actif est la variation propre des actifs dans leur devise, convertie au taux du jour :
 
-Une position dans une devise $A \neq C^*$ qui ne peut pas être scindée au jour $t$ — pas de valeur de marché, pas de taux $r_A(t)$, ou un coût incomplet dans l’une ou l’autre devise — ajoute au contraire l’intégralité de $\mathrm{MV} - \mathrm{Cost}^{*}$ (avec $\mathrm{MV} = 0$ lorsqu’elle n’a pas de valeur de marché) à une part **non scindée** $E^{\text{unsplit}}_A(t)$. Les positions en $C^*$ comptent toujours dans l’effet de l’actif. Une position valorisée à son coût parce que son actif n’a aucune cotation ([Moteur de portefeuille — §3](../position-state.md#3-position-state)) a $\mathrm{MV} = \mathrm{Cost}^{*}$ et n’ajoute à aucune part : la scinder inventerait un effet de l’actif et un effet de change de signes opposés.
+$$
+E^{\text{asset}}_A(t) = \Bigl(\frac{q}{qbq} \cdot \mathrm{mark}_A(t) - \mathrm{Cost}^{A}_A(t)\Bigr)\, r_A(t)
+$$
+
+L’effet de change est nul le jour de chaque achat. Pour $A = C^*$, $r = 1$ et $\mathrm{Cost}^{A} = \mathrm{Cost}^{*}$ : l’effet de change disparaît, et les actifs déjà dans la devise de référence n’ont qu’un effet de l’actif.
+
+Une position dans une devise $A \neq C^*$ qui ne peut pas être scindée au jour $t$ — pas de valeur de marché, pas de taux $r_A(t)$, ou un coût incomplet dans l’une ou l’autre devise — ajoute au contraire l’intégralité de $\mathrm{MV} - \mathrm{Cost}^{*}$ (avec $\mathrm{MV} = 0$ lorsqu’elle n’a pas de valeur de marché) à une part **non scindée** $E^{\text{unsplit}}_A(t)$. Les positions en $C^*$ comptent toujours dans l’effet de l’actif.
+
+Une position valorisée à son coût parce que son actif n’a aucune cotation ([Moteur de portefeuille — §3](../position-state.md#3-position-state)) a $\mathrm{MV} = \mathrm{Cost}^{*}$ et n’ajoute à aucune part : la scinder inventerait un effet de l’actif et un effet de change de signes opposés.
 
 Les lignes de la période sont les variations entre les deux états limites de la période — le dernier état à $t_0$ ou avant (zéro s’il n’y en a pas) et l’état à $t_1$ —, les deux mêmes états que $\Delta\mathrm{UGL}$ :
 

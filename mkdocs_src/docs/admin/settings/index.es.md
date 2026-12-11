@@ -1,9 +1,74 @@
 # ⚙️ Configuración global
 
 La configuración global se aplica a toda la instancia y a cada usuario. Se guarda en la base de datos.
+
 Solo los administradores tienen la pestaña para verla y cambiarla. No es secreta: la aplicación la lee para cada usuario con sesión iniciada (el límite de carga, los valores predeterminados de las [Preferencias](../../user/settings/preferences.md)…) y cualquier usuario con sesión iniciada puede leerla a través de la API.
 
 Algunos tienen una variable en el archivo `.env` que los fija o que prevalece: cada configuración lo indica en [Qué hace cada configuración](what_each_setting.md).
+
+---
+
+## ✏️ Cambiar una configuración {: #change }
+
+Desbloquea la pestaña, edita, guarda.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="global-settings" alt="Configuración global, pestaña bloqueada: las categorías a la izquierda, cada configuración con su valor, luego el estado del planificador, su planificación y las cachés del servidor"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+➡️ [Cambiar una configuración](change.md)
+
+## 📋 Qué hace cada configuración {: #what-each-setting }
+
+Cada configuración, su valor predeterminado y cuándo cambiarla.
+
+➡️ [Qué hace cada configuración](what_each_setting.md)
+
+## 🚪 Quién puede registrarse {: #who-can-sign-up }
+
+**Abierto**, **Por invitación** o **Cerrado**, y la advertencia de una instancia abierta.
+
+➡️ [Quién puede registrarse](registration.md)
+
+## 🕐 Planificador de datos de mercado {: #scheduler }
+
+Las actualizaciones automáticas de precios, tipos y perfiles, su planificación y su registro.
+
+<div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="scheduler-config" alt="El cuadro Configuración de la planificación: el reloj UTC del servidor, la zona horaria, el intervalo de actualización, las horas y los días de sincronización y el horizonte de lookback"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+➡️ [Planificador de datos de mercado](scheduler.md)
+
+## ⏸️ Pausas de los proveedores {: #about-provider-pauses }
+
+Qué ocurre cuando un proveedor responde «demasiadas solicitudes».
+
+➡️ [Pausas de los proveedores](provider_pauses.md)
+
+## 🗄️ Cachés del servidor {: #about-server-caches }
+
+Las respuestas de los proveedores y los resultados guardados en memoria, y cómo vaciarlos.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="cache-panel" alt="El panel Estado de la caché: cada caché con su tamaño frente al máximo, su duración y un botón Vaciar, bajo Actualizar y Vaciar todo"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+➡️ [Cachés del servidor](server_caches.md)
+
+## 🛡️ Seguridad {: #security }
+
+Las comprobaciones de la configuración de la instancia.
+
+<div class="screenshot-container" style="max-width: 800px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="security" alt="La pestaña Seguridad: los hallazgos, luego las comprobaciones superadas"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+➡️ [Seguridad](security_tab.md)
 
 ---
 

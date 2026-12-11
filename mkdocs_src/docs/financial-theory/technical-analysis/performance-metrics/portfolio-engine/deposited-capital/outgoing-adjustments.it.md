@@ -1,6 +1,8 @@
 # 📤 Rettifiche in uscita {: #outgoing-adjustments }
 
-Una RETTIFICA che rimuove $|q|$ unità dell'asset $a$ dal broker $b$ alla data $d$ — unità regalate, inviate a un conto che LibreFolio non monitora o rimosse da una correzione — **non ha valore**, qualunque costo di carico porti la riga: riduce solo la quantità. La posizione rinuncia al costo storico di quelle unità, al suo [PMC](../../weighted-average-cost.md) prima della rettifica, ogni acquisto al tasso della propria data, e non rientra nulla:
+Una RETTIFICA che rimuove $|q|$ unità dell'asset $a$ dal broker $b$ alla data $d$ **non ha valore**, qualunque costo di carico porti la riga: riduce solo la quantità. Le unità possono essere regalate, inviate a un conto che LibreFolio non monitora o rimosse da una correzione.
+
+La posizione rinuncia al costo storico di quelle unità, al suo [PMC](../../weighted-average-cost.md) prima della rettifica, ogni acquisto al tasso della propria data, e non rientra nulla:
 
 $$
 C = s_b \cdot |q| \cdot w_{\text{pre}}(a,b)
@@ -16,7 +18,7 @@ $s_b$ è la [quota di proprietà](../../../../../user/brokers/sharing.md) del br
 - **Realizzato.** $-C$ conta nel P&L realizzato del periodo e nel contributo della posizione ([P&L periodo](../period-pnl/index.md)), ed è escluso, come per una vendita, quando il costo della posizione è incompleto. Il PMC delle unità che restano non cambia.
 - **Rendimenti.** TWRR e MWRR prendono i loro flussi dalle variazioni della base di capitale, quindi la rettifica non è un flusso: il valore delle unità esce dal NAV e il rendimento del giorno la interpreta come una perdita.
 
-Una RETTIFICA collegata a uno split è l'eccezione (tabella sopra): ridimensiona solo la quantità. Le unità che escono in cambio di denaro sono una VENDITA.
+Una RETTIFICA collegata a uno split è l'eccezione ([Cosa conta](index.md#what-counts)): ridimensiona solo la quantità. Le unità che escono in cambio di denaro sono una VENDITA.
 
 !!! example "Due azioni regalate"
 

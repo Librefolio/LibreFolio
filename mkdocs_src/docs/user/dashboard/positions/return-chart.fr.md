@@ -1,17 +1,70 @@
 # 📉 Rendement des positions {: #return-of-the-positions }
 
-Quelles positions ont fait mieux que le portefeuille, et lesquelles moins bien ? Sur le Tableau de bord, la vue **Tableau** de **Portefeuille** comme de **Période** place une case à cocher sur chaque ligne et, sous le tableau, un graphique **Rendement des positions**. Il se trouve à côté de l’allocation par actif — le camembert du jour et la zone d’historique, avec deux boutons, dont le badge **Analyser** ouvre l’onglet [Allocation](../allocation.md) sur la dimension **Actif** — à environ 3/5 et 2/5 de la ligne, comme le graphique Croissance et l’Allocation de la Vue d’ensemble. La vue **Carte** n’a pas de graphique.
+Lesquelles de vos positions ont fait mieux que le portefeuille, et lesquelles ont fait moins bien ? Sur le tableau de bord, la vue **Tableau** de **Portefeuille** et de **Période** place une case à cocher sur chaque ligne et, sous le tableau, un graphique **Rendement des positions**. La vue **Carte** n'a pas de graphique.
 
-- **Aucune case cochée** : le graphique n’affiche que la ligne du portefeuille. **Cochez une ligne**, dans l’un ou l’autre tableau, pour ajouter une ligne pour cette position, et cochez-en d’autres pour les comparer.
-- **La légende** sous le titre comporte un bouton par ligne, nommé d’après le nom de l’actif (un nom trop long pour son bouton défile de lui-même) : cliquez dessus pour activer ou désactiver la ligne. Un **drapeau** signale une position clôturée, et un **symbole d’avertissement** une position dont un prix ou un taux de change manque, dont la ligne exclut ces jours-là.
-- **Abs / % / Glissant** changent la vue ; les boutons se trouvent sur le graphique, en haut à droite, dessinés comme dans la liste des Actifs : l’icône **graphique en courbes** pour **Abs**, **%** pour le pourcentage, l’icône **calendrier avec flèches** pour **Glissant** (survolez un bouton pour lire son nom). **Abs** est le profit ou la perte de la position en montant, depuis le début de la période. **%** est son rendement en *base 100* : chaque ligne commence à 100 le premier jour de la période, donc 112 signifie +12 %. **Glissant** est décrit ci-dessous. LibreFolio mémorise la vue.
-- **Les couleurs** sont celles de l’actif : une ligne porte la couleur que son actif a dans le camembert d’allocation et l’historique à côté, quelles que soient les cases cochées et leur ordre. Lorsque deux courtiers détiennent le même actif, leurs lignes partagent la couleur et se distinguent par le motif : la première est en trait plein, l’autre en tirets (puis en pointillés, puis en tirets-points) ; en [Global](index.md#global-or-broker), l’actif n’a qu’une ligne.
-- **L’encadré qui suit le curseur** liste chaque ligne tracée ce jour-là ; un nom trop long pour l’encadré défile de lui-même.
-- **La ligne d’une position clôturée s’arrête le jour de sa clôture** ; survolez le bouton de légende pour voir la date.
-- **Jusqu’à 50 positions** peuvent être tracées à la fois.
+À côté du graphique se trouvent l'allocation par actif, le camembert du jour et son historique ; son badge **Analyser** ouvre l'onglet [Allocation](../allocation.md) sur la dimension **Actif**.
 
-**Glissant — comparer les actifs entre eux.** Pour chaque position cochée, la ligne montre le pourcentage de variation du **prix** de l’actif sur une fenêtre qui glisse le long de la période, afin que des actifs achetés à des jours différents puissent être comparés sur la même base. La fenêtre est la plus grande parmi 1 semaine, 1 mois, 3 mois et 1 an qui tient dans la période, jusqu’à ce que vous en choisissiez une autre : la ligne **Fenêtre** au-dessus du graphique propose ces quatre options et **Personnalisée**, une durée de votre choix en semaines, mois ou années. Votre choix reste pendant que vous changez la période, et revient à la fenêtre automatique lorsque vous quittez la page. Il est **par actif** : deux courtiers détenant le même actif partagent une seule ligne. Il n’y a **aucune ligne de portefeuille** dans cette vue, car le portefeuille n’a pas de prix.
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="positions-return-chart" alt="Le graphique Rendement des positions avec deux positions cochées face à la ligne du portefeuille"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+---
+
+## ☑️ Comparer les positions
+
+1. Sans aucune case cochée, le graphique n'affiche que la ligne du portefeuille.
+2. **Cochez une ligne**, dans l'un ou l'autre tableau, pour ajouter une ligne pour cette position ; cochez-en d'autres pour les comparer. Jusqu'à 50 positions peuvent être tracées en même temps.
+3. Choisissez la vue avec les boutons du graphique, en haut à droite : **Abs**, **%** ou **Glissant**. Survolez un bouton pour lire son nom. LibreFolio se souvient de la vue choisie.
+
+| Vue | Ce que montre une ligne |
+|---|---|
+| **Abs** | Le gain ou la perte de la position en montant, depuis le début de la période |
+| **%** | Son rendement en *base 100* : chaque ligne démarre à 100 le premier jour, donc 112 signifie +12 % |
+| **Glissant** | L'évolution du prix de l'actif sur une fenêtre glissante (ci-dessous) |
+
+## 👁️ Lire les lignes
+
+- **La légende** sous le titre comporte un bouton par ligne, nommé d'après l'actif : cliquez dessus pour masquer ou afficher la ligne.
+- **Un drapeau** marque une position clôturée ; sa ligne s'arrête le jour de la clôture (survolez le bouton pour voir la date).
+- **Un symbole d'avertissement** signale un prix ou un taux de change manquant ; la ligne ignore ces jours.
+- **Les couleurs** sont celles de l'actif, comme dans le camembert d'allocation à côté du graphique. Deux courtiers détenant le même actif partagent la couleur : la première ligne est pleine, l'autre en pointillés. En [Global](index.md#global-or-broker), l'actif n'a qu'une seule ligne.
+- **L'encadré qui suit le curseur** liste toutes les lignes tracées ce jour-là.
 
 ??? info "📐 Pourquoi la ligne du portefeuille peut différer des positions"
 
-    La ligne du portefeuille est le rendement mesuré par le Tableau de bord, le [rendement pondéré par le temps](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md), et non le profit de vos positions sur le capital qu’elles ont employé. Les deux peuvent donc différer, même lorsque toutes les positions sont cochées ; une phrase sous le graphique le précise. Les jours où votre portefeuille vaut zéro ou moins, il n’y a pas de rendement pondéré par le temps, la ligne du portefeuille présente donc un trou en **%** ([Quand aucun TWRR n’est affiché](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr)).
+    La ligne du portefeuille correspond au rendement que mesure le tableau de bord, le
+    [rendement pondéré dans le temps](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md),
+    et non le gain de vos positions sur le capital qu'elles ont employé. Les deux peuvent donc différer, même avec
+    toutes les positions cochées ; une phrase sous le graphique le précise.
+
+    Les jours où votre portefeuille vaut zéro ou moins, il n'y a pas de rendement pondéré dans le temps ; la ligne
+    présente donc un trou en **%**
+    ([Quand aucun TWRR n'est affiché](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr)).
+
+---
+
+## 🔄 Glissant — comparer les actifs entre eux
+
+**Glissant** affiche, pour chaque position cochée, le pourcentage de variation du **prix** de l'actif sur une fenêtre
+qui glisse le long de la période. Ainsi, des actifs achetés à des dates différentes se comparent sur un pied d'égalité.
+
+- La fenêtre est la plus grande parmi 1 semaine, 1 mois, 3 mois et 1 an qui s'inscrit dans la période ; 1 semaine lorsque
+  la période est plus courte.
+- La rangée **Fenêtre** au-dessus du graphique propose ces quatre choix et **Personnalisée** : une durée de votre choix
+  en semaines, mois ou années. Votre choix est conservé lorsque vous changez de période, puis le mode automatique est rétabli
+  lorsque vous quittez la page.
+- Cette vue est **par actif** : deux courtiers détenant le même actif partagent une seule ligne. Il n'y a pas de ligne de
+  portefeuille, car le portefeuille n'a pas de prix.
+
+!!! example "Une fenêtre de 1 mois"
+
+    La fenêtre de 1 mois correspond à 30 jours. Le 31 mars, une ligne à +4 % signifie que le prix de l'actif était
+    4 % plus élevé que le 1er mars.
+
+---
+
+## 🔗 Voir aussi
+
+- 📋 **[Positions](holdings.md)** — le tableau au-dessus du graphique
+- 📈 **[Période](period.md)** — ce que chaque position a gagné sur la période

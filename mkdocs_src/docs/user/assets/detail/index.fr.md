@@ -18,29 +18,57 @@ De haut en bas :
 
 Tracez l'un des **24 indicateurs techniques**, un autre actif ou une paire de devises, ou une courbe de référence sur le graphique.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals" alt="Panneau des signaux de l'actif" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 📈 [Graphique interactif](chart.md)
 
 L'historique des prix, ou le **[Rendement glissant](chart.md#rolling-return)** sur une fenêtre de votre choix (1S, 1M, 3M, 1A ou une durée personnalisée). Zoomez, déplacez la vue et convertissez-le en une autre devise.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-chart-rolling-return" alt="Graphique d'un actif en mode Rendement glissant avec la fenêtre 1Y et un actif de comparaison" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### ✏️ [Éditeur de données](data-editor.md)
 
 Ajoutez, corrigez ou supprimez des prix et des événements, un par un ou depuis un fichier CSV.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-editor" alt="Éditeur de données de l'actif" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 📐 [Mesures](measures.md)
 
 Cliquez sur deux points du graphique pour lire la variation entre eux.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-measures" alt="Panneau de mesures de l'actif" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### 🗂️ [Classification](classification.md)
 
 La distribution sectorielle et géographique, en haut de l'onglet **Profil**, avec la description de l'actif, les chiffres clés et les détails.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-classification" alt="Panneau de classification de l'actif" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 👤 [Profil](profile/index.md)
 
 L'onglet **Profil** dans son ensemble : ce qu'est l'actif, les enrichisseurs qui le lisent une fois par semaine, **Réaligner**, **Modifier les données**, les dernières modifications et l'historique de chaque élément.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-profile-changes" alt="Le panneau Dernières modifications : le coût annuel lu par justETF, corrigé à la main, puis lu de nouveau" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 📅 [Événements](events.md)
 
 Dividendes, divisions, intérêts et autres événements de l'actif, tracés comme des marqueurs sur le graphique.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-events" alt="Graphique d'actif avec un marqueur d'événement survolé" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 
@@ -52,7 +80,7 @@ Une radiographie de cet actif, dessinée avec les mêmes blocs que l'[onglet Ris
 - 📈 **[Comment se comporte-t-il ?](../../dashboard/risk/move.md)** — les jumeaux verts : la meilleure journée, trente bonnes journées, la plus forte hausse, et à quoi ressemblaient ses journées.
 - 🔮 **[Et si… ?](../../dashboard/risk/what-if.md)** — une crise passée rejouée sur l'actif, résumée en une phrase ; un choc par secteur ou par région ; sur une obligation, une hausse ou une baisse des taux ; une simulation.
 
-Le **taux sans risque** sous la ligne de période (sur les autres pages de risque, il se trouve à côté de **Comparer avec**) est celui du Tableau de bord et de toutes les pages de risque : le modifier ici le modifie là-bas → [onglet Risque](../../dashboard/risk/index.md#good-to-know).
+Le **taux sans risque** sous la ligne de période (sur les autres pages de risque, il se trouve à côté de **Comparer avec**) est celui du Tableau de bord et de toutes les pages de risque : le modifier ici le modifie là-bas → [onglet Risque](../../dashboard/risk/index.md#risk-free-rate).
 
 Ce qui diffère du Tableau de bord :
 

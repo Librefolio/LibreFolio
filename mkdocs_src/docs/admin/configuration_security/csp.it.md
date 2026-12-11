@@ -1,7 +1,9 @@
 # 🛡️ La Content-Security-Policy {: #csp }
 
 Dice al browser cosa può eseguire una pagina e a cosa può connettersi. LibreFolio ne **applica sempre** una, in ogni
-profilo, senza impostazione per disattivarla. Nel caso usuale non ti chiede nulla: conta solo quando qualcosa tra
+profilo, senza impostazione per disattivarla.
+
+Nel caso usuale non ti chiede nulla: conta solo quando qualcosa tra
 LibreFolio e il browser aggiunge uno script alla pagina ([Uno script che non hai inviato](#csp-blocked-script)).
 
 | Cosa | Policy | Effetto |
@@ -27,7 +29,9 @@ devi riavviarlo.
     LibreFolio stesso. Se quella copia non è raggiungibile, l'anteprima mostra il visualizzatore PDF del tuo browser.
 
     L'unica cosa che il visualizzatore scarica è il testo cinese, giapponese e coreano, e la chiede alla tua istanza
-    (`/api/v1/files/pdf-fonts/…`, solo per utenti autenticati). La prima volta, **il server** scarica il font da
+    (`/api/v1/files/pdf-fonts/…`, solo per utenti autenticati).
+
+    La prima volta, **il server** scarica il font da
     `cdn.jsdelivr.net` (indirizzo e versione fissi), lo conserva solo se il suo checksum (sha256) corrisponde all'elenco
     fornito con LibreFolio, e lo memorizza in `cache/pdf-fonts/` nella [cartella dei dati](../filesystem.md).
 
@@ -83,6 +87,8 @@ Riavvia LibreFolio. Con Docker Compose, esegui `docker compose up -d`.
 ## 📡 Il controllo dell'indirizzo di un link di condivisione {: #csp-address-check }
 
 Il campo **Indirizzo del server** nei dialoghi di invito e reimpostazione della password della scheda
-[Utenti](../users/share_link.md#server-address) non chiede dati all'indirizzo: la policy lo impedirebbe. Carica una piccola immagine
+[Utenti](../users/share_link.md#server-address) non chiede dati all'indirizzo: la policy lo impedirebbe.
+
+Carica una piccola immagine
 trasparente dall'indirizzo digitato, `/api/v1/auth/address-probe.png`, consentita dalla policy, e ne legge la
 dimensione: una dimensione dice che **questa** istanza risponde lì, un'altra che risponde qualcos'altro.

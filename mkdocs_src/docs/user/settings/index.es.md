@@ -2,6 +2,19 @@
 
 El panel de Configuración de LibreFolio te permite personalizar la aplicación y, si eres administrador, gestionar la configuración global.
 
+<div class="lf-screenshot-carousel" data-carousel="settings-tabs" data-carousel-interval="3000" data-show-titles="true">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="settings" data-name="profile" data-title="Perfil"
+         alt="La pestaña Perfil, bloqueada: el avatar, los campos Nombre de usuario y Correo electrónico, la fecha de creación de la cuenta y el bloque Seguridad con Cambiar contraseña y Eliminar cuenta">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="settings" data-name="user-preferences" data-title="Preferencias"
+         alt="La pestaña Preferencias: Visualización, Moneda, Apariencia e Introducción a la izquierda, luego Idioma, Moneda predeterminada, Tema, Forma de la línea y la tarjeta Introducción y guías">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="settings" data-name="plugins" data-title="Plugins"
+         alt="La pestaña Plugins: el menú de familias a la izquierda, el campo de búsqueda y las fuentes de cada familia">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="settings" data-name="about" data-title="Acerca de"
+         alt="La pestaña Acerca de: el logo y la versión de LibreFolio, la descripción del proyecto y las tarjetas Sitio web oficial, Repositorio de GitHub y Licencia">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="settings" data-name="global-settings" data-title="Administración"
+         alt="Ajustes globales, la primera pestaña de Administración: las categorías a la izquierda, cada ajuste con su valor">
+</div>
+
 Todos los usuarios disponen de cuatro pestañas; los administradores también tienen el grupo **Administración**, que reúne las pestañas de la instancia:
 
 - 👤 **[Perfil](profile/index.md)** — Nombre de usuario, correo electrónico, avatar, contraseña y eliminación de la cuenta.

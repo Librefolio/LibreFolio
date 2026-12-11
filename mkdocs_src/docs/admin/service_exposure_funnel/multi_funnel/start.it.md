@@ -1,4 +1,4 @@
-# 🚀 Passaggio 3: Avvia e approva il Funnel {: #3-startup-and-approval }
+# 🚀 3. Avvia e approva il Funnel {: #3-startup-and-approval }
 
 1. **Sul server, nella cartella del `docker-compose.yml`**: avvia lo stack, servizio e sidecar insieme.
 
@@ -41,7 +41,9 @@ Per controllare il risultato: [Verifica della sicurezza della connessione](../..
     Un problema persistente è un container che continua a riavviarsi (Docker, Portainer o CasaOS possono anche segnarlo *unhealthy*), non uno che sembra "in esecuzione" ma non funziona.
     **Nel log**, `docker logs tailscale-librefolio`: prima di ogni riavvio lo script stampa cosa è andato storto, di solito seguito da `Exiting so Docker restarts the container.` Cause più comuni:
 
-    * **Un flag in `TS_EXTRA_ARGS` non ha un valore.** La variabile facoltativa (assente nel compose sopra) passa flag aggiuntivi a `tailscale up`, separati da spazi. Un flag senza valore fa fallire `tailscale up`: il motivo è nella riga subito dopo `Running 'tailscale up'`, sopra il testo di aiuto che inizia con `USAGE` (ad esempio `flag needs an argument: -advertise-tags`), seguito da `failed to auth tailscale: … tailscale up failed: exit status 2` e `containerboot exited before Tailscale was running.` Scrivi ogni valore come `--flag=value` o `--flag value`: `--advertise-tags=tag:container` e `--advertise-tags tag:container` funzionano entrambi.
+    * **Un flag in `TS_EXTRA_ARGS` non ha un valore.** Questa variabile facoltativa (assente nel compose del [passaggio 2](compose.md#step-2-configure-docker-compose)) passa flag aggiuntivi a `tailscale up`, separati da spazi. Scrivi ogni valore come `--flag=value` o `--flag value`: `--advertise-tags=tag:container` e `--advertise-tags tag:container` funzionano entrambi.
+
+        Un flag senza valore fa fallire `tailscale up`. Il motivo è nella riga subito dopo `Running 'tailscale up'`, sopra il testo di aiuto che inizia con `USAGE` (ad esempio `flag needs an argument: -advertise-tags`), seguito da `failed to auth tailscale: … tailscale up failed: exit status 2` e `containerboot exited before Tailscale was running.`
     * **Un pannello di gestione ha troncato il valore.** L'editor delle variabili d'ambiente di CasaOS (e pannelli simili) tronca un valore al secondo `=`: `TS_EXTRA_ARGS=--advertise-tags=tag:container` diventa `--advertise-tags`, che fallisce come sopra. In questi pannelli scrivi i flag con uno spazio: `--advertise-tags tag:container`.
     * **Manca una variabile obbligatoria**: lo script si arresta subito con `HOST_IP is not set` (o lo stesso messaggio per `HOST_PORT` o `TAILSCALE_FUNNEL_PORT`).
     * **Niente internet all'avvio**: il container si riavvia finché Tailscale non parte, poi funziona normalmente. È previsto.
@@ -51,3 +53,8 @@ Per controllare il risultato: [Verifica della sicurezza della connessione](../..
     Per tracciare ogni comando dello script: **nel `docker-compose.yml`**, aggiungi `DEBUG=1` alla sezione `environment`, ricrea il container e rileggi il log.
 
 Poiché la sua chiave di autenticazione porta un tag, Tailscale disabilita per impostazione predefinita la scadenza della chiave per il container. Con una chiave senza tag, disabilitala come per il server (suggerimento alla fine del [Passaggio 0](../../service_exposure.md)).
+
+<nav class="lf-step-nav" markdown>
+[← 2. Configura Docker Compose](compose.md){ .lf-step-nav__prev }
+[Verifica della sicurezza della connessione →](../../connection_checks.md){ .lf-step-nav__next }
+</nav>

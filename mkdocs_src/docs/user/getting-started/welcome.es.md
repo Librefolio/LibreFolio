@@ -1,24 +1,31 @@
 # 🎉 3. Configuración de bienvenida y recorrido rápido {: #welcome-setup }
 
-La primera vez que inicias sesión, LibreFolio abre una página de **Bienvenida** antes del panel:
-
-- 🌍 Comprueba **Idioma** y **Moneda predeterminada**: se inician con los valores predeterminados de tu administrador.
-- 🖼️ Añade una **foto de perfil** si quieres; de lo contrario, se mostrarán tus iniciales.
-- ✅ Haz clic en **Continuar** para guardar, o en **Omitir la configuración permanentemente** para mantener la configuración actual.
-- 🚪 ¿Necesitas salir? **Cerrar sesión** está en la esquina superior derecha.
-- ⚖️ Debajo de la tarjeta: el [aviso legal](../settings/about/index.md#legal-notice) de tu instancia.
+La primera vez que inicias sesión, LibreFolio abre una página de **Bienvenida** antes del panel.
 
 <div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
     <img class="gallery-img" data-category="onboarding" data-name="welcome-setup" alt="La página de Bienvenida del primer inicio: el bloque de foto de perfil con el avatar de iniciales y Elegir foto, Idioma y Moneda predeterminada ya rellenados, la nota de que tu preferencia de tema se mantiene sin cambios, y Omitir la configuración permanentemente y Continuar" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-A continuación se muestra una breve animación de bienvenida y luego el **Recorrido rápido** comienza por sí solo: haz clic en **Iniciar recorrido** para empezar de inmediato, o en **✕** para omitirlo. El recorrido muestra dónde está cada cosa: el botón de menú y, después, **Panel**, **Transacciones**, **Brókers**, **FX**, **Activos**, **Herramientas** y **Configuración**. Solo señala: nunca abre un formulario ni crea datos.
+1. 🌍 Comprueba **Idioma** y **Moneda predeterminada**: se inician con los valores predeterminados de tu administrador.
+2. 🖼️ Añade una **foto de perfil** si quieres; de lo contrario, se mostrarán tus iniciales.
+3. ✅ Haz clic en **Continuar** para guardar, o en **Omitir la configuración permanentemente** para mantener la configuración actual.
+
+**Cerrar sesión** está en la esquina superior derecha; debajo de la tarjeta, el [aviso legal](../settings/about/index.md#legal-notice) de tu
+instancia.
+
+---
+
+## 🗺️ El recorrido rápido {: #quick-tour }
+
+A continuación se muestra una breve animación de bienvenida y luego el **Recorrido rápido** comienza por sí solo: **Iniciar recorrido** empieza de inmediato,
+**✕** lo omite. Muestra dónde está cada cosa: el botón de menú y, después, **Panel**, **Transacciones**, **Brókers**, **FX**, **Activos**,
+**Herramientas** y **Configuración**. Solo señala: nunca abre un formulario ni crea datos.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="onboarding" data-name="core-tour-step" alt="El Recorrido rápido en el Panel, en el paso 5 de 8, tipos de cambio: un marco y un cursor sobre la entrada Tipos de cambio de la barra lateral, y el panel de mensaje con Atrás y Siguiente" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-??? note "👋 ¿Ya usas LibreFolio? — cuentas anteriores a las guías"
+??? info "Datos de una versión anterior"
 
     Si tu cuenta existía antes de que se añadieran las guías, LibreFolio no te hace pasar por ellas: la configuración de bienvenida cuenta como **Completada**, y el recorrido y todas las guías como **Omitidos**. Aun así, puedes repetir cualquiera de ellos desde **[Configuración → Preferencias → Introducción y guías](../settings/preferences.md#onboarding-and-guides)**.
 
@@ -28,7 +35,7 @@ A continuación se muestra una breve animación de bienvenida y luego el **Recor
 
 ---
 
-## 🧭 Guías contextuales
+## 🧭 Guías contextuales {: #contextual-guides }
 
 Más adelante, unas guías breves se inician la primera vez que llegas a un lugar donde ayudan:
 
@@ -50,3 +57,14 @@ Más adelante, unas guías breves se inician la primera vez que llegas a un luga
 </div>
 
 Puedes repetir cualquier guía desde **[Configuración → Preferencias → Introducción y guías](../settings/preferences.md#onboarding-and-guides)**.
+
+---
+
+## 🔗 Relacionado
+
+- 🧭 **[Introducción y guías](../settings/preferences.md#onboarding-and-guides)** — Repite la configuración, el recorrido o una guía
+
+<nav class="lf-step-nav" markdown>
+[← 2. Inicia sesión](sign-in.md){ .lf-step-nav__prev }
+[4. Importa tu primer extracto →](first-import.md){ .lf-step-nav__next }
+</nav>

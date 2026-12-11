@@ -1,40 +1,63 @@
-# 🗃️ Sauvegardes conservées sur le serveur {: #kept-backups }
+# 🗃️ Sauvegardes sur le serveur {: #kept-backups }
 
-Une sauvegarde créée depuis l'application ou la ligne de commande reste sur le serveur jusqu'à ce que vous la supprimiez, ou jusqu'à ce que le [nettoyage automatique](#backup-cleanup) la retire. Chacune possède son propre dossier dans `backups/` du répertoire de données : moment de création (UTC), origine (`ui` pour l'application, `cli` pour la ligne de commande, `panel` pour le panneau d'hébergement) et un code court qui distingue deux sauvegardes de la même seconde. L'archive qu'il contient conserve son nom habituel, `.zip`, `.lfbk` ou `.tar` :
+Une sauvegarde effectuée depuis l’application ou en ligne de commande reste sur le serveur jusqu’à ce que vous la supprimiez, ou jusqu’à ce que le [nettoyage automatique](#backup-cleanup) la supprime. Les administrateurs voient la liste dans **Paramètres › Administration › Sauvegarde**, sous *Sauvegardes sur ce serveur*, et la même liste dans **Fichiers › Sauvegardes**.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="files" data-name="backups" alt="Fichiers, onglet Sauvegardes : les sauvegardes conservées sur le serveur avec leur date, origine, type et taille, ainsi que les boutons Télécharger et Supprimer" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+!!! warning "💽 Téléchargez-la et conservez-la ailleurs"
+
+    Une sauvegarde qui reste sur le même disque que vos données n’est pas une vraie sauvegarde : si le disque est perdu, les données et leurs sauvegardes disparaissent ensemble. Téléchargez l’archive et conservez-la sur un autre disque, un NAS ou hors site ([Copies hors du serveur](off_server.md#keep-copies)).
+
+---
+
+## 📋 Lire la liste {: #list }
+
+Chaque ligne correspond à une sauvegarde, avec **Télécharger** et **Supprimer** ; **Supprimer** la retire immédiatement du serveur. Ce qui mérite quelques mots :
+
+- 🧭 **Créée depuis** : **Application** ou **Ligne de commande** (pour le **Panneau d’hébergement**, voir « Données d’une version antérieure » dans [Sur le disque](#on-disk)).
+- 🔐 Le type : simple, avec mot de passe ([sécurisée](secure.md#secure)) ou [scellée](../backup_sealed.md#sealed).
+- 📏 Cliquez sur le SHA-256 pour copier la somme de contrôle complète, puis comparez-la avec celle du fichier téléchargé.
+- 📦 **Une fois restaurée** : l’espace occupé par le contenu une fois décompressé, soit ce dont une restauration aura besoin ; ce chiffre correspond à l’espace nécessaire pour la base de données, les fichiers téléversés, les rapports de courtier et les autres fichiers. Une sauvegarde sans ce chiffre affiche « — ».
+- 🔄 **Actualiser**, en haut de la liste, relit celle-ci : une sauvegarde effectuée en ligne de commande n’apparaît qu’à ce moment-là.
+
+---
+
+## 📁 Sur le disque {: #on-disk }
+
+Chaque sauvegarde possède son propre dossier dans `backups/` du répertoire de données : le moment de la création (UTC), l’origine (`ui` pour l’application, `cli` pour la ligne de commande) et un code court qui distingue deux sauvegardes créées à la même seconde. L’archive qu’il contient conserve son nom habituel, `.zip`, `.lfbk` ou `.tar` :
 
 ```text
 backups/librefolio-backup-20261015-121500-ui-1a2b3c4d/librefolio-backup-20261015-121500.zip
 ```
 
-`backups/.jobs/` ne contient qu'une sauvegarde en cours ou une sauvegarde échouée, supprimée au bout d'une heure.
+`backups/.jobs/` contient une sauvegarde en cours, une sauvegarde échouée (supprimée au bout d’une heure) et une sauvegarde demandée par le panneau d’hébergement. Le panneau télécharge sa sauvegarde puis la supprime ; celle qu’il n’a pas supprimée est retirée environ une heure après sa fin.
 
-**Où les voir** : **Paramètres › Administration › Sauvegarde**, sous *Sauvegardes sur ce serveur*, ou **Fichiers › Sauvegardes**, la même liste ; administrateurs uniquement. **Actualiser**, en haut de la liste, la relit : une sauvegarde créée depuis la ligne de commande n'apparaît qu'à ce moment-là. Pour chaque sauvegarde :
+Une sauvegarde du panneau d’hébergement n’apparaît jamais dans cette liste, et le nettoyage automatique ne la prend jamais en compte. Les sauvegardes effectuées en ligne de commande restent au même endroit : [Où sont conservées les sauvegardes](../cli_backup/create.md#backup-kept).
 
-- 📅 date et heure de création, et origine (**Créée depuis**) : **Application**, **Ligne de commande** ou, sur une instance exploitée par un hébergeur, **Panneau d'hébergement** ;
-- 🔐 type : en clair, avec mot de passe ([sécurisée](secure.md#secure)) ou [scellée](../backup_sealed.md#sealed) ;
-- 📏 taille et SHA-256 : cliquez pour copier la somme de contrôle complète et la comparer à celle du fichier téléchargé ;
-- 📦 **Une fois restaurée** : l'espace occupé par son contenu une fois restauré, non compressé, c'est-à-dire ce que prendra une restauration ; pointez dessus pour voir ses parties : la base de données, les fichiers téléversés, les rapports de courtier et les autres fichiers. Une sauvegarde sans cette information affiche « — » ;
-- ⬇️ **Télécharger** et 🗑️ **Supprimer**, qui retire la sauvegarde du serveur aussitôt.
+??? info "Données d’une version antérieure"
 
-!!! warning "💽 Téléchargez-la et conservez-la ailleurs"
+    Sur une instance exploitée par un fournisseur d’hébergement, une sauvegarde du panneau d’hébergement conservée par une version antérieure affiche **Panneau d’hébergement** dans **Créée depuis**, et son dossier a pour origine `panel`.
 
-    Une sauvegarde qui reste sur le même disque que vos données n'est pas une vraie sauvegarde : quand le disque est perdu, les données et leurs sauvegardes disparaissent ensemble. Téléchargez l'archive et conservez-la sur un autre disque, un NAS ou hors site ([Conserver des copies hors du serveur](off_server.md#keep-copies)).
+    Les fichiers `librefolio-backup-*.zip` isolés dans `backups/`, laissés par une version antérieure, ne figurent pas dans la liste et LibreFolio ne les supprime jamais : supprimez-les vous-même lorsque vous n’en avez plus besoin.
 
-??? info "Données d'une version précédente"
-
-    Les fichiers `librefolio-backup-*.zip` isolés dans `backups/`, laissés par une version antérieure, ne figurent pas dans la liste et LibreFolio ne les supprime jamais : supprimez-les vous-même lorsque vous n'en avez plus besoin.
+---
 
 ## 🧹 Nettoyage automatique {: #backup-cleanup }
 
-**Dans le panneau replié Nettoyage automatique**, dans la section **Sauvegardes sur ce serveur** de **Paramètres › Administration › Sauvegarde** ou de **Fichiers › Sauvegardes**, vous définissez deux limites, toutes deux facultatives :
+**Dans le panneau « Nettoyage automatique » replié**, dans la section **Sauvegardes sur ce serveur**, vous définissez deux limites, toutes deux facultatives :
 
-| Limite | Ce qu'elle fait | Désactivée |
+| Limite | Effet | Désactivé |
 | --- | --- | --- |
-| **Limite d'espace total (Mo)** | Lorsque les sauvegardes conservées pèsent plus, les plus anciennes sont supprimées jusqu'à ce que le reste tienne | `0` |
-| **Conserver les sauvegardes (jours)** | Une sauvegarde plus ancienne est supprimée | `0` |
+| **Limite d’espace total (Mo)** | Lorsque le poids des sauvegardes conservées dépasse cette limite, les plus anciennes sont supprimées jusqu’à ce que le reste tienne dans la limite | `0` |
+| **Conserver les sauvegardes (jours)** | Une sauvegarde plus ancienne que cette durée est supprimée | `0` |
 
-- 🛡️ **La dernière sauvegarde est toujours conservée**, quelles que soient les limites.
-- ⏰ Le nettoyage s'exécute après chaque sauvegarde et au démarrage de LibreFolio, au plus une fois par heure : une modification enregistrée s'applique dans l'heure.
-- 🏠 **Auto-hébergé :** les deux limites sont désactivées tant que vous ne les définissez pas.
-- 🔍 Seules les sauvegardes de la liste sont nettoyées : jamais les anciennes archives isolées dans `backups/`, une sauvegarde en cours ou une sauvegarde échouée.
-- ⌨️ Les sauvegardes de la ligne de commande restent au même endroit et suivent les mêmes limites : [Où restent les sauvegardes](../cli_backup/create.md#backup-kept).
+- 🛡️ **La sauvegarde la plus récente est toujours conservée**, quelles que soient les limites.
+- ⏰ Le nettoyage s’exécute après chaque sauvegarde et au démarrage de LibreFolio, au plus une fois par heure : une modification enregistrée s’applique dans l’heure.
+- 🏠 **Auto-hébergé :** les deux limites sont désactivées jusqu’à ce que vous les définissiez.
+- 🔍 Seules les sauvegardes de la liste sont nettoyées : jamais les archives isolées dans `backups/`, une sauvegarde en cours, une sauvegarde échouée ou une sauvegarde du panneau d’hébergement, qui disparaît d’elle-même environ une heure après sa fin. Les sauvegardes effectuées en ligne de commande suivent les mêmes limites.
+
+!!! example "Une limite de 7 jours"
+
+    Vous effectuez une sauvegarde chaque nuit et définissez **Conserver les sauvegardes (jours)** sur *7*. Après la sauvegarde suivante, celles qui datent de plus de sept jours sont supprimées ; si les sauvegardes s’arrêtent pendant un mois, la dernière est conservée.

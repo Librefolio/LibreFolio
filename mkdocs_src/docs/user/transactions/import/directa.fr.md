@@ -22,7 +22,7 @@ Enregistrez le fichier et importez-le dans LibreFolio. Si vous choisissez le CSV
 
 - Prise en charge des transactions d'actions, d'obligations et d'ETF, des dividendes, des impôts (*ritenute fiscali*) et des frais de transaction.
 - Importe aussi les coupons d'obligations (*Cedola*) comme **Intérêts**, les lignes *Coupon* comme **Dividende**, les versements (*Conferimento*, *Bonifico*) comme **Dépôt** et les retraits (*Prelievo*) comme **Retrait**.
-- **Charges liées à leur opération.** Chaque charge est [liée](../form.md) à l'unique ligne pour laquelle elle a été payée :
+- **Frais liés à leur opération.** Chaque charge est [liée](../form.md#linked-charges) à l'unique ligne pour laquelle elle a été payée :
     - une commission (*Commissioni*) ou une taxe Tobin, à l'achat ou à la vente portant la même référence d'ordre (*Riferimento ordine*) ;
     - une retenue libellée « Rit.… » avec une référence d'ordre, comme « Rit. etf », à la vente de cet ordre ;
     - une retenue libellée « Rit.… » sans référence d'ordre, comme « Rit.cedola obb. » ou « Rit.provento etf », au dividende ou au coupon de la même date et du même titre.

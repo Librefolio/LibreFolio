@@ -34,7 +34,9 @@ Ejemplos importados: las instantáneas de `patrimonio` de Intesa Sanpaolo usan `
 
 !!! note "Promover a transferencia de activos"
 
-    Dos filas `ADJUSTMENT` con **cantidades opuestas**, el **mismo activo** y **brókers diferentes** se pueden **promover** a un par de transferencias de activos. Esto resulta útil cuando inicialmente registraste ajustes separados y más tarde quieres vincularlos como una transferencia. Ninguna de las filas puede estar vinculada a un evento del activo, por ejemplo, un desdoblamiento: una transferencia no puede llevar ese vínculo, por lo que LibreFolio ni sugiere ni acepta dicha promoción.
+    Dos filas `ADJUSTMENT` con **cantidades opuestas**, el **mismo activo** y **brókeres diferentes** se pueden **promover** a un par de transferencias de activos: útil cuando registraste dos ajustes y más tarde quieres vincularlos como una transferencia.
+
+    Ninguna de las filas puede estar vinculada a un evento del activo, por ejemplo, un desdoblamiento: una transferencia no puede llevar ese vínculo, por lo que LibreFolio ni sugiere ni acepta dicha promoción.
 
 ---
 
@@ -43,10 +45,15 @@ Ejemplos importados: las instantáneas de `patrimonio` de Intesa Sanpaolo usan `
 Los ajustes con cantidad positiva **aumentan** el número de lotes (FIFO). El coste base
 de los lotes creados por un ajuste depende de si se proporciona una **sobrescritura del coste base**:
 
-- **Con sobrescritura**: el valor especificado se usa como **coste de adquisición por unidad** (PMC — precio medio de compra), en la moneda propia del coste base, que también es la moneda del lote FIFO que abre el ajuste (no la moneda propia de la fila, a menudo vacía porque un ajuste no mueve efectivo); una sobrescritura de **cero** registra una adquisición gratuita, como un airdrop
-- **Sin sobrescritura**: el lote FIFO se abre con coste cero, pero el precio medio de compra (PMC) trata el coste como **desconocido**, no como gratuito: las unidades se incorporan a la posición sin coste, su PMC permanece incompleto hasta que se cierra la posición, el panel muestra su precio medio de compra y su P&L no realizado como no disponibles, y una advertencia de calidad de datos señala el activo (véase [Sobrescritura del coste base](../../technical-analysis/performance-metrics/weighted-average-cost.md#cost-basis-override))
+- **Con sobrescritura**: el valor es el **coste de adquisición por unidad** (PMC — precio medio de compra), en la moneda propia del coste base. Una sobrescritura de **cero** registra una adquisición gratuita, como un airdrop.
+    - El lote FIFO que abre el ajuste toma también esa moneda, no la de la fila, a menudo vacía porque un ajuste no mueve efectivo.
+- **Sin sobrescritura**: el lote FIFO se abre con coste cero, pero el precio medio de compra (PMC) trata el coste como **desconocido**, no como gratuito ([Sobrescritura del coste base](../../technical-analysis/performance-metrics/weighted-average-cost.md#cost-basis-override)):
+    - las unidades se incorporan a la posición sin coste, y su PMC permanece incompleto hasta que se cierra la posición;
+    - el panel muestra su precio medio de compra y su P&L no realizado como no disponibles, y una advertencia de calidad de datos señala el activo.
 
-Un ajuste positivo no se puede guardar sin un coste base: introdúcelo o elige **Auto**, que almacena el precio medio de compra de la posición a la que se incorporan las unidades. Si esa posición no tiene unidades en la fecha, o contiene unidades ninguna de las cuales tiene un coste conocido, Auto rechaza la fila y no guarda nada: introduce el coste tú mismo. Todavía hay dos tipos de filas que pueden carecer de él: un ajuste vinculado a un **desdoblamiento**, que Auto guarda sin coste porque el desdoblamiento conserva el coste ya existente y lo reparte entre la nueva cantidad, y filas guardadas antes de que el coste base pasara a ser obligatorio.
+Un ajuste positivo no se puede guardar sin un coste base: introdúcelo o elige **Auto**, que almacena el precio medio de compra de la posición a la que se incorporan las unidades. Si esa posición no tiene unidades en la fecha, o contiene unidades ninguna de las cuales tiene un coste conocido, Auto rechaza la fila: introduce el coste tú mismo.
+
+Un ajuste vinculado a un **desdoblamiento** es el único que se guarda sin coste base: el desdoblamiento conserva el coste ya existente y lo reparte entre la nueva cantidad.
 
 !!! info "Valor por unidad"
 
@@ -61,7 +68,8 @@ Los ajustes con cantidad negativa **disminuyen** la posición: unidades donadas,
 
 - **Capital y rentabilidades**: no sale capital, por lo que el ajuste no es un flujo para la [base de capital](../../technical-analysis/performance-metrics/portfolio-engine/deposited-capital/outgoing-adjustments.md#outgoing-adjustments), TWRR o MWRR: el valor de las unidades sale del NAV, y los cálculos de rentabilidad lo interpretan como una pérdida.
 - **Precio medio de compra**: la posición renuncia al precio medio de compra de esas unidades, por lo que el precio medio de compra (PMC) de lo que queda no cambia.
-- **P&L realizado**: las unidades salen a **cero**, por lo que el ajuste realiza un importe negativo igual a su coste, $-q \times \text{AverageCost}$, en el panel. Los lotes consumen los lotes abiertos del bróker en el orden del [método de emparejamiento](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md#fifo-or-lifo), como hace una venta, y los cierran a cero: $q$ unidades tomadas de un lote realizan $-q \times \text{LotUnitCost}$, sin ingresos.
+- **P&L realizado**: las unidades salen a **cero**, por lo que el ajuste realiza un importe negativo igual a su coste, $-q \times \text{AverageCost}$, en el panel.
+- **Lotes**: el ajuste consume los lotes abiertos del bróker en el orden del [método de emparejamiento](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md#fifo-or-lifo), como hace una venta, y los cierra a cero: $q$ unidades tomadas de un lote realizan $-q \times \text{LotUnitCost}$, sin ingresos.
 
 Para registrar unidades que salieron a cambio de dinero, usa una **Venta**. La API rechaza un coste base en un ajuste saliente (`costBasisNotAllowed`). Un ajuste vinculado a un **desdoblamiento** es la excepción: el desdoblamiento solo reparte el coste ya existente entre la nueva cantidad y no realiza nada.
 
@@ -76,11 +84,14 @@ Para registrar unidades que salieron a cambio de dinero, usa una **Venta**. La A
 
 ??? info "Datos de una versión anterior"
 
-    Un ajuste saliente guardado por una versión anterior puede contener todavía un coste base. Permanece en la base de datos y se ignora: el ajuste no tiene valor.
+    - Un ajuste positivo guardado por una versión anterior puede carecer de coste base: su coste cuenta como desconocido, como en cualquier ajuste sin sobrescritura.
+    - Un ajuste saliente guardado por una versión anterior puede contener todavía un coste base. Permanece en la base de datos y se ignora: el ajuste no tiene valor.
 
 ### 🏦 Coste base automático en transferencias y registros semilla
 
-Al transferir activos entre brókers, LibreFolio **calcula automáticamente** la sobrescritura del coste base en el lado receptor usando el **precio medio de compra (PMC)** de la posición del bróker de origen. Los registros semilla de importación del bróker pueden establecerlo directamente a partir del informe de origen. El valor es siempre **por unidad**, no el valor total de la posición; para una instantánea con valor fiscal total \(C\) y cantidad \(q\), los plugins almacenan:
+Al transferir activos entre brókers, LibreFolio **calcula automáticamente** la sobrescritura del coste base en el lado receptor usando el **precio medio de compra (PMC)** de la posición del bróker de origen. Los registros semilla de importación del bróker pueden establecerlo directamente a partir del informe de origen.
+
+El valor es siempre **por unidad**, no el valor total de la posición; para una instantánea con valor fiscal total \(C\) y cantidad \(q\), los plugins almacenan:
 
 $$\text{Sobrescritura del coste base} = \frac{C}{q}$$
 

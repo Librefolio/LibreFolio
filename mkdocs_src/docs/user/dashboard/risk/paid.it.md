@@ -19,6 +19,7 @@ Il rischio vale la pena solo se ripaga. Questo blocco confronta il rendimento de
 **Come leggerlo**
 
 - **Scegli un benchmark** in **Confronta con** — un tracker di un ampio indice mondiale è il più significativo. Si applica a ogni pagina Rischio e aggiunge le colonne **Beta** e **Correlazione**.
+- **Il tasso privo di rischio** accanto a **Confronta con** disegna l'inizio della linea tratteggiata ed entra in Sharpe e Sortino → [Il tasso privo di rischio](index.md#risk-free-rate)
 - **Sopra la linea tratteggiata**, un punto è stato pagato meglio per il suo rischio rispetto al benchmark — o, senza benchmark, rispetto al tuo portafoglio.
 - **Fai clic** sul titolo di una colonna per ordinare la tabella, o su una riga per trovare il suo punto nel grafico. Passa il mouse su un titolo (su un telefono, tieni premuto) per sapere cosa misura.
 - **La riga Portafoglio** (*Portafoglio, posizioni di oggi*) riproduce le posizioni di oggi, ai pesi di oggi, nel periodo — il titolo dice *sulla composizione attuale* — quindi non è lo storico delle tue operazioni. I rendimenti provengono solo dai prezzi, senza dividendi o cedole per ora.

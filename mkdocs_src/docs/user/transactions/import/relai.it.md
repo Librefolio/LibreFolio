@@ -11,5 +11,5 @@ Esporta lo storico delle transazioni in formato **CSV** da Relai e caricalo in L
 ## 📝 Note
 
 - Scritto sui file di esempio — alcuni casi limite potrebbero non essere ancora coperti.
-- La commissione di un acquisto o di una vendita è una **Commissione** [collegata](../form.md) a quell'operazione.
+- La commissione di un acquisto o di una vendita è una **Commissione** [collegata](../form.md#linked-charges) a quell'operazione.
 - Hai trovato un problema o vuoi documentare i passaggi di export? [Apri una segnalazione](../../../community/contribute.md) — ogni contributo è benvenuto!

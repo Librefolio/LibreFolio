@@ -4,11 +4,39 @@ Le `FEE` e `TAX` collegate all'asset sono allocate ai lotti con una **scala dete
 
 ## 🧭 Allocazione deterministica dei costi
 
-Un **onere collegato** — una commissione o un'imposta che hai collegato all'acquisto o alla vendita per cui è stata pagata — va direttamente ai lotti che quell'operazione ha aperto o chiuso, qualunque sia la sua data: una commissione sull'acquisto del mattino resta sul lotto del mattino, un'imposta sulle plusvalenze registrata tre giorni dopo una vendita ricade sui lotti che quella vendita ha chiuso. Il collegamento rende certo l'obiettivo: l'onere non viene mai condiviso con le altre operazioni del suo giorno. Un onere collegato la cui operazione è fuori dall'analisi (dopo la sua data finale) resta non allocato, come costo orfano con il proprio avviso, finché l'operazione non vi entra.
+```mermaid
+flowchart TD
+    C["Una FEE o TAX dell'asset"] --> L{"Collegata a una riga?"}
+    L -->|"a un BUY o SELL"| T["I lotti che l'operazione<br>ha aperto o chiuso"]
+    L -->|"a un dividendo o interesse"| I["I lotti che hanno guadagnato<br>il reddito, pro-rata"]
+    L -->|"no"| P["Pool di costi del giorno:<br>scala di abbinamento sotto"]
+```
 
-Una commissione o un'imposta collegata a un **dividendo o a un interesse** — una commissione di incasso, una ritenuta fiscale — segue quel reddito: viene suddivisa tra i lotti che l'hanno guadagnato, i lotti aperti il giorno precedente il reddito, in proporzione alle loro quantità, esattamente come il reddito stesso. Un dividendo di 50 € con il lotto A che detiene 10 unità e il lotto B 30 il giorno prima assegna ad A 12.50 € e a B 37.50 €; una commissione di incasso di 1 € a esso collegata assegna ad A 0.25 € e a B 0.75 €, anche quando un acquisto nello stesso giorno ha aperto un terzo lotto. Quando nessun lotto ha guadagnato il reddito, l'onere collegato resta un costo orfano con esso, con il proprio avviso; quando il reddito è successivo alla fine dell'analisi, l'onere attende, come per un'operazione.
+Un **onere collegato** — una commissione o un'imposta che hai collegato all'acquisto o alla vendita per cui è stata pagata — va direttamente ai
+lotti che quell'operazione ha aperto o chiuso, qualunque sia la sua data. Una commissione sull'acquisto del mattino resta sul lotto del mattino;
+un'imposta sulle plusvalenze registrata tre giorni dopo una vendita ricade sui lotti che quella vendita ha chiuso.
 
-Un onere collegato non entra mai nel costo di carico dell'acquisto per cui è stato pagato. Il costo del lotto, il prezzo medio e il P&L lordo restano quelli di ciò che è stato acquistato; l'onere è elencato tra le commissioni o le imposte del lotto ($\text{Fees}_i$, $\text{Taxes}_i$ in *Lordo vs netto* sotto), quindi cambiano solo le cifre nette. Una commissione di 9 € su un acquisto di 10 unità per 500 € dà un lotto che è costato 500 € (50 € per unità) e sostiene 9 € di commissioni.
+Il collegamento rende certo l'obiettivo: l'onere non viene mai condiviso con le altre operazioni del suo giorno. Un onere collegato
+la cui operazione è fuori dall'analisi (dopo la sua data finale) resta non allocato, come costo orfano con il proprio avviso, finché
+l'operazione non vi entra.
+
+Una commissione o un'imposta collegata a un **dividendo o a un interesse** — una commissione di incasso, una ritenuta fiscale — segue quel reddito.
+Viene suddivisa tra i lotti che l'hanno guadagnato, i lotti aperti il giorno precedente il reddito, in proporzione alle loro
+quantità, esattamente come il [reddito stesso](income-allocation.md#income-allocation-across-lots).
+
+- Quando nessun lotto ha guadagnato il reddito, l'onere collegato resta un costo orfano con esso, con il proprio avviso.
+- Quando il reddito è successivo alla fine dell'analisi, l'onere attende, come per un'operazione.
+
+!!! example "Un dividendo e la sua commissione di incasso"
+
+    Un dividendo di 50 € con il lotto A che detiene 10 unità e il lotto B 30 il giorno prima assegna ad A 12.50 € e a B 37.50 €. Una commissione
+    di incasso di 1 € a esso collegata assegna ad A 0.25 € e a B 0.75 €, anche quando un acquisto nello stesso giorno ha aperto un terzo lotto.
+
+Un onere collegato non entra mai nel costo di carico dell'acquisto per cui è stato pagato. Il costo del lotto, il prezzo medio e il P&L lordo restano quelli di ciò che è stato acquistato; l'onere è elencato tra le commissioni o le imposte del lotto ($\text{Fees}_i$, $\text{Taxes}_i$ in
+[Lordo vs netto](#gross-vs-net)), quindi cambiano solo le cifre nette.
+
+Una commissione di 9 € su un acquisto di 10 unità per 500 € dà un lotto che è costato 500 € (50 € per unità) e sostiene 9 € di
+commissioni.
 
 Gli altri oneri formano un pool di costi (stesso broker, stesso giorno, stesso tipo, stessa valuta), abbinato al primo obiettivo non vuoto in questo ordine:
 
@@ -25,7 +53,7 @@ All'interno di un'operazione abbinata il costo **passa esattamente ai lotti che 
     alcun lotto ammissibile (ad es. una commissione registrata dopo che la posizione è completamente chiusa) diventa **costo orfano a livello di asset**
     anziché essere scartato o forzato su un lotto non correlato.
 
-## ⚖️ Lordo vs netto
+## ⚖️ Lordo vs netto {: #gross-vs-net }
 
 Con i costi attribuiti per lotto, LibreFolio riporta sia la performance lorda sia quella netta:
 

@@ -2,6 +2,19 @@
 
 Le panneau Paramètres de LibreFolio vous permet de personnaliser l’application et, si vous êtes administrateur, de gérer la configuration globale.
 
+<div class="lf-screenshot-carousel" data-carousel="settings-tabs" data-carousel-interval="3000" data-show-titles="true">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="settings" data-name="profile" data-title="Profil"
+         alt="L'onglet Profil, verrouillé : l'avatar, les champs Nom d'utilisateur et E-mail, la date de création du compte et le bloc Sécurité avec Changer le mot de passe et Supprimer le compte">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="settings" data-name="user-preferences" data-title="Préférences"
+         alt="L'onglet Préférences : Affichage, Devise, Apparence et Présentation à gauche, puis Langue, Devise par défaut, Thème, Forme de la ligne et la carte Présentation et guides">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="settings" data-name="plugins" data-title="Plugins"
+         alt="L'onglet Plugins : le menu des familles à gauche, le champ de recherche et les sources de chaque famille">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="settings" data-name="about" data-title="À propos"
+         alt="L'onglet À propos : le logo et la version de LibreFolio, la description du projet et les cartes Site officiel, Dépôt GitHub et Licence">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="settings" data-name="global-settings" data-title="Administration"
+         alt="Paramètres globaux, premier onglet d'Administration : les catégories à gauche, chaque paramètre avec sa valeur">
+</div>
+
 Chaque utilisateur dispose de quatre onglets ; les administrateurs disposent en plus du groupe **Administration**, qui rassemble les onglets de l’instance :
 
 - 👤 **[Profil](profile/index.md)** — Nom d’utilisateur, adresse e-mail, avatar, mot de passe et suppression du compte.

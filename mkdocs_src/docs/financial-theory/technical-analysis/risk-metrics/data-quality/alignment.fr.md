@@ -1,33 +1,72 @@
-# 🧮 Calendrier commun et couverture
+# 🧮 Calendrier partagé et couverture
+
+Une analyse qui couvre plusieurs positions — une matrice de corrélation, une décomposition de la contribution au risque — est calculée sur un **calendrier partagé unique**. C'est dans la construction de ce calendrier que les données manquantes se traduisent par un coût visible ; les ratios de couverture indiquent ensuite quelle part de ce qui aurait pu être observé l'a réellement été.
+
+---
 
 ## 🧮 Alignement : ce que coûtent réellement les données manquantes {: #alignment-what-missing-data-actually-costs }
 
-Lorsqu’une analyse porte sur plusieurs positions — une matrice de corrélation, une décomposition de la contribution au risque —, elle est calculée sur un **calendrier partagé unique**, et c’est dans la construction de ce calendrier que les données manquantes se traduisent par un coût visible.
+1. **Dates candidates.** Une date est candidate si au moins une position y a eu une cotation fraîche ; un [report stocké](freshness.md#stored-carries) ne compte pas. Les dates candidates sont l'union des calendriers de cotation des positions sur la fenêtre demandée.
+2. **Chaque position valorisée.** Une date candidate n'entre dans l'analyse que si **chaque** position a pu être valorisée à cette date. Un prix ou un taux de change reporté d'une date antérieure compte, sans limite d'âge, si bien qu'en pratique le test échoue seulement avant le premier prix utilisable d'une position, ou lorsque sa conversion dans la devise cible n'a pas pu être résolue.
+3. **La date de référence.** La date de référence est la dernière date avant le début demandé à laquelle toutes les positions étaient valorisables. S'il n'en existe aucune, l'analyse commence à l'intérieur de la fenêtre, à la première date à laquelle chaque position peut être valorisée, et les positions responsables du début tardif sont nommées.
 
-1. Une date est candidate si au moins une position y disposait d’une cotation fraîche, un [report stocké](freshness.md#stored-carries) ne comptant pas comme telle : les candidates sont l’union des calendriers de cotation des positions sur la fenêtre demandée.
-2. Une date candidate n’entre dans l’analyse que si **chaque** position a pu y être valorisée. Ici, *valorisé* inclut un prix ou un taux de change reporté depuis une date antérieure, sans limite d’ancienneté ; en pratique, le test n’échoue donc qu’avant le premier prix exploitable d’une position, ou lorsque sa conversion dans la devise cible n’a pas pu être résolue. Les dates qui échouent à ce test sont écartées pour toutes les positions, mais elles ne sont enregistrées comme dates de valorisation incomplètes qu’une fois le calendrier commencé — c’est-à-dire après la ligne de base.
-3. La ligne de base est la dernière date avant le début demandé à laquelle toutes les positions étaient valorisables ; s’il n’en existe aucune, l’analyse commence à l’intérieur de la fenêtre demandée, à la première date à laquelle chaque position peut être valorisée, et les positions responsables de ce démarrage tardif sont nommées.
+```mermaid
+flowchart LR
+    Q{"Une position<br/>cotée ce jour-là ?"} -->|non| X["pas une date candidate"]
+    Q -->|oui| V{"Chaque position<br/>valorisée ?"}
+    V -->|oui| K["une observation"]
+    V -->|non, avant le début du calendrier| S["début tardif :<br/>fenêtre raccourcie"]
+    V -->|non, après son démarrage| I["date incomplète :<br/>résultat partiel"]
+```
 
-La conséquence mérite d’être énoncée clairement : **une position qui démarre tard raccourcit la fenêtre pour tout le monde**. Une lacune à l’intérieur d’un historique ne raccourcit rien, car le prix ou le taux de change manquant est reporté. Rien n’est interpolé : un prix ou un taux reporté est le dernier connu. Une fois qu’il a été reporté au-delà du [seuil d’obsolescence](freshness.md#staleness-threshold), il est compté comme point reporté — ce qui relève du statut `carried_forward`, non de la longueur de la fenêtre. Une valeur plus récente ne dégrade pas le statut, bien qu’un prix reporté, quel que soit son âge, compte toujours au débit de la mesure de fraîcheur décrite sous [Couverture](#coverage). Une position n’est jamais partiellement incluse dans un calcul conjoint — soit la date convient à toutes, soit ce n’est pas une observation. Un démarrage tardif ne suffit pas à rendre le résultat `partial` : les dates qu’il fait perdre ne sont pas listées comme incomplètes, le rapport nomme les positions responsables dans ses entrées `short_history`, et la perte apparaît dans le nombre d’observations et dans la couverture du calendrier partagé ci-dessous. Une date perdue après le démarrage du calendrier est différente : elle est listée comme incomplète et rend le résultat `partial`.
+La conséquence mérite d'être énoncée clairement : **une position qui commence tard raccourcit la fenêtre pour tout le monde**. Une lacune à l'intérieur d'un historique ne raccourcit rien, car le prix ou le taux de change manquant est reporté. Rien n'est interpolé : une valeur reportée est la dernière connue.
+
+!!! example "Une position cotée en mars"
+
+    Vous analysez un fonds coté depuis janvier avec une action cotée à partir du 1er mars. Toutes les dates avant le 1er mars échouent à l'étape 2, donc le calendrier partagé commence là pour les deux : deux mois de l'historique du fonds ne sont pas utilisés.
+
+Une position n'est jamais incluse partiellement : soit la date convient à toutes, soit ce n'est pas une observation. Les deux façons de perdre une date sont signalées différemment :
+
+- **Un début tardif** ne rend pas le résultat `partial`. Les dates perdues de ce fait ne sont pas répertoriées comme incomplètes ; le rapport nomme les positions responsables dans ses entrées `short_history`, et la perte apparaît dans le nombre d'observations et dans la couverture du calendrier partagé ci-dessous.
+- **Une date perdue après le démarrage du calendrier** est répertoriée comme incomplète, et elle rend le résultat `partial`.
+
+Une valeur reportée au-delà du [seuil d’obsolescence](freshness.md#staleness-threshold) relève du statut `carried_forward`, et non de la longueur de la fenêtre. Une valeur plus récente ne dégrade pas le statut, mais chaque prix reporté, quel que soit son âge, pèse sur la mesure de fraîcheur ci-dessous.
 
 ---
 
 ## 📏 Couverture {: #coverage }
 
-La couverture est normalement le pendant du statut en matière de densité : elle répond à *quelle part de ce qui aurait pu être observé l’a effectivement été*. Plusieurs ratios différents portent ce nom. Ils ne partagent aucun dénominateur et ne mesurent pas tous le même type de chose : deux d’entre eux comptent des observations, un troisième compte des positions et ne contient aucune observation.
+Plusieurs ratios différents portent le nom de *couverture*. Ils n'ont pas de dénominateur commun et ne mesurent pas tous le même type de chose : deux d'entre eux comptent des observations, le troisième compte des positions et ne contient aucune observation.
 
-**Combien le calendrier partagé a-t-il coûté ?** Parmi les dates auxquelles au moins une position disposait d’une cotation fraîche, c’est la part qui a survécu à l’exigence que chaque position soit valorisable. Un chiffre nettement inférieur à 1 signifie que, à beaucoup des dates où une position était cotée, une autre ne pouvait pas être valorisée — et comme les lacunes sont reportées, cela indique généralement une position dont l’historique commence bien après le début demandé, ou des conversions qui n’ont pas pu être résolues, plutôt que des lacunes.
+| Question | Le ratio | Ce qu'indique une valeur faible |
+|---|---|---|
+| **Combien le calendrier partagé a-t-il coûté ?** | Parmi les dates candidates, la part de celles où chaque position pouvait être valorisée | Une position dont l'historique commence bien après le début demandé, ou des conversions qui n'ont pas pu être résolues — rarement des lacunes, puisque les lacunes sont comblées par report |
+| **Quelle part des données est réellement fraîche ?** | Sur l'ensemble positions × observations, la part de points dont le prix a été coté à cette date plutôt que reporté | Des prix reportés, quel que soit leur âge |
+| **Quelle part du portefeuille a pu être classée ?** | Parmi les positions du périmètre, la part de celles dont le secteur ou la zone géographique est connu au lieu de tomber dans `Other` | Métadonnées d'actif manquantes : aucun prix ni date n'y entre. Un [choc hypothétique](../hypothetical-shock.md) rapporte ce ratio |
 
-**Quelle part des données est réellement fraîche ?** Sur la grille positions × observations, c’est la part des points dont le prix a été coté à cette date plutôt que reporté depuis une date antérieure. Elle mesure le même type d’imperfection que le statut `carried_forward`, mais sur les seules observations et avec un critère plus strict : tout prix reporté compte au débit, si récent soit-il, alors que le statut ne compte que ceux reportés au-delà du seuil d’obsolescence. Elle ne compte en outre que les prix : une cotation fraîche mais qui a dû être convertie avec un taux de change reporté compte toujours comme fraîche, car les conversions reportées sont suivies comme un signal distinct. Ainsi, une part inférieure à 100 % ne signifie pas en soi `carried_forward`, et une part de 100 % ne l’exclut pas en soi — ni, par conséquent, un résultat `partial`.
+Le ratio de fraîcheur utilise un critère plus strict que le statut `carried_forward` : chaque prix reporté pèse sur lui, même récent, alors que le statut ne compte que ceux dépassant le seuil d’obsolescence. Il ne compte par ailleurs que les prix : une cotation fraîche convertie avec un taux de change reporté compte toujours comme fraîche, car les conversions reportées sont un signal en soi.
 
-**Quelle part du portefeuille a pu être classée ?** Parmi les positions du périmètre, c’est la part dont les métadonnées de secteur ou de zone géographique étaient disponibles, au lieu d’être manquantes et d’envoyer la position dans le compartiment fourre-tout `Other` à 100 %. Celle-ci est une affirmation sur les métadonnées : aucun prix, aucune date et aucune observation n’y entrent. Un [choc hypothétique](../hypothetical-shock.md) rapporte ce ratio.
+Ainsi, une fraîcheur inférieure à 100 % ne signifie pas à elle seule `carried_forward`, et une fraîcheur de 100 % ne l'exclut pas à elle seule — ni, par conséquent, un résultat `partial`.
 
-!!! warning "Un nom partagé, deux types de grandeur"
+### 🗓️ Le dénominateur dépend du chemin {: #the-denominator-depends-on-the-path }
 
-    Lorsque le chiffre est une mesure de densité, son dénominateur dépend du chemin. Pour une analyse construite à partir des cotations d’instruments, ce sont les dates de cotation candidates. Pour une série de portefeuille, ce sont les **jours d’observation** du portefeuille : l’analyse lit la série de rendements du portefeuille lui-même, son [rendement pondéré par le temps](../../performance-metrics/portfolio-engine/twrr.md), uniquement les jours où au moins une position du périmètre disposait d’une cotation propre, et enchaîne le rendement de chaque autre jour dans le suivant ; le dénominateur compte ces jours sur l’étendue — ou chaque jour calendaire de l’étendue, si aucune position ne disposait d’une cotation propre dans la fenêtre. Sur une série de portefeuille, ce chiffre est élevé par construction — l’historique du portefeuille possède un point pour chaque jour calendaire, en reportant la dernière valeur connue là où rien n’était coté, de sorte que chaque jour d’observation en possède un — et il ne certifie donc rien sur les prix qui le sous-tendent. Sur une grille d’instruments, un chiffre plus bas indique des dates que le calendrier partagé a réellement perdues — un démarrage tardif, ou une conversion qui n’a pas pu être résolue — jamais un marché fermé : une date à laquelle rien n’était coté, ou à laquelle les seuls prix stockés étaient des reports, n’est pas candidate, et à une date où seules certaines positions étaient cotées, les autres sont reportées et toujours valorisées, de sorte que la fermeture apparaît plutôt dans la mesure de fraîcheur.
+Pour une analyse construite à partir de cotations d'instruments, le dénominateur de densité est constitué des dates de cotation candidates. Un chiffre plus faible y indique des dates que le calendrier partagé a réellement perdues — un début tardif ou une conversion qui n'a pas pu être résolue — jamais un marché fermé :
 
-    La question *ces prix ont-ils été cotés, ou reportés ?* a bien une réponse dans le système, mais c’est la mesure de fraîcheur ci-dessus, non celle qu’un résultat porte sous le nom de *couverture*. Quelle mesure parvient à tel ou tel écran dépasse ce que décrit cette page.
+- une date à laquelle rien n'a été coté, ou à laquelle les seuls prix stockés étaient des reports, n'est pas candidate ;
+- à une date où seules certaines positions ont été cotées, les autres sont reportées et restent valorisées, de sorte que la fermeture apparaît plutôt dans la mesure de fraîcheur.
 
-    Un discriminateur tranche sans aucune connaissance des rouages internes. **Lorsqu’un résultat rapporte `n_observations = 0` et `calendar_days = 0` à côté d’une couverture non nulle, cette couverture n’est pas une affirmation sur la densité des données.** Elle ne peut pas l’être : rien n’a été observé. Elle indique quelle part du portefeuille a été classée.
+Pour une série de portefeuille, ce sont les **jours d'observation** du portefeuille. L'analyse ne lit le [rendement pondéré par le temps](../../performance-metrics/portfolio-engine/twrr.md) du portefeuille lui-même que les jours où au moins une position du périmètre avait une cotation propre, et enchaîne le rendement de chaque autre jour dans le suivant.
 
-    La distinction change ce qu’il convient de faire du nombre. Une couverture de 80 %, lue avec les deux premières significations en tête, dit *un cinquième des prix manque*. Sur un ratio de classification, elle dit qu’un cinquième des libellés de secteur ou de zone géographique manque. L’un est une lacune dans les données de marché, l’autre une lacune dans les métadonnées d’actif, et les deux appellent des actions complètement différentes. Voir [Annualisation observée](../observed-annualization.md) pour la manière dont l’étendue et le nombre d’observations produisent aussi le facteur d’annualisation.
+Le dénominateur compte ces jours sur l'intervalle — ou chaque jour calendaire couvert, si aucune position n'avait de cotation propre.
+
+Sur une série de portefeuille, ce chiffre est élevé par construction. L'historique du portefeuille comporte un point pour chaque jour calendaire, en reportant la dernière valeur connue là où rien n'a été coté, de sorte que le chiffre ne certifie rien sur les prix qui le sous-tendent.
+
+La question *ces prix ont-ils été cotés ou reportés ?* trouve sa réponse dans la mesure de fraîcheur, et non dans le chiffre qu'un résultat porte sous le nom de *couverture*.
+
+!!! warning "Une couverture sans aucune observation est un ratio de classification"
+
+    Lorsqu'un résultat indique `n_observations = 0` et `calendar_days = 0` à côté d'une couverture non nulle, cette couverture ne concerne pas la densité des données : rien n'a été observé. Elle indique quelle part du portefeuille a été classée.
+
+    Ces deux lectures appellent des actions différentes. Une couverture de 80 % lue comme densité dit *un cinquième des prix manque* ; comme classification, elle dit *un cinquième des libellés de secteur ou de zone géographique manque* — une lacune dans les métadonnées d'actif, pas dans les données de marché.
+
+Voir [Annualisation observée](../observed-annualization.md) pour savoir comment l'intervalle et le nombre d'observations produisent aussi le facteur d'annualisation.

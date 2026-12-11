@@ -16,6 +16,11 @@ Superposiciones de gráfico que extraen información de tendencia, impulso, vola
 - 📊 **[Volumen](indicators/volume.md)** — OBV, MFI
 - ⚠️ **Riesgo** — caída bajo el pico, rentabilidad móvil, volatilidad móvil, ratio de Sharpe móvil, semidesviación móvil, ganancias / pérdidas móviles (Omega), beta móvil (solo para activos; los conceptos en [Métricas de riesgo](risk-metrics/index.md) y los de rentabilidad móvil en [Rentabilidades](../fundamentals/returns.md#rolling-return))
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-tree" alt="El buscador de indicadores del gráfico del activo, agrupados por familia"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 🎯 [Benchmarks sintéticos](synthetic-benchmarks/index.md)
 
 Curvas de referencia matemáticas superpuestas en los gráficos con fines comparativos. A diferencia de los indicadores (calculados *a partir de* los datos de mercado), los benchmarks sintéticos se generan únicamente a partir de parámetros:
@@ -23,6 +28,11 @@ Curvas de referencia matemáticas superpuestas en los gráficos con fines compar
 - **[Crecimiento lineal](synthetic-benchmarks/linear.md)** — Modelo de interés simple
 - **[Crecimiento compuesto](synthetic-benchmarks/compound.md)** — Modelo de interés compuesto
 - **[Onda senoidal](synthetic-benchmarks/sine-wave.md)** — Referencia cíclica para la estacionalidad
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-chart-synthetic-benchmark" alt="Un gráfico de activo con un benchmark Crecimiento Compuesto dibujado sobre el precio"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 

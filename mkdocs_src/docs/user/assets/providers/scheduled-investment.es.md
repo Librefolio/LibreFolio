@@ -2,6 +2,11 @@
 
 El proveedor de inversión programada calcula el valor de un activo a partir de su calendario de intereses en lugar de leer un precio de mercado. Úselo para cuentas de ahorro, depósitos a plazo, préstamos P2P o de crowdfunding, y bonos que siga por sus intereses devengados. En la lista **Proveedor** aparece como **Calculadora de inversión programada**.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="provider-scheduled-investment" alt="La sección Proveedor de la ventana del activo con la Calculadora de inversión programada y el calendario de intereses de un bono"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ## 🔍 Qué ofrece
 
 - ✅ **Precio actual** e **historial**, calculados a partir de su calendario: no se consulta ningún sitio web y el mismo calendario siempre da los mismos valores.

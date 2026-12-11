@@ -76,6 +76,7 @@ Su enlace empieza por `LIBREFOLIO_PUBLIC_URL` ([Correos electrónicos con un enl
 
     Los filtros de correo que analizan enlaces, como Microsoft Defender Safe Links, abren los enlaces de un mensaje en un
     navegador que ejecuta scripts: si bastara con abrirlo, el filtro activaría la cuenta en lugar de su propietario.
+
     Esa apertura no gasta nada; el enlace sigue siendo válido para su propietario.
     Quien abre un enlace sin haberse registrado solo tiene que cerrar la página.
 
@@ -159,4 +160,11 @@ flowchart TD
 | Eso cambia entre abrir la pestaña y guardar | Se rechaza el guardado y no se almacena nada de él: *La verificación de correo electrónico necesita que salga un correo con un enlace, y ahora no puede salir ninguno: revisa Configuración › Administración › Correo electrónico.* |
 | Activado: guardar el resto de la configuración | Siempre funciona, incluso cuando el correo electrónico ha dejado de funcionar desde entonces. |
 | Desactivarlo | Las cuentas que ya están esperando siguen esperando: sus enlaces siguen funcionando, y **Enviar el enlace de nuevo** también. Para dejar entrar a una de inmediato, actívala ([Cuentas en espera](verification_waiting.md#verification-waiting)). |
-| El correo electrónico deja de funcionar mientras está activado (el servidor o una variable falla) | Ya nadie puede registrarse, ni siquiera con una invitación, que sigue siendo válida; no se crea ninguna cuenta. La página de registro dice: *El registro no es posible ahora mismo: esta instancia no puede enviar el correo de verificación. Inténtalo más tarde o pide a su administrador.* Solo se deja pasar la primera cuenta de una instancia nueva. **Enviar el enlace de nuevo** falla de la misma manera. Arregla el correo electrónico ([Cuando no funciona](../email_troubleshooting/index.md#troubleshooting)) o desactiva el interruptor. |
+| El correo electrónico deja de funcionar mientras está activado (el servidor o una variable falla) | Ya nadie puede registrarse, ni siquiera con una invitación, que sigue siendo válida; no se crea ninguna cuenta. Más abajo, tras la tabla. |
+
+Cuando el correo electrónico deja de funcionar mientras el interruptor está activado:
+
+- la página de registro dice: *El registro no es posible ahora mismo: esta instancia no puede enviar el correo de verificación.
+  Inténtalo más tarde o pide a su administrador.* Solo se deja pasar la primera cuenta de una instancia nueva;
+- **Enviar el enlace de nuevo** falla de la misma manera;
+- arregla el correo electrónico ([Cuando no funciona](../email_troubleshooting/index.md#troubleshooting)) o desactiva el interruptor.

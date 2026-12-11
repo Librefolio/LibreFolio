@@ -28,6 +28,7 @@ Un aviso por archivo, por turno (*Archivo 1 de 3*); cerrarlo mantiene el archivo
 
 Nunca se pregunta por los brókers sin un plugin de importación predeterminado, ni por los informes que reutilizas sin volver a subirlos.
 
----
-
-Volver a [Cómo importar transacciones](index.md)
+<nav class="lf-step-nav" markdown>
+[← Cómo importar transacciones](index.md){ .lf-step-nav__prev }
+[Paso 2: Seleccionar archivos →](select-files.md){ .lf-step-nav__next }
+</nav>

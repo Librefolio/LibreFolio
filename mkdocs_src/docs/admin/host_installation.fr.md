@@ -102,9 +102,9 @@ Résultat : le fichier `.env` avec des valeurs par défaut qui conviennent telle
 
 | Variable | Défaut | Description |
 | --- | --- | --- |
-| `PORT` | `6040` | Port de liaison du serveur. |
-| `LIBREFOLIO_DATA_DIR` | `./backend/data/prod` | Répertoire de la base de données, des fichiers téléversés et des journaux (voir [Structure du système de fichiers](filesystem.md)). |
-| `LOG_LEVEL` | `INFO` | Niveau de verbosité des journaux. |
+| [`PORT`](configuration/server.md#port) | `6040` | Port de liaison du serveur. |
+| [`LIBREFOLIO_DATA_DIR`](configuration/server.md#librefolio-data-dir) | `./backend/data/prod` | Répertoire de la base de données, des fichiers téléversés et des journaux (voir [Structure du système de fichiers](filesystem.md)). |
+| [`LOG_LEVEL`](configuration/server.md#log-level) | `INFO` | Niveau de verbosité des journaux. |
 
 Les autres variables : [Guide des variables d'environnement](configuration/index.md).
 

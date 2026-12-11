@@ -31,4 +31,5 @@ Orphan broker folder: broker_reports/uploaded/broker_7
 ```
 
 Ogni correzione è `clean` (niente da fare), `would_apply` (dry run), `applied` o `failed`; elenca anche un backup conservato, gli errori e ogni trasferimento di titoli inviato a un broker eliminato, con il costo che comporta o il motivo per cui resta com'è ([dettagli](../cli_tools/post_migration_fixes.md#post-migration-fixes)).
+
 Codice di uscita `0` quando nulla è fallito, dry run incluso; `1` se è fallita una correzione, il controllo di integrità o la conversione di quei trasferimenti.

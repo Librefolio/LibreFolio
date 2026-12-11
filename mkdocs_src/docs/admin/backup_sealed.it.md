@@ -161,7 +161,13 @@ Le regole:
 | ✅ Impostata, utilizzabile | *I backup del pannello di hosting sono sigillati per 1 chiave: solo la chiave privata ne apre la password.* (o *2 chiavi*) | `backup create --sealed` funziona |
 | ✅ Non impostata, installazione propria | *Non è impostato alcun destinatario per i backup del pannello di hosting: il pannello riceve archivi zip non sigillati.* | `backup create --sealed` si ferma con `❌ LIBREFOLIO_BACKUP_RECIPIENTS is not set: …` |
 | ❌ Non impostata, istanza gestita da un provider di hosting | *LIBREFOLIO_BACKUP_RECIPIENTS non è impostata: un'istanza gestita non consegna mai un backup in chiaro al suo pannello di hosting, i cui backup rispondono 503 finché non viene impostata.* | Il server si avvia comunque. `backup create --sealed` si ferma come nella riga precedente |
-| ❌ Impostata, non utilizzabile | *LIBREFOLIO_BACKUP_RECIPIENTS non può essere utilizzata (…): uno o due destinatari age1…, separati da virgola. I backup del pannello di hosting rispondono con 503 finché non viene corretto.* Tra parentesi: `BACKUP_RECIPIENTS_INVALID` (non è una chiave `age1…`, o un elemento vuoto tra due virgole), `BACKUP_RECIPIENTS_TOO_MANY` (più di due) o `BACKUP_RECIPIENTS_DUPLICATE` (la stessa chiave due volte) | Il server si avvia comunque. `backup create --sealed` si ferma con lo stesso motivo |
+| ❌ Impostata, non utilizzabile | *LIBREFOLIO_BACKUP_RECIPIENTS non può essere utilizzata (…): uno o due destinatari age1…, separati da virgola. I backup del pannello di hosting rispondono con 503 finché non viene corretto.* Il codice tra parentesi è sotto la tabella | Il server si avvia comunque. `backup create --sealed` si ferma con lo stesso motivo |
+
+Il codice tra parentesi di un valore inutilizzabile:
+
+- `BACKUP_RECIPIENTS_INVALID`: non è una chiave `age1…`, o un elemento vuoto tra due virgole;
+- `BACKUP_RECIPIENTS_TOO_MANY`: più di due chiavi;
+- `BACKUP_RECIPIENTS_DUPLICATE`: la stessa chiave due volte.
 
 I messaggi non citano mai il valore: una chiave privata incollata per errore non finisce in un log.
 
@@ -227,10 +233,13 @@ Ogni comando stampa `🔏 Sealed backup <path>: its password opened with <key fi
 
 - 🔎 Un backup sigillato è riconosciuto dal contenuto, qualunque sia il nome.
 - 💽 `backup.lfbk` viene prima copiato in una cartella privata della cartella temporanea del sistema, rimossa alla fine: serve spazio per circa la dimensione del `.tar`.
-- 🐳 Con Docker, il file della chiave viene letto prima che il comando passi all'utente del server, come un file di password: un Docker secret funziona. Un ripristino sul server vi colloca però la chiave privata per un momento: rimuovila una volta confermato il ripristino, oppure apri il backup a mano sul tuo computer e invia solo `backup.lfbk` e la sua password.
+- 🐳 Con Docker, il file della chiave viene letto prima che il comando passi all'utente del server, come un file di password: un Docker secret funziona.
+- 🧹 Un ripristino sul server vi colloca però la chiave privata per un momento: rimuovila una volta confermato il ripristino, oppure apri il backup a mano sul tuo computer e invia solo `backup.lfbk` e la sua password.
 - ❌ Senza `--identity-file`, un `.tar` viene rifiutato con `sealed_backup_needs_key`; con `--identity-file`, viene rifiutato qualsiasi altro archivio. Gli altri rifiuti: [Aprire un Backup Sigillato](backup_moving.md#sealed-problems).
 
-**In Impostazioni › Amministrazione › Backup.** La scheda di ripristino accetta un `.lfbk` e la sua password, non il `.tar` (rifiutato con `sealed_backup_needs_key`). Estrai il `.tar` e apri la password sul tuo computer (passi 1 e 2 di [Aprire uno a Mano](#sealed-by-hand)), poi scegli `backup.lfbk` in **Ripristina un archivio** e incolla la password quando la scheda la chiede ([Ripristino da Impostazioni › Amministrazione › Backup](backup_restore/restore_app.md#restore-settings)).
+**In Impostazioni › Amministrazione › Backup.** La scheda di ripristino accetta un `.lfbk` e la sua password, non il `.tar` (rifiutato con `sealed_backup_needs_key`).
+
+Estrai il `.tar` e apri la password sul tuo computer (passi 1 e 2 di [Aprire uno a Mano](#sealed-by-hand)), poi scegli `backup.lfbk` in **Ripristina un archivio** e incolla la password quando la scheda la chiede ([Ripristino da Impostazioni › Amministrazione › Backup](backup_restore/restore_app.md#restore-settings)).
 
 #### 🧰 Aprire uno a Mano {: #sealed-by-hand }
 
@@ -282,7 +291,11 @@ Il comando termina con `🔏 Sealed for 1 key: only the matching private key ope
 - ❌ `--sealed` non va insieme a `--encrypt`, `--password-file`, `--password-stdin` né `--recipient`: il comando si ferma prima di scrivere. Anche una variabile non impostata o non utilizzabile lo ferma, con il motivo.
 - 🧪 Di tanto in tanto apri un backup recente con la chiave privata ([Aprire un Backup Sigillato](#sealed-open)): un sigillo che nessuno ha aperto è un sigillo che nessuno ha testato.
 
-**Con restic o Backrest.** Risolve il punto debole di [Backup con restic o Backrest](backup_restore/off_server.md#restic): restic ha la sua password sul server, ma un repository di `.tar` sigillati non gli dà nulla da aprire. Usa la ricetta di quella sezione con `backup create --sealed --output /var/backups/librefolio/` al posto di `backup create --output …`; la cifratura di restic resta come secondo livello. Due notti appaiono diverse a restic: pianifica lo spazio del repository per le copie che conservi. Per ripristinare, `restic restore latest --target /tmp/librefolio-check`, poi [apri il `.tar`](#sealed-open) dove si trova la chiave privata.
+**Con restic o Backrest.** Risolve il punto debole di [Backup con restic o Backrest](backup_restore/off_server.md#restic): restic ha la sua password sul server, ma un repository di `.tar` sigillati non gli dà nulla da aprire.
+
+Usa la ricetta di quella sezione con `backup create --sealed --output /var/backups/librefolio/` al posto di `backup create --output …`; la cifratura di restic resta come secondo livello.
+
+Due notti appaiono diverse a restic: pianifica lo spazio del repository per le copie che conservi. Per ripristinare, `restic restore latest --target /tmp/librefolio-check`, poi [apri il `.tar`](#sealed-open) dove si trova la chiave privata.
 
 ---
 
@@ -290,3 +303,10 @@ Il comando termina con `🔏 Sealed for 1 key: only the matching private key ope
 
 - 📄 **[Backup, Ripristino e Spostamento della Tua Istanza](backup_restore/index.md)** — Cosa Contiene un Backup, Creare un Backup, Backup Sicuri, …
 - 📄 **[Backup: Spostamento e Risoluzione dei Problemi](backup_moving.md)** — Porta il Tuo LibreFolio a Casa, Quando Qualcosa Va Storto
+
+---
+
+<nav class="lf-step-nav" markdown>
+[← Panoramica](backup_restore/index.md){ .lf-step-nav__prev }
+[2. Verifica un backup →](backup_restore/check.md){ .lf-step-nav__next }
+</nav>

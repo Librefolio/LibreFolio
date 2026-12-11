@@ -24,6 +24,16 @@ La implementación devuelve `None` cuando:
 
     Una rentabilidad de una semana anualizada a 365 días puede dispararse a porcentajes sin sentido. Por tanto, LibreFolio suprime la anualización por debajo de 30 días y muestra un valor vacío en lugar de un CAGR matemáticamente correcto pero engañoso.
 
+```mermaid
+xychart-beta
+    title "La misma ganancia del 1 %, anualizada"
+    x-axis "Días en la ventana" [7, 14, 30, 90, 180, 365]
+    y-axis "Rentabilidad anualizada (%)" 0 --> 70
+    bar [68.0, 29.6, 12.9, 4.1, 2.0, 1.0]
+```
+
+Cuanto más corta es la ventana, más se multiplica una semana afortunada: un 1 % en 7 días equivale a un 68 % anual, $(1.01)^{365/7}-1$. Las dos barras a la izquierda de 30 días son los valores que LibreFolio nunca muestra.
+
 ## 🧾 Vista de posiciones
 
 Para una posición abierta en «Tus posiciones» / resumen de cartera:

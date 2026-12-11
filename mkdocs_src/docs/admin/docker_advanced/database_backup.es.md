@@ -6,9 +6,11 @@ La base de datos está en `LibreFolio-data/`, junto a `docker-compose.yml`: un m
 
     SQLite funciona en **modo WAL** (`PRAGMA journal_mode=WAL`): las transacciones recientes están en `app.db-wal`, así que un `cp` de `app.db` solo, con el servidor en marcha, puede dar una copia de seguridad inconsistente u obsoleta. Usa uno de los procedimientos siguientes.
 
+La forma recomendada es un archivo de copia de seguridad, la opción C: una copia consistente de la base de datos y de los archivos, hecha mientras LibreFolio sigue funcionando. Las opciones A y B copian solo la base de datos.
+
 **Dónde: en el host, carpeta de `docker-compose.yml`.**
 
-**Opción A — Detener el contenedor y luego copiar** (la más sencilla):
+**Opción A — Detener el contenedor y luego copiar** (LibreFolio se detiene durante la copia):
 
 ```bash
 #!/bin/bash
@@ -26,13 +28,14 @@ sqlite3 ./LibreFolio-data/sqlite/app.db ".backup '/path/to/backups/app.db-$(date
 
 `.backup` usa la API de copia en línea de SQLite, segura con una base de datos WAL en uso.
 
-**Opción C — `backup create`**, sin detener nada ni `sqlite3` en el host. Dentro del contenedor, desde la carpeta de `docker-compose.yml`:
+**Opción C — `backup create`** (recomendada), sin detener nada ni `sqlite3` en el host. Dentro del contenedor, desde la carpeta de `docker-compose.yml`:
 
 ```bash
 docker compose exec librefolio python dev.py backup create
 ```
 
 Resultado: una copia consistente de la base de datos, los archivos subidos, los informes de brókers y los escenarios de estrés en un solo archivo, en su propia carpeta de `LibreFolio-data/backups/`, con el servidor en marcha ([Copia de seguridad con Docker](../cli_backup/docker.md#backup-docker)).
+
 Un archivo claro deja fuera `secrets/`, que contiene la clave de instancia: respalda esa carpeta como explica [Qué respaldar](../filesystem.md#what-to-back-up). Un [archivo seguro](../backup_restore/secure.md#secure), con `--encrypt`, contiene la clave, cifrada con tu contraseña.
 
 Lista completa de lo que conviene respaldar (archivos subidos, informes originales de brókers): [Estructura del sistema de archivos](../filesystem.md).

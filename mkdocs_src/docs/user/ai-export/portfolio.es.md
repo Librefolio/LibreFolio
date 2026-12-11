@@ -31,6 +31,10 @@ posees ninguno con una participación superior al 0%.
 
 ## 📤 Datos de la exportación
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="ai-export" data-name="dialog-dataset" alt="El panel Exportación IA abierto en el Panel: Exportar datos elegido, Resumen e historial de la cartera como conjunto de datos, el nivel de detalle Estándar, el periodo de IA de 3 meses y el botón Copiar exportación IA" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 | Opción | Qué obtienes |
 | :--- | :--- |
 | **Resumen e historial de la cartera** | Posiciones, efectivo, asignaciones, rendimiento, flujos, ingresos, costes registrados, un resumen FIFO económico, un contexto de mercado compacto por activo y la caída |
@@ -56,11 +60,14 @@ y después algunas preguntas de seguimiento que merece la pena plantear.
 ??? note "📅 Plan de inversión recurrente — qué te preguntará la IA"
 
     La IA parte de tus datos y de lo que le cuentes, y se le indica que no deduzca de tus cifras tu
-    presupuesto, tu meta, tu horizonte, tus objetivos ni tu tolerancia al riesgo. Cuando falta algo,
-    se le pide que aun así ofrezca un plan de referencia basado en los supuestos más prudentes, que
-    diga qué ha supuesto y que plantee hasta cinco preguntas que cambiarían el plan: el importe
-    disponible ahora, tu meta y tu horizonte, tu reserva de emergencia, la mayor caída que puedes
-    soportar y si se permiten ventas. Compara invertir de una sola vez con invertir por etapas. El
+    presupuesto, tu meta, tu horizonte, tus objetivos ni tu tolerancia al riesgo.
+
+    Cuando falta algo, se le pide que aun así ofrezca un plan de referencia basado en los supuestos
+    más prudentes y que diga qué ha supuesto. Después plantea hasta cinco preguntas que cambiarían
+    el plan: el importe disponible ahora, tu meta y tu horizonte, tu reserva de emergencia, la mayor caída que puedes
+    soportar y si se permiten ventas.
+
+    Compara invertir de una sola vez con invertir por etapas. El
     número de unidades y las órdenes se dejan al asignador PAC de LibreFolio (ver
     [más abajo](#calculate-it-in-librefolio)).
 
@@ -72,11 +79,12 @@ y después algunas preguntas de seguimiento que merece la pena plantear.
 
     - **Sin tus pérdidas fiscales**, la primera respuesta es breve: qué muestran tus lotes, un mapa
       de las posiciones que importan (las que están en plusvalía, que podrían absorber una
-      minusvalía; las que están en minusvalía) y hasta cinco preguntas: tu país de residencia fiscal
+      minusvalía; las que están en minusvalía). Después, hasta cinco preguntas: tu país de residencia fiscal
       y tu régimen; cada minusvalía aún utilizable, con su importe, caducidad y bróker; qué quieres
       obtener de ellas; las posiciones que no deben venderse; las ventas ya previstas este año.
     - **Con ellas**, busca en la web las normas de tu país que determinan la respuesta, cada una
-      con su fuente y fecha, y compara las alternativas: dejar caducar las minusvalías, realizar
+      con su fuente y fecha.
+    - **Después compara las alternativas**: dejar caducar las minusvalías, realizar
       plusvalías para aprovecharlas o realizar minusvalías a propósito cuando esa sea tu intención.
       Para cada una, indica qué utiliza o genera, con qué fecha límite, cuánto cuesta y qué cambia
       en tu cartera.
@@ -91,7 +99,9 @@ y después algunas preguntas de seguimiento que merece la pena plantear.
     La IA responde primero sí o no: ¿tiene sentido proteger ahora? Lo juzga a partir de cuánto han
     caído la cartera y cada posición desde sus máximos, su tendencia, qué parte de la cartera está
     realmente expuesta, tu efectivo libre y la volatilidad actual del mercado más próximo a tus
-    posiciones expuestas, que consulta en la web. Solo si la respuesta es sí indica qué
+    posiciones expuestas, que consulta en la web.
+
+    Solo si la respuesta es sí indica qué
     protección, sobre qué parte, con qué tamaño y a qué coste en comparación con tu efectivo
     libre, sopesando movimientos sencillos (reducir posiciones, constituir un colchón de efectivo,
     bandas de rebalanceo) antes que cualquier instrumento de cobertura, y solo instrumentos que
@@ -105,7 +115,9 @@ y después algunas preguntas de seguimiento que merece la pena plantear.
       correlacionados.
 
     Se calculan sobre las posiciones de la fecha de la exportación, durante los 12 meses
-    anteriores a esa fecha, sea cual sea el periodo de IA que elijas. **No son las cifras de la
+    anteriores a esa fecha, sea cual sea el periodo de IA que elijas.
+
+    **No son las cifras de la
     [pestaña Riesgo](../dashboard/risk/index.md)**: la pestaña sigue el periodo del panel y mide el
     mal mes sobre el historial real de la cartera, mientras que la exportación aplica las
     posiciones actuales a los últimos 12 meses. Las posiciones sin una serie de precios utilizable
@@ -115,7 +127,9 @@ y después algunas preguntas de seguimiento que merece la pena plantear.
 
     La IA identifica el grupo de posiciones que concentra la mayor parte del riesgo de la cartera
     e indica en qué fase se encuentra: complacencia o euforia, tendencia alcista sana, corrección
-    inicial, liquidación avanzada, rebote o fase mixta. Expone los dos hechos que mejor respaldan
+    inicial, liquidación avanzada, rebote o fase mixta.
+
+    Expone los dos hechos que mejor respaldan
     la fase y el que va en contra. Después elige uno de cuatro rumbos y los niveles que cambiarían
     la respuesta:
 
@@ -127,7 +141,9 @@ y después algunas preguntas de seguimiento que merece la pena plantear.
 
     La exportación incluye las mismas medidas de riesgo que Estrategias de protección y, para la
     cartera y cada posición, la **volatilidad reciente de los últimos 60 días** junto a la de
-    hasta un año. Los niveles de mercado como el VIX **no** los proporciona LibreFolio: la IA los
+    hasta un año.
+
+    Los niveles de mercado como el VIX **no** los proporciona LibreFolio: la IA los
     consulta en la web, así que usa un asistente que pueda buscar. Sin él, se le pide a la IA que
     lo diga en su primera línea y que califique la fase de provisional.
 

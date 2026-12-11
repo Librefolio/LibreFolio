@@ -16,7 +16,15 @@
 
 !!! info "📚 Ce guide est réparti sur plusieurs pages"
 
-    Outre cette page : [Outils d’administration en ligne de commande : sauvegardes](../cli_backup/index.md), [Utilisateurs en ligne de commande](../users/command_line/index.md).
+    | Page | Commandes |
+    | --- | --- |
+    | [Démarrer le serveur](server.md) | `server` et ses options |
+    | [Maintenir la base de données](database.md) | `db upgrade`, `db current`, `db check`, `db currencies`, `user init-settings`, `db create-clean` |
+    | [Utilisateurs en ligne de commande](../users/command_line/index.md) | `user …` : comptes, invitations, liens de réinitialisation |
+    | [Outils d’administration en ligne de commande : sauvegardes](../cli_backup/index.md) | `backup …` |
+
+    Ce sur quoi une mise à niveau peut s’arrêter : [Deux comptes avec la même adresse e-mail](email_case_conflict.md),
+    [Corrections post-migration](post_migration_fixes.md), [Codes de devise qui ne sont pas des codes ISO](currency_codes.md).
 
 ---
 

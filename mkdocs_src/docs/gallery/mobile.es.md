@@ -39,6 +39,14 @@ La retroalimentación en tiempo real sobre la fortaleza de la contraseña y la l
     <img class="gallery-img" data-category="auth" data-name="03-register-filled" alt="Registro con fortaleza de contraseña">
 </div>
 
+### ✉️ Inicio de sesión — Verifica tu correo electrónico
+
+Un inicio de sesión con una dirección aún sin verificar: el aviso para abrir el enlace de activación o pedir uno nuevo.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="auth" data-name="login-verify-email" alt="Inicio de sesión — Verifica tu correo electrónico">
+</div>
+
 ### ⬆️ Actualización disponible
 
 El modal posterior al inicio de sesión que anuncia una versión más reciente, con la versión actual frente a la última y enlaces a la guía de actualización.
@@ -57,6 +65,14 @@ El indicador de seguridad de la conexión en la parte inferior de la barra later
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="security" data-name="connection-indicator" alt="🚦 Indicador de conexión">
+</div>
+
+### 🚦 Indicador de conexión con advertencias de seguridad
+
+La misma línea para un administrador cuya instancia tiene hallazgos de seguridad: un punto rojo sobre el escudo y, en los detalles, el enlace con el número de errores y advertencias.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="security" data-name="connection-indicator-attention" alt="🚦 Indicador de conexión con advertencias de seguridad">
 </div>
 
 ---
@@ -126,6 +142,16 @@ Desglose por tipo, sector y geografía: instantánea actual o evolución histór
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-geo-history" data-title="📊 Por geografía (Histórica)" alt="Asignación por geografía — Histórica">
 </div>
 
+### 🥧 Pestaña Asignación
+
+La pestaña Asignación: la base del 100 % y lo que queda fuera, el anillo con su tabla de porciones, los filtros que eligen qué cuenta y la matriz de clase por sector.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-mobile-allocation-tab" data-carousel-interval="6000" data-show-titles="true" style="width: 100%; margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="allocation-tab" data-title="🥧 Pestaña Asignación" alt="Pestaña Asignación">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-filters" data-title="🎚️ Filtros" alt="Pestaña Asignación — Filtros">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-matrix" data-title="🔲 Clase por sector" alt="Pestaña Asignación — Matriz de clase por sector">
+</div>
+
 ### 📋 Posiciones
 
 Cambia entre Cartera y Periodo, luego compara datos en vistas de tabla o mapa, agregados en toda tu cartera.
@@ -137,6 +163,14 @@ Cambia entre Cartera y Periodo, luego compara datos en vistas de tabla o mapa, a
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-performance-map" data-title="📊 Periodo / Mapa" alt="Posiciones — Mapa del período">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-yoc" data-title="💰 Rendimiento sobre coste" alt="Posiciones — Rendimiento sobre coste">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-fx-on-cash" data-title="💱 Efecto del tipo de cambio sobre el efectivo" alt="Posiciones — Efecto del tipo de cambio sobre el efectivo">
+</div>
+
+### 📈 Rendimiento de las posiciones
+
+El rendimiento de las posiciones que marcas, frente a la línea de la cartera.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="dashboard" data-name="positions-return-chart" alt="Rendimiento de las posiciones">
 </div>
 
 ### 💸 Pestaña de transacciones
@@ -209,6 +243,14 @@ Elige qué exportar para tu asistente de IA: la categoría, el conjunto de datos
     <img class="gallery-img" data-category="ai-export" data-name="dialog-dataset" alt="Exportación IA">
 </div>
 
+### 📜 Exportación IA — Aviso de aceptación
+
+La advertencia que aceptas antes de un análisis que pide a la IA sugerencias financieras: LibreFolio no es un asesor financiero y no puede comprobar lo que sugiere la IA.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="ai-export" data-name="acceptance-notice" alt="Exportación IA — Aviso de aceptación">
+</div>
+
 ---
 
 ## 📒 Transacciones
@@ -238,6 +280,41 @@ Registra cualquier operación (compra, venta, dividendo, depósito, transferenci
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="transactions" data-name="form-modal-interest" data-title="🪙 Interés" alt="Formulario de transacción — INTERÉS">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="transactions" data-name="form-modal-fee" data-title="💳 Comisión" alt="Formulario de transacción — COMISIÓN">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="transactions" data-name="form-modal-tax" data-title="🧾 Impuesto" alt="Formulario de transacción — IMPUESTO">
+</div>
+
+### 🧮 Precio unitario
+
+Escribe el precio de una participación y el formulario calcula el importe, que se muestra bajo el campo.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="transactions" data-name="form-unit-price" alt="Precio unitario">
+</div>
+
+### ⚡ Validar ahora
+
+Comprueba todo el formulario antes de guardar: los campos por corregir se ponen en rojo y un contador indica cuántos quedan.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="transactions" data-name="form-validate-now" alt="Validar ahora">
+</div>
+
+### 🎁 Recompensa
+
+El formulario de transacción con el tipo RECOMPENSA: unidades recibidas como pago en especie, como el staking de criptomonedas, un airdrop o una acción gratuita.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="transactions" data-name="form-modal-reward" alt="Recompensa">
+</div>
+
+### 🔗 Gastos enlazados
+
+Una comisión o un impuesto que pertenece a una compra o a una venta: en la lista bajo su transacción, en el formulario con el total cobrado y en las ventanas que los enlazan o los eliminan juntos.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-mobile-linked-charges" data-carousel-interval="6000" data-show-titles="true" style="width: 100%; margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="transactions" data-name="list-charges-open" data-title="📋 En la lista" alt="Gastos enlazados — En la lista">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="transactions" data-name="form-modal-charges" data-title="📝 En el formulario" alt="Gastos enlazados — En el formulario">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="transactions" data-name="charges-link-modal" data-title="🔗 Enlazar" alt="Gastos enlazados — Enlazar">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="transactions" data-name="charges-delete-modal" data-title="🗑️ Eliminar" alt="Gastos enlazados — Eliminar">
 </div>
 
 ### 🔗 Selector de transacciones
@@ -270,6 +347,14 @@ Eliminar una transacción que forma parte de un par vinculado abre el **espacio 
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="transactions" data-name="bulk-delete-pair-modal" alt="Espacio de trabajo de eliminación masiva con un par vinculado marcado para eliminación">
+</div>
+
+### 🔁 Reenlazar eventos
+
+Enlaza los dividendos, los pagos de intereses y los ajustes con el evento del activo al que pertenecen, en tres grupos: un evento encontrado, ninguno o varios.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="transactions" data-name="relink-events-modal" alt="Reenlazar eventos">
 </div>
 
 ### 📥 Importar
@@ -331,12 +416,76 @@ La pestaña Plugins en móvil: los ajustes de cada plugin en su propio formulari
     <img class="gallery-img" data-category="settings" data-name="plugins" alt="🧩 Ajustes de los plugins">
 </div>
 
+### 🦎 Clave de CoinGecko
+
+La tarjeta de CoinGecko bajo Ajustes compartidos: la cuenta que usa cada plugin de CoinGecko, con su clave y su plan.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="plugin-group-coingecko" alt="Clave de CoinGecko">
+</div>
+
+### ⚙️ Configurar desde un activo
+
+Los ajustes de un proveedor de precios abiertos con Configurar, sobre el diálogo del activo.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="plugin-configure-from-asset" alt="Configurar desde un activo">
+</div>
+
 ### 🛡️ Configuración global (Administrador)
 
 Configuración de todo el sistema en móvil.
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="global-settings" alt="Configuración global">
+</div>
+
+### 👥 Usuarios (Admin)
+
+La pestaña Usuarios del administrador: las plazas, las cuentas y los enlaces de cuenta.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="users" alt="Usuarios (Admin)">
+</div>
+
+### 🚪 Modo de registro (Admin)
+
+El selector Registro de la pestaña Usuarios, abierto sobre sus tres modos.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="users-registration" alt="Modo de registro (Admin)">
+</div>
+
+### ⏳ Cuentas en espera (Admin)
+
+Una cuenta a la espera de su correo electrónico y el administrador inicial a la espera de su enlace de configuración, cada uno con su insignia.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="users-waiting" alt="Cuentas en espera (Admin)">
+</div>
+
+### 🔑 Enlace de restablecimiento de contraseña (Admin)
+
+Un enlace para elegir una nueva contraseña, listo para copiar y enviar.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="users-reset-link" alt="Enlace de restablecimiento de contraseña (Admin)">
+</div>
+
+### 🗑️ Eliminar un usuario (Admin)
+
+Qué se iría con la cuenta antes de confirmar, y Desactivar como alternativa.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="users-delete-dialog" alt="Eliminar un usuario (Admin)">
+</div>
+
+### 🔗 Enlace de invitación (Admin)
+
+Un enlace de invitación recién creado, listo para copiar y enviar.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="users-invite-link" alt="Enlace de invitación (Admin)">
 </div>
 
 ### 📧 Correo (Administrador)
@@ -353,6 +502,38 @@ Los administradores ven qué requiere atención y cómo actuar; las comprobacion
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="settings" data-name="security" alt="Comprobaciones de seguridad (Administrador)">
+</div>
+
+### 💾 Copia de seguridad: crear una (Admin)
+
+La pestaña Copia de seguridad de un administrador: elige Sin cifrar o Segura y luego Crear copia de seguridad.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="backup-create" alt="Copia de seguridad: crear una (Admin)">
+</div>
+
+### ✅ Copia de seguridad lista (Admin)
+
+Cuando la copia de seguridad está hecha, la tarjeta ofrece su descarga.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="backup-ready" alt="Copia de seguridad lista (Admin)">
+</div>
+
+### 📦 Restaurar un archivo (Admin)
+
+La tarjeta Restaurar, antes de elegir un archivo.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="restore-card" alt="Restaurar un archivo (Admin)">
+</div>
+
+### 📋 Informe de restauración (Admin)
+
+Lo que haría la restauración, comprobado sobre una copia: el archivo, la base de datos, los totales del libro, los administradores de la copia de seguridad y la palabra que escribir.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="restore-report" alt="Informe de restauración (Admin)">
 </div>
 
 ### ↩️ Restauración deshecha (Administrador)
@@ -409,6 +590,22 @@ Tu perfil, avatar y configuración de la cuenta en móvil.
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="profile" alt="Pestaña de perfil">
+</div>
+
+### ✉️ Cambio de correo electrónico en espera
+
+Una nueva dirección a la espera de su enlace de confirmación, con la hora de caducidad y los botones para enviarlo de nuevo o cancelar.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="profile-email-pending" alt="Cambio de correo electrónico en espera">
+</div>
+
+### 🗑️ Eliminar cuenta
+
+Lo que elimina borrar tu cuenta, y lo que queda a las personas con quienes compartes brókeres, antes de confirmar.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="delete-account-modal" alt="Eliminar cuenta">
 </div>
 
 ### 🧠 Cachés del servidor (Memoria)
@@ -784,6 +981,32 @@ Gráfico circular por sector y mapa mundial geográfico para activos con metadat
     <img class="gallery-img" data-category="assets" data-name="detail-classification" alt="Clasificación de detalle del activo">
 </div>
 
+### 🧪 Enriquecedores de activo
+
+Las fuentes que rellenan el perfil de un activo: las reconocidas, las elegidas y una búsqueda para encontrar más.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="assets" data-name="enrichers-window" alt="Enriquecedores de activo">
+</div>
+
+### 🕘 Cambios del perfil
+
+Cada cambio en el perfil de un activo, de dónde vino y cómo se movió un valor a lo largo del tiempo.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-mobile-profile-changes" data-carousel-interval="6000" data-show-titles="true" style="width: 100%; margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="assets" data-name="detail-profile-changes" data-title="🕘 Últimos cambios" alt="Cambios del perfil — Últimos">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="detail-profile-history" data-title="📈 Historial de un valor" alt="Cambios del perfil — Historial de un valor">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="detail-profile-history-map" data-title="🗺️ Historial de los países" alt="Cambios del perfil — Historial de los países">
+</div>
+
+### 🔄 Realinear
+
+Vuelve a leer el perfil desde los enriquecedores del activo, solo para este activo.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="assets" data-name="realign-window" alt="Realinear">
+</div>
+
 ### ✏️ Editor de datos
 
 Editor de datos de precios en línea en móvil.
@@ -801,12 +1024,36 @@ Crea un nuevo activo en móvil, o lánzalo desde el Asistente de importación co
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="create-wizard-modal" data-title="🧙 Desde el asistente de importación" alt="Crear activo desde el Asistente de importación">
 </div>
 
+### 📝 Editar activo
+
+El formulario Editar activo de un activo existente.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="assets" data-name="edit-modal" alt="Editar activo">
+</div>
+
+### ☑️ Editar los activos seleccionados
+
+Un cambio para varios activos a la vez, desde las filas marcadas de la tabla Activos.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="assets" data-name="bulk-edit-modal" alt="Editar los activos seleccionados">
+</div>
+
 ### ⭐ Buscar en Línea — Fuentes premium
 
 Los resultados de las fuentes premium aparecen primero, en una sección propia.
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="assets" data-name="search-premium" alt="Buscar en Línea — Fuentes premium">
+</div>
+
+### 🦎 Buscar en línea — CoinGecko
+
+Busca una moneda en línea y elige el resultado de CoinGecko: el nombre, el tipo, la divisa y el ticker se rellenan por ti.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="assets" data-name="coingecko-search" alt="Buscar en línea — CoinGecko">
 </div>
 
 ### 🧬 Selector de tipo de activo
@@ -823,6 +1070,22 @@ La comparación entre el activo y los datos del proveedor tras elegir el ISIN: q
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="assets" data-name="create-provider-compare" alt="🔍 Comparación de datos del proveedor">
+</div>
+
+### 🇮🇹 Proveedor — Borsa Italiana
+
+La sección Proveedor del diálogo del activo con Borsa Italiana elegido.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="assets" data-name="provider-borsa-italiana" alt="Proveedor — Borsa Italiana">
+</div>
+
+### 🗓️ Proveedor — Inversión programada
+
+La calculadora de inversión programada con el calendario de intereses de un bono.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="assets" data-name="provider-scheduled-investment" alt="Proveedor — Inversión programada">
 </div>
 
 ### 🗺️ Distribución sectorial y geográfica
@@ -848,6 +1111,22 @@ La señal de caída se calcula con todo el historial disponible: el interruptor 
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="assets" data-name="detail-signals-drawdown" alt="📉 Caída con historial completo">
+</div>
+
+### 📊 OBV en su propio panel
+
+Un indicador de volumen dibujado en un panel propio bajo el precio.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-obv" alt="OBV en su propio panel">
+</div>
+
+### 📐 Benchmark sintético
+
+Un benchmark de crecimiento compuesto dibujado sobre el precio, para comparar el activo con un rendimiento constante.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="assets" data-name="detail-chart-synthetic-benchmark" alt="Benchmark sintético">
 </div>
 
 ### 🎨 Ajustes del gráfico con vista previa en vivo
@@ -876,6 +1155,14 @@ La pestaña Riesgo del Panel — lo que realmente atravesó tu cartera: las tarj
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="dashboard" data-name="risk-hurt" alt="📉 ¿Cuánto puede doler?">
+</div>
+
+### 📈 ¿Cómo se mueve?
+
+Los mejores momentos del periodo y cómo fueron los días.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-move" alt="¿Cómo se mueve?">
 </div>
 
 ### 🧩 ¿Estoy tan diversificado como creo?
@@ -932,6 +1219,14 @@ La tabla de comparación de pérdidas de los activos seleccionados.
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="risk" data-name="lab-hurt-table" alt="📉 ¿Cuánto dolió cada uno de estos?">
+</div>
+
+### 📈 ¿Cómo se movió cada uno?
+
+El mejor día, los mejores 30 días y el mayor repunte de cada activo que comparas.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="risk" data-name="lab-move-table" alt="¿Cómo se movió cada uno?">
 </div>
 
 ### 🎯 ¿Pagado por su riesgo?
@@ -1194,6 +1489,14 @@ Los pasos numerados de efectivo y cambio de divisas, hasta el título de las ór
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="tools" data-name="pac-result-plan" alt="🧾 PAC — Plan operativo">
+</div>
+
+### 🌍 PAC — Exposiciones
+
+Las exposiciones a las que apunta el plan frente a las que alcanza: por tipo de activo, por sector y por país.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="pac-result-exposures" alt="PAC — Exposiciones">
 </div>
 
 ### 🔬 PAC — Prueba y solucionador

@@ -1,12 +1,8 @@
 # <img src="https://assets.revolut.com/assets/favicons/favicon-32x32.png" alt=""> Revolut
 
-!!! info "Bêta"
-
-    Ce plugin est en **Bêta** — testé avec des fichiers d’exemple, mais des cas limites peuvent exister.
-
 ## 📥 Comment exporter
 
-Pour exporter l’historique de vos transactions d’actions/crypto depuis Revolut :
+Pour exporter l’historique de vos transactions d’actions/crypto depuis l’application Revolut (pour Revolut X, voir [Revolut X](#revolut-x) plus bas) :
 
 1. Ouvrez votre **application mobile Revolut** ou connectez-vous via le client web.
 2. Accédez à l’onglet **Invest** (ou Actions/Crypto).
@@ -22,12 +18,15 @@ Pour exporter l’historique de vos transactions d’actions/crypto depuis Revol
 
 !!! warning "Compte de trading vs compte principal"
 
-    Assurez-vous d’exporter le relevé depuis le sous-compte **Invest/Trading**. Le relevé principal de la carte de débit Revolut utilise un format de fichier totalement différent et ne peut pas être analysé par ce plugin.
+    Assurez-vous d’exporter le relevé depuis le sous-compte **Invest/Trading**. Le relevé principal de la carte de débit Revolut utilise un format de fichier totalement différent et ne peut pas être analysé par ce plugin. Le **Relevé de compte** de Revolut X est en revanche un fichier différent, et il est pris en charge : voir [Revolut X](#revolut-x).
 
 ## 📝 Remarques
 
-- Prend en charge les opérations sur actions, les achats de crypto, les dividendes versés, les frais de conservation et les virements.
+- Prend en charge les opérations sur actions, les achats et ventes de crypto, les récompenses de staking de crypto (voir [Revolut X](#revolut-x)), les dividendes versés, les frais de conservation et les virements.
 - Gère automatiquement les montants en plusieurs devises dans un même fichier.
+- **Frais.** Dans un fichier crypto (celui de l’application Revolut ou de Revolut X), des frais non nuls sont des **Frais**
+  [liés](../form.md#linked-charges) à leur achat ou à leur vente. Des frais de conservation dans un relevé Invest forment une ligne à part, des
+  **Frais** non liés à une opération.
 - Les virements entre vos propres comptes sont écartés discrètement, car ils ne changent rien.
 
 ## 🔀 Divisions d’actions {: #stock-splits }
@@ -51,10 +50,44 @@ Une fois la ligne liée, l’entrée de la bannière disparaît. Si l’actif de
 
     Tant que la ligne n’est pas liée à un événement **Division**, les nouvelles actions entrent sans coût et diluent le coût moyen de l’actif. La vue **Lots** affiche un lot avec un coût de 0. Si vous vendez une partie de la position, LibreFolio vend d’abord les anciens lots coûteux au prix après la division, de sorte que vous voyez une perte, puis un gain lorsque le lot à coût nul est épuisé. Un actif sans cotation reste également surévalué : les nouvelles actions comptent à leur pleine valeur, même si le prix n’a pas été divisé. Lier l’événement aligne le coût sur les anciennes actions, ce qui est correct pour une division. Le fichier ne précise pas si les actions proviennent d’une division, d’un don ou d’une scission ; le choix vous revient donc.
 
+## 🪙 Revolut X {: #revolut-x }
+
+Revolut X, la plateforme d’échange de cryptomonnaies de Revolut, fournit un **Relevé de compte** sous forme de fichier CSV. LibreFolio le lit avec le même plugin : vous le téléversez comme n’importe quel autre fichier Revolut.
+
+### 📥 Comment exporter depuis Revolut X {: #revolut-x-export }
+
+1. Ouvrez **Revolut X**.
+2. Ouvrez **Compte** en haut à droite, puis **Documents et relevés**.
+3. Choisissez **Relevé de compte**.
+4. Choisissez la période et le format **CSV**.
+5. De retour sur cet onglet, ouvrez le fichier depuis le lien affiché et enregistrez-le.
+
+Les libellés peuvent différer légèrement selon la langue de votre Revolut X. Le nom du fichier ressemble à `revx-account-statement_<from>_<to>_<lang>_….csv`. Quelle que soit la langue, ses colonnes (`Symbol`, `Type`, `Quantity`, `Price`, `Value`, `Fees`, `Date`) et ses types restent en anglais.
+
+### 📝 Ce qui est importé {: #revolut-x-imported }
+
+| Type dans le fichier | Dans LibreFolio |
+|---|---|
+| `Buy`, `Sell` | Un **Achat** ou une **Vente** de la cryptomonnaie, pour les liquidités de la colonne `Value`. Des frais non nuls deviennent des **Frais** liés à leur opération. |
+| `Staking reward` | Une **Récompense** : les cryptomonnaies que vous avez reçues, sans liquidités. |
+| `Stake`, `Unstake` | Non importés, listés dans une note d’information. |
+| Tout autre type (`Send`, `Receive`…) | Pas encore importé, listé dans les avertissements d’importation comme type non pris en charge. |
+
+**Récompenses de staking.** Le fichier n’en donne pas la valeur, et LibreFolio n’en invente jamais : chaque récompense demande sa valeur à la réception, la valeur d’une seule unité le jour où elle a été reçue (et non le total), avant de pouvoir être importée. Dans l’espace de travail groupé, **Remplir depuis l’historique des prix** inscrit la clôture de l’actif ce jour-là, par unité, dans la devise du prix. Un jour sans prix enregistré est laissé à remplir ; les valeurs peuvent toujours être modifiées.
+
+**Stake et Unstake.** Ces lignes placent des cryptomonnaies en staking ou les en retirent : aucune cryptomonnaie n’est achetée, vendue ou reçue, et elles restent à vous ; vos avoirs ne changent donc pas. La note d’information les compte et montre les lignes du fichier. Les récompenses que rapporte le staking sont importées sur leurs propres lignes.
+
+### 🕛 Dates et fuseaux horaires {: #revolut-x-dates }
+
+Revolut X écrit la date avec le jour en premier, avec une heure sur 24 heures (par exemple `22 Nov 2026, 01:12:50`), dans votre fuseau horaire local, sans le nommer. LibreFolio utilise le jour écrit dans le fichier, sans le convertir.
+
+Une ligne datée à moins de deux heures de minuit pourrait tomber la veille ou le lendemain dans un autre fuseau horaire. Ces lignes sont listées dans une note d’information : si votre compte Revolut est réglé sur un autre fuseau horaire, vérifiez leurs dates. L’export crypto de l’application Revolut écrit lui aussi des heures locales ; la même note peut donc apparaître pour lui.
+
 ## 🚧 Limites connues
 
 - **Les regroupements d’actions ne sont pas importés.** Une ligne **STOCK SPLIT** avec une **Quantity** négative, nulle ou absente (ou sans ticker) est listée dans un avertissement ambré, avec un lien pour ouvrir une issue sur GitHub : ajoutez-la manuellement.
 - **Fichiers Invest uniquement.** Les divisions d’actions sont lues dans les relevés Invest, et non dans les relevés Crypto.
+- **Les transferts crypto ne sont pas encore importés.** Dans un fichier crypto (celui de l’application Revolut ou de Revolut X), `Send`, `Receive` et tout autre type non listé dans [Ce qui est importé](#revolut-x-imported) sont listés dans les avertissements d’importation comme non pris en charge : ajoutez-les manuellement.
 - **Quelque chose ne va pas ?** Veuillez [ouvrir une issue](https://github.com/Librefolio/LibreFolio/issues) avec un fichier d’exemple anonymisé.
 
 ## 🔗 Référence développeur

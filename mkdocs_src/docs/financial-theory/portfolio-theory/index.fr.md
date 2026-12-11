@@ -38,9 +38,19 @@ Tout portefeuille situé **sous** la frontière est suboptimal — vous pourriez
 
 Le fondement mathématique du principe "ne pas mettre tous ses œufs dans le même panier". Comment la combinaison d'actifs ayant une corrélation imparfaite réduit la variance du portefeuille — et les limites de la diversification face au risque systématique.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-diversification" alt="Le bloc « Suis-je aussi diversifié que je le crois ? » de l’onglet Risque du tableau de bord"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### ⚖️ [Allocation d'Actifs](asset-allocation.md)
 
 Allocation stratégique vs tactique, trajectoires de glissement (glide paths), stratégies à date cible et l'art du rééquilibrage. Comment décider *quelle quantité* de chaque classe d'actifs détenir.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="allocation-tab" alt="L’onglet Allocation du tableau de bord"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### 📊 [Mesures de Risque](../technical-analysis/risk-metrics/index.md)
 
@@ -50,6 +60,11 @@ Mesures quantitatives du risque de portefeuille. De l'écart-type au ratio de Sh
 - **[Ratio de Sortino](../technical-analysis/risk-metrics/sortino-ratio.md)** — Rendement ajusté au risque (risque de baisse uniquement)
 - **[Perte maximale](../technical-analysis/risk-metrics/max-drawdown.md)** — La pire baisse du sommet au creux
 - **[Volatilité](../technical-analysis/risk-metrics/volatility.md)** — Écart-type des rendements
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-hurt" alt="Le bloc « Quel mal cela peut-il faire ? » de l’onglet Risque du tableau de bord"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 
