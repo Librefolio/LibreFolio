@@ -85,7 +85,8 @@ search is the number of subjects it holds, not its size:
   what each means: one subject, well located.
 - A page with **many subjects** (many `##` that a reader looks for on their own) is split, even when each chapter
   reads well: one sub-page per subject gives each its own address in the search and a link that lands on it.
-  Example: `admin/backup_restore` (from the app, from the command line, the instance key) → three sub-pages.
+  Example: `admin/backup_restore` → one sub-page per subject: backup from the app, from the command line, restore
+  from each, the instance key, the copies kept on the server, the space they take.
 - **A command line and a screen are two subjects**: a page that mixes what the admin clicks and what they type
   (`admin/users`) becomes a GUI page with screenshots and a CLI page with commands.
 - **A reference of commands** (`admin/cli_backup`, `admin/cli_tools`): one sub-page per command or per family of
@@ -342,9 +343,9 @@ shows the shape. If the text and the picture say the same thing, cut the text.
 - **Under the first heading, after one sentence on what the screen is for.** The reader sees the screen before any
   detail. `user/fx/detail/chart.en.md`: *«The heart of the pair detail page: the pair's rate history over the selected
   period.»*, then the chart, then the sections.
-- **A block of a screen: question, image, reading.** `user/dashboard/risk.en.md` does it in every `##`: the question
-  (*«How much could you lose, and how bad has it already been?»*), the shot `risk-hurt`, then **Tools shown** (each
-  figure with its theory link) and **How to read it**.
+- **A block of a screen: question, image, reading.** Each sub-page of `user/dashboard/risk/` is one block of the tab
+  and does it: `hurt` opens with the question (*«How much could you lose, and how bad has it already been?»*), the
+  shot `risk-hurt`, then **Tools shown** (each figure with its theory link) and **How to read it**.
 - **In a theory page, after the idea it shows.** `lot-returns`
   (`financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/`) gives the formula of a lot's total return, then
   the chart, then one sentence that ties the two: *«The Value / Return comparison chart, switched to Return mode, plots
@@ -354,7 +355,8 @@ shows the shape. If the text and the picture say the same thing, cut the text.
 
 One image per subject the reader sees: a screen, a dialog, a block of a screen, a mode of a chart. Not one per
 paragraph. Measured on the pages the developer praised (10/12/2026): `user/fx/detail/` has one shot per sub-page
-(380–800 words each); `user/dashboard/risk` one per `##` (5 in 2700 words); `user/dashboard/kpi-cards` one per card.
+(380–800 words each); `user/dashboard/risk/` one per block, each block a sub-page of 300–570 words (`what-if` adds
+one for its Simulation box); `user/dashboard/kpi-cards` one per card.
 
 - **Never the same shot twice on a page.** ❌ `user/transactions/import/how-to`, before its split, opened with a
   carousel of seven wizard steps, then showed five of them again in their own sections: the carousel added
@@ -401,7 +403,8 @@ follows from it, which the diagram does not draw: *«The «no» branch of the di
 Require Email Verification cannot be turned on»*, and a `!!! info "🛡️ Why"` for the reason of the shape.
 
 The text never says: the colour of a series the legend already names, which button sits in which corner, the columns
-of a table on screen, the list of what a screen holds.
+of a table on screen, the list of what a screen holds. Each ❌ below is what a page said before its rewrite, the ✅
+the shape of the fix:
 
 - ❌ `user/dashboard/charts/pnl`, **Line**: *«The line is green above zero and red below. A dashed grey line marks the
   P&L of the first day in view: the gap to it is what you gained or lost since the left edge.»*
@@ -410,10 +413,10 @@ of a table on screen, the list of what a screen holds.
   History»*, and further down *«a donut for Type, Sector and Asset, a world map for Area»*.
 - ✅ *«**Now** is the split on the last day of the range; **History** shows how it shifted, handy to see
   rebalancing.»*
-- ❌ `user/settings/about`, under the shot of the tab: *«The About tab shows: Current LibreFolio version; License
+- ❌ `user/settings/about/`, under the shot of the tab: *«The About tab shows: Current LibreFolio version; License
   (AGPL-3.0); Links to the GitHub repository and documentation; A Support LibreFolio card…»*
 - ✅ *«Which version runs here, under which license, and where to get help.»* + the shot; then only what the shot does
-  not show, such as the system information below it and its copy-for-issue button.
+  not show: the **System Information** grid with its **Copy for Issue** button, and the installed plugins.
 - ❌ `user/transactions/import/how-to/review`: *«Every row to import in one grid — status, date, type, security,
   broker, quantity, cash and tags»*, right above the grid.
 - ✅ *«The last check before anything is saved: match each security, then read the status badges.»*
