@@ -2352,6 +2352,9 @@ def cmd_install(args):
 # =============================================================================
 
 FRONTEND_BUILD_MODE_MARKER = PROJECT_ROOT / "frontend" / "build" / ".build-debug"
+#: The test runner's mark of a build instrumented for JS coverage (scripts/test_runner/_frontend_common.py). Such a
+#: build is a debug build too, so only this file tells it apart from the one a server outside that run should serve.
+FRONTEND_INSTRUMENTED_MARKER = PROJECT_ROOT / "frontend" / "build" / ".coverage-instrumented"
 
 
 def _write_frontend_build_mode_marker(debug: bool) -> None:
@@ -2430,12 +2433,17 @@ def auto_build_frontend(debug=False):
 
     last_debug = _read_frontend_build_mode_marker()
     mode_mismatch = last_debug != debug
+    # An instrumented build left by a coverage run is the wrong kind outside one: the gallery would shoot it, a server
+    # would serve it. A run that collects JS coverage (COVERAGE_JS=1, set by the runner) keeps it.
+    instrumented_left = FRONTEND_INSTRUMENTED_MARKER.exists() and os.environ.get("COVERAGE_JS") != "1"
 
-    if not check_frontend_needs_build() and not mode_mismatch:
+    if not check_frontend_needs_build() and not mode_mismatch and not instrumented_left:
         print(Colors.info("ℹ️  Frontend build is up to date"))
         return None
 
-    if mode_mismatch:
+    if instrumented_left:
+        print(Colors.info("📦 Frontend was last built instrumented for JS coverage, rebuilding a plain one..."))
+    elif mode_mismatch:
         last_label = "unknown" if last_debug is None else ("debug" if last_debug else "production")
         new_label = "debug" if debug else "production"
         print(Colors.info(f"📦 Frontend was last built in {last_label} mode, rebuilding in {new_label} mode..."))

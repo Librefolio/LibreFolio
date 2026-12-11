@@ -2856,13 +2856,34 @@ class TestRunnerBuildsTheFrontendLikeTheTestServer:
         assert len(asked_builds["built"]) == 1
         assert not (tmp_path / "frontend" / "build" / ".coverage-instrumented").exists()
 
-    def test_the_server_that_follows_finds_the_build_of_its_own_mode(self, monkeypatch):
+    def test_the_server_that_follows_finds_the_build_of_its_own_mode(self, monkeypatch, tmp_path):
         """The server's ``auto_build_frontend(debug=True)`` rebuilds on a mode mismatch only: after the runner's build the marker says debug."""
+        monkeypatch.setattr(dev, "FRONTEND_INSTRUMENTED_MARKER", tmp_path / "absent")  # never the checkout's build
         monkeypatch.setattr(dev, "_read_frontend_build_mode_marker", lambda: True)
         monkeypatch.setattr(dev, "cmd_fe_build", lambda args: pytest.fail("the server rebuilt a build of its own mode"))
         monkeypatch.setattr("scripts.cli_base.check_frontend_needs_build", lambda: False)
 
         assert dev.auto_build_frontend(debug=True) is None
+
+    @pytest.mark.parametrize(("coverage_js", "rebuilt"), [pytest.param(None, [True], id="gallery-or-manual-server"), pytest.param("1", [], id="js-coverage-run")])
+    def test_outside_a_js_coverage_run_the_server_replaces_an_instrumented_build(self, monkeypatch, tmp_path, coverage_js, rebuilt):
+        """An instrumented build left by a coverage run says debug in its mode marker, so the gallery and a manual
+        ``dev.py server --test`` served it as theirs; a run that collects JS coverage (``COVERAGE_JS=1``) keeps it."""
+        marker = tmp_path / ".coverage-instrumented"
+        marker.write_text("this build is istanbul-instrumented; do not ship it\n")
+        monkeypatch.setattr(dev, "FRONTEND_INSTRUMENTED_MARKER", marker)
+        monkeypatch.setattr(dev, "_read_frontend_build_mode_marker", lambda: True)
+        monkeypatch.setattr("scripts.cli_base.check_frontend_needs_build", lambda: False)
+        built: list = []
+        monkeypatch.setattr(dev, "cmd_fe_build", lambda args: built.append(args.debug) or 0)
+        if coverage_js is None:
+            monkeypatch.delenv("COVERAGE_JS", raising=False)
+        else:
+            monkeypatch.setenv("COVERAGE_JS", coverage_js)
+
+        dev.auto_build_frontend(debug=True)
+
+        assert built == rebuilt
 
 
 class TestEachInvocationTimesItself:

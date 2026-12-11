@@ -67,6 +67,22 @@ def reset_setup_scope() -> None:
     os.environ.pop("LF_SETUP_DONE", None)
 
 
+def ensure_run_build() -> bool:
+    """The run's one frontend build, of the kind the run needs, before anything else starts.
+
+    Instrumented when the run collects JS coverage, debug otherwise. A build of the wrong kind left by an earlier run
+    is replaced here, so the shared server's build-only step finds it up to date and every category after it builds
+    nothing (the sources do not change during a run). A build that fails stops the run here, before any test: made at
+    the first E2E category, it came after about two hours of backend categories (11/12/2026).
+    """
+    kind = "instrumented for JS coverage" if _common._COVERAGE_JS else "debug"
+    print_info(f"Frontend build of this run ({kind}), before any test: the categories after it build nothing")
+    if _ensure_frontend_build():
+        return True
+    print_error("The frontend build of this run failed (its error is above): the run stops before any test")
+    return False
+
+
 def _ensure_frontend_build() -> bool:
     """Ensure frontend is built and up to date.
 

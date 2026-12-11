@@ -1187,6 +1187,10 @@ def _run_passes(args, test_names, verbose: bool) -> tuple:
     # A run that calls Vitest or Playwright stops here, before any setup or server, when they are not installed (J-8).
     if _runs_frontend_tools(args.category) and not _frontend_common.require_frontend_tools():
         return 1, False, False
+    # A run with a server (its own or one per test) builds the frontend once, here, of the kind it needs; a failed
+    # build ends it before any setup, server or test.
+    if _requires_shared_backend(args) and not _frontend_common.ensure_run_build():
+        return 1, False, False
 
     try:
         if not _run_exclusive_setups(args):
