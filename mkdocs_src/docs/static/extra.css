@@ -1195,11 +1195,12 @@ div.lf-screenshot-carousel-item.alloc-crop-container img.gallery-img {
     overflow-wrap: break-word;
 }
 
-/* --- Transaction type icons (static/icons/transactions/*.png) ---
+/* --- Transaction and asset type icons (static/icons/transactions/*.png, static/icons/asset-types/*.png) ---
  * In a title or a table the icon sits in a rounded square on the panel colour, as the type does in the app's
  * transaction form (bg-lf-panel, border-lf-subtle, rounded-lg): the same box gives the coloured icon a backdrop in both
  * themes. The page keeps its markup; width="…" stays the icon's own size, the padding goes around it. */
-.md-typeset img[src*="icons/transactions/"] {
+.md-typeset img[src*="icons/transactions/"],
+.md-typeset img[src*="icons/asset-types/"] {
     box-sizing: content-box;
     padding: 0.15em;
     background: var(--lf-surface-panel);
@@ -1210,7 +1211,55 @@ div.lf-screenshot-carousel-item.alloc-crop-container img.gallery-img {
 /* In the dark theme the box keeps the light theme's panel and border (developer decision, 10/12/2026, on trial): the
  * coloured icons were drawn for a light backdrop. The values are the light theme's --lf-surface-panel and
  * --lf-border-subtle of lf-tokens.css, which the dark theme overrides. */
-[data-md-color-scheme="slate"] .md-typeset img[src*="icons/transactions/"] {
+[data-md-color-scheme="slate"] .md-typeset img[src*="icons/transactions/"],
+[data-md-color-scheme="slate"] .md-typeset img[src*="icons/asset-types/"] {
     background: #e8ece9;
     border-color: #d8e0dc;
+}
+
+/* --- A single image stands centred ---
+ * A screenshot alone in its paragraph (a broker guide's step, a page's one picture) is centred on the page; images
+ * side by side in one paragraph, carousels and the gallery's screenshot containers keep their own layout. */
+.md-typeset p > img:only-child:not([src*="/icons/"]):not(.twemoji):not(.emojione) {
+    display: block;
+    margin-inline: auto;
+}
+
+/* --- The option we recommend, highlighted in its table ---
+ * Put <span class="lf-recommended"></span> in a cell of the row: the whole row takes the accent tint. */
+.md-typeset tr:has(.lf-recommended) > td {
+    background: color-mix(in oklab, var(--md-primary-fg-color) 14%, transparent);
+}
+.md-typeset tr:has(.lf-recommended) > td:first-child {
+    box-shadow: inset 3px 0 0 var(--md-primary-fg-color);
+}
+
+/* --- Previous / next bar at the end of a step page ---
+ * <nav class="lf-step-nav" markdown> with a link marked { .lf-step-nav__prev } and one marked { .lf-step-nav__next }
+ * (docs-style, rule 11). The next step sits on the right, also when there is no previous one. */
+.md-typeset .lf-step-nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 2.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--lf-border-subtle);
+}
+.md-typeset .lf-step-nav > p {
+    display: contents;
+}
+.md-typeset .lf-step-nav a {
+    display: inline-block;
+    padding: 0.45rem 0.9rem;
+    border: 1px solid var(--lf-border-subtle);
+    border-radius: 0.5rem;
+    font-weight: 600;
+}
+.md-typeset .lf-step-nav a:hover {
+    border-color: var(--md-primary-fg-color);
+}
+.md-typeset .lf-step-nav .lf-step-nav__next {
+    margin-left: auto;
+    text-align: right;
 }
