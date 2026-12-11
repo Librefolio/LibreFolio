@@ -12,17 +12,25 @@ Address `./dev.py server` listens on; `127.0.0.1` accepts local connections only
 
 Replaces `LOG_LEVEL` when set; `./dev.py server --debug` and `./dev.py server --test` set it to `DEBUG`.
 
+**Default**: not set: [`LOG_LEVEL`](server.md#log-level) decides.
+
 ## `LIBREFOLIO_API_DOCS` {: #api-docs-debug }
 
 Set to `1` by `./dev.py server --debug`, which turns on the API's documentation pages ([`LIBREFOLIO_API_DOCS`](protections.md#librefolio-api-docs)).
+
+**Default**: `false`.
 
 ## `LIBREFOLIO_NO_SCHEDULER` {: #librefolio-no-scheduler }
 
 Any non-empty value, `0` included, turns the scheduled price and FX rate syncs off. Set by `./dev.py server --no-scheduler`.
 
+**Default**: not set: the syncs run.
+
 ## `LIBREFOLIO_TEST_MODE` {: #librefolio-test-mode }
 
 `1`, `true` or `yes`, in any case, switches to the test data folder. For LibreFolio's test runs only: `./dev.py server --test` and the test runners set it, `./dev.py server` turns it off.
+
+**Default**: not set: the production data folder.
 
 A server started without `./dev.py` (`uvicorn` directly, a service unit) takes it from its own environment. On an instance in use, outside the test runner, the [startup checks](../configuration_security/startup_checks.md#startup-checks) report it as an error.
 

@@ -12,10 +12,21 @@ come first. None of the providers shipped with LibreFolio is premium, so without
 **Where**: in LibreFolio's `.env`. Restart LibreFolio after a change: the server receives the variables of `.env` when
 it starts, and applies them from the next search.
 
-| Variable | Default | What it does |
-| --- | --- | --- |
-| `LIBREFOLIO_ASSET_PROVIDERS_PREMIUM` | _not set_ | The providers to count as premium, by code, separated by commas, such as `yfinance,justetf`: exactly these, whatever they declare. Not set: what each provider declares. |
-| `LIBREFOLIO_ASSET_PROVIDERS_ORDER` | _not set_ | The providers to list first, in this order, by code, separated by commas; the others follow in their declared order. Premium providers still come before the others. Not set: what each provider declares. |
+### `LIBREFOLIO_ASSET_PROVIDERS_PREMIUM` {: #librefolio-asset-providers-premium }
+
+The providers to count as premium, by code, separated by commas, such as `yfinance,justetf`: exactly these, whatever
+they declare.
+
+**Default**: not set: what each provider declares.
+
+### `LIBREFOLIO_ASSET_PROVIDERS_ORDER` {: #librefolio-asset-providers-order }
+
+The providers to list first, in this order, by code, separated by commas; the others follow in their declared order.
+Premium providers still come before the others.
+
+**Default**: not set: what each provider declares.
+
+For both variables:
 
 - The codes of the providers shipped with LibreFolio are `yfinance`, `justetf`, `borsa_italiana`, `coingecko`, `css_scraper`
   and `scheduled_investment`; a provider you add has its own. Case and spaces around the codes do not
@@ -36,11 +47,27 @@ A provider that arrives with an update stays off until you list it.
 **Where**: in LibreFolio's `.env`. Restart LibreFolio after a change: the server receives the variables of `.env` when
 it starts.
 
-| Variable | Default | What it does |
-| --- | --- | --- |
-| `LIBREFOLIO_ASSET_PROVIDERS_ENABLED` | _not set_ | The price providers to keep, by code, separated by commas, such as `yfinance,justetf`. Not set: all of them. |
-| `LIBREFOLIO_FX_PROVIDERS_ENABLED` | _not set_ | The exchange-rate providers to keep, by code, separated by commas, such as `ecb,fed`. Not set: all of them. Hand-entered rates (`MANUAL`) always stay. |
-| `LIBREFOLIO_ENRICHERS_ENABLED` | _not set_ | The enrichers to keep, the sources of the asset profile, by code, separated by commas, such as `justetf`. Not set: all of them. An asset bound to one left out keeps its binding and its profile; LibreFolio does not read it from that enricher. |
+### `LIBREFOLIO_ASSET_PROVIDERS_ENABLED` {: #librefolio-asset-providers-enabled }
+
+The price providers to keep, by code, separated by commas, such as `yfinance,justetf`.
+
+**Default**: not set: all of them.
+
+### `LIBREFOLIO_FX_PROVIDERS_ENABLED` {: #librefolio-fx-providers-enabled }
+
+The exchange-rate providers to keep, by code, separated by commas, such as `ecb,fed`. Hand-entered rates (`MANUAL`)
+always stay.
+
+**Default**: not set: all of them.
+
+### `LIBREFOLIO_ENRICHERS_ENABLED` {: #librefolio-enrichers-enabled }
+
+The enrichers to keep, the sources of the asset profile, by code, separated by commas, such as `justetf`. An asset
+bound to one left out keeps its binding and its profile; LibreFolio does not read it from that enricher.
+
+**Default**: not set: all of them.
+
+For the three variables:
 
 - Case and spaces around the codes do not matter. A code that no provider has is ignored, and the server logs it once.
   A list made only of such codes leaves no provider active (but `MANUAL`): check the log after a change.

@@ -53,7 +53,7 @@ describe('the redirect of a moved anchor', () => {
         ['/mkdocs/admin/configuration/', '#login-limit', '../configuration_accounts/login_limit/#login-limit'],
         ['/mkdocs/admin/connection_checks/', '#untrusted-proxy', '../connection_proxy/untrusted_proxy/#untrusted-proxy'],
         ['/mkdocs/admin/email/', '#forgot-password', '../email_flows/forgot_password/#forgot-password'],
-        ['/mkdocs/admin/service_exposure/', '#3-startup-and-approval', '../service_exposure_funnel/multi_funnel/#3-startup-and-approval'],
+        ['/mkdocs/admin/service_exposure/', '#3-startup-and-approval', '../service_exposure_funnel/multi_funnel/start/#3-startup-and-approval'],
         ['/mkdocs/admin/users/command_line/', '#invite', '../../users/command_line/invite/#invite'],
         ['/mkdocs/es/admin/users/command_line/index.html', '#reset-link', '../../users/command_line/reset_link/#reset-link'],
     ])('%s%s → %s', (pathname, hash, target) => {
