@@ -4,7 +4,10 @@ Two kinds of account wait before they can sign in: a new account waiting for its
 initial administrator waiting for its setup link. Both show a badge instead of **Deactivated**, and both already
 hold their place.
 
-<!-- [Screenshot Placeholder: users-waiting — the Users tab with an account waiting for its email and the initial administrator waiting for its setup link, each with its badge] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="users-waiting" alt="The Users tab with an account waiting for its email and the initial administrator waiting for its setup link, each with its badge"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 

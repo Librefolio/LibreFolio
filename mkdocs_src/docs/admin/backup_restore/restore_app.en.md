@@ -25,7 +25,12 @@ The **Restore an archive** card, under **Back up the instance**, puts a backup b
 
 ## 📋 What the Report Says
 
-<!-- [Screenshot Placeholder: settings/restore-report — the What this restore would do window, with the archive, the database, the ledger totals, the administrators of the backup and the word to type] -->
+The check runs on a copy and changes nothing: the window shows what the restore would do, part by part.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="restore-report" alt="The What this restore would do window: the archive, the database, the ledger totals, the administrators of the backup and the word to type"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 - 🏷️ **The archive**: who made it, with which version of LibreFolio and when.
 - 🗄️ **The database**: at the version of this LibreFolio, or brought to it on the copy, with the migrations listed and the fixes applied to the copy.

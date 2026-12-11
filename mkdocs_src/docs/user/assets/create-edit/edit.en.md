@@ -4,7 +4,10 @@
 2. Change what you need in the **Edit Asset** form.
 3. Click **Save Changes**.
 
-<!-- [Screenshot Placeholder: assets/edit-modal — the Edit Asset form of an existing asset] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="edit-modal" alt="The Edit Asset form of an existing asset"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 The price provider has its own page: [Changing or removing the provider](provider.md#changing-or-removing-the-provider).
 
