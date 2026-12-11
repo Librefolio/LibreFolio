@@ -8,7 +8,7 @@ This section answers *how did each of these come through a real past episode?* �
 
 **Tools shown**
 
-- **Historical replay** — each asset's real return over a past period → [Historical Replay](../../../financial-theory/technical-analysis/risk-metrics/historical-replay.md)
+- **Historical replay** — each asset's real return over a past period → [Historical Replay](../../../financial-theory/technical-analysis/risk-metrics/historical-replay/index.md)
 
 **How to read it**
 

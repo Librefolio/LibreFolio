@@ -83,7 +83,7 @@ The builder asks it in three places: the day's valuation loop, the snapshot at t
 - when unpriced, no effect on `missing_price_asset_ids` or `nav_complete`.
 
 Its cost leaves the open cost basis without a sale, so the period identity puts it in the residual Other
-([§7](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/index.md#7-period-contribution)).
+([§7](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-contribution.md#7-period-contribution)).
 The quantity itself stays in `cumulative_qty`: dust is a rule of valuation, not of the ledger.
 
 !!! example "A dust residual"

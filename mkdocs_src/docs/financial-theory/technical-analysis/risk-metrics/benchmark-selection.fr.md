@@ -66,7 +66,7 @@ Le sélecteur d’indice de référence demande au moteur quels actifs possèden
 
 ## 📏 La fenêtre partagée {: #the-shared-window }
 
-Deux séries couvrent rarement exactement les mêmes dates ; la comparaison est donc calculée sur l’**intersection** des deux calendriers : à chaque date partagée, chaque série apporte ses rendements depuis la date partagée précédente — pour la première, depuis la date précédente de la série principale — composés en un seul. Un indice de référence coté les jours que la série principale saute — un crypto-actif le week-end, à côté d’un portefeuille évalué à ses [jours d’observation](data-quality.md#coverage) — conserve ces mouvements.
+Deux séries couvrent rarement exactement les mêmes dates ; la comparaison est donc calculée sur l’**intersection** des deux calendriers : à chaque date partagée, chaque série apporte ses rendements depuis la date partagée précédente — pour la première, depuis la date précédente de la série principale — composés en un seul. Un indice de référence coté les jours que la série principale saute — un crypto-actif le week-end, à côté d’un portefeuille évalué à ses [jours d’observation](data-quality/alignment.md#coverage) — conserve ces mouvements.
 
 Trois conséquences sont publiées avec le résultat.
 
@@ -137,5 +137,5 @@ où :
 - 📈 **[Bêta et rendement actif](beta-active-return.md)** — les deux grandeurs que ce choix détermine
 - 🔗 **[Corrélation](correlation.md)** — si la référence choisie est réellement pertinente
 - 📅 **[Annualisation observée](observed-annualization.md)** — pourquoi le facteur est mesuré à nouveau sur le recouvrement
-- 🧪 **[Qualité des données](data-quality.md)** — ce que le calendrier partagé écarte, et comment cela est signalé
+- 🧪 **[Qualité des données](data-quality/index.md)** — ce que le calendrier partagé écarte, et comment cela est signalé
 - 📐 **[Ratio de Sharpe](sharpe-ratio.md)** — la pente de la droite risque/rendement

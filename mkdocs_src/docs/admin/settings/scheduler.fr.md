@@ -20,7 +20,7 @@ Serveur éteint ou en veille à l'heure de la synchronisation : la synchronisati
 
 | Champ | Défaut | Ce qu'il définit |
 |---|---|---|
-| **Fuseau horaire** | `UTC` | Le fuseau horaire des heures et des jours ci-dessous ; à côté, l'horloge UTC du serveur. Avant le premier enregistrement de la planification, `LIBREFOLIO_DEFAULT_TIMEZONE` **dans le fichier `.env`** décide, si elle est définie ; dès le premier enregistrement, c'est votre valeur qui prime, même lorsqu'il s'agit à nouveau de `UTC` ([Variables d'environnement](../configuration_accounts.md#accounts)). |
+| **Fuseau horaire** | `UTC` | Le fuseau horaire des heures et des jours ci-dessous ; à côté, l'horloge UTC du serveur. Avant le premier enregistrement de la planification, `LIBREFOLIO_DEFAULT_TIMEZONE` **dans le fichier `.env`** décide, si elle est définie ; dès le premier enregistrement, c'est votre valeur qui prime, même lorsqu'il s'agit à nouveau de `UTC` ([Variables d'environnement](../configuration_accounts/sign_ups.md#accounts)). |
 | **Rafraîchir toutes les** | 10 minutes | La fréquence de rafraîchissement des prix courants, de 1 à 1440 minutes. |
 | **Heures de synchronisation** | `06:00`, `23:00` | Quand la synchronisation de l'historique s'exécute ; **Ajouter une heure** ajoute un créneau. |
 | **Jours de synchronisation** | Lun à Sam | Les jours de la synchronisation de l'historique. |

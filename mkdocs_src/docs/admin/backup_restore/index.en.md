@@ -81,12 +81,12 @@ Never in the archive:
 - 🔑 `secrets/`, apart from the generated key of a secure backup: never a key you set yourself with `LIBREFOLIO_INSTANCE_KEY` or `LIBREFOLIO_INSTANCE_KEY_FILE`;
 - 📝 `logs/` and `scheduler_state.json` (the last run of the scheduled syncs);
 - 💾 `backups/`, where LibreFolio [keeps the backups it makes](kept.md#kept-backups), and `.restore/`, the work folder of a restore;
-- ⚙️ the configuration: `.env` and the environment variables, the [email](../email.md) settings included.
+- ⚙️ the configuration: `.env` and the environment variables, the [email](../email/index.md) settings included.
 
 ### 🧭 What Follows {: #what-follows }
 
 - 🔒 **Keep it private.** A clear archive holds every user's data, not encrypted: keep it, with every copy, as private as the server. A [secure](secure.md#secure) one opens only with its password: keep the password apart from the archive.
-- ⚙️ **Bring your configuration with you.** Keep a copy of your `.env` with the archives: on another installation, set again the options you need, the email ones included ([Where the Configuration Lives](../email.md#where-it-lives)).
+- ⚙️ **Bring your configuration with you.** Keep a copy of your `.env` with the archives: on another installation, set again the options you need, the email ones included ([Where the Configuration Lives](../email/index.md#where-it-lives)).
 - 🏠 **Any installation can take it**, from Settings or from the command line, if it runs the same version of LibreFolio or a newer one, whoever made the archive.
 - 🗝️ **Saved secrets need the instance key.** The API keys of the data providers saved in the app open only with the key that encrypted them: [The Instance Key](instance_key.md#instance-key).
 

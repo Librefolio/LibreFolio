@@ -19,7 +19,7 @@ A risk figure is only as good as the prices behind it. When data is missing or o
 
 **Tools shown**
 
-- **Data quality** — missing or old prices and rates, and the holdings they leave out → [Data Quality](../../../financial-theory/technical-analysis/risk-metrics/data-quality.md)
+- **Data quality** — missing or old prices and rates, and the holdings they leave out → [Data Quality](../../../financial-theory/technical-analysis/risk-metrics/data-quality/index.md)
 
 **How to read it**
 

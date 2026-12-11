@@ -8,7 +8,7 @@ Cette section répond à la question *comment chacun de ces actifs a-t-il traver
 
 **Outils présentés**
 
-- **Rejeu historique** — le rendement réel de chaque actif sur une période passée → [Rejeu historique](../../../financial-theory/technical-analysis/risk-metrics/historical-replay.md)
+- **Rejeu historique** — le rendement réel de chaque actif sur une période passée → [Rejeu historique](../../../financial-theory/technical-analysis/risk-metrics/historical-replay/index.md)
 
 **Comment le lire**
 

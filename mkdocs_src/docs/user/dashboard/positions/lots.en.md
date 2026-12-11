@@ -58,7 +58,7 @@ A reward with no lot to join keeps its own, at a cost of zero, with a note. The 
 - **Full broker amounts**: on a broker you co-own, your share is not applied here, unlike the KPI cards and Holdings.
 
 🔗 **Theory**: [FIFO Engine](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/index.md) ·
-[FIFO Lot Analysis](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md) ·
+[FIFO Lot Analysis](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md) ·
 [FIFO matching](../../../financial-theory/instruments/transaction-types/buy-sell.md#fifo-matching) ·
 [Taxation](../../../financial-theory/fundamentals/taxation.md)
 

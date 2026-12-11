@@ -65,12 +65,12 @@ Mai nell'archivio:
 - 🔑 `secrets/`: un [backup protetto](secure.md#secure) contiene solo la chiave generata da LibreFolio, `secrets/instance.key`, mai una chiave impostata da te con `LIBREFOLIO_INSTANCE_KEY` o `LIBREFOLIO_INSTANCE_KEY_FILE` («La chiave dell'istanza» in [Variabili d'ambiente](../configuration/index.md));
 - 📝 `logs/` e `scheduler_state.json` (l'ultima esecuzione delle sincronizzazioni pianificate);
 - 💾 `backups/`, dove LibreFolio [conserva i backup che crea](kept.md#kept-backups), e `.restore/`, la cartella di lavoro di un ripristino;
-- ⚙️ la configurazione: `.env` e le variabili d'ambiente, incluse le impostazioni [email](../email.md), che risiedono solo nell'ambiente.
+- ⚙️ la configurazione: `.env` e le variabili d'ambiente, incluse le impostazioni [email](../email/index.md), che risiedono solo nell'ambiente.
 
 ### 🧭 Cosa comporta {: #what-follows }
 
 - 🔒 **Conservalo in privato.** Un archivio in chiaro contiene i dati di ogni utente, non cifrati: conservalo, con ogni copia, con la stessa riservatezza del server. Uno [protetto](secure.md#secure) si apre solo con la sua password: conserva la password separatamente dall'archivio.
-- ⚙️ **Porta con te la configurazione.** Conserva una copia del tuo `.env` insieme agli archivi: su un'altra installazione, imposta di nuovo le opzioni che ti servono, incluse quelle email ([Dove risiede la configurazione](../email.md#where-it-lives)).
+- ⚙️ **Porta con te la configurazione.** Conserva una copia del tuo `.env` insieme agli archivi: su un'altra installazione, imposta di nuovo le opzioni che ti servono, incluse quelle email ([Dove risiede la configurazione](../email/index.md#where-it-lives)).
 - 🏠 **Qualsiasi installazione può accettarlo**, da Impostazioni o dalla riga di comando, se esegue la stessa versione di LibreFolio o una più recente, chiunque abbia creato l'archivio.
 
 ---
@@ -111,7 +111,7 @@ Su un'istanza che qualcuno ospita per te, la riga di comando è sul loro server:
 - 📂 **[Struttura del filesystem](../filesystem.md)** — La directory dei dati, `secrets/` e una copia fatta a mano
 - 🐳 **[Installazione con Docker](../../user/installation.md)** — Installare LibreFolio e aggiornarlo
 - 👥 **[Utenti e inviti](../users/index.md)** — Riattiva o elimina account e invia nuovi link
-- 📧 **[Email](../email.md)** — Le variabili email, che nessun archivio contiene
+- 📧 **[Email](../email/index.md)** — Le variabili email, che nessun archivio contiene
 - 📝 **[Variabili d'ambiente](../configuration/index.md)** — «La chiave dell'istanza» e ogni opzione di `.env`
 - 🧑‍💻 Per gli sviluppatori: **[Ripristinare un backup](../../developer/architecture/security/backup-restore.md#backup-restore)** — Lo scambio, il journal, il rollback e il riavvio
 - 🧑‍💻 Per gli sviluppatori: **[Backup protetti (`.lfbk`)](../../developer/architecture/security/secure-backups.md#secure-backups)** — L'involucro, la password e la chiave dell'istanza che un backup protetto contiene

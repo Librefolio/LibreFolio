@@ -61,6 +61,6 @@ Les frais ne sont **pas** soustraits dans ce chiffre : ils sont alloués aux lot
 ## 🔗 Voir aussi
 
 - 📊 **[Prix de revient unitaire (PRU)](../../technical-analysis/performance-metrics/weighted-average-cost.md)** — Coût moyen par unité sur plusieurs achats
-- 🔬 **[Analyse des lots FIFO](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md)** — Exploration lot par lot de l'appariement FIFO présenté ci-dessus
+- 🔬 **[Analyse des lots FIFO](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md)** — Exploration lot par lot de l'appariement FIFO présenté ci-dessus
 - 💰 **[Fiscalité](../../fundamentals/taxation.md)** — Plus-values, méthodes d'appariement, report des pertes
 - 📈 **[Rendements](../../fundamentals/returns.md)** — Mesure de la performance des investissements

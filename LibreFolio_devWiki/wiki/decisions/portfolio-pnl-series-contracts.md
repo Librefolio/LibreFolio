@@ -118,7 +118,7 @@ obvious implementation that gives a wrong answer.
 | Candle tests | `backend/test_scripts/test_services/test_financial/test_portfolio_engine/test_pnl_candles.py` |
 | Internal flows, filtered views, orphans, aggregate guard (lot 41) | `backend/test_scripts/test_services/test_financial/test_portfolio_engine/test_broker_internal_flows.py` |
 | Card tests: same-day and multi-day transfer, foreign currency at the arrival rate | `backend/test_scripts/test_services/test_financial/test_portfolio_service.py` |
-| Theory — internal transfers in the broker lines (`#internal-transfers-broker-lines`) | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.en.md` |
+| Theory — internal transfers in the broker lines (`#internal-transfers-broker-lines`) | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/broker-lines.en.md` |
 | User doc | `mkdocs_src/docs/user/dashboard/charts/index.en.md` |
 | Plan (§3–4) | `LibreFolio_developer_journal/librefolio/Release_2/phases/20_performanceCharts/plan-phase00PerformanceCharts.prompt.md` |
 | Plan of lot 41 (§1–§4, §13, §15) | `LibreFolio_developer_journal/librefolio/Release_2/phases/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md` |

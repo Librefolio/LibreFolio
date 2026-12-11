@@ -8,9 +8,9 @@ What would a past crisis, or a shock you imagine, do to the portfolio you hold t
 
 **Tools shown**
 
-- **Historical replay** — a real past period, applied to your portfolio as it is today → [Historical Replay](../../../financial-theory/technical-analysis/risk-metrics/historical-replay.md)
+- **Historical replay** — a real past period, applied to your portfolio as it is today → [Historical Replay](../../../financial-theory/technical-analysis/risk-metrics/historical-replay/index.md)
 - **Hypothetical shock** — a fall or a rise you assume for each asset class, sector or geography → [Hypothetical Shock](../../../financial-theory/technical-analysis/risk-metrics/hypothetical-shock.md)
-- **Simulation** — a range of possible futures, built from your own history → [Simulation Modes](../../../financial-theory/technical-analysis/risk-metrics/simulation-modes.md)
+- **Simulation** — a range of possible futures, built from your own history → [Simulation Modes](../../../financial-theory/technical-analysis/risk-metrics/simulation-modes/index.md)
 
 **How to read it**
 
@@ -24,7 +24,7 @@ What would a past crisis, or a shock you imagine, do to the portfolio you hold t
     - **Not the page's period**: by default it uses all the history your holdings share, up to today. The result says which dates and how many observations.
     - **A period I choose**, under **Days drawn from**, picks a calmer or a rougher stretch of that shared history, never before it and never after today. A start too early moves to where the shared history begins, and the result says so.
     - **A holding with less history than the horizon** stays out: its weight counts as cash, and the result names it.
-    - **Unless none of them reaches the horizon**: then all take part, and an amber line says their shared history is shorter than the horizon → [How Much History the Simulation Reads](../../../financial-theory/technical-analysis/risk-metrics/simulation-modes.md#why-beta)
+    - **Unless none of them reaches the horizon**: then all take part, and an amber line says their shared history is shorter than the horizon → [How Much History the Simulation Reads](../../../financial-theory/technical-analysis/risk-metrics/simulation-modes/index.md#why-beta)
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="risk" data-name="whatif-simulation" alt="The What if…? Simulation box: the model warning, the five modes with Reshuffled history recommended, horizon, paths and seed, and after Simulate the terminal figures, the cone and What this simulation assumed" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">

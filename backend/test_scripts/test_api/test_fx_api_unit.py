@@ -241,11 +241,10 @@ async def test_delete_rates_endpoint_covers_delete_all_bulk_and_invalid(monkeypa
     print_section("delete_rates_endpoint")
 
     session = AsyncMock()
-    count_result = _mock_scalar_result([object(), object()])
-    delete_result = Mock(rowcount=2)
-    session.execute = AsyncMock(side_effect=[count_result, delete_result])
-    session.commit = AsyncMock()
-
+    # delete_all goes through the storage service (93-TRAIN), which also clears the portfolio caches: mocked here like
+    # the date-range deletion, with (existing_count, deleted_count)
+    delete_all = AsyncMock(return_value=(2, 2))
+    monkeypatch.setattr(fx_currencies_api, "delete_all_rates", delete_all)
     monkeypatch.setattr(
         fx_currencies_api,
         "delete_rates_bulk",
@@ -269,6 +268,7 @@ async def test_delete_rates_endpoint_covers_delete_all_bulk_and_invalid(monkeypa
     assert len(response.results) == 3
     assert response.errors and "different" in response.errors[0]
 
+    delete_all.assert_awaited_once_with(session, "CAD", "USD")
     delete_all_result = response.results[0]
     assert delete_all_result.base == "CAD"
     assert delete_all_result.quote == "USD"

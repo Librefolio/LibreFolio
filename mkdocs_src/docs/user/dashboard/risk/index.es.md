@@ -19,7 +19,7 @@ Una cifra de riesgo es tan buena como los precios que la respaldan. Cuando falta
 
 **Herramientas mostradas**
 
-- **Calidad de datos** — precios y tipos de cambio que faltan o están desactualizados, y las posiciones que quedan fuera por ello → [Calidad de datos](../../../financial-theory/technical-analysis/risk-metrics/data-quality.md)
+- **Calidad de datos** — precios y tipos de cambio que faltan o están desactualizados, y las posiciones que quedan fuera por ello → [Calidad de datos](../../../financial-theory/technical-analysis/risk-metrics/data-quality/index.md)
 
 **Cómo leerlo**
 

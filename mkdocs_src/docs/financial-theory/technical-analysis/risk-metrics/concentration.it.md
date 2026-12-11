@@ -122,7 +122,7 @@ Nessuno dei due valori dice nulla su **quali** posizioni guidino il rischio. Que
 
 !!! warning "Tenere conto della correlazione non significa essere predittivi"
 
-    Il rapporto di diversificazione dipende da volatilità e correlazioni stimate su una finestra, e queste cambiano — in genere nella direzione meno conveniente, poiché le correlazioni tendono a salire nei mercati sotto stress. Un rapporto confortevole misurato su un periodo calmo è una misura di quel periodo. Vedere [Qualità dei dati](data-quality.md) per la finestra su cui è stato calcolato ciascun risultato.
+    Il rapporto di diversificazione dipende da volatilità e correlazioni stimate su una finestra, e queste cambiano — in genere nella direzione meno conveniente, poiché le correlazioni tendono a salire nei mercati sotto stress. Un rapporto confortevole misurato su un periodo calmo è una misura di quel periodo. Vedere [Qualità dei dati](data-quality/index.md) per la finestra su cui è stato calcolato ciascun risultato.
 
 !!! warning "La concentrazione non è automaticamente un difetto"
 
@@ -135,4 +135,4 @@ Nessuno dei due valori dice nulla su **quali** posizioni guidino il rischio. Que
 - 🔗 **[Correlazione](correlation.md)** — il comportamento a coppie che il rapporto di diversificazione riassume
 - 🧩 **[Contributo al rischio](risk-contribution.md)** — quali posizioni portano il rischio, una volta combinati pesi e co-movimenti
 - 📊 **[Volatilità](volatility.md)** — la grandezza con cui il rapporto di diversificazione si confronta
-- 🧪 **[Qualità dei dati](data-quality.md)** — la finestra su cui sono state stimate volatilità e correlazioni
+- 🧪 **[Qualità dei dati](data-quality/index.md)** — la finestra su cui sono state stimate volatilità e correlazioni

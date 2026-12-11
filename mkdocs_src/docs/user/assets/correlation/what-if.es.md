@@ -8,7 +8,7 @@ Esta sección responde a *¿cómo atravesó cada uno de estos un episodio pasado
 
 **Herramientas mostradas**
 
-- **Repetición histórica** — la rentabilidad real de cada activo en un periodo pasado → [Repetición histórica](../../../financial-theory/technical-analysis/risk-metrics/historical-replay.md)
+- **Repetición histórica** — la rentabilidad real de cada activo en un periodo pasado → [Repetición histórica](../../../financial-theory/technical-analysis/risk-metrics/historical-replay/index.md)
 
 **Cómo leerla**
 

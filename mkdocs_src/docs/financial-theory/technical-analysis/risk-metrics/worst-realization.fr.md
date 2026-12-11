@@ -26,7 +26,7 @@ Il n’y a pas de niveau de confiance à choisir, pas de distribution à suppose
 
 ## 🆚 Face à la valeur à risque {: #against-value-at-risk }
 
-Le pendant naturel est la [valeur à risque](value-at-risk.md), et le duo fonctionne par **contraste** plutôt que par répétition :
+Le pendant naturel est la [valeur à risque](value-at-risk/index.md), et le duo fonctionne par **contraste** plutôt que par répétition :
 
 | | Indique | Nature |
 |---|---|---|
@@ -59,7 +59,7 @@ Lire un indicateur de distribution comme s’il décrivait la pire expérience p
 
 Utilisez-la comme une vérification concrète des valeurs estimées. Une valeur à risque bien plus faible que la pire réalisation n’est pas une contradiction — le quantile est censé être dépassé parfois, et c’est à quoi ressemblait ce dépassement dans son cas le plus extrême.
 
-La date compte autant que la valeur. Une pire réalisation issue d’un événement de marché bien connu se lit différemment d’une réalisation survenue un jour anodin, ce qui pointe souvent vers un élément propre au portefeuille : une seule position, une opération sur titres, ou un artefact de valorisation qu’il vaut la peine de vérifier dans [Qualité des données](data-quality.md).
+La date compte autant que la valeur. Une pire réalisation issue d’un événement de marché bien connu se lit différemment d’une réalisation survenue un jour anodin, ce qui pointe souvent vers un élément propre au portefeuille : une seule position, une opération sur titres, ou un artefact de valorisation qu’il vaut la peine de vérifier dans [Qualité des données](data-quality/index.md).
 
 ---
 
@@ -81,8 +81,8 @@ La date compte autant que la valeur. Une pire réalisation issue d’un événem
 
 ## 🔗 Voir aussi {: #related }
 
-- 📉 **[Valeur à risque](value-at-risk.md)** — où la queue commence, sous forme de fréquence plutôt que de fait
+- 📉 **[Valeur à risque](value-at-risk/index.md)** — où la queue commence, sous forme de fréquence plutôt que de fait
 - 🌊 **[VaR conditionnelle](conditional-value-at-risk.md)** — la profondeur moyenne de la queue dont cette valeur marque l’extrémité
 - 📉 **[Perte maximale](max-drawdown.md)** — la pire baisse cumulée, qui lit la trajectoire plutôt que la distribution
 - 📊 **[Volatilité](volatility.md)** — la dispersion typique, à l’aune de laquelle un extrême peut être jugé
-- 🧪 **[Qualité des données](data-quality.md)** — la fenêtre et la série sur lesquelles le minimum a été calculé
+- 🧪 **[Qualité des données](data-quality/index.md)** — la fenêtre et la série sur lesquelles le minimum a été calculé

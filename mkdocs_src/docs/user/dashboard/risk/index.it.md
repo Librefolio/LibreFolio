@@ -19,7 +19,7 @@ Un valore di rischio è affidabile solo quanto i prezzi su cui si basa. Quando i
 
 **Strumenti mostrati**
 
-- **Qualità dei dati** — prezzi e tassi mancanti o obsoleti, e le posizioni che ne restano escluse → [Qualità dei dati](../../../financial-theory/technical-analysis/risk-metrics/data-quality.md)
+- **Qualità dei dati** — prezzi e tassi mancanti o obsoleti, e le posizioni che ne restano escluse → [Qualità dei dati](../../../financial-theory/technical-analysis/risk-metrics/data-quality/index.md)
 
 **Come leggerlo**
 

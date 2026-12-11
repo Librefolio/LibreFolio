@@ -9,7 +9,7 @@ How much could you lose, and how bad has it already been? Every figure here is s
 **Tools shown**
 
 - **A bad day**, **Thirty bad days** — your average loss on the worst 5% of days, or of 30-day stretches → [Conditional Value at Risk](../../../financial-theory/technical-analysis/risk-metrics/conditional-value-at-risk.md)
-- **VaR threshold** — the dashed line on *Distribution of daily returns*: the daily loss that only the worst 5% of days went beyond → [Value at Risk](../../../financial-theory/technical-analysis/risk-metrics/value-at-risk.md)
+- **VaR threshold** — the dashed line on *Distribution of daily returns*: the daily loss that only the worst 5% of days went beyond → [Value at Risk](../../../financial-theory/technical-analysis/risk-metrics/value-at-risk/index.md)
 - **The best days** — on the same chart, the right tail in green: the gain that only the best 5% of days went beyond, the mirror of the VaR threshold. The line under the chart says where it starts
 - **The worst day** — under *A bad day*: the single worst day of the period, and when it was → [Worst Realization](../../../financial-theory/technical-analysis/risk-metrics/worst-realization.md)
 - **The worst 30 days** — under *Thirty bad days*: the worst 30-day stretch the portfolio really went through, and when it was. *Thirty bad days* itself is an average of the worst 5%, which no single stretch ever printed

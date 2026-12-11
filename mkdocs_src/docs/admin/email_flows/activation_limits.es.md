@@ -43,7 +43,7 @@ Otros tres límites se quedan como están. No son contadores de correos de activ
 
 | Límite | Se aplica a |
 | --- | --- |
-| El límite de inicio de sesión sobre **contraseñas incorrectas** ([Inicios de sesión fallidos](../configuration_accounts.md#login-limit)) | **Enviar el enlace de nuevo**, que lo comparte con la página de inicio de sesión. |
+| El límite de inicio de sesión sobre **contraseñas incorrectas** ([Inicios de sesión fallidos](../configuration_accounts/login_limit.md#login-limit)) | **Enviar el enlace de nuevo**, que lo comparte con la página de inicio de sesión. |
 | **3 correos por hora a la misma bandeja de entrada** | No se puede usar LibreFolio para inundar la dirección de otra persona. |
 | **1 correo cada 5 minutos, y 3 por hora, para la misma cuenta** | **Enviar el enlace de nuevo**. |
 

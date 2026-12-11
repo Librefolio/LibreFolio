@@ -10,7 +10,7 @@ Possedere molte posizioni non equivale a essere diversificati. Questo blocco mos
 
 - **Quante scommesse indipendenti detengo davvero?** — il numero effettivo di posizioni: quanto uniformemente il tuo denaro è distribuito tra le posizioni che hanno un prezzo — liquidità e posizioni senza prezzi sono escluse, quindi non supera mai il loro numero → [Concentrazione](../../../financial-theory/technical-analysis/risk-metrics/concentration.md)
 - **Distribuire il denaro ha ottenuto qualcosa?** — quanto le tue posizioni si fanno da cuscinetto a vicenda: 1 significa nessun beneficio, un valore più alto significa di più, fino a circa √N per N posizioni → [Concentrazione](../../../financial-theory/technical-analysis/risk-metrics/concentration.md)
-- **Quanto di me non è misurato qui?** — liquidità, più le posizioni senza prezzi utilizzabili → [Qualità dei dati](../../../financial-theory/technical-analysis/risk-metrics/data-quality.md#excluded-weight)
+- **Quanto di me non è misurato qui?** — liquidità, più le posizioni senza prezzi utilizzabili → [Qualità dei dati](../../../financial-theory/technical-analysis/risk-metrics/data-quality/exclusions.md#excluded-weight)
 - **Peso** e **contributo al rischio** — la quota di ciascuna posizione nel tuo denaro e nel tuo rischio → [Contributo al rischio](../../../financial-theory/technical-analysis/risk-metrics/risk-contribution.md)
 - **Quali di queste sono la stessa scommessa?** — quanto strettamente si muove insieme ogni coppia di posizioni → [Correlazione](../../../financial-theory/technical-analysis/risk-metrics/correlation.md)
 

@@ -30,7 +30,7 @@ donde:
 
 ## 🏦 La tasa libre de riesgo {: #risk-free-rate }
 
-Desde la versión 1.4, el lector establece **una única tasa anual fija**, en el campo de tasa de cada página de riesgo: bajo la línea del período en la pestaña de Riesgo de un único activo, junto al selector de índice de referencia en las demás. Su valor es del 0% hasta que se establece. El valor se guarda en el navegador, por cuenta, y viaja con cada solicitud: el backend no almacena nada.
+El lector establece **una única tasa anual fija**, en el campo de tasa de cada página de riesgo: bajo la línea del período en la pestaña de Riesgo de un único activo, junto al selector de índice de referencia en las demás. Su valor es del 0% hasta que se establece. El valor se guarda en el navegador, por cuenta, y viaja con cada solicitud: el backend no almacena nada.
 
 ### 🎯 Un único umbral para todas las medidas de exceso {: #one-threshold }
 

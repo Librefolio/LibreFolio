@@ -7,11 +7,9 @@ from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import delete as sql_delete
-from sqlmodel import select
 
 from backend.app.api.v1.auth import get_current_user
-from backend.app.db.models import FxRate, User
+from backend.app.db.models import User
 from backend.app.db.session import get_session_generator
 from backend.app.logging_config import get_logger
 from backend.app.schemas.common import BackwardFillInfo, Currency, DateRangeModel, FxConversionIssue, period_changes_request_refusal
@@ -42,7 +40,7 @@ from backend.app.services.fx.conversion import convert_bulk, resolve_min_start_r
 from backend.app.services.fx.conversion_issues import split_fx_issues
 from backend.app.services.fx.period_changes import get_fx_period_changes_bulk
 from backend.app.services.fx.sampling import plan_conversion_samples
-from backend.app.services.fx.storage import FXRateNotStorableError, delete_rates_bulk, fx_rate_refusal, normalize_storable_rate, upsert_rates_bulk
+from backend.app.services.fx.storage import FXRateNotStorableError, delete_all_rates, delete_rates_bulk, fx_rate_refusal, normalize_storable_rate, upsert_rates_bulk
 from backend.app.services.fx.stretch_conversion import convert_by_stretch
 from backend.app.services.fx.sync import sync_pairs_bulk
 from backend.app.services.fx.sync_claims import FxSyncBusy, claim_pairs
@@ -289,16 +287,8 @@ async def delete_rates_endpoint(  # noqa: C901 — flat bulk loop, per-item vali
         if delete_req.delete_all:
             # Delete ALL rates for this pair (no date filter)
             try:
-                # Count existing
-                count_stmt = select(FxRate).where(FxRate.base == base, FxRate.quote == quote)
-                count_result = await session.execute(count_stmt)
-                existing_count = len(count_result.scalars().all())
-
-                # Delete all
-                del_stmt = sql_delete(FxRate).where(FxRate.base == base, FxRate.quote == quote)
-                del_result = await session.execute(del_stmt)
-                deleted_count = del_result.rowcount
-                await session.commit()
+                # Count, delete and drop the portfolio caches, like a date-range deletion
+                existing_count, deleted_count = await delete_all_rates(session, base, quote)
 
                 message = None if deleted_count > 0 else f"No rates found for {base}/{quote}"
 
