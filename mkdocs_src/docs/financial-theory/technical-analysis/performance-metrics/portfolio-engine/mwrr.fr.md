@@ -99,7 +99,7 @@ $$
 **Formule du taux quotidien (avec racine) :**
 
 $$
-\text{MWRR}_{\text{cumulé}} = (1 + r_d)^{\text{jours}} - 1 \quad \text{où} \quad r_d = \sqrt{1 + r} - 1
+\text{MWRR}_{\text{cumulé}} = (1 + r_d)^{\text{jours}} - 1 \quad \text{où} \quad r_d = \sqrt[365]{1 + r} - 1
 $$
 
 Les deux formules sont mathématiquement équivalentes. Toutefois, sur le plan du calcul, la formule directe utilisant $r$ (sans racines) est préférée une fois le taux annualisé $r$ trouvé, car l’exponentiation directe est plus simple et plus efficace à calculer pour le logiciel.
@@ -155,7 +155,12 @@ $$
 LibreFolio affiche ces indicateurs de performance dans le tableau de bord :
 
 ### 📊 Graphique en pourcentage (`%`)
-Les séries tracées utilisent le **MWRR cumulé**, le **TWRR cumulé** et le **ROI simple**. Cela permet une comparaison visuelle directe côte à côte, car les trois séries commencent à 0 % et représentent la progression totale sur la période sélectionnée.
+
+<div class="screenshot-container chart-crop-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="main-pct" alt="Graphique de croissance — Mode pourcentage : les courbes MWRR, TWRR et ROI à partir de 0 % au début de la période">
+</div>
+
+Les séries tracées utilisent le **MWRR cumulé**, le **TWRR cumulé** et le **ROI simple**. Toutes trois commencent à 0 % et montrent la progression totale sur la période sélectionnée, ce qui permet de les comparer côte à côte.
 
 ### 📐 La courbe MWRR est constituée de points réels {: #mwrr-line }
 

@@ -57,7 +57,7 @@ Esta es la misma forma de error que la página de [VaR condicional](conditional-
 
     | Medida | Cuando $(1 - c) \cdot T$ es un número entero |
     |---|---|
-    | [valor en riesgo](value-at-risk/order-statistic.md#what-the-correction-changes) | las dos convenciones **divergen** — la cifra cambia en una observación completa |
+    | [valor en riesgo](value-at-risk/order-statistic.md#what-the-correction-changes) | las dos convenciones **divergen** — eligen observaciones separadas por una posición |
     | **Caída en Riesgo Condicional** | el atajo **resulta ser correcto** — las dos formas coinciden exactamente |
 
     La divisibilidad es la condición en ambos casos; simplemente selecciona desacuerdo en uno y acuerdo en el otro.

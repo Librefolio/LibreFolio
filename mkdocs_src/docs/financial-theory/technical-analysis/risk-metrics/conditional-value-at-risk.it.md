@@ -32,25 +32,35 @@ La media pondera quindi quell'osservazione di confine per la frazione che si tro
 
 ---
 
-## 📐 La correzione, e cosa fa al tuo numero {: #the-correction }
+## 📐 Lo stimatore coerente {: #the-correction }
 
-Questa è una modifica a un numero che potresti aver già visto. Il precedente stimatore calcolava una media **uniforme** sulla coda; quello attuale applica la ponderazione frazionaria descritta sopra.
+Il calcolo è lo stimatore coerente di Acerbi e Tasche (Rockafellar e Uryasev). Con le $T$ perdite ordinate dalla peggiore,
+$m = (1 - c) \cdot T$ e $k = \lfloor m \rfloor$:
 
-!!! warning "Il nuovo valore non è semplicemente diverso — è meno ottimistico"
+$$
+CVaR_c = \frac{1}{m} \left( \sum_{j=1}^{k} L_{(j)} + (m - k)\, L_{(k+1)} \right)
+$$
 
-    La correzione sposta il VaR condizionale **verso l'alto a ogni livello di confidenza**, in ogni campione di uno studio di misurazione su 2.000 serie simulate: 2.000 su 2.000, senza una sola eccezione in nessuna delle due direzioni.
+la somma delle $k$ perdite peggiori più la frazione $m - k$ della successiva, divisa per $m$.
 
-    La direzione è il punto. Il valore precedente **sottostimava la coda**: riportava il caso negativo medio come più mite di quanto dicessero i dati. Un utente che vede questo numero salire non sta vedendo una nuova metodologia produrre una differenza arbitraria — sta vedendo una stima ottimistica sostituita da una stima accurata.
+!!! example "250 giorni al 95%"
 
-L'entità della vecchia sottostima è stata misurata in circa lo **0,27%** sui 2.000 campioni di quello studio (il codice lo documenta come il bias dello stimatore precedente).
+    $m = 12.5$ e $k = 12$: le dodici perdite peggiori contano per intero, la 13ª conta per metà, e il totale è diviso
+    per 12,5.
 
-**Ci si aspetta che lo scostamento cresca con il livello di confidenza**, e la ragione deriva dal meccanismo: più alto è il livello, meno osservazioni giacciono nella coda, quindi l'unica osservazione parzialmente inclusa porta una quota maggiore della media. Al 99% poche osservazioni decidono il valore, e ponderare male una di esse sposta il risultato più di quanto farebbe al 90%.
+!!! warning "Una media uniforme legge la coda come meno profonda"
 
-!!! info "Il valore corretto è lo stimatore coerente"
+    Contare per intero l'osservazione di confine dà a ogni osservazione della coda lo stesso peso, e quell'osservazione è la
+    perdita più piccola della coda. Su 2.000 serie simulate la media uniforme è risultata più bassa di quella coerente
+    in ogni singola serie, di circa lo 0,27% del suo valore in media: riporta il caso negativo medio come più mite di quanto dicano i dati.
 
-    Il calcolo attuale è lo stimatore coerente di Acerbi e Tasche (Rockafellar e Uryasev): la somma delle $k = \lfloor m \rfloor$ perdite peggiori più la frazione $m - k$ della successiva, divisa per $m = (1 - \text{confidence}) \times T$.
+Lo scarto tra le due cresce con il livello di confidenza: più alto è il livello, meno osservazioni giacciono nella coda,
+quindi l'unica osservazione parzialmente inclusa porta una quota maggiore della media. Al 99% poche osservazioni decidono
+il valore.
 
-Anche il valore della soglia si muove, ma in una condizione molto più restrittiva: il [Value at Risk](value-at-risk/index.md) riportato accanto a questo cambia solo quando il numero di osservazioni è divisibile nel modo richiesto dal livello di confidenza, e dove cambia salta di un'osservazione intera anziché spostarsi leggermente. La regola, e come verificare un caso particolare, è esposta in [cosa cambia la correzione](value-at-risk/order-statistic.md#what-the-correction-changes). Si tratta di due modifiche distinte che si trovano ad arrivare insieme: questa riguarda come viene calcolata la media della coda, non dove inizia la coda.
+Il [Value at Risk](value-at-risk/index.md) accanto a questo valore è l'osservazione in posizione $\lceil m \rceil$ — vedi
+[Quale osservazione è il VaR](value-at-risk/order-statistic.md#what-the-correction-changes). I due rispondono a domande
+diverse: questo a come viene calcolata la media della coda, quello a dove inizia la coda.
 
 ---
 

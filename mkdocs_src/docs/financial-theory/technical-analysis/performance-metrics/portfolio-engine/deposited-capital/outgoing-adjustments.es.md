@@ -1,6 +1,8 @@
 # 📤 Ajustes salientes {: #outgoing-adjustments }
 
-Un ADJUSTMENT que elimina $|q|$ unidades del activo $a$ del bróker $b$ en la fecha $d$ —unidades cedidas, enviadas a una cuenta que LibreFolio no rastrea o eliminadas por una corrección— **no tiene valor**, sea cual sea el coste base que tenga la fila: solo reduce la cantidad. La posición cede el coste histórico de esas unidades, a su [precio medio de compra (PMC)](../../weighted-average-cost.md) antes del ajuste, cada compra al tipo de su propia fecha, y no vuelve nada:
+Un ADJUSTMENT que elimina $|q|$ unidades del activo $a$ del bróker $b$ en la fecha $d$ **no tiene valor**, sea cual sea el coste base que tenga la fila: solo reduce la cantidad. Las unidades pueden cederse, enviarse a una cuenta que LibreFolio no rastrea o eliminarse por una corrección.
+
+La posición cede el coste histórico de esas unidades, a su [precio medio de compra (PMC)](../../weighted-average-cost.md) antes del ajuste, cada compra al tipo de su propia fecha, y no vuelve nada:
 
 $$
 C = s_b \cdot |q| \cdot w_{\text{pre}}(a,b)
@@ -16,7 +18,7 @@ $s_b$ es la [participación](../../../../../user/brokers/sharing.md) del bróker
 - **Realizado.** $-C$ cuenta en la ganancia o pérdida realizada del período y en la contribución de la posición ([P&L período](../period-pnl/index.md)), y se deja fuera, como una venta, cuando el coste de la posición está incompleto. El precio medio de compra de las unidades restantes no cambia.
 - **Rendimientos.** TWRR y MWRR toman sus flujos de los cambios de la base de capital, así que el ajuste no es un flujo: el valor de las unidades sale del NAV, y la rentabilidad del día lo lee como una pérdida.
 
-Un ADJUSTMENT vinculado a un desdoblamiento es la excepción (tabla anterior): solo reescala la cantidad. Las unidades que salen por dinero son una SELL.
+Un ADJUSTMENT vinculado a un desdoblamiento es la excepción ([Qué cuenta](index.md#what-counts)): solo reescala la cantidad. Las unidades que salen por dinero son una SELL.
 
 !!! example "Dos acciones cedidas"
 

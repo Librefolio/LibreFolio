@@ -57,7 +57,7 @@ C'est la même forme d'erreur que celle décrite par la page [VaR conditionnelle
 
     | Mesure | Lorsque $(1 - c) \cdot T$ est un nombre entier |
     |---|---|
-    | [valeur à risque](value-at-risk/order-statistic.md#what-the-correction-changes) | les deux conventions **divergent** — la valeur se décale d'une observation entière |
+    | [valeur à risque](value-at-risk/order-statistic.md#what-the-correction-changes) | les deux conventions **divergent** — elles choisissent des observations distantes d'un rang |
     | **Repli à risque conditionnel** | le raccourci **se trouve être juste** — les deux formes coïncident exactement |
 
     La divisibilité est la condition dans les deux cas ; elle sélectionne simplement le désaccord dans l'un et l'accord dans l'autre.

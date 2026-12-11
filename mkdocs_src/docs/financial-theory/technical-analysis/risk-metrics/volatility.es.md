@@ -96,6 +96,30 @@ Esto es útil para:
 
 ---
 
+## 🎛️ Equivalente en procesamiento de señales — La envolvente RMS de las rentabilidades {: #signal-processing-equivalent }
+
+La señal del gráfico **Volatilidad móvil** es un **detector de potencia**: las rentabilidades se elevan al cuadrado, se promedian con una
+ventana FIR rectangular de $w$ observaciones (30 por defecto), y la raíz cuadrada devuelve el resultado a las unidades de rentabilidad. Escrita
+con la [media móvil simple](../indicators/sma.md) $\text{MA}_w$:
+
+$$
+\sigma_t^{(w)} = \sqrt{\frac{w}{w-1}\Big(\text{MA}_w\big(R^2\big)_t - \text{MA}_w(R)_t^{\,2}\Big)} \times \sqrt{f}
+$$
+
+Restar la media al cuadrado elimina la parte lenta de las rentabilidades (la tendencia), de modo que lo que se mide es la energía de las
+fluctuaciones a su alrededor. La ventana es un boxcar: cada rentabilidad pesa lo mismo mientras está dentro, y nada después.
+
+!!! example "Un desplome entra y sale de la ventana"
+
+    Treinta rentabilidades de −1 % y +1 % alternadas, a 252 rentabilidades al año, dan 16,1 %. Ponga un día de −8 % en lugar del primero: la línea salta
+    a 28,2 % y se queda ahí durante 30 observaciones, y luego cae de golpe cuando el −8 % sale de la ventana. Esa caída no es
+    la calma que vuelve — es el boxcar que olvida.
+
+Un [ATR](../indicators/atr.md) mide la misma amplitud sobre los rangos de precio, con una ventana exponencial que olvida
+gradualmente en lugar de todo a la vez.
+
+---
+
 ## 📐 Volatilidad y teoría de carteras {: #volatility-and-portfolio-theory }
 
 La volatilidad desempeña un papel central en la [Teoría Moderna de Carteras](../index.md):

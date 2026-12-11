@@ -2,7 +2,7 @@
 
 Il contributo al rischio attribuisce il rischio totale di portafoglio alle singole posizioni, e ciò che ciascuna posizione contribuisce generalmente non coincide con la quota di portafoglio che essa rappresenta.
 
-Conoscere i pesi non aggiunge nulla di nuovo — sono visibili nel portafoglio stesso. Sapere da dove proviene il **rischio**, invece, di solito aggiunge qualcosa di nuovo, perché il contributo di una posizione dipende da quanto è volatile e da come si muove insieme a tutto ciò con cui è detenuta.
+I pesi sono visibili nel portafoglio stesso. Da dove proviene il **rischio**, invece, no: il contributo di una posizione dipende da quanto è volatile e da come si muove insieme a tutto ciò con cui è detenuta.
 
 ---
 
@@ -28,11 +28,24 @@ $$
 | $CCTR_i$ — componente | Quella sensibilità moltiplicata per il peso effettivamente detenuto | *Quanto del rischio totale apporta questa posizione, in unità di volatilità?* |
 | $PCTR_i$ — percentuale | La componente come quota della volatilità totale | *Quale frazione del rischio del portafoglio è questa posizione?* |
 
-Il contributo marginale è la derivata $\partial \sigma_p / \partial w_i$: descrive la **prossima** unità della posizione, non quella detenuta. Il contributo di componente è quello che descrive la posizione così com'è.
+Il contributo marginale è la derivata $\partial \sigma_p / \partial w_i$: descrive la **prossima** unità della posizione, non quella detenuta. Il contributo di componente descrive la posizione così com'è.
+
+!!! example "Due posizioni a metà ciascuna"
+
+    Un asset oscilla del 20% all'anno, l'altro del 10%, con una correlazione di 0,5, ciascuno con un peso del 50%. Allora $(\Sigma w) = (0.025,\ 0.010)$ e $\sigma_p = \sqrt{0.0175} \approx 13.2\%$:
+
+    | Posizione | Peso | $MCTR$ | $CCTR$ | $PCTR$ |
+    |---|---|---|---|---|
+    | L'asset al 20% | 50% | 18,9% | 9,4% | **71%** |
+    | L'asset al 10% | 50% | 7,6% | 3,8% | **29%** |
+
+    Metà del denaro, quasi tre quarti del rischio. Le due componenti sommano al 13,2% del portafoglio.
 
 !!! info "L'annualizzazione è applicata alla matrice di covarianza"
 
-    Ogni voce di $\Sigma$ è moltiplicata per il fattore di annualizzazione osservato $f$ prima che venga eseguita la scomposizione, così la volatilità di portafoglio e tutti e tre i valori di contributo risultano su base annua. Scalare una covarianza per $f$ è la forma matriciale di moltiplicare una deviazione standard per $\sqrt{f}$ — la stessa operazione, e lo stesso fattore misurato, usati da [Volatilità](volatility.md). Vedi [Annualizzazione osservata](observed-annualization.md) per l'origine di $f$.
+    Ogni voce di $\Sigma$ è moltiplicata per il fattore di annualizzazione osservato $f$ prima che venga eseguita la scomposizione, così la volatilità di portafoglio e tutti e tre i valori di contributo risultano su base annua.
+
+    Scalare una covarianza per $f$ è la forma matriciale di moltiplicare una deviazione standard per $\sqrt{f}$ — la stessa operazione, e lo stesso fattore misurato, usati da [Volatilità](volatility.md). Vedi [Annualizzazione osservata](observed-annualization.md) per l'origine di $f$.
 
 ---
 
@@ -46,9 +59,9 @@ $$
 \sum_i PCTR_i = 1
 $$
 
-Non è un'approssimazione che per caso risulta vicina, né una normalizzazione applicata a posteriori per costringere i numeri a un totale tondo. È la scomposizione di Eulero, e vale perché $\sigma_p$ è **omogenea di grado 1** nei pesi: raddoppiare ogni peso raddoppia la volatilità di portafoglio. Qualsiasi funzione di questo tipo è ricostruita esattamente dalla somma di ciascun argomento moltiplicato per la propria derivata parziale, che è precisamente la somma qui sopra.
+Non è un'approssimazione, né una normalizzazione applicata a posteriori per forzare un totale tondo. È la scomposizione di Eulero, e vale perché $\sigma_p$ è **omogenea di grado 1** nei pesi: raddoppiare ogni peso raddoppia la volatilità di portafoglio. Qualsiasi funzione di questo tipo è ricostruita esattamente dalla somma di ciascun argomento moltiplicato per la propria derivata parziale.
 
-La conseguenza pratica è il motivo stesso per cui la metrica viene pubblicata: poiché le quote sono esatte e sommano a uno, **un contributo percentuale può essere confrontato direttamente con un peso**. Una posizione al 10% del portafoglio che porta il 30% del rischio è un'affermazione in cui non c'è alcuna scalatura nascosta.
+Poiché le quote sono esatte e sommano a uno, **un contributo percentuale può essere confrontato direttamente con un peso**. Una posizione al 10% del portafoglio che porta il 30% del rischio è un'affermazione in cui non c'è alcuna scalatura nascosta.
 
 ---
 
@@ -63,27 +76,37 @@ I due numeri rispondono a domande diverse e si separano per due ragioni che si c
 
 !!! tip "Dove la metrica guadagna il suo posto"
 
-    Una piccola posizione in qualcosa di volatile e strettamente legato al resto del portafoglio può portare una quota di rischio parecchie volte superiore alla sua quota di capitale — e la vista d'insieme del portafoglio non lo mostrerà mai, perché mostra i pesi. Al contrario, una grande posizione che si muove fuori passo rispetto a tutto il resto può contribuire con molto meno rischio di quanto suggerisca la sua dimensione. La diversificazione è visibile qui in un modo in cui non è visibile nella sola [Correlazione](correlation.md): la correlazione dice quali coppie si muovono insieme, questa dice quanto ciò costa una volta tenuti conto gli importi detenuti.
+    Una piccola posizione in qualcosa di volatile e strettamente legato al resto del portafoglio può portare una quota di rischio parecchie volte superiore alla sua quota di capitale — e la vista d'insieme del portafoglio, che mostra i pesi, non lo mostrerà mai. Al contrario, una grande posizione che si muove fuori passo rispetto a tutto il resto può contribuire con molto meno rischio di quanto suggerisca la sua dimensione.
+
+    La [correlazione](correlation.md) dice quali coppie si muovono insieme; questa dice quanto ciò costa una volta tenuti conto gli importi detenuti.
+
+Nella scheda **Rischio**, il blocco **Sono diversificato come credo?** disegna una barra per posizione: lo scarto tra la sua quota di rischio e il suo peso, rossa dove porta più rischio che peso, verde dove ne porta meno.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-diversification" alt="Il blocco Sono diversificato come credo? nella Dashboard: sotto tre schede di riepilogo, una riga per posizione con una barra dal centro, rossa a destra per una posizione che porta più rischio che peso e verde a sinistra per una che ne porta meno, con il suo peso e il suo contributo al rischio scritti sotto la barra" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 
 ## 🧾 Cosa devono soddisfare gli input {: #what-the-inputs-must-satisfy }
 
-La scomposizione rifiuta gli input che non può scomporre onestamente. Questi sono **confini dichiarati della prima ondata**, non lacune lasciate per omissione:
+La scomposizione rifiuta gli input che non può scomporre onestamente. Questi sono **confini dichiarati** del contratto, non lacune lasciate per omissione:
 
 | Requisito | Comportamento in caso di violazione |
 |---|---|
-| I pesi devono essere non negativi | Rifiutato — le posizioni short sono fuori dal contratto della prima ondata |
+| I pesi devono essere non negativi | Rifiutato — le posizioni short sono fuori dal contratto |
 | La composizione non deve essere a leva | Rifiutato a monte — pesi degli asset superiori al 100% del valore dell'ambito sono fuori dal contratto |
 | La matrice di covarianza deve essere simmetrica | Rifiutato, applicando una tolleranza numerica per il rumore in virgola mobile |
 | Le dimensioni della matrice devono corrispondere ai pesi | Rifiutato |
 | Tutte le serie di rendimenti devono condividere un unico calendario comune | Rifiutato — la matrice di covarianza è costruita su un unico calendario di osservazione |
 
-I pesi negativi sono rifiutati (`risk_contributions_from_covariance` solleva un'eccezione su di essi), quindi ogni posizione vista dalla scomposizione è long. Ciò **non** rende positivo ogni contributo. Il segno di un contributo di componente è il segno di $(\Sigma w)_i = \sum_j \sigma_{ij} w_j$, la covarianza dell'asset $i$ con il portafoglio nel suo complesso: una posizione long che tende a muoversi **contro** il resto del portafoglio — una copertura, o qualsiasi asset correlato negativamente con il portafoglio — ha $(\Sigma w)_i < 0$, e quindi un contributo marginale, di componente e percentuale negativo, pur in presenza di un peso positivo.
+I pesi negativi sono rifiutati (`risk_contributions_from_covariance` solleva un'eccezione su di essi), quindi ogni posizione vista dalla scomposizione è long. Ciò **non** rende positivo ogni contributo.
 
-Tale quota negativa è pubblicata così come calcolata: non viene limitata a zero. Non è un difetto dell'aritmetica ma la sua affermazione più chiara — la posizione **rimuove** volatilità dal portafoglio — e le quote sommano comunque esattamente a $1$, mentre le altre insieme sommano a più di $1$.
+Il segno di un contributo di componente è il segno di $(\Sigma w)_i = \sum_j \sigma_{ij} w_j$, la covarianza dell'asset $i$ con il portafoglio nel suo complesso. Una posizione long che tende a muoversi **contro** il resto del portafoglio — una copertura — ha $(\Sigma w)_i < 0$, e quindi un contributo marginale, di componente e percentuale negativo, pur in presenza di un peso positivo.
 
-La liquidità è gestita senza comparire affatto nella matrice. I pesi degli asset sommano a uno meno la quota di liquidità, quindi la volatilità calcolata è già quella dell'**intero** portafoglio, liquidità inclusa — e la liquidità non figura mai come voce di contributo, perché una posizione che non si muove ha un contributo marginale pari a zero. La quota di liquidità è pubblicata accanto ai contributi così che il lettore possa vedere quale sia il resto.
+Tale quota negativa è pubblicata così come calcolata: nulla la limita a zero. La posizione **rimuove** volatilità dal portafoglio, e le quote sommano comunque esattamente a $1$, mentre le altre insieme sommano a più di $1$.
+
+La liquidità è gestita senza comparire affatto nella matrice. I pesi degli asset sommano a uno meno la quota di liquidità, quindi la volatilità calcolata è già quella dell'**intero** portafoglio, liquidità inclusa. La liquidità non figura mai come voce di contributo, perché una posizione che non si muove ha un contributo marginale pari a zero; la quota di liquidità è pubblicata accanto ai contributi.
 
 ---
 
@@ -104,7 +127,7 @@ Il contributo marginale risponde a una domanda diversa ed è quello da usare qua
 
 !!! warning "Scompone la volatilità, non la perdita"
 
-    Ogni valore in questa pagina è una quota della **volatilità di portafoglio**. La volatilità conta i movimenti in entrambe le direzioni, quindi una posizione che contribuisce al 30% del rischio non per questo ci si aspetta che produca il 30% di una qualsiasi perdita. I contributi a una misura di downside sono una scomposizione diversa, e questa non lo è. Per ciò che la fluttuazione cattura e ciò che non cattura, vedi [Volatilità](volatility.md).
+    Ogni valore in questa pagina è una quota della **volatilità di portafoglio**. La volatilità conta i movimenti in entrambe le direzioni, quindi una posizione che contribuisce al 30% del rischio non per questo ci si aspetta che produca il 30% di una qualsiasi perdita. I contributi a una misura di downside sono una scomposizione diversa. Per ciò che la fluttuazione cattura e ciò che non cattura, vedi [Volatilità](volatility.md).
 
 !!! warning "È un'istantanea della composizione attuale"
 
@@ -112,11 +135,15 @@ Il contributo marginale risponde a una domanda diversa ed è quello da usare qua
 
 !!! warning "La matrice è una stima, e eredita la sua finestra"
 
-    Le covarianze sono stimate da un campione finito su un unico calendario comune. Una finestra breve, un periodo turbolento o un asset con una serie storica dei prezzi rada producono una stima che una finestra diversa non riprodurrebbe, e ogni contributo deriva da quella stima. In particolare, è noto che le correlazioni si muovono quando i mercati sono sotto stress. Ogni risultato pubblica il conteggio delle osservazioni e la finestra usata — vedi [Qualità dei dati](data-quality/index.md).
+    Le covarianze sono stimate da un campione finito su un unico calendario comune. Una finestra breve, un periodo turbolento o un asset con una serie storica dei prezzi rada producono una stima che una finestra diversa non riprodurrebbe, e ogni contributo deriva da quella stima. In particolare, le correlazioni si muovono quando i mercati sono sotto stress.
+
+    Ogni risultato pubblica il conteggio delle osservazioni e la finestra usata — vedi [Qualità dei dati](data-quality/index.md).
 
 !!! warning "Volatilità zero restituisce zeri, non un risultato assente"
 
-    Se la volatilità di portafoglio è indistinguibile da zero, tutti e tre i valori di contributo sono restituiti esattamente come zero. Questa è la risposta, non un segnaposto: senza rischio da attribuire, ogni sua quota è davvero nulla. Vale la pena contrastarlo con la pagina [Beta e rendimento attivo](beta-active-return.md), dove un benchmark senza varianza produce **nessun valore affatto** — lì la quantità sarebbe una divisione per zero, quindi non c'è nulla da riportare; qui la quantità esiste ed è pari a zero.
+    Se la volatilità di portafoglio è indistinguibile da zero, tutti e tre i valori di contributo sono restituiti esattamente come zero. Questa è la risposta, non un segnaposto: senza rischio da attribuire, ogni sua quota è nulla.
+
+    Su [Beta e rendimento attivo](beta-active-return.md), invece, un benchmark senza varianza non produce **alcun valore**: lì la quantità sarebbe una divisione per zero; qui esiste ed è pari a zero.
 
 ---
 

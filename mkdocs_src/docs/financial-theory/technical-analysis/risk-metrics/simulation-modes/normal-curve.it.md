@@ -1,6 +1,6 @@
 # 📈 La curva normale (GBM)
 
-## 📈 La curva normale: moto browniano geometrico {: #the-process }
+## 📈 Moto browniano geometrico {: #the-process }
 
 Nella modalità *Curva normale (GBM)*, ogni percorso proviene da un **moto browniano geometrico**. Per un singolo asset, il valore $S_t$ evolve come
 
@@ -44,9 +44,11 @@ Ciò che differisce è ciò di cui ciascuna ha bisogno per essere riproducibile,
 | Numeri estratti da | un generatore pseudo-casuale | una sequenza a bassa discrepanza di Sobol |
 | Riprodotta da | un seme casuale | un indice di partenza nella sequenza |
 | Conteggio dei percorsi | nessun requisito aggiuntivo | deve essere una **potenza di due** |
-| Limite aggiuntivo | — | posizioni × giorni dell'orizzonte al massimo 21 201 — vedi [Limiti](limits.md#limits) |
+| Limite aggiuntivo | — | posizioni × giorni dell'orizzonte al massimo 21 201 — vedi [La sequenza quasi-Monte Carlo](limits.md#the-quasi-monte-carlo-sequence) |
 
-Entrambe sono pienamente riproducibili: lo stesso seme, o lo stesso indice di partenza, rigenera gli stessi percorsi. Nessuna delle due accetta il parametro dell'altra — un seme e un indice di partenza Sobol si escludono a vicenda. L'interfaccia non offre alcun indice di partenza: il passaggio di simulazione parte sempre dall'indice 0 della sequenza, nella dashboard come nella pagina dell'asset. Solo l'API ne accetta un altro.
+Entrambe sono pienamente riproducibili: lo stesso seme, o lo stesso indice di partenza, rigenera gli stessi percorsi. Un seme e un indice di partenza Sobol si escludono a vicenda.
+
+L'interfaccia non offre alcun indice di partenza: il passaggio di simulazione parte sempre dall'indice 0 della sequenza, nella dashboard come nella pagina dell'asset. Solo l'API ne accetta un altro.
 
 ---
 
@@ -58,12 +60,33 @@ Nella curva normale, il modello è fornito dalla misurazione anziché dalla scel
 - le **volatilità** sono le radici quadrate della sua diagonale, e la **matrice di correlazione** è ciò che resta una volta rimossa quella scala;
 - la scalatura su base annua usa il fattore misurato dell'intervallo osservato descritto in [Annualizzazione osservata](../observed-annualization.md), non una convenzione fissa.
 
+```mermaid
+flowchart LR
+    W["i rendimenti<br/>logaritmici della finestra"] --> C["covarianza<br/>× f"]
+    C --> V["volatilità"]
+    C --> R["matrice di correlazione"]
+    W --> M["media × f<br/>+ σ²/2"]
+    V --> G["un solo GBM<br/>per tutte le posizioni"]
+    R --> G
+    M --> G
+    G --> P["percorsi: Monte Carlo<br/>o quasi-Monte Carlo"]
+```
+
 Il drift è l'unico parametro che non è semplicemente la media misurata:
 
 $$
 \mu = \bar{r}_{\log} \cdot f + \frac{\sigma^{2}}{2}
 $$
 
-con $\bar{r}_{\log}$ il rendimento logaritmico medio per osservazione, $f$ il fattore di annualizzazione e $\sigma^{2}$ la varianza annua. Il termine di metà varianza è la correzione di convessità di Itô. Il parametro di drift del processo è un tasso di crescita *semplice* atteso, mentre ciò che è stato misurato è un rendimento *logaritmico* medio, e i due differiscono esattamente di metà varianza; aggiungerla è ciò che rende la crescita logaritmica attesa dei percorsi simulati uguale al rendimento logaritmico medio della finestra. Senza di essa, i percorsi crescerebbero più lentamente dei dati da cui provengono.
+con $\bar{r}_{\log}$ il rendimento logaritmico medio per osservazione, $f$ il fattore di annualizzazione e $\sigma^{2}$ la varianza annua. Il termine di metà varianza è la correzione di convessità di Itô.
+
+Il drift del processo è un tasso di crescita *semplice* atteso, mentre ciò che è stato misurato è un rendimento *logaritmico* medio;
+l'uno e l'altro differiscono esattamente di metà varianza. Aggiungerla rende la crescita logaritmica attesa dei percorsi simulati uguale al
+rendimento logaritmico medio della finestra. Senza di essa, i percorsi crescerebbero più lentamente dei dati da cui provengono.
+
+!!! example "Una finestra cresciuta del 6% annuo in termini logaritmici"
+
+    $\bar{r}_{\log} \cdot f = 0.06$ e $\sigma = 0.20$, quindi $\sigma^2 / 2 = 0.02$ e $\mu = 0.08$. I percorsi simulati
+    crescono allora di $\mu - \sigma^2/2 = 0.06$ all'anno in termini logaritmici, come la finestra.
 
 La liquidità è trasportata diversamente dalle posizioni, in ogni modalità. Entra nel percorso del portafoglio al suo peso e vi resta: la componente di liquidità **rende esattamente zero** per l'intero orizzonte e non contribuisce con alcuna variazione propria.

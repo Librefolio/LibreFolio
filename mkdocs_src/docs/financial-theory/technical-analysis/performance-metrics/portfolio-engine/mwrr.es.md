@@ -99,7 +99,7 @@ $$
 **Fórmula de la tasa diaria (con raíz):**
 
 $$
-\text{MWRR}_{\text{acumulada}} = (1 + r_d)^{\text{días}} - 1 \quad \text{donde} \quad r_d = \sqrt{1 + r} - 1
+\text{MWRR}_{\text{acumulada}} = (1 + r_d)^{\text{días}} - 1 \quad \text{donde} \quad r_d = \sqrt[365]{1 + r} - 1
 $$
 
 Ambas fórmulas son matemáticamente equivalentes. Sin embargo, desde el punto de vista computacional, se prefiere la fórmula directa que usa $r$ (sin raíces) una vez encontrada la tasa anualizada $r$, ya que la exponenciación directa es más simple y eficiente de calcular para el software.
@@ -155,7 +155,12 @@ $$
 LibreFolio muestra estas métricas de rendimiento en el panel:
 
 ### 📊 Gráfico de porcentajes (`%`)
-Las series representadas usan la **MWRR acumulada**, la **TWRR acumulada** y el **ROI simple**. Esto permite una comparación visual directa y en paralelo, ya que las tres series comienzan en 0 % y representan el progreso total durante el período seleccionado.
+
+<div class="screenshot-container chart-crop-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="main-pct" alt="Gráfico de crecimiento — Modo porcentual: las líneas MWRR, TWRR y ROI desde 0 % al inicio del período">
+</div>
+
+Las series representadas usan la **MWRR acumulada**, la **TWRR acumulada** y el **ROI simple**. Las tres empiezan en 0 % y muestran el progreso total durante el período seleccionado, por lo que se comparan una al lado de la otra.
 
 ### 📐 La línea de MWRR está formada por puntos reales {: #mwrr-line }
 

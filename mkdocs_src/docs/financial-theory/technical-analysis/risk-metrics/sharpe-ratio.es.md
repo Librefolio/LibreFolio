@@ -24,7 +24,12 @@ donde:
     r_{period} = (1 + r_{annual})^{1/f} - 1
     $$
 
-    donde $f$ es el mismo factor de anualización que escala la volatilidad, medido a partir de los datos observados — véase [Anualización](#annualization). Esa tasa por período se resta de cada rentabilidad del período, y las rentabilidades excedentes resultantes son la base sobre la que se construye el ratio. Compartir $f$ con la volatilidad mantiene el numerador y el denominador en el mismo período: aplicar una tasa de días calendario a rentabilidades de días bursátiles subestimaría el cargo y, cuando la tasa es positiva, favorecería artificialmente al ratio. La conversión tiene en cuenta la capitalización: un simple $r_{annual}/f$ trataría la tasa como si no se capitalizara durante el año.
+    donde $f$ es el mismo factor de anualización que escala la volatilidad, medido a partir de los datos observados — véase [Anualización](#annualization). Esa tasa por período se resta de cada rentabilidad del período, y las rentabilidades excedentes resultantes son la base sobre la que se construye el ratio.
+
+    - **Compartir $f$ con la volatilidad** mantiene el numerador y el denominador en el mismo período: una tasa de días
+      calendario aplicada a rentabilidades de días bursátiles subestimaría el cargo y favorecería artificialmente al ratio.
+    - **La conversión tiene en cuenta la capitalización**: un simple $r_{annual}/f$ trataría la tasa como si no se capitalizara
+      durante el año.
 
 ---
 
@@ -43,7 +48,9 @@ El mismo valor se usa allí donde una medida pregunta «¿por encima de qué?»:
 | [Ganancias frente a pérdidas (Omega)](omega-ratio.md) | El corte entre ganancias y déficits | `target_annual_return` |
 | Semidesviación ([desviación a la baja](sortino-ratio.md#downside-deviation)) | El nivel por debajo del cual una rentabilidad cuenta como déficit | `target_annual_return` |
 
-El motor sigue declarando los dos parámetros por separado; la aplicación rellena ambos a partir de la única tasa, de modo que un ratio de Sharpe y el de Sortino que lo acompaña nunca aplican dos tasas distintas. Las tres señales móviles del gráfico del activo que toman una tasa — **Ratio de Sharpe móvil**, **Semidesviación móvil** y **Ganancias / Pérdidas móviles (Omega)** — leen el mismo valor: su parámetro de tasa se declara con `x-control: "risk_free_rate"`, por lo que el gráfico muestra la tasa del lector en lugar de un campo.
+El motor declara los dos parámetros por separado; la aplicación rellena ambos a partir de la única tasa, de modo que un ratio de Sharpe y el de Sortino que lo acompaña nunca aplican dos tasas distintas.
+
+Las tres señales móviles del gráfico del activo que toman una tasa — **Ratio de Sharpe móvil**, **Semidesviación móvil** y **Ganancias / Pérdidas móviles (Omega)** — leen el mismo valor: su parámetro de tasa se declara con `x-control: "risk_free_rate"`, por lo que el gráfico muestra la tasa del lector en lugar de un campo.
 
 Las analíticas que toman la tasa — `historical_kpi`, `asset_set_kpi`, `comparison`, `asset_set_comparison` y `asset_risk_return` — reflejan la tasa que se les aplicó en `metadata.risk_free.annual_rate`. Lo que una página escribe como «la tasa utilizada» se lee de ahí, no del campo: entre un cambio y la nueva respuesta, el valor mostrado y el valor del campo difieren.
 
@@ -75,7 +82,7 @@ $$
 
 !!! warning "Una constante para toda la ventana"
 
-    La tasa es una única cifra anual fija aplicada a cada día del período, no una serie histórica de tasas. A lo largo de una ventana que abarca distintos regímenes de tasas — años cercanos a cero seguidos de años de tasas altas — es una aproximación, y la lectura del ratio la hereda. Establezca la tasa que mejor represente el período que se está midiendo.
+    La tasa es una única cifra anual fija aplicada a cada día del período, no una serie histórica de tasas. A lo largo de una ventana que abarca distintos regímenes de tasas — años cercanos a cero seguidos de años de tasas altas — es una aproximación, y el ratio la hereda. Establezca la tasa que mejor represente el período que se está midiendo.
 
 ---
 
@@ -89,9 +96,18 @@ $$
 | $1.0 - 2.0$ | De una a dos unidades de rentabilidad excedente por unidad de volatilidad: la rentabilidad excedente fue mayor que la volatilidad que la produjo |
 | $> 2.0$ | Más de dos unidades de rentabilidad excedente por unidad de volatilidad — poco frecuente en períodos largos, mucho menos en períodos cortos y favorables |
 
+En la pestaña **Riesgo**, el bloque **¿Me están pagando por este riesgo?** da el ratio en su columna *Sharpe*: una fila para
+la cartera, una por posición y una para el benchmark cuando no lo posee, cada una medida sobre su propia serie.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid" alt="El bloque ¿Me están pagando por este riesgo? del Panel: una tabla con la cartera, el benchmark y cada posición, con las columnas peso, volatilidad, rentabilidad anual, Sortino, Sharpe, beta y correlación, y debajo el gráfico riesgo/rentabilidad con la línea discontinua que pasa por el rombo del benchmark" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 !!! warning "El mismo número no es la misma afirmación"
 
-    Un ratio no significa nada separado de la ventana y la clase de activo sobre la que se midió. Un tramo corto y favorable produce valores que un ciclo de mercado completo no sostendría, y las clases de activo con distintos ritmos de rentabilidad ocupan, por construcción, partes distintas de la escala. Dos ratios son comparables solo cuando cubren el mismo período y se anualizaron con el mismo factor observado — véase [Anualización observada](observed-annualization.md). La tabla dice qué *es* el número, no si el resultado fue bueno: ese juicio requiere el objetivo para el que se construyó la cartera.
+    Un ratio no significa nada separado de la ventana y la clase de activo sobre la que se midió. Un tramo corto y favorable produce valores que un ciclo de mercado completo no sostendría, y las clases de activo con distintos ritmos de rentabilidad ocupan, por construcción, partes distintas de la escala.
+
+    Dos ratios son comparables solo cuando cubren el mismo período y se anualizaron con el mismo factor observado — véase [Anualización observada](observed-annualization.md). La tabla dice qué *es* el número, no si el resultado fue bueno: ese juicio requiere el objetivo para el que se construyó la cartera.
 
 !!! example "Ejemplo numérico"
 
@@ -124,6 +140,26 @@ donde $N$ es el número de rentabilidades por período y $D$ los días calendari
     Una acción con precio diario aporta aproximadamente 252 rentabilidades a lo largo de un año calendario completo, por lo que $f \approx 252$ y el conocido $\sqrt{252}$ se recupera como resultado de la medición, en lugar de estar escrito en ella. Un instrumento con precio cada día calendario da $f \approx 365$ en su lugar, y un fondo con precio semanal, $f \approx 52$.
 
     → Véase **[Anualización observada](observed-annualization.md)** para la derivación y ejemplos resueltos.
+
+---
+
+## 🎛️ Equivalente en procesamiento de señales — Un momentum normalizado por su propio ruido {: #signal-processing-equivalent }
+
+La señal del gráfico **Ratio de Sharpe móvil** es el cociente de dos ventanas rectangulares de $w$ observaciones (90 por defecto)
+sobre las mismas rentabilidades excedentes:
+
+$$
+S_t^{(w)} = \frac{\text{MA}_w(R - r_{period})_t}{\sigma_t^{(w)}} \times \sqrt{f}
+$$
+
+- **El numerador es un momentum.** Para rentabilidades pequeñas $\sum R \approx \ln(P_t / P_{t-w})$, así que la media en ventana es
+  cercana a una [tasa de cambio (ROC)](../indicators/roc.md) sobre $w$ observaciones, dividida por $w$: un filtro en peine sobre el logaritmo
+  del precio, que responde a su tendencia y anula todo ciclo cuyo período divide a $w$.
+- **El denominador es un control automático de ganancia.** Dividir por la [volatilidad móvil](volatility.md#signal-processing-equivalent)
+  lleva el momentum al nivel de ruido de la misma ventana, como hace el [NATR](../indicators/natr.md) con los rangos.
+
+La línea se lee así como una relación señal-ruido: cuánto del movimiento de la ventana fue deriva y cuánto ruido. Una
+ventana cuyas rentabilidades son todas iguales no tiene ruido por el que dividir, y la línea no tiene valor ahí.
 
 ---
 

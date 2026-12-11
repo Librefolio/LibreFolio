@@ -28,11 +28,9 @@ les lots détenus chez d’autres courtiers, ou pas encore (ou plus) éligibles,
 Le revenu conserve son signe : une correction négative d’un dividende ou d’un paiement d’intérêts réduit le revenu du lot, comme
 c’est le cas dans le tableau de bord.
 
-!!! warning "Modifié dans FIFO v5"
+!!! info "Aucun lot éligible"
 
-    Les versions antérieures utilisaient la date du revenu elle-même avec **tous** les courtiers ($\text{OpenQty}_i(t)$ sur chaque lot).
-    Le moteur actuel utilise l’éligibilité à D-1, limitée au courtier payeur. Si aucun lot n’est éligible, le revenu est
-    conservé comme **revenu orphelin au niveau de l’actif** (jamais supprimé, jamais affecté au mauvais lot).
+    Si aucun lot n’est éligible à D-1 chez le courtier payeur, le revenu est conservé comme **revenu orphelin au niveau de l’actif** : jamais supprimé, jamais affecté au mauvais lot.
 
 !!! tip "Règle de conservation"
 

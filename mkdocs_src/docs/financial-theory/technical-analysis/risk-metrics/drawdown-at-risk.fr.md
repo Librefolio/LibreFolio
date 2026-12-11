@@ -35,7 +35,7 @@ En pratique, il s'agit d'un exercice de tri, exactement comme pour la valeur à 
 La valeur est lue sur une liste triée, ce qui fixe à l'avance deux de ses propriétés.
 
 - **Il ne peut signaler qu'une profondeur que le portefeuille a réellement connue.** Il n'y a ni interpolation ni distribution supposée ; le nombre est l'une des observations, sélectionnée par sa position. Il ne peut pas décrire un repli que l'historique n'a jamais contenu.
-- **C'est une fonction en escalier d'un indice.** Entre une position et la suivante, il ne bouge pas du tout, et lorsque la position change, il saute d'une observation entière. C'est le même mécanisme qui fait que la valeur à risque change de manière tout ou rien, décrit dans [ce que la correction change](value-at-risk/order-statistic.md#what-the-correction-changes).
+- **C'est une fonction en escalier d'un indice.** Entre une position et la suivante, il ne bouge pas du tout, et lorsque la position change, il saute d'une observation entière. C'est le même mécanisme qui fait que la valeur à risque change de manière tout ou rien, décrit dans [Quelle observation est la VaR](value-at-risk/order-statistic.md#why-the-change-is-all-or-nothing).
 
 ---
 

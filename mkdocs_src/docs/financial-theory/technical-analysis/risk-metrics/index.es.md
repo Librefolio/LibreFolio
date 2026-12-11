@@ -23,6 +23,13 @@ Cada página de esta sección existe para responder a una de cuatro preguntas, o
 
 *Las cinco primeras leen la **trayectoria** que la cartera realmente siguió; las tres últimas leen la **distribución** de sus rentabilidades. Si se altera el orden de esas rentabilidades, las tres últimas no cambian, mientras que las cinco primeras pueden cambiar por completo.*
 
+La pestaña Riesgo del Panel plantea la misma pregunta en [un bloque propio](../../../user/dashboard/risk/hurt.md):
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-hurt" alt="El bloque ¿Cuánto puede doler? de la pestaña Riesgo del Panel"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 📈 ¿Cómo se mueve? {: #how-does-it-move }
 
 Las contrapartes positivas de las medidas anteriores, leídas en los mismos días: los mejores momentos del período y cómo era un día corriente.
@@ -32,6 +39,13 @@ Las contrapartes positivas de las medidas anteriores, leídas en los mismos día
 | **[La forma de los días](return-shape.md)** | El mejor día, los mejores 30 días y el mayor repunte; la proporción de días positivos, el día medio al alza y el día medio a la baja, y la racha positiva más larga; cuánto por debajo de su máximo se situó la serie en promedio; cuán gruesas son sus colas; y cuándo cada uno de estos datos está en blanco. |
 | **[Ganancias frente a pérdidas (Omega)](omega-ratio.md)** | Por cada euro perdido por debajo de la tasa libre de riesgo, cuántos se ganaron por encima de ella: la cifra principal del bloque, comparada con 1×. |
 
+La pestaña Riesgo del Panel plantea la misma pregunta en [un bloque propio](../../../user/dashboard/risk/move.md):
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-move" alt="El bloque ¿Cómo se mueve? de la pestaña Riesgo del Panel"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 🧩 ¿Estoy diversificado? {: #am-i-diversified }
 
 | Métrica | Qué pregunta responde |
@@ -39,6 +53,13 @@ Las contrapartes positivas de las medidas anteriores, leídas en los mismos día
 | **[Correlación](correlation.md)** | Cómo se mueven las posiciones entre sí, razón por la cual la diversificación depende de cómo se comportan juntas las posiciones y no de cuántas haya. |
 | **[Contribución al riesgo](risk-contribution.md)** | Cómo se atribuye el riesgo total de la cartera a las posiciones individuales: lo que aporta cada posición generalmente no coincide con la proporción que representa de la cartera. |
 | **[Concentración](concentration.md)** | Hasta qué punto el peso de una cartera se concentra en unas pocas posiciones, lo que ofrece una lectura que un simple recuento de posiciones no puede proporcionar. |
+
+La pestaña Riesgo del Panel plantea la misma pregunta en [un bloque propio](../../../user/dashboard/risk/diversification.md):
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-diversification" alt="El bloque ¿Estoy tan diversificado como creo? de la pestaña Riesgo del Panel"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### ⚖️ ¿Me pagan por el riesgo? {: #am-i-paid-for-the-risk }
 
@@ -50,6 +71,13 @@ Las contrapartes positivas de las medidas anteriores, leídas en los mismos día
 | **[Beta y rendimiento activo](beta-active-return.md)** | Con qué fuerza tiende una cartera a seguir a su índice de referencia, y qué parte del resultado no explica el índice de referencia. |
 | **[Selección del índice de referencia](benchmark-selection.md)** | Toda cifra relativa a un índice de referencia hereda el índice de referencia frente al que se midió, por lo que la elección de la comparación forma parte del propio veredicto. |
 
+La pestaña Riesgo del Panel plantea la misma pregunta en [un bloque propio](../../../user/dashboard/risk/paid.md):
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid" alt="El bloque ¿Me están pagando por este riesgo? de la pestaña Riesgo del Panel"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 🎲 ¿Y si…? {: #what-if }
 
 | Métrica | Qué pregunta responde |
@@ -57,6 +85,13 @@ Las contrapartes positivas de las medidas anteriores, leídas en los mismos día
 | **[Repetición histórica](historical-replay/index.md)** | Qué harían los movimientos de un episodio pasado real a la cartera tal como está compuesta hoy. |
 | **[Choque hipotético](hypothetical-shock.md)** | Sustituye el episodio histórico por uno elegido, lo que permite probar un escenario que el historial disponible nunca contuvo. |
 | **[Modos de simulación](simulation-modes/index.md)** | Cada modo se basa en sus propios supuestos, y esos supuestos determinan tanto lo que sus resultados no pueden decir como lo que sí pueden decir. |
+
+La pestaña Riesgo del Panel plantea la misma pregunta en [un bloque propio](../../../user/dashboard/risk/what-if.md):
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-whatif" alt="El bloque ¿Qué pasa si…? de la pestaña Riesgo del Panel"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### 🔧 Método {: #method }
 

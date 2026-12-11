@@ -92,11 +92,15 @@ Quando più transazioni avvengono nella stessa data:
     PMC = \frac{150 \times 10 + 0 \times 5}{10 + 5} = \frac{1500}{15} = 100.00
     $$
 
-    Il PMC viene **diluito** perché 5 unità sono entrate a costo zero — una rettifica il cui override del costo di carico è zero, un'aggiunta gratuita di unità registrata a mano. (Un airdrop non è questo caso: è un [premio](../../instruments/transaction-types/reward.md), valorizzato al momento della ricezione.) Uno split 3 a 2 collegato al relativo evento di split raggiunge gli stessi $100.00 senza alcuna acquisizione: il pool conserva i suoi $1,500 e li distribuisce su 15 unità.
+    Il PMC viene **diluito** perché 5 unità sono entrate a costo zero: una rettifica il cui override del costo di carico è zero, un'aggiunta gratuita registrata a mano. Un airdrop non è questo caso: è un [premio](../../instruments/transaction-types/reward.md), valorizzato al momento della ricezione.
+
+    Uno split 3 a 2 collegato al relativo evento di split raggiunge gli stessi $100.00 senza alcuna acquisizione: il pool conserva i suoi $1,500 e li distribuisce su 15 unità.
 
 ## 🔄 Override del costo di carico {: #cost-basis-override }
 
-Per i trasferimenti e le rettifiche, LibreFolio supporta un **override del costo di carico**: un costo unitario, in una valuta a tua scelta, che rappresenta il costo storico delle unità in entrata. Un trasferimento o una rettifica che aggiunge quantità ne richiede uno: il modulo della transazione lo impone. Anche un [premio](../../instruments/transaction-types/reward.md) (reddito in natura, come lo staking o un airdrop) aggiunge quantità e porta sempre un costo di carico dichiarato, il suo valore al momento della ricezione; entra nel PMC come una normale acquisizione ponderata a quel costo e non può usare la modalità Auto.
+Per i trasferimenti e le rettifiche, LibreFolio supporta un **override del costo di carico**: un costo unitario, in una valuta a tua scelta, che rappresenta il costo storico delle unità in entrata. Un trasferimento o una rettifica che aggiunge quantità ne richiede uno: il modulo della transazione lo impone.
+
+Un [premio](../../instruments/transaction-types/reward.md) (reddito in natura, come lo staking o un airdrop) porta sempre un costo di carico dichiarato, il suo valore al momento della ricezione. Entra nel PMC come una normale acquisizione ponderata a quel costo e non può usare la modalità Auto.
 
 **Quando impostato (modalità manuale):**
 
@@ -151,7 +155,9 @@ $$
 \mathrm{CB}(a,b,t) = q(a,b,t) \times \mathrm{PMC}^{T}(a,b,t)
 $$
 
-con **nessun tasso di cambio a $t$**: è ciò che è stato pagato e non si muove quando si muovono i tassi di cambio. Per un asset quotato in un'altra valuta, l'effetto del tasso di cambio risiede quindi nella plusvalenza/minusvalenza latente — valore di mercato al tasso di cambio del giorno meno costo storico — dove la dashboard lo separa (vedi [P&L periodo](portfolio-engine/period-pnl/by-currency.md#unrealized-change-by-currency)).
+con **nessun tasso di cambio a $t$**: è ciò che è stato pagato e non si muove quando si muovono i tassi di cambio.
+
+Per un asset quotato in un'altra valuta, l'effetto del tasso di cambio risiede quindi nella plusvalenza/minusvalenza latente — valore di mercato al tasso di cambio del giorno meno costo storico — dove la dashboard lo separa ([P&L periodo](portfolio-engine/period-pnl/by-currency.md#unrealized-change-by-currency)).
 
 La valuta di destinazione dipende da dove viene mostrato il PMC:
 
@@ -179,19 +185,34 @@ La valuta dell'ultima acquisizione è la valuta pagata dalla transazione più re
 
 !!! warning "Disponibilità dei tassi di cambio"
 
-    Quando non esiste alcun tasso di cambio alla data di acquisizione o prima, LibreFolio non conta mai quel costo come zero. Le unità entrano nel pool senza il loro costo e il PMC viene contrassegnato come incompleto: l'anteprima della transazione non mostra alcun PMC ed elenca la coppia mancante con le relative date, la dashboard mostra il prezzo medio di carico e il P&L latente della posizione come non disponibili, e l'analisi dei lotti esclude quei giorni dalle proprie righe PMC. L'interfaccia avvisa delle coppie FX mancanti e fornisce azioni rapide per aggiungerle o sincronizzarle.
+    Quando non esiste alcun tasso di cambio alla data di acquisizione o prima, LibreFolio non conta mai quel costo come zero. Le unità entrano nel pool senza il loro costo e il PMC viene contrassegnato come incompleto:
+
+    - l'anteprima della transazione non mostra alcun PMC ed elenca la coppia mancante con le relative date;
+    - la dashboard mostra il prezzo medio di carico e il P&L latente della posizione come non disponibili;
+    - l'analisi dei lotti esclude quei giorni dalle proprie righe PMC.
+
+    L'interfaccia avvisa delle coppie FX mancanti e offre azioni rapide per aggiungerle o sincronizzarle.
 
 ## 🎯 Dove viene usato il PMC in LibreFolio
 
+<div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="fifo-lots-wac-chart" alt="Grafico PMC / Prezzo di Mercato — una bolla per lotto, colorata in base al broker di apertura, dimensionata in base al valore di apertura, tracciata rispetto alla linea del prezzo di mercato">
+</div>
+
+Il pannello dei lotti disegna il PMC di ciascun broker, e di tutti i broker insieme, rispetto alla linea del prezzo di mercato, con una bolla per lotto: il costo medio e i lotti che fonde, in un unico grafico.
+
 - **Costo di carico**: $\text{CB}(a,b,t) = q(a,b,t) \times \text{PMC}^{T}(a,b,t)$, storico, senza conversione a $t$
-- **P&L realizzato sulla vendita**: $\text{realizzato} = P_{\text{vendita}} - q_{\text{vendute}} \times \text{PMC}^{T}_{\text{pre-vendita}}$, con il ricavato $P_{\text{vendita}}$ convertito alla data di vendita e le unità vendute che escono al loro costo storico. Una rettifica in uscita si realizza allo stesso modo con ricavato zero, poiché non ha valore: meno il costo storico delle sue unità (vedi [Rettifiche in uscita](../../instruments/transaction-types/adjustment.md#outgoing-adjustments))
+- **P&L realizzato sulla vendita**: $\text{realizzato} = P_{\text{vendita}} - q_{\text{vendute}} \times \text{PMC}^{T}_{\text{pre-vendita}}$, con il ricavato $P_{\text{vendita}}$ convertito alla data di vendita e le unità vendute che escono al loro costo storico
+    - Una rettifica in uscita si realizza allo stesso modo con ricavato zero, poiché non ha valore: meno il costo storico delle sue unità ([Rettifiche in uscita](../../instruments/transaction-types/adjustment.md#outgoing-adjustments))
 - **Scomposizione del pool di cassa**: la vendita restituisce $C = q_{\text{vendute}} \times \text{PMC}^{T}_{\text{pre-vendita}}$ al Pool di Capitale
 - **Rendimento sul costo**: il prezzo medio di acquisto del denominatore del [Rendimento sul costo](portfolio-engine/yield-on-cost.md)
 - **Modulo di trasferimento**: suggerisce automaticamente il cost_basis_override del lato ricevente a partire dal PMC della posizione mittente
 
 !!! warning "Il PMC non è mai un prezzo"
 
-    Il PMC è un costrutto contabile per il costo di carico. Il valore di mercato usa i livelli unificati del resolver: `MARKET → TRADE_AVG → CARRIED → MISSING`, esposti alle righe di portafoglio come `MARKET_PRICE` o `LAST_TRADE_PRICE`. Solo una posizione il cui asset non ha alcun prezzo di riferimento — nessuna quotazione, nessun acquisto o vendita, ancora nessuna [stima del costo di trasferimento](portfolio-engine/price-resolution.md#transfer-cost-estimate) — viene conteggiata al proprio costo di carico $q \times \text{PMC}^{T}$, come stima dichiarata senza prezzo e senza P&L latente (`ESTIMATED_AT_COST`), oppure lasciata non valorizzata (`MISSING`) quando quel costo è incompleto. Vedi [Risoluzione dei prezzi](portfolio-engine/price-resolution.md).
+    Il PMC è un costrutto contabile per il costo di carico. Il valore di mercato usa i livelli unificati del resolver: `MARKET → TRADE_AVG → CARRIED → MISSING`, esposti alle righe di portafoglio come `MARKET_PRICE` o `LAST_TRADE_PRICE` ([Risoluzione dei prezzi](portfolio-engine/price-resolution.md)).
+
+    Solo una posizione il cui asset non ha alcun prezzo di riferimento — nessuna quotazione, nessun acquisto o vendita, ancora nessuna [stima del costo di trasferimento](portfolio-engine/price-resolution.md#transfer-cost-estimate) — viene conteggiata al proprio costo di carico $q \times \text{PMC}^{T}$, come stima dichiarata senza prezzo e senza P&L latente (`ESTIMATED_AT_COST`), oppure lasciata non valorizzata (`MISSING`) quando quel costo è incompleto.
 
 ## ⚙️ Implementazione: ambito a livello di posizione
 

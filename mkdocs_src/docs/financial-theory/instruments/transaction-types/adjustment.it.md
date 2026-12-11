@@ -34,7 +34,9 @@ Esempi importati: le istantanee `patrimonio` di Intesa Sanpaolo usano rettifiche
 
 !!! note "Promuovi a trasferimento"
 
-    Due righe `ADJUSTMENT` con **quantità opposte**, **stesso asset** e **broker diversi** possono essere **promosse** a una coppia di trasferimenti asset. Questo è utile quando inizialmente hai registrato rettifiche separate e in seguito vuoi collegarle come trasferimento. Nessuna delle due righe può essere collegata a un evento dell'asset, ad esempio uno split: un trasferimento non può portare quel collegamento, quindi LibreFolio non suggerisce né accetta una simile promozione.
+    Due righe `ADJUSTMENT` con **quantità opposte**, **stesso asset** e **broker diversi** possono essere **promosse** a una coppia di trasferimenti asset: utile quando hai registrato due rettifiche e in seguito vuoi collegarle come trasferimento.
+
+    Nessuna delle due righe può essere collegata a un evento dell'asset, ad esempio uno split: un trasferimento non può portare quel collegamento, quindi LibreFolio non suggerisce né accetta una simile promozione.
 
 ---
 
@@ -42,10 +44,15 @@ Esempi importati: le istantanee `patrimonio` di Intesa Sanpaolo usano rettifiche
 
 Le rettifiche con quantità positiva **aumentano** il numero di lotti (FIFO). Il costo di carico dei lotti creati da una rettifica dipende dalla presenza di un **Override del costo di carico**:
 
-- **Con override**: il valore specificato viene usato come **costo di acquisizione per unità** (PMC — prezzo medio di carico), nella valuta del costo di carico stesso, che è anche la valuta del lotto FIFO aperto dalla rettifica (non la valuta della riga, spesso vuota poiché una rettifica non muove cassa); un override pari a **zero** registra un'acquisizione gratuita, come un airdrop
-- **Senza override**: il lotto FIFO si apre a costo zero, ma il prezzo medio di carico (PMC) considera il costo **sconosciuto**, non gratuito: le unità entrano nella posizione senza un costo, il suo PMC resta incompleto finché la posizione non viene chiusa, la Dashboard mostra il suo costo medio e il P&L latente come non disponibili, e un avviso di qualità dei dati indica l'asset (vedi [Override del costo di carico](../../technical-analysis/performance-metrics/weighted-average-cost.md#cost-basis-override))
+- **Con override**: il valore è il **costo di acquisizione per unità** (PMC — prezzo medio di carico), nella valuta del costo di carico stesso. Un override pari a **zero** registra un'acquisizione gratuita, come un airdrop.
+    - Anche il lotto FIFO aperto dalla rettifica assume quella valuta, non quella della riga, spesso vuota poiché una rettifica non muove cassa.
+- **Senza override**: il lotto FIFO si apre a costo zero, ma il prezzo medio di carico (PMC) considera il costo **sconosciuto**, non gratuito ([Override del costo di carico](../../technical-analysis/performance-metrics/weighted-average-cost.md#cost-basis-override)):
+    - le unità entrano nella posizione senza un costo e il suo PMC resta incompleto finché la posizione non viene chiusa;
+    - la Dashboard mostra il suo costo medio e il P&L latente come non disponibili, e un avviso di qualità dei dati indica l'asset.
 
-Una rettifica positiva non può essere salvata senza un costo di carico: inseriscine uno oppure scegli **Auto**, che memorizza il costo medio della posizione a cui le unità si uniscono. Se quella posizione non contiene unità alla data, o contiene solo unità prive di un costo noto, Auto rifiuta la riga e non salva nulla: inserisci il costo manualmente. Due tipi di righe possono comunque esserne prive: una rettifica collegata a uno **split**, che Auto salva senza costo di carico perché lo split conserva il costo già posseduto e lo ripartisce sulla nuova quantità, e le righe salvate prima che il costo di carico diventasse obbligatorio.
+Una rettifica positiva non può essere salvata senza un costo di carico: inseriscine uno oppure scegli **Auto**, che memorizza il costo medio della posizione a cui le unità si uniscono. Se quella posizione non contiene unità alla data, o contiene solo unità prive di un costo noto, Auto rifiuta la riga: inserisci il costo manualmente.
+
+Una rettifica collegata a uno **split** è l'unica salvata senza costo di carico: lo split conserva il costo già posseduto e lo ripartisce sulla nuova quantità.
 
 !!! info "Valore per unità"
 
@@ -60,7 +67,8 @@ Le rettifiche con quantità negativa **riducono** la posizione: unità donate, i
 
 - **Capitale e rendimenti**: nessun capitale esce, quindi la rettifica non è un flusso per la [base del capitale](../../technical-analysis/performance-metrics/portfolio-engine/deposited-capital/outgoing-adjustments.md#outgoing-adjustments), il TWRR o il MWRR: il valore delle unità esce dal NAV e i rendimenti lo leggono come una perdita.
 - **Costo medio**: la posizione rinuncia al costo medio di quelle unità, quindi il prezzo medio di carico (PMC) di ciò che resta non cambia.
-- **Realizzato**: le unità escono a **zero**, quindi la rettifica realizza un valore negativo pari al loro costo, $-q \times \text{AverageCost}$ nella Dashboard. I lotti consumano i lotti aperti del broker nell'ordine del [metodo di abbinamento](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md#fifo-or-lifo), come in una vendita, e li chiudono a zero: $q$ unità prelevate da un lotto realizzano $-q \times \text{LotUnitCost}$, senza alcun ricavo.
+- **Realizzato**: le unità escono a **zero**, quindi la rettifica realizza un valore negativo pari al loro costo, $-q \times \text{AverageCost}$ nella Dashboard.
+- **Lotti**: la rettifica consuma i lotti aperti del broker nell'ordine del [metodo di abbinamento](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md#fifo-or-lifo), come in una vendita, e li chiude a zero: $q$ unità prelevate da un lotto realizzano $-q \times \text{LotUnitCost}$, senza alcun ricavo.
 
 Per registrare unità uscite in cambio di denaro, usa una **Vendita**. L'API rifiuta un costo di carico su una rettifica in uscita (`costBasisNotAllowed`). Fa eccezione una rettifica collegata a uno **split**: lo split si limita a ripartire il costo già posseduto sulla nuova quantità e non realizza nulla.
 
@@ -75,11 +83,14 @@ Per registrare unità uscite in cambio di denaro, usa una **Vendita**. L'API rif
 
 ??? info "Dati di una versione precedente"
 
-    Una rettifica in uscita salvata da una versione precedente può ancora contenere un costo di carico. Resta nel database e viene ignorato: la rettifica non ha valore.
+    - Una rettifica positiva salvata da una versione precedente può non avere un costo di carico: il suo costo conta come sconosciuto, come per ogni rettifica senza override.
+    - Una rettifica in uscita salvata da una versione precedente può ancora contenere un costo di carico. Resta nel database e viene ignorato: la rettifica non ha valore.
 
 ### 🏦 Costo di carico automatico su trasferimenti e inizializzazioni
 
-Quando si trasferiscono asset tra broker, LibreFolio **calcola automaticamente** l'Override del costo di carico sul lato ricevente usando il **prezzo medio di carico (PMC)** della posizione del broker di origine. Le inizializzazioni da importazione del broker possono invece impostarlo direttamente dal report di origine. Il valore è sempre **per unità**, non il valore totale della posizione; per un'istantanea con valore fiscale totale \(C\) e quantità \(q\), i plugin memorizzano:
+Quando si trasferiscono asset tra broker, LibreFolio **calcola automaticamente** l'Override del costo di carico sul lato ricevente usando il **prezzo medio di carico (PMC)** della posizione del broker di origine. Le inizializzazioni da importazione del broker possono invece impostarlo direttamente dal report di origine.
+
+Il valore è sempre **per unità**, non il valore totale della posizione; per un'istantanea con valore fiscale totale \(C\) e quantità \(q\), i plugin memorizzano:
 
 $$\text{Override del costo di carico} = \frac{C}{q}$$
 

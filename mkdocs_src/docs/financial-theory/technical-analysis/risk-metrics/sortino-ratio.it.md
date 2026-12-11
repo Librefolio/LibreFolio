@@ -110,6 +110,26 @@ LibreFolio usa la **convenzione della soglia con il divisore $N$** — la formul
 
 ---
 
+## 🎛️ Equivalente nell'elaborazione del segnale — Un rivelatore RMS a semionda {: #signal-processing-equivalent }
+
+Il segnale del grafico **Semi-deviazione mobile** tiene solo la parte di ogni rendimento sotto l'obiettivo, la eleva al quadrato, ne fa
+la media su una finestra rettangolare di $w$ osservazioni (30 per impostazione predefinita) e ne prende la radice:
+
+$$
+d_t^{(w)} = \sqrt{\frac{1}{w}\sum_{i=t-w+1}^{t} \min(R_i - R_f,\ 0)^2}\ \times \sqrt{f}
+$$
+
+Il $\min(\cdot, 0)$ è un **raddrizzatore a semionda**: la metà superiore dell'onda viene tagliata prima di misurare la potenza, così un
+rialzo non aggiunge nulla e un ribasso aggiunge il proprio quadrato. Il divisore è l'intera finestra $w$, non il numero dei ribassi — la
+convenzione di [Due convenzioni sulla deviazione al ribasso](#two-downside-conventions) — quindi una finestra senza un solo ribasso legge
+zero, un valore definito.
+
+Rispetto alla [volatilità mobile](volatility.md#signal-processing-equivalent), che misura l'energia di entrambe le metà
+attorno alla loro media, lo scarto tra le due linee legge l'asimmetria della finestra. Per rendimenti distribuiti uniformemente attorno
+all'obiettivo, la semi-deviazione vale circa $\sigma/\sqrt{2}$; ben al di sotto di questo valore, l'energia stava nei rialzi.
+
+---
+
 ## ⚠️ Limitazioni {: #limitations }
 
 !!! warning "Distorsione da campione piccolo"

@@ -8,6 +8,8 @@ Les indicateurs de volatilité mesurent la **dispersion** du prix autour de sa t
 
 Aucun de ces indicateurs ne vous dit si le prix va monter ou descendre. Ils vous disent **de combien il pourrait bouger**, ce qui est essentiel pour le dimensionnement des positions, le placement des stop-loss et la détection du motif de « resserrement » (calme avant la tempête) qui précède souvent une cassure.
 
+**En tant que filtres**, ce sont des détecteurs d’enveloppe : le mouvement est d’abord débarrassé de son signe — un true range, un écart au carré, un plus haut et un plus bas — puis lissé ou calculé sur une fenêtre, de sorte que la sortie suit l’amplitude de l’onde de prix et ignore sa direction.
+
 ---
 
 ## 📋 Indicateurs de cette catégorie

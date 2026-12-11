@@ -1,6 +1,6 @@
 # 📅 Anualización observada
 
-Anualizar una cifra de riesgo requiere saber cuántos períodos contiene un año, y ese número puede medirse a partir de los datos observados en lugar de asumirse de antemano. LibreFolio lo mide: el factor utilizado para escalar una cifra por período a una anual es **contado a partir de la serie que realmente se analizó**, nunca tomado de una convención de mercado fijada de antemano.
+Anualizar una cifra de riesgo requiere saber cuántos períodos contiene un año. LibreFolio lo mide en lugar de asumirlo: el factor utilizado para escalar una cifra por período a una anual es **contado a partir de la serie que realmente se analizó**, nunca tomado de una convención de mercado fijada de antemano.
 
 ---
 
@@ -31,7 +31,9 @@ $$
 
 !!! info "Es un conteo, no una convención"
 
-    $f$ tiene una lectura literal: **observaciones por año, contadas**. Una serie con $N$ rentabilidades distribuidas a lo largo de $D$ días naturales fue observada a una tasa de $N/D$ por día, es decir $365N/D$ por año. No se hace ninguna suposición sobre el instrumento, su calendario de mercado o su clase de activo — la tasa es la que resulte de los datos. La única pieza de conocimiento del calendario involucrada decide qué cuenta como una observación, nunca cuántas debería haber: un precio almacenado que solo repite el cierre anterior en un fin de semana o un día festivo del mercado es un arrastre, no una cotización (ver [abajo](#252-is-recovered-not-imposed)).
+    $f$ tiene una lectura literal: **observaciones por año, contadas**. Una serie con $N$ rentabilidades distribuidas a lo largo de $D$ días naturales fue observada a una tasa de $N/D$ por día, es decir $365N/D$ por año. No se hace ninguna suposición sobre el instrumento, su calendario de mercado o su clase de activo.
+
+    La única pieza de conocimiento del calendario involucrada decide qué cuenta como una observación, nunca cuántas debería haber: un precio almacenado que solo repite el cierre anterior en un fin de semana o un día festivo del mercado es un arrastre, no una cotización (ver [abajo](#252-is-recovered-not-imposed)).
 
 Si el lapso se colapsa — una única fecha de valoración, de modo que $D \leq 0$ — no existe factor alguno y no se produce ninguna cifra anualizada. La alternativa sería inventar una.
 
@@ -55,11 +57,33 @@ De esas filas se desprenden cuatro lecturas.
 
 Un instrumento cotizado solo mientras su mercado está abierto contribuye con aproximadamente 252 rentabilidades a lo largo de un año natural completo, así que $f = 252 \times 365 / 365 = 252$ y el conocido $\sqrt{252}$ sale de la medición. El número convencional es **un resultado** aquí, no una entrada — que es precisamente por lo que no se pierde nada al negarse a fijarlo en el código.
 
-Sale incluso cuando la fuente de precios entrega una fila por cada día natural. Algunas fuentes repiten el último cierre en los días en que el mercado está cerrado — justETF, por ejemplo, repite el cierre del viernes el sábado y el domingo. Contadas como cotizaciones, esas filas agregarían una rentabilidad cero que ningún mercado produjo por cada día cerrado, y empujarían $f$ hacia 365. No se cuentan: un precio almacenado fechado en sábado, domingo o un día festivo entre semana cuyo cierre repite **exactamente** el cierre de la fila anterior es un **arrastre** — la última cotización mantenida, no una nueva — y su fecha no añade observación alguna a la serie. Un precio que se movió en un día cerrado sigue siendo una cotización, como lo son los precios de fin de semana de un criptoactivo, y también lo es un precio sin cambios en un día hábil ordinario, como un día plano de un bono. El instrumento conserva sus días de negociación, y $f$ se mantiene cerca de 252. La regla completa, con las bolsas cuyos festivos cuentan, está en [Calidad de datos](data-quality/freshness.md#stored-carries).
+Sale incluso cuando la fuente de precios entrega una fila por cada día natural. Algunas fuentes repiten el último cierre en los días en que el mercado está cerrado — justETF, por ejemplo, repite el cierre del viernes el sábado y el domingo. Contadas como cotizaciones, esas filas agregarían una rentabilidad cero por cada día cerrado y empujarían $f$ hacia 365.
+
+Cada fila almacenada pasa por una sola prueba:
+
+```mermaid
+flowchart TD
+    A["Un precio almacenado"] --> B{"¿Fechado en sábado, domingo<br/>o día festivo del mercado?"}
+    B -- "no" --> Q["Una cotización:<br/>una observación"]
+    B -- "sí" --> C{"¿Su cierre repite exactamente<br/>el cierre de la fila anterior?"}
+    C -- "no, se movió" --> Q
+    C -- "sí" --> K["Un arrastre:<br/>ninguna observación"]
+```
+
+- **Un arrastre** es la última cotización mantenida, no una nueva: su fecha no añade observación alguna.
+- **Un precio que se movió en un día cerrado** sigue siendo una cotización, como lo son los precios de fin de semana de un criptoactivo.
+- **Un precio sin cambios en un día hábil ordinario** también sigue siendo una cotización, como un día plano de un bono.
+
+El instrumento conserva sus días de negociación, y $f$ se mantiene cerca de 252. La regla completa, con las bolsas cuyos festivos cuentan, está en [Calidad de datos](data-quality/freshness.md#stored-carries).
 
 !!! info "Una serie de cartera se lee en los días de cotización de sus posiciones"
 
-    Esa fila describe los precios cotizados propios de un instrumento; la serie de rentabilidades de una **cartera** llega a ella por otra vía. La [rentabilidad ponderada por tiempo](../performance-metrics/portfolio-engine/twrr.md) de la cartera se calcula día natural a día natural, fines de semana y festivos incluidos, arrastrando hacia adelante el último precio conocido donde no se cotizó nada. El análisis de riesgos la lee solo en sus **días de observación** — los días en que al menos una de las posiciones mantenidas al final del período analizado tuvo una cotización propia — y encadena la rentabilidad de todos los demás días en el siguiente día de observación, de modo que la rentabilidad acumulada es exactamente la que era: solo cambia el muestreo. Una cartera de acciones y fondos cotizados en días de negociación, por lo tanto, contribuye con aproximadamente 252 rentabilidades al año, como la primera fila, aunque su historial tenga un punto por cada día natural; una que mantiene un instrumento cotizado cada día natural, como un criptoactivo, se observa todos los días, como la segunda. El factor sigue a la serie sobre la que se calcula la métrica, que es exactamente por lo que se mide en lugar de asumirse.
+    La serie de rentabilidades de una **cartera** llega a la primera fila por otra vía. Su [rentabilidad ponderada por tiempo](../performance-metrics/portfolio-engine/twrr.md) se calcula día natural a día natural, fines de semana y festivos incluidos, arrastrando hacia adelante el último precio conocido donde no se cotizó nada.
+
+    El análisis de riesgos la lee solo en sus **días de observación** — los días en que al menos una de las posiciones mantenidas al final del período analizado tuvo una cotización propia. Encadena la rentabilidad de todos los demás días en el siguiente día de observación, de modo que la rentabilidad acumulada no cambia: solo cambia el muestreo.
+
+    - Una cartera de acciones y fondos cotizados en días de negociación contribuye con aproximadamente 252 rentabilidades al año, como la primera fila, aunque su historial tenga un punto por cada día natural.
+    - Una que mantiene un instrumento cotizado cada día natural, como un criptoactivo, se observa todos los días, como la segunda.
 
 ### 🪙 Un instrumento 24/7 da ≈ √365 {: #a-247-instrument-gives-365 }
 
@@ -89,12 +113,21 @@ $$
 c = \frac{N}{Q}
 $$
 
-donde $Q$ es el número de esos días. La cobertura dice cuán **densamente** se muestreó la serie, como una fracción entre 0 y 1. No es un segundo factor de anualización: $f$ dice a qué tasa se observó la serie, $c$ dice cuántas de sus posibles observaciones conservó. Qué días cuentan en $Q$ depende de cómo se construye la serie:
+donde $Q$ es el número de esos días. La cobertura dice cuán **densamente** se muestreó la serie, como una fracción entre 0 y 1. No es un segundo factor de anualización: $f$ dice a qué tasa se observó la serie, $c$ dice cuántas de sus posibles observaciones conservó.
 
-- Una serie de **instrumento** — y cualquier serie construida a partir de los precios de varios activos — corre sobre un calendario conjunto. Cada fecha en la ventana solicitada en la que al menos uno de los activos tiene una cotización propia es una candidata, y una candidata se convierte en observación solo si todos los activos pueden valorarse en ella, incluido un precio arrastrado hacia adelante desde una fecha anterior. $Q$ cuenta las candidatas, excluida la línea base. Para un instrumento cotizado solo mientras su mercado está abierto, las candidatas son el calendario propio del mercado, así que sus días cerrados no cuestan nada: un arrastre no es una cotización, y no añade candidata alguna.
-- Una serie de **cartera** es su rentabilidad ponderada por tiempo leída en sus días de observación (ver [arriba](#252-is-recovered-not-imposed)), con su primer punto conservado como la línea base. $Q$ cuenta los días de observación posteriores a la línea base, hasta la última rentabilidad. El historial de la cartera tiene un punto por cada día natural, así que para una cartera mantenida sin interrupción cada día de observación lleva uno, y la cobertura se sitúa en la parte alta de su rango por construcción. Solo si ninguna de las posiciones tiene una cotización propia en la ventana se conserva cada día natural, y $Q$ es entonces el lapso $D$.
+Qué días cuentan en $Q$ depende de cómo se construye la serie:
 
-Lo que la cobertura **no** dice es si los precios detrás de esas observaciones eran reales. En un calendario conjunto, una fecha en la que solo algunos de los activos cotizaron sigue siendo una observación, entrando los demás con un precio arrastrado hacia adelante; en un día de observación de una cartera, cada posición no cotizada ese día entra a su último valor conocido. Así que una cobertura alta no es un certificado y una baja no es un defecto: ambas describen *cuántas de las posibles observaciones conservó la serie*, no la calidad de lo que hay dentro de ellas. Esa segunda pregunta — ¿estos precios fueron cotizados, o arrastrados hacia adelante? — es trabajo de [Calidad de datos](data-quality/index.md).
+| Serie | Días candidatos | $Q$ cuenta |
+|---|---|---|
+| Un **instrumento**, o cualquier serie construida a partir de los precios de varios activos | Cada fecha de la ventana en la que al menos un activo tiene una cotización propia | Las candidatas, excluida la línea base |
+| Una **cartera** | Sus días de observación (véase [arriba](#252-is-recovered-not-imposed)) | Los días de observación posteriores a la línea base, hasta la última rentabilidad |
+
+- **En un calendario conjunto**, una candidata se convierte en observación solo si todos los activos pueden valorarse en ella, incluido un precio arrastrado hacia adelante desde una fecha anterior. Para un instrumento cotizado solo mientras su mercado está abierto, las candidatas son el calendario propio del mercado, así que sus días cerrados no cuestan nada.
+- **En una cartera**, el historial tiene un punto por cada día natural, así que una cartera mantenida sin interrupción conserva cada día de observación, y la cobertura se sitúa en la parte alta de su rango por construcción. Solo si ninguna de las posiciones tiene una cotización propia en la ventana se conserva cada día natural, y $Q$ es entonces el lapso $D$.
+
+Lo que la cobertura **no** dice es si los precios detrás de esas observaciones eran reales: una fecha en la que solo algunas posiciones cotizaron sigue siendo una observación, entrando las demás a su último precio conocido.
+
+Una cobertura alta no es un certificado y una baja no es un defecto. Saber si los precios fueron cotizados o arrastrados es trabajo de [Calidad de datos](data-quality/index.md).
 
 !!! info "Ambas cifras viajan con el resultado"
 

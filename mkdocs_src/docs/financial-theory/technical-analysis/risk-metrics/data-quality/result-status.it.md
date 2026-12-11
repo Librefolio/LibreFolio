@@ -1,28 +1,76 @@
 # 💡 Stato del risultato
 
-## 💡 Interpretazione {: #interpretation }
+Ogni risultato analitico porta con sé uno stato proprio, distinto dallo [stato dei dati di origine](index.md#source-data-status):
+indica se questo singolo valore è stato calcolato e se presenta un'imperfezione nota.
 
-Ogni risultato analitico porta uno stato proprio, distinto da quello dei dati di origine:
+---
+
+## 💡 Interpretazione {: #interpretation }
 
 | Stato del risultato | Significato |
 |---|---|
-| `ok` | Calcolato senza nulla di mancante o obsoleto nei suoi dati di origine, senza nulla di escluso da ciò che legge e senza avvisi degradanti |
-| `partial` | Calcolato, ma con dati di origine mancanti o obsoleti, qualcosa escluso da ciò che legge, o un avviso degradante |
-| `unavailable` | Non calcolato; un codice di motivazione stabile spiega perché (storia insufficiente, dati non disponibili, parametri non validi, un calcolo troppo grande da eseguire, perimetro o modalità incompatibili, …) |
-| `failed` | Il calcolo si è interrotto su un errore che l'analisi non dichiara — un difetto del calcolo, mai un giudizio sui dati. Porta il codice `execution_failed` (*Il calcolo backend non è riuscito.*), il server lo registra nei log, e la schermata mostra **Calcolo fallito** |
+| `ok` | Calcolato senza valori mancanti o obsoleti nei dati di origine, senza nulla escluso da ciò che legge e senza avvisi che ne degradino il risultato |
+| `partial` | Calcolato, ma con dati di origine mancanti o obsoleti, qualcosa escluso da ciò che legge, oppure un avviso che ne degrada il risultato |
+| `unavailable` | Non calcolato; un codice motivo stabile spiega perché (cronologia insufficiente, dati non disponibili, parametri non validi, un calcolo troppo oneroso da eseguire, ambito o modalità incompatibili, …) |
+| `failed` | Il calcolo si è interrotto a causa di un errore che l'analitica non dichiara — un difetto del calcolo, mai un giudizio sui dati. Porta il codice `execution_failed` (*Il calcolo backend non è riuscito.*), il server lo registra e la schermata mostra **Calcolo non riuscito** |
 
-Un fallimento non è un valore indefinito. Una metrica che genuinamente non ha valore per dati ben formati — la correlazione di una serie che non si è mai mossa, un indice di Sharpe su volatilità zero — non fallisce: quel valore torna vuoto, contrassegnato `undefined` in una cella di correlazione o spiegato da un avviso come `sharpe_undefined`, e il resto del risultato resta utilizzabile. Viceversa, un errore che l'analisi non ha previsto non viene mai riportato come una metrica indefinita: ciò trasformerebbe un difetto del calcolo in un'affermazione sui tuoi dati.
+Un fallimento non è un valore indefinito. Una metrica che per dati ben formati non ha davvero alcun valore — la correlazione di una
+serie che non si è mai mossa, un indice di Sharpe su volatilità nulla — non fallisce.
 
-Un risultato è `partial` quando **una qualsiasi** di queste condizioni vale: è presente un avviso che degrada il risultato; un asset del perimetro che il risultato legge è stato [escluso](exclusions.md#which-results-carry-an-exclusion); l'analisi stessa ha escluso qualcosa; oppure lo stato del report sui dati di origine su cui il risultato è giudicato è qualcosa di diverso da `ok`. Nell'ultimo caso viene anche allegato un avviso esplicito, così il degrado non è mai dedotto dal solo stato.
+Quel valore torna vuoto, contrassegnato come `undefined` in una cella di correlazione o spiegato da un avviso come
+`sharpe_undefined`, e il resto del risultato rimane utilizzabile.
 
-Quel report è quello delle serie che il risultato ha consumato:
+Al contrario, un errore che l'analitica non ha previsto non viene mai riportato come metrica indefinita: ciò trasformerebbe un difetto
+del calcolo in un'affermazione sui tuoi dati.
 
-- un risultato costruito dalle serie per asset del perimetro — inclusi i KPI, le cifre del Value at Risk, il drawdown e il confronto quando sono riprodotti da quelle serie, sulla composizione attuale o su una porzione — è giudicato sul report della loro preparazione, unito, quando il perimetro è un portafoglio, al report proprio del portafoglio;
-- sul TWRR di un portafoglio, i KPI, le cifre del Value at Risk e il drawdown sono giudicati sul report sui dati di origine proprio del portafoglio: se la storia del portafoglio stessa è incompleta — una posizione che non ha potuto essere valorizzata, un tasso di cambio mancante, un giorno in cui il patrimonio netto non ha potuto essere valorizzato per intero — sono comunque `partial`, con l'avviso. Quel report traccia ciò che non ha potuto essere valorizzato, non quanto sia vecchia una valorizzazione, quindi un prezzo mantenuto oltre la soglia di obsolescenza dentro la storia del portafoglio non li degrada;
-- il confronto con un benchmark sul TWRR è giudicato sul report del portafoglio più la preparazione del suo benchmark, allineato sul calendario condiviso del perimetro: un prezzo o un tasso di cambio su quel calendario mantenuto oltre la [soglia di obsolescenza](freshness.md#staleness-threshold) — del benchmark o di una posizione — o una data persa da esso, lo rende comunque `partial`; le posizioni escluse dal perimetro non sono mai entrate in quel calendario, quindi la loro esclusione non lo fa.
+### ⚠️ Quando un risultato è parziale {: #when-a-result-is-partial }
 
-!!! info "Come leggere un risultato partial"
+Un risultato è `partial` quando vale **una qualsiasi** di queste condizioni:
 
-    `partial` non significa *sbagliato*. Significa che il valore porta un'imperfezione nota: può poggiare su prezzi o tassi di cambio mantenuti oltre la soglia di obsolescenza — stessa finestra, stesse posizioni — oppure rispondere a una domanda leggermente diversa da quella posta, su un calendario con date incomplete o su meno posizioni. Il valore e il motivo viaggiano insieme nello stesso payload, e vanno letti insieme: un contributo al rischio calcolato con due posizioni escluse descrive un portafoglio in cui quelle due sono rimaste ferme, come liquidità — non il portafoglio così com'è.
+- è presente un avviso che degrada il risultato;
+- un asset dell'ambito che il risultato legge è stato [escluso](exclusions.md#which-results-carry-an-exclusion);
+- l'analitica stessa ha escluso qualcosa;
+- lo stato del report dei dati di origine su cui il risultato viene valutato è diverso da `ok`. In questo caso viene allegato anche un avviso
+  esplicito, così il degrado non viene mai dedotto dal solo stato.
 
-Le analisi preferiscono anche rifiutarsi di rispondere piuttosto che rispondere male. Ognuna dichiara il numero minimo di osservazioni di cui ha bisogno, e sotto quella soglia minima non viene calcolata affatto: il risultato torna `unavailable` con una motivazione `insufficient_history` che riporta sia le osservazioni disponibili sia il numero richiesto. Il contributo al rischio e il confronto con un benchmark, per esempio, ne richiedono entrambi almeno 20. Le cifre del Value at Risk contano le loro finestre composte sull'orizzonte anziché i loro rendimenti, quindi un orizzonte più lungo richiede una finestra più lunga — vedi [Value at Risk](../value-at-risk/order-statistic.md#the-observation-count-is-not-the-history-length). La [correlazione](../correlation.md#how-each-cell-is-computed) è un'eccezione: non viene mai rifiutata per storia breve. La sua soglia minima — un parametro regolabile dell'analisi, 20 osservazioni per impostazione predefinita — si applica alla matrice nel suo complesso: ogni serie condivide un unico calendario, quindi ogni coppia ha lo stesso numero di osservazioni, e sotto la soglia ogni cella torna `insufficient` senza coefficiente, in un risultato marcato `partial` anziché `unavailable`.
+Quel report è quello delle serie utilizzate dal risultato:
+
+- **Un risultato costruito dalle serie per asset dell'ambito** — compresi i KPI, i valori di Value at Risk, il
+  drawdown e il confronto quando vengono ricalcolati a partire da quelle serie, sulla composizione corrente o su una porzione — viene
+  valutato in base al report della loro preparazione. Quando l'ambito è un portafoglio, quel report viene unito a quello del
+  portafoglio stesso.
+- **I KPI, i valori di Value at Risk e il drawdown sul TWRR di un portafoglio** vengono valutati in base al report dei dati di origine
+  del portafoglio stesso. Una posizione che non è stato possibile valutare, un tasso di cambio mancante o un giorno in cui non è stato
+  possibile valutare per intero il patrimonio netto li rende `partial`.
+- **Il confronto con un benchmark sul TWRR** viene valutato in base al report del portafoglio più la preparazione del suo
+  benchmark, allineati sul calendario condiviso dell'ambito. Un prezzo o un tasso di cambio ivi mantenuto oltre la
+  [soglia di obsolescenza](freshness.md#staleness-threshold) — del benchmark o di una posizione — oppure una data persa da esso
+  rende il confronto `partial`.
+
+Il report del portafoglio registra ciò che non è stato possibile valutare, non quanto è vecchia una valutazione: un prezzo mantenuto oltre la
+soglia di obsolescenza all'interno dello storico del portafoglio non degrada i valori letti sul TWRR. E le posizioni
+escluse dall'ambito non sono mai entrate nel calendario del benchmark, quindi la loro esclusione non degrada il confronto.
+
+!!! info "Come leggere un risultato parziale"
+
+    `partial` non significa *errato*. Il valore porta con sé un'imperfezione nota: può basarsi su prezzi o tassi di cambio
+    mantenuti oltre la soglia di obsolescenza, oppure rispondere a una domanda leggermente diversa — su un calendario con date incomplete
+    o su meno posizioni.
+
+    Il valore e il motivo viaggiano insieme, e vanno letti insieme: un contributo al rischio calcolato
+    con due posizioni escluse descrive un portafoglio in cui quelle due sono rimaste ferme, come la liquidità — non il portafoglio così
+    com'è.
+
+### 🔢 Il numero minimo di osservazioni {: #the-minimum-number-of-observations }
+
+Le funzioni analitiche rifiutano di rispondere anziché rispondere male. Ognuna dichiara il numero minimo di osservazioni di cui ha bisogno;
+sotto tale soglia restituisce `unavailable` con un motivo `insufficient_history`, riportando sia le osservazioni
+disponibili sia il numero richiesto. Il contributo al rischio e il confronto con un benchmark, per esempio, richiedono entrambi almeno 20.
+
+- **Value at Risk** conta le sue finestre composte per orizzonte anziché i suoi rendimenti, quindi un orizzonte più lungo richiede una finestra
+  più lunga — vedi
+  [Value at Risk](../value-at-risk/order-statistic.md#the-observation-count-is-not-the-history-length).
+- **[Correlazione](../correlation.md#how-each-cell-is-computed)** non viene mai rifiutata per uno storico breve. La sua soglia minima — un
+  parametro regolabile, 20 osservazioni per impostazione predefinita — si applica alla matrice nel suo insieme: ogni coppia condivide un unico calendario,
+  quindi sotto la soglia ogni cella restituisce `insufficient` senza alcun coefficiente, in un risultato contrassegnato come `partial`
+  anziché `unavailable`.

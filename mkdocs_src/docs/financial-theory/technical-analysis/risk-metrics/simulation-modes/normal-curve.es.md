@@ -1,6 +1,6 @@
 # 📈 La curva normal (GBM)
 
-## 📈 La curva normal: movimiento browniano geométrico {: #the-process }
+## 📈 Movimiento browniano geométrico {: #the-process }
 
 En el modo *Curva normal (MBG)*, cada trayectoria procede de un **movimiento browniano geométrico**. Para un único activo, el valor $S_t$ evoluciona como
 
@@ -44,9 +44,11 @@ Lo que sí difiere es lo que cada una necesita para ser reproducible y lo que ca
 | Números extraídos de | un generador pseudoaleatorio | una secuencia de baja discrepancia de Sobol |
 | Reproducido por | una semilla aleatoria | un índice de inicio en la secuencia |
 | Número de trayectorias | sin requisito adicional | debe ser una **potencia de dos** |
-| Límite adicional | — | posiciones × días de horizonte como máximo 21 201 — véase [Límites](limits.md#limits) |
+| Límite adicional | — | posiciones × días de horizonte como máximo 21 201 — véase [La secuencia cuasi-Monte Carlo](limits.md#the-quasi-monte-carlo-sequence) |
 
-Ambas son totalmente reproducibles: la misma semilla, o el mismo índice de inicio, regenera las mismas trayectorias. Ninguna acepta el parámetro de la otra: una semilla y un índice de inicio de Sobol son mutuamente excluyentes. La interfaz no ofrece índice de inicio: el paso de simulación entra siempre en la secuencia en 0, tanto en el panel como en la página del activo. Solo la API acepta otro.
+Ambas son totalmente reproducibles: la misma semilla, o el mismo índice de inicio, regenera las mismas trayectorias. Una semilla y un índice de inicio de Sobol son mutuamente excluyentes.
+
+La interfaz no ofrece índice de inicio: el paso de simulación entra siempre en la secuencia en 0, tanto en el panel como en la página del activo. Solo la API acepta otro.
 
 ---
 
@@ -58,12 +60,33 @@ En la curva normal, el modelo lo proporciona la medición, no la elección. Las 
 - las **volatilidades** son las raíces cuadradas de su diagonal, y la **matriz de correlación** es lo que queda una vez dividida esa escala;
 - el escalado a términos anuales usa el factor medido del intervalo observado que se describe en [Anualización observada](../observed-annualization.md), no una convención fija.
 
+```mermaid
+flowchart LR
+    W["rentabilidades<br/>logarítmicas de la ventana"] --> C["covarianza<br/>× f"]
+    C --> V["volatilidades"]
+    C --> R["matriz de correlación"]
+    W --> M["media × f<br/>+ σ²/2"]
+    V --> G["un solo GBM<br/>para todas las posiciones"]
+    R --> G
+    M --> G
+    G --> P["trayectorias: Monte Carlo<br/>o cuasi-Monte Carlo"]
+```
+
 La deriva es el único parámetro que no es simplemente el promedio medido:
 
 $$
 \mu = \bar{r}_{\log} \cdot f + \frac{\sigma^{2}}{2}
 $$
 
-donde $\bar{r}_{\log}$ es la rentabilidad logarítmica media por observación, $f$ el factor de anualización y $\sigma^{2}$ la varianza anual. El término de media varianza es la corrección de convexidad de Itô. El parámetro de deriva del proceso es una tasa de crecimiento *simple* esperada, mientras que lo medido es una rentabilidad *logarítmica* media, y ambas difieren exactamente en la mitad de la varianza; volver a añadirla es lo que hace que el crecimiento logarítmico esperado de las trayectorias simuladas sea igual a la rentabilidad logarítmica media de la ventana. Sin ella, las trayectorias crecerían más despacio que los datos de los que proceden.
+donde $\bar{r}_{\log}$ es la rentabilidad logarítmica media por observación, $f$ el factor de anualización y $\sigma^{2}$ la varianza anual. El término de media varianza es la corrección de convexidad de Itô.
+
+La deriva del proceso es una tasa de crecimiento *simple* esperada, mientras que lo medido es una rentabilidad *logarítmica* media;
+ambas difieren exactamente en la mitad de la varianza. Volver a añadirla hace que el crecimiento logarítmico esperado de las trayectorias simuladas sea igual a la
+rentabilidad logarítmica media de la ventana. Sin ella, las trayectorias crecerían más despacio que los datos de los que proceden.
+
+!!! example "Una ventana que creció un 6 % anual en términos logarítmicos"
+
+    $\bar{r}_{\log} \cdot f = 0.06$ y $\sigma = 0.20$, así que $\sigma^2 / 2 = 0.02$ y $\mu = 0.08$. Las trayectorias simuladas
+    crecen entonces $\mu - \sigma^2/2 = 0.06$ al año en términos logarítmicos, como la ventana.
 
 El efectivo se trata de forma distinta a las posiciones, en todos los modos. Entra en la trayectoria de la cartera con su ponderación y permanece allí: el componente de efectivo **renta exactamente cero** durante todo el horizonte y no aporta variación propia.

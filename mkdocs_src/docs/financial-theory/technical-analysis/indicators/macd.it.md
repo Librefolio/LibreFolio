@@ -8,6 +8,13 @@ Il MACD risponde alla domanda: *"Il trend sta accelerando o sta perdendo forza?"
 
 I trader monitorano l'incrocio tra la linea MACD e la linea del segnale: un crossover rialzista suggerisce un aumento del momentum, uno ribassista suggerisce un esaurimento del movimento. Il MACD **non** indica che il prezzo stia salendo (questo è già visibile); indica se il momentum sta aumentando o diminuendo.
 
+Sul grafico dell'asset la linea MACD, la sua linea del segnale e il suo istogramma sono tracciati sopra il prezzo, su un asse proprio:
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-macd" alt="Grafico dell'asset con il MACD, la sua linea del segnale e l'istogramma"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ---
 
 ## 🔢 Formule Matematiche

@@ -1,6 +1,6 @@
 # 📈 La courbe normale (GBM)
 
-## 📈 La courbe normale : le mouvement brownien géométrique {: #the-process }
+## 📈 Mouvement brownien géométrique {: #the-process }
 
 Dans le mode *Courbe normale (MBG)*, chaque trajectoire provient d'un **mouvement brownien géométrique**. Pour un actif unique, la valeur $S_t$ évolue selon
 
@@ -44,9 +44,11 @@ Ce qui diffère, c'est ce dont chacun a besoin pour être reproductible, et ce q
 | Nombres tirés de | un générateur pseudo-aléatoire | une séquence de Sobol à faible discrépance |
 | Reproduits par | une graine aléatoire | un indice de départ dans la séquence |
 | Nombre de trajectoires | aucune exigence supplémentaire | doit être une **puissance de deux** |
-| Limite supplémentaire | — | positions × jours d'horizon au plus 21 201 — voir [Limites](limits.md#limits) |
+| Limite supplémentaire | — | positions × jours d'horizon au plus 21 201 — voir [La séquence quasi-Monte Carlo](limits.md#the-quasi-monte-carlo-sequence) |
 
-Les deux sont pleinement reproductibles : la même graine, ou le même indice de départ, régénère les mêmes trajectoires. Ni l'un ni l'autre n'accepte le paramètre de l'autre — une graine et un indice de départ de Sobol sont mutuellement exclusifs. L'interface n'offre pas d'indice de départ : l'étape de simulation entre toujours dans la séquence à 0, aussi bien sur le tableau de bord que sur la page d'un actif. Seule l'API en accepte un autre.
+Les deux sont pleinement reproductibles : la même graine, ou le même indice de départ, régénère les mêmes trajectoires. Une graine et un indice de départ de Sobol sont mutuellement exclusifs.
+
+L'interface n'offre pas d'indice de départ : l'étape de simulation entre toujours dans la séquence à 0, aussi bien sur le tableau de bord que sur la page d'un actif. Seule l'API en accepte un autre.
 
 ---
 
@@ -58,12 +60,33 @@ Dans la courbe normale, le modèle est fourni par la mesure plutôt que par le c
 - les **volatilités** sont les racines carrées de sa diagonale, et la **matrice de corrélation** est ce qui reste une fois cette échelle retirée ;
 - la mise à l'échelle annuelle utilise le facteur de durée observée mesuré, décrit dans [Annualisation observée](../observed-annualization.md), non une convention fixe.
 
+```mermaid
+flowchart LR
+    W["rendements<br/>logarithmiques de la fenêtre"] --> C["covariance<br/>× f"]
+    C --> V["volatilités"]
+    C --> R["matrice de corrélation"]
+    W --> M["moyenne × f<br/>+ σ²/2"]
+    V --> G["un seul GBM<br/>pour toutes les positions"]
+    R --> G
+    M --> G
+    G --> P["trajectoires : Monte Carlo<br/>ou quasi-Monte Carlo"]
+```
+
 La dérive est le seul paramètre qui ne soit pas simplement la moyenne mesurée :
 
 $$
 \mu = \bar{r}_{\log} \cdot f + \frac{\sigma^{2}}{2}
 $$
 
-avec $\bar{r}_{\log}$ le rendement logarithmique moyen par observation, $f$ le facteur d'annualisation et $\sigma^{2}$ la variance annuelle. Le terme de demi-variance est la correction de convexité d'Itô. Le paramètre de dérive du processus est un taux de croissance *simple* espéré, tandis que ce qui a été mesuré est un rendement *logarithmique* moyen, et les deux diffèrent d'exactement la moitié de la variance ; le rajouter est ce qui rend la croissance logarithmique espérée des trajectoires simulées égale au rendement logarithmique moyen de la fenêtre. Sans lui, les trajectoires croîtraient plus lentement que les données dont elles proviennent.
+avec $\bar{r}_{\log}$ le rendement logarithmique moyen par observation, $f$ le facteur d'annualisation et $\sigma^{2}$ la variance annuelle. Le terme de demi-variance est la correction de convexité d'Itô.
+
+La dérive du processus est un taux de croissance *simple* espéré, tandis que ce qui a été mesuré est un rendement *logarithmique* moyen ;
+les deux diffèrent d'exactement la moitié de la variance. La rajouter rend la croissance logarithmique espérée des trajectoires simulées égale au
+rendement logarithmique moyen de la fenêtre. Sans elle, les trajectoires croîtraient plus lentement que les données dont elles proviennent.
+
+!!! example "Une fenêtre qui a crû de 6 % par an en termes logarithmiques"
+
+    $\bar{r}_{\log} \cdot f = 0.06$ et $\sigma = 0.20$, donc $\sigma^2 / 2 = 0.02$ et $\mu = 0.08$. Les trajectoires simulées
+    croissent alors de $\mu - \sigma^2/2 = 0.06$ par an en termes logarithmiques, comme la fenêtre.
 
 La liquidité est portée différemment des positions, dans chaque mode. Elle entre dans la trajectoire du portefeuille à son poids et y reste : le compartiment de liquidité **rapporte exactement zéro** sur tout l'horizon et ne contribue à aucune variation propre.

@@ -28,7 +28,11 @@ I depositi e i prelievi non modificano il valore di mercato del tuo portafoglio,
 
 Senza una registrazione accurata di depositi e prelievi, è impossibile distinguere tra i rendimenti *generati* dal portafoglio e i rendimenti *causati* dall'aggiunta o dalla rimozione di liquidità.
 
-Dettaglio sull'importazione da broker: un export relativo solo ai titoli può omettere le gambe di liquidità del conto bancario che hanno finanziato le operazioni o ricevuto i proventi. In tal caso un plugin può generare automaticamente le contropartite di liquidità per mantenere neutrale la liquidità del broker importata: `DEPOSIT + BUY` per un acquisto con liquidità, oppure `SELL + WITHDRAWAL` per una vendita/rimborso. Crédit Agricole non funziona più in questo modo. Il suo plugin importa un set di report: l'export dei titoli ("Lista Movimenti Deposito Titoli") e l'export del conto ("Lista Movimenti Conto") caricati insieme. Le cedole, gli acquisti, i rimborsi e le scadenze vengono importati una sola volta e abbinati alla liquidità indicata dall'export del conto, quindi non vengono generati né `DEPOSIT` né `WITHDRAWAL` di bilanciamento per le gambe abbinate. Il saldo di apertura dell'export Excel del conto inizializza la liquidità, e un periodo senza export del conto diventa una proposta di rettifica della liquidità.
+Dettaglio sull'importazione da broker: un export relativo solo ai titoli può omettere le gambe di liquidità del conto bancario che hanno finanziato le operazioni o ricevuto i proventi. In tal caso un plugin può generare automaticamente le contropartite di liquidità per mantenere neutrale la liquidità del broker importata: `DEPOSIT + BUY` per un acquisto con liquidità, oppure `SELL + WITHDRAWAL` per una vendita/rimborso.
+
+Il plugin Crédit Agricole non ne ha bisogno: importa l'export dei titoli ("Lista Movimenti Deposito Titoli") e l'export del conto ("Lista Movimenti Conto") caricati insieme. Le cedole, gli acquisti, i rimborsi e le scadenze vengono importati una sola volta e abbinati alla liquidità indicata dall'export del conto, quindi non vengono generati né `DEPOSIT` né `WITHDRAWAL` di bilanciamento per le gambe abbinate.
+
+Il saldo di apertura dell'export Excel del conto inizializza la liquidità, e un periodo senza export del conto diventa una proposta di rettifica della liquidità.
 
 !!! tip "Scopri di più"
 

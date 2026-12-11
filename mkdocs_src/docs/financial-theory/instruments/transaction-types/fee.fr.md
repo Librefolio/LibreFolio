@@ -1,5 +1,10 @@
 # ![](../../../static/icons/transactions/fee.png){: width="32" style="vertical-align: middle;" } Frais & impôts ![](../../../static/icons/transactions/tax.png){: width="32" style="vertical-align: middle;" }
 
+<div class="lf-screenshot-carousel" data-carousel="fee-tax" data-carousel-interval="4000" data-show-titles="true">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="transactions" data-name="form-modal-fee" data-title='<img src="/LibreFolio/static/icons/transactions/fee.png" style="width:24px; vertical-align:-5px; margin-right:6px;"> FEE' alt="Frais">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="transactions" data-name="form-modal-tax" data-title='<img src="/LibreFolio/static/icons/transactions/tax.png" style="width:24px; vertical-align:-5px; margin-right:6px;"> TAX' alt="Impôt">
+</div>
+
 Les **frais** et les **impôts** représentent des coûts qui réduisent la valeur de votre portefeuille. Ce sont des types de transactions distincts pour différencier les frais facturés par le courtier des obligations imposées par le gouvernement.
 
 ---

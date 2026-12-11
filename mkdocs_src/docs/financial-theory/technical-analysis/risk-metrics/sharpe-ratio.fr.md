@@ -24,7 +24,12 @@ où :
     r_{period} = (1 + r_{annual})^{1/f} - 1
     $$
 
-    où $f$ est le même facteur d'annualisation que celui qui met à l'échelle la volatilité, mesuré à partir des données observées — voir [Annualisation](#annualization). Ce taux par période est soustrait de chaque rendement de période, et les rendements excédentaires qui en résultent sont ce sur quoi le ratio est construit. L'utilisation du même $f$ que pour la volatilité maintient le numérateur et le dénominateur sur la même période : appliquer un taux calendaire à des rendements de jours de bourse sous-estimerait la charge et, lorsque le taux est positif, flatterait le ratio. La conversion tient compte de la capitalisation : un simple $r_{annual}/f$ traiterait le taux comme s'il ne se capitalisait pas sur l'année.
+    où $f$ est le même facteur d'annualisation que celui qui met à l'échelle la volatilité, mesuré à partir des données observées — voir [Annualisation](#annualization). Ce taux par période est soustrait de chaque rendement de période, et les rendements excédentaires qui en résultent sont ce sur quoi le ratio est construit.
+
+    - **Utiliser le même $f$ que pour la volatilité** maintient le numérateur et le dénominateur sur la même période : un taux
+      calendaire appliqué à des rendements de jours de bourse sous-estimerait la charge et flatterait le ratio.
+    - **La conversion tient compte de la capitalisation** : un simple $r_{annual}/f$ traiterait le taux comme s'il ne se capitalisait pas
+      sur l'année.
 
 ---
 
@@ -43,7 +48,9 @@ La même valeur est utilisée partout où une mesure doit répondre à la questi
 | [Gains contre pertes (Omega)](omega-ratio.md) | La frontière entre gains et déficits | `target_annual_return` |
 | Semi-déviation ([déviation à la baisse](sortino-ratio.md#downside-deviation)) | Le niveau en dessous duquel un rendement est considéré comme un déficit | `target_annual_return` |
 
-Le moteur déclare toujours les deux paramètres séparément ; l'application renseigne les deux à partir de l'unique taux, de sorte qu'un ratio de Sharpe et le ratio de Sortino qui l'accompagne n'appliquent jamais deux taux différents. Les trois signaux glissants du graphique de l'actif qui utilisent un taux — **Ratio de Sharpe glissant**, **Semi-déviation glissante** et **Gains / Pertes glissants (Omega)** — lisent la même valeur : leur paramètre de taux est déclaré avec `x-control: "risk_free_rate"`, de sorte que le graphique affiche le taux du lecteur à la place d'un champ.
+Le moteur déclare les deux paramètres séparément ; l'application renseigne les deux à partir de l'unique taux, de sorte qu'un ratio de Sharpe et le ratio de Sortino qui l'accompagne n'appliquent jamais deux taux différents.
+
+Les trois signaux glissants du graphique de l'actif qui utilisent un taux — **Ratio de Sharpe glissant**, **Semi-déviation glissante** et **Gains / Pertes glissants (Omega)** — lisent la même valeur : leur paramètre de taux est déclaré avec `x-control: "risk_free_rate"`, de sorte que le graphique affiche le taux du lecteur à la place d'un champ.
 
 Les analyses qui utilisent le taux — `historical_kpi`, `asset_set_kpi`, `comparison`, `asset_set_comparison` et `asset_risk_return` — renvoient le taux qui leur a été appliqué dans `metadata.risk_free.annual_rate`. Ce qu'une page affiche comme « le taux utilisé » est lu depuis cet emplacement, et non depuis le champ : entre une modification et la nouvelle réponse, les deux diffèrent.
 
@@ -75,7 +82,7 @@ $$
 
 !!! warning "Une seule constante sur toute la fenêtre"
 
-    Le taux est une valeur annuelle fixe unique appliquée à chaque jour de la période, et non une série historique de taux. Sur une fenêtre qui couvre différents régimes de taux — des années proches de zéro suivies d'années de taux élevés — il s'agit d'une approximation, et la lecture du ratio en hérite. Réglez-le sur le taux qui représente le mieux la période mesurée.
+    Le taux est une valeur annuelle fixe unique appliquée à chaque jour de la période, et non une série historique de taux. Sur une fenêtre qui couvre différents régimes de taux — des années proches de zéro suivies d'années de taux élevés — il s'agit d'une approximation, et le ratio en hérite. Réglez-le sur le taux qui représente le mieux la période mesurée.
 
 ---
 
@@ -89,9 +96,18 @@ $$
 | $1.0 - 2.0$ | D'une à deux unités de rendement excédentaire par unité de volatilité : le rendement excédentaire était supérieur à la volatilité qui l'a produit |
 | $> 2.0$ | Plus de deux unités de rendement excédentaire par unité de volatilité — rare sur de longues périodes, bien moins sur des périodes courtes et favorables |
 
+Dans l'onglet **Risque**, le bloc **Suis-je payé pour ce risque ?** donne le ratio dans sa colonne *Sharpe* : une ligne pour
+le portefeuille, une par position et une pour le benchmark lorsque vous ne le détenez pas, chacune mesurée sur sa propre série.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid" alt="Le bloc Suis-je payé pour ce risque ? du Tableau de bord : un tableau avec le portefeuille, le benchmark et chaque position, avec les colonnes poids, volatilité, rendement annuel, Sortino, Sharpe, bêta et corrélation, et en dessous le graphique risque/rendement avec la ligne en pointillés passant par le losange du benchmark" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 !!! warning "Un même chiffre ne dit pas la même chose"
 
-    Un ratio ne signifie rien s'il est détaché de la fenêtre et de la classe d'actifs sur lesquelles il a été mesuré. Une courte période favorable produit des valeurs qu'un cycle de marché complet ne soutiendrait pas, et les classes d'actifs aux rythmes de rendement différents occupent, par construction, différentes parties de l'échelle. Deux ratios ne sont comparables que lorsqu'ils couvrent la même période et ont été annualisés sur le même facteur observé — voir [Annualisation observée](observed-annualization.md). Le tableau indique ce que le nombre *est*, et non si le résultat était bon : ce jugement nécessite l'objectif pour lequel le portefeuille a été construit.
+    Un ratio ne signifie rien s'il est détaché de la fenêtre et de la classe d'actifs sur lesquelles il a été mesuré. Une courte période favorable produit des valeurs qu'un cycle de marché complet ne soutiendrait pas, et les classes d'actifs aux rythmes de rendement différents occupent, par construction, différentes parties de l'échelle.
+
+    Deux ratios ne sont comparables que lorsqu'ils couvrent la même période et ont été annualisés sur le même facteur observé — voir [Annualisation observée](observed-annualization.md). Le tableau indique ce que le nombre *est*, et non si le résultat était bon : ce jugement nécessite l'objectif pour lequel le portefeuille a été construit.
 
 !!! example "Exemple numérique"
 
@@ -124,6 +140,26 @@ où $N$ est le nombre de rendements de période et $D$ le nombre de jours calend
     Une action cotée quotidiennement fournit environ 252 rendements sur une année civile complète, donc $f \approx 252$ et le fameux $\sqrt{252}$ est retrouvé comme résultat de la mesure plutôt qu'inscrit dans celle-ci. Un instrument valorisé chaque jour calendaire donne plutôt $f \approx 365$, et un fonds valorisé chaque semaine $f \approx 52$.
 
     → Voir **[Annualisation observée](observed-annualization.md)** pour la dérivation et des exemples détaillés.
+
+---
+
+## 🎛️ Équivalent en traitement du signal — Un momentum normalisé par son propre bruit {: #signal-processing-equivalent }
+
+Le signal de graphique **Ratio de Sharpe glissant** est le rapport de deux fenêtres rectangulaires de $w$ observations (90 par défaut)
+sur les mêmes rendements excédentaires :
+
+$$
+S_t^{(w)} = \frac{\text{MA}_w(R - r_{period})_t}{\sigma_t^{(w)}} \times \sqrt{f}
+$$
+
+- **Le numérateur est un momentum.** Pour de petits rendements $\sum R \approx \ln(P_t / P_{t-w})$, la moyenne sur fenêtre est donc
+  proche d'un [taux de variation (ROC)](../indicators/roc.md) sur $w$ observations, divisé par $w$ : un filtre en peigne sur le logarithme
+  du prix, qui répond à sa tendance et annule tout cycle dont la période divise $w$.
+- **Le dénominateur est un contrôle automatique de gain.** Diviser par la [volatilité glissante](volatility.md#signal-processing-equivalent)
+  ramène le momentum au niveau de bruit de la même fenêtre, comme le fait le [NATR](../indicators/natr.md) avec les amplitudes.
+
+La ligne se lit donc comme un rapport signal/bruit : quelle part du mouvement de la fenêtre était de la dérive et quelle part du bruit. Une
+fenêtre dont les rendements sont tous égaux n'a pas de bruit par lequel diviser, et la ligne n'y a pas de valeur.
 
 ---
 

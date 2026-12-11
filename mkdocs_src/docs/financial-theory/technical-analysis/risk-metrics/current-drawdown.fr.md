@@ -22,7 +22,16 @@ $$
 
 !!! info "La position sous le sommet est décidée avec une tolérance"
 
-    Un portefeuille n'est considéré comme sous le sommet que lorsque le repli actuel est négatif **au-delà d'une tolérance numérique**, et non à chaque fraction de cent sous le sommet. La tolérance existe pour absorber le bruit en virgule flottante, afin qu'une valeur indiscernable du sommet soit traitée comme étant au sommet. C'est une protection contre les artefacts arithmétiques, et non un seuil visible par l'utilisateur en dessous duquel une baisse cesse de compter.
+    Un portefeuille n'est considéré comme sous le sommet que lorsque le repli actuel est négatif **au-delà d'une tolérance numérique**, et non à chaque fraction de cent sous le sommet.
+
+    La tolérance existe pour absorber le bruit en virgule flottante, afin qu'une valeur indiscernable du sommet soit traitée comme étant au sommet. C'est une protection contre les artefacts arithmétiques, et non un seuil visible par l'utilisateur en dessous duquel une baisse cesse de compter.
+
+Sur le graphique de l'actif, le signal **Repli depuis le sommet** trace cette valeur pour chaque date, sur un axe distinct :
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-drawdown" alt="Graphique de l'actif avec la ligne Repli depuis le sommet"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 
@@ -39,9 +48,13 @@ Quatre quantités décrivent la position actuelle. Leur comportement lorsque le 
 
 Deux d'entre elles méritent une lecture attentive.
 
-**La durée est comptée depuis le sommet, et non depuis le point bas.** C'est la même convention que celle utilisée par la perte maximale pour sa durée : le chronomètre démarre lorsque le portefeuille quitte son plus haut historique, et non lorsqu'il cesse de chuter. La baisse n'est pas un prélude à la perte — elle est la perte en train de se produire —, si bien que le décompte couvre toute la période passée sous le sommet. Voir [Temps de récupération](max-drawdown.md#recovery-time) pour le même raisonnement appliqué au pire épisode.
+**La durée est comptée depuis le sommet, et non depuis le point bas.** C'est la même convention que celle utilisée par la perte maximale pour sa durée : le chronomètre démarre lorsque le portefeuille quitte son plus haut historique, et non lorsqu'il cesse de chuter.
 
-**La date du pic actuel n'est pas celle du pic du pire épisode.** C'est le plus haut historique le plus récent, que le sommet glissant déplace chaque fois que le portefeuille en établit un nouveau. Un portefeuille à son plus haut historique rapporte donc la date du jour et un repli de durée nulle ; le sommet qui a précédé la chute historique la plus profonde appartient à la [Perte maximale](max-drawdown.md) et est publié séparément.
+La baisse n'est pas un prélude à la perte — elle est la perte en train de se produire —, si bien que le décompte couvre toute la période passée sous le sommet. Voir [Temps de récupération](max-drawdown.md#recovery-time) pour le même raisonnement appliqué au pire épisode.
+
+**La date du pic actuel n'est pas celle du pic du pire épisode.** C'est le plus haut historique le plus récent, que le sommet glissant déplace chaque fois que le portefeuille en établit un nouveau.
+
+Un portefeuille à son plus haut historique rapporte donc la date du jour et un repli de durée nulle ; le sommet qui a précédé la chute historique la plus profonde appartient à la [Perte maximale](max-drawdown.md) et est publié séparément.
 
 ---
 
@@ -53,7 +66,11 @@ $$
 \text{Gain requis} = \frac{1}{1 + DD} - 1 = \frac{-DD}{1 + DD}
 $$
 
-Les deux formes sont la même expression — la seconde est la première avec la fraction combinée — et la [Perte maximale](max-drawdown.md) explique l'asymétrie que cela crée, avec les valeurs calculées. La seconde forme est celle qui est évaluée : sur un faible repli, elle garde le gain précis, alors que la première perd des chiffres en soustrayant $1$ d'un nombre très proche de $1$. La valeur « restant pour revenir au sommet » et le [gain du point bas au sommet](max-drawdown.md#recovery-time) de la perte maximale sont calculés par une seule fonction partagée, de sorte que les deux ne peuvent jamais suivre des formules différentes.
+Les deux formes sont la même expression — la seconde est la première avec la fraction combinée — et la [Perte maximale](max-drawdown.md) explique l'asymétrie que cela crée, avec les valeurs calculées.
+
+La seconde forme est celle qui est évaluée : sur un faible repli, elle garde le gain précis, alors que la première perd des chiffres en soustrayant $1$ d'un nombre très proche de $1$.
+
+La valeur « restant pour revenir au sommet » et le [gain du point bas au sommet](max-drawdown.md#recovery-time) de la perte maximale sont calculés par une seule fonction partagée, de sorte que les deux ne peuvent jamais suivre des formules différentes.
 
 Une perte totale n'a pas de gain de récupération fini : à $DD = -100\%$ le dénominateur $1 + DD$ est nul. La valeur « restant pour revenir au sommet » est alors laissée sans nombre plutôt que d'en recevoir un infini, et le résultat porte un avertissement qui en donne la raison.
 
@@ -72,9 +89,31 @@ Une perte totale n'a pas de gain de récupération fini : à $DD = -100\%$ le d�
 
 Le repli actuel répond à la question *où en suis-je, par rapport à mon propre meilleur résultat ?* — une question à laquelle aucune mesure de rendement ne répond, car un rendement mesure un trajet entre deux dates choisies, tandis que celui-ci mesure une distance à un sommet que le portefeuille a lui-même établi.
 
-Lus ensemble, les quatre quantités décrivent une position plutôt qu'un score : **de combien** sous le sommet, **depuis quand**, et **combien** manque encore. La durée est souvent la plus révélatrice des deux : une baisse modeste qui perdure longtemps est une expérience différente d'une baisse plus profonde entamée la semaine dernière, et la profondeur seule ne permet pas de les distinguer. C'est cette combinaison de profondeur et de persistance que l'[Indice d'Ulcer](ulcer-index.md) entreprend de résumer en un seul nombre.
+Lus ensemble, les quatre quantités décrivent une position plutôt qu'un score : **de combien** sous le sommet, **depuis quand**, et **combien** manque encore.
+
+La durée est souvent la plus révélatrice des deux : une baisse modeste qui perdure longtemps est une expérience différente d'une baisse plus profonde entamée la semaine dernière, et la profondeur seule ne permet pas de les distinguer.
+
+C'est cette combinaison de profondeur et de persistance que l'[Indice d'Ulcer](ulcer-index.md) entreprend de résumer en un seul nombre.
 
 Parce qu'il est mesuré par rapport au sommet glissant, l'indicateur présente une asymétrie qui lui est propre : il s'améliore à mesure que le portefeuille progresse et se réinitialise à zéro dès qu'un nouveau sommet est établi, même si ce nouveau sommet n'est dépassé que de très peu.
+
+---
+
+## 🎛️ Équivalent en traitement du signal — Un détecteur de crête à maintien {: #signal-processing-equivalent }
+
+Le maximum glissant $\max_{\tau \le t} W_\tau$ est un **détecteur de crête à maintien infini** : il suit la série
+à la hausse et, lorsque la série recule, il maintient le dernier sommet sans aucune décroissance. Le signal de graphique **Repli depuis le sommet**
+trace la série divisée par cette enveloppe, moins un :
+
+$$
+DD_t = \frac{W_t}{\max_{\tau \le t} W_\tau} - 1
+$$
+
+C'est un filtre causal et non linéaire, sans fenêtre. La bande supérieure du [canal de Donchian](../indicators/donchian-channels.md)
+est le même genre de maximum, sur les plus hauts et sur une fenêtre finie : elle oublie donc un ancien sommet après $N$ observations ;
+le repli, lui, n'en oublie jamais un, et sa ligne ne revient à zéro qu'à un nouveau plus haut.
+
+Son unique option, **Historique complet** (activée par défaut), cherche le sommet dans tout l'historique, et pas seulement dans la période visible.
 
 ---
 
@@ -90,7 +129,9 @@ Parce qu'il est mesuré par rapport au sommet glissant, l'indicateur présente u
 
 !!! warning "Il hérite de la série sur laquelle il a été calculé"
 
-    La série sous le sommet est construite à partir des mêmes rendements que le reste de l'analyse, sur la même fenêtre d'observation. Une fenêtre plus courte ne peut contenir que les sommets qu'elle a vus : un portefeuille analysé sur une fenêtre récente peut apparaître proche de son sommet simplement parce que le sommet plus élevé se situe avant la date de début. Chaque résultat publie la fenêtre utilisée, son nombre d'observations et la base sur laquelle les rendements ont été calculés. Voir [Qualité des données](data-quality/index.md).
+    La série sous le sommet est construite à partir des mêmes rendements que le reste de l'analyse, sur la même fenêtre d'observation. Une fenêtre plus courte ne peut contenir que les sommets qu'elle a vus : un portefeuille analysé sur une fenêtre récente peut apparaître proche de son sommet simplement parce que le sommet plus élevé se situe avant la date de début.
+
+    Chaque résultat publie la fenêtre utilisée, son nombre d'observations et la base sur laquelle les rendements ont été calculés. Voir [Qualité des données](data-quality/index.md).
 
 ---
 

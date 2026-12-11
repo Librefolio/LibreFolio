@@ -32,25 +32,35 @@ La moyenne pondère donc cette observation située à la frontière par la fract
 
 ---
 
-## 📐 La correction, et ce qu'elle fait à votre chiffre {: #the-correction }
+## 📐 L'estimateur cohérent {: #the-correction }
 
-Il s'agit d'une modification d'un chiffre que vous avez peut-être déjà vu. L'estimateur précédent prenait une moyenne **uniforme** sur la queue ; l'actuel applique la pondération fractionnaire décrite ci-dessus.
+Le calcul est l'estimateur cohérent d'Acerbi et Tasche (Rockafellar et Uryasev). Avec les $T$ pertes triées de la pire à la moins grave,
+$m = (1 - c) \cdot T$ et $k = \lfloor m \rfloor$ :
 
-!!! warning "Le nouveau chiffre n'est pas simplement différent — il est moins optimiste"
+$$
+CVaR_c = \frac{1}{m} \left( \sum_{j=1}^{k} L_{(j)} + (m - k)\, L_{(k+1)} \right)
+$$
 
-    La correction déplace la VaR conditionnelle **à la hausse à chaque niveau de confiance**, dans chaque échantillon d'une étude de mesure portant sur 2 000 séries simulées : 2 000 sur 2 000, sans une seule exception, dans un sens comme dans l'autre.
+la somme des $k$ pires pertes plus la fraction $m - k$ de la suivante, divisée par $m$.
 
-    C'est précisément là l'essentiel. Le chiffre précédent **sous-estimait la queue** : il rapportait le cas défavorable moyen comme plus modéré que ne l'indiquaient les données. Un utilisateur qui voit ce chiffre augmenter n'assiste pas à une nouvelle méthodologie produisant une différence arbitraire — il voit une estimation optimiste remplacée par une estimation exacte.
+!!! example "250 jours à 95 %"
 
-L'ampleur de l'ancienne sous-estimation a été mesurée à environ **0,27 %** sur les 2 000 échantillons de cette étude (le code documente cela comme le biais de l'estimateur précédent).
+    $m = 12.5$ et $k = 12$ : les douze pires pertes comptent en entier, la 13e compte pour moitié, et le total est divisé
+    par 12,5.
 
-**Le décalage devrait s'accentuer avec le niveau de confiance**, et la raison découle du mécanisme : plus le niveau est élevé, moins il y a d'observations dans la queue, de sorte que celle qui n'est incluse qu'en partie porte une part plus grande de la moyenne. À 99 %, une poignée d'observations décide du chiffre, et une erreur de pondération sur l'une d'elles déplace le résultat davantage qu'à 90 %.
+!!! warning "Une moyenne uniforme lit la queue comme moins profonde"
 
-!!! info "Le chiffre corrigé est l'estimateur cohérent"
+    Compter l'observation de frontière en entier donne à chaque observation de la queue le même poids, et cette observation est la
+    plus petite perte de la queue. Sur 2 000 séries simulées, la moyenne uniforme est ressortie plus basse que la moyenne cohérente
+    dans chaque série, d'environ 0,27 % de sa valeur en moyenne : elle présente le cas défavorable moyen comme plus doux que ne le disent les données.
 
-    Le calcul actuel est l'estimateur cohérent d'Acerbi et Tasche (Rockafellar et Uryasev) : la somme des $k = \lfloor m \rfloor$ pertes les plus mauvaises plus la fraction $m - k$ de la suivante, divisée par $m = (1 - \text{confidence}) \times T$.
+L'écart entre les deux croît avec le niveau de confiance : plus le niveau est élevé, moins il y a d'observations dans la queue,
+et l'unique observation partiellement incluse porte donc une part plus grande de la moyenne. À 99 %, une poignée d'observations décide
+du chiffre.
 
-Le chiffre du seuil change lui aussi, mais sous une condition bien plus étroite : la [valeur à risque](value-at-risk/index.md) rapportée en regard de celle-ci ne change que lorsque le nombre d'observations est divisible de la manière qu'exige le niveau de confiance, et là où elle change, elle saute d'une observation entière plutôt que de varier légèrement. La règle, et la façon de vérifier un cas particulier, sont exposées dans [ce que la correction change](value-at-risk/order-statistic.md#what-the-correction-changes). Ce sont deux changements distincts qui coïncident : celui-ci concerne la manière de moyenner la queue, non l'endroit où elle commence.
+La [valeur à risque](value-at-risk/index.md) à côté de ce chiffre est l'observation en position $\lceil m \rceil$ — voir
+[Quelle observation est la VaR](value-at-risk/order-statistic.md#what-the-correction-changes). Les deux répondent à des questions
+différentes : celui-ci à la manière dont la queue est moyennée, celle-là à l'endroit où la queue commence.
 
 ---
 

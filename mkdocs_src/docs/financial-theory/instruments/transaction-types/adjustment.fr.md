@@ -34,7 +34,9 @@ Exemples importés : les instantanés `patrimonio` d'Intesa Sanpaolo utilisent d
 
 !!! note "Promouvoir en transfert d'actif"
 
-    Deux lignes `ADJUSTMENT` avec des **quantités opposées**, le **même actif** et des **courtiers différents** peuvent être **promues** en une paire de transferts d'actif. C'est utile lorsque vous avez d'abord enregistré des ajustements séparés et que vous souhaitez ensuite les lier comme un transfert. Aucune des deux lignes ne peut être liée à un événement d'actif, une division par exemple : un transfert ne peut pas porter ce lien, donc LibreFolio ne suggère ni n'accepte une telle promotion.
+    Deux lignes `ADJUSTMENT` avec des **quantités opposées**, le **même actif** et des **courtiers différents** peuvent être **promues** en une paire de transferts d'actif : utile lorsque vous avez enregistré deux ajustements et souhaitez ensuite les lier comme un transfert.
+
+    Aucune des deux lignes ne peut être liée à un événement d'actif, une division par exemple : un transfert ne peut pas porter ce lien, donc LibreFolio ne suggère ni n'accepte une telle promotion.
 
 ---
 
@@ -43,10 +45,15 @@ Exemples importés : les instantanés `patrimonio` d'Intesa Sanpaolo utilisent d
 Les ajustements à quantité positive **augmentent** le nombre de lots (FIFO). Le coût de base
 des lots créés par un ajustement dépend de la présence ou non d'un **Override du coût de base** :
 
-- **Avec override** : la valeur spécifiée est utilisée comme **coût d'acquisition par unité** (PRU — prix de revient unitaire), dans la devise du coût de base, qui est aussi la devise du lot FIFO ouvert par l'ajustement (et non la devise de la ligne elle-même, souvent vide puisqu'un ajustement ne déplace aucune trésorerie) ; un override **nul** enregistre une acquisition gratuite, comme un airdrop
-- **Sans override** : le lot FIFO s'ouvre à coût nul, mais le prix de revient unitaire (PRU) traite le coût comme **inconnu**, et non comme gratuit : les unités rejoignent la position sans coût, son PRU reste incomplet jusqu'à la clôture de la position, le tableau de bord affiche son coût moyen et son P&L latent comme indisponibles, et un avertissement de qualité des données nomme l'actif (voir [Override du coût de base](../../technical-analysis/performance-metrics/weighted-average-cost.md#cost-basis-override))
+- **Avec override** : la valeur est le **coût d'acquisition par unité** (PRU — prix de revient unitaire), dans la devise du coût de base lui-même. Un override **nul** enregistre une acquisition gratuite, comme un airdrop.
+    - Le lot FIFO ouvert par l'ajustement prend aussi cette devise, et non celle de la ligne, souvent vide puisqu'un ajustement ne déplace aucune trésorerie.
+- **Sans override** : le lot FIFO s'ouvre à coût nul, mais le prix de revient unitaire (PRU) traite le coût comme **inconnu**, et non comme gratuit ([Override du coût de base](../../technical-analysis/performance-metrics/weighted-average-cost.md#cost-basis-override)) :
+    - les unités rejoignent la position sans coût, et son PRU reste incomplet jusqu'à la clôture de la position ;
+    - le tableau de bord affiche son coût moyen et son P&L latent comme indisponibles, et un avertissement de qualité des données nomme l'actif.
 
-Un ajustement positif ne peut pas être enregistré sans coût de base : saisissez-en un, ou choisissez **Auto**, qui enregistre le coût moyen de la position que les unités rejoignent. Si cette position ne détient aucune unité à cette date, ou détient des unités dont aucune n'a un coût connu, Auto refuse la ligne et n'enregistre rien : saisissez le coût vous-même. Deux catégories de lignes peuvent encore en être dépourvues : un ajustement lié à une **division**, qu'Auto enregistre sans coût de base car la division conserve le coût déjà détenu et le répartit sur la nouvelle quantité, et les lignes enregistrées avant que le coût de base ne devienne obligatoire.
+Un ajustement positif ne peut pas être enregistré sans coût de base : saisissez-en un, ou choisissez **Auto**, qui enregistre le coût moyen de la position que les unités rejoignent. Si cette position ne détient aucune unité à cette date, ou détient des unités dont aucune n'a un coût connu, Auto refuse la ligne : saisissez le coût vous-même.
+
+Un ajustement lié à une **division** est le seul enregistré sans coût de base : la division conserve le coût déjà détenu et le répartit sur la nouvelle quantité.
 
 !!! info "Valeur par unité"
 
@@ -61,7 +68,8 @@ Les ajustements à quantité négative **diminuent** la position : unités donn�
 
 - **Capital et rendements** : aucun capital ne sort, l'ajustement n'est donc pas un flux pour la [base de capital](../../technical-analysis/performance-metrics/portfolio-engine/deposited-capital/outgoing-adjustments.md#outgoing-adjustments), le TWRR ou le MWRR : la valeur des unités sort de la NAV, et les rendements l'interprètent comme une perte.
 - **Coût moyen** : la position abandonne le coût moyen de ces unités, le prix de revient unitaire (PRU) de ce qui reste ne change donc pas.
-- **P&L réalisé** : les unités partent à **zéro**, l'ajustement réalise donc l'opposé de leur coût, $-q \times \text{AverageCost}$ sur le tableau de bord. Les lots consomment les lots ouverts du courtier dans l'ordre de la [méthode d'appariement](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md#fifo-or-lifo), comme lors d'une vente, et les clôturent à zéro : $q$ unités prélevées sur un lot réalisent $-q \times \text{LotUnitCost}$, sans produit de cession.
+- **P&L réalisé** : les unités partent à **zéro**, l'ajustement réalise donc l'opposé de leur coût, $-q \times \text{AverageCost}$ sur le tableau de bord.
+- **Lots** : l'ajustement consomme les lots ouverts du courtier dans l'ordre de la [méthode d'appariement](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md#fifo-or-lifo), comme lors d'une vente, et les clôture à zéro : $q$ unités prélevées sur un lot réalisent $-q \times \text{LotUnitCost}$, sans produit de cession.
 
 Pour enregistrer des unités parties contre de l'argent, utilisez une **Vente**. L'API refuse un coût de base sur un ajustement sortant (`costBasisNotAllowed`). Un ajustement lié à une **division** est l'exception : la division ne fait que répartir le coût déjà détenu sur la nouvelle quantité et ne réalise rien.
 
@@ -76,11 +84,14 @@ Pour enregistrer des unités parties contre de l'argent, utilisez une **Vente**.
 
 ??? info "Données d'une version antérieure"
 
-    Un ajustement sortant enregistré par une version antérieure peut encore porter un coût de base. Il reste en base de données et est ignoré : l'ajustement n'a pas de valeur.
+    - Un ajustement positif enregistré par une version antérieure peut n'avoir aucun coût de base : son coût compte comme inconnu, comme pour tout ajustement sans override.
+    - Un ajustement sortant enregistré par une version antérieure peut encore porter un coût de base. Il reste en base de données et est ignoré : l'ajustement n'a pas de valeur.
 
 ### 🏦 Coût de base automatique sur les transferts et les initialisations
 
-Lors d'un transfert d'actifs entre courtiers, LibreFolio **calcule automatiquement** l'Override du coût de base du côté récepteur à partir du **prix de revient unitaire (PRU)** de la position du courtier source. Les initialisations issues d'un import de courtier peuvent plutôt le définir directement depuis le rapport source. La valeur est toujours **par unité**, et non la valeur totale de la position ; pour un instantané de valeur fiscale totale \(C\) et de quantité \(q\), les plugins stockent :
+Lors d'un transfert d'actifs entre courtiers, LibreFolio **calcule automatiquement** l'Override du coût de base du côté récepteur à partir du **prix de revient unitaire (PRU)** de la position du courtier source. Les initialisations issues d'un import de courtier peuvent plutôt le définir directement depuis le rapport source.
+
+La valeur est toujours **par unité**, et non la valeur totale de la position ; pour un instantané de valeur fiscale totale \(C\) et de quantité \(q\), les plugins stockent :
 
 $$\text{Override du coût de base} = \frac{C}{q}$$
 
