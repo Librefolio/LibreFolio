@@ -59,7 +59,7 @@
 import {existsSync, readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {describe, expect, it} from 'vitest';
+import {beforeAll, describe, expect, it} from 'vitest';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 /** `__tests__` → `utils` → `lib` → `src` → `frontend` */
@@ -445,17 +445,27 @@ describe('contract K2 — primaryAssetType behaviour', () => {
      * that must genuinely *call* the function — behaviour cannot be scraped.
      *
      * A missing `generated.ts` is reported, not skipped: in a summary line a skipped
-     * assertion about K2 and a satisfied one are the same absence of red.
+     * assertion about K2 and a satisfied one are the same absence of red. A failed
+     * `beforeAll` fails this block, with its message, and the file and the run with it;
+     * Vitest lists the block's two tests as skipped under the failed suite.
+     *
+     * The import is the block's setup, in `beforeAll` with a budget of its own, never in a
+     * test's 5 s: `assetTypes.ts` brings `generated.ts`, some 32 000 lines of schemas, and
+     * under the coverage build (Istanbul instruments every module it loads) on a loaded
+     * machine its first import alone took more than 5 s — the first test timed out, the
+     * second, served from the module cache, passed.
      */
-    async function importPrimaryAssetType(): Promise<(type: string | null | undefined) => string> {
+    const IMPORT_BUDGET_MS = 60_000;
+    let primaryAssetType: (type: string | null | undefined) => string;
+
+    beforeAll(async () => {
         expect(existsSync(GENERATED_TS), 'src/lib/api/generated.ts is absent, so assetTypes.ts cannot be imported and this contract cannot be exercised. Run `./dev.py api sync`.').toBe(true);
         const module = await import('../assetTypes');
         expect(typeof module.primaryAssetType, 'src/lib/utils/assetTypes.ts no longer exports primaryAssetType: contract K2 has moved or gone.').toBe('function');
-        return module.primaryAssetType;
-    }
+        primaryAssetType = module.primaryAssetType;
+    }, IMPORT_BUDGET_MS);
 
-    it('returns an upper-case value for every spelling a caller can hand it', async () => {
-        const primaryAssetType = await importPrimaryAssetType();
+    it('returns an upper-case value for every spelling a caller can hand it', () => {
         const inputs = [
             ...ASSET_TYPES,
             ...ASSET_TYPES.map((type) => type.toLowerCase()),
@@ -475,8 +485,7 @@ describe('contract K2 — primaryAssetType behaviour', () => {
         ).toEqual([]);
     });
 
-    it('folds nullish and blank input to OTHER, never to the empty string', async () => {
-        const primaryAssetType = await importPrimaryAssetType();
+    it('folds nullish and blank input to OTHER, never to the empty string', () => {
         for (const input of [null, undefined, '', '   ']) {
             expect(
                 primaryAssetType(input),
