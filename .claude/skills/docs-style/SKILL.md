@@ -187,6 +187,48 @@ the main content of a section in an admonition.
 
 ---
 
+### 11. A sequence of steps reads as one path
+
+Steps the reader follows in order (the first start, how to import, a broker's export, a setup) are one path:
+
+- **One section of the menu per path**, named for what the path achieves (*First start*, *How to Import*), with the
+  steps inside it, numbered in the title and in the menu (*1. Register Your Account*). What is not a step (the
+  installation pages beside the first start, an overview) goes in its own section or before the steps.
+- **Each step page ends with a previous/next bar** to the step before and the step after. The first step's
+  *previous* is the path's overview (or nothing); the last step's *next* is what the reader does after the path.
+
+```markdown
+<nav class="lf-step-nav" markdown>
+[← 1. Register Your Account](register.md){ .lf-step-nav__prev }
+[3. Welcome Setup & Quick Tour →](welcome.md){ .lf-step-nav__next }
+</nav>
+```
+
+The bar is styled by `static/extra.css`; the link texts are the target pages' titles, translated with the page.
+
+### 12. A setting or a variable: name, what it does, default, where it is explained
+
+A page that lists environment variables or settings gives each one its own heading (the name, in code), one or two
+sentences on what it does and when to change it, `**Default**: …`, then the link to the page that explains it in
+depth. The detail (valid values, side effects) follows, short. Model: `admin/configuration/protections`. The reader
+scans the headings, reads the default, and only follows the link when the option matters to them.
+
+### 13. A theory page shows the idea from every angle it has
+
+An indicator or a signal is explained from three angles, each in its own section: **💡 Financial Meaning** (what it
+says about the price and how a trader reads it), **🔢 Mathematical Formula** (the formula and its parameters), and
+**🎛️ Signal Processing Equivalent** (the same computation as a filter: what it passes, what it cuts, its lag).
+Seeing one computation from three sides is what makes it click. Model: `financial-theory/technical-analysis/
+indicators/ema`. A new indicator or signal page has all three; when one angle really has nothing to add, leave it
+out rather than invent one.
+
+### 14. The option we recommend stands out
+
+A table that compares options, one of which we recommend, highlights that row: put
+`<span class="lf-recommended"></span>` at the start of one of its cells and the row takes the accent tint
+(`static/extra.css`). Model: the level table of `admin/service_exposure`. One recommended row per table, and the
+text says why.
+
 ## Shape of a user page
 
 ```markdown
@@ -262,9 +304,10 @@ mkdocs_src/
 
 ### Headings
 
-- H1–H3 carry **one** emoji at the start. A page whose title shows a transaction type icon
-  (`static/icons/transactions/*.png`) has the icon **instead** of the emoji, never both. `extra.css` draws that icon
-  in a rounded box on the panel colour, as the app's transaction form does.
+- H1–H3 carry **one** emoji at the start. A page whose title shows a transaction or asset type icon
+  (`static/icons/transactions/*.png`, `static/icons/asset-types/*.png`) has the icon **instead** of the emoji, never
+  both. `extra.css` draws those icons in a rounded box on the panel colour, as the app's transaction form does, so
+  they read on both themes.
 - Go no deeper than H3 in a user page; a fourth level means the page should be split.
 
 ### Admonitions — the empty line is mandatory
@@ -350,6 +393,19 @@ shows the shape. If the text and the picture say the same thing, cut the text.
   (`financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/`) gives the formula of a lot's total return, then
   the chart, then one sentence that ties the two: *«The Value / Return comparison chart, switched to Return mode, plots
   exactly this percentage.»* The image is where the reader meets the formula on screen.
+
+- **Show it where the reader chooses.** A page that introduces its sub-pages (an index, an overview) gives each
+  sub-page's section its shot, or a carousel of its states, and then the link. The sub-page may show it again: here
+  the image tells the reader at once what the sub-page is about, and whether it is what they are looking for. ❌
+  `user/dashboard/charts/` named its three charts and only linked them. ✅ Each chart's section: one sentence, the
+  carousel of its modes, the link.
+- **A shot that exists is used.** Before leaving a section about something on screen without an image, look in the
+  gallery: if the shot is there, put it in. If it is not, decide whether one would show the idea; if it would, add it
+  to the gallery spec or leave the placeholder (see «Gallery images») and say so in your report. Never leave a
+  section bare because nobody looked.
+- **A single image stands centred.** An image that is neither beside another nor in a carousel is centred on the
+  page: a screenshot alone in its paragraph is centred by `static/extra.css`, and a `screenshot-container` carries
+  `margin: 1rem auto`. Never float a lone image to the left.
 
 #### How many
 
@@ -484,6 +540,10 @@ then the public site's. The loader picks the reader's language and theme.
 - [ ] A page about a screen shows it, one shot per subject and none twice; text under an image or diagram tells
       what it means, never what it shows; every `data-name` is known to the gallery (rule 10).
 - [ ] Each section opens with what the reader does (rule 5).
+- [ ] An overview shows each sub-page's shot before its link; a lone image is centred (rule 10).
+- [ ] Steps of one path are grouped and numbered, each with its previous/next bar (rule 11).
+- [ ] Settings and variables: heading, what it does, default, link (rule 12); a recommended option highlighted (rule 14).
+- [ ] An indicator or signal page: financial meaning, formula, signal processing equivalent (rule 13).
 - [ ] Nothing the reader never notices (rule 6); each fact once (rule 7).
 - [ ] An example with invented numbers for each non-obvious idea (rule 8).
 - [ ] `./dev.py mkdocs build` (strict) and `./dev.py mkdocs check-links` green; nav in four languages if a page was
