@@ -140,6 +140,24 @@ risk pages (the parameter is declared with `x-control: "risk_free_rate"`), not a
 
 ---
 
+## 🎛️ Signal Processing Equivalent — The Two Rectified Halves, Compared {: #signal-processing-equivalent }
+
+The rolling Omega splits each excess return into its two **half-wave rectified** parts, sums each over the same
+rectangular window, and divides one sum by the other:
+
+$$
+\Omega_t^{(w)} = \frac{\sum_{i} \max(R_i - \tau,\ 0)}{\sum_{i} \max(\tau - R_i,\ 0)}, \qquad i = t-w+1, \dots, t
+$$
+
+This is how the [RSI](../indicators/rsi.md) is built, on returns instead of price changes: at a threshold of zero,
+Omega plays the part of its relative strength $RS$. On the RSI's scale, $100\,\Omega / (1 + \Omega)$, the example
+above ($\Omega \approx 2.33$) sits at 70, the overbought line.
+
+The [RSI page](../indicators/rsi.md) smooths each half with Wilder's exponential average instead: the boxcar forgets a
+large day all at once after $w$ observations, where the RSI lets it fade.
+
+---
+
 ## ➖ When It Is Blank {: #when-it-is-blank }
 
 Omega is undefined — `null`, shown as «—» — when **no observation fell below the threshold**: the denominator is zero,

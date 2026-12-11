@@ -24,6 +24,13 @@ At a new high-water mark the last wealth value *is* the running peak, so the rat
 
     A portfolio counts as underwater only when the current drawdown is negative **beyond a numerical tolerance**, not at every fraction of a cent below the peak. The tolerance exists to absorb floating-point noise, so that a value indistinguishable from the peak is treated as being at the peak. It is a guard against arithmetic artefacts, not a user-facing threshold below which a decline stops mattering.
 
+On the asset chart the signal **Underwater Drawdown** draws this value for every date, on an axis of its own:
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-drawdown" alt="Asset chart with the Underwater Drawdown line"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ---
 
 ## 📅 What Is Published {: #what-is-published }
@@ -75,6 +82,24 @@ The current drawdown answers *where am I, relative to my own best result?* — a
 Read together, the four quantities describe a position rather than a score: **how far** below the peak, **since when**, and **how much** is still missing. The duration is often the more revealing of the two: a modest decline that has persisted for a long time is a different experience from a deeper one that opened last week, and the depth alone cannot tell them apart. That combination of depth and persistence is what the [Ulcer Index](ulcer-index.md) sets out to summarise in a single number.
 
 Because it is measured against the running peak, the figure has a built-in asymmetry of its own: it improves as the portfolio rises and resets to zero the moment a new peak is set, however slightly that peak is exceeded.
+
+---
+
+## 🎛️ Signal Processing Equivalent — A Peak-Hold Detector {: #signal-processing-equivalent }
+
+The running maximum $\max_{\tau \le t} V_\tau$ is a **peak-hold detector with infinite hold**: it follows the series
+up, and when the series falls it holds the last peak without any decay. The chart signal **Underwater Drawdown**
+plots the series divided by that envelope, minus one:
+
+$$
+DD_t = \frac{V_t}{\max_{\tau \le t} V_\tau} - 1
+$$
+
+It is a causal, nonlinear filter with no window. The [Donchian channel](../indicators/donchian-channels.md) upper band
+is the same kind of maximum, on the highs and over a finite window, so it forgets an old peak after $N$ observations;
+the drawdown never forgets one, so its line returns to zero only at a new high.
+
+Its one option, **Full History** (on by default), looks for the peak in the whole history, not only in the visible period.
 
 ---
 

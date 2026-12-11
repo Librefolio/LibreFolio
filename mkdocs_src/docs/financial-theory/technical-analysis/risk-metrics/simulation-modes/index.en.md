@@ -21,7 +21,7 @@ panel for that one asset, with the same five modes.
 
 | Mode | How the paths are made | Assumption added to the history |
 |---|---|---|
-| **Reshuffled history** — *Recommended*, the default | [Joint block bootstrap](bootstrap.md#block-bootstrap) | None: your own returns, reordered in blocks |
+| <span class="lf-recommended"></span>**Reshuffled history** — *Recommended*, the default | [Joint block bootstrap](bootstrap.md#block-bootstrap) | None: your own returns, reordered in blocks |
 | **Calm market** | Joint block bootstrap with a [regime](regimes.md#prescribed-regimes) | Swings reduced by 30% for the whole horizon |
 | **Prolonged crisis** | Joint block bootstrap with a regime | Swings ×2.5 and a level falling 20% a year, for 14 months |
 | **Shock and recovery** | Joint block bootstrap with a regime | A 35% drop over the first two months, then the history as it was |

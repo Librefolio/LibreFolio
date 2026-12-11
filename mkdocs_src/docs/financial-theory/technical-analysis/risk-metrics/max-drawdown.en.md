@@ -140,6 +140,9 @@ A drawdown chart plots $DD_t$ over time. It's always zero or negative, touching 
 - See how frequently drawdowns occur
 - Compare recovery patterns across different strategies
 
+On the asset chart this is the signal **Underwater Drawdown**. Seen as a filter, it divides the series by a peak-hold
+detector — see [Current Drawdown](current-drawdown.md#signal-processing-equivalent).
+
 ---
 
 ## 🔗 Related {: #related }

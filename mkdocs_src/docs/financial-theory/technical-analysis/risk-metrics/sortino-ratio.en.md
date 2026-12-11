@@ -110,6 +110,26 @@ LibreFolio uses the **threshold convention with the $N$ divisor** — the formul
 
 ---
 
+## 🎛️ Signal Processing Equivalent — A Half-Wave RMS Detector {: #signal-processing-equivalent }
+
+The chart signal **Rolling Semi-deviation** keeps only the part of each return below the target, squares it, averages
+it over a rectangular window of $w$ observations (30 by default) and takes the root:
+
+$$
+d_t^{(w)} = \sqrt{\frac{1}{w}\sum_{i=t-w+1}^{t} \min(R_i - R_f,\ 0)^2}\ \times \sqrt{f}
+$$
+
+The $\min(\cdot, 0)$ is a **half-wave rectifier**: the upper half of the wave is cut before the power is measured, so a
+rally adds nothing and a fall adds its square. The divisor is the whole window $w$, not the count of falls — the
+convention of [Two Downside Conventions](#two-downside-conventions) — so a window without a single shortfall reads
+zero, a defined value.
+
+Against the [rolling volatility](volatility.md#signal-processing-equivalent), which measures the energy of both halves
+around their mean, the gap between the two lines reads the asymmetry of the window. For returns spread evenly around
+the target, the semi-deviation is about $\sigma/\sqrt{2}$; well below that, the energy sat in the rises.
+
+---
+
 ## ⚠️ Limitations {: #limitations }
 
 !!! warning "Small sample bias"

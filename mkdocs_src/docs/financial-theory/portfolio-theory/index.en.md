@@ -38,9 +38,19 @@ Any portfolio **below** the frontier is suboptimal — you could get higher retu
 
 The mathematical foundation of "don't put all your eggs in one basket." How combining assets with imperfect correlation reduces portfolio variance — and the limits of diversification against systematic risk.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-diversification" alt="The Am I as diversified as I think? block of the Dashboard's Risk tab"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### ⚖️ [Asset Allocation](asset-allocation.md)
 
 Strategic vs tactical allocation, glide paths, target-date strategies, and the art of rebalancing. How to decide *how much* of each asset class to hold.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="allocation-tab" alt="The Dashboard's Allocation tab"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### 📊 [Risk Metrics](../technical-analysis/risk-metrics/index.md)
 
@@ -50,6 +60,11 @@ Quantitative measures of portfolio risk. From standard deviation to Sharpe ratio
 - **[Sortino Ratio](../technical-analysis/risk-metrics/sortino-ratio.md)** — Risk-adjusted return (downside only)
 - **[Max Drawdown](../technical-analysis/risk-metrics/max-drawdown.md)** — Worst peak-to-trough decline
 - **[Volatility](../technical-analysis/risk-metrics/volatility.md)** — Standard deviation of returns
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-hurt" alt="The How much can it hurt? block of the Dashboard's Risk tab"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 

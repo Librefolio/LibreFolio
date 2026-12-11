@@ -154,6 +154,26 @@ where $N$ is the number of period returns and $D$ the calendar days they span. T
 
 ---
 
+## 🎛️ Signal Processing Equivalent — A Momentum Normalised by Its Own Noise {: #signal-processing-equivalent }
+
+The chart signal **Rolling Sharpe Ratio** is the ratio of two rectangular windows of $w$ observations (90 by default)
+on the same excess returns:
+
+$$
+S_t^{(w)} = \frac{\text{MA}_w(R - r_{period})_t}{\sigma_t^{(w)}} \times \sqrt{f}
+$$
+
+- **The numerator is a momentum.** For small returns $\sum R \approx \ln(P_t / P_{t-w})$, so the windowed mean is
+  close to a [rate of change](../indicators/roc.md) over $w$ observations, divided by $w$: a comb filter on the log
+  price, which responds to its trend and cancels any cycle whose period divides $w$.
+- **The denominator is an automatic gain control.** Dividing by the [rolling volatility](volatility.md#signal-processing-equivalent)
+  rescales the momentum to the noise level of the same window, as the [NATR](../indicators/natr.md) does with ranges.
+
+So the line reads as a signal-to-noise ratio: how much of the window's movement was drift and how much was noise. A
+window whose returns are all equal has no noise to divide by, and the line has no value there.
+
+---
+
 ## ⚠️ Limitations {: #limitations }
 
 ### 📊 Symmetric Penalty {: #symmetric-penalty }
