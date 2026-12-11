@@ -6,7 +6,7 @@ Inquadra, ruota e ridimensiona un'immagine prima che LibreFolio la salvi.
 
 ## 🎯 Quando appare?
 
-- 👤 **Immagine del profilo** — in **[Profilo](../settings/profile.md)** o nella pagina di benvenuto: nel
+- 👤 **Immagine del profilo** — in **[Profilo](../settings/profile/index.md)** o nella pagina di benvenuto: nel
   selettore di immagini, scegli **Carica** e seleziona un'immagine.
 - 🏦 **Icona broker** e 📈 **icona asset** — lo stesso selettore, dal modulo broker o asset.
 - 📂 **Pagina File** — aggiungi immagini alla lista di caricamento, poi fai clic sul pulsante ✏️ **Modifica** di un'immagine.

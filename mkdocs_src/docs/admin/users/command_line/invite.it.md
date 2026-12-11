@@ -8,7 +8,7 @@ pipenv run ./dev.py user invite
 pipenv run ./dev.py user invite --admin --email anna@example.com
 ```
 
-Il comando stampa un link che funziona una sola volta, per 7 giorni: invialo alla persona, che lo apre e crea il proprio account con il nome utente, l'email e la password che sceglie ([cosa vede](../../../user/getting-started.md#invitation-link)).
+Il comando stampa un link che funziona una sola volta, per 7 giorni: invialo alla persona, che lo apre e crea il proprio account con il nome utente, l'email e la password che sceglie ([cosa vede](../../../user/getting-started/register.md#invitation-link)).
 
 - 👑 `--admin`: il nuovo account è un amministratore; senza, è un account normale.
 - ✉️ `--email`: solo una nota su a chi è destinato l'invito; la persona può registrarsi con un altro indirizzo.

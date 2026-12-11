@@ -258,5 +258,5 @@ The limits per visitor's address are another matter: [The Visitor's Address](con
 - 📄 **[Checking Connection Security: Behind a Reverse Proxy](connection_proxy/index.md)** — Which proxies LibreFolio trusts, the visitor's address, Tailscale with Docker
 - 🔐 **[Connection Security](../user/connection-security.md)** — The user guide: the three levels and what to do at each
 - 🌐 **[Exposing Securely](service_exposure.md)** — Tailscale, from a private VPN to a public HTTPS address
-- 🐳 **[Advanced Docker](docker_advanced.md)** — Compose file, environment variables, reverse proxy
+- 🐳 **[Advanced Docker](docker_advanced/index.md)** — Compose file, environment variables, reverse proxy
 - 📝 **[Configuration](configuration/index.md)** — `SESSION_COOKIE_SECURE` and every other `.env` option

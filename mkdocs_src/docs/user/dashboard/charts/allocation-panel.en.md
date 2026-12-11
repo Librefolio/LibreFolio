@@ -85,7 +85,7 @@ Each slice's percentage is its amount divided by the sum of all the slices, cash
 
 - 💰 **[KPI Cards](../kpi-cards.md)** — Net Worth, Period P&L, Returns
 - 💼 **[NAV / Net Worth](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)**
-- 💸 **[Deposited Capital & Total P&L](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md)**
+- 💸 **[Deposited Capital & Total P&L](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)**
 - 📈 **[TWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md)** · **[MWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)** · **[Timing Effect](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/timing-effect.md)**
 - 🛠️ **[Chart internals](../../../developer/frontend/components/charts/index.md)** — for developers: how these charts are built
 

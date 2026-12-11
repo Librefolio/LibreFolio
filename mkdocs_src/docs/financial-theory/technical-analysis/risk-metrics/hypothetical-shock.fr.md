@@ -2,7 +2,7 @@
 
 Un choc hypothétique remplace l'épisode historique par un épisode choisi, ce qui permet de tester un scénario que l'historique disponible n'a jamais contenu.
 
-[Rejeu historique](historical-replay.md) pose la question : *que me ferait cet épisode ?* — les mouvements sont réels et vous ne choisissez que les dates. Un choc hypothétique pose la question : *que se passerait-il si je décidais ceci ?* — vous choisissez les mouvements. Ni l'un ni l'autre n'est une prévision, et leur différence réside dans l'origine des chiffres.
+[Rejeu historique](historical-replay/index.md) pose la question : *que me ferait cet épisode ?* — les mouvements sont réels et vous ne choisissez que les dates. Un choc hypothétique pose la question : *que se passerait-il si je décidais ceci ?* — vous choisissez les mouvements. Ni l'un ni l'autre n'est une prévision, et leur différence réside dans l'origine des chiffres.
 
 ---
 
@@ -51,7 +51,7 @@ L'asymétrie entre les dimensions mérite d'être connue plutôt que jugée : su
 
 ## 🖥️ Ce que montre le résultat {: #what-the-result-shows }
 
-Un choc hypothétique est proposé dans l'onglet **Risque** du Tableau de bord et de la page d'un courtier, comme deuxième outil de **Et si… ?**, ainsi que dans l'onglet **Risque et scénarios** de la page de détail d'un actif, qui affiche le même panneau. L'[onglet Corrélation](../../../user/assets/correlation.md#what-if) de la page Actifs ne le propose pas : une sélection n'a pas de poids à choquer.
+Un choc hypothétique est proposé dans l'onglet **Risque** du Tableau de bord et de la page d'un courtier, comme deuxième outil de **Et si… ?**, ainsi que dans l'onglet **Risque et scénarios** de la page de détail d'un actif, qui affiche le même panneau. L'[onglet Corrélation](../../../user/assets/correlation/what-if.md) de la page Actifs ne le propose pas : une sélection n'a pas de poids à choquer.
 
 Un scénario se lance en un clic. Chaque scénario nommé — *Aversion globale au risque*, *Krach actions*, *Crise bancaire*, *Choc Union européenne* — s'exécute dès qu'il est choisi, selon la dimension pour laquelle il est écrit. **Afficher le choc par catégorie** ouvre ses catégories, chacune avec son choc en pourcentage entier ; en modifier une écarte le scénario nommé, puisque ce qui est à l'écran n'est plus ce scénario, et **Exécuter le scénario** exécute celui qui a été modifié. Le résultat affiche :
 
@@ -102,7 +102,7 @@ Les chocs sectoriels et géographiques dépendent de la connaissance de ce à qu
 
 !!! info "Le chiffre de couverture de cette analyse ne porte pas sur la densité des données"
 
-    Ailleurs dans cette section, la couverture décrit la densité d'échantillonnage d'une période — voir [Qualité des données](data-quality.md). Un choc hypothétique ne lit aucun historique ; dans cette analyse, le chiffre de couverture porte donc autre chose : la part du périmètre qui a été classée à partir de **métadonnées réelles** plutôt que par un fallback sur `Other`. Un chiffre faible ne signifie pas que les données de prix sont clairsemées ; il signifie qu'une grande partie du scénario a atterri sur la catégorie résiduelle au lieu des catégories que vous avez configurées.
+    Ailleurs dans cette section, la couverture décrit la densité d'échantillonnage d'une période — voir [Qualité des données](data-quality/index.md). Un choc hypothétique ne lit aucun historique ; dans cette analyse, le chiffre de couverture porte donc autre chose : la part du périmètre qui a été classée à partir de **métadonnées réelles** plutôt que par un fallback sur `Other`. Un chiffre faible ne signifie pas que les données de prix sont clairsemées ; il signifie qu'une grande partie du scénario a atterri sur la catégorie résiduelle au lieu des catégories que vous avez configurées.
 
 ---
 
@@ -134,14 +134,14 @@ Bien utilisé, c'est l'outil pour une question à laquelle l'historique ne peut 
 
 !!! warning "La composition est celle d'aujourd'hui"
 
-    Comme pour le [Rejeu historique](historical-replay.md), le choc est appliqué au portefeuille tel qu'il se présente aujourd'hui. Il s'agit d'une affirmation sur l'exposition actuelle, et non sur ce qui était détenu auparavant.
+    Comme pour le [Rejeu historique](historical-replay/index.md), le choc est appliqué au portefeuille tel qu'il se présente aujourd'hui. Il s'agit d'une affirmation sur l'exposition actuelle, et non sur ce qui était détenu auparavant.
 
 ---
 
 ## 🔗 Voir aussi {: #related }
 
-- ⏮️ **[Rejeu historique](historical-replay.md)** — la même structure avec un épisode réel au lieu d'un épisode choisi
+- ⏮️ **[Rejeu historique](historical-replay/index.md)** — la même structure avec un épisode réel au lieu d'un épisode choisi
 - 🧩 **[Contribution au risque](risk-contribution.md)** — quelles positions portent le risque, déduit de l'historique plutôt qu'affirmé
 - 🔗 **[Corrélation](correlation.md)** — les co-mouvements qu'un choc hypothétique n'utilise délibérément pas
 - 📉 **[Perte maximale](max-drawdown.md)** — la vue qui tient compte de la trajectoire, qu'un choc sur une période unique ne peut produire
-- 🧪 **[Qualité des données](data-quality.md)** — ce que signifie la couverture dans les analyses qui lisent réellement l'historique
+- 🧪 **[Qualité des données](data-quality/index.md)** — ce que signifie la couverture dans les analyses qui lisent réellement l'historique

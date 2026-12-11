@@ -137,6 +137,7 @@ import {closeProviderCompare, fitScreenToCompareDialog, mockProviderCompare, ope
 import {GALLERY_ENRICHER_QUERY, GALLERY_RECOGNIZED_ASSET, serveGalleryEnricherAnswers, serveGalleryEnrichers} from './fixtures/galleryEnrichers';
 import {serveGalleryCountryHistory} from './fixtures/galleryProfileMap';
 import {expectGalleryEmailStatus, serveGalleryEmailStatus} from './fixtures/galleryEmail';
+import {GALLERY_PENDING_EMAIL, GALLERY_WAITING_SIGN_IN, galleryDeletionPreview, serveGalleryDeletionPreview, serveGalleryPendingEmailChange, serveGalleryWaitingSignIn} from './fixtures/galleryAccount';
 import {expectGalleryBackupReady, serveGalleryBackupJob} from './fixtures/galleryBackup';
 import {openAiExportPanel, selectAiExportSelection} from './ai-export/helpers';
 import {serveGalleryBackupList, serveGalleryStorage} from './fixtures/galleryFilesBackups';
@@ -617,6 +618,48 @@ test.describe('Gallery Screenshots', () => {
                 await page.waitForTimeout(100);
                 await screenshot(page, viewport, lang, theme, 'auth', '01-login');
             });
+        });
+
+        // The sign-in of an account that waits for its verification link (EVE-E-03's scene): the notice and its «send the
+        // link again» in place of the danger box. The sign-in is answered 403 EMAIL_NOT_VERIFIED by a route of this page
+        // (galleryAccount.ts): nobody signs in, nothing is written. The button is shown, never pressed.
+        test('login email verification notice - all languages and themes', async ({page}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            const server = await serveGalleryWaitingSignIn(page);
+            try {
+                // The page the first switch is made on; each language then loads its own and signs in again: the load wipes the notice.
+                await openLoginPage(page);
+                const noticeIn = perLanguage(async (lang) => {
+                    await openLoginPage(page, lang);
+                    const card = page.getByTestId('login-modal');
+                    await expect(card).toBeVisible({timeout: 5_000});
+                    const name = card.getByTestId('login-username');
+                    await name.fill(GALLERY_WAITING_SIGN_IN.username);
+                    await expect(name).toHaveValue(GALLERY_WAITING_SIGN_IN.username);
+                    const secret = card.getByTestId('login-password');
+                    await secret.fill(GALLERY_WAITING_SIGN_IN.password);
+                    await expect(secret).toHaveValue(GALLERY_WAITING_SIGN_IN.password);
+                    await card.getByTestId('login-submit').click();
+                    const notice = card.getByTestId('email-verification-notice');
+                    await expect(notice, 'the simulated 403 draws the verification notice').toBeVisible({timeout: 15_000});
+                    return notice;
+                });
+
+                await forEachLanguageAndTheme(page, async (lang, theme) => {
+                    const notice = await noticeIn(lang);
+                    await expect(notice).toBeVisible();
+                    await expect(page.getByTestId('login-error'), 'the notice stands where the danger box would').toHaveCount(0);
+                    await expect(notice.getByTestId('email-verification-resend'), '«send the link again» is usable').toBeEnabled();
+                    await expect(notice.getByTestId('email-verification-outcome'), 'nothing sent yet').toHaveCount(0);
+                    await screenshot(page, viewport, lang, theme, 'auth', 'login-verify-email', {subject: notice});
+                });
+
+                const signIn = {call: 'POST /api/v1/auth/login', body: {username: GALLERY_WAITING_SIGN_IN.username, password: GALLERY_WAITING_SIGN_IN.password}};
+                expect(server.requests, 'one refused sign-in per language, no resend').toEqual(SUPPORTED_LANGUAGES.map(() => signIn));
+                expect(new URL(page.url()).pathname, 'nobody signed in: still on the sign-in page').toBe('/');
+            } finally {
+                await server.unroute();
+            }
         });
 
         test('register modal - all languages and themes', async ({page}, testInfo) => {
@@ -2629,6 +2672,99 @@ test.describe('Gallery Screenshots', () => {
                 await page.keyboard.press('Escape');
                 await page.waitForTimeout(100);
             });
+        });
+
+        /**
+         * Open Settings on the Profile tab, signed in as TEST_ADMIN, and return it complete: settled (`data-busy`) and the
+         * admin's avatar loaded — it arrives after the tab is drawn (ProfileTab's onMount) and moves what lies below it.
+         */
+        async function openProfileComplete(page: Page): Promise<Locator> {
+            await navigateTo(page, '/settings');
+            await page.getByTestId('settings-page').waitFor({state: 'visible', timeout: 10_000});
+            await freezeAnimations(page);
+            const profile = page.getByTestId('profile-tab');
+            await expect(profile).toBeVisible({timeout: 10_000});
+            await expect(profile).toHaveAttribute('data-busy', 'false');
+            const avatar = profile.getByTestId('profile-avatar').locator('img');
+            await expect(avatar, "the admin's avatar is not on the Profile tab").toBeVisible({timeout: 10_000});
+            await expect.poll(() => avatar.evaluate((img) => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0), {message: "the admin's avatar never loaded", timeout: 10_000}).toBe(true);
+            return profile;
+        }
+
+        // A change of address waiting for its link (PEC-E-01's box): `GET /auth/me` is the real answer with
+        // `pending_email_change` set by a route of this page (galleryAccount.ts). The admin's address never changes; the
+        // box's buttons are shown, never pressed.
+        test('profile email change pending - all languages and themes', async ({page}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            const server = await serveGalleryPendingEmailChange(page);
+            try {
+                await login(page, TEST_ADMIN);
+                await forEachLanguageAndTheme(page, async (lang, theme) => {
+                    const shot = `${viewport}/${lang}/${theme}/settings/profile-email-pending`;
+                    const profile = await openProfileComplete(page);
+                    const box = profile.getByTestId('profile-email-pending');
+                    await expect(box, 'the simulated change is drawn').toBeVisible({timeout: 10_000});
+                    await expect(box.getByTestId('profile-email-pending-address')).toHaveText(GALLERY_PENDING_EMAIL.email);
+                    await expect(box.getByTestId('profile-email-pending-expires')).toHaveAttribute('datetime', GALLERY_PENDING_EMAIL.expires_at);
+                    await expect(box.getByTestId('profile-email-pending-resend')).toBeEnabled();
+                    await expect(box.getByTestId('profile-email-pending-cancel')).toBeEnabled();
+                    await expect(profile.getByTestId('profile-email'), 'the field keeps the account’s address').toHaveValue(TEST_ADMIN.email);
+                    await parkPointer(page);
+                    // DESKTOP — the whole card, as the `profile` shot; PHONE — the Email row, its label and hint above the field
+                    // (about 55 px), and the box under it.
+                    if (viewport === 'desktop') await extendScreenToBlock(page, page.getByTestId('settings-page'), shot);
+                    else await frameTarget(page, profile.getByTestId('profile-email'), shot, 72);
+                    await expect(box, `${shot}: the box is on the screen`).toBeInViewport({ratio: 1});
+                    await screenshot(page, viewport, lang, theme, 'settings', 'profile-email-pending', {subject: box});
+                    await restoreTallScreen(page);
+                });
+                expect(server.problems, 'every answer passed the generated schema').toEqual([]);
+                expect(server.requests, 'neither «Send again» nor «Cancel the request» was pressed').toEqual([]);
+            } finally {
+                await server.unroute();
+            }
+        });
+
+        // The Delete Account dialog of Profile, opened and never confirmed. Its preview is answered by a route of this page
+        // (galleryAccount.ts): the fixture accounts' real preview lists either no broker deleted (TEST_USER: the admin owns
+        // every seeded broker) or every seeded one (TEST_ADMIN). The deletion itself is aborted by the same fixture.
+        test('delete account dialog - all languages and themes', async ({page}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            await login(page, TEST_ADMIN);
+            // A read, nothing written: the signed-in admin, whose id and name the preview carries.
+            const admin = schemas.AuthMeResponse.parse(await (await page.request.get('/api/v1/auth/me')).json()).user;
+            const preview = galleryDeletionPreview(admin);
+            const server = await serveGalleryDeletionPreview(page, admin);
+            try {
+                await forEachLanguageAndTheme(page, async (lang, theme) => {
+                    const shot = `${viewport}/${lang}/${theme}/settings/delete-account-modal`;
+                    await openProfileComplete(page);
+                    const open = page.getByTestId('delete-account-button');
+                    await bringIntoViewFromTop(page, open, shot);
+                    await open.click();
+                    const dialog = page.getByTestId('profile-delete-dialog');
+                    await expect(dialog).toBeVisible({timeout: 5_000});
+                    await expect(dialog, 'the preview is in').toHaveAttribute('data-busy', 'false', {timeout: 15_000});
+                    await expect(dialog.getByTestId('profile-delete-preview')).toBeVisible();
+                    await expect(dialog.getByTestId('profile-delete-broker-deleted')).toHaveCount(preview.brokers_deleted.length);
+                    await expect(dialog.getByTestId('profile-delete-broker-left')).toHaveCount(preview.brokers_left.length);
+                    await expect(dialog.getByTestId('profile-delete-error')).toHaveCount(0);
+                    await expect(dialog.getByTestId('profile-delete-confirm-input')).toHaveValue('');
+                    await expect(dialog.getByTestId('profile-delete-confirm'), 'nothing typed: the deletion is off').toBeDisabled();
+                    if (viewport === 'desktop') await fitScreenToDialog(page, dialog, shot);
+                    await screenshot(page, viewport, lang, theme, 'settings', 'delete-account-modal', {subject: dialog});
+                    await restoreTallScreen(page);
+                    await dialog.getByTestId('profile-delete-cancel').click();
+                    await expect(dialog, 'the dialog closes, nothing deleted').toBeHidden();
+                });
+                expect(server.problems, 'no deletion was attempted').toEqual([]);
+                expect(
+                    server.requests.every((request) => request.call === 'GET /api/v1/auth/users/me/deletion-preview'),
+                    'only the preview was asked',
+                ).toBe(true);
+            } finally {
+                await server.unroute();
+            }
         });
 
         test('profile tab - all languages and themes', async ({page}, testInfo) => {
@@ -7589,6 +7725,16 @@ test.describe('Gallery Screenshots', () => {
                 }
                 await expect(lossTable.getByTestId('risk-asset-set-l1-worstFall-days')).not.toHaveCount(0);
 
+                // How did each one move?: the twin of the loss table, one row per asset, the best day, the best 30 days and
+                // the largest rally measured for every one.
+                const move = panel.getByTestId('risk-asset-set-move-level');
+                const moveTable = move.getByTestId('risk-asset-set-move-table');
+                await expect(moveTable).toHaveAttribute('data-row-count', String(selection.length), {timeout: 30_000});
+                await expect(move.getByTestId('risk-asset-set-move-loading')).toHaveCount(0);
+                for (const column of ['bestDay', 'bestMonth', 'rally'] as const) {
+                    await expect(moveTable.locator(`[data-testid="risk-asset-set-move-${column}"][data-measured="true"]`), `${column} is not measured for every asset`).toHaveCount(selection.length);
+                }
+
                 // What did each of these pay for its risk?: the S&P 500 confirmed and its comparison back whole, the table
                 // opened by its tinted row, the period line, and the chart with its diamond and the line through it.
                 const paid = panel.getByTestId('risk-asset-set-paid');
@@ -7615,6 +7761,10 @@ test.describe('Gallery Screenshots', () => {
                 await frameFromTop(page, loss);
                 await settleShot(page, loss, 'the loss table');
                 await screenshot(page, viewport, lang, theme, 'risk', 'lab-hurt-table');
+
+                await frameFromTop(page, move);
+                await settleShot(page, move, 'the move table');
+                await screenshot(page, viewport, lang, theme, 'risk', 'lab-move-table');
 
                 // The section from its title when it fits on the screen, otherwise from the table's benchmark row.
                 await frameBlock(page, {first: paid, last: scatter, fallback: paidTable});
@@ -8099,6 +8249,44 @@ test.describe('Gallery Screenshots', () => {
                     'VaR threshold': histogram.getByTestId('risk-l1-histogram-cut'),
                 });
                 await screenshot(page, viewport, lang, theme, 'dashboard', 'risk-hurt');
+
+                await scrollBackToHeader(page);
+            });
+            expect(guard.syncs, 'a sync, a metadata refresh or a provider probe was started').toEqual([]);
+        });
+
+        test('dashboard risk how does it move - all languages and themes', async ({page}, testInfo) => {
+            // Eight combinations, each a fresh Dashboard load with the two base waves and the picker's verdicts. The block
+            // reads the same answer as How much can it hurt?, so it is in once the tab is idle. About 15 s a combination on a
+            // quiet lane. On the desktop each combination settles twice: to measure the block, then on its fitted screen.
+            test.setTimeout(360_000); // 6 minutes
+            const viewport = getViewport(testInfo);
+            const guard = await guardReadOnly(page);
+            // No benchmark: L3 asks no comparison, which this shot does not show.
+            await seedDashboardBenchmark(page, await currentUserId(page), null);
+            await navigateTo(page, '/dashboard');
+            await selectOneYearPreset(page);
+
+            await forEachLanguageAndTheme(page, async (lang, theme) => {
+                const levels = await openRiskTab(page);
+                const level = levels.getByTestId('risk-level-move');
+                await expect(level.getByTestId('risk-move-loading')).toHaveCount(0, {timeout: 30_000});
+                await expect(level.getByTestId('risk-move-empty'), 'How does it move? has no figures').toHaveCount(0);
+
+                // The four cards the page names — the best day, thirty good days, the largest rally and what the days were
+                // like — each with its figure, and the dates under the first three.
+                const cards = level.getByTestId('risk-move-cards');
+                for (const card of ['bestDay', 'bestMonth', 'rally', 'days']) await expect(cards.getByTestId(`risk-move-card-${card}-value`), `the ${card} card has no figure`).toHaveText(/\d/, {timeout: 20_000});
+                for (const line of ['risk-move-best-day-date', 'risk-move-best-month-period', 'risk-move-rally-period']) await expect(cards.getByTestId(line), `the line ${line} is not drawn`).toBeVisible();
+
+                // From the top of the block: its title and the first card in frame on every screen.
+                await frameFromTop(page, level, RISK_FRAME_MARGIN);
+                await settleRiskShot(page, level, 'How does it move?');
+                // DESKTOP — the simulation shot's rule (coordinator's decision, see its comment): a screen as tall as the whole block.
+                if (viewport === 'desktop') await fitScreenToRiskBlock(page, level, `desktop/${lang}/${theme}/dashboard/risk-move`, 'How does it move?');
+                for (const part of [level.getByTestId('risk-level-move-title'), cards.getByTestId('risk-move-card-bestDay')]) await expect(part, 'the top of the block falls outside the shot').toBeInViewport({ratio: 1});
+                await logFrame(page, `${viewport}/${lang}/${theme}/dashboard/risk-move`, {cards});
+                await screenshot(page, viewport, lang, theme, 'dashboard', 'risk-move');
 
                 await scrollBackToHeader(page);
             });

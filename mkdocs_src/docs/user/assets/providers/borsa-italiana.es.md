@@ -51,7 +51,7 @@ Cubre lo que Borsa Italiana incluye en su listado — acciones italianas, ETF y 
 
 ¿Siempre eliges el mismo idioma en las búsquedas? Elígelo una vez como **Idioma preferido**, en la sección **Borsa Italiana** de **Configuración › Plugins**, o con **Configurar** junto al proveedor en el diálogo del activo. Tus búsquedas mostrarán entonces cada instrumento una sola vez, 🇮🇹 italiano o 🇬🇧 inglés. La opción **Ambos idiomas**, la predeterminada, muestra ambos, italiano primero. La búsqueda en el sitio web funciona igual, elijas lo que elijas.
 
-Es una configuración personal: solo afecta a tus propias búsquedas, nunca un precio ni un activo que ya tengas, y el **Idioma** de un activo que configures manualmente sigue siendo elección tuya. Consulta [Configuración de plugins](../../settings/plugins.md#search-preferences).
+Es una configuración personal: solo afecta a tus propias búsquedas, nunca un precio ni un activo que ya tengas, y el **Idioma** de un activo que configures manualmente sigue siendo elección tuya. Consulta [Configuración de plugins](../../settings/plugins/search-preferences.md#search-preferences).
 
 ## 🧾 Fondos de inversión y NAV
 
@@ -69,5 +69,5 @@ El código del fondo se guarda en **Otros identificadores**; el ISIN real sigue 
 - 📋 **[Resumen de activos](../index.md)** — Gestiona tu biblioteca de activos
 - 🏦 **[Proveedores de activos](./index.md)** — Otras fuentes de datos
 - 📡 **[justETF](./justetf.md)** — Fuente alternativa para datos de ETF
-- 🧩 **[Configuración de plugins](../../settings/plugins.md)** — Tu idioma preferido en las búsquedas
+- 🧩 **[Configuración de plugins](../../settings/plugins/index.md)** — Tu idioma preferido en las búsquedas
 - 🛠️ **Para desarrolladores: [Proveedor de Borsa Italiana](../../../developer/backend/assets/provider_borsa_italiana.md)** — Solicitudes, análisis de páginas y mapeo de campos

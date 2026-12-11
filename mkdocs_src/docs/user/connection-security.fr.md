@@ -101,7 +101,7 @@ votre routeur. Sur un téléphone, un point rouge sur le bouton de menu vous ave
 
 👉 **Que faire :** évitez cette adresse. Si vous exploitez le serveur, donnez à LibreFolio une
 [adresse HTTPS](#https-address) et cessez d'exposer du HTTP en clair. Changez ensuite votre mot de passe :
-**Paramètres** → [**Profil**](settings/profile.md) → **Changer le mot de passe**. Cela déconnecte aussi tous les autres appareils
+**Paramètres** → [**Profil**](settings/profile/index.md) → **Changer le mot de passe**. Cela déconnecte aussi tous les autres appareils
 connectés à votre compte.
 
 ??? info "🔍 Quand une connexion est considérée comme non sécurisée"
@@ -124,7 +124,7 @@ de l'une des deux manières suivantes :
   appareils de votre tailnet, et Funnel une adresse publique qui ne nécessite pas Tailscale sur vos appareils. Voir
   [Exposer de manière sécurisée](../admin/service_exposure.md).
 - **Un proxy inverse** avec un certificat TLS, comme Caddy, Traefik ou Nginx : voir
-  [Docker avancé](../admin/docker_advanced.md).
+  [Docker avancé](../admin/docker_advanced/index.md).
 
 Suivez ensuite quelques bonnes habitudes :
 
@@ -201,7 +201,7 @@ Quoi que montre l'indicateur, le conseil reste le même : utilisez l'adresse HTT
   adresse HTTPS publique
 - 🔍 **[Vérification de la sécurité de la connexion](../admin/connection_checks.md)** — Pour les administrateurs : l'adresse
   HTTPS, le cookie de session et le proxy inverse
-- 🐳 **[Docker avancé](../admin/docker_advanced.md)** — Fichier Compose, variables d'environnement,
+- 🐳 **[Docker avancé](../admin/docker_advanced/index.md)** — Fichier Compose, variables d'environnement,
   proxy inverse
 - 📝 **[Configuration](../admin/configuration/index.md)** — Toutes les options du fichier `.env`
 - 📦 **[Installation avec Docker](installation.md)** — Accès local et distant après l'installation

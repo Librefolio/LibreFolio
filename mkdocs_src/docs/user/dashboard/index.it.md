@@ -41,7 +41,7 @@ Quando applichi un filtro broker, i saldi di cassa si aggiornano automaticamente
 
 ## 🛡️ Scheda Rischio {: #risk-tab }
 
-La scheda Rischio contiene il pannello **Rischio di portafoglio**, che risponde a cinque domande sul rischio del tuo portafoglio: **Quanto può farmi male?**, **Come si muove?**, **Sono diversificato quanto penso?**, **Sono pagato per questo rischio?** e **E se…?** Copre ogni broker che possiedi con una quota superiore allo 0%, oppure solo i broker che il filtro broker mantiene, e segue l'intervallo di date e la valuta di destinazione della dashboard: quando un filtro è attivo, un sottotitolo indica che il rischio è quello di quel sottoinsieme di broker. Vedi [Scheda Rischio](risk.md) per i blocchi e gli strumenti che la scheda presenta.
+La scheda Rischio contiene il pannello **Rischio di portafoglio**, che risponde a cinque domande sul rischio del tuo portafoglio: **Quanto può farmi male?**, **Come si muove?**, **Sono diversificato quanto penso?**, **Sono pagato per questo rischio?** e **E se…?** Copre ogni broker che possiedi con una quota superiore allo 0%, oppure solo i broker che il filtro broker mantiene, e segue l'intervallo di date e la valuta di destinazione della dashboard: quando un filtro è attivo, un sottotitolo indica che il rischio è quello di quel sottoinsieme di broker. Vedi [Scheda Rischio](risk/index.md) per i blocchi e gli strumenti che la scheda presenta.
 
 ---
 
@@ -64,7 +64,7 @@ L'intervallo temporale, il filtro broker e la valuta di destinazione restano com
 
 !!! tip "L'ambito conta"
 
-    Quando filtri su un singolo broker, i giroconti *verso altri broker* diventano flussi esterni per quell'ambito. Questo influisce sui calcoli del [Capitale versato](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md) e del [P&L](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md).
+    Quando filtri su un singolo broker, i giroconti *verso altri broker* diventano flussi esterni per quell'ambito. Questo influisce sui calcoli del [Capitale versato](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md) e del [P&L](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md).
 
 !!! note "La condivisione influisce su questi numeri"
 
@@ -105,6 +105,6 @@ Quando un prezzo o un tasso di cambio manca o è vecchio alla data finale, un ba
 
 - **[NAV / Patrimonio netto](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)**
 - **[Valore contabile](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/book-value.md)**
-- **[P&L periodo](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md)**
-- **[Capitale versato e P&L totale](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md)**
+- **[P&L periodo](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md)**
+- **[Capitale versato e P&L totale](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)**
 - **[Panoramica delle metriche di performance](../../financial-theory/technical-analysis/performance-metrics/index.md)**

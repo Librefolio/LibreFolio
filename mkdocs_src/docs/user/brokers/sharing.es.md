@@ -76,6 +76,6 @@ No necesitas que un propietario intervenga para salir. En **Tu acceso**, dentro 
 
     Si eres el **único propietario** que queda, el botón cambia a **Salir y eliminar el bróker**: salir *elimina permanentemente el bróker junto con todas sus transacciones y archivos de informes importados*. Esto no se puede deshacer. Para conservar el bróker, nombra primero propietario a otro usuario y luego sal.
 
-Eliminar tu cuenta sigue la misma regla — consulta [Perfil](../settings/profile.md).
+Eliminar tu cuenta sigue la misma regla — consulta [Perfil](../settings/profile/index.md).
 
 Para obtener acceso al bróker de otra persona, pídeselo a uno de sus propietarios. Los brókers que no puedes abrir aparecen en **Otros brókers existentes** en la página [Brókers](index.md), y su botón de compartir muestra quién tiene acceso. Todos los usuarios que han iniciado sesión en esta instancia de LibreFolio pueden ver quién tiene acceso a cualquier bróker, de modo que las personas que comparten una instancia pueden encontrarse entre sí.

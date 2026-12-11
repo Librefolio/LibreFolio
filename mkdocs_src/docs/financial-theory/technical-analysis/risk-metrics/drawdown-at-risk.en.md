@@ -2,7 +2,7 @@
 
 Drawdown at Risk applies the quantile idea to drawdowns rather than to returns: it is the drawdown depth that should not be exceeded at a chosen confidence level.
 
-Everything [Value at Risk](value-at-risk.md) is, this is — with one substitution. Where that figure sorts the **losses** the portfolio suffered, this one sorts the **distances below a peak** it lived through. The narrowness is identical, and so is the trap: it marks where the drawdown tail begins, and is silent about everything past it.
+Everything [Value at Risk](value-at-risk/index.md) is, this is — with one substitution. Where that figure sorts the **losses** the portfolio suffered, this one sorts the **distances below a peak** it lived through. The narrowness is identical, and so is the trap: it marks where the drawdown tail begins, and is silent about everything past it.
 
 ---
 
@@ -35,7 +35,7 @@ In practice that is an ordering exercise, exactly as it is for the Value at Risk
 The figure is read off a sorted list, which fixes two of its properties in advance.
 
 - **It can only report a depth the portfolio actually visited.** There is no interpolation and no assumed distribution; the number is one of the observations, selected by position. It cannot describe a drawdown the history never contained.
-- **It is a step function of an index.** Between one position and the next it does not move at all, and when the position shifts it jumps by a whole observation. This is the same mechanism that makes the Value at Risk change in an all-or-nothing way, described under [what the correction changes](value-at-risk.md#what-the-correction-changes).
+- **It is a step function of an index.** Between one position and the next it does not move at all, and when the position shifts it jumps by a whole observation. This is the same mechanism that makes the Value at Risk change in an all-or-nothing way, described under [Which Observation Is the VaR](value-at-risk/order-statistic.md#why-the-change-is-all-or-nothing).
 
 ---
 
@@ -45,7 +45,7 @@ A quantile stops at the boundary. Two portfolios can report the same Drawdown at
 
 | Reads the **loss** series | Reads the **drawdown** series | What it answers |
 |---|---|---|
-| [Value at Risk](value-at-risk.md) | **Drawdown at Risk** | Where does the tail begin? |
+| [Value at Risk](value-at-risk/index.md) | **Drawdown at Risk** | Where does the tail begin? |
 | [Conditional Value at Risk](conditional-value-at-risk.md) | [Conditional Drawdown at Risk](conditional-drawdown-at-risk.md) | How deep does it go once it begins? |
 
 Reading the columns downward gives the two threshold-and-severity pairs; reading the rows across gives the same question asked of a distribution and of a path. A complete picture needs all four, and the pair on the right is the one that knows the portfolio had a peak to fall from.
@@ -76,15 +76,15 @@ Read it as *how far below the peak a bad day typically finds you*, never as a fl
 
 !!! warning "It inherits its window"
 
-    An empirical quantile is bounded by the history it is drawn from. A window with no severe episode yields a shallow Drawdown at Risk — not because the portfolio is safe, but because nothing worse has been observed yet. A [Historical Replay](historical-replay.md) or a [Hypothetical Shock](hypothetical-shock.md) is how a scenario outside the window enters the analysis.
+    An empirical quantile is bounded by the history it is drawn from. A window with no severe episode yields a shallow Drawdown at Risk — not because the portfolio is safe, but because nothing worse has been observed yet. A [Historical Replay](historical-replay/index.md) or a [Hypothetical Shock](hypothetical-shock.md) is how a scenario outside the window enters the analysis.
 
 ---
 
 ## 🔗 Related {: #related }
 
 - 🌊 **[Conditional Drawdown at Risk](conditional-drawdown-at-risk.md)** — how deep the drawdown tail goes past this threshold
-- 📉 **[Value at Risk](value-at-risk.md)** — the same quantile construction, applied to losses instead of drawdowns
+- 📉 **[Value at Risk](value-at-risk/index.md)** — the same quantile construction, applied to losses instead of drawdowns
 - 🌊 **[Conditional Value at Risk](conditional-value-at-risk.md)** — the severity counterpart on the loss series
 - 📉 **[Max Drawdown](max-drawdown.md)** — the single deepest fall, rather than a rate
 - 🩹 **[Ulcer Index](ulcer-index.md)** — the whole drawdown series in one number, without a confidence level
-- 🧪 **[Data Quality](data-quality.md)** — the window and observation count the quantile was read from
+- 🧪 **[Data Quality](data-quality/index.md)** — the window and observation count the quantile was read from

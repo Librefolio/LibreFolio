@@ -4,7 +4,7 @@ LibreFolio onboards a user with a **Welcome** setup, a short **intro tour** of t
 guides** that start the first time a user reaches a page, an *Add* modal, a detail view, the Import Wizard or the bulk
 workspace. A guide is a sequence of coachmarks on real controls. The server keeps one versioned status per user and
 flow; the browser remembers where an unfinished guide stopped. The user's side:
-[Getting Started](../../../user/getting-started.md) and [User Preferences](../../../user/settings/preferences.md).
+[Getting Started](../../../user/getting-started/index.md) and [User Preferences](../../../user/settings/preferences.md).
 
 | Page | What it covers |
 |---|---|

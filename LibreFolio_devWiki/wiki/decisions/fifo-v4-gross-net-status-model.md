@@ -120,4 +120,4 @@ blocking issues fall back to the banner.
 | Failure notice and its helpers | `frontend/src/lib/features/brokers/lots/LotAnalysisFailedNotice.svelte`, `frontend/src/lib/features/brokers/lots/lotDataQualityHelpers.ts` |
 | Blocking codes | `backend/app/services/financial_math/fifo/models.py` (`_QUANTITATIVE_FAILURE_CODES`) |
 | N81 / J-12 record | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/09_dashboardCharts/plan-phase01DashboardCharts.prompt.md` §«J-12, la metà del pannello» |
-| User-facing doc | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.en.md` §"Costs & Net Metrics" → "Gross vs net" |
+| User-facing doc | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/costs.en.md` §"Costs & Net Metrics" → "Gross vs net" |

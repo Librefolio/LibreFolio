@@ -170,7 +170,7 @@ Resultado: en el primer inicio del contenedor se consume la clave de un solo uso
     * **`200`** cuando LibreFolio está listo para atender solicitudes;
     * **`503`** cuando no lo está, con la comprobación que falla indicada en la respuesta: `database` (`unreachable`) o `migrations` (`behind`, `ahead`, `unknown`).
 
-    Los códigos: [Guía avanzada de Docker](../docker_advanced.md), sección «Servicio: `librefolio`».
+    Los códigos: [Guía avanzada de Docker](../docker_advanced/index.md), sección «Servicio: `librefolio`».
 
 ??? example "📄 Ver el archivo Docker Compose de producción completo (LibreFolio + Tailscale)"
 

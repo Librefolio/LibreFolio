@@ -9,6 +9,10 @@ The [Lots Analysis](lots.md) panel shows the lots of one position in five blocks
 
 How does the price compare with what you paid, and where does each lot stand?
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="fifo-lots-wac-chart" alt="The Avg. Cost / Market Price chart: the market price line, one average-cost line per broker with the dashed Combined line, and a bubble per lot among the transaction markers" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 - **Market Price**: dashed where LibreFolio estimates it from your last trade →
   [Valuation Price Chain](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md#valuation-price-chain)
 - **Avg. Cost**: one line per broker, and a dashed **Combined** line when the asset sits at several →
@@ -28,6 +32,10 @@ How does the price compare with what you paid, and where does each lot stand?
 When was each lot open, and which broker held it? One **bar** per lot, coloured by the broker holding it and as thick
 as the quantity held. It is dashed violet while in transit, with a lane per broker after a transfer.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="fifo-lots-gantt-chart" alt="The Lot Life & Custody chart: one horizontal bar per lot from opening to closing, coloured by the broker holding it" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 - **Open / Closed** keeps only open lots, only closed ones, or both.
 - **A thinner bar** lost part of its quantity, for example to a partial sale.
 - **Click** a bar to select its lot, **double-click** it to find its row in the table.
@@ -44,11 +52,15 @@ adjustment out and │ split. Hover, tap or focus a marker to see what happened,
 
 Every lot with its figures, following the panel's filter and selection.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="fifo-lots-table" alt="The unified lots table: one row per lot, open and closed, with its broker, dates, quantity, values and returns" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 - **Opening Date**, **Total P&L**, **Total return**, **Annualized**, **Current Value**, **Open Quantity** and
   **Custody**, with a **Totals** row →
-  [FIFO Lot Analysis](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md)
+  [FIFO Lot Analysis](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md)
 - **Income** when a lot received some, and **Fees**, **Taxes**, **Net P&L** and **Net return** when a lot bears costs
-  → [Costs & Net Metrics](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md#costs-and-net-metrics)
+  → [Costs & Net Metrics](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/costs.md#costs-and-net-metrics)
 - More columns, such as **Opening Value**, wait behind the eye icon.
 
 **Click** a row to select it, **double-click** to find it in the timeline; the row colour is the opening broker. The
@@ -71,6 +83,11 @@ identifier**, a stable reference handy for support.
 What are the selected lots worth, and what have they earned since opening? With none selected, the chart covers every
 visible lot.
 
+<div class="lf-screenshot-carousel" data-carousel="carousel-lot-comparison" data-carousel-interval="5000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
+  <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="fifo-lots-comparison-chart" data-title="💰 Value" alt="The Value / Return Comparison chart in Value mode: residual value, sale proceeds and cumulative income stacked up to the comprehensive value, against the opening value">
+  <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="fifo-lots-comparison-chart-return" data-title="📊 Return" alt="The Value / Return Comparison chart in Return mode: each lot's total return in percent since opening">
+</div>
+
 - **Value**: **Residual value**, **Sale proceeds** and **Cumulative income** stacked up to the
   **Comprehensive value**, against the **Opening value**.
 - **Return**: the result since opening, in money (**Abs**) or percent (**%**): an **Aggregate return**, plus a line
@@ -90,6 +107,10 @@ visible lot.
 ## 🧾 5. Lot Detail
 
 The whole story of one lot. Open it with **View lot detail** (⋮) or by clicking its **Custody** cell.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="fifo-lots-custody-modal" alt="The Lot detail window of one purchase: its summary — direction, quantities, opening price and value, current value, proceeds, income, Market P&L, FIFO P&L, Total P&L and return" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 - **Summary**: opening and current value, proceeds, **Market P&L**, **FIFO P&L** (**LIFO P&L** in
   [LIFO](lots.md)), **Total P&L** and **Total return**; **Asset income** and **Cash yield** when the lot received income.

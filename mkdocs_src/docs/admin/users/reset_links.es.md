@@ -12,7 +12,7 @@ Cuando alguien haya olvidado su contraseña, envíale un enlace para que elija u
 
 3. Comprueba la [dirección del servidor](share_link.md#server-address), haz clic en **Copiar** y envía el enlace, o haz clic en **Enviar por correo electrónico** ([Enviar por correo electrónico](share_link.md#send-by-email)). Luego **Listo**.
 
-    La persona abre el enlace y elige la contraseña: [Primeros pasos](../../user/getting-started.md).
+    La persona abre el enlace y elige la contraseña: [Primeros pasos](../../user/getting-started/index.md).
 
 - ⏱️ El enlace funciona una vez, durante 30 minutos; solo el enlace más reciente de una cuenta es válido.
 - 🔒 También deja de funcionar en cuanto la persona cambia su contraseña o su dirección de correo electrónico, o cuando ejecutas `user reset` o `user set-email` en la [línea de comandos](command_line/index.md).

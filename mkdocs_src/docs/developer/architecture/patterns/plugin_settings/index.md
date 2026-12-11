@@ -23,7 +23,7 @@ core resolves them, stores them, protects the secret ones and hands them to the 
     with **Configure** ([The Interface](interface.md#interface)); scripts and tests use the
     [API](interface.md#api). An [environment variable](secrets.md#environment) sets a `system` field
     instead, and locks it. What the user sees is described in the user manual:
-    [Plugin Settings](../../../../user/settings/plugins.md).
+    [Plugin Settings](../../../../user/settings/plugins/index.md).
 
 ## 📚 In this guide
 
@@ -330,7 +330,7 @@ are always configured; prices, history and metadata never see the field ([Scopes
   cached answer.
 - The texts are in the plugins' fragments, under `pluginSettings.asset.justetf` (a fragment of its
   own) and `pluginSettings.asset.borsa_italiana`.
-- What the user sees: [Search Preferences](../../../../user/settings/plugins.md#search-preferences).
+- What the user sees: [Search Preferences](../../../../user/settings/plugins/search-preferences.md#search-preferences).
 
 ---
 
@@ -346,7 +346,7 @@ are always configured; prices, history and metadata never see the field ([Scopes
 - ⚙️ [Settings System](../../settings/index.md) — User and global settings, a separate system
 - 🛠️ [Configuration](../../../../admin/configuration/index.md), section «Plugin Settings» — What the
   administrator sees and does
-- 👤 [Plugin Settings](../../../../user/settings/plugins.md), in the user manual — The **Plugins** tab
+- 👤 [Plugin Settings](../../../../user/settings/plugins/index.md), in the user manual — The **Plugins** tab
   and **Configure**, as the user sees them
 - ⚙️ [Settings Components](../../../frontend/components/features/settings/tab-registry.md#tab-registry) — The tab
   registry the **Plugins** tab is an entry of

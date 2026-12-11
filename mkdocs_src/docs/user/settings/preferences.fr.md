@@ -4,7 +4,7 @@
     <img class="gallery-img" data-category="settings" data-name="user-preferences" alt="Préférences utilisateur">
 </div>
 
-L'onglet **Préférences** contrôle **l'apparence et le comportement de l'application pour vous** — les modifications ne s'appliquent qu'à votre compte. Votre identité (nom d'utilisateur, e-mail, avatar, mot de passe) se trouve dans l'onglet **[Profil](profile.md)**.
+L'onglet **Préférences** contrôle **l'apparence et le comportement de l'application pour vous** — les modifications ne s'appliquent qu'à votre compte. Votre identité (nom d'utilisateur, e-mail, avatar, mot de passe) se trouve dans l'onglet **[Profil](profile/index.md)**.
 
 | Paramètre | Catégorie | Description |
 |---------|----------|-------------|
@@ -188,8 +188,8 @@ de regarder.
 
 ## 🔗 Voir aussi
 
-- 👤 **[Profil](profile.md)** — Nom d'utilisateur, e-mail, avatar, mot de passe, suppression du compte
+- 👤 **[Profil](profile/index.md)** — Nom d'utilisateur, e-mail, avatar, mot de passe, suppression du compte
 - ⚙️ **[Vue d'ensemble des paramètres](index.md)** — Résumé des paramètres généraux
-- ℹ️ **[À propos](about.md)** — Informations de version, plugins et journal des modifications
+- ℹ️ **[À propos](about/index.md)** — Informations de version, plugins et journal des modifications
 - 🛡️ **[Paramètres globaux](../../admin/settings/index.md)** — Options administrateur et planificateur
 - 🛠️ **[Composants des paramètres](../../developer/frontend/components/features/settings/index.md)** — Comment cet onglet et sa liste de prise en main sont construits (pour les développeurs)

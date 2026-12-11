@@ -124,11 +124,11 @@ Con $P = 10{,}000$, $r = 7\%$, $\tau = 26\%$, $n = 20$ anni:
 
 | Scenario | Valore finale | Rendimento effettivo |
 |----------|------------|-----------------|
-| Tassazione annuale | 28.398 € | 5,18% p.a. |
-| Tassazione alla fine | 31.616 € | 5,93% p.a. |
-| **Vantaggio del differimento** | **+3.218 €** | **+0,75% p.a.** |
+| Tassazione annuale | 27.458 € | 5,18% p.a. |
+| Tassazione alla fine | 31.236 € | 5,86% p.a. |
+| **Vantaggio del differimento** | **+3.778 €** | **+0,68% p.a.** |
 
-Il vantaggio cresce esponenzialmente con il tempo — su 30 anni, il divario si amplia a oltre 8.000 € sullo stesso investimento di 10.000 €.
+Il vantaggio cresce esponenzialmente con il tempo — su 30 anni, il divario si amplia a oltre 13.000 € sullo stesso investimento di 10.000 €.
 
 ---
 

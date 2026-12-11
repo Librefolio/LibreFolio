@@ -31,7 +31,11 @@ After a `--recover`, the line describes the state **after** it and adds `recover
 
 The line never holds a username, an email, a path or an identifier: who confirmed, the data directory and the checked copy are not in it. `safety_copy.at` is the moment the restore was applied, or, with an unreadable state, the last change of `.restore/previous/`.
 
-**The exit codes.** `--recover previous` puts the data of before back when the state cannot be read, with LibreFolio stopped; `--recover cancel` drops the restore waiting, with its checked copy; `--recover owner`, after a completed restore whose owner's account failed, clears the error and tries again at once when no server serves the data directory (otherwise at the next start), and exits with `5` if it fails again (`owner_assignment_failed`). The same with or without `--json`:
+**The exit codes.** The same with or without `--json`:
+
+- `--recover previous` puts the data of before back when the state cannot be read, with LibreFolio stopped;
+- `--recover cancel` drops the restore waiting, with its checked copy;
+- `--recover owner`, after a completed restore whose owner's account failed, clears the error and tries again at once when no server serves the data directory (otherwise at the next start), and exits with `5` if it fails again (`owner_assignment_failed`).
 
 | Exit | When | `error` in the line |
 | --- | --- | --- |

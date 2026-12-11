@@ -26,9 +26,9 @@ Combien d'argent vos investissements ont-ils gagné sur la période sélectionn�
 
 **Indicateurs affichés**
 
-- **P&L période** — le grand chiffre : $\text{NAV}_{\text{end}} - \text{NAV}_{\text{start}} - \text{Net flows}$, les flux nets étant le capital que vous avez apporté ou retiré → [P&L période](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md)
+- **P&L période** — le grand chiffre : $\text{NAV}_{\text{end}} - \text{NAV}_{\text{start}} - \text{Net flows}$, les flux nets étant le capital que vous avez apporté ou retiré → [P&L période](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md)
 - **La ligne en dessous** — par exemple `-1,141 € (-1.95%)` : de combien votre P&L total a bougé depuis hier, et cette variation en pourcentage de la valeur du portefeuille d'hier (panneau ci-dessous)
-- **Variation non réalisée** — l'évolution du gain ou de la perte latents de vos positions sur la période, effet de change inclus → [P&L période](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md)
+- **Variation non réalisée** — l'évolution du gain ou de la perte latents de vos positions sur la période, effet de change inclus → [P&L période](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md)
 - **Ventes** — la plus-value ou moins-value réalisée sur les ventes de la période, par rapport au coût moyen des unités vendues. Un ajustement qui retire des unités n'a pas de valeur : il compte ici comme une vente sans contrepartie, une perte à hauteur de ce que ces unités ont coûté (voir [Ajustements sortants](../../financial-theory/instruments/transaction-types/adjustment.md#outgoing-adjustments)) → [Prix de revient unitaire (PRU)](../../financial-theory/technical-analysis/performance-metrics/weighted-average-cost.md)
 - **Revenus** — ce que vos actifs et vos liquidités vous ont versé : dividendes, intérêts (coupons et intérêts P2P inclus) et [Récompenses](../../financial-theory/instruments/transaction-types/reward.md) à leur valeur au moment de la réception ; son infobulle donne les trois chiffres → [Dividendes et intérêts](../../financial-theory/instruments/transaction-types/dividend-interest.md)
 - **Frais et impôts** — commissions et impôts enregistrés comme transactions ; survolez la ligne pour voir la ventilation → [Frais et impôts](../../financial-theory/instruments/transaction-types/fee.md)
@@ -36,7 +36,7 @@ Combien d'argent vos investissements ont-ils gagné sur la période sélectionn�
 **Comment la lire**
 
 - **Le vert est un gain, le rouge une perte** — et un dépôt ou un retrait n'est ni l'un ni l'autre.
-- **Les quatre lignes expliquent le grand chiffre.** Ce qu'elles ne peuvent pas voir figure dans la [vue Période](positions/period.md) : l'effet des taux de change sur les liquidités que vous détenez dans une autre devise y apparaît comme **Effet de change sur les liquidités**, une ligne pour chaque courtier dont les liquidités ont été affectées par les taux. Lorsque vous ne regardez qu'une partie de vos courtiers, les titres transférés vers ou depuis un courtier hors de votre sélection comptent à leur valeur de marché du jour : le gain qu'ils ont réalisé chez l'autre courtier apparaît comme **Transferts à la valeur de marché**, une ligne pour chaque courtier concerné ([comment ça marche](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md#transfers-at-market-value)). Le reste — comme des actifs passant d'un de vos courtiers à un autre le premier ou le dernier jour — constitue le **Résidu autre / de réconciliation**.
+- **Les quatre lignes expliquent le grand chiffre.** Ce qu'elles ne peuvent pas voir figure dans la [vue Période](positions/period.md) : l'effet des taux de change sur les liquidités que vous détenez dans une autre devise y apparaît comme **Effet de change sur les liquidités**, une ligne pour chaque courtier dont les liquidités ont été affectées par les taux. Lorsque vous ne regardez qu'une partie de vos courtiers, les titres transférés vers ou depuis un courtier hors de votre sélection comptent à leur valeur de marché du jour : le gain qu'ils ont réalisé chez l'autre courtier apparaît comme **Transferts à la valeur de marché**, une ligne pour chaque courtier concerné ([comment ça marche](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/other-effects.md#transfers-at-market-value)). Le reste — comme des actifs passant d'un de vos courtiers à un autre le premier ou le dernier jour — constitue le **Résidu autre / de réconciliation**.
 - **La barre la plus longue** correspond à la ligne qui a le plus influé sur votre résultat.
 
 ??? info "📏 La ligne sous le grand chiffre — comment elle est calculée"
@@ -70,7 +70,7 @@ Il y a une ligne 📈 pour chaque devise, euro inclus, et une ligne 💱 pour ch
     - 💱 **Taux USD → EUR** : 500 × 0.75 − 400 = **−25,00 €** — le dollar a perdu de la valeur face à l'euro ;
     - ensemble, la **Variation non réalisée** : 550 × 0.75 − 400 = **+12,50 €**.
 
-🔗 **Théorie** : [Variation non réalisée par devise](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md#unrealized-change-by-currency) — les formules derrière chaque ligne
+🔗 **Théorie** : [Variation non réalisée par devise](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/by-currency.md#unrealized-change-by-currency) — les formules derrière chaque ligne
 
 ---
 
@@ -112,8 +112,8 @@ Combien vaut votre portefeuille à la fin de la période, et combien a-t-il gagn
 - **La ligne en dessous** — par exemple `-1,141 € (-1.95%)` : votre P&L total depuis le début, et entre parenthèses le ROI, c'est-à-dire le P&L total en pourcentage du capital que vous avez investi (panneau ci-dessous)
 - **Valeur de marché** — ce que valent aux prix du marché les actifs que vous détenez → [NAV / Valeur nette](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)
 - **Coût d'achat** — ce que vous ont coûté les positions que vous détenez encore, chaque achat étant valorisé au taux de change de sa propre date → [Valeur comptable](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/book-value.md)
-- **Liquidités** — les liquidités chez vos courtiers ; survolez-les pour séparer le capital que vous avez versé des rendements que vous avez réalisés → [Poches de liquidités](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md#three-pool-cash-model)
-- **Capital versé (période)** — les dépôts moins les retraits sur la période, vert vers la droite et rouge vers la gauche ; survolez pour voir les totaux → [Capital versé](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md)
+- **Liquidités** — les liquidités chez vos courtiers ; survolez-les pour séparer le capital que vous avez versé des rendements que vous avez réalisés → [Poches de liquidités](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/cash-pools.md#three-pool-cash-model)
+- **Capital versé (période)** — les dépôts moins les retraits sur la période, vert vers la droite et rouge vers la gauche ; survolez pour voir les totaux → [Capital versé](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)
 
 $$
 \text{Total P}\&\text{L} = \text{Net Worth} - \text{Capital put in since the start}

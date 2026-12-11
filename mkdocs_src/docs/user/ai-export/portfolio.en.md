@@ -30,6 +30,10 @@ with a share above 0%.
 
 ## 📤 Export Data
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="ai-export" data-name="dialog-dataset" alt="The AI Export panel open on the Dashboard: Export Data chosen, Portfolio Overview &amp; History as the dataset, the Standard detail level, the 3M AI period and the Copy AI Export button" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 | Choice | What you get |
 | :--- | :--- |
 | **Portfolio Overview & History** | Positions, cash, allocations, performance, flows, income, recorded costs, an economic FIFO summary, a compact market context per asset, and drawdown |
@@ -55,10 +59,13 @@ then a few follow-up questions worth asking.
 ??? note "📅 Recurring Investment Plan — what the AI will ask you"
 
     The AI starts from your data and from what you tell it, and is told not to guess your budget,
-    goal, horizon, targets or risk tolerance from your figures. When something is missing, it is
-    asked to still give one baseline plan built on the most cautious assumptions, say what it
-    assumed, and ask up to five questions that would change the plan: the amount available now, your goal and
-    horizon, your emergency reserve, the largest fall you can bear, and whether sales are allowed.
+    goal, horizon, targets or risk tolerance from your figures.
+
+    When something is missing, it is asked to still give one baseline plan built on the most cautious
+    assumptions and say what it assumed. Then it asks up to five questions that would change the plan:
+    the amount available now, your goal and horizon, your emergency reserve, the largest fall you can
+    bear, and whether sales are allowed.
+
     It compares investing at once with investing in stages. The number of units and the orders are
     left to LibreFolio's PAC allocator (see [below](#calculate-it-in-librefolio)).
 
@@ -68,16 +75,16 @@ then a few follow-up questions worth asking.
     be used, may have expired, or may not count for tax. The AI is told not to guess your country
     or tax regime from your currency, your brokers or your language.
 
-    - **Without your tax losses**, the first reply is short: what your lots show, a map of the
-      holdings that matter (at a gain, which could absorb a loss; at a loss), and up to five
+    - **Without your tax losses**, the first reply is short: what your lots show, and a map of the
+      holdings that matter (at a gain, which could absorb a loss; at a loss). Then up to five
       questions: your country of tax residence and regime; each loss still usable, with its
       amount, expiry and broker; what you want from them; holdings that must not be sold; sales
       already planned this year.
     - **With them**, it looks up on the web the rules of your country that decide the answer,
-      each with its source and date, and compares the ways forward: let the losses expire,
-      realize gains to use them, or realize losses on purpose when that is your aim. For each, it
-      says what it uses or creates, by which date, what it costs and what it changes in your
-      portfolio.
+      each with its source and date.
+    - **Then it compares the ways forward**: let the losses expire, realize gains to use them, or
+      realize losses on purpose when that is your aim. For each, it says what it uses or creates, by
+      which date, what it costs and what it changes in your portfolio.
 
     FIFO lots are LibreFolio's economic calculation, not your legal tax position: the AI calls a
     holding a candidate, never deductible, and tells you to confirm the rules with your broker or
@@ -89,7 +96,9 @@ then a few follow-up questions worth asking.
     The AI first answers yes or no: does protection make sense now? It judges from how far the
     portfolio and each holding have fallen from their peaks, their trend, how much of the
     portfolio is really exposed, your free cash, and the current volatility of the market closest
-    to your exposed holdings, which it looks up on the web. Only if the answer is yes does it say
+    to your exposed holdings, which it looks up on the web.
+
+    Only if the answer is yes does it say
     which protection, on which part, how large and at what cost compared with your free cash,
     weighing simple moves (trimming, building a cash buffer, rebalancing bands) before any hedging
     instrument, and only instruments your own brokers offer.
@@ -101,7 +110,9 @@ then a few follow-up questions worth asking.
     - the **holdings that move together**: the most correlated pairs, and the least correlated ones.
 
     They are measured on the holdings of the export date, over the 12 months up to it, whatever AI
-    period you choose. They are **not the numbers of the [Risk tab](../dashboard/risk.md)**: the
+    period you choose.
+
+    They are **not the numbers of the [Risk tab](../dashboard/risk/index.md)**: the
     tab follows the Dashboard period and measures the bad month on the portfolio's real history,
     while the export applies today's holdings to the last 12 months. Holdings without a usable
     price series are left out of the measures, and the data says which.
@@ -110,7 +121,9 @@ then a few follow-up questions worth asking.
 
     The AI finds the group of holdings that carries most of the portfolio's risk and says which
     phase it is in: complacency or euphoria, healthy uptrend, early correction, advanced
-    sell-off, rebound, or mixed. It gives the two facts that best support the phase and the one
+    sell-off, rebound, or mixed.
+
+    It gives the two facts that best support the phase and the one
     against it. Then it picks one of four courses, and the levels that would change the answer:
 
     - **do nothing** (no tactical action, the default);
@@ -120,7 +133,9 @@ then a few follow-up questions worth asking.
 
     The export carries the same risk measures as Protection Strategies and, for the portfolio and
     each holding, the **recent volatility over the last 60 days** next to the one over up to a
-    year. Market levels such as the VIX are **not** provided by LibreFolio: the AI looks them up
+    year.
+
+    Market levels such as the VIX are **not** provided by LibreFolio: the AI looks them up
     on the web, so use an assistant that can search. Without it, the AI is asked to say so in its
     first line and to call the phase provisional.
 

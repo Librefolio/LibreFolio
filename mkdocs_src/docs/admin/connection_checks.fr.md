@@ -253,5 +253,5 @@ Les limites par adresse de visiteur sont une autre affaire : [L'adresse du visit
 - 📄 **[Vérification de la sécurité de la connexion : derrière un proxy inverse](connection_proxy/index.md)** — Quels proxys LibreFolio considère comme fiables, l'adresse du visiteur, Tailscale avec Docker
 - 🔐 **[Sécurité de la connexion](../user/connection-security.md)** — Le guide utilisateur : les trois niveaux et quoi faire à chaque niveau
 - 🌐 **[Exposition sécurisée](service_exposure.md)** — Tailscale, d'un VPN privé à une adresse HTTPS publique
-- 🐳 **[Docker avancé](docker_advanced.md)** — Fichier Compose, variables d'environnement, proxy inverse
+- 🐳 **[Docker avancé](docker_advanced/index.md)** — Fichier Compose, variables d'environnement, proxy inverse
 - 📝 **[Configuration](configuration/index.md)** — `SESSION_COOKIE_SECURE` et toutes les autres options de `.env`

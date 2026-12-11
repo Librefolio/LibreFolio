@@ -39,7 +39,7 @@ l'étape concernée lorsqu'il y en a une. **Détails** ajoute le code backend de
 
 Les erreurs de plateforme, comme un timeout, une file pleine ou un worker planté, ne sont pas des
 conclusions financières sur votre scénario : votre brouillon reste intact, réessayez plus tard. Si l'outil
-est indisponible, voir [Paramètres → À propos → Diagnostics des plugins](../../settings/about.md).
+est indisponible, voir [Paramètres → À propos → Diagnostics des plugins](../../settings/about/index.md).
 
 ## 🗂️ Comment un plan est présenté
 

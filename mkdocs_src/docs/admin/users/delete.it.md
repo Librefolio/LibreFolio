@@ -2,7 +2,7 @@
 
 **Dove:** la riga dell'account, pulsante **Elimina**. Per un amministratore, prima **Rimuovi amministratore**; non per l'amministratore iniziale [in attesa del suo link di configurazione](waiting.md#cancel-setup), che elimini direttamente. La riga di comando non elimina account.
 
-L'eliminazione segue la stessa regola dell'eliminazione del proprio account ([Profilo](../../user/settings/profile.md)):
+L'eliminazione segue la stessa regola dell'eliminazione del proprio account ([Profilo](../../user/settings/profile/index.md)):
 
 1. Per un account attivo, la finestra di dialogo offre prima **Disattiva** come alternativa.
 

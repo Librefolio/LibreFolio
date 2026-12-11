@@ -23,5 +23,5 @@ pipenv run ./dev.py user activate <username>
     - The account keeps waiting: [`user setup-link`](setup_link.md#setup-link) gives it a new link, and so does a **new** `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` at the next start.
     - The same token, at a restart, does not: the instance has already seen it.
 - 💬 The app's **Forgot Password?** screen shows this command for both installations, unless the instance can email a reset link: then it shows only the email form ([Forgotten Passwords](../../email_flows/forgot_password.md#forgot-password)).
-    - Docker: `docker compose exec librefolio sh -c 'exec gosu …' sh user reset …`, the line of [`docker exec`](../../docker_advanced.md#docker-exec), run as the server's user, not root;
+    - Docker: `docker compose exec librefolio sh -c 'exec gosu …' sh user reset …`, the line of [`docker exec`](../../docker_advanced/commands.md#docker-exec), run as the server's user, not root;
     - host: `./dev.py user reset …`, after `pipenv shell` or with `pipenv run` in front.

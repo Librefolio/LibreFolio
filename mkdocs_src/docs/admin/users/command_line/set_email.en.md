@@ -4,7 +4,7 @@
 pipenv run ./dev.py user set-email <username> <new_email>
 ```
 
-The same change as a new email in the user's [Profile](../../../user/settings/profile.md#email-change), without their password: for someone who cannot change their address themselves, or to separate two accounts that share one ([Two Accounts with the Same Email Address](../../cli_tools/email_case_conflict.md#email-case-conflict)).
+The same change as a new email in the user's [Profile](../../../user/settings/profile/email-change.md#email-change), without their password: for someone who cannot change their address themselves, or to separate two accounts that share one ([Two Accounts with the Same Email Address](../../cli_tools/email_case_conflict.md#email-case-conflict)).
 
 - 🔤 An address belongs to one account only, whatever its capitals: `Anna@example.com` and `anna@example.com` are the same address. Only the letters A-Z are compared this way, not accented ones: `Émile@example.com` and `émile@example.com` are two different addresses.
 - 🚪 A new address signs the account out of every device, cancels every password-reset link and every pending email-change link, and is recorded as not verified; the account can still sign in. It does not touch the password. The same address with other capitals only changes how it is written: nobody is signed out and it stays verified.

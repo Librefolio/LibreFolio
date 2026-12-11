@@ -90,7 +90,7 @@ Debido a que se mide con respecto al máximo acumulado, la cifra tiene una asime
 
 !!! warning "Hereda la serie sobre la que se calculó"
 
-    La serie bajo el pico se construye a partir de los mismos rendimientos que el resto del análisis, sobre la misma ventana de observación. Una ventana más corta solo puede contener los máximos que vio: una cartera analizada durante una ventana reciente puede parecer cerca de su máximo simplemente porque el máximo más alto se encuentra antes de la fecha de inicio. Cada resultado publica la ventana que utilizó, su número de observaciones y la base sobre la que se calcularon los rendimientos. Véase [Calidad de datos](data-quality.md).
+    La serie bajo el pico se construye a partir de los mismos rendimientos que el resto del análisis, sobre la misma ventana de observación. Una ventana más corta solo puede contener los máximos que vio: una cartera analizada durante una ventana reciente puede parecer cerca de su máximo simplemente porque el máximo más alto se encuentra antes de la fecha de inicio. Cada resultado publica la ventana que utilizó, su número de observaciones y la base sobre la que se calcularon los rendimientos. Véase [Calidad de datos](data-quality/index.md).
 
 ---
 
@@ -99,4 +99,4 @@ Debido a que se mide con respecto al máximo acumulado, la cifra tiene una asime
 - 📉 **[Caída máxima](max-drawdown.md)** — la peor caída registrada, su duración y su estado de recuperación
 - 🩹 **[Índice de Ulcer](ulcer-index.md)** — profundidad y persistencia combinadas en una sola cifra
 - 📊 **[Volatilidad](volatility.md)** — cuánto fluctúa la cartera, independientemente de cualquier máximo
-- 🧪 **[Calidad de datos](data-quality.md)** — la ventana y las observaciones a partir de las cuales se leyó la caída
+- 🧪 **[Calidad de datos](data-quality/index.md)** — la ventana y las observaciones a partir de las cuales se leyó la caída
