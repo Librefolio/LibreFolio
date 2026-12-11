@@ -4,10 +4,10 @@ El panel de Configuración de LibreFolio te permite personalizar la aplicación 
 
 Todos los usuarios disponen de cuatro pestañas; los administradores también tienen el grupo **Administración**, que reúne las pestañas de la instancia:
 
-- 👤 **[Perfil](profile.md)** — Nombre de usuario, correo electrónico, avatar, contraseña y eliminación de la cuenta.
+- 👤 **[Perfil](profile/index.md)** — Nombre de usuario, correo electrónico, avatar, contraseña y eliminación de la cuenta.
 - 🎛️ **[Preferencias](preferences.md)** — Idioma, divisa base y tema.
-- 🧩 **[Plugins](plugins.md)** — Lo que solicitan las fuentes de precios y de tipos de cambio: tus propias preferencias de búsqueda y la configuración de la instancia, que solo los administradores pueden cambiar.
-- ℹ️ **[Acerca de](about.md)** — Información de licencia, números de versión, plugins instalados y el registro de cambios dentro de la aplicación.
+- 🧩 **[Plugins](plugins/index.md)** — Lo que solicitan las fuentes de precios y de tipos de cambio: tus propias preferencias de búsqueda y la configuración de la instancia, que solo los administradores pueden cambiar.
+- ℹ️ **[Acerca de](about/index.md)** — Información de licencia, números de versión, plugins instalados y el registro de cambios dentro de la aplicación.
 - 🗂️ **Administración** — Las pestañas de la instancia, solo para administradores, a la derecha de la barra en una pantalla ancha:
     - ⚙️ **[Configuración global](../../admin/settings/index.md)** — Configuración de toda la instancia, que se aplica a todos los usuarios.
     - 👥 **[Usuarios](../../admin/users/index.md)** — Las cuentas de la instancia, las invitaciones y los enlaces de restablecimiento de contraseña.

@@ -11,7 +11,7 @@
     | **Docker, serveur arrêté** | Même terminal | `docker compose stop librefolio`, puis `docker compose run --rm librefolio python dev.py <command>` (conteneur ponctuel), puis `docker compose start librefolio` |
 
     - Il n’y a pas de `pipenv run` dans le conteneur : l’image installe les dépendances globalement.
-    - `docker compose exec` exécute la commande en tant que root. Depuis une copie des sources, `./dev.py docker exec <command>` l’exécute à la place en tant qu’utilisateur du serveur ([détails](../docker_advanced.md#docker-exec)).
+    - `docker compose exec` exécute la commande en tant que root. Depuis une copie des sources, `./dev.py docker exec <command>` l’exécute à la place en tant qu’utilisateur du serveur ([détails](../docker_advanced/commands.md#docker-exec)).
     - Les commandes `user`, `db current`, `db check`, `db currencies`, `backup create`, `backup inspect`, `backup restore`, `backup decrypt` et `backup pending` fonctionnent dans l’image ([Sauvegarder avec Docker](../cli_backup/docker.md#backup-docker)). `db upgrade` et `db downgrade` nécessitent l’arrêt du serveur, donc la troisième forme ([Appliquer les migrations](database.md#apply-migrations)). Les commandes de développement telles que `test` ne font pas partie de l’image.
 
 !!! info "📚 Ce guide est réparti sur plusieurs pages"

@@ -33,7 +33,7 @@ pipenv run ./dev.py db check /path/to/copy/app.db
 `db upgrade` lleva la base de datos a la última migración; `db current` muestra en la que está.
 
 - 📄 Sin una ruta, los comandos usan la base de datos configurada. Una ruta nombra otro archivo SQLite: una relativa parte de la raíz del proyecto, sea cual sea la carpeta desde la que ejecutes el comando. El archivo debe existir, salvo para `db upgrade`, que lo crea (incluida la carpeta) y lo pone al día.
-- 🐳 **En Docker**, la ruta está dentro del contenedor: `LibreFolio-data/` es `/app/backend/data/prod-docker`, y la base de datos es `sqlite/app.db` dentro de ella. `db current`, `db check` y `db currencies`: con el servidor en ejecución, `docker compose exec librefolio python dev.py db current <path>`. `db upgrade` y `db downgrade`: con el servidor detenido (`docker compose stop librefolio`), luego un contenedor puntual, `docker compose run --rm librefolio python dev.py db upgrade <path>` ([detalles](../docker_advanced.md#docker-exec)).
+- 🐳 **En Docker**, la ruta está dentro del contenedor: `LibreFolio-data/` es `/app/backend/data/prod-docker`, y la base de datos es `sqlite/app.db` dentro de ella. `db current`, `db check` y `db currencies`: con el servidor en ejecución, `docker compose exec librefolio python dev.py db current <path>`. `db upgrade` y `db downgrade`: con el servidor detenido (`docker compose stop librefolio`), luego un contenedor puntual, `docker compose run --rm librefolio python dev.py db upgrade <path>` ([detalles](../docker_advanced/commands.md#docker-exec)).
 
 ---
 

@@ -58,7 +58,7 @@ The last badge tells how the search ended: **Completed**, **Time limit** or **No
   larger **Increment**.
 - A timeout, a full queue or a crashed worker is a platform error, not a conclusion about your scenario. Your draft
   stays intact: try again later, and if the tool is unavailable see
-  [Settings → About → Plugin diagnostics](../../settings/about.md).
+  [Settings → About → Plugin diagnostics](../../settings/about/index.md).
 
 ---
 

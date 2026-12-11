@@ -4,7 +4,7 @@
 pipenv run ./dev.py user set-email <username> <new_email>
 ```
 
-El mismo cambio que un email nuevo en el [Perfil](../../../user/settings/profile.md#email-change) del usuario, pero sin su contraseña: para alguien que no puede cambiar su dirección por sí mismo, o para separar dos cuentas que comparten una ([Dos cuentas con la misma dirección de email](../../cli_tools/email_case_conflict.md#email-case-conflict)).
+El mismo cambio que un email nuevo en el [Perfil](../../../user/settings/profile/email-change.md#email-change) del usuario, pero sin su contraseña: para alguien que no puede cambiar su dirección por sí mismo, o para separar dos cuentas que comparten una ([Dos cuentas con la misma dirección de email](../../cli_tools/email_case_conflict.md#email-case-conflict)).
 
 - 🔤 Una dirección pertenece a una sola cuenta, sean cuales sean sus mayúsculas: `Anna@example.com` y `anna@example.com` son la misma dirección. Solo se comparan así las letras A-Z, no las acentuadas: `Émile@example.com` y `émile@example.com` son dos direcciones distintas.
 - 🚪 Una dirección nueva desconecta la cuenta de todos los dispositivos, cancela todos los enlaces de restablecimiento de contraseña y todos los enlaces de cambio de email pendientes, y se registra como no verificada; la cuenta puede seguir iniciando sesión. No toca la contraseña. La misma dirección con otras mayúsculas solo cambia cómo está escrita: no se desconecta a nadie y sigue verificada.

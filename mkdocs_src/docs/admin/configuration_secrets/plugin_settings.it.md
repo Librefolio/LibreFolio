@@ -7,7 +7,7 @@ Un plugin può richiedere impostazioni proprie: la chiave API di una fonte dati 
 | **A livello di istanza** | solo un amministratore | ogni utente legge un valore in chiaro; di un valore segreto, come una chiave API, sa solo se è impostato | sì: [Le variabili](#plugin-variables) |
 | **Personale** | solo quell'utente | solo quell'utente; gli amministratori non lo vedono mai | no |
 
-**Dove modificarle**: in **Impostazioni › Plugin**, una scheda che ogni utente ha: quelle personali sono proprie di ciascun utente, mentre quelle a livello di istanza possono essere modificate solo dagli amministratori (gli altri utenti le vedono in sola lettura). Nella finestra di dialogo dell'asset, **Configura**, accanto al provider di prezzi scelto, apre lo stesso modulo solo per quel provider. Cosa mostra la scheda, impostazione per impostazione: [Impostazioni dei plugin](../../user/settings/plugins.md) nel manuale utente.
+**Dove modificarle**: in **Impostazioni › Plugin**, una scheda che ogni utente ha: quelle personali sono proprie di ciascun utente, mentre quelle a livello di istanza possono essere modificate solo dagli amministratori (gli altri utenti le vedono in sola lettura). Nella finestra di dialogo dell'asset, **Configura**, accanto al provider di prezzi scelto, apre lo stesso modulo solo per quel provider. Cosa mostra la scheda, impostazione per impostazione: [Impostazioni dei plugin](../../user/settings/plugins/index.md) nel manuale utente.
 
 I plugin che hanno impostazioni, con le chiavi delle relative impostazioni, sono elencati da `GET /api/v1/settings/plugins` a qualsiasi utente autenticato.
 

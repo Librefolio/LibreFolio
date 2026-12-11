@@ -2,7 +2,7 @@
 
 Uno shock ipotetico sostituisce l'episodio storico con uno scelto, il che rende possibile testare uno scenario che la storia disponibile non ha mai contenuto.
 
-[Replay storico](historical-replay.md) chiede *cosa mi farebbe quell'episodio?* — i movimenti sono reali e scegli solo le date. Uno shock ipotetico chiede *cosa succederebbe se decidessi questo?* — sei tu a scegliere i movimenti. Nessuno dei due è una previsione, e la differenza tra loro sta nella provenienza dei numeri.
+[Replay storico](historical-replay/index.md) chiede *cosa mi farebbe quell'episodio?* — i movimenti sono reali e scegli solo le date. Uno shock ipotetico chiede *cosa succederebbe se decidessi questo?* — sei tu a scegliere i movimenti. Nessuno dei due è una previsione, e la differenza tra loro sta nella provenienza dei numeri.
 
 ---
 
@@ -51,7 +51,7 @@ L'asimmetria tra le dimensioni vale la pena di conoscerla più che di giudicarla
 
 ## 🖥️ Cosa mostra il risultato {: #what-the-result-shows }
 
-Uno shock ipotetico è offerto nella scheda **Rischio** della dashboard e della pagina di un broker, come secondo strumento di **E se…?**, e nella scheda **Rischio e scenari** della pagina di dettaglio di un asset, che ospita lo stesso pannello. La [scheda Correlazione](../../../user/assets/correlation.md#what-if) della pagina degli asset non lo offre: una selezione non ha pesi da sottoporre a shock.
+Uno shock ipotetico è offerto nella scheda **Rischio** della dashboard e della pagina di un broker, come secondo strumento di **E se…?**, e nella scheda **Rischio e scenari** della pagina di dettaglio di un asset, che ospita lo stesso pannello. La [scheda Correlazione](../../../user/assets/correlation/what-if.md) della pagina degli asset non lo offre: una selezione non ha pesi da sottoporre a shock.
 
 Uno scenario è un clic. Ogni scenario con nome — *Risk-off globale*, *Crollo azionario*, *Crisi bancaria*, *Shock dell'Unione europea* — viene eseguito appena lo si sceglie, lungo la dimensione per cui è scritto. **Mostra lo shock per bucket** apre i suoi bucket, ciascuno con il proprio shock in percentuale intera; modificarne uno accantona lo scenario con nome, poiché ciò che è sullo schermo non è più quello scenario, e **Esegui scenario** esegue quello modificato. Il risultato riporta:
 
@@ -102,7 +102,7 @@ Gli shock per settore e area geografica dipendono dal sapere a cosa è esposta o
 
 !!! info "La cifra di copertura su questa analitica non riguarda la densità dei dati"
 
-    Altrove nella sezione, la copertura descrive quanto densamente è stato campionato un periodo — vedi [Qualità dei dati](data-quality.md). Uno shock ipotetico non legge alcuno storico, quindi su questa analitica la cifra di copertura indica qualcosa di diverso: la quota del perimetro classificata sulla base di **metadati reali** invece di ricorrere al fallback su `Other`. Una cifra bassa non significa dati di prezzo radi; significa che gran parte dello scenario è finita sul bucket residuo invece che sui bucket che hai configurato.
+    Altrove nella sezione, la copertura descrive quanto densamente è stato campionato un periodo — vedi [Qualità dei dati](data-quality/index.md). Uno shock ipotetico non legge alcuno storico, quindi su questa analitica la cifra di copertura indica qualcosa di diverso: la quota del perimetro classificata sulla base di **metadati reali** invece di ricorrere al fallback su `Other`. Una cifra bassa non significa dati di prezzo radi; significa che gran parte dello scenario è finita sul bucket residuo invece che sui bucket che hai configurato.
 
 ---
 
@@ -134,14 +134,14 @@ Usato bene, questo è lo strumento per una domanda a cui la storia non può risp
 
 !!! warning "La composizione è quella di oggi"
 
-    Come [il replay storico](historical-replay.md), lo shock viene applicato al portafoglio così com'è ora. È un'affermazione sull'esposizione attuale, non su qualcosa che è stato detenuto in passato.
+    Come [il replay storico](historical-replay/index.md), lo shock viene applicato al portafoglio così com'è ora. È un'affermazione sull'esposizione attuale, non su qualcosa che è stato detenuto in passato.
 
 ---
 
 ## 🔗 Correlati {: #related }
 
-- ⏮️ **[Replay storico](historical-replay.md)** — la stessa struttura con un episodio reale invece che scelto
+- ⏮️ **[Replay storico](historical-replay/index.md)** — la stessa struttura con un episodio reale invece che scelto
 - 🧩 **[Contributo al rischio](risk-contribution.md)** — quali posizioni portano il rischio, derivato dalla storia anziché affermato
 - 🔗 **[Correlazione](correlation.md)** — i co-movimenti che uno shock ipotetico deliberatamente non usa
 - 📉 **[Drawdown massimo](max-drawdown.md)** — la prospettiva che tiene conto del percorso, che uno shock su un singolo periodo non può produrre
-- 🧪 **[Qualità dei dati](data-quality.md)** — cosa significa la copertura nelle analitiche che leggono davvero la storia
+- 🧪 **[Qualità dei dati](data-quality/index.md)** — cosa significa la copertura nelle analitiche che leggono davvero la storia

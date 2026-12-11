@@ -2,7 +2,7 @@
 
 **Où :** la ligne du compte, bouton **Supprimer**. Pour un administrateur, **Retirer administrateur** d'abord ; pas pour l'administrateur initial [en attente de son lien de configuration](waiting.md#cancel-setup), que vous supprimez directement. La ligne de commande ne supprime pas les comptes.
 
-La suppression suit la même règle que la suppression de son propre compte ([Profil](../../user/settings/profile.md)) :
+La suppression suit la même règle que la suppression de son propre compte ([Profil](../../user/settings/profile/index.md)) :
 
 1. Pour un compte actif, la boîte de dialogue propose d'abord **Désactiver** comme alternative.
 

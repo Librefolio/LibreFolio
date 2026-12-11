@@ -2,7 +2,7 @@
 
 ## 📬 Changements d'adresse e-mail vérifiés {: #email-change-verified }
 
-Avec l'e-mail fonctionnel **et** un `LIBREFOLIO_PUBLIC_URL` utilisable ([E-mails avec un lien](public_url.md#public-url)) — exactement la condition que **E-mail** affiche comme « liens prêts » — une nouvelle adresse saisie dans le [Profil](../../user/settings/profile.md#email-change-verified) ne change pas le compte. Le changement attend un lien envoyé à la nouvelle adresse, et le compte conserve son adresse et ses sessions jusqu'au clic.
+Avec l'e-mail fonctionnel **et** un `LIBREFOLIO_PUBLIC_URL` utilisable ([E-mails avec un lien](public_url.md#public-url)) — exactement la condition que **E-mail** affiche comme « liens prêts » — une nouvelle adresse saisie dans le [Profil](../../user/settings/profile/email-change.md#email-change-verified) ne change pas le compte. Le changement attend un lien envoyé à la nouvelle adresse, et le compte conserve son adresse et ses sessions jusqu'au clic.
 
 ```mermaid
 flowchart TD
@@ -55,7 +55,7 @@ Inchangé : il ne peut pas changer son adresse depuis le Profil, et le changemen
 
 ## 🔔 Changements d'adresse e-mail {: #email-change-notice }
 
-Lorsque l'adresse e-mail d'un compte a changé, dans le [Profil](../../user/settings/profile.md), LibreFolio écrit deux courts e-mails, dans la langue du compte : un **avis** à l'adresse que le compte avait **avant**, et une **confirmation** à la **nouvelle** adresse, qui est désormais celle du compte. Lorsque le changement a attendu une [confirmation](#email-change-verified), ces deux e-mails partent une fois le clic effectué.
+Lorsque l'adresse e-mail d'un compte a changé, dans le [Profil](../../user/settings/profile/index.md), LibreFolio écrit deux courts e-mails, dans la langue du compte : un **avis** à l'adresse que le compte avait **avant**, et une **confirmation** à la **nouvelle** adresse, qui est désormais celle du compte. Lorsque le changement a attendu une [confirmation](#email-change-verified), ces deux e-mails partent une fois le clic effectué.
 
 ```mermaid
 ---

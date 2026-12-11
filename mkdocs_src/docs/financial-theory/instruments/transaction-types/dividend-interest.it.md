@@ -83,7 +83,7 @@ L'importo trattenuto viene in genere registrato in LibreFolio come transazione `
 
 - 💰 **[Eventi sui dividendi](../asset-events/dividend.md)** — Come i dividendi influiscono sui prezzi degli asset
 - 📈 **[Eventi sugli interessi](../asset-events/interest.md)** — Meccanica della maturazione e delle cedole
-- 🔬 **[Analisi dei lotti FIFO](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md#income-allocation-across-lots)** — Come il reddito viene allocato pro-rata tra i lotti aperti
+- 🔬 **[Analisi dei lotti FIFO](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/income-allocation.md#income-allocation-across-lots)** — Come il reddito viene allocato pro-rata tra i lotti aperti
 - 💰 **[Tassazione](../../fundamentals/taxation.md)** — Trattamento fiscale dei rendimenti
 - 🏛️ **[Obbligazioni](../asset-types/bonds.md)** — Il principale asset che genera interessi
 - 📈 **[Azioni](../asset-types/stocks.md)** — La principale classe di asset che paga dividendi

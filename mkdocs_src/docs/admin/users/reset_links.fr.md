@@ -12,7 +12,7 @@ Lorsque quelqu'un a oublié son mot de passe, envoyez-lui un lien pour en choisi
 
 3. Vérifiez l'[adresse du serveur](share_link.md#server-address), cliquez sur **Copier** et envoyez le lien, ou cliquez sur **Envoyer par e-mail** ([Envoyer par e-mail](share_link.md#send-by-email)). Puis **Terminé**.
 
-    La personne ouvre le lien et choisit le mot de passe : [Premiers pas](../../user/getting-started.md).
+    La personne ouvre le lien et choisit le mot de passe : [Premiers pas](../../user/getting-started/index.md).
 
 - ⏱️ Le lien fonctionne une fois, pendant 30 minutes ; seul le lien le plus récent d'un compte est valide.
 - 🔒 Il cesse également de fonctionner dès que la personne change son mot de passe ou son adresse e-mail, ou lorsque vous exécutez `user reset` ou `user set-email` sur la [ligne de commande](command_line/index.md).

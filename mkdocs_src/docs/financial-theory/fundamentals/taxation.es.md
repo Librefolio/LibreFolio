@@ -124,11 +124,11 @@ Con $P = 10{,}000$, $r = 7\%$, $\tau = 26\%$, $n = 20$ años:
 
 | Escenario | Valor final | Rentabilidad efectiva |
 |----------|------------|-----------------|
-| Tributación anual | 28.398 € | 5,18 % anual |
-| Tributación al final | 31.616 € | 5,93 % anual |
-| **Ventaja del diferimiento** | **+3.218 €** | **+0,75 % anual** |
+| Tributación anual | 27.458 € | 5,18 % anual |
+| Tributación al final | 31.236 € | 5,86 % anual |
+| **Ventaja del diferimiento** | **+3.778 €** | **+0,68 % anual** |
 
-La ventaja crece exponencialmente con el tiempo: a lo largo de 30 años, la diferencia se amplía a más de 8.000 € sobre la misma inversión de 10.000 €.
+La ventaja crece exponencialmente con el tiempo: a lo largo de 30 años, la diferencia se amplía a más de 13.000 € sobre la misma inversión de 10.000 €.
 
 ---
 

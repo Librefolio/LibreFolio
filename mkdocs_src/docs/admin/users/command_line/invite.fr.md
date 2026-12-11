@@ -8,7 +8,7 @@ pipenv run ./dev.py user invite
 pipenv run ./dev.py user invite --admin --email anna@example.com
 ```
 
-La commande affiche un lien qui fonctionne une seule fois, pendant 7 jours : envoyez-le à la personne, qui l’ouvre et crée son propre compte avec le nom d’utilisateur, l’adresse e-mail et le mot de passe de son choix ([ce qu’elle voit](../../../user/getting-started.md#invitation-link)).
+La commande affiche un lien qui fonctionne une seule fois, pendant 7 jours : envoyez-le à la personne, qui l’ouvre et crée son propre compte avec le nom d’utilisateur, l’adresse e-mail et le mot de passe de son choix ([ce qu’elle voit](../../../user/getting-started/register.md#invitation-link)).
 
 - 👑 `--admin` : le nouveau compte est un administrateur ; sans cette option, un compte ordinaire.
 - ✉️ `--email` : sert uniquement à indiquer à qui l’invitation est destinée ; la personne peut s’inscrire avec une autre adresse.

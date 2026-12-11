@@ -1,5 +1,5 @@
 {
- "_comment": "Every anchor (explicit {: #id } or the automatic slug of a heading) the English admin pages had BEFORE they were split (DOC-1), from the commit bfaac96f7 (pass 1) and 2d6c549dd (pass 2: hosting_providers, backup_restore, cli_tools). test_docs_admin_references.py: each is still on its page or in moved-anchors.js. Later splits add their pages' anchors from before the split (89, 10/12/2026: users, cli_tools, configuration*, email_flows, settings).",
+ "_comment": "Every anchor (explicit {: #id } or the automatic slug of a heading) the English admin pages had BEFORE they were split (DOC-1), from the commit bfaac96f7 (pass 1) and 2d6c549dd (pass 2: hosting_providers, backup_restore, cli_tools). test_docs_admin_references.py: each is still on its page or in moved-anchors.js. Later splits add their pages' anchors from before the split (89, 10/12/2026: users, cli_tools, configuration*, email_flows, settings; 92, 10/12/2026: docker_advanced).",
  "pages": {
   "configuration": [
    "accounts",
@@ -93,6 +93,28 @@
    "tailscale",
    "untrusted-proxy",
    "when-a-check-fails"
+  ],
+  "docker_advanced": [
+   "1-customizing-docker-composeyml",
+   "2-security-and-exposure-tailscale-and-reverse-proxy",
+   "3-database-backup",
+   "4-environment-variables",
+   "advanced-docker-guide",
+   "architecture",
+   "cli-commands",
+   "data-directory-librefolio-data",
+   "docker-composeyml",
+   "docker-exec",
+   "post-migration-fixes",
+   "prerequisites",
+   "production-considerations",
+   "related",
+   "resolution-priority",
+   "running-the-fixes-with-the-server-stopped",
+   "service-librefolio",
+   "test-mode",
+   "user-and-permissions",
+   "verify-image"
   ],
   "backup_restore": [
    "a-restore-waiting",

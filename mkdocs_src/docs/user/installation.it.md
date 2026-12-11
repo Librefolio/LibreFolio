@@ -222,11 +222,11 @@ Per cosa salvare e come farlo, vedi la [sezione Backup del Manuale di amministra
 
 ## 🔄 Aggiornare LibreFolio {#updating}
 
-Le migrazioni del database vengono eseguite automaticamente all'avvio del container e sono progettate per conservare i dati esistenti, mentre ciò che una funzionalità calcola, come la simulazione del rischio **What if…?**, può cambiare tra le versioni: le modifiche di ogni release sono elencate dopo l'aggiornamento (vedi sotto), e la pagina della simulazione descrive [quanta cronologia legge](../financial-theory/technical-analysis/risk-metrics/simulation-modes.md#why-beta). Fai un [backup](#data-backup) prima di aggiornare: è il modo per tornare indietro se qualcosa va storto.
+Le migrazioni del database vengono eseguite automaticamente all'avvio del container e sono progettate per conservare i dati esistenti, mentre ciò che una funzionalità calcola, come la simulazione del rischio **What if…?**, può cambiare tra le versioni: le modifiche di ogni release sono elencate dopo l'aggiornamento (vedi sotto), e la pagina della simulazione descrive [quanta cronologia legge](../financial-theory/technical-analysis/risk-metrics/simulation-modes/index.md#why-beta). Fai un [backup](#data-backup) prima di aggiornare: è il modo per tornare indietro se qualcosa va storto.
 
 - Con il tag `latest` ottieni sempre la release più recente, insieme a qualsiasi modifica che essa comporti.
 - Per aggiornare solo quando decidi tu, fissa una versione invece di `latest`: `ghcr.io/librefolio/librefolio:1.1.0` (variante full) o `ghcr.io/librefolio/librefolio:1.1.0-light` (variante light). Vedi [Varianti dell'immagine](#image-variants-full-and-light).
-- Dopo l'aggiornamento, ogni utente vede una sola volta ciò che è cambiato rispetto alla versione che aveva usato l'ultima volta: vedi [Cosa c'è di nuovo dopo un aggiornamento](settings/about.md#whats-new).
+- Dopo l'aggiornamento, ogni utente vede una sola volta ciò che è cambiato rispetto alla versione che aveva usato l'ultima volta: vedi [Cosa c'è di nuovo dopo un aggiornamento](settings/about/changelog.md#whats-new).
 
 ### 🛠️ 1. Aggiornamento manuale {: #manual-update }
 

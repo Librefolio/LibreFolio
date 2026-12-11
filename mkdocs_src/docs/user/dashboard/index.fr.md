@@ -41,7 +41,7 @@ Lorsque vous appliquez un filtre de courtiers, les soldes de trésorerie se mett
 
 ## 🛡️ Onglet Risque {: #risk-tab }
 
-L'onglet Risque contient le panneau **Risque du portefeuille**, qui répond à cinq questions sur le risque de votre portefeuille : **Combien cela peut-il me coûter ?**, **Comment évolue-t-il ?**, **Suis-je aussi diversifié que je le pense ?**, **Suis-je payé pour ce risque ?** et **Et si… ?** Il couvre chaque courtier que vous possédez avec une part supérieure à 0 %, ou uniquement les courtiers que le filtre de courtiers conserve, et suit la plage de dates et la devise cible du tableau de bord : lorsqu'un filtre est actif, un sous-titre indique que le risque est celui de ce sous-ensemble de courtiers. Voir [Onglet Risque](risk.md) pour les blocs et les outils qu'ils affichent.
+L'onglet Risque contient le panneau **Risque du portefeuille**, qui répond à cinq questions sur le risque de votre portefeuille : **Combien cela peut-il me coûter ?**, **Comment évolue-t-il ?**, **Suis-je aussi diversifié que je le pense ?**, **Suis-je payé pour ce risque ?** et **Et si… ?** Il couvre chaque courtier que vous possédez avec une part supérieure à 0 %, ou uniquement les courtiers que le filtre de courtiers conserve, et suit la plage de dates et la devise cible du tableau de bord : lorsqu'un filtre est actif, un sous-titre indique que le risque est celui de ce sous-ensemble de courtiers. Voir [Onglet Risque](risk/index.md) pour les blocs et les outils qu'ils affichent.
 
 ---
 
@@ -58,7 +58,7 @@ La plage temporelle, le filtre de courtiers et la devise cible restent tels que 
 
 !!! tip "Le périmètre compte"
 
-    Lorsque vous filtrez sur un seul courtier, les virements *vers d'autres courtiers* deviennent des flux externes pour ce périmètre. Cela affecte les calculs du [Capital versé](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md) et du [P&L](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md).
+    Lorsque vous filtrez sur un seul courtier, les virements *vers d'autres courtiers* deviennent des flux externes pour ce périmètre. Cela affecte les calculs du [Capital versé](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md) et du [P&L](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md).
 
 !!! note "Le partage affecte ces chiffres"
 
@@ -99,6 +99,6 @@ Quand un prix ou un taux de change manque ou est ancien à la date de fin, une b
 
 - **[NAV / Valeur nette](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)**
 - **[Valeur comptable](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/book-value.md)**
-- **[P&L période](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md)**
-- **[Capital versé et P&L total](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md)**
+- **[P&L période](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md)**
+- **[Capital versé et P&L total](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)**
 - **[Présentation des indicateurs de performance](../../financial-theory/technical-analysis/performance-metrics/index.md)**

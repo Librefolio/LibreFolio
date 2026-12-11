@@ -45,11 +45,11 @@ Segui la [Guida all'installazione Docker](../user/installation.md), il metodo co
 2. Compila i tuoi dati, poi fai clic su **Registrati**.
 3. Torni alla pagina di accesso: accedi con il tuo nuovo account.
 
-Se la pagina di accesso non mostra **Registrati qui**, questo server accetta nuovi account solo tramite un link d'invito, oppure non ne accetta affatto: chiedi all'amministratore. Su una nuova istanza, il primo account creato diventa l'amministratore. Dettagli: [Guida introduttiva](../user/getting-started.md#invitation-link) e, per gli amministratori, [Chi può registrarsi](../admin/settings/registration.md#registration).
+Se la pagina di accesso non mostra **Registrati qui**, questo server accetta nuovi account solo tramite un link d'invito, oppure non ne accetta affatto: chiedi all'amministratore. Su una nuova istanza, il primo account creato diventa l'amministratore. Dettagli: [Guida introduttiva](../user/getting-started/register.md#invitation-link) e, per gli amministratori, [Chi può registrarsi](../admin/settings/registration.md#registration).
 
 ### 🔑 Ho dimenticato la password, cosa faccio?
 
-Nella pagina di accesso, fai clic su **Password dimenticata?**. Se la tua istanza può inviare e-mail, inserisci lì il tuo nome utente o il tuo indirizzo e-mail e ricevi un link di reimpostazione valido per 30 minuti ([come funziona](../user/getting-started.md#forgot-password)). Altrimenti chiedi all'amministratore della tua istanza. Può inviarti un link di reimpostazione della password, con cui scegli tu stesso la nuova password ([come funziona](../user/getting-started.md#password-reset-link)), oppure impostarti una nuova password dalla riga di comando ([Reimpostare una password](../admin/users/command_line/reset_lock.md#reset-a-password-or-lock-an-account)).
+Nella pagina di accesso, fai clic su **Password dimenticata?**. Se la tua istanza può inviare e-mail, inserisci lì il tuo nome utente o il tuo indirizzo e-mail e ricevi un link di reimpostazione valido per 30 minuti ([come funziona](../user/getting-started/sign-in.md#forgot-password)). Altrimenti chiedi all'amministratore della tua istanza. Può inviarti un link di reimpostazione della password, con cui scegli tu stesso la nuova password ([come funziona](../user/getting-started/sign-in.md#password-reset-link)), oppure impostarti una nuova password dalla riga di comando ([Reimpostare una password](../admin/users/command_line/reset_lock.md#reset-a-password-or-lock-an-account)).
 
 ## 🔧 Risoluzione dei problemi
 

@@ -16,7 +16,7 @@
 
 5. Cliquez sur **Terminé**.
 
-    L'invitation apparaît dans [Liens de compte](account_links.md#account-links). La personne ouvre le lien et crée le compte avec le nom d'utilisateur, l'e-mail et le mot de passe qu'elle choisit : [Premiers pas](../../user/getting-started.md) montre ce qu'elle voit.
+    L'invitation apparaît dans [Liens de compte](account_links.md#account-links). La personne ouvre le lien et crée le compte avec le nom d'utilisateur, l'e-mail et le mot de passe qu'elle choisit : [Premiers pas](../../user/getting-started/index.md) montre ce qu'elle voit.
 
 - 🔗 Le lien n'est affiché qu'une seule fois, au moment où vous le créez. S'il est perdu, révoquez l'invitation et créez-en une nouvelle.
 - 📏 Une invitation prend une place dès sa création jusqu'à son utilisation, sa révocation ou son expiration ; le compte qu'elle crée prend ensuite cette place.

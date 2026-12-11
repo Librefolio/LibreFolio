@@ -8,7 +8,7 @@ Pour les personnes qui installent et exploitent LibreFolio. Presque tout se fait
 
 ### 🐳 Déploiement et exposition
 - 📦 **[Installation sur l'hôte](host_installation.md)** : Python, Node.js et Pipenv directement sur la machine hôte.
-- 🐳 **[Docker avancé](docker_advanced.md)** : Docker Compose, volumes et propriété des fichiers via GID/UID.
+- 🐳 **[Docker avancé](docker_advanced/index.md)** : Docker Compose, volumes et propriété des fichiers via GID/UID.
 - 🌐 **[Exposer en toute sécurité](service_exposure.md)** : votre instance privée avec Tailscale, sans ouvrir de port sur le routeur : un VPN pour vos propres appareils ou un routeur de sous-réseau pour tout votre réseau domestique.
     - 🌍 **[Exposer en toute sécurité : accès public avec Funnel](service_exposure_funnel/index.md)** : une adresse HTTPS publique avec Tailscale Funnel, une pour LibreFolio ou une pour chaque service avec Docker.
 - 🔍 **[Vérifier la sécurité de la connexion](connection_checks.md)** : la liste de contrôle, l'indicateur, la vue du serveur et le cookie de session ; que faire lorsqu'une vérification échoue.
@@ -47,7 +47,7 @@ Lorsqu'un administrateur se connecte, LibreFolio vérifie sur GitHub s'il existe
 
 - Une version n'est annoncée qu'une fois son image Docker téléchargeable ; la fenêtre attend qu'aucune autre fenêtre ni aucun guide ne soit ouvert.
 - Sans accès à Internet, la vérification échoue silencieusement : aucune erreur, aucune bannière.
-- Pour vérifier tout de suite : **Vérifier les mises à jour** dans le [journal des modifications](../user/settings/about.md#changelog-modal). Il signale les erreurs, et aussi les versions ignorées.
+- Pour vérifier tout de suite : **Vérifier les mises à jour** dans le [journal des modifications](../user/settings/about/changelog.md#changelog-modal). Il signale les erreurs, et aussi les versions ignorées.
 
 ??? note "👥 Autres utilisateurs — lorsqu'une personne qui n'est pas administrateur effectue une vérification"
 

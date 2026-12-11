@@ -4,7 +4,7 @@
     <img class="gallery-img" data-category="settings" data-name="user-preferences" alt="Preferencias de usuario">
 </div>
 
-La pestaña **Preferencias** controla **cómo se ve y se comporta la aplicación para ti** — los cambios se aplican solo a tu cuenta. Tu identidad (nombre de usuario, correo electrónico, avatar, contraseña) reside, en su lugar, en la pestaña **[Perfil](profile.md)**.
+La pestaña **Preferencias** controla **cómo se ve y se comporta la aplicación para ti** — los cambios se aplican solo a tu cuenta. Tu identidad (nombre de usuario, correo electrónico, avatar, contraseña) reside, en su lugar, en la pestaña **[Perfil](profile/index.md)**.
 
 | Ajuste | Categoría | Descripción |
 |---------|----------|-------------|
@@ -189,8 +189,8 @@ estar mirando.
 
 ## 🔗 Relacionado
 
-- 👤 **[Perfil](profile.md)** — Nombre de usuario, correo electrónico, avatar, contraseña, eliminar cuenta
+- 👤 **[Perfil](profile/index.md)** — Nombre de usuario, correo electrónico, avatar, contraseña, eliminar cuenta
 - ⚙️ **[Resumen de configuración](index.md)** — Resumen de la configuración general
-- ℹ️ **[Acerca de](about.md)** — Información de versión, plugins y registro de cambios
+- ℹ️ **[Acerca de](about/index.md)** — Información de versión, plugins y registro de cambios
 - 🛡️ **[Configuración global](../../admin/settings/index.md)** — Opciones del administrador y planificador
 - 🛠️ **[Componentes de configuración](../../developer/frontend/components/features/settings/index.md)** — Cómo se construyen esta pestaña y su lista de Introducción (para desarrolladores)

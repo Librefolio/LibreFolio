@@ -82,6 +82,6 @@ the layer's guard. Run them from the repository root:
   reach the Dashboard
 - 📖 **[Weighted Average Cost Theory](../../../../financial-theory/technical-analysis/performance-metrics/weighted-average-cost.md)**
   — Financial methodology
-- 💱 **[Three-Pool Cash Model](../../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/index.md#6-three-pool-cash-model-per-broker-k_b-r_b-w)**
+- 💱 **[Three-Pool Cash Model](../../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/cash-pools.md#6-three-pool-cash-model-per-broker-k_b-r_b-w)**
   — Capital and returns pools per broker, and how the engine books the exchange result on cash
 - 🧠 **[FIFO Lot Engine](../fifo_lot_engine/index.md)** — Per-lot alternative to a blended average

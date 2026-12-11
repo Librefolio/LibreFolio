@@ -8,7 +8,7 @@ For the people who install and run LibreFolio. Almost everything is done in one 
 
 ### 🐳 Deployment & Exposure
 - 📦 **[Host Installation](host_installation.md)**: Python, Node.js and Pipenv directly on the host machine.
-- 🐳 **[Advanced Docker](docker_advanced.md)**: Docker Compose, volumes and file ownership through GID/UID.
+- 🐳 **[Advanced Docker](docker_advanced/index.md)**: Docker Compose, volumes and file ownership through GID/UID.
 - 🌐 **[Expose Securely](service_exposure.md)**: your private instance with Tailscale, no router port opened: a VPN for your own devices or a subnet router for your whole home network.
     - 🌍 **[Expose Securely: Public Access with Funnel](service_exposure_funnel/index.md)**: a public HTTPS address with Tailscale Funnel, one for LibreFolio or one for each service with Docker.
 - 🔍 **[Check Connection Security](connection_checks.md)**: the checklist, the indicator, the server's view and the session cookie; what to do when a check fails.
@@ -47,7 +47,7 @@ When an administrator signs in, LibreFolio checks GitHub for a newer **stable** 
 
 - A release is announced only when its Docker image can be downloaded; the window waits until no other window or guide is open.
 - Without internet access the check fails silently: no error, no banner.
-- To check right away: **Check for updates** in the [changelog](../user/settings/about.md#changelog-modal). It reports errors, and skipped versions too.
+- To check right away: **Check for updates** in the [changelog](../user/settings/about/changelog.md#changelog-modal). It reports errors, and skipped versions too.
 
 ??? note "👥 Other users — when someone who is not an administrator checks"
 

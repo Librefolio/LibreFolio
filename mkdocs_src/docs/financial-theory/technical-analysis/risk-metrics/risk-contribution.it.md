@@ -112,7 +112,7 @@ Il contributo marginale risponde a una domanda diversa ed è quello da usare qua
 
 !!! warning "La matrice è una stima, e eredita la sua finestra"
 
-    Le covarianze sono stimate da un campione finito su un unico calendario comune. Una finestra breve, un periodo turbolento o un asset con una serie storica dei prezzi rada producono una stima che una finestra diversa non riprodurrebbe, e ogni contributo deriva da quella stima. In particolare, è noto che le correlazioni si muovono quando i mercati sono sotto stress. Ogni risultato pubblica il conteggio delle osservazioni e la finestra usata — vedi [Qualità dei dati](data-quality.md).
+    Le covarianze sono stimate da un campione finito su un unico calendario comune. Una finestra breve, un periodo turbolento o un asset con una serie storica dei prezzi rada producono una stima che una finestra diversa non riprodurrebbe, e ogni contributo deriva da quella stima. In particolare, è noto che le correlazioni si muovono quando i mercati sono sotto stress. Ogni risultato pubblica il conteggio delle osservazioni e la finestra usata — vedi [Qualità dei dati](data-quality/index.md).
 
 !!! warning "Volatilità zero restituisce zeri, non un risultato assente"
 
@@ -126,4 +126,4 @@ Il contributo marginale risponde a una domanda diversa ed è quello da usare qua
 - 📊 **[Volatilità](volatility.md)** — il totale che viene scomposto
 - 🎯 **[Concentrazione](concentration.md)** — quanto del portafoglio risiede in quante poche posizioni
 - 🗓️ **[Annualizzazione osservata](observed-annualization.md)** — il fattore applicato alla matrice di covarianza
-- 🧪 **[Qualità dei dati](data-quality.md)** — la finestra e le osservazioni su cui è stata stimata la matrice
+- 🧪 **[Qualità dei dati](data-quality/index.md)** — la finestra e le osservazioni su cui è stata stimata la matrice

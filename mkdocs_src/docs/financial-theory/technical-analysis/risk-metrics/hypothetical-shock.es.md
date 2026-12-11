@@ -2,7 +2,7 @@
 
 Un choque hipotético sustituye el episodio histórico por uno elegido, lo que permite probar un escenario que el historial disponible nunca contuvo.
 
-La [Repetición histórica](historical-replay.md) pregunta *¿qué me haría ese episodio?*: los movimientos son reales y tú solo eliges las fechas. Un choque hipotético pregunta *¿qué ocurriría si yo decidiera esto?*: los movimientos los eliges tú. Ninguno de los dos es una previsión, y la diferencia entre ambos está en de dónde vienen los números.
+La [Repetición histórica](historical-replay/index.md) pregunta *¿qué me haría ese episodio?*: los movimientos son reales y tú solo eliges las fechas. Un choque hipotético pregunta *¿qué ocurriría si yo decidiera esto?*: los movimientos los eliges tú. Ninguno de los dos es una previsión, y la diferencia entre ambos está en de dónde vienen los números.
 
 ---
 
@@ -51,7 +51,7 @@ La asimetría entre las dimensiones merece conocerse más que juzgarse: en secto
 
 ## 🖥️ Qué muestra el resultado {: #what-the-result-shows }
 
-Un choque hipotético se ofrece en la pestaña **Riesgo** del panel y de la página de un bróker, como segunda herramienta de **¿Y si…?**, y en la pestaña **Riesgo y escenarios** de la página de detalle de un activo, que monta el mismo panel. La [pestaña Correlación](../../../user/assets/correlation.md#what-if) de la página de Activos no lo ofrece: una selección no tiene pesos a los que aplicar un choque.
+Un choque hipotético se ofrece en la pestaña **Riesgo** del panel y de la página de un bróker, como segunda herramienta de **¿Y si…?**, y en la pestaña **Riesgo y escenarios** de la página de detalle de un activo, que monta el mismo panel. La [pestaña Correlación](../../../user/assets/correlation/what-if.md) de la página de Activos no lo ofrece: una selección no tiene pesos a los que aplicar un choque.
 
 Un escenario es un clic. Cada escenario con nombre —*Aversión global al riesgo*, *Crac bursátil*, *Crisis bancaria*, *Choque de la Unión Europea*— se ejecuta en cuanto se elige, a lo largo de la dimensión para la que está escrito. **Mostrar el choque por bucket** despliega sus buckets, cada uno con su choque en porcentaje entero; cambiar uno deja de lado el escenario con nombre, ya que lo que hay en pantalla ya no es ese escenario, y **Ejecutar escenario** ejecuta el editado. El resultado se lee así:
 
@@ -102,7 +102,7 @@ Los choques de sector y geografía dependen de saber a qué está expuesta cada 
 
 !!! info "La cifra de cobertura de este analítico no tiene que ver con la densidad de datos"
 
-    En otras partes de la sección, la cobertura describe con qué densidad se muestreó un periodo; véase [Calidad de datos](data-quality.md). Un choque hipotético no lee ningún historial, así que en este analítico la cifra de cobertura significa algo distinto: la proporción del ámbito que se clasificó a partir de **metadatos reales** en lugar de recurrir a `Other`. Una cifra baja no significa precios escasos; significa que buena parte del escenario aterrizó en el bucket residual en vez de en los buckets que configuraste.
+    En otras partes de la sección, la cobertura describe con qué densidad se muestreó un periodo; véase [Calidad de datos](data-quality/index.md). Un choque hipotético no lee ningún historial, así que en este analítico la cifra de cobertura significa algo distinto: la proporción del ámbito que se clasificó a partir de **metadatos reales** en lugar de recurrir a `Other`. Una cifra baja no significa precios escasos; significa que buena parte del escenario aterrizó en el bucket residual en vez de en los buckets que configuraste.
 
 ---
 
@@ -134,14 +134,14 @@ Bien usado, es la herramienta para una pregunta que el historial no puede respon
 
 !!! warning "La composición es la de hoy"
 
-    Al igual que en la [Repetición histórica](historical-replay.md), el choque se aplica a la cartera tal como está ahora. Es una afirmación sobre la exposición actual, no sobre nada que se mantuviera antes.
+    Al igual que en la [Repetición histórica](historical-replay/index.md), el choque se aplica a la cartera tal como está ahora. Es una afirmación sobre la exposición actual, no sobre nada que se mantuviera antes.
 
 ---
 
 ## 🔗 Relacionado {: #related }
 
-- ⏮️ **[Repetición histórica](historical-replay.md)** — la misma estructura con un episodio real en lugar de uno elegido
+- ⏮️ **[Repetición histórica](historical-replay/index.md)** — la misma estructura con un episodio real en lugar de uno elegido
 - 🧩 **[Contribución al riesgo](risk-contribution.md)** — qué posiciones soportan el riesgo, una cuestión derivada del historial y no afirmada
 - 🔗 **[Correlación](correlation.md)** — los movimientos conjuntos que un choque hipotético deliberadamente no utiliza
 - 📉 **[Caída máxima](max-drawdown.md)** — la visión que tiene en cuenta la trayectoria que un choque de un solo periodo no puede producir
-- 🧪 **[Calidad de datos](data-quality.md)** — qué significa la cobertura en los analíticos que sí leen el historial
+- 🧪 **[Calidad de datos](data-quality/index.md)** — qué significa la cobertura en los analíticos que sí leen el historial

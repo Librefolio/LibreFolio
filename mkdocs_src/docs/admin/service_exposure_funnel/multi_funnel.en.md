@@ -175,7 +175,7 @@ Result: on the container's first start the one-time key is used up, it disappear
     * **`200`** when LibreFolio is ready to serve requests;
     * **`503`** when it is not, with the check at fault in the answer: `database` (`unreachable`) or `migrations` (`behind`, `ahead`, `unknown`).
 
-    The codes: [Advanced Docker Guide](../docker_advanced.md), section «Service: `librefolio`».
+    The codes: [Advanced Docker Guide](../docker_advanced/index.md), section «Service: `librefolio`».
 
 ??? example "📄 View the complete production Docker Compose file (LibreFolio + Tailscale)"
 

@@ -19,8 +19,12 @@ Result: the report of the archive, and `✅ Every entry matches the manifest` on
 | `--identity-file FILE` | The private key of a [sealed archive](sealed.md#backup-sealed) |
 
 - 📋 The report: who made the archive and when (`Made by LibreFolio <version> (cli) on <date> UTC`), the database's migration revision, its size and integrity check, rows and tables, number and size of the files, whether the instance key is included.
-- 🔐 A secure archive, recognised by its first bytes whatever its name, asks the password first, once. It is decrypted (`🔓 Decrypting <path>`) into a private folder `.decrypt-…` inside the data directory's `backups/`, removed at the end even if the command fails: that directory is needed, and room for the decrypted archive, about the size of the `.lfbk`. A folder left by an `inspect` interrupted abruptly (power cut, `kill -9`) is removed by the next `inspect`, or by the next start of LibreFolio, once it is an hour old: a younger one may be another `inspect`'s, still running. The report adds `Secure backup: decrypted with its password`. Wrong password: `❌ The password does not open this backup (wrong_password)`; `password_required`, `envelope_damaged` and `envelope_unsupported` are among the refusals of [Try a Restore on a Copy](dry_run.md#backup-restore-dry-run).
-- ❌ It exits with `1` when entries are missing, differ from the manifest or are not in it (the first five of each kind), and when the file is not a readable archive: the message ends with a code, such as `archive_unreadable` (not a zip, or cut short), `manifest_missing`, `manifest_unknown_format` (not a LibreFolio backup) or `manifest_newer_format` (made by a newer LibreFolio: check it with that version or a newer one).
+- 🔐 A secure archive, recognised by its first bytes whatever its name, asks the password first, once. The report adds `Secure backup: decrypted with its password`.
+    - It is decrypted (`🔓 Decrypting <path>`) into a private folder `.decrypt-…` inside the data directory's `backups/`, removed at the end even if the command fails: that directory is needed, and room for the decrypted archive, about the size of the `.lfbk`.
+    - A folder left by an `inspect` interrupted abruptly (power cut, `kill -9`) is removed by the next `inspect`, or by the next start of LibreFolio, once it is an hour old: a younger one may be another `inspect`'s, still running.
+    - Wrong password: `❌ The password does not open this backup (wrong_password)`; `password_required`, `envelope_damaged` and `envelope_unsupported` are among the [refusals of a restore check](dry_run.md#dry-run-refusals).
+- ❌ It exits with `1` when entries are missing, differ from the manifest or are not in it (the first five of each kind).
+- ❌ It exits with `1` too when the file is not a readable archive: the message ends with a code, such as `archive_unreadable` (not a zip, or cut short), `manifest_missing`, `manifest_unknown_format` (not a LibreFolio backup) or `manifest_newer_format` (made by a newer LibreFolio: check it with that version or a newer one).
 
 ## 🗂️ What the Archive Holds {: #what-the-archive-holds }
 
@@ -35,11 +39,19 @@ The archive has the layout of the data directory and holds only:
 | `scenario_catalog/` | Your own stress scenarios, if you added any |
 | `secrets/instance.key` | In a [secure archive](secure.md#backup-secure) only, when LibreFolio generated the instance key: its text, outside the manifest's list of files. A restore reads it to re-encrypt the saved secrets, and never unpacks it |
 
-Everything else stays out: `secrets/` (but `secrets/instance.key` in a secure archive), `logs/`, `scheduler_state.json`, the `backups/` folder, the `.librefolio-production-data` marker and SQLite's working files next to the database: `app.db-wal`, `app.db-shm`, `app.db.post-migration.lock` and the `.bak` copies of the [post-migration fixes](../cli_tools/post_migration_fixes.md#post-migration-fixes). The copy of the database already holds what was waiting in `app.db-wal`. Symbolic links and special files are never followed nor archived.
+Everything else stays out:
+
+- `secrets/` (but `secrets/instance.key` in a secure archive), `logs/`, `scheduler_state.json`, the `backups/` folder and the `.librefolio-production-data` marker;
+- SQLite's working files next to the database: `app.db-wal`, `app.db-shm`, `app.db.post-migration.lock` and the `.bak` copies of the [post-migration fixes](../cli_tools/post_migration_fixes.md#post-migration-fixes). The copy of the database already holds what was waiting in `app.db-wal`;
+- symbolic links and special files, never followed nor archived.
 
 !!! warning "🔑 The instance key is in a secure archive only"
 
-    A clear archive leaves out `secrets/`, with the [instance key](../configuration_secrets/instance_key.md#instance-key). Back it up separately ([Filesystem Structure → What to Back Up](../filesystem.md#what-to-back-up)) and keep the copy as private as the archives. Before you start LibreFolio on the data of a clear archive, put `secrets/` back with it: without its key, what LibreFolio encrypted can no longer be read. A [secure archive](secure.md#backup-secure) holds the key LibreFolio generated, never one from `LIBREFOLIO_INSTANCE_KEY` or `LIBREFOLIO_INSTANCE_KEY_FILE`: keep that one where you set it. With a copy of the key, a restore on another installation still reads the saved secrets of a clear archive: [The Instance Key of Another Installation](instance_key.md#backup-restore-instance-key).
+    A clear archive leaves out `secrets/`, with the [instance key](../configuration_secrets/instance_key.md#instance-key). Back it up separately ([Filesystem Structure → What to Back Up](../filesystem.md#what-to-back-up)) and keep the copy as private as the archives.
+
+    Before you start LibreFolio on the data of a clear archive, put `secrets/` back with it: without its key, what LibreFolio encrypted can no longer be read.
+
+    A [secure archive](secure.md#backup-secure) holds the key LibreFolio generated, never one from `LIBREFOLIO_INSTANCE_KEY` or `LIBREFOLIO_INSTANCE_KEY_FILE`: keep that one where you set it. With a copy of the key, a restore on another installation still reads the saved secrets of a clear archive: [The Instance Key of Another Installation](instance_key.md#backup-restore-instance-key).
 
 ??? info "📋 `manifest.json` — what it records"
 

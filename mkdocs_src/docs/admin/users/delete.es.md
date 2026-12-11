@@ -2,7 +2,7 @@
 
 **Dónde:** en la fila de la cuenta, botón **Eliminar**. Para un administrador, primero **Quitar administrador**; no para el administrador inicial [esperando su enlace de configuración](waiting.md#cancel-setup), al que eliminas directamente. La línea de comandos no elimina cuentas.
 
-La eliminación sigue la misma regla que eliminar la propia cuenta ([Perfil](../../user/settings/profile.md)):
+La eliminación sigue la misma regla que eliminar la propia cuenta ([Perfil](../../user/settings/profile/index.md)):
 
 1. Para una cuenta activa, el diálogo ofrece primero **Desactivar** como alternativa.
 

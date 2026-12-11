@@ -8,7 +8,7 @@ Per chi installa e gestisce LibreFolio. Quasi tutto si fa in uno di tre posti: d
 
 ### 🐳 Distribuzione ed esposizione
 - 📦 **[Installazione sull'host](host_installation.md)**: Python, Node.js e Pipenv direttamente sulla macchina host.
-- 🐳 **[Docker avanzato](docker_advanced.md)**: Docker Compose, volumi e proprietà dei file tramite GID/UID.
+- 🐳 **[Docker avanzato](docker_advanced/index.md)**: Docker Compose, volumi e proprietà dei file tramite GID/UID.
 - 🌐 **[Esposizione sicura](service_exposure.md)**: la tua istanza privata con Tailscale, senza aprire porte sul router: VPN per i tuoi dispositivi o router di sottorete per l'intera rete domestica.
     - 🌍 **[Esposizione sicura: accesso pubblico con Funnel](service_exposure_funnel/index.md)**: un indirizzo HTTPS pubblico con Tailscale Funnel, uno per LibreFolio o uno per ciascun servizio con Docker.
 - 🔍 **[Verifica della sicurezza della connessione](connection_checks.md)**: la lista di controllo, l'indicatore, la vista del server e il cookie di sessione; cosa fare quando un controllo fallisce.
@@ -47,7 +47,7 @@ Quando un amministratore accede, LibreFolio controlla su GitHub se esiste una ve
 
 - Un rilascio è annunciato solo quando la sua immagine Docker può essere scaricata; la finestra attende che non ci siano altre finestre o guide aperte.
 - Senza accesso a Internet il controllo fallisce in silenzio: nessun errore, nessun banner.
-- Per controllare subito: **Verifica aggiornamenti** nella [cronologia delle modifiche](../user/settings/about.md#changelog-modal). Segnala gli errori e anche le versioni saltate.
+- Per controllare subito: **Verifica aggiornamenti** nella [cronologia delle modifiche](../user/settings/about/changelog.md#changelog-modal). Segnala gli errori e anche le versioni saltate.
 
 ??? note "👥 Altri utenti — quando il controllo viene eseguito da chi non è amministratore"
 

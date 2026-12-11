@@ -15,6 +15,16 @@ pass show librefolio/backup | pipenv run ./dev.py backup create --password-stdin
 
 Result: `librefolio-backup-20261015-121500.lfbk`, the zip that `backup create` writes without a password, encrypted with yours.
 
+```mermaid
+flowchart LR
+    Z["The zip of<br/>backup create"] --> E["Encrypted with<br/>your password"]
+    E --> L[".lfbk"]
+    L -- backup decrypt --> Z2["The zip again"]
+    L -- backup restore --> R["Restored as it is"]
+```
+
+The password is the only way from a `.lfbk` back to its zip: a lost password cannot be recovered.
+
 Only that password opens it, and LibreFolio does not recover a lost password: the command ends like a normal backup, with the reminder `🔐 Encrypted with your password: only that password opens it, and LibreFolio cannot recover a lost one.` What it protects and what it does not: [Secure Backups](../backup_restore/secure.md#secure).
 
 **Where the password comes from**: never from the command line, which every user of the server reads (`ps`) and the shell keeps in its history. There is no `--password`, and the password options have no abbreviated form.
@@ -27,10 +37,16 @@ Only that password opens it, and LibreFolio does not recover a lost password: th
 
 `--password-file` and `--password-stdin` exclude each other, and either one makes the archive secure without `--encrypt`.
 
-- 📄 **A file the command can trust.** The file of `--password-file`, like that of `--instance-key-file` ([The Instance Key of Another Installation](instance_key.md#backup-restore-instance-key)), must be a regular file. A FIFO, a folder or a device is refused at once, without reading it: `❌ password file: <path> is not a regular file (password_unreadable)`. As root, for example with `docker compose exec`, a path that goes through a link inside the data directory is refused too (LibreFolio's user could point it to a file only root reads): `❌ password file: <path> goes through a link inside the data directory: give the file itself, from outside it (password_unreadable)`. A link elsewhere is followed, as Kubernetes secrets are; Docker and Compose secrets are plain files. For `--instance-key-file`, the same lines start with `instance key file:` and end with `(instance_key_unreadable)`.
+- 📄 **A file the command can trust.** The file of `--password-file`, like that of `--instance-key-file` ([The Instance Key of Another Installation](instance_key.md#backup-restore-instance-key)), must be a regular file.
+    - A FIFO, a folder or a device is refused at once, without reading it: `❌ password file: <path> is not a regular file (password_unreadable)`.
+    - As root, for example with `docker compose exec`, a path that goes through a link inside the data directory is refused too, because LibreFolio's user could point it to a file only root reads: `❌ password file: <path> goes through a link inside the data directory: give the file itself, from outside it (password_unreadable)`.
+    - A link elsewhere is followed, as Kubernetes secrets are; Docker and Compose secrets are plain files.
+    - For `--instance-key-file`, the same lines start with `instance key file:` and end with `(instance_key_unreadable)`.
 - 📏 **The rules**: as for an account password, at least 12 characters with an uppercase letter, a lowercase letter, a digit and a symbol (classes counted in Unicode as for the accounts), at most 1024. Checked before the backup starts: a password that breaks one writes nothing.
-- 🗝️ **The instance key**: `secrets/instance.key` is in the archive when LibreFolio generated the key and can use it; never a key from `LIBREFOLIO_INSTANCE_KEY` or `LIBREFOLIO_INSTANCE_KEY_FILE`. A generated key that cannot be used (damaged, out of reach, over 4096 bytes, more than a restore reads back) is left out with `⚠️ The instance key cannot be used: the secure backup was made without it, so saved provider keys must be entered again after a restore`; the archive is written all the same.
-- 💽 **Space**: the encryption (`… encrypting`, after the usual phases) writes the `.lfbk` beside the zip in `backups/`: the zip's size is needed there again, plus 64 MB, otherwise `❌ Backup failed (backup_no_space): not enough free space`. The zip is removed once encrypted, or if the backup fails. After an abrupt interruption (power cut, `kill -9`), the next start of LibreFolio ends that backup as interrupted and removes what is left in `backups/.jobs/`, zip and copy of the database included.
+- 🗝️ **The instance key**: `secrets/instance.key` is in the archive when LibreFolio generated the key and can use it; never a key from `LIBREFOLIO_INSTANCE_KEY` or `LIBREFOLIO_INSTANCE_KEY_FILE`.
+- ⚠️ A generated key that cannot be used (damaged, out of reach, over 4096 bytes, more than a restore reads back) is left out with `⚠️ The instance key cannot be used: the secure backup was made without it, so saved provider keys must be entered again after a restore`; the archive is written all the same.
+- 💽 **Space**: the encryption (`… encrypting`, after the usual phases) writes the `.lfbk` beside the zip in `backups/`: the zip's size is needed there again, plus 64 MB, otherwise `❌ Backup failed (backup_no_space): not enough free space`.
+- 🧹 The zip is removed once encrypted, or if the backup fails. After an abrupt interruption (power cut, `kill -9`), the next start of LibreFolio ends that backup as interrupted and removes what is left in `backups/.jobs/`, zip and copy of the database included.
 
 ??? note "❌ Password errors — what the messages mean"
 
@@ -64,5 +80,10 @@ Result: the zip held in the [secure archive](#backup-secure), the one `backup cr
 - ✅ It ends with `✅ Decrypted: <path> (<size>)` and `🔒 It holds every user's data in clear: keep it private, and remove it once used.`; with the instance key, a last line: `🔑 It also holds the instance key: with it, every saved provider key can be read.`
 - ♻️ `inspect` and `restore` take that zip as any other, and its key still re-encrypts the saved secrets. To restore a secure archive it is not needed: `backup restore` takes the `.lfbk` as it is.
 - 🔒 The zip holds every user's data in clear, and only its owner reads it (`0600`): the user who ran the command, or the server's user when the command switched to it.
-- 👤 Where there is a data directory and you run it as root, for example with `docker compose exec`, it reads `--password-file` first as root (a root Docker secret works), then switches to the owner of the data directory, as the other commands do: the zip belongs to the server's user, and `-o` must be writable by that user ([Back Up with Docker](docker.md#backup-docker)). If it cannot switch, it stops before reading the archive or asking the password: `❌ cannot switch to the owner of <path> (<uid>:<gid>): <reason>. Run the command as that user.`
-- ❌ It exits with `1` when it cannot read the file, such as one only root reads once switched to the server's user (`❌ Cannot read <path>: <reason> (archive_unreadable)`, before the password), when the file is not a secure archive (`❌ <path> is not a secure backup: a plain .zip needs no decrypting (not_an_envelope)`), when the password does not open it (`wrong_password`), when it is damaged (`envelope_damaged`: nothing is left at `-o`) or from a newer LibreFolio (`envelope_unsupported`), and when it cannot write at `-o` (`❌ Cannot write <path>: <reason>`, once the password is given: nothing is left there).
+- 👤 Where there is a data directory and you run it as root, for example with `docker compose exec`, it reads `--password-file` first as root (a root Docker secret works), then switches to the owner of the data directory, as the other commands do.
+- 📂 So the zip belongs to the server's user, and `-o` must be writable by that user ([Back Up with Docker](docker.md#backup-docker)). If it cannot switch, it stops before reading the archive or asking the password: `❌ cannot switch to the owner of <path> (<uid>:<gid>): <reason>. Run the command as that user.`
+- ❌ It exits with `1` when:
+    - it cannot read the file, such as one only root reads once switched to the server's user: `❌ Cannot read <path>: <reason> (archive_unreadable)`, before the password;
+    - the file is not a secure archive: `❌ <path> is not a secure backup: a plain .zip needs no decrypting (not_an_envelope)`;
+    - the password does not open it (`wrong_password`), it is damaged (`envelope_damaged`: nothing is left at `-o`) or it comes from a newer LibreFolio (`envelope_unsupported`);
+    - it cannot write at `-o`: `❌ Cannot write <path>: <reason>`, once the password is given; nothing is left there.

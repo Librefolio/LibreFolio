@@ -222,11 +222,11 @@ Pour savoir quoi sauvegarder et comment, voir la [section Sauvegarde du manuel d
 
 ## 🔄 Mise à jour de LibreFolio {#updating}
 
-Les migrations de base de données s'exécutent automatiquement au démarrage du conteneur et sont conçues pour conserver les données existantes, tandis que ce qu'une fonctionnalité calcule, comme la simulation de risque **Et si… ?**, peut changer entre les versions : les changements apportés par chaque version sont listés après la mise à jour (voir ci-dessous), et la page de la simulation décrit [combien d'historique elle lit](../financial-theory/technical-analysis/risk-metrics/simulation-modes.md#why-beta). Faites une [sauvegarde](#data-backup) avant de mettre à jour : c'est votre moyen de revenir en arrière si quelque chose se passe mal.
+Les migrations de base de données s'exécutent automatiquement au démarrage du conteneur et sont conçues pour conserver les données existantes, tandis que ce qu'une fonctionnalité calcule, comme la simulation de risque **Et si… ?**, peut changer entre les versions : les changements apportés par chaque version sont listés après la mise à jour (voir ci-dessous), et la page de la simulation décrit [combien d'historique elle lit](../financial-theory/technical-analysis/risk-metrics/simulation-modes/index.md#why-beta). Faites une [sauvegarde](#data-backup) avant de mettre à jour : c'est votre moyen de revenir en arrière si quelque chose se passe mal.
 
 - Avec le tag `latest`, vous obtenez toujours la version la plus récente, avec tous les changements qu'elle apporte.
 - Pour ne mettre à jour que lorsque vous le décidez, épinglez une version au lieu de `latest` : `ghcr.io/librefolio/librefolio:1.1.0` (variante complète) ou `ghcr.io/librefolio/librefolio:1.1.0-light` (variante légère). Voir [Variantes de l'image](#image-variants-full-and-light).
-- Après la mise à jour, chaque utilisateur voit une seule fois ce qui a changé depuis la dernière version qu'il a utilisée : voir [Nouveautés après une mise à jour](settings/about.md#whats-new).
+- Après la mise à jour, chaque utilisateur voit une seule fois ce qui a changé depuis la dernière version qu'il a utilisée : voir [Nouveautés après une mise à jour](settings/about/changelog.md#whats-new).
 
 ### 🛠️ 1. Mise à jour manuelle {: #manual-update }
 

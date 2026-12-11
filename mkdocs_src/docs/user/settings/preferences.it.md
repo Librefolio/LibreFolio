@@ -4,7 +4,7 @@
     <img class="gallery-img" data-category="settings" data-name="user-preferences" alt="Preferenze utente">
 </div>
 
-La scheda **Preferenze** controlla **l'aspetto e il comportamento dell'app per te** — le modifiche valgono solo per il tuo account. La tua identità (nome utente, email, avatar, password) si trova invece nella scheda **[Profilo](profile.md)**.
+La scheda **Preferenze** controlla **l'aspetto e il comportamento dell'app per te** — le modifiche valgono solo per il tuo account. La tua identità (nome utente, email, avatar, password) si trova invece nella scheda **[Profilo](profile/index.md)**.
 
 | Impostazione | Categoria | Descrizione |
 |---------|----------|-------------|
@@ -188,8 +188,8 @@ guardare.
 
 ## 🔗 Correlati
 
-- 👤 **[Profilo](profile.md)** — Nome utente, email, avatar, password, eliminazione account
+- 👤 **[Profilo](profile/index.md)** — Nome utente, email, avatar, password, eliminazione account
 - ⚙️ **[Panoramica impostazioni](index.md)** — Riepilogo delle impostazioni generali
-- ℹ️ **[Informazioni](about.md)** — Informazioni sulla versione, plugin e changelog
+- ℹ️ **[Informazioni](about/index.md)** — Informazioni sulla versione, plugin e changelog
 - 🛡️ **[Impostazioni globali](../../admin/settings/index.md)** — Opzioni amministratore e scheduler
 - 🛠️ **[Componenti delle impostazioni](../../developer/frontend/components/features/settings/index.md)** — Come sono costruite questa scheda e la sua lista Primo utilizzo (per gli sviluppatori)

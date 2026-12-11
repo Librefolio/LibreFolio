@@ -41,7 +41,7 @@ búsquedas mostrarán entonces cada ETF una sola vez, en esa divisa, con 👑 so
 **Todas las divisas**, el valor por defecto, muestra las cuatro.
 
 Es un ajuste personal: solo cambia tus propias búsquedas, nunca un precio ni un activo que ya
-tengas. Consulta [Configuración de plugins](../../settings/plugins.md#search-preferences).
+tengas. Consulta [Configuración de plugins](../../settings/plugins/search-preferences.md#search-preferences).
 
 ## ⚠️ Limitaciones
 
@@ -52,5 +52,5 @@ tengas. Consulta [Configuración de plugins](../../settings/plugins.md#search-pr
 ## 🔗 Relacionado
 
 - 🔌 **[Proveedores de activos](index.md)** — Compara los proveedores
-- 🧩 **[Configuración de plugins](../../settings/plugins.md)** — Tu divisa preferida en la búsqueda
+- 🧩 **[Configuración de plugins](../../settings/plugins/index.md)** — Tu divisa preferida en la búsqueda
 - 🛠️ **Para desarrolladores: [Proveedor JustETF](../../../developer/backend/assets/provider_justetf.md)** — Cotizaciones en vivo, gráficos y caché

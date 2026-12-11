@@ -12,7 +12,7 @@ Benvenuto nel Manuale Utente di LibreFolio. Questa sezione fornisce guide su com
 
 ## 🏁 Per iniziare
 
-- 🚀 **[Per iniziare](getting-started.md)**: Registrati, accedi e crea il tuo primo broker — una guida passo passo al primo utilizzo.
+- 🚀 **[Per iniziare](getting-started/index.md)**: Registrati, accedi e crea il tuo primo broker — una guida passo passo al primo utilizzo.
 - 🐳 **[Installazione](installation.md)**: Come distribuire LibreFolio usando Docker.
 - 📱 **[Installa come app (PWA)](pwa.md)**: Installa LibreFolio sul tuo telefono, tablet o computer, così si apre dalla sua icona.
 - 🔒 **[Sicurezza della connessione](connection-security.md)**: Cosa ti dice l'indicatore di connessione nella barra laterale e come connettersi in sicurezza.

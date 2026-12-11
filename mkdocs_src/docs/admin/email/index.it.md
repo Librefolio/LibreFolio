@@ -119,9 +119,9 @@ variabili possono restare: senza un server, LibreFolio le ignora.
 - 👥 **[Utenti e inviti](../users/index.md)** — Account in attesa e come consentirne l'accesso a uno
 - 🛠️ **[Strumenti da riga di comando](../cli_tools/index.md)** — Link di invito e di reimpostazione della password dalla riga
   di comando
-- 🐳 **[Docker avanzato](../docker_advanced.md)** — Il file Compose e l'utente che esegue LibreFolio
+- 🐳 **[Docker avanzato](../docker_advanced/index.md)** — Il file Compose e l'utente che esegue LibreFolio
   nel container
 - 📂 **[Struttura del filesystem](../filesystem.md)** — Dove viene conservato il log
-- 👤 **[Profilo](../../user/settings/profile.md)** — L'indirizzo email del tuo account
+- 👤 **[Profilo](../../user/settings/profile/index.md)** — L'indirizzo email del tuo account
 - 🧑‍💻 Per gli sviluppatori: **[Servizio email (SMTP)](../../developer/backend/email/index.md)** — Come funziona
   il servizio al suo interno

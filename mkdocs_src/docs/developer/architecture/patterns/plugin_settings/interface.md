@@ -46,7 +46,7 @@ The rules live in `backend/app/services/plugin_settings/service.py`.
 ## 🖥️ The Interface {: #interface }
 
 The interface reads and writes through the [API](#api) only. What the user sees is in the user manual,
-[Plugin Settings](../../../../user/settings/plugins.md); the code is in
+[Plugin Settings](../../../../user/settings/plugins/index.md); the code is in
 `frontend/src/lib/features/plugin-settings/`:
 
 | Source | Role |

@@ -19,7 +19,7 @@ Remplacez `smtp.example.com`, les adresses et le mot de passe par les vôtres, p
         ```
 
         Une image que vous avez construite vous-même peut utiliser d'autres identifiants : indiquez-les dans la commande `chown`
-        ([Docker avancé](../docker_advanced.md)).
+        ([Docker avancé](../docker_advanced/index.md)).
 
     3. **Dans `docker-compose.yml`** : ajoutez les lignes marquées et conservez le reste du service tel quel. Si le
        fichier contient déjà des listes `secrets:`, comme l'exemple `JWT_SECRET_FILE` de [Secrets](../configuration_secrets/secrets.md#secrets),

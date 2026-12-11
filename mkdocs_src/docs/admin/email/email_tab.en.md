@@ -75,7 +75,7 @@ signed check as the invitation and reset dialogs ([The Server Address of a Link]
 **In LibreFolio**, **Settings › Administration › Email**, with the state **Ready**: **Send a test email**
 sends an email to yourself.
 
-- **To your address**: the email of your account, as in [Profile](../../user/settings/profile.md). There is no field
+- **To your address**: the email of your account, as in [Profile](../../user/settings/profile/index.md). There is no field
   to type another one.
 - **In your language**: the one in your [Preferences](../../user/settings/preferences.md), otherwise the instance's
   **Default Language** ([Global Settings](../settings/index.md)), otherwise English.

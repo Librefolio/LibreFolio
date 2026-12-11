@@ -7,7 +7,7 @@ Un plugin peut demander ses propres paramètres : la clé API d'une source de do
 | **Propre à l'instance** | uniquement un administrateur | chaque utilisateur lit une valeur en clair ; s'agissant d'une valeur secrète, comme une clé API, il sait seulement si elle est définie | oui : [Les variables](#plugin-variables) |
 | **Personnel** | uniquement cet utilisateur | uniquement cet utilisateur ; les administrateurs ne le voient jamais | non |
 
-**Où les modifier** : dans **Paramètres › Plugins**, un onglet accessible à chaque utilisateur : chacun y gère ses paramètres personnels, seuls les administrateurs peuvent modifier les paramètres propres à l'instance (les autres utilisateurs les voient en lecture seule). Dans la boîte de dialogue d'un actif, **Configurer**, à côté du fournisseur de prix choisi, ouvre le même formulaire pour ce seul fournisseur. Ce que l'onglet affiche, paramètre par paramètre : [Paramètres des plugins](../../user/settings/plugins.md) dans le manuel utilisateur.
+**Où les modifier** : dans **Paramètres › Plugins**, un onglet accessible à chaque utilisateur : chacun y gère ses paramètres personnels, seuls les administrateurs peuvent modifier les paramètres propres à l'instance (les autres utilisateurs les voient en lecture seule). Dans la boîte de dialogue d'un actif, **Configurer**, à côté du fournisseur de prix choisi, ouvre le même formulaire pour ce seul fournisseur. Ce que l'onglet affiche, paramètre par paramètre : [Paramètres des plugins](../../user/settings/plugins/index.md) dans le manuel utilisateur.
 
 Les plugins qui ont des paramètres, avec les clés de leurs paramètres, sont listés par `GET /api/v1/settings/plugins` pour tout utilisateur connecté.
 
