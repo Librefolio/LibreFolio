@@ -81,7 +81,7 @@ Che cosa succede a una posizione esclusa dipende dal fatto che il replay abbia d
 
 Vale la pena soffermarsi su questo trattamento, perché non è neutrale. Escludere una posizione non rende il portafoglio più piccolo; rende piatta quella frazione del portafoglio. In un episodio in cui tutto è sceso, una posizione al 10% mantenuta piatta è un'affermazione implicita che sarebbe stata la cosa migliore che possedevi. Nessuno fa quell'affermazione di proposito — il motore la applica da solo — ed è per questo che il risultato nomina ogni posizione esclusa, con il suo motivo e la sua quota di valore.
 
-**Su una selezione di asset senza pesi** — la [scheda Correlazione](../../../user/assets/correlation.md) della pagina Asset — non c'è una quota di liquidità che possa mantenere qualcosa. L'asset viene semplicemente omesso: non ottiene alcun rendimento, non un rendimento pari a zero, e i valori parlano per gli asset che sono stati riprodotti. Una selezione non ha una composizione da sommare, quindi quei rendimenti per asset sono l'intera risposta.
+**Su una selezione di asset senza pesi** — la [scheda Correlazione](../../../user/assets/correlation/index.md) della pagina Asset — non c'è una quota di liquidità che possa mantenere qualcosa. L'asset viene semplicemente omesso: non ottiene alcun rendimento, non un rendimento pari a zero, e i valori parlano per gli asset che sono stati riprodotti. Una selezione non ha una composizione da sommare, quindi quei rendimenti per asset sono l'intera risposta.
 
 ### 🔎 Che cosa mostra il risultato {: #what-the-result-shows }
 

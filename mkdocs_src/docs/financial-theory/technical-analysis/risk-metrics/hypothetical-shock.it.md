@@ -51,7 +51,7 @@ L'asimmetria tra le dimensioni vale la pena di conoscerla più che di giudicarla
 
 ## 🖥️ Cosa mostra il risultato {: #what-the-result-shows }
 
-Uno shock ipotetico è offerto nella scheda **Rischio** della dashboard e della pagina di un broker, come secondo strumento di **E se…?**, e nella scheda **Rischio e scenari** della pagina di dettaglio di un asset, che ospita lo stesso pannello. La [scheda Correlazione](../../../user/assets/correlation.md#what-if) della pagina degli asset non lo offre: una selezione non ha pesi da sottoporre a shock.
+Uno shock ipotetico è offerto nella scheda **Rischio** della dashboard e della pagina di un broker, come secondo strumento di **E se…?**, e nella scheda **Rischio e scenari** della pagina di dettaglio di un asset, che ospita lo stesso pannello. La [scheda Correlazione](../../../user/assets/correlation/what-if.md) della pagina degli asset non lo offre: una selezione non ha pesi da sottoporre a shock.
 
 Uno scenario è un clic. Ogni scenario con nome — *Risk-off globale*, *Crollo azionario*, *Crisi bancaria*, *Shock dell'Unione europea* — viene eseguito appena lo si sceglie, lungo la dimensione per cui è scritto. **Mostra lo shock per bucket** apre i suoi bucket, ciascuno con il proprio shock in percentuale intera; modificarne uno accantona lo scenario con nome, poiché ciò che è sullo schermo non è più quello scenario, e **Esegui scenario** esegue quello modificato. Il risultato riporta:
 

@@ -81,7 +81,7 @@ What becomes of a holding left out depends on whether the replay has weights.
 
 That treatment is worth a moment, because it is not neutral. Leaving a holding out does not make the portfolio smaller; it makes that fraction of the portfolio flat. In an episode where everything fell, a 10% position held flat is an implicit claim that it would have been the best thing you owned. Nobody makes that claim on purpose — the engine applies it on its own — which is why the result names every holding it left out, with its reason and its share of the value.
 
-**On a selection of assets without weights** — the [Correlation tab](../../../user/assets/correlation.md) of the Assets page — there is no cash share to hold anything. The asset is simply omitted: it gets no return at all, not a return of zero, and the figures speak for the assets that were replayed. A selection has no composition to add up, so those per-asset returns are the whole answer.
+**On a selection of assets without weights** — the [Correlation tab](../../../user/assets/correlation/index.md) of the Assets page — there is no cash share to hold anything. The asset is simply omitted: it gets no return at all, not a return of zero, and the figures speak for the assets that were replayed. A selection has no composition to add up, so those per-asset returns are the whole answer.
 
 ### 🔎 What the Result Shows {: #what-the-result-shows }
 

@@ -106,7 +106,7 @@ y después algunas preguntas de seguimiento que merece la pena plantear.
 
     Se calculan sobre las posiciones de la fecha de la exportación, durante los 12 meses
     anteriores a esa fecha, sea cual sea el periodo de IA que elijas. **No son las cifras de la
-    [pestaña Riesgo](../dashboard/risk.md)**: la pestaña sigue el periodo del panel y mide el
+    [pestaña Riesgo](../dashboard/risk/index.md)**: la pestaña sigue el periodo del panel y mide el
     mal mes sobre el historial real de la cartera, mientras que la exportación aplica las
     posiciones actuales a los últimos 12 meses. Las posiciones sin una serie de precios utilizable
     quedan fuera de las medidas, y los datos indican cuáles.

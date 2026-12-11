@@ -247,6 +247,15 @@ plugins:
             Lots Analysis Blocks: Blocchi dell'analisi lotti
             Allocation: Allocazione
             Risk: Rischio
+            "How Much Can It Hurt?": "Quanto può fare male?"
+            "How Does It Move?": "Come si muove?"
+            "Am I as Diversified as I Think?": "Sono diversificato quanto penso?"
+            "Am I Being Paid for This Risk?": "Mi pagano per questo rischio?"
+            "What If…?": "E se…?"
+            "Correlation Matrix": "Matrice di correlazione"
+            "How Much Did Each of These Hurt?": "Quanto ha perso ciascuno di questi?"
+            "How Did Each One Move?": "Come si è mosso ciascuno?"
+            "What Did Each of These Pay for Its Risk?": "Quanto ha pagato ciascuno di questi per il suo rischio?"
             "⚙️ Settings": "⚙️ Impostazioni"
             Profile: Profilo
             Enrichers: Arricchitori
@@ -671,6 +680,15 @@ plugins:
             Lots Analysis Blocks: Blocs de l'analyse des lots
             Allocation: Allocation
             Risk: Risque
+            "How Much Can It Hurt?": "Combien cela peut-il me coûter ?"
+            "How Does It Move?": "Comment cela évolue-t-il ?"
+            "Am I as Diversified as I Think?": "Suis-je aussi diversifié que je le pense ?"
+            "Am I Being Paid for This Risk?": "Suis-je rémunéré pour ce risque ?"
+            "What If…?": "Et si… ?"
+            "Correlation Matrix": "Matrice de corrélation"
+            "How Much Did Each of These Hurt?": "À quel point chacun de ces actifs a-t-il souffert ?"
+            "How Did Each One Move?": "Comment chacun a-t-il évolué ?"
+            "What Did Each of These Pay for Its Risk?": "Combien chacun de ces actifs a-t-il payé pour son risque ?"
             "⚙️ Settings": "⚙️ Paramètres"
             Profile: Profil
             Enrichers: Enrichisseurs
@@ -1096,6 +1114,15 @@ plugins:
             Lots Analysis Blocks: Bloques del análisis de lotes
             Allocation: Asignación
             Risk: Riesgo
+            "How Much Can It Hurt?": "¿Cuánto puede doler?"
+            "How Does It Move?": "¿Cómo se mueve?"
+            "Am I as Diversified as I Think?": "¿Estoy tan diversificado como creo?"
+            "Am I Being Paid for This Risk?": "¿Me pagan por este riesgo?"
+            "What If…?": "¿Y si…?"
+            "Correlation Matrix": "Matriz de correlación"
+            "How Much Did Each of These Hurt?": "¿Cuánto dañó cada uno de estos?"
+            "How Did Each One Move?": "¿Cómo se movió cada uno?"
+            "What Did Each of These Pay for Its Risk?": "¿Qué pagó cada uno de estos por su riesgo?"
             "⚙️ Settings": "⚙️ Configuración"
             Profile: Perfil
             Enrichers: Enriquecedores
@@ -1408,7 +1435,13 @@ nav:
               - Lots Analysis: user/dashboard/positions/lots.md
               - Lots Analysis Blocks: user/dashboard/positions/lot-blocks.md
           - Allocation: user/dashboard/allocation.md
-          - Risk: user/dashboard/risk.md
+          - Risk:
+              - Overview: user/dashboard/risk/index.md
+              - "How Much Can It Hurt?": user/dashboard/risk/hurt.md
+              - "How Does It Move?": user/dashboard/risk/move.md
+              - "Am I as Diversified as I Think?": user/dashboard/risk/diversification.md
+              - "Am I Being Paid for This Risk?": user/dashboard/risk/paid.md
+              - "What If…?": user/dashboard/risk/what-if.md
       - 🏦 Brokers:
           - Overview: user/brokers/index.md
           - Broker Transactions: user/brokers/import.md
@@ -1497,7 +1530,13 @@ nav:
               - Edit an Asset: user/assets/create-edit/edit.md
               - Description, Sectors and Countries: user/assets/create-edit/profile-data.md
               - Edit Several Assets: user/assets/create-edit/bulk-edit.md
-          - Correlation: user/assets/correlation.md
+          - Correlation:
+              - Overview: user/assets/correlation/index.md
+              - Correlation Matrix: user/assets/correlation/matrix.md
+              - "How Much Did Each of These Hurt?": user/assets/correlation/hurt.md
+              - "How Did Each One Move?": user/assets/correlation/move.md
+              - "What Did Each of These Pay for Its Risk?": user/assets/correlation/paid.md
+              - "What If…?": user/assets/correlation/what-if.md
           - 🔎 Asset Detail:
               - Overview: user/assets/detail/index.md
               - Interactive Chart: user/assets/detail/chart.md

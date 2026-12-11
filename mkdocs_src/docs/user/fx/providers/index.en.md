@@ -225,6 +225,10 @@ Each central bank quotes other currencies against its own, the **base currency**
 4. ✍️ **Manual**: no route for your pair? Save it without a provider and enter the rates yourself
    in the [Data Editor](../detail/data-editor.md).
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="add-pair-chain" alt="The Add New Currency Pair window for NOK to CHF: the chosen route NOK → EUR → CHF in first place, then the available routes, direct and chained, each with its providers, and the note that a chain needs every step to succeed" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 You choose the routes when you [add a pair](../add-pair.md), and change them later with the
 pair's [Providers](../detail/provider.md) button.
 

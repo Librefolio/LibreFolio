@@ -63,7 +63,7 @@ Chaque analyse de cette page répond selon la forme courte décrite dans la [vue
     - la **perte d'un mauvais mois** (niveau de confiance de 95 %, horizon de 30 jours) ;
     - les **positions qui évoluent ensemble** : les paires les plus corrélées et les moins corrélées.
 
-    Elles sont mesurées sur les positions à la date de l'export, sur les 12 mois précédant cette date, quelle que soit la période d'IA que vous choisissez. Elles ne sont **pas les chiffres de l'[onglet Risque](../dashboard/risk.md)** : cet onglet suit la période du tableau de bord et mesure le mauvais mois sur l'historique réel du portefeuille, tandis que l'export applique les positions actuelles aux 12 derniers mois. Les positions dépourvues d'une série de prix exploitable sont exclues des mesures, et les données précisent lesquelles.
+    Elles sont mesurées sur les positions à la date de l'export, sur les 12 mois précédant cette date, quelle que soit la période d'IA que vous choisissez. Elles ne sont **pas les chiffres de l'[onglet Risque](../dashboard/risk/index.md)** : cet onglet suit la période du tableau de bord et mesure le mauvais mois sur l'historique réel du portefeuille, tandis que l'export applique les positions actuelles aux 12 derniers mois. Les positions dépourvues d'une série de prix exploitable sont exclues des mesures, et les données précisent lesquelles.
 
 ??? note "🧭 Régime de marché et gestion des risques — la phase et la ligne de conduite"
 

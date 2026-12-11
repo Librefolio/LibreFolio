@@ -81,7 +81,7 @@ Lo que ocurre con una posición excluida depende de si la repetición tiene pond
 
 Vale la pena detenerse un momento en ese tratamiento, porque no es neutral. Excluir una posición no hace que la cartera sea más pequeña; hace que esa fracción de la cartera quede plana. En un episodio en el que todo cayó, una posición del 10% mantenida plana es una afirmación implícita de que habría sido lo mejor que poseías. Nadie hace esa afirmación a propósito — el motor la aplica por su cuenta —, y por eso el resultado nombra cada posición que dejó fuera, con su motivo y su proporción del valor.
 
-**En una selección de activos sin ponderaciones** — la [pestaña Correlación](../../../user/assets/correlation.md) de la página de Activos — no hay una proporción en efectivo que mantenga nada. El activo simplemente se omite: no obtiene ningún rendimiento, no un rendimiento de cero, y las cifras hablan de los activos que se repitieron. Una selección no tiene una composición que sumar, así que esos rendimientos por activo son toda la respuesta.
+**En una selección de activos sin ponderaciones** — la [pestaña Correlación](../../../user/assets/correlation/index.md) de la página de Activos — no hay una proporción en efectivo que mantenga nada. El activo simplemente se omite: no obtiene ningún rendimiento, no un rendimiento de cero, y las cifras hablan de los activos que se repitieron. Una selección no tiene una composición que sumar, así que esos rendimientos por activo son toda la respuesta.
 
 ### 🔎 Qué muestra el resultado {: #what-the-result-shows }
 

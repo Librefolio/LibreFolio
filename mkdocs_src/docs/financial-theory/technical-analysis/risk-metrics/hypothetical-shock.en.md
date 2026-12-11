@@ -51,7 +51,7 @@ The asymmetry between the dimensions is worth knowing rather than judging: on se
 
 ## 🖥️ What the Result Shows {: #what-the-result-shows }
 
-A hypothetical shock is offered on the **Risk** tab of the Dashboard and of a broker's page, as the second tool of **What if…?**, and on the **Risk & Scenarios** tab of an asset's detail page, which mounts the same panel. The [Correlation tab](../../../user/assets/correlation.md#what-if) of the Assets page does not offer it: a selection has no weights to shock.
+A hypothetical shock is offered on the **Risk** tab of the Dashboard and of a broker's page, as the second tool of **What if…?**, and on the **Risk & Scenarios** tab of an asset's detail page, which mounts the same panel. The [Correlation tab](../../../user/assets/correlation/what-if.md) of the Assets page does not offer it: a selection has no weights to shock.
 
 A scenario is one click. Each named scenario — *Global risk-off*, *Equity crash*, *Banking crisis*, *European Union shock* — runs as soon as it is chosen, along the dimension it is written for. **Show the shock per bucket** opens its buckets, each with its shock in whole percent; changing one sets the named scenario aside, since what is on screen is no longer that scenario, and **Run scenario** runs the edited one. The result reads:
 

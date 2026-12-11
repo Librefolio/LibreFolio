@@ -1,0 +1,28 @@
+# ⚖️ ¿Me pagan por este riesgo? {: #being-paid }
+
+Solo merece la pena asumir riesgo si compensa. Este bloque contrasta la rentabilidad de tu cartera y de cada posición con sus oscilaciones —en una tabla y en un gráfico— y, si eliges uno, con un índice de referencia.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid" alt="El bloque ¿Me pagan por este riesgo?, comparado con el índice MSCI World: la tabla abierta por las filas Cartera e índice de referencia, con Peso, Volatilidad, Rent. anual, Sortino, Sharpe, Beta y Correlación; el gráfico riesgo/rentabilidad con los puntos de las posiciones y de la cartera dimensionados por peso, el rombo del índice de referencia y la línea discontinua desde la tasa libre de riesgo; y las notas bajo el gráfico" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+**Herramientas mostradas**
+
+- **Volatilidad** — cuánto oscilan las rentabilidades a lo largo de un año → [Volatilidad](../../../financial-theory/technical-analysis/risk-metrics/volatility.md)
+- **Rent. anual** — la rentabilidad media, anualizada → [Anualización observada](../../../financial-theory/technical-analysis/risk-metrics/observed-annualization.md)
+- **Sortino** — la rentabilidad obtenida por cada unidad de oscilación a la baja → [ratio de Sortino](../../../financial-theory/technical-analysis/risk-metrics/sortino-ratio.md)
+- **Sharpe** — la rentabilidad obtenida por cada unidad de oscilación, al alza o a la baja → [ratio de Sharpe](../../../financial-theory/technical-analysis/risk-metrics/sharpe-ratio.md)
+- **Beta** — cuánto se mueve una posición cuando se mueve el índice de referencia → [Beta y rendimiento activo](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md)
+- **Correlación** — cuán estrechamente se mueve una posición con el índice de referencia → [Correlación](../../../financial-theory/technical-analysis/risk-metrics/correlation.md)
+- **En comparación con** y la línea discontinua — tu índice de referencia y la línea entre una mejor y una peor retribución → [Selección del índice de referencia](../../../financial-theory/technical-analysis/risk-metrics/benchmark-selection.md#the-risk-return-line)
+
+**Cómo leerlo**
+
+- **Elige un índice de referencia** en **En comparación con**: un fondo de seguimiento de un índice mundial amplio es lo más significativo. Se aplica a todas las páginas de Riesgo y añade las columnas **Beta** y **Correlación**.
+- **Por encima de la línea discontinua**, un punto estaba mejor remunerado por su riesgo que el índice de referencia o, si no hay ninguno, que tu cartera.
+- **Haz clic** en el título de una columna para ordenar la tabla, o en una fila para encontrar su punto en el gráfico. Pasa el cursor por un título (en un teléfono, mantén pulsado) para ver qué mide.
+- **La fila Cartera** (*Cartera, posiciones de hoy*) reproduce las posiciones de hoy, con los pesos de hoy, durante el periodo —el título dice *sobre la composición actual*—, así que no es el historial de tus operaciones. Por ahora, las rentabilidades proceden solo de los precios, sin dividendos ni cupones.
+
+---
+
+*[⬅️ Volver a la pestaña Riesgo](index.md)*

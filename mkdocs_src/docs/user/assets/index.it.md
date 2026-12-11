@@ -64,7 +64,7 @@ Nella vista tabella ogni pannello è una tabella con le proprie pagine; ridimens
 
 ## 🔄 Tieni aggiornati i prezzi
 
-- **Sincronizza tutto** apre una finestra in cui **Avvia** scarica i prezzi più recenti di ogni asset che ha un provider e, nello stesso momento, legge gli [arricchitori](detail/profile/realign.md#refresh-all) di ogni asset che ne ha; **Ricarica tutto** ricarica l'elenco da ciò che LibreFolio ha memorizzato. Passa il mouse sopra **Impostazioni**, **Sincronizza tutto** o **Ricarica tutto** per mezzo secondo per leggere cosa fa il pulsante. Quando il periodo contiene già prezzi memorizzati per alcuni degli asset, la finestra lo segnala prima che tu inizi: la sincronizzazione li sostituisce con i valori del provider, comprese le tue modifiche manuali. Nella scheda **[Correlazione](correlation.md)** diventano **Sincronizza selezione**, che scarica anche i tassi di cambio usati per convertire gli asset selezionati, e **Ricarica tutto**, che ricalcola ogni analisi.
+- **Sincronizza tutto** apre una finestra in cui **Avvia** scarica i prezzi più recenti di ogni asset che ha un provider e, nello stesso momento, legge gli [arricchitori](detail/profile/realign.md#refresh-all) di ogni asset che ne ha; **Ricarica tutto** ricarica l'elenco da ciò che LibreFolio ha memorizzato. Passa il mouse sopra **Impostazioni**, **Sincronizza tutto** o **Ricarica tutto** per mezzo secondo per leggere cosa fa il pulsante. Quando il periodo contiene già prezzi memorizzati per alcuni degli asset, la finestra lo segnala prima che tu inizi: la sincronizzazione li sostituisce con i valori del provider, comprese le tue modifiche manuali. Nella scheda **[Correlazione](correlation/index.md)** diventano **Sincronizza selezione**, che scarica anche i tassi di cambio usati per convertire gli asset selezionati, e **Ricarica tutto**, che ricalcola ogni analisi.
 - **Prezzi live** — finché l'intervallo di date termina oggi, i prezzi si aggiornano da soli: ogni minuto in questa pagina, ogni 30 secondi nella pagina di un asset. Un prezzo diventa verde quando è salito rispetto all'aggiornamento precedente, rosso quando è sceso; quando il mercato è chiuso vedi l'ultima chiusura, senza colore. Per non sovraccaricare il server e i provider di prezzi, l'aggiornamento si mette in pausa mentre la scheda del browser è in background e dopo due minuti di inutilizzo della pagina: allora in cima alla pagina compare una piccola etichetta **Aggiornamenti in pausa**. Non c'è nulla su cui fare clic: appena torni alla scheda, muovi il mouse o premi un tasto, i prezzi si aggiornano di nuovo da soli.
 - **In background**, il server aggiorna i prezzi secondo la pianificazione impostata dal tuo amministratore ([Scheduler dei dati di mercato](../../admin/settings/scheduler.md#market-data-scheduler)). La Dashboard mostra i prezzi memorizzati.
 
@@ -92,7 +92,7 @@ Nella tabella, seleziona più righe per eseguire **Modifica** ([più asset conte
 
 Crea un asset, collegalo a un provider di prezzi e mantieni corretti i suoi dettagli.
 
-### 🧪 [Scheda Correlazione](correlation.md)
+### 🧪 [Scheda Correlazione](correlation/index.md)
 
 Confronta una selezione di asset fianco a fianco — matrice di correlazione, perdite, rischio rispetto al rendimento e replay storico, solo in percentuale.
 

@@ -41,7 +41,7 @@ Lorsque vous appliquez un filtre de courtiers, les soldes de trésorerie se mett
 
 ## 🛡️ Onglet Risque {: #risk-tab }
 
-L'onglet Risque contient le panneau **Risque du portefeuille**, qui répond à cinq questions sur le risque de votre portefeuille : **Combien cela peut-il me coûter ?**, **Comment évolue-t-il ?**, **Suis-je aussi diversifié que je le pense ?**, **Suis-je payé pour ce risque ?** et **Et si… ?** Il couvre chaque courtier que vous possédez avec une part supérieure à 0 %, ou uniquement les courtiers que le filtre de courtiers conserve, et suit la plage de dates et la devise cible du tableau de bord : lorsqu'un filtre est actif, un sous-titre indique que le risque est celui de ce sous-ensemble de courtiers. Voir [Onglet Risque](risk.md) pour les blocs et les outils qu'ils affichent.
+L'onglet Risque contient le panneau **Risque du portefeuille**, qui répond à cinq questions sur le risque de votre portefeuille : **Combien cela peut-il me coûter ?**, **Comment évolue-t-il ?**, **Suis-je aussi diversifié que je le pense ?**, **Suis-je payé pour ce risque ?** et **Et si… ?** Il couvre chaque courtier que vous possédez avec une part supérieure à 0 %, ou uniquement les courtiers que le filtre de courtiers conserve, et suit la plage de dates et la devise cible du tableau de bord : lorsqu'un filtre est actif, un sous-titre indique que le risque est celui de ce sous-ensemble de courtiers. Voir [Onglet Risque](risk/index.md) pour les blocs et les outils qu'ils affichent.
 
 ---
 
