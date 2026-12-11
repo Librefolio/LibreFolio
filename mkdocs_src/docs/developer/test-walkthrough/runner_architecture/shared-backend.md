@@ -31,6 +31,15 @@ flowchart LR
 
 ## ▶️ Start
 
+**The run's build comes first.** Before its setups and its server, `_run_passes()` makes the run's one frontend build
+(`ensure_run_build()`), of the kind the run needs:
+
+- instrumented, when the run collects JS coverage ([JS coverage collection](../coverage-model/js-collection.md));
+- debug, otherwise.
+
+A build of the other kind, left by an earlier run, is replaced there. The build-only step below then finds it up to
+date, and so does every category after it. A build that fails ends the run with exit code 1, before any test.
+
 1. **The port.** `start()` refuses a port that another process holds: it never reuses or kills a server that may
    belong to another lane.
 2. **The builds.** `build_server_prerequisites()` runs `dev.py server --test --build-only` in the foreground, its
