@@ -2252,7 +2252,12 @@ nav:
                       - Privacy Masking: developer/frontend/state/app-state/privacy-masking.md
                       - Page Busy: developer/frontend/state/app-state/page-busy.md
                   - Reference State: developer/frontend/state/reference-state.md
-                  - Domain State: developer/frontend/state/domain-state.md
+                  - Domain State:
+                      - Overview: developer/frontend/state/domain-state.md
+                      - The Report Cache: developer/frontend/state/domain-state/report-cache.md
+                      - The Signal Bus: developer/frontend/state/domain-state/mutation-bus.md
+                      - How a Page Uses the Cache: developer/frontend/state/domain-state/page-cache.md
+                      - Lazy Sections After a Failure: developer/frontend/state/domain-state/lazy-retry.md
                   - Transaction Staging:
                       - Overview: developer/frontend/state/transaction-draft.md
                       - Pending Operations: developer/frontend/state/transaction-draft/pending-ops.md
@@ -2311,7 +2316,13 @@ nav:
                           - TreeSelect: developer/frontend/components/core-ui/select/tree-select.md
                           - Domain Selects: developer/frontend/components/core-ui/select/domain-selects.md
                           - AssetPickerPanel: developer/frontend/components/core-ui/select/asset-picker-panel.md
-                  - Transaction Form: developer/frontend/components/features/transaction-form.md
+                  - 📝 Transaction Form:
+                      - Overview: developer/frontend/components/features/transaction-form.md
+                      - Linked Event: developer/frontend/components/features/transaction-form/linked-event.md
+                      - Pairs and FX: developer/frontend/components/features/transaction-form/pairs.md
+                      - Client-Side Validation: developer/frontend/components/features/transaction-form/validation.md
+                      - Cost Basis: developer/frontend/components/features/transaction-form/cost-basis.md
+                      - Linked Charges: developer/frontend/components/features/transaction-form/linked-charges.md
                   - 📥 Import Wizard:
                       - Overview: developer/frontend/components/features/import-wizard.md
                       - Broker Mismatch: developer/frontend/components/features/import-wizard/broker-mismatch.md
