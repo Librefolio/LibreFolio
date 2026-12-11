@@ -3,6 +3,8 @@
 A deletion removes the account and the brokers only it owns, with their transactions. Before you confirm, the dialog
 shows what would go and offers to deactivate the account instead.
 
+<!-- [Screenshot Placeholder: users-delete-dialog — the Delete dialog: what would go with the account, and Deactivate instead] -->
+
 ---
 
 ## 🗑️ Delete It {: #delete-steps }

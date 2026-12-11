@@ -2,6 +2,11 @@
 
 **Where:** the named category of the **Global Settings** tab.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="global-settings" alt="Global Settings, tab locked: the categories on the left, every setting with its value, then the scheduler status, its schedule and the server caches"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 **In the `.env` file**, two variables decide, if set, only until you save the setting for the first time: from the first save, your value wins, even when it is the default again (`EUR`, `en`). See [Environment Variables](../configuration_accounts/sign_ups.md#accounts).
 
 ```env

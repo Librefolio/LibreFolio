@@ -2,6 +2,8 @@
 
 When someone has forgotten their password, send them a link to choose a new one by themselves. With email, they can also ask for one from the login page: [Forgotten Passwords](../email_flows/forgot_password.md#forgot-password).
 
+<!-- [Screenshot Placeholder: users-reset-link — the password-reset link dialog, with the link ready to copy] -->
+
 ---
 
 ## ➕ Create a Reset Link {: #create-reset-link }

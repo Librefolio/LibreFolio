@@ -6,7 +6,7 @@ a través de Docker, así que sus solicitudes proceden de la puerta de enlace de
 
 - **En el servidor**: `tailscale serve --bg 6040` (la dirección HTTPS del Nivel 1) o `tailscale funnel --bg 6040`
   (Nivel 3) pasa las solicitudes a `http://127.0.0.1:6040`, y el proxy de Docker se las entrega al contenedor.
-- **En los [contenedores sidecar](../service_exposure_funnel/multi_funnel.md#level-4-multi-funnel-with-docker-sidecars)** (Nivel 4): socat
+- **En los [contenedores sidecar](../service_exposure_funnel/multi_funnel/index.md#level-4-multi-funnel-with-docker-sidecars)** (Nivel 4): socat
   las pasa a la dirección LAN del servidor y al puerto publicado de LibreFolio.
 
 **Procedimiento**, **en el servidor, desde un terminal, en la carpeta que contiene `docker-compose.yml` y `.env`**:

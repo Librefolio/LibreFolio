@@ -363,6 +363,12 @@
    "reset-onboarding",
    "set-email",
    "setup-link"
+  ],
+  "service_exposure_funnel/multi_funnel": [
+   "3-startup-and-approval",
+   "level-4-multi-funnel-with-docker-sidecars",
+   "step-1-prepare-the-folder-and-the-script",
+   "step-2-configure-docker-compose"
   ]
  }
 }
