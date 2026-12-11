@@ -63,6 +63,19 @@ not measured.
   would start refreshing prices against live providers a few seconds in, moving coverage and pulling the network
   into the suite.
 
+### A slow worker is waited for, not killed
+
+With several workers, uvicorn's supervisor kills a worker that does not answer its healthcheck in time: 5 s by
+default. A loaded box stalls a test server longer than that, and the killed worker takes its requests with it: a page
+waits for an answer that never comes, and under coverage the worker's data is lost. So `dev.py server --test` with
+several workers passes `--timeout-worker-healthcheck 60`; a production server keeps uvicorn's 5 s.
+
+??? info "The signature: a page busy for 20 s, and «Child process … died» in `shared-backend.log`"
+
+    A killed worker leaves «Waiting for child process», «Child process … died» and a new «Started server process» in
+    the log, after a gap of 10–30 s with no line of the app. A test that was loading a page then waits on a busy flag
+    that never clears, such as the FX detail page's `data-busy`, and fails at its timeout.
+
 `playwright.config.ts` passes the same two flags when Playwright starts its own backend (with `--no-shared-server`,
 for the gallery, or with `npx playwright test` by hand).
 
