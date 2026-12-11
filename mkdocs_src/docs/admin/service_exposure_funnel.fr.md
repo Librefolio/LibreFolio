@@ -302,7 +302,7 @@ Résultat : au premier démarrage du conteneur, la clé à usage unique est cons
     * **`200`** lorsque LibreFolio est prêt à traiter les requêtes ;
     * **`503`** lorsqu’il ne l’est pas, avec la vérification en cause dans la réponse : `database` (`unreachable`) ou `migrations` (`behind`, `ahead`, `unknown`).
 
-    Les codes : [Guide Docker avancé](docker_advanced.md), section « Service : `librefolio` ».
+    Les codes : [Guide Docker avancé](docker_advanced/index.md), section « Service : `librefolio` ».
 
 ??? example "📄 Afficher le fichier Docker Compose de production complet (LibreFolio + Tailscale)"
 

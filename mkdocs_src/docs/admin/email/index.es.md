@@ -119,7 +119,7 @@ variables pueden quedarse: sin un servidor, LibreFolio las ignora.
 - 👥 **[Usuarios e invitaciones](../users/index.md)** — Cuentas en espera y cómo dejar entrar a una
 - 🛠️ **[Herramientas de línea de comandos](../cli_tools/index.md)** — Enlaces de invitación y de restablecimiento de contraseña desde la línea
   de comandos
-- 🐳 **[Docker avanzado](../docker_advanced.md)** — El archivo Compose y el usuario que ejecuta LibreFolio
+- 🐳 **[Docker avanzado](../docker_advanced/index.md)** — El archivo Compose y el usuario que ejecuta LibreFolio
   en el contenedor
 - 📂 **[Estructura del sistema de archivos](../filesystem.md)** — Dónde se guarda el registro
 - 👤 **[Perfil](../../user/settings/profile/index.md)** — La dirección de correo de tu cuenta

@@ -129,7 +129,7 @@ in uno dei due modi:
   dispositivi del tuo tailnet, e Funnel uno pubblico che non richiede Tailscale sui tuoi dispositivi. Vedi
   [Esporre in modo sicuro](../admin/service_exposure.md).
 - **Un reverse proxy** con un certificato TLS, come Caddy, Traefik o Nginx: vedi
-  [Docker avanzato](../admin/docker_advanced.md).
+  [Docker avanzato](../admin/docker_advanced/index.md).
 
 Poi segui qualche buona abitudine:
 
@@ -208,7 +208,7 @@ Qualunque cosa mostri l'indicatore, il consiglio resta lo stesso: usa l'indirizz
   indirizzo HTTPS pubblico
 - 🔍 **[Verifica della sicurezza della connessione](../admin/connection_checks.md)** — Per gli amministratori:
   l'indirizzo HTTPS, il cookie di sessione e il reverse proxy
-- 🐳 **[Docker avanzato](../admin/docker_advanced.md)** — File Compose, variabili d'ambiente,
+- 🐳 **[Docker avanzato](../admin/docker_advanced/index.md)** — File Compose, variabili d'ambiente,
   reverse proxy
 - 📝 **[Configurazione](../admin/configuration/index.md)** — Ogni opzione del file `.env`
 - 📦 **[Installazione con Docker](installation.md)** — Accesso locale e remoto dopo l'installazione

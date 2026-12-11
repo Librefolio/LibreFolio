@@ -8,7 +8,7 @@ Para las personas que instalan y ejecutan LibreFolio. Casi todo se hace en uno d
 
 ### 🐳 Despliegue y exposición
 - 📦 **[Instalación en el host](host_installation.md)**: Python, Node.js y Pipenv directamente en la máquina host.
-- 🐳 **[Docker avanzado](docker_advanced.md)**: Docker Compose, volúmenes y propiedad de los archivos mediante GID/UID.
+- 🐳 **[Docker avanzado](docker_advanced/index.md)**: Docker Compose, volúmenes y propiedad de los archivos mediante GID/UID.
 - 🌐 **[Exposición segura](service_exposure.md)**: tu instancia privada con Tailscale, sin abrir ningún puerto del router: una VPN para tus propios dispositivos o un enrutador de subred para toda tu red doméstica.
     - 🌍 **[Exposición segura: acceso público con Funnel](service_exposure_funnel.md)**: una dirección HTTPS pública con Tailscale Funnel, una para LibreFolio o una para cada servicio con Docker.
 - 🔍 **[Comprobación de la seguridad de la conexión](connection_checks.md)**: la lista de comprobación, el indicador, la vista del servidor y la cookie de sesión; qué hacer cuando falla una comprobación.

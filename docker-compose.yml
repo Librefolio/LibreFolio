@@ -22,7 +22,7 @@
 #   "not available" and `server --test` cannot start. Run test mode from a
 #   source checkout instead (./dev.py server --test, ./dev.py test …).
 #   Migrations need no command: the server applies them at every start.
-#   See docs: admin/docker_advanced (docker exec).
+#   See docs: admin/docker_advanced/commands (docker exec).
 #
 # Light variant: to run the light image via compose, set in .env:
 #   LIBREFOLIO_IMAGE=librefolio:latest-light

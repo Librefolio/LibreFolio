@@ -133,7 +133,7 @@ The mode protects only the hop from LibreFolio to the SMTP server: from there, d
 - 👥 **[Users & Invitations](../users/index.md)** — Waiting accounts and how to let one in
 - 🛠️ **[Command-Line Tools](../cli_tools/index.md)** — Invitation and password-reset links from the command
   line
-- 🐳 **[Advanced Docker](../docker_advanced.md)** — The Compose file and the user that runs LibreFolio
+- 🐳 **[Advanced Docker](../docker_advanced/index.md)** — The Compose file and the user that runs LibreFolio
   in the container
 - 📂 **[Filesystem Structure](../filesystem.md)** — Where the log is kept
 - 👤 **[Profile](../../user/settings/profile/index.md)** — The email address of your account
