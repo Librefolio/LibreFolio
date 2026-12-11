@@ -95,7 +95,7 @@ Où vivent les compteurs :
 - Chaque e-mail est quand même envoyé à l'adresse exactement telle que le compte la détient.
 - Une boîte aux lettres qui accepte du courrier sous n'importe quel nom, comme un domaine fourre-tout ou le `anything@user.fastmail.com` de Fastmail, compte chaque nom séparément : seule la limite horaire de l'instance les retient.
 
-**Derrière un proxy inverse**, l'adresse qui compte est celle du visiteur, telle que LibreFolio la lit ([L'adresse du visiteur](../connection_proxy.md#client-address)) :
+**Derrière un proxy inverse**, l'adresse qui compte est celle du visiteur, telle que LibreFolio la lit ([L'adresse du visiteur](../connection_proxy/visitor_address.md#client-address)) :
 
 ```mermaid
 ---
@@ -127,5 +127,5 @@ flowchart TD
 
     Jamais `*` : uvicorn prendrait la première adresse de l'en-tête, que le visiteur peut écrire.
 
-- **Un proxy non approuvé sur une adresse locale**, comme un conteneur proxy devant l'image Docker, la configuration habituelle : un visiteur ne peut pas épuiser le compteur de **Mot de passe oublié ?**, de **Renvoyer le lien** et des inscriptions pour tout le monde. Les limites par nom d'utilisateur ou adresse e-mail, par compte et par boîte aux lettres, ainsi que la limite horaire de l'instance, comptent toujours. Le journal avertit une fois par processus serveur, et les contrôles de sécurité le signalent comme un avertissement de `platform.client_address` ([L'adresse du visiteur](../connection_proxy.md#client-address)).
+- **Un proxy non approuvé sur une adresse locale**, comme un conteneur proxy devant l'image Docker, la configuration habituelle : un visiteur ne peut pas épuiser le compteur de **Mot de passe oublié ?**, de **Renvoyer le lien** et des inscriptions pour tout le monde. Les limites par nom d'utilisateur ou adresse e-mail, par compte et par boîte aux lettres, ainsi que la limite horaire de l'instance, comptent toujours. Le journal avertit une fois par processus serveur, et les contrôles de sécurité le signalent comme un avertissement de `platform.client_address` ([L'adresse du visiteur](../connection_proxy/visitor_address.md#client-address)).
 - **Un proxy non approuvé sur une adresse publique**, comme un CDN : les premières `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` demandes de n'importe qui épuisent le compteur via le proxy pour tout le monde, pendant jusqu'à une heure. Indiquez le proxy à LibreFolio.

@@ -2,14 +2,14 @@
 
 Accédez à LibreFolio hors de chez vous **sans ouvrir aucun port sur votre routeur**, avec [Tailscale](https://tailscale.com/), un VPN maillé gratuit pour un usage domestique. Les mêmes étapes fonctionnent pour tout autre service de votre réseau local.
 
-Faites l’**étape 0**, puis seulement le niveau dont vous avez besoin. Les niveaux 1 et 2, **privés**, sur cette page ; les niveaux 3 et 4, **publics**, dans [Exposer en toute sécurité : accès public avec Funnel](service_exposure_funnel.md), après la [configuration unique de Funnel sur la console](service_exposure_funnel.md#enabling-funnel-and-acls-on-the-console).
+Faites l’**étape 0**, puis seulement le niveau dont vous avez besoin. Les niveaux 1 et 2, **privés**, sur cette page ; les niveaux 3 et 4, **publics**, dans [Exposer en toute sécurité : accès public avec Funnel](service_exposure_funnel/index.md), après la [configuration unique de Funnel sur la console](service_exposure_funnel/index.md#enabling-funnel-and-acls-on-the-console).
 
 | Niveau | Idéal pour | Tailscale sur votre téléphone/PC | Adresse HTTPS publique | Où le configurer |
 |---|---|---|---|---|
 | 🏃 1. VPN privé | Vous seul, avec la configuration la plus rapide | Nécessaire | Non | Étape 0 seulement |
 | 🥉 2. Routeur de sous-réseau | Tous les appareils de votre réseau local domestique, pas seulement LibreFolio | Nécessaire | Non | Terminal du serveur + console Tailscale |
-| 🥈 [3. Funnel](service_exposure_funnel.md#level-3-public-https-address-with-tailscale-funnel) | Une adresse publique pour LibreFolio, et son installation comme application | Pas nécessaire | Oui | Console Tailscale + terminal du serveur |
-| 🥇 [4. Multi-Funnel avec Docker](service_exposure_funnel.md#level-4-multi-funnel-with-docker-sidecars) | Une adresse publique par service, chacun dans son propre conteneur | Pas nécessaire | Oui | Console Tailscale + `docker-compose.yml` |
+| 🥈 [3. Funnel](service_exposure_funnel/index.md#level-3-public-https-address-with-tailscale-funnel) | Une adresse publique pour LibreFolio, et son installation comme application | Pas nécessaire | Oui | Console Tailscale + terminal du serveur |
+| 🥇 [4. Multi-Funnel avec Docker](service_exposure_funnel/multi_funnel.md#level-4-multi-funnel-with-docker-sidecars) | Une adresse publique par service, chacun dans son propre conteneur | Pas nécessaire | Oui | Console Tailscale + `docker-compose.yml` |
 
 !!! tip "⭐ Notre recommandation : niveau 4"
 
@@ -19,7 +19,7 @@ Faites l’**étape 0**, puis seulement le niveau dont vous avez besoin. Les niv
 
 !!! info "📚 Ce guide est réparti sur plusieurs pages"
 
-    Ici : pourquoi Tailscale, l’étape 0, les niveaux 1 et 2, MagicDNS. Les niveaux 3 et 4 et la configuration de Funnel : [Exposer en toute sécurité : accès public avec Funnel](service_exposure_funnel.md).
+    Ici : pourquoi Tailscale, l’étape 0, les niveaux 1 et 2, MagicDNS. Les niveaux 3 et 4 et la configuration de Funnel : [Exposer en toute sécurité : accès public avec Funnel](service_exposure_funnel/index.md).
 
 ---
 
@@ -239,4 +239,4 @@ Pour un accès **public**, conservez l’adresse `*.ts.net` : le certificat de F
 
 ## 🔗 Voir aussi
 
-- 📄 **[Exposer en toute sécurité : accès public avec Funnel](service_exposure_funnel.md)** — Activer Funnel et les ACL sur la console, niveau 3 : adresse HTTPS publique avec Tailscale Funnel, niveau 4 : Multi-Funnel avec des sidecars Docker
+- 📄 **[Exposer en toute sécurité : accès public avec Funnel](service_exposure_funnel/index.md)** — Activer Funnel et les ACL sur la console, niveau 3 : adresse HTTPS publique avec Tailscale Funnel, niveau 4 : Multi-Funnel avec des sidecars Docker
