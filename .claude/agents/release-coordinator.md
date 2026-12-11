@@ -272,6 +272,9 @@ at load 78 failed five green tests with 30 s `ReadTimeout`s that passed alone.
   - reds go to the lane that owns the files, with the log lines; their fixes ride the next train. A lot that blocks the
     train is taken out, and the rest goes in;
   - a child still takes the lock for an E2E it needs to develop or debug, and for mockup photos.
+  - every train and every release coverage passes `--log-dir <run folder>_testlog` to `dev.py test`: a red of a
+    parallel pass shows only «worker N failed» in the run log, and its test and assertion are in
+    `backend-parallel__worker<N>.log` there (skill `testing-backend`, «Reading a red of the parallel pass»).
 - **Light checks wait for the load.** `front check`, single unit files, Vitest of a few
   files, ruff/black/Prettier, docs builds: only while the 1-minute load
   (`cut -d' ' -f1 /proc/loadavg`) is below 50, so that they never starve a running slot.
