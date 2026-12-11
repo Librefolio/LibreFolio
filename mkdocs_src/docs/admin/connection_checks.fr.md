@@ -4,6 +4,11 @@ En bas de la barre latérale, chaque utilisateur voit avec quel niveau de sécur
 **Connexion : sécurisée**, **Connexion : réseau local** ou **Connexion : non sécurisée**.
 Les trois niveaux, expliqués aux utilisateurs : [Sécurité de la connexion](../user/connection-security.md).
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="security" data-name="connection-indicator" alt="L'indicateur de sécurité de la connexion en bas de la barre latérale, ouvert sur Connexion : réseau local, avec sa raison et le lien Comment se connecter en toute sécurité"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 Cette page s'adresse à celui ou celle qui administre le serveur : comment vérifier que votre déploiement affiche **Connexion : sécurisée**, et comment y remédier dans le cas contraire.
 
 L'objectif :

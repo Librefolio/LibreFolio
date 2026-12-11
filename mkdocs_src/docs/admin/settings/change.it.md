@@ -1,5 +1,7 @@
 # ✏️ Modificare un'impostazione {: #change-a-setting }
 
+Ogni impostazione della scheda si modifica allo stesso modo: sblocca la scheda, modifica, salva.
+
 ---
 
 ## 🔓 1. Sbloccare la scheda {: #1-unlock-the-tab }
@@ -8,7 +10,7 @@
 Fai clic sull'**icona del lucchetto** (🔒) nell'intestazione.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="settings" data-name="global-settings" alt="Impostazioni globali" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="settings" data-name="global-settings" alt="Impostazioni globali, scheda bloccata: le categorie a sinistra, ogni impostazione con il suo valore, poi lo stato dello scheduler, la sua pianificazione e le cache del server" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 ---

@@ -39,7 +39,24 @@ Un secreto por instalación: LibreFolio deriva de él sus propias claves de cifr
 
 ## 🔏 La comprobación de la clave {: #instance-key-check }
 
-Junto a la clave, LibreFolio guarda un **valor de comprobación**: `secrets/instance.key.check` en el directorio de datos (carpeta `0700`, archivo `0600`), una huella corta de la clave a partir de la cual no se puede deducir la clave. En cada inicio compara la huella de la clave que tiene ahora con la almacenada: difieren cuando se inicia con **una clave distinta de aquella con la que se escribieron los datos** (una máquina que recibió la clave equivocada, un archivo de clave reemplazado por uno nuevo).
+Junto a la clave, LibreFolio guarda un **valor de comprobación**: `secrets/instance.key.check` en el directorio de datos (carpeta `0700`, archivo `0600`), una huella corta de la clave a partir de la cual no se puede deducir la clave.
+
+En cada inicio compara la huella de la clave que tiene ahora con la almacenada: difieren cuando se inicia con **una clave distinta de aquella con la que se escribieron los datos** (una máquina que recibió la clave equivocada, un archivo de clave reemplazado por uno nuevo).
+
+```mermaid
+flowchart TD
+    S([LibreFolio arranca]) --> A{¿LIBREFOLIO_INSTANCE_KEY_ACCEPT definida?}
+    A -- sí --> R[Valor de comprobación sustituido,<br>advertencia en el registro]
+    A -- no --> F{¿Valor de comprobación almacenado?}
+    F -- sí --> M{¿Misma huella?}
+    M -- sí --> OK[ok]
+    M -- no --> E[Error en el registro,<br>la pestaña Seguridad lo indica]
+    F -- no --> P{¿Secretos de plugins guardados,<br>y la clave no lee ninguno?}
+    P -- sí --> E
+    P -- no --> W[Valor de comprobación escrito]
+```
+
+Una vez almacenado un valor de comprobación, solo `LIBREFOLIO_INSTANCE_KEY_ACCEPT` lo sustituye: sin ella, una clave distinta solo se notifica.
 
 - **El primer inicio** escribe el archivo. No lo escribe si ya existen secretos de plugin guardados y la clave actual no lee ninguno: tomaría la clave equivocada por la correcta. Entonces la comprobación indica que la clave no coincide hasta que vuelvas a poner la correcta.
 - **Con una clave que no coincide**: un error en el registro al inicio, y la pestaña **Seguridad** de Configuración › Administración lo indica (la comprobación es `platform.instance_key_check`). **La instancia sigue dando servicio**: tus datos no dependen de esta clave, solo lo hacen los secretos de plugin guardados.

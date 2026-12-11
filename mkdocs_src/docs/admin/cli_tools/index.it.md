@@ -16,7 +16,15 @@
 
 !!! info "📚 Questa guida è su più pagine"
 
-    Oltre a questa pagina: [Strumenti di amministrazione CLI: backup](../cli_backup/index.md), [Utenti dalla riga di comando](../users/command_line/index.md).
+    | Pagina | Comandi |
+    | --- | --- |
+    | [Avviare il server](server.md) | `server` e le sue opzioni |
+    | [Mantenere il database](database.md) | `db upgrade`, `db current`, `db check`, `db currencies`, `user init-settings`, `db create-clean` |
+    | [Utenti dalla riga di comando](../users/command_line/index.md) | `user …`: account, inviti, link di reimpostazione |
+    | [Strumenti di amministrazione CLI: backup](../cli_backup/index.md) | `backup …` |
+
+    Ciò su cui un aggiornamento può fermarsi: [Due account con lo stesso indirizzo email](email_case_conflict.md),
+    [Correzioni post-migrazione](post_migration_fixes.md), [Codici valuta che non sono codici ISO](currency_codes.md).
 
 ---
 

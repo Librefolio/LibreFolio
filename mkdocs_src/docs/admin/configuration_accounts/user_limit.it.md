@@ -7,9 +7,11 @@ Quando gli account attivi, gli inviti in sospeso, gli account in attesa della ve
 - un link di invito già inviato funziona ancora: il suo posto è stato contato quando è stato creato;
 - gli amministratori non possono creare inviti o riattivare account, tranne dalla
   [riga di comando](../users/command_line/index.md): `user create`, `user invite` e `user activate` stampano un avviso,
-  poi procedono. `user activate` non ne stampa nessuno per un account che ha già il suo posto: uno
-  in attesa della verifica email finché il suo link è valido, o l'amministratore iniziale in attesa
-  della sua configurazione.
+  poi procedono.
+
+    `user activate` non ne stampa nessuno per un account che ha già il suo posto: uno
+    in attesa della verifica email finché il suo link è valido, o l'amministratore iniziale in attesa
+    della sua configurazione.
 
 Un posto si libera quando un account viene disattivato o eliminato, quando un invito viene revocato o
 scade, oppure quando scade il link di un account in attesa della verifica email (vedi
@@ -34,10 +36,11 @@ non elimina nessuno: chiede a un amministratore di scegliere.
 
 **Dove**: nell'app, come amministratore.
 
-1. Accedi. Prima di qualsiasi altra pagina, compare l'elenco degli account attivi: il tuo è selezionato e non può essere
-   deselezionato; ogni riga indica quanti broker l'account possiede **da solo** (quei broker restano, ma nessun altro
-   può raggiungerli finché l'account non viene riattivato); un contatore mostra quanti account sono scelti rispetto
-   a quanti ne consente il limite.
+1. Accedi. Prima di qualsiasi altra pagina, compare l'elenco degli account attivi, con un contatore degli account scelti
+   rispetto a quelli che il limite consente. Il tuo è selezionato e non può essere deselezionato.
+
+    Ogni riga indica quanti broker l'account possiede **da solo**: quei broker restano, ma nessun altro può raggiungerli
+    finché l'account non viene riattivato.
 2. Prima di tutto, crea il backup completo: la stessa pagina lo offre, così i dati possono essere portati via prima che qualcuno
    venga disattivato.
 3. Scegli chi mantiene l'accesso, poi **Disattiva gli altri e continua**. La pagina indica quanti

@@ -1,10 +1,16 @@
 # 🛡️ Configuration : vérifications et protections
 
-Cette page traite de :
+Ce que LibreFolio vérifie et comment il protège ses pages :
 
-- les **vérifications au démarrage** : ce que signifie chaque constat, où le corriger et avec quelle valeur ;
-- les **protections du navigateur** : la Content-Security-Policy et la protection des cadres ;
-- l'**arrêt du serveur**.
+| Page | Ce qu'elle contient |
+| --- | --- |
+| [Vérifications au démarrage](startup_checks.md) | Ce que signifie chaque constat, où le corriger et avec quelle valeur |
+| [La Content-Security-Policy](csp.md) | La politique que porte chaque page, et que faire lorsque le navigateur bloque quelque chose |
+| [Protection des cadres](frame_protection.md) | Qui peut afficher LibreFolio dans un cadre |
+| [La politique en mode rapport seul](report_only.md) | Une seconde politique, plus large, qui ne fait que signaler |
+| [Arrêt du serveur](shutdown.md) | Comment LibreFolio s'arrête, et combien de temps il attend |
+
+Les protections du navigateur sont résumées ci-dessous.
 
 Les options que ces vérifications examinent sont expliquées dans [Configuration](../configuration/index.md) ; les secrets, dans
 [Configuration : secrets et paramètres des plugins](../configuration_secrets/index.md).

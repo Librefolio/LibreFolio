@@ -4,6 +4,13 @@
 pestaña **Correo**, después de **Copia de seguridad** (en un teléfono: el icono de escudo y luego el icono de sobre). Solo los administradores
 la ven. El icono de libro de la parte superior abre la guía [Correo electrónico](index.md).
 
+Si el correo funciona, cuántos correos quedan en esta hora y un correo de prueba para ti.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="email" alt="La pestaña Correo con el correo funcionando: el estado Listo, quedan 47 correos de 50 en esta hora y el botón Enviar un correo de prueba"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ---
 
 ## 🚦 El estado {: #state }
@@ -79,6 +86,8 @@ te envía un correo a ti mismo.
 
 El resultado aparece debajo del botón. **Correo de prueba enviado a tu dirección**: el servidor SMTP aceptó el
 mensaje; revisa tu bandeja de entrada y la carpeta de spam. En caso contrario, la pestaña indica qué salió mal:
-[Errores de envío](../email_troubleshooting/sending.md#sending-errors). Mientras LibreFolio habla con el servidor, el botón
+[Errores de envío](../email_troubleshooting/sending.md#sending-errors).
+
+Mientras LibreFolio habla con el servidor, el botón
 indica **Enviando…**: LibreFolio espera hasta 20 segundos por cada paso, así que un servidor que no
 responde tarda un poco en fallar.

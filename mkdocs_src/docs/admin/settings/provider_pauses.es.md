@@ -11,10 +11,8 @@ LIBREFOLIO_PROVIDER_COOLDOWN_BASE_SECONDS=60
 LIBREFOLIO_PROVIDER_COOLDOWN_MAX_SECONDS=3600
 ```
 
-| Variable | Valor predeterminado | Qué hace |
-| --- | --- | --- |
-| `LIBREFOLIO_PROVIDER_COOLDOWN_BASE_SECONDS` | `60` | La primera pausa, en segundos, que se duplica con cada rechazo consecutivo: un número entero de `0` a `86400` (un día). `0` desactiva las pausas. |
-| `LIBREFOLIO_PROVIDER_COOLDOWN_MAX_SECONDS` | `3600` | La pausa más larga que alcanza la duplicación, en segundos: un número entero de `1` a `86400`, no inferior a la primera pausa mientras las pausas están activadas. El `Retry-After` de un proveedor aún puede pedir más, hasta un día. |
+Qué acepta cada una: [`LIBREFOLIO_PROVIDER_COOLDOWN_BASE_SECONDS`](../configuration/providers.md#librefolio-provider-cooldown-base-seconds)
+y [`LIBREFOLIO_PROVIDER_COOLDOWN_MAX_SECONDS`](../configuration/providers.md#librefolio-provider-cooldown-max-seconds).
 
 Reinicia LibreFolio. Con Docker Compose, ejecuta `docker compose up -d`.
 
@@ -29,7 +27,9 @@ Reinicia LibreFolio. Con Docker Compose, ejecuta `docker compose up -d`.
 - **Cada rechazo consecutivo** duplica la pausa, hasta `LIBREFOLIO_PROVIDER_COOLDOWN_MAX_SECONDS`. Con los valores predeterminados: 2 minutos, luego 4, 8, 16 y 32, y después una hora en cada rechazo adicional. Las solicitudes rechazadas a la vez cuentan como un solo rechazo.
 - **Un `Retry-After`**, cuando el proveedor lo envía, es la pausa mínima que aplica LibreFolio: se respeta incluso más allá de la pausa más larga, hasta un día.
 - **Un extra aleatorio** de hasta un 10 % se añade a cada pausa, nunca más allá de un día.
-- **Cuando termina una pausa**, se deja pasar una solicitud para probar el proveedor; las demás siguen contando como en pausa hasta que haya un resultado, como máximo un minuto. Una respuesta termina la serie: el siguiente rechazo empieza de nuevo desde la primera pausa. Lo mismo ocurre con un rechazo que llega, desde el final de la pausa anterior, después de un intervalo mayor que la pausa más larga.
+- **Cuando termina una pausa**, se deja pasar una solicitud para probar el proveedor; las demás siguen contando como en pausa hasta que haya un resultado, como máximo un minuto.
+
+    Una respuesta termina la serie: el siguiente rechazo empieza de nuevo desde la primera pausa. Lo mismo ocurre con un rechazo que llega, desde el final de la pausa anterior, después de un intervalo mayor que la pausa más larga.
 - **Una pausa se aplica a todo el proveedor**, excepto con el CSS Scraper: un sitio que rechaza pausa solo las páginas de ese sitio; los demás sitios se siguen leyendo.
 
 ---
@@ -39,10 +39,17 @@ Reinicia LibreFolio. Con Docker Compose, ejecuta `docker compose up -d`.
 | Dónde | Durante una pausa |
 | --- | --- |
 | 🕐 [Planificador de datos de mercado](scheduler.md#market-data-scheduler) | Los activos y pares FX de un proveedor en pausa se **aplazan**: ni se actualizan ni fallan, y su tarea es **Parcial**. La tarea se ejecuta de nuevo cuando termina la primera de esas pausas, o a su hora habitual si esta llega antes. Cómo lo muestran **Estado del planificador** y el **Log de ejecución del planificador**: [Leer el log del planificador](scheduler.md#read-the-scheduler-log). |
-| 💰 Precios en vivo, en la lista de activos y en la página de un activo | Se mantiene el último precio guardado, sin ningún mensaje nuevo. Cuando todos los activos sobre los que pregunta la página tienen su proveedor en pausa, la página vuelve a preguntar por sí misma únicamente cuando termina la primera de esas pausas; mientras un proveedor siga respondiendo, la actualización continúa y LibreFolio no llama a los que están en pausa. Después de una actualización que falla, la siguiente espera el doble, y así hasta diez minutos, hasta que una vuelva a funcionar. |
+| 💰 Precios en vivo, en la lista de activos y en la página de un activo | Se mantiene el último precio guardado, sin ningún mensaje nuevo. Cómo se actualiza la página: debajo de la tabla. |
 | 🔌 **Probar configuración**, en el diálogo del activo | ⚠️ *En pausa por demasiadas solicitudes hasta …*, con la hora en que termina la pausa; la prueba se supera igualmente. Consulta [Conectar un proveedor de precios](../../user/assets/create-edit/index.md). |
 | 🔎 Búsqueda de activos | Un proveedor en pausa no devuelve resultados hasta que termina su pausa; los demás responden como de costumbre. |
 | 💱 Tipos de cambio | Un proveedor en pausa cuenta como una ruta que ha fallado: un par FX con otra ruta obtiene su tipo allí, como cuando un banco central no responde ([Configuración del proveedor](../../user/fx/detail/provider.md)). De lo contrario, el planificador aplaza el par, igual que hace con un activo. |
+
+Cómo se actualiza una página con precios en vivo durante una pausa:
+
+- cuando todos los activos sobre los que pregunta la página tienen su proveedor en pausa, la página vuelve a preguntar por sí misma únicamente cuando
+  termina la primera de esas pausas;
+- mientras un proveedor siga respondiendo, la actualización continúa y LibreFolio no llama a los que están en pausa;
+- después de una actualización que falla, la siguiente espera el doble, y así hasta diez minutos, hasta que una vuelva a funcionar.
 
 ---
 

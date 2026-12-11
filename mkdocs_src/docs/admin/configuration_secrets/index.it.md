@@ -1,6 +1,12 @@
 # 🔐 Configurazione: segreti e impostazioni dei plugin
 
-Cosa deve restare privato in un'installazione di LibreFolio: le opzioni che sono **segreti** (chiavi, password e token), lette anche da file come i Docker secret; la **chiave dell'istanza**, che protegge ciò che LibreFolio memorizza; le **impostazioni dei plugin**, comprese le chiavi API.
+Cosa deve restare privato in un'installazione di LibreFolio:
+
+| Pagina | Cosa contiene |
+| --- | --- |
+| [Segreti](secrets.md) | Le opzioni che sono segreti (chiavi, password e token), lette anche da file come i Docker secret |
+| [La chiave dell'istanza](instance_key.md) | La chiave che protegge ciò che LibreFolio memorizza, e il suo controllo |
+| [Impostazioni dei plugin](plugin_settings.md) | Le impostazioni dei plugin, chiavi API comprese: le loro variabili e come vengono custoditi i segreti |
 
 Non conosci il file `.env`? Come crearlo, le opzioni principali e quale valore prevale: [Configurazione](../configuration/index.md).
 

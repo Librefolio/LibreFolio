@@ -31,7 +31,11 @@ Dopo un `--recover`, la riga descrive lo stato **dopo** di esso e aggiunge `reco
 
 La riga non contiene mai un nome utente, un'email, un percorso o un identificatore: chi ha confermato, la directory dei dati e la copia verificata non vi compaiono. `safety_copy.at` è il momento in cui il ripristino è stato applicato, oppure, con uno stato illeggibile, l'ultima modifica di `.restore/previous/`.
 
-**I codici di uscita.** `--recover previous` riporta indietro i dati precedenti quando lo stato non può essere letto, con LibreFolio fermo; `--recover cancel` annulla il ripristino in attesa, con la sua copia verificata; `--recover owner`, dopo un ripristino completato il cui account del proprietario è fallito, cancella l'errore e riprova subito quando nessun server serve la directory dei dati (altrimenti al successivo avvio), ed esce con `5` se fallisce di nuovo (`owner_assignment_failed`). Lo stesso con o senza `--json`:
+**I codici di uscita.** Gli stessi con o senza `--json`:
+
+- `--recover previous` riporta indietro i dati precedenti quando lo stato non può essere letto, con LibreFolio fermo;
+- `--recover cancel` annulla il ripristino in attesa, con la sua copia verificata;
+- `--recover owner`, dopo un ripristino completato il cui account del proprietario è fallito, cancella l'errore e riprova subito quando nessun server serve la directory dei dati (altrimenti al successivo avvio), ed esce con `5` se fallisce di nuovo (`owner_assignment_failed`).
 
 | Uscita | Quando | `error` nella riga |
 | --- | --- | --- |

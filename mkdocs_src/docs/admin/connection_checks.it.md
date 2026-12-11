@@ -4,6 +4,11 @@ In fondo alla barra laterale, ogni utente vede quanto è sicura la comunicazione
 **Connessione: sicura**, **Connessione: rete locale** oppure **Connessione: non sicura**.
 I tre livelli, spiegati agli utenti: [Sicurezza della connessione](../user/connection-security.md).
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="security" data-name="connection-indicator" alt="L'indicatore di sicurezza della connessione in fondo alla barra laterale, aperto su Connessione: rete locale, con il suo motivo e il link Come connettersi in sicurezza"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 Questa pagina è per chi gestisce il server: come verificare che il tuo deployment mostri **Connessione: sicura**, e come correggerlo quando non accade.
 
 L'obiettivo:

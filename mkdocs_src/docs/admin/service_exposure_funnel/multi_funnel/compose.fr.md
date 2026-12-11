@@ -1,4 +1,4 @@
-# 🐳 Étape 2 : configurer Docker Compose {: #step-2-configure-docker-compose }
+# 🐳 2. Configurer Docker Compose {: #step-2-configure-docker-compose }
 
 **Où : dans le `docker-compose.yml` du service exposé** (par exemple LibreFolio), afin que les deux restent ensemble. Ajoutez le service Tailscale :
 
@@ -48,7 +48,7 @@ Définissez ces valeurs pour votre réseau :
 
 | Valeur | Ce qu’il faut indiquer |
 |---|---|
-| `<path_chosen>` | Le chemin absolu de l’étape 1, où se trouvent le script et les données d’état (par exemple `/home/user/docker`). |
+| `<path_chosen>` | Le chemin absolu de l’[étape 1](prepare.md#step-1-prepare-the-folder-and-the-script), où se trouvent le script et les données d’état (par exemple `/home/user/docker`). |
 | `HOST_IP` | L’IP LAN statique de la machine qui exécute le service. |
 | `HOST_PORT` | Le port réel du service sur cette machine : pour LibreFolio, le `PORT` de votre `.env` (`6040` par défaut). |
 | `TAILSCALE_FUNNEL_PORT` | Le port sur lequel le conteneur écoute et qu’il publie via Funnel. Même valeur que `HOST_PORT`. |
@@ -65,7 +65,9 @@ Résultat : au premier démarrage du conteneur, la clé à usage unique est cons
 
 ??? info "🩺 Watchdog et vérification de santé — ce que font les paramètres supplémentaires"
 
-    * **Watchdog (redémarrage automatique)**, dans le script : si Tailscale ne démarre pas (pas d’internet au démarrage, une option erronée), n’atteint pas l’état *Running* dans le délai de `STARTUP_TIMEOUT` secondes, ou si Tailscale, socat ou le Funnel s’arrêtent ensuite, le script se termine avec une erreur et Docker redémarre le conteneur (`restart: unless-stopped`). Le conteneur ne reste jamais « en cours d’exécution » sans rien derrière ; `docker stop` arrête toujours tout proprement.
+    * **Watchdog (redémarrage automatique)**, dans le script : si Tailscale ne démarre pas (pas d’internet au démarrage, une option erronée), n’atteint pas l’état *Running* dans le délai de `STARTUP_TIMEOUT` secondes, ou si Tailscale, socat ou le Funnel s’arrêtent ensuite, le script se termine avec une erreur et Docker redémarre le conteneur (`restart: unless-stopped`).
+
+        Le conteneur ne reste jamais « en cours d’exécution » sans rien derrière ; `docker stop` arrête toujours tout proprement.
     * **Vérification de santé (état uniquement)**, dans le compose : `TS_ENABLE_HEALTH_CHECK=true` active le point de terminaison `/healthz` de Tailscale (Tailscale 1.78 ou ultérieur) : `200` tant que le nœud a une adresse IP Tailscale, `503` sinon. Docker, Portainer et CasaOS affichent *healthy* ou *unhealthy*.
 
     Le Docker simple (hors Swarm) ne redémarre **pas** un conteneur *unhealthy* : le redémarrage vient de la fin du script. Aucun conteneur « autoheal » n’est nécessaire : il exigerait aussi le socket Docker, c’est-à-dire le contrôle total de l’hôte.
@@ -79,6 +81,7 @@ Résultat : au premier démarrage du conteneur, la clé à usage unique est cons
 ??? tip "📈 Surveiller LibreFolio avec un moniteur (Uptime Kuma)"
 
     Le service `librefolio` a sa propre vérification de santé, sur `GET /api/v1/system/health` (voir le fichier compose ci-dessous) : elle indique à Docker que le serveur répond.
+
     Pour le surveiller depuis un autre appareil, par exemple avec **Uptime Kuma**, pointez le moniteur vers `/api/v1/system/ready` sur l’adresse avec laquelle vous ouvrez LibreFolio, comme `https://librefolio.your-tailnet.ts.net/api/v1/system/ready`. Elle ne demande aucune connexion et répond :
 
     * **`200`** lorsque LibreFolio est prêt à traiter les requêtes ;
@@ -157,3 +160,8 @@ Résultat : au premier démarrage du conteneur, la clé à usage unique est cons
           retries: 3
           start_period: 120s
     ```
+
+<nav class="lf-step-nav" markdown>
+[← 1. Préparer le dossier et le script](prepare.md){ .lf-step-nav__prev }
+[3. Démarrer et approuver le Funnel →](start.md){ .lf-step-nav__next }
+</nav>

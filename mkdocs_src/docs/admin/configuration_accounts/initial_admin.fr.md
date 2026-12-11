@@ -1,14 +1,34 @@
 # 👑 L’administrateur initial {: #initial-admin }
 
-LibreFolio peut créer lui-même l’administrateur d’une nouvelle instance, à son premier démarrage, pour l’adresse que vous lui indiquez : personne ne peut s’inscrire en premier et prendre sa place. Cette fonction est destinée aux installations réalisées avec un script ou Docker Compose. Sans ces variables, rien ne change, et le premier compte inscrit devient l’administrateur ([Qui peut s’inscrire](../settings/registration.md)).
+LibreFolio peut créer lui-même l’administrateur d’une nouvelle instance, à son premier démarrage, pour l’adresse que vous lui indiquez : personne ne peut s’inscrire en premier et prendre sa place.
 
-| Variable | Valeur par défaut | Ce qu’elle fait |
-| --- | --- | --- |
-| `LIBREFOLIO_ADMIN_EMAIL` | _non définie_ | L’adresse e-mail de l’administrateur. La définir active l’administrateur initial. |
-| `LIBREFOLIO_ADMIN_USERNAME` | `admin` | Le nom d’utilisateur de l’administrateur : de 3 à 50 caractères, sans `@`, comme lors de l’inscription. |
-| `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` | _non définie_ | Facultatif : le jeton du lien d’initialisation, pour un script qui remet lui-même le lien. De 32 à 200 caractères, uniquement des lettres, des chiffres et `-` `.` `_` `~`, puisqu’il circule dans un lien : par exemple la sortie de `openssl rand -hex 32`. `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` le lit plutôt dans un fichier : voir [Secrets](../configuration_secrets/secrets.md#secrets). Non définie : LibreFolio génère le jeton. |
+Cette fonction est destinée aux installations réalisées avec un script ou Docker Compose. Sans ces variables, rien ne change, et le premier compte inscrit devient l’administrateur ([Qui peut s’inscrire](../settings/registration.md)).
+
+## 🔧 Les variables {: #variables }
+
+### `LIBREFOLIO_ADMIN_EMAIL` {: #librefolio-admin-email }
+
+L’adresse e-mail de l’administrateur. La définir active l’administrateur initial.
+
+**Valeur par défaut** : non définie.
+
+### `LIBREFOLIO_ADMIN_USERNAME` {: #librefolio-admin-username }
+
+Le nom d’utilisateur de l’administrateur : de 3 à 50 caractères, sans `@`, comme lors de l’inscription.
+
+**Valeur par défaut** : `admin`.
+
+### `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` {: #librefolio-admin-bootstrap-token }
+
+Facultatif : le jeton du lien d’initialisation, pour un script qui remet lui-même le lien. Voir [Secrets](../configuration_secrets/secrets.md#secrets).
+
+**Valeur par défaut** : non définie : LibreFolio génère le jeton.
+
+De 32 à 200 caractères, uniquement des lettres, des chiffres et `-` `.` `_` `~`, comme la sortie de `openssl rand -hex 32`. `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` le lit plutôt dans un fichier.
 
 Une valeur vide équivaut à une variable non définie. Les espaces autour de l’adresse e-mail et du nom d’utilisateur n’ont pas d’importance ; le jeton est utilisé exactement tel qu’il est écrit, donc un espace qu’il contient, même à la fin, le rend inutilisable.
+
+## ▶️ Mise en place {: #set-up }
 
 **Où** : dans le fichier `.env` de LibreFolio, avant le premier démarrage de l’instance.
 
@@ -28,10 +48,24 @@ Une valeur vide équivaut à une variable non définie. Les espaces autour de l�
 
 3. Remettez le lien à l’administrateur. Qui le remet dépend du jeton :
 
-    - **Avec `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN`**, la personne qui l’a choisi : le lien est l’adresse de l’instance suivie de `/setup#token=` et du jeton. LibreFolio ne le journalise pas et ne l’envoie pas par e-mail.
-    - **Sans elle**, LibreFolio génère le jeton et remet lui-même le lien :
-        - il écrit le lien **une fois** dans son journal, sous forme d’avertissement : `Setup link of the initial administrator, single use: open it to choose the password`, avec le lien dans `link` (avec Docker : `docker compose logs librefolio`). Le lien est l’adresse complète lorsque `LIBREFOLIO_PUBLIC_URL` est définie ; sinon, c’est le chemin, et `note` vous demande de placer l’adresse de votre serveur devant celui-ci ;
-        - il envoie le lien par e-mail à `LIBREFOLIO_ADMIN_EMAIL` lorsque l’e-mail fonctionne, c’est-à-dire avec un serveur SMTP configuré ([E-mail](../email/index.md)) et `LIBREFOLIO_PUBLIC_URL` définie. L’e-mail est dans la langue par défaut de l’instance et est envoyé une fois le serveur démarré, afin qu’un serveur de messagerie lent ne retarde jamais le démarrage. S’il ne peut pas être envoyé, le journal contient `Setup link of the initial administrator not emailed`, avec la raison, et le lien présent dans le journal fonctionne toujours.
+    ```mermaid
+    flowchart LR
+        T{Jeton défini<br>dans .env ?} -- oui --> S[Votre script<br>remet le lien]
+        T -- non --> L[LibreFolio l'écrit<br>une fois dans son journal]
+        L --> M{L'e-mail fonctionne ?}
+        M -- oui --> E[...et l'envoie par e-mail à<br>LIBREFOLIO_ADMIN_EMAIL]
+    ```
+
+    Un jeton que vous choisissez reste le vôtre : LibreFolio ne le journalise pas et ne l’envoie pas par e-mail, donc seul votre script connaît le lien.
+
+    - **Avec `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN`** : le lien est l’adresse de l’instance suivie de `/setup#token=` et du jeton.
+    - **Sans elle**, le journal contient l’avertissement `Setup link of the initial administrator, single use: open it to choose the password`, avec le lien dans `link` (avec Docker : `docker compose logs librefolio`).
+
+        Le lien est l’adresse complète lorsque `LIBREFOLIO_PUBLIC_URL` est définie ; sinon, c’est le chemin, et `note` vous demande de placer l’adresse de votre serveur devant celui-ci.
+
+    - **L’e-mail fonctionne** lorsqu’un serveur SMTP est configuré ([E-mail](../email/index.md)) et que `LIBREFOLIO_PUBLIC_URL` est définie. L’e-mail est dans la langue par défaut de l’instance et est envoyé une fois le serveur démarré, afin qu’un serveur de messagerie lent ne retarde jamais le démarrage.
+
+        S’il ne peut pas être envoyé, le journal contient `Setup link of the initial administrator not emailed`, avec la raison, et le lien présent dans le journal fonctionne toujours.
 
 4. L’administrateur ouvre le lien : la page d’initialisation de l’instance, où il choisit le mot de passe et se connecte. À partir de là, les variables ne créent plus rien : chaque démarrage journalise `LIBREFOLIO_ADMIN_* ignored: this instance already has accounts`, comme sur une instance qui possède déjà des comptes et aucun administrateur en attente.
 

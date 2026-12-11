@@ -25,7 +25,9 @@ El administrador ve la cuenta marcada como **Cambio de correo pendiente** en la 
 
 ### 📧 Los dos correos {: #change-emails }
 
-Una **confirmación** con el enlace a la dirección nueva, y un **aviso** «se solicitó un cambio» a la dirección que la cuenta tiene ahora, enviado después de la respuesta. Ambos abren con un simple «Hola:» y no dicen nada de la otra dirección; el aviso no tiene enlace. La confirmación también escribe el enlace completo bajo su botón, para los programas de correo que eliminan enlaces de los botones.
+Una **confirmación** con el enlace a la dirección nueva, y un **aviso** «se solicitó un cambio» a la dirección que la cuenta tiene ahora, enviado después de la respuesta. Ambos abren con un simple «Hola:» y no dicen nada de la otra dirección; el aviso no tiene enlace.
+
+La confirmación también escribe el enlace completo bajo su botón, para los programas de correo que eliminan enlaces de los botones.
 
 ### 🔗 El enlace {: #change-link }
 
@@ -33,7 +35,13 @@ Una **confirmación** con el enlace a la dirección nueva, y un **aviso** «se s
 
 ### 👤 Quién puede confirmar {: #change-who-confirms }
 
-Solo la cuenta que lo solicitó, con la sesión iniciada. En cuanto se abre el enlace, la página lo comprueba sin gastarlo: sin esa sesión pide iniciar sesión; con la de otra cuenta dice que el enlace no es de esa cuenta, nunca de quién es; un enlace que ya no es válido dice por qué a cualquiera. Solo el clic en **Confirmar** cambia algo, así que un programa de correo que abre enlaces por sí mismo no confirma nada.
+Solo la cuenta que lo solicitó, con la sesión iniciada. En cuanto se abre el enlace, la página lo comprueba sin gastarlo:
+
+- sin esa sesión, pide iniciar sesión;
+- con la de otra cuenta, dice que el enlace no es de esa cuenta, nunca de quién es;
+- un enlace que ya no es válido dice por qué a cualquiera.
+
+Solo el clic en **Confirmar** cambia algo, así que un programa de correo que abre enlaces por sí mismo no confirma nada.
 
 ### 🚫 Una dirección ocupada {: #change-taken-address }
 
@@ -41,7 +49,12 @@ No se reserva mientras espera. Si otra cuenta la toma primero, el enlace deja de
 
 ### 🚦 Límites {: #change-limits }
 
-Por cuenta: 5 correos de confirmación por hora, y «Enviar de nuevo» no antes de 60 segundos desde el último. Por bandeja de entrada nueva: 3 por hora, se escriba como se escriba la dirección ([Contraseñas olvidadas](forgot_password.md#forgot-password)). Por bandeja de entrada antigua: 3 avisos «se solicitó un cambio» por hora, aparte de los avisos de un cambio completado. Y el [límite por hora](../email/index.md) de la instancia. Superado un límite, se rechaza la solicitud (`429`, con la espera) y no se escribe nada.
+- **Por cuenta**: 5 correos de confirmación por hora, y «Enviar de nuevo» no antes de 60 segundos desde el último.
+- **Por bandeja de entrada nueva**: 3 por hora, se escriba como se escriba la dirección ([Contraseñas olvidadas](forgot_password.md#forgot-password)).
+- **Por bandeja de entrada antigua**: 3 avisos «se solicitó un cambio» por hora, aparte de los avisos de un cambio completado.
+- El [límite por hora](../email/index.md) de la instancia.
+
+Superado un límite, se rechaza la solicitud (`429`, con la espera) y no se escribe nada.
 
 ### ⚠️ Cuando el correo no sale {: #change-email-fails }
 

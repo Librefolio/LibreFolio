@@ -40,7 +40,11 @@ Varianti dell'immagine:
 
     La **prima build richiede internet** (o una cache precaricata). Con la rete, rilancia la build; `./dev.py cache js` aggiorna la cache a mano (`--force` riscarica tutto).
 
-    **Il frontend è una build di debug.** L'immagine deve contenere la build di produzione dell'applicazione web. `./dev.py docker build` ricompila `frontend/build/` in produzione quando l'ultima build era di debug (`./dev.py server --test`, `./dev.py server --debug`, test runner), quando le sorgenti sono cambiate o quando non è stata compilata per questa versione ([dettagli](../../developer/dev_workflow.md#docker-build-steps)). `docker build` o `docker compose build` saltano quel passo: con `frontend/build/` in debug o strumentata per la copertura, la build si ferma:
+    **Il frontend è una build di debug.** L'immagine deve contenere la build di produzione dell'applicazione web.
+
+    `./dev.py docker build` ricompila `frontend/build/` in produzione quando l'ultima build era di debug (`./dev.py server --test`, `./dev.py server --debug`, test runner), quando le sorgenti sono cambiate o quando non è stata compilata per questa versione ([dettagli](../../developer/dev_workflow.md#docker-build-steps)).
+
+    `docker build` o `docker compose build` saltano quel passo: con `frontend/build/` in debug o strumentata per la copertura, la build si ferma:
 
     ```text
     ERROR: /build is not a production frontend build: it is a debug build (.build-debug = 1)
@@ -65,7 +69,7 @@ Varianti dell'immagine:
 
 ## 📡 `docker exec` — Eseguire comandi dentro il container {: #docker-exec }
 
-**Dove: dal checkout; il comando gira nel container in esecuzione**, con l'utente del server: il `LIBREFOLIO_UID:LIBREFOLIO_GID` numerico dell'immagine (Utente e permessi, sopra), non root. I file creati in `LibreFolio-data/` appartengono subito a quell'utente. Per esempio:
+**Dove: dal checkout; il comando gira nel container in esecuzione**, con l'utente del server: il `LIBREFOLIO_UID:LIBREFOLIO_GID` numerico dell'immagine ([Utente e permessi](permissions.md#user-and-permissions)), non root. I file creati in `LibreFolio-data/` appartengono subito a quell'utente. Per esempio:
 
 ```bash
 ./dev.py docker exec user create admin admin@example.com Pass123!
@@ -87,15 +91,24 @@ Un semplice `docker compose exec librefolio python dev.py <cmd>` gira come root:
 | `./dev.py docker exec test db populate` | Stessa risposta *non disponibile* di ogni comando `test` |
 | `./dev.py docker exec server --test` | Si ferma con `Frontend build failed. Server not started.`: la modalità test ricompila l'applicazione web in debug, che richiede Node.js e le sorgenti; l'immagine ha solo la build di produzione, senza Node.js. Come `./dev.py mkdocs gallery`, appartiene a un checkout di sviluppo |
 
-**Le migrazioni del database non richiedono alcun comando.** Il server applica quelle in sospeso a ogni avvio: dopo `docker compose pull` e `docker compose up -d` non c'è altro da fare; `docker compose restart librefolio` le riprova dopo un errore.
-Il riavvio non aiuta quando l'aggiornamento alla 1.3 si ferma perché due account hanno lo stesso indirizzo email a meno delle maiuscole: separa prima i due account, come spiega «Due account con lo stesso indirizzo email» in [Strumenti da riga di comando](../cli_tools/index.md).
+---
+
+## 🔁 Le migrazioni del database non richiedono alcun comando {: #database-migrations }
+
+Il server applica quelle in sospeso a ogni avvio: dopo `docker compose pull` e `docker compose up -d` non c'è altro da fare. `docker compose restart librefolio` le riprova dopo un errore.
+
 Non usare `./dev.py docker exec db upgrade`: `db upgrade` richiede il server fermo, e nel container il server è il processo principale, sempre in esecuzione.
+
+??? info "Dati di una versione precedente"
+
+    Un database con due account i cui indirizzi email differiscono solo per le maiuscole ferma l'aggiornamento, e un riavvio non aiuta. Assegna prima un altro indirizzo a uno dei due: [Due account con lo stesso indirizzo email](../cli_tools/email_case_conflict.md#email-case-conflict).
 
 ---
 
 ## 🧪 Modalità test {: #test-mode }
 
 L'immagine non ha una modalità test: ascolta solo su `6040`, il server di produzione, ed entrambi i file Compose pubblicano solo quella porta.
+
 Il server di test (`./dev.py server --test`, porta `6041` per impostazione predefinita) è uno strumento per sviluppatori: **sull'host, da un checkout dei sorgenti**. Il suo database, `backend/data/test/sqlite/app.db` per impostazione predefinita, è separato da `LibreFolio-data/`; `./dev.py test db populate --force` lo cancella e lo ricrea con dati fittizi.
 
 Come avviarlo, e perché non parte nel container: [Flusso di lavoro dello sviluppatore](../../developer/dev_workflow.md#docker-test-mode).

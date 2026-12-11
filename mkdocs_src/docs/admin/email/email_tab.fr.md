@@ -4,6 +4,13 @@
 **E-mail**, après **Sauvegarde** (sur un téléphone : l'icône de bouclier, puis l'icône d'enveloppe). Seuls les administrateurs
 le voient. L'icône de livre en haut ouvre le guide [E-mail](index.md).
 
+Si l'e-mail fonctionne, combien d'e-mails restent pour cette heure et un e-mail de test à vous-même.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="email" alt="L'onglet E-mail avec l'e-mail qui fonctionne : l'état Prêt, 47 e-mails sur 50 restants pour cette heure et le bouton Envoyer un e-mail de test"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ---
 
 ## 🚦 L'état {: #state }
@@ -79,6 +86,8 @@ vous envoie un e-mail.
 
 Le résultat apparaît sous le bouton. **E-mail de test envoyé à votre adresse** : le serveur SMTP a accepté le
 message ; vérifiez votre boîte de réception et le dossier de spam. Sinon, l'onglet indique ce qui a échoué :
-[Erreurs d'envoi](../email_troubleshooting/sending.md#sending-errors). Pendant que LibreFolio dialogue avec le serveur, le bouton
+[Erreurs d'envoi](../email_troubleshooting/sending.md#sending-errors).
+
+Pendant que LibreFolio dialogue avec le serveur, le bouton
 affiche **Envoi…** : LibreFolio attend jusqu'à 20 secondes à chaque étape, si bien qu'un serveur qui ne
 répond pas met du temps à échouer.

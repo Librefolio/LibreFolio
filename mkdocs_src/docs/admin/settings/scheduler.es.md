@@ -3,7 +3,9 @@
 El planificador actualiza precios, tipos de cambio y perfiles de activos por sí solo, incluso cuando nadie tiene la sesión iniciada:
 
 - 💰 **Actualización del precio actual** — cada pocos minutos, el último precio de cada activo que esté activo y tenga un proveedor de precios.
-- 📊 **Sincronización del historial** — en los días y a las horas que elijas, los precios diarios de esos activos y los tipos de cada par FX con proveedor, durante al menos el **Horizonte de retrospectiva**, para rellenar los huecos. Si el último precio o tipo guardado es más antiguo, retrocede hasta ese día, como máximo un año; un activo sin ningún precio guardado recibe solo el horizonte: el planificador nunca descarga un historial completo. Los pares FX que solo tienen tipos manuales se omiten.
+- 📊 **Sincronización del historial** — en los días y a las horas que elijas, los precios diarios de esos activos y los tipos de cada par FX con proveedor, durante al menos el **Horizonte de retrospectiva**, para rellenar los huecos.
+
+    Si el último precio o tipo guardado es más antiguo, retrocede hasta ese día, como máximo un año; un activo sin ningún precio guardado recibe solo el horizonte: el planificador nunca descarga un historial completo. Los pares FX que solo tienen tipos manuales se omiten.
 - 🪪 **Lectura del perfil de los activos** — una vez a la semana, de forma predeterminada los sábados a las `03:00`, el [perfil](../../user/assets/detail/profile/index.md) de cada activo que esté activo con al menos un enriquecedor: descripción, países, sectores, costes, cupones… Los perfiles cambian pocas veces: una vez a la semana es suficiente. A una fuente que rechaza por demasiadas solicitudes se le pregunta una vez más, después de su pausa.
 
 Si el servidor está apagado o suspendido a la hora de la sincronización, la sincronización omitida se ejecuta en cuanto el servidor vuelve, sin esperar a la siguiente hora. Un servidor apagado durante semanas rellena todo su hueco. Una lectura de perfil omitida en los últimos siete días también se ejecuta en cuanto el servidor vuelve.
@@ -15,7 +17,7 @@ Si el servidor está apagado o suspendido a la hora de la sincronización, la si
 **Dónde:** **Configuración global › Tarea de actualización › Configuración de la planificación › Configurar…**, con la pestaña desbloqueada. El diálogo tiene su propio botón **Guardar**.
 
 <div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
- <img class="gallery-img" data-category="settings" data-name="scheduler-config" alt="Modal de configuración del planificador" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+ <img class="gallery-img" data-category="settings" data-name="scheduler-config" alt="El diálogo Configuración de la planificación: el reloj UTC del servidor, la zona horaria, el intervalo de actualización, las horas y los días de sincronización y el horizonte de retrospectiva" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 | Campo | Valor predeterminado | Qué establece |
@@ -40,11 +42,13 @@ Mantén al menos una hora y un día, para la sincronización del historial y par
 
 **Dónde:** **Configuración global › Tarea de actualización › Estado del planificador**. Solo los administradores leen el estado y el log.
 
-La fila muestra la última actualización del precio actual, con un punto para su resultado. Mientras hay un reintento pendiente, una línea adicional indica su hora: **Falló: siguiente intento a las …** después de una actualización que no pudo terminar; de lo contrario, **Elementos pausados reintentados a las …** para los precios aplazados porque su proveedor estaba en pausa.
+La fila muestra la última actualización del precio actual, con un punto para su resultado.
+
+Mientras hay un reintento pendiente, una línea adicional indica su hora: **Falló: siguiente intento a las …** después de una actualización que no pudo terminar; de lo contrario, **Elementos pausados reintentados a las …** para los precios aplazados porque su proveedor estaba en pausa.
 Haz clic en la fila (o en **Detalles…**): se abre el **Log de ejecución del planificador**.
 
 <div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
- <img class="gallery-img" data-category="settings" data-name="scheduler-log" alt="Modal del log del planificador" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+ <img class="gallery-img" data-category="settings" data-name="scheduler-log" alt="El Log de ejecución del planificador: una ejecución de Sincronización del historial con algunos elementos fallidos y una ejecución de Precio actual sin ningún acierto, bajo los filtros por tarea, estado y periodo" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 - Cada entrada es una ejecución: tarea (la lectura semanal es **Lectura del perfil**), hora, duración y cuántos elementos se completaron correctamente. 🟢 **OK**: todos, o nada que hacer; 🟡 **Parcial**: algunos fallaron o se aplazaron porque su proveedor se pausó tras demasiadas solicitudes; 🔴 **Error**: ninguno se completó correctamente y ninguno se aplazó.

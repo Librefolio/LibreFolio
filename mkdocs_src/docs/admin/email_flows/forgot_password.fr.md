@@ -61,9 +61,16 @@ C'est sûr car modifier l'adresse e-mail d'un compte demande le mot de passe act
 
 | État de l'instance | Ce que la page affiche |
 | --- | --- |
-| E-mail **Prêt** et un `LIBREFOLIO_PUBLIC_URL` utilisable | **Mot de passe oublié ?** ouvre le formulaire correspondant, sans les commandes serveur (elles restent dans [Outils en ligne de commande](../users/command_line/reset_lock.md#reset-a-password-or-lock-an-account)). Après une demande, le formulaire indique *E-mail envoyé : vérifiez aussi votre dossier de spam.*, le même message pour tous, et son bouton décompte 5 minutes, l'intervalle pour un compte, avant la prochaine demande ; un rechargement de la page conserve le décompte. Sur une instance gérée, le conseil de la dernière ligne s'affiche aussi sous le formulaire. |
+| E-mail **Prêt** et un `LIBREFOLIO_PUBLIC_URL` utilisable | **Mot de passe oublié ?** ouvre le formulaire correspondant, sans les commandes serveur (elles restent dans [Outils en ligne de commande](../users/command_line/reset_lock.md#reset-a-password-or-lock-an-account)). Ce que dit le formulaire : sous le tableau. |
 | Sinon, sur votre propre installation | Cette commande, ouverte, sous l'avertissement : *La récupération par e-mail n'est pas disponible sur cette instance. Réinitialisez votre mot de passe depuis le terminal du serveur, ou demandez à votre administrateur un lien de réinitialisation de mot de passe.* |
 | Sinon, sur une instance gérée, ou lorsque la page ne peut pas lire la configuration de l'instance depuis le serveur | Seul le conseil : *Demandez à votre administrateur un lien de réinitialisation de mot de passe : il peut en créer un pour votre compte.* |
+
+Quand le formulaire est là :
+
+- après une demande, il indique *E-mail envoyé : vérifiez aussi votre dossier de spam.*, le même message pour tous ;
+- son bouton décompte 5 minutes, l'intervalle pour un compte, avant la prochaine demande ; un rechargement de la page conserve
+  le décompte ;
+- sur une instance gérée, le conseil de la dernière ligne s'affiche aussi sous le formulaire.
 
 Un administrateur crée ce lien dans **Paramètres › Administration › Utilisateurs**, même sans e-mail ([Liens de réinitialisation de mot de passe](../users/reset_links.md#reset-links)).
 
@@ -127,5 +134,9 @@ flowchart TD
 
     Jamais `*` : uvicorn prendrait la première adresse de l'en-tête, que le visiteur peut écrire.
 
-- **Un proxy non approuvé sur une adresse locale**, comme un conteneur proxy devant l'image Docker, la configuration habituelle : un visiteur ne peut pas épuiser le compteur de **Mot de passe oublié ?**, de **Renvoyer le lien** et des inscriptions pour tout le monde. Les limites par nom d'utilisateur ou adresse e-mail, par compte et par boîte aux lettres, ainsi que la limite horaire de l'instance, comptent toujours. Le journal avertit une fois par processus serveur, et les contrôles de sécurité le signalent comme un avertissement de `platform.client_address` ([L'adresse du visiteur](../connection_proxy/visitor_address.md#client-address)).
+- **Un proxy non approuvé sur une adresse locale**, comme un conteneur proxy devant l'image Docker, la configuration habituelle : un visiteur ne peut pas épuiser le compteur de **Mot de passe oublié ?**, de **Renvoyer le lien** et des inscriptions pour tout le monde.
+
+    Les limites par nom d'utilisateur ou adresse e-mail, par compte et par boîte aux lettres, ainsi que la limite horaire de l'instance, comptent toujours.
+
+    Le journal avertit une fois par processus serveur, et les contrôles de sécurité le signalent comme un avertissement de `platform.client_address` ([L'adresse du visiteur](../connection_proxy/visitor_address.md#client-address)).
 - **Un proxy non approuvé sur une adresse publique**, comme un CDN : les premières `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` demandes de n'importe qui épuisent le compteur via le proxy pour tout le monde, pendant jusqu'à une heure. Indiquez le proxy à LibreFolio.

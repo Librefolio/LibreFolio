@@ -4,7 +4,9 @@ Lorsque les comptes actifs, les invitations en attente, les comptes en attente d
 
 - personne ne peut s’inscrire sans invitation, quel que soit le mode d’[Inscription](../settings/registration.md) ;
 - un lien d’invitation déjà envoyé fonctionne toujours : sa place a été comptée lors de sa création ;
-- les administrateurs ne peuvent pas créer d’invitations ni réactiver de comptes, sauf depuis la [ligne de commande](../users/command_line/index.md) : `user create`, `user invite` et `user activate` affichent un avertissement, puis continuent. `user activate` n’en affiche aucun pour un compte qui occupe déjà sa place : un compte en attente de la vérification de son e-mail tant que son lien est valide, ou l’administrateur initial en attente de son initialisation.
+- les administrateurs ne peuvent pas créer d’invitations ni réactiver de comptes, sauf depuis la [ligne de commande](../users/command_line/index.md) : `user create`, `user invite` et `user activate` affichent un avertissement, puis continuent.
+
+    `user activate` n’en affiche aucun pour un compte qui occupe déjà sa place : un compte en attente de la vérification de son e-mail tant que son lien est valide, ou l’administrateur initial en attente de son initialisation.
 
 Une place se libère lorsqu’un compte est désactivé ou supprimé, lorsqu’une invitation est révoquée ou expire, ou lorsque le lien d’un compte en attente de la vérification de son e-mail expire ([Vérification de l’e-mail](../email_flows/verification.md#verification)). Le premier compte d’une nouvelle instance peut toujours être créé.
 
@@ -20,7 +22,9 @@ Si les comptes **actifs** sont plus nombreux que `LIBREFOLIO_MAX_USERS` — vous
 
 **Où** : dans l’application, en tant qu’administrateur.
 
-1. Connectez-vous. Avant toute autre page, la liste des comptes actifs s’affiche : votre compte est coché et ne peut pas être décoché ; chaque ligne indique combien de courtiers le compte possède **seul** (ces courtiers restent, mais personne d’autre ne peut y accéder tant que le compte n’est pas réactivé) ; un compteur indique combien de comptes sont choisis par rapport au nombre autorisé par la limite.
+1. Connectez-vous. Avant toute autre page, la liste des comptes actifs s’affiche, avec un compteur des comptes choisis par rapport à ceux que la limite autorise. Votre compte est coché et ne peut pas être décoché.
+
+    Chaque ligne indique combien de courtiers le compte possède **seul** : ces courtiers restent, mais personne d’autre ne peut y accéder tant que le compte n’est pas réactivé.
 2. Avant tout, effectuez la sauvegarde complète : la même page la propose, afin que les données puissent être emportées avant que quiconque soit désactivé.
 3. Choisissez qui conserve l’accès, puis **Désactiver les autres et continuer**. La page indique combien d’invitations seront annulées avant que vous confirmiez.
 

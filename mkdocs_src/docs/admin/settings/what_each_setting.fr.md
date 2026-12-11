@@ -2,6 +2,11 @@
 
 **Où :** la catégorie nommée de l'onglet **Paramètres globaux**.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="global-settings" alt="Paramètres globaux, onglet verrouillé : les catégories à gauche, chaque paramètre avec sa valeur, puis l'état du planificateur, sa planification et les caches du serveur"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 **Dans le fichier `.env`**, deux variables décident, si elles sont définies, uniquement jusqu'à ce que vous enregistriez le paramètre pour la première fois : dès le premier enregistrement, c'est votre valeur qui prime, même lorsqu'il s'agit à nouveau de la valeur par défaut (`EUR`, `en`). Voir [Variables d'environnement](../configuration_accounts/sign_ups.md#accounts).
 
 ```env
@@ -43,7 +48,11 @@ Le plus gros fichier que les utilisateurs peuvent téléverser, rapports de cour
 
 ## 🧠 Espace total de LibreFolio (Mo) {: #setting-librefolio-total-space-mb }
 
-Le nombre maximal de mégaoctets que l'instance peut occuper : c'est la limite par rapport à laquelle est dessinée la barre d'occupation de l'espace de **Fichiers**. `0` signifie aucune limite : la barre affiche alors le disque. Le même champ se trouve sous cette barre, dans **Avancé**. `LIBREFOLIO_STORAGE_LIMIT_MB`, lorsqu'elle est définie, prime et verrouille le champ : celui-ci est en lecture seule et indique que c'est l'hébergeur de l'instance qui la définit ([Variables d'environnement](../configuration/backup_space.md#librefolio-storage-limit-mb)). **Ouvrir les paramètres**, en cas de refus de la limite, ouvre cet onglet avec la ligne mise en évidence ; l'onglet reste verrouillé. Voir [La barre d'occupation de l'espace](../backup_restore/space.md#space-used).
+Le nombre maximal de mégaoctets que l'instance peut occuper : c'est la limite par rapport à laquelle est dessinée la barre d'occupation de l'espace de **Fichiers**. `0` signifie aucune limite : la barre affiche alors le disque. Le même champ se trouve sous cette barre, dans **Avancé**.
+
+`LIBREFOLIO_STORAGE_LIMIT_MB`, lorsqu'elle est définie, prime et verrouille le champ : celui-ci est en lecture seule et indique que c'est l'hébergeur de l'instance qui la définit ([Variables d'environnement](../configuration/backup_space.md#librefolio-storage-limit-mb)).
+
+**Ouvrir les paramètres**, en cas de refus de la limite, ouvre cet onglet avec la ligne mise en évidence ; l'onglet reste verrouillé. Voir [La barre d'occupation de l'espace](../backup_restore/space.md#space-used).
 
 **Où**: 🧠 Mémoire · **Défaut**: `0`, sans limite.
 

@@ -1,10 +1,16 @@
 # 🛡️ Configurazione: controlli e protezioni
 
-Questa pagina riguarda:
+Cosa controlla LibreFolio e come protegge le sue pagine:
 
-- i **controlli all'avvio**: cosa dice ogni riscontro, dove si risolve e con quale valore;
-- le **protezioni del browser**: la Content-Security-Policy e la protezione dei frame;
-- l'**arresto del server**.
+| Pagina | Cosa contiene |
+| --- | --- |
+| [Controlli all'avvio](startup_checks.md) | Cosa significa ogni riscontro, dove si risolve e con quale valore |
+| [La Content-Security-Policy](csp.md) | La policy che ogni pagina porta, e cosa fare quando il browser blocca qualcosa |
+| [Protezione dei frame](frame_protection.md) | Chi può mostrare LibreFolio in un frame |
+| [La policy di sola segnalazione](report_only.md) | Una seconda policy, più ampia, che si limita a segnalare |
+| [Arresto del server](shutdown.md) | Come si ferma LibreFolio e quanto attende |
+
+Le protezioni del browser sono riassunte qui sotto.
 
 Le opzioni che questi controlli esaminano sono spiegate in [Configurazione](../configuration/index.md); i secret in
 [Configurazione: secret e impostazioni dei plugin](../configuration_secrets/index.md).

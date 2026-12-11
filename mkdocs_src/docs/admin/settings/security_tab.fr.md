@@ -4,7 +4,7 @@
 Ce n'est pas la catégorie 🛡️ **Sécurité** des paramètres globaux, qui contient **Inscription** et **Exiger la vérification de l'email**.
 
 <div class="screenshot-container" style="max-width: 800px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="settings" data-name="security" alt="The Security tab: the findings, then the passed checks"
+    <img class="gallery-img" data-category="settings" data-name="security" alt="L'onglet Sécurité : les constats, puis les contrôles réussis"
          style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
@@ -48,13 +48,19 @@ Les constats sans lien se corrigent dans la configuration du serveur (**fichier 
 
 L'onglet **Sécurité** affiche combien d'erreurs et d'avertissements il liste ; **Administration** affiche le même nombre, visible depuis chaque onglet des Paramètres. Les informations sont listées mais jamais comptées : s'il n'y a que des informations, il n'y a pas de nombre, et l'onglet n'indique pas non plus *Rien ne requiert votre attention.*
 
-En dehors des Paramètres, le même décompte vous suit sur chaque page, sous forme d'un point sur la ligne de connexion en bas de la barre latérale : rouge avec au moins une erreur, ambre avec seulement des avertissements, absent avec seulement des informations. Cliquez sur la ligne : après sa raison, les détails renvoient vers cet onglet avec le décompte, par exemple **2 avertissements de sécurité**, erreurs comprises. Sur un téléphone, le bouton de menu porte aussi le point. À quoi cela ressemble : [Avertissements de sécurité pour les administrateurs](../../user/connection-security.md#security-warnings).
+En dehors des Paramètres, le même décompte vous suit sur chaque page, sous forme d'un point sur la ligne de connexion en bas de la barre latérale : rouge avec au moins une erreur, ambre avec seulement des avertissements, absent avec seulement des informations.
+
+Cliquez sur la ligne : après sa raison, les détails renvoient vers cet onglet avec le décompte, par exemple **2 avertissements de sécurité**, erreurs comprises. Sur un téléphone, le bouton de menu porte aussi le point. À quoi cela ressemble : [Avertissements de sécurité pour les administrateurs](../../user/connection-security.md#security-warnings).
 
 ---
 
 ## 🔄 Quand il vérifie {: #security-refresh }
 
-LibreFolio lit les contrôles une fois, dès qu'il s'ouvre dans votre navigateur, quelle que soit la page : la ligne de connexion de la barre latérale les demande, si bien que le point et le nombre sur l'onglet sont déjà là lorsque vous ouvrez les **Paramètres**. Si cette lecture échoue, l'ouverture des **Paramètres** réessaie. Les contrôles restent les mêmes pendant que vous utilisez l'application : après avoir modifié la configuration du serveur (fichier `.env`) et redémarré, cliquez sur **Vérifier à nouveau**, en haut de l'onglet, ou rechargez la page. Le constat d'inscription ouverte suit l'**Inscription** immédiatement : l'enregistrer dans les paramètres globaux met à jour la liste, le nombre et le point.
+LibreFolio lit les contrôles une fois, dès qu'il s'ouvre dans votre navigateur, quelle que soit la page : la ligne de connexion de la barre latérale les demande, si bien que le point et le nombre sur l'onglet sont déjà là lorsque vous ouvrez les **Paramètres**. Si cette lecture échoue, l'ouverture des **Paramètres** réessaie.
+
+Les contrôles restent les mêmes pendant que vous utilisez l'application : après avoir modifié la configuration du serveur (fichier `.env`) et redémarré, cliquez sur **Vérifier à nouveau**, en haut de l'onglet, ou rechargez la page.
+
+Le constat d'inscription ouverte suit l'**Inscription** immédiatement : l'enregistrer dans les paramètres globaux met à jour la liste, le nombre et le point.
 
 - ⏳ Jusqu'à la première réponse, l'onglet affiche des lignes de substitution.
 - ⚠️ Lorsque les contrôles ne peuvent pas être lus, l'onglet indique *Les contrôles de sécurité n'ont pas pu être chargés.*, avec **Réessayer**. Après un **Vérifier à nouveau** qui échoue, les derniers résultats restent listés en dessous.
@@ -63,4 +69,6 @@ LibreFolio lit les contrôles une fois, dès qu'il s'ouvre dans votre navigateur
 
 ## ✅ Contrôles réussis {: #security-passed }
 
-En l'absence de constat, l'onglet indique *Rien ne requiert votre attention.* Sous les constats, une section repliée, **N contrôles réussis**, liste les contrôles réussis, chacun avec sa propre phrase (par exemple *Les sessions sont signées avec une clé définie par l'administrateur.*) : cliquez dessus pour la déplier. L'envoi d'emails désactivé, ou des emails envoyés non chiffrés vers un serveur de votre propre réseau, compte comme réussi et l'indique à cet endroit.
+En l'absence de constat, l'onglet indique *Rien ne requiert votre attention.*
+
+Sous les constats, une section repliée, **N contrôles réussis**, liste les contrôles réussis, chacun avec sa propre phrase (par exemple *Les sessions sont signées avec une clé définie par l'administrateur.*) : cliquez dessus pour la déplier. L'envoi d'emails désactivé, ou des emails envoyés non chiffrés vers un serveur de votre propre réseau, compte comme réussi et l'indique à cet endroit.

@@ -1,5 +1,14 @@
 # 🌐 Compartir un enlace
 
+Un enlace de invitación o de restablecimiento de contraseña, una vez creado, aparece en el mismo panel: compruebas desde dónde empieza y luego lo copias o dejas que LibreFolio lo envíe por correo electrónico.
+
+<div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="users-invite-link" alt="La dirección del servidor, el enlace y sus acciones"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+---
+
 ## 🌐 La dirección del servidor de un enlace {: #server-address }
 
 Los enlaces de invitación y de restablecimiento de contraseña se muestran en el mismo panel:
@@ -14,10 +23,17 @@ Cuando cambias la dirección, medio segundo después de que dejes de escribir, e
 | *Comprobando que este LibreFolio responde en esta dirección…* | La comprobación está en curso |
 | *Esta instancia responde en esta dirección.* | El enlace llega a este LibreFolio |
 | *Algo responde en esta dirección, pero no es esta instancia: compruébalo antes de compartir.* | Allí responde otro LibreFolio: probablemente no sea la dirección que querías |
-| *No se pudo comprobar esta dirección desde este navegador: aun así puedes compartir el enlace.* | El navegador no cargó la imagen. No responde nada allí (una dirección incorrecta o cerrada, o ninguna respuesta en 8 segundos); una página `https://` comprueba una dirección `http://`, que el navegador bloquea; una página en una dirección pública comprueba una dirección local, que algunos navegadores bloquean o permiten solo después de pedirte permiso; una instancia bloqueada no sirve la imagen; o responde un LibreFolio más antiguo, que no se puede comprobar |
+| *No se pudo comprobar esta dirección desde este navegador: aun así puedes compartir el enlace.* | El navegador no cargó la imagen ([por qué](#probe-unverifiable)) |
 | *Introduce una dirección que empiece por http:// o https://, sin ? ni #.* | No es una dirección: **Copiar** permanece desactivado hasta que la corrijas |
 
 Sea cual sea el resultado, excepto si la dirección no es válida, puedes copiar el enlace: la comprobación solo es un consejo. Al volver a la dirección escrita, el mensaje desaparece. Cómo funciona: [Sonda de dirección](../../developer/architecture/security/address-probe.md#address-probe), para desarrolladores.
+
+### ❓ Por qué no se puede comprobar una dirección {: #probe-unverifiable }
+
+- Nada responde allí: una dirección errónea o cerrada, o ninguna respuesta en 8 segundos.
+- Una página `https://` comprueba una dirección `http://`, algo que el navegador bloquea.
+- Una página en una dirección pública comprueba una dirección local, algo que algunos navegadores bloquean o solo permiten tras pedir tu permiso.
+- Una instancia bloqueada no sirve la imagen, y un LibreFolio más antiguo no se puede comprobar.
 
 !!! tip "🌐 Configura la dirección una vez"
 

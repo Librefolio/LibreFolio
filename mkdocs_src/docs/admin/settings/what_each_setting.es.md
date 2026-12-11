@@ -2,6 +2,11 @@
 
 **Dónde:** la categoría indicada de la pestaña **Configuración global**.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="global-settings" alt="Configuración global, pestaña bloqueada: las categorías a la izquierda, cada ajuste con su valor, luego el estado del planificador, su planificación y las cachés del servidor"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 **En el archivo `.env`**, dos variables deciden, si están definidas, solo hasta que guardes la configuración por primera vez: desde el primer guardado, prevalece tu valor, incluso cuando vuelve a ser el predeterminado (`EUR`, `en`). Consulta [Variables de entorno](../configuration_accounts/sign_ups.md#accounts).
 
 ```env
@@ -43,7 +48,11 @@ El archivo más grande que los usuarios pueden cargar, incluidos los informes de
 
 ## 🧠 Espacio total de LibreFolio (MB) {: #setting-librefolio-total-space-mb }
 
-El máximo de megabytes que puede ocupar la instancia: es la referencia con la que se dibuja la barra de espacio de **Archivos**. `0` significa sin límite: entonces la barra muestra el disco. El mismo campo está debajo de esa barra, en **Avanzado**. `LIBREFOLIO_STORAGE_LIMIT_MB`, cuando está definida, tiene prioridad y lo bloquea: el campo es de solo lectura e indica que lo establece quien aloja la instancia ([Variables de entorno](../configuration/backup_space.md#librefolio-storage-limit-mb)). **Abrir la configuración**, ante un rechazo por el límite, abre esta pestaña con la fila resaltada; la pestaña permanece bloqueada. Consulta [La barra de espacio](../backup_restore/space.md#space-used).
+El máximo de megabytes que puede ocupar la instancia: es la referencia con la que se dibuja la barra de espacio de **Archivos**. `0` significa sin límite: entonces la barra muestra el disco. El mismo campo está debajo de esa barra, en **Avanzado**.
+
+`LIBREFOLIO_STORAGE_LIMIT_MB`, cuando está definida, tiene prioridad y lo bloquea: el campo es de solo lectura e indica que lo establece quien aloja la instancia ([Variables de entorno](../configuration/backup_space.md#librefolio-storage-limit-mb)).
+
+**Abrir la configuración**, ante un rechazo por el límite, abre esta pestaña con la fila resaltada; la pestaña permanece bloqueada. Consulta [La barra de espacio](../backup_restore/space.md#space-used).
 
 **Dónde**: 🧠 Memoria · **Valor predeterminado**: `0`, sin límite.
 

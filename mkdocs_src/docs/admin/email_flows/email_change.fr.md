@@ -25,7 +25,9 @@ L'administrateur voit le compte marqué **Changement d'e-mail en attente** dans 
 
 ### 📧 Les deux e-mails {: #change-emails }
 
-Une **confirmation** avec le lien vers la nouvelle adresse, et un **avis** « un changement a été demandé » à l'adresse que le compte possède maintenant, envoyé après la réponse. Les deux commencent par un simple « Bonjour, » et ne disent rien de l'autre adresse ; l'avis n'a pas de lien. La confirmation écrit aussi le lien en entier sous son bouton, pour les programmes de courrier qui retirent les liens des boutons.
+Une **confirmation** avec le lien vers la nouvelle adresse, et un **avis** « un changement a été demandé » à l'adresse que le compte possède maintenant, envoyé après la réponse. Les deux commencent par un simple « Bonjour, » et ne disent rien de l'autre adresse ; l'avis n'a pas de lien.
+
+La confirmation écrit aussi le lien en entier sous son bouton, pour les programmes de courrier qui retirent les liens des boutons.
 
 ### 🔗 Le lien {: #change-link }
 
@@ -33,7 +35,13 @@ Une **confirmation** avec le lien vers la nouvelle adresse, et un **avis** « un
 
 ### 👤 Qui peut confirmer {: #change-who-confirms }
 
-Uniquement le compte qui a fait la demande, connecté. Dès que le lien s'ouvre, la page le vérifie sans le consommer : sans cette session, elle demande de se connecter ; avec celle d'un autre compte, elle indique que le lien n'est pas celui de ce compte, jamais de qui il est ; un lien qui n'est plus valide indique pourquoi à quiconque. Seul le clic sur **Confirmer** change quoi que ce soit, donc un programme de courrier qui ouvre les liens de lui-même ne confirme rien.
+Uniquement le compte qui a fait la demande, connecté. Dès que le lien s'ouvre, la page le vérifie sans le consommer :
+
+- sans cette session, elle demande de se connecter ;
+- avec celle d'un autre compte, elle indique que le lien n'est pas celui de ce compte, jamais de qui il est ;
+- un lien qui n'est plus valide indique pourquoi à quiconque.
+
+Seul le clic sur **Confirmer** change quoi que ce soit, donc un programme de courrier qui ouvre les liens de lui-même ne confirme rien.
 
 ### 🚫 Une adresse prise {: #change-taken-address }
 
@@ -41,7 +49,12 @@ Non réservée pendant l'attente. Si un autre compte la prend d'abord, le lien c
 
 ### 🚦 Limites {: #change-limits }
 
-Par compte : 5 e-mails de confirmation par heure, et « Renvoyer » pas dans les 60 secondes suivant le dernier. Par nouvelle boîte aux lettres : 3 par heure, quelle que soit l'écriture de l'adresse ([Mots de passe oubliés](forgot_password.md#forgot-password)). Par ancienne boîte aux lettres : 3 avis « un changement a été demandé » par heure, en dehors des avis d'un changement terminé. Et la [limite horaire](../email/index.md) de l'instance. Au-delà d'une limite, la demande est refusée (`429`, avec le délai) et rien n'est écrit.
+- **Par compte** : 5 e-mails de confirmation par heure, et « Renvoyer » pas dans les 60 secondes suivant le dernier.
+- **Par nouvelle boîte aux lettres** : 3 par heure, quelle que soit l'écriture de l'adresse ([Mots de passe oubliés](forgot_password.md#forgot-password)).
+- **Par ancienne boîte aux lettres** : 3 avis « un changement a été demandé » par heure, en dehors des avis d'un changement terminé.
+- La [limite horaire](../email/index.md) de l'instance.
+
+Au-delà d'une limite, la demande est refusée (`429`, avec le délai) et rien n'est écrit.
 
 ### ⚠️ Quand l'e-mail ne part pas {: #change-email-fails }
 
