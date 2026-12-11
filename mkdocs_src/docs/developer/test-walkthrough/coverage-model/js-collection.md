@@ -99,7 +99,20 @@ measures nothing while still reporting success.
 
 So `_ensure_frontend_build()` does not trust the flag. It builds with `COVERAGE_INSTRUMENT=1` and Node's heap raised
 to 8 GB — instrumenting all of `src` with sourcemaps does not fit the default. Then it looks for the `__coverage__`
-global in the chunks under `frontend/build/_app/immutable/`, and stops the run when it is missing.
+global in the chunks under `frontend/build/_app/immutable/`, and stops the run when it is missing. A build that
+failed is not tried again by the next category of the same run: the sources have not changed, so it would fail the
+same way.
+
+!!! note "The coverage data is written as one JSON string"
+
+    The plugin puts each file's coverage data — one location per statement, function and branch arm, plus the
+    `inputSourceMap` — at the top of the module as an object literal. That literal is most of the instrumented text,
+    and Rollup keeps every module's syntax tree until the bundle is written: as a literal, the client build does not
+    fit in the 8 GB heap.
+
+    `withCoverageDataAsJson` (`frontend/scripts/coverage/coverage-data-as-json.mjs`) rewrites it as
+    `JSON.parse("…")`: the same data, in one node. The positions inside the data belong to the source and do not move.
+    The module's own lines do, so the instrumented build writes no bundle sourcemaps; the reports never read them.
 
 ### 2. The kind of build is recorded beside it
 
