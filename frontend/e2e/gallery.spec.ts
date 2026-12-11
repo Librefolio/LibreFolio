@@ -4309,7 +4309,8 @@ test.describe('Gallery Screenshots', () => {
      * Every test works on a disposable gallery account with one broker of its own (`registerGalleryAccount`,
      * `createGalleryBroker`: named with the gallery's mark, hidden from every other session), seeded once through the API
      * (galleryCharges.ts), then photographed in each language and theme: no other shot — the dashboard's figures, the `list`
-     * shot of the seeded users — ever sees these rows. Every dialog is cancelled, nothing is committed by a shot, and the end
+     * shot of the seeded users, which shows the seed's own linked charges (populate_mock_data.py, `MOCK_LINKED_CHARGES`) —
+     * ever sees these rows. Every dialog is cancelled, nothing is committed by a shot, and the end
      * of each test reads the rows back to prove it. The afterEach deletes the relink asset (when there is one), the broker
      * with its rows and the account.
      */
