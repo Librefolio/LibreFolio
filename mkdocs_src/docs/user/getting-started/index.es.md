@@ -13,7 +13,7 @@
 
 ---
 
-## 🔮 6. ¿Qué viene después?
+## 🔮 ¿Qué viene después? {: #6-whats-next }
 
 Ahora que tu cartera ya tiene datos, puedes:
 

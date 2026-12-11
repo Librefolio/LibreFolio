@@ -14,7 +14,7 @@ premier relevé de courtier — et votre tableau de bord se remplit tout seul.
 
 ---
 
-## 🔮 6. Et ensuite ?
+## 🔮 Et ensuite ? {: #6-whats-next }
 
 Maintenant que votre portefeuille est rempli, vous pouvez :
 

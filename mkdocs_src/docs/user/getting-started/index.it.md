@@ -14,7 +14,7 @@ primo estratto conto del broker — e la tua dashboard si popola da sola.
 
 ---
 
-## 🔮 6. Cosa c'è dopo?
+## 🔮 Cosa c'è dopo? {: #6-whats-next }
 
 Ora che il tuo portafoglio è popolato, puoi:
 

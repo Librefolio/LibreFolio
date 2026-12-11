@@ -46,7 +46,7 @@ La primera vez que abres el asistente, una guía te acompaña por los pasos que 
 
 ---
 
-## 📈 5. Vuelve al panel
+## 📈 Vuelve al panel {: #5-back-to-the-dashboard }
 
 Vuelve al **Panel**: el valor de tu cartera, tu asignación (por tipo, sector y geografía) y el historial de rendimiento ya están completados.
 

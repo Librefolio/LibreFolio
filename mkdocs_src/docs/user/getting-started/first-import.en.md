@@ -61,7 +61,7 @@ supported brokers and file formats see **[Import from Broker](../transactions/im
 
 ---
 
-## 📈 5. Back to the Dashboard
+## 📈 Back to the Dashboard {: #5-back-to-the-dashboard }
 
 Go back to the **Dashboard**: your portfolio value, your allocation (by type, sector and geography) and your
 performance history are filled in.

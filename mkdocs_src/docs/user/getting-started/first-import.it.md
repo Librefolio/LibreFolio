@@ -52,7 +52,7 @@ broker e i formati di file supportati vedi **[Importa da broker](../transactions
 
 ---
 
-## 📈 5. Torna alla dashboard
+## 📈 Torna alla dashboard {: #5-back-to-the-dashboard }
 
 Torna alla **Dashboard**: il valore del tuo portafoglio, la tua allocazione (per tipo, settore e area geografica)
 e la cronologia delle tue performance ora sono compilati.

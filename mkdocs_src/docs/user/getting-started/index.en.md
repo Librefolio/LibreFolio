@@ -75,7 +75,7 @@ The pages beside the first start, for whoever runs LibreFolio or wants it as an 
 
 ---
 
-## 🔮 6. What's Next?
+## 🔮 What's Next? {: #6-whats-next }
 
 Now that your portfolio is populated, you can:
 
