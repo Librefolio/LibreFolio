@@ -90,7 +90,7 @@ Because it is measured against the running peak, the figure has a built-in asymm
 
 !!! warning "It inherits the series it was computed on"
 
-    The underwater series is built from the same returns as the rest of the analysis, over the same observation window. A shorter window can only contain the peaks it saw: a portfolio analysed over a recent window may appear near its high simply because the higher peak lies before the start date. Each result publishes the window it used, its observation count, and the basis the returns were computed on. See [Data Quality](data-quality.md).
+    The underwater series is built from the same returns as the rest of the analysis, over the same observation window. A shorter window can only contain the peaks it saw: a portfolio analysed over a recent window may appear near its high simply because the higher peak lies before the start date. Each result publishes the window it used, its observation count, and the basis the returns were computed on. See [Data Quality](data-quality/index.md).
 
 ---
 
@@ -99,4 +99,4 @@ Because it is measured against the running peak, the figure has a built-in asymm
 - 📉 **[Max Drawdown](max-drawdown.md)** — the worst fall in the record, its duration and its recovery state
 - 🩹 **[Ulcer Index](ulcer-index.md)** — depth and persistence combined into one figure
 - 📊 **[Volatility](volatility.md)** — how much the portfolio fluctuates, independently of any peak
-- 🧪 **[Data Quality](data-quality.md)** — the window and the observations the drawdown was read from
+- 🧪 **[Data Quality](data-quality/index.md)** — the window and the observations the drawdown was read from

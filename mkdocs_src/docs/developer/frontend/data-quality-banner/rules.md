@@ -102,7 +102,7 @@ Each asset appears once, whatever the number of brokers, as
 | Closed positions | Nothing is valued |
 
 With stale prices and nothing that makes it `partial`, the report's `data_quality_status` is `carried_forward`
-([source-data status](../../../financial-theory/technical-analysis/risk-metrics/data-quality.md#source-data-status)), so
+([source-data status](../../../financial-theory/technical-analysis/risk-metrics/data-quality/index.md#source-data-status)), so
 portfolio risk results that read it can turn `PARTIAL`.
 
 ---

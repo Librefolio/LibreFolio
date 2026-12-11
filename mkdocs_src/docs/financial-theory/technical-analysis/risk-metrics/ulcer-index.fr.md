@@ -81,7 +81,7 @@ Lisez la valeur comme une profondeur *typique* plutôt qu'une profondeur extrêm
 
 - **Zéro signifie jamais sous un sommet.** Un portefeuille qui n'a jamais fait que de nouveaux sommets n'a pas vraiment de série de replis, et l'indice se réduit à $0$. Tout historique contenant un déclin produit une valeur strictement positive.
 - **Plus bas, c'est mieux**, ce qui inverse l'habitude de lecture du reste de la famille des replis. Ici, un nombre plus grand correspond à une expérience pire, sans signe moins pour le signaler.
-- **Il lit la séquence, pas la distribution.** Réorganiser les rendements observés laisse la [valeur à risque](value-at-risk.md) et la [VaR conditionnelle](conditional-value-at-risk.md) inchangées, mais reconstruit entièrement la série de replis et peut déplacer considérablement cette valeur. Il appartient à la moitié dépendante du chemin de cette section, aux côtés de la [Perte maximale](max-drawdown.md) et du [Repli actuel](current-drawdown.md).
+- **Il lit la séquence, pas la distribution.** Réorganiser les rendements observés laisse la [valeur à risque](value-at-risk/index.md) et la [VaR conditionnelle](conditional-value-at-risk.md) inchangées, mais reconstruit entièrement la série de replis et peut déplacer considérablement cette valeur. Il appartient à la moitié dépendante du chemin de cette section, aux côtés de la [Perte maximale](max-drawdown.md) et du [Repli actuel](current-drawdown.md).
 
 ---
 
@@ -108,4 +108,4 @@ Lisez la valeur comme une profondeur *typique* plutôt qu'une profondeur extrêm
 - 📉 **[Repli à risque](drawdown-at-risk.md)** — un quantile de la même série de replis, plutôt que sa moyenne quadratique
 - 🌊 **[Repli à risque conditionnel](conditional-drawdown-at-risk.md)** — la sévérité de la queue de repli au-delà de ce quantile
 - 📊 **[Volatilité](volatility.md)** — dispersion des rendements, qui n'a aucune mémoire du sommet
-- 🧪 **[Qualité des données](data-quality.md)** — la fenêtre et le nombre d'observations sur lesquels la série a été construite
+- 🧪 **[Qualité des données](data-quality/index.md)** — la fenêtre et le nombre d'observations sur lesquels la série a été construite

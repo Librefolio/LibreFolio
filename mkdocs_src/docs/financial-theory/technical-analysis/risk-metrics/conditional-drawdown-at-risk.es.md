@@ -2,7 +2,7 @@
 
 La Caída en Riesgo Condicional promedia las caídas que sí superaron el umbral de Caída en Riesgo, respondiendo a cuán profunda es la caída una vez que pasa ese punto.
 
-[Caída en Riesgo](drawdown-at-risk.md) dice **dónde comienza la cola de la caída**. Esta dice **cuán profunda llega** — el mismo paso que da [VaR condicional](conditional-value-at-risk.md) más allá de [valor en riesgo](value-at-risk.md), tomado sobre la serie de caídas en lugar de la serie de pérdidas.
+[Caída en Riesgo](drawdown-at-risk.md) dice **dónde comienza la cola de la caída**. Esta dice **cuán profunda llega** — el mismo paso que da [VaR condicional](conditional-value-at-risk.md) más allá de [valor en riesgo](value-at-risk/index.md), tomado sobre la serie de caídas en lugar de la serie de pérdidas.
 
 La palabra *promedia* en esa frase inicial hace más trabajo de lo que parece. Es un promedio **ponderado**, y el peso está fijado por el nivel de confianza en lugar de por cuántas observaciones caen en la cola. Esa distinción es el tema de la mayor parte de esta página, porque el atajo que descarta es uno plausible.
 
@@ -49,7 +49,7 @@ La normalización anterior es $\alpha T$: una cantidad **fija** determinada por 
 
 ## 🪤 La Misma Trampa, en el Sentido Opuesto {: #the-same-trap-in-the-opposite-sense }
 
-Esta es la misma forma de error que la página de [VaR condicional](conditional-value-at-risk.md) describe para la cola de pérdidas: un promedio simple plausible, equivocado por una fracción de un porcentaje, en la misma dirección — subestimar la cola. Y está gobernada por la **misma cantidad aritmética**, $(1 - c) \cdot T$, que la página de [valor en riesgo](value-at-risk.md#what-the-correction-changes) ya expone.
+Esta es la misma forma de error que la página de [VaR condicional](conditional-value-at-risk.md) describe para la cola de pérdidas: un promedio simple plausible, equivocado por una fracción de un porcentaje, en la misma dirección — subestimar la cola. Y está gobernada por la **misma cantidad aritmética**, $(1 - c) \cdot T$, que la página de [valor en riesgo](value-at-risk/order-statistic.md#what-the-correction-changes) ya expone.
 
 !!! warning "La misma cantidad, el significado opuesto — no traslades una regla de una a la otra"
 
@@ -57,7 +57,7 @@ Esta es la misma forma de error que la página de [VaR condicional](conditional-
 
     | Medida | Cuando $(1 - c) \cdot T$ es un número entero |
     |---|---|
-    | [valor en riesgo](value-at-risk.md#what-the-correction-changes) | las dos convenciones **divergen** — la cifra cambia en una observación completa |
+    | [valor en riesgo](value-at-risk/order-statistic.md#what-the-correction-changes) | las dos convenciones **divergen** — la cifra cambia en una observación completa |
     | **Caída en Riesgo Condicional** | el atajo **resulta ser correcto** — las dos formas coinciden exactamente |
 
     La divisibilidad es la condición en ambos casos; simplemente selecciona desacuerdo en uno y acuerdo en el otro.
@@ -111,7 +111,7 @@ Léela como *cuán por debajo del pico llegan las cosas una vez que superan el u
 
 !!! warning "Está acotada por el historial que se le dio"
 
-    Promediar la cola de la caída no hace aparecer caídas que la cartera nunca vivió. Una ventana que no contiene ningún episodio severo produce una cola leve, reportada honestamente. Una [Repetición Histórica](historical-replay.md) o un [Choque Hipotético](hypothetical-shock.md) es la forma en que un escenario fuera de la ventana entra en el análisis.
+    Promediar la cola de la caída no hace aparecer caídas que la cartera nunca vivió. Una ventana que no contiene ningún episodio severo produce una cola leve, reportada honestamente. Una [Repetición Histórica](historical-replay/index.md) o un [Choque Hipotético](hypothetical-shock.md) es la forma en que un escenario fuera de la ventana entra en el análisis.
 
 ---
 
@@ -119,7 +119,7 @@ Léela como *cuán por debajo del pico llegan las cosas una vez que superan el u
 
 - 📉 **[Caída en Riesgo](drawdown-at-risk.md)** — el umbral más allá del cual promedia esta cifra
 - 🌊 **[VaR condicional](conditional-value-at-risk.md)** — el mismo paso de severidad, tomado sobre la serie de pérdidas
-- 📉 **[valor en riesgo](value-at-risk.md)** — donde se expone completa la regla de divisibilidad
+- 📉 **[valor en riesgo](value-at-risk/index.md)** — donde se expone completa la regla de divisibilidad
 - 📉 **[Caída máxima](max-drawdown.md)** — la caída más profunda individual, en lugar de un promedio sobre la cola
 - 🩹 **[índice de Ulcer](ulcer-index.md)** — profundidad y duración juntas, sin un nivel de confianza
-- 🧪 **[Calidad de datos](data-quality.md)** — la ventana y el recuento de observaciones a partir de los cuales se calculó la cola
+- 🧪 **[Calidad de datos](data-quality/index.md)** — la ventana y el recuento de observaciones a partir de los cuales se calculó la cola

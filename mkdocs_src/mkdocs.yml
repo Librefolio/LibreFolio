@@ -449,6 +449,17 @@ plugins:
             "🔧 Method": "🔧 Metodo"
             Observed Annualization: Annualizzazione Osservata
             Data Quality: Qualità dei Dati
+            "Which Observation Is the VaR": "Quale Osservazione è il VaR"
+            "Holdings Without Enough History": "Posizioni Senza Storia Sufficiente"
+            "Reshuffled History (Block Bootstrap)": "Storia Rimescolata (Bootstrap a Blocchi)"
+            "Prescribed Regimes": "Regimi Prescritti"
+            "The Normal Curve (GBM)": "La Curva Normale (GBM)"
+            "The Drift Is an Estimate": "Il Drift è una Stima"
+            "Refusals and Size Limits": "Rifiuti e Limiti di Dimensione"
+            "Fresh and Held-Over Prices": "Prezzi Freschi e Riportati"
+            "Shared Calendar and Coverage": "Calendario Comune e Copertura"
+            "Exclusions": "Esclusioni"
+            "Result Status": "Stato del Risultato"
             Weighted Average Cost: Prezzo Medio di Carico
             FIFO Lot Analysis: Analisi Lotti FIFO
             NAV / Net Worth: NAV / Patrimonio Netto
@@ -874,6 +885,17 @@ plugins:
             "🔧 Method": "🔧 Méthode"
             Observed Annualization: Annualisation Observée
             Data Quality: Qualité des Données
+            "Which Observation Is the VaR": "Quelle Observation est la VaR"
+            "Holdings Without Enough History": "Positions sans Historique Suffisant"
+            "Reshuffled History (Block Bootstrap)": "Historique Remélangé (Bootstrap par Blocs)"
+            "Prescribed Regimes": "Régimes Prescrits"
+            "The Normal Curve (GBM)": "La Courbe Normale (GBM)"
+            "The Drift Is an Estimate": "La Dérive est une Estimation"
+            "Refusals and Size Limits": "Refus et Limites de Taille"
+            "Fresh and Held-Over Prices": "Prix Frais et Reportés"
+            "Shared Calendar and Coverage": "Calendrier Commun et Couverture"
+            "Exclusions": "Exclusions"
+            "Result Status": "Statut du Résultat"
             Weighted Average Cost: Prix de Revient Unitaire
             FIFO Lot Analysis: Analyse des Lots FIFO
             NAV / Net Worth: NAV / Valeur Nette
@@ -1299,6 +1321,17 @@ plugins:
             "🔧 Method": "🔧 Método"
             Observed Annualization: Anualización Observada
             Data Quality: Calidad de los Datos
+            "Which Observation Is the VaR": "Qué Observación es el VaR"
+            "Holdings Without Enough History": "Posiciones sin Historial Suficiente"
+            "Reshuffled History (Block Bootstrap)": "Historial Remezclado (Bootstrap por Bloques)"
+            "Prescribed Regimes": "Regímenes Prescritos"
+            "The Normal Curve (GBM)": "La Curva Normal (GBM)"
+            "The Drift Is an Estimate": "La Deriva es una Estimación"
+            "Refusals and Size Limits": "Rechazos y Límites de Tamaño"
+            "Fresh and Held-Over Prices": "Precios Frescos y Arrastrados"
+            "Shared Calendar and Coverage": "Calendario Común y Cobertura"
+            "Exclusions": "Exclusiones"
+            "Result Status": "Estado del Resultado"
             Weighted Average Cost: Precio Medio de Compra
             FIFO Lot Analysis: Análisis de Lotes FIFO
             NAV / Net Worth: NAV / Patrimonio Neto
@@ -1781,7 +1814,9 @@ nav:
                   - Drawdown at Risk: financial-theory/technical-analysis/risk-metrics/drawdown-at-risk.md
                   - Conditional Drawdown at Risk: financial-theory/technical-analysis/risk-metrics/conditional-drawdown-at-risk.md
                   - Ulcer Index: financial-theory/technical-analysis/risk-metrics/ulcer-index.md
-                  - Value at Risk: financial-theory/technical-analysis/risk-metrics/value-at-risk.md
+                  - Value at Risk:
+                      - Overview: financial-theory/technical-analysis/risk-metrics/value-at-risk/index.md
+                      - "Which Observation Is the VaR": financial-theory/technical-analysis/risk-metrics/value-at-risk/order-statistic.md
                   - Conditional Value at Risk: financial-theory/technical-analysis/risk-metrics/conditional-value-at-risk.md
                   - Worst Realization: financial-theory/technical-analysis/risk-metrics/worst-realization.md
               - "📈 How Does It Move?":
@@ -1798,12 +1833,25 @@ nav:
                   - Beta & Active Return: financial-theory/technical-analysis/risk-metrics/beta-active-return.md
                   - Benchmark Selection: financial-theory/technical-analysis/risk-metrics/benchmark-selection.md
               - "🎲 What If…?":
-                  - Historical Replay: financial-theory/technical-analysis/risk-metrics/historical-replay.md
+                  - Historical Replay:
+                      - Overview: financial-theory/technical-analysis/risk-metrics/historical-replay/index.md
+                      - "Holdings Without Enough History": financial-theory/technical-analysis/risk-metrics/historical-replay/missing-history.md
                   - Hypothetical Shock: financial-theory/technical-analysis/risk-metrics/hypothetical-shock.md
-                  - Simulation — What the Model Assumes: financial-theory/technical-analysis/risk-metrics/simulation-modes.md
+                  - Simulation — What the Model Assumes:
+                      - Overview: financial-theory/technical-analysis/risk-metrics/simulation-modes/index.md
+                      - "Reshuffled History (Block Bootstrap)": financial-theory/technical-analysis/risk-metrics/simulation-modes/bootstrap.md
+                      - "Prescribed Regimes": financial-theory/technical-analysis/risk-metrics/simulation-modes/regimes.md
+                      - "The Normal Curve (GBM)": financial-theory/technical-analysis/risk-metrics/simulation-modes/normal-curve.md
+                      - "The Drift Is an Estimate": financial-theory/technical-analysis/risk-metrics/simulation-modes/drift.md
+                      - "Refusals and Size Limits": financial-theory/technical-analysis/risk-metrics/simulation-modes/limits.md
               - 🔧 Method:
                   - Observed Annualization: financial-theory/technical-analysis/risk-metrics/observed-annualization.md
-                  - Data Quality: financial-theory/technical-analysis/risk-metrics/data-quality.md
+                  - Data Quality:
+                      - Overview: financial-theory/technical-analysis/risk-metrics/data-quality/index.md
+                      - "Fresh and Held-Over Prices": financial-theory/technical-analysis/risk-metrics/data-quality/freshness.md
+                      - "Shared Calendar and Coverage": financial-theory/technical-analysis/risk-metrics/data-quality/alignment.md
+                      - "Exclusions": financial-theory/technical-analysis/risk-metrics/data-quality/exclusions.md
+                      - "Result Status": financial-theory/technical-analysis/risk-metrics/data-quality/result-status.md
       - 📖 Fundamentals:
           - Overview: financial-theory/fundamentals/index.md
           - Day Count Conventions: financial-theory/fundamentals/day-count.md

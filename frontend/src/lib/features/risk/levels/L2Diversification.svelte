@@ -287,7 +287,7 @@
                         numericValue={uncovered ?? undefined}
                         formatValue={share}
                         caption={loading ? '' : uncoveredCaption}
-                        docsPath="financial-theory/technical-analysis/risk-metrics/data-quality/#excluded-weight"
+                        docsPath="financial-theory/technical-analysis/risk-metrics/data-quality/exclusions/#excluded-weight"
                         {loading}
                         testId="risk-l2-card-uncovered"
                     />
