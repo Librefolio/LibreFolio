@@ -24,7 +24,7 @@ Cada bloque de abajo sigue un mismo patrón: qué responde, una captura de panta
 **Herramientas mostradas**
 
 - **Un mal día**, **Treinta malos días** — tu pérdida media en el peor 5 % de los días, o en el peor 5 % de los tramos de 30 días → [VaR condicional](../../financial-theory/technical-analysis/risk-metrics/conditional-value-at-risk.md)
-- **Umbral VaR** — en *Distribución de rentabilidades diarias*: la pérdida diaria que solo el peor 5 % de los días llegó a superar; una línea discontinua lo marca en el gráfico, y al pasar el cursor sobre una barra se indica cuántos días cayeron en ella y si queda más allá del umbral; la rueda del ratón o dos dedos hacen zoom en el gráfico, y con muchas barras aparece un control deslizante debajo → [Valor en riesgo](../../financial-theory/technical-analysis/risk-metrics/value-at-risk.md)
+- **Umbral VaR** — en *Distribución de rentabilidades diarias*: la pérdida diaria que solo el peor 5 % de los días llegó a superar; una línea discontinua lo marca en el gráfico, y al pasar el cursor sobre una barra se indica cuántos días cayeron en ella y si queda más allá del umbral; la rueda del ratón o dos dedos hacen zoom en el gráfico, y con muchas barras aparece un control deslizante debajo → [Valor en riesgo](../../financial-theory/technical-analysis/risk-metrics/value-at-risk/index.md)
 - **Los mejores días** — en el mismo gráfico, la cola derecha en verde: la ganancia que solo el mejor 5 % de los días llegó a superar, el espejo del umbral VaR; la línea bajo el gráfico indica dónde empieza, y al pasar el cursor sobre una barra verde se indica que está entre los mejores días
 - **El peor día** — bajo *Un mal día*: el peor día del periodo, y cuándo fue → [Peor realización](../../financial-theory/technical-analysis/risk-metrics/worst-realization.md)
 - **Los peores 30 días** — bajo *Treinta malos días*: el peor tramo de 30 días por el que pasó realmente la cartera, y cuándo fue. *Treinta malos días* en sí es un promedio del peor 5 %, que ningún tramo concreto llegó a registrar
@@ -80,7 +80,7 @@ Tener muchas posiciones no es lo mismo que estar diversificado. Este bloque mues
 
 - **¿Cuántas apuestas independientes tengo realmente?** — el número efectivo de posiciones: cuán uniformemente se reparte tu dinero entre las posiciones que tienen precio; el efectivo y las posiciones sin precio quedan fuera, así que nunca supera el número de las que tienen precio → [Concentración](../../financial-theory/technical-analysis/risk-metrics/concentration.md)
 - **¿Sirvió de algo repartir el dinero?** — cuánto se amortiguan entre sí tus posiciones: 1 significa que no hay beneficio, un valor más alto significa más, hasta aproximadamente √N para N posiciones → [Concentración](../../financial-theory/technical-analysis/risk-metrics/concentration.md)
-- **¿Cuánto de mí no se mide aquí?** — efectivo, más las posiciones sin precios utilizables → [Calidad de datos](../../financial-theory/technical-analysis/risk-metrics/data-quality.md#excluded-weight)
+- **¿Cuánto de mí no se mide aquí?** — efectivo, más las posiciones sin precios utilizables → [Calidad de datos](../../financial-theory/technical-analysis/risk-metrics/data-quality/exclusions.md#excluded-weight)
 - **Peso** y **contribución al riesgo** — la parte de tu dinero y de tu riesgo que corresponde a cada posición → [Contribución al riesgo](../../financial-theory/technical-analysis/risk-metrics/risk-contribution.md)
 - **¿Cuáles de estas son la misma apuesta?** — cuán estrechamente se mueve cada par de posiciones → [Correlación](../../financial-theory/technical-analysis/risk-metrics/correlation.md)
 
@@ -129,9 +129,9 @@ Solo merece la pena asumir riesgo si compensa. Este bloque contrasta la rentabil
 
 **Herramientas mostradas**
 
-- **Repetición histórica** — un periodo real del pasado, aplicado a tu cartera tal como es hoy → [Repetición histórica](../../financial-theory/technical-analysis/risk-metrics/historical-replay.md)
+- **Repetición histórica** — un periodo real del pasado, aplicado a tu cartera tal como es hoy → [Repetición histórica](../../financial-theory/technical-analysis/risk-metrics/historical-replay/index.md)
 - **Choque hipotético** — una caída o una subida que supones para cada clase de activo, sector o geografía → [Choque hipotético](../../financial-theory/technical-analysis/risk-metrics/hypothetical-shock.md)
-- **Simulación** — un abanico de futuros posibles, construido a partir de tu propio historial → [Modos de simulación](../../financial-theory/technical-analysis/risk-metrics/simulation-modes.md)
+- **Simulación** — un abanico de futuros posibles, construido a partir de tu propio historial → [Modos de simulación](../../financial-theory/technical-analysis/risk-metrics/simulation-modes/index.md)
 
 **Cómo leerlo**
 
@@ -142,7 +142,7 @@ Solo merece la pena asumir riesgo si compensa. Este bloque contrasta la rentabil
 
 !!! note "La simulación depende del historial que lee"
 
-    No lee el periodo de la página: de forma predeterminada usa todo el historial que comparten tus posiciones, hasta hoy, y el resultado indica qué fechas y cuántas observaciones. En **Días extraídos de** puedes elegir **Un periodo que yo elija** en su lugar: un tramo más tranquilo o más agitado de ese historial compartido, nunca anterior a él ni posterior a hoy; un inicio demasiado temprano se desplaza hasta donde empieza el historial compartido, y el resultado lo indica. Una posición con menos historial que el horizonte queda fuera —su peso cuenta como efectivo y el resultado la nombra—, a menos que ninguna de ellas llegue al horizonte: entonces todas participan, y cuando su historial compartido es más corto que el horizonte, una línea ámbar lo indica —véase [Cuánto historial lee la simulación](../../financial-theory/technical-analysis/risk-metrics/simulation-modes.md#why-beta).
+    No lee el periodo de la página: de forma predeterminada usa todo el historial que comparten tus posiciones, hasta hoy, y el resultado indica qué fechas y cuántas observaciones. En **Días extraídos de** puedes elegir **Un periodo que yo elija** en su lugar: un tramo más tranquilo o más agitado de ese historial compartido, nunca anterior a él ni posterior a hoy; un inicio demasiado temprano se desplaza hasta donde empieza el historial compartido, y el resultado lo indica. Una posición con menos historial que el horizonte queda fuera —su peso cuenta como efectivo y el resultado la nombra—, a menos que ninguna de ellas llegue al horizonte: entonces todas participan, y cuando su historial compartido es más corto que el horizonte, una línea ámbar lo indica —véase [Cuánto historial lee la simulación](../../financial-theory/technical-analysis/risk-metrics/simulation-modes/index.md#why-beta).
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="risk" data-name="whatif-simulation" alt="La caja de Simulación de ¿Y si…?: el aviso del modelo, los cinco modos con Historial remezclado recomendado, horizonte, trayectorias y semilla, y tras Simular las cifras terminales, el cono y Qué supuso esta simulación" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
@@ -156,7 +156,7 @@ Una cifra de riesgo es tan buena como los precios que la respaldan. Cuando falta
 
 **Herramientas mostradas**
 
-- **Calidad de datos** — precios y tipos de cambio que faltan o están desactualizados, y las posiciones que quedan fuera por ello → [Calidad de datos](../../financial-theory/technical-analysis/risk-metrics/data-quality.md)
+- **Calidad de datos** — precios y tipos de cambio que faltan o están desactualizados, y las posiciones que quedan fuera por ello → [Calidad de datos](../../financial-theory/technical-analysis/risk-metrics/data-quality/index.md)
 
 **Cómo leerlo**
 

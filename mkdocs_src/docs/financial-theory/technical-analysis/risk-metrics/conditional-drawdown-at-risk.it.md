@@ -2,7 +2,7 @@
 
 Il drawdown a rischio condizionale calcola la media dei drawdown che hanno superato la soglia di drawdown a rischio, rispondendo a quanto profonda diventa la caduta una volta oltrepassato quel punto.
 
-Il [Drawdown a rischio](drawdown-at-risk.md) dice **dove inizia la coda del drawdown**. Questo dice **quanto è profonda** — lo stesso passo che [VaR condizionale](conditional-value-at-risk.md) compie oltre [Value at Risk](value-at-risk.md), applicato alla serie dei drawdown invece che alla serie delle perdite.
+Il [Drawdown a rischio](drawdown-at-risk.md) dice **dove inizia la coda del drawdown**. Questo dice **quanto è profonda** — lo stesso passo che [VaR condizionale](conditional-value-at-risk.md) compie oltre [Value at Risk](value-at-risk/index.md), applicato alla serie dei drawdown invece che alla serie delle perdite.
 
 La parola *media* in quella frase iniziale fa più lavoro di quanto sembri. È una media **ponderata**, e il peso è fissato dal livello di confidenza anziché da quante osservazioni capitano nella coda. Questa distinzione è l'argomento della maggior parte di questa pagina, perché la scorciatoia che essa esclude è plausibile.
 
@@ -49,7 +49,7 @@ La normalizzazione sopra è $\alpha T$: una quantità **fissa** determinata dal 
 
 ## 🪤 La stessa trappola, nel senso opposto {: #the-same-trap-in-the-opposite-sense }
 
-Questa è la stessa forma di errore che la pagina [VaR condizionale](conditional-value-at-risk.md) descrive per la coda delle perdite: una media uniforme plausibile, sbagliata di una frazione di punto percentuale, nella stessa direzione — sottostima la coda. Ed è governata dalla **stessa quantità aritmetica**, $(1 - c) \cdot T$, che la pagina [Value at Risk](value-at-risk.md#what-the-correction-changes) già espone.
+Questa è la stessa forma di errore che la pagina [VaR condizionale](conditional-value-at-risk.md) descrive per la coda delle perdite: una media uniforme plausibile, sbagliata di una frazione di punto percentuale, nella stessa direzione — sottostima la coda. Ed è governata dalla **stessa quantità aritmetica**, $(1 - c) \cdot T$, che la pagina [Value at Risk](value-at-risk/order-statistic.md#what-the-correction-changes) già espone.
 
 !!! warning "La stessa quantità, il significato opposto — non trasferire una regola all'altra"
 
@@ -57,7 +57,7 @@ Questa è la stessa forma di errore che la pagina [VaR condizionale](conditional
 
     | Misura | Quando $(1 - c) \cdot T$ è un numero intero |
     |---|---|
-    | [Value at Risk](value-at-risk.md#what-the-correction-changes) | le due convenzioni **divergono** — la cifra si sposta di un'osservazione intera |
+    | [Value at Risk](value-at-risk/order-statistic.md#what-the-correction-changes) | le due convenzioni **divergono** — la cifra si sposta di un'osservazione intera |
     | **Drawdown a rischio condizionale** | la scorciatoia **è corretta per caso** — le due forme coincidono esattamente |
 
     La divisibilità è la condizione in entrambi i casi; semplicemente seleziona il disaccordo in uno e l'accordo nell'altro.
@@ -111,7 +111,7 @@ Leggilo come *quanto in basso sotto il picco si arriva una volta superata la sog
 
 !!! warning "È limitato dalla storia che gli è stata data"
 
-    Fare la media della coda dei drawdown non crea ribassi che il portafoglio non ha mai vissuto. Una finestra che non contiene episodi severi produce una coda mite, riportata onestamente. Un [replay storico](historical-replay.md) o lo [shock ipotetico](hypothetical-shock.md) è il modo in cui uno scenario esterno alla finestra entra nell'analisi.
+    Fare la media della coda dei drawdown non crea ribassi che il portafoglio non ha mai vissuto. Una finestra che non contiene episodi severi produce una coda mite, riportata onestamente. Un [replay storico](historical-replay/index.md) o lo [shock ipotetico](hypothetical-shock.md) è il modo in cui uno scenario esterno alla finestra entra nell'analisi.
 
 ---
 
@@ -119,7 +119,7 @@ Leggilo come *quanto in basso sotto il picco si arriva una volta superata la sog
 
 - 📉 **[Drawdown a rischio](drawdown-at-risk.md)** — la soglia oltre la quale questa cifra fa la media
 - 🌊 **[VaR condizionale](conditional-value-at-risk.md)** — lo stesso passo di severità, applicato alla serie delle perdite
-- 📉 **[Value at Risk](value-at-risk.md)** — dove la regola di divisibilità è esposta per intero
+- 📉 **[Value at Risk](value-at-risk/index.md)** — dove la regola di divisibilità è esposta per intero
 - 📉 **[Drawdown massimo](max-drawdown.md)** — la singola caduta più profonda, anziché una media sulla coda
 - 🩹 **[Indice di Ulcer](ulcer-index.md)** — profondità e durata insieme, senza un livello di confidenza
-- 🧪 **[Qualità dei dati](data-quality.md)** — la finestra e il numero di osservazioni da cui è stata tratta la coda
+- 🧪 **[Qualità dei dati](data-quality/index.md)** — la finestra e il numero di osservazioni da cui è stata tratta la coda

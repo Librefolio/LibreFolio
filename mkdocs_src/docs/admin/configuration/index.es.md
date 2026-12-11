@@ -10,7 +10,7 @@ Las opciones que cambias desde dentro de la aplicación son, en cambio, la [Conf
 
     - [Configuración: secretos y configuración de plugins](../configuration_secrets/index.md): las opciones que son secretas, cómo leerlas desde archivos, la clave de instancia y la configuración de los plugins.
     - [Configuración: comprobaciones y protecciones](../configuration_security/index.md): lo que LibreFolio comprueba al arrancar, las protecciones del navegador (Content-Security-Policy, protección de marcos) y cómo se detiene.
-    - [Configuración: cuentas y búsqueda de activos](../configuration_accounts.md): quién puede registrarse, el límite de inicios de sesión fallidos, el administrador inicial, el orden de los proveedores de precios en la búsqueda y la búsqueda web.
+    - [Configuración: cuentas y búsqueda de activos](../configuration_accounts/index.md): quién puede registrarse, el límite de inicios de sesión fallidos, el administrador inicial, el orden de los proveedores de precios en la búsqueda y la búsqueda web.
 
 ---
 
@@ -76,7 +76,7 @@ Una variable con un valor incorrecto sigue prevaleciendo y deja el plugin sin co
 
 - 📄 **[Configuración: secretos y configuración de plugins](../configuration_secrets/index.md)** — Secretos, configuración de plugins
 - 📄 **[Configuración: comprobaciones y protecciones](../configuration_security/index.md)** — Comprobaciones de arranque, protecciones del navegador, detención del servidor
-- 📄 **[Configuración: cuentas y búsqueda de activos](../configuration_accounts.md)** — Cuentas y altas, el orden de los proveedores de precios en la búsqueda, opcional: búsqueda web de nuevos activos
+- 📄 **[Configuración: cuentas y búsqueda de activos](../configuration_accounts/index.md)** — Cuentas y altas, el orden de los proveedores de precios en la búsqueda, opcional: búsqueda web de nuevos activos
 - ⚙️ **[Configuración Global](../settings/index.md)** — Opciones que se cambian desde dentro de la aplicación
 - 🐳 **[Docker avanzado](../docker_advanced/index.md)** — Archivo Compose, volúmenes, ID de usuario y de grupo
 - 🧑‍💻 Para desarrolladores: **[Sistema de configuración](../../developer/architecture/settings/index.md)** — Cómo se cargan estos valores

@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "mkdocs-serve",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", "PIPENV_CUSTOM_VENV_NAME=LibreFolio-SAUMUTtc exec pipenv run python dev.py mkdocs serve"],
+      "port": 6042
+    }
+  ]
+}

@@ -6,9 +6,9 @@
 | --- | --- | --- |
 | `JWT_SECRET` | `JWT_SECRET_FILE` | La clé qui signe les sessions de connexion, dans les [options principales](../configuration/index.md). |
 | `LIBREFOLIO_INSTANCE_KEY` | `LIBREFOLIO_INSTANCE_KEY_FILE` | La [clé d'instance](instance_key.md#instance-key). Non définie : LibreFolio en crée une dans le répertoire de données. |
-| `LIBREFOLIO_WEB_LINK_FINDER_API_KEY` | `LIBREFOLIO_WEB_LINK_FINDER_API_KEY_FILE` | La clé d'un service de recherche payant, pour le moteur `apikey` de la [recherche web](../configuration_accounts.md#optional-web-search-for-new-assets). |
-| `LIBREFOLIO_SMTP_PASSWORD` | `LIBREFOLIO_SMTP_PASSWORD_FILE` | Le mot de passe du serveur SMTP qui envoie les e-mails de LibreFolio : [E-mail](../email.md). |
-| `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` | `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` | Le jeton du lien de configuration de l'administrateur initial : [L'administrateur initial](../configuration_accounts.md#initial-admin). |
+| `LIBREFOLIO_WEB_LINK_FINDER_API_KEY` | `LIBREFOLIO_WEB_LINK_FINDER_API_KEY_FILE` | La clé d'un service de recherche payant, pour le moteur `apikey` de la [recherche web](../configuration_accounts/web_search.md#optional-web-search-for-new-assets). |
+| `LIBREFOLIO_SMTP_PASSWORD` | `LIBREFOLIO_SMTP_PASSWORD_FILE` | Le mot de passe du serveur SMTP qui envoie les e-mails de LibreFolio : [E-mail](../email/index.md). |
+| `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` | `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` | Le jeton du lien de configuration de l'administrateur initial : [L'administrateur initial](../configuration_accounts/initial_admin.md#initial-admin). |
 
 Un plugin peut avoir ses propres secrets, comme la clé API d'une source de données payante : [Paramètres des plugins](plugin_settings.md#plugin-settings).
 

@@ -61,4 +61,4 @@ La ventana comienza en la primera transacción que afecta al lote: compra, venta
 
 ## ⚠️ El defecto: dilución por flujos de efectivo
 
-El ROI simple sigue siendo sensible al importe y al momento en que se añade capital. Si añades una aportación elevada después de que ya se hayan producido ganancias, el ratio puede caer aunque el valor de mercado no lo haya hecho. Usa [P&L período](period-pnl.md), [TWRR](twrr.md) y [MWRR](mwrr.md) para separar el beneficio absoluto, la rentabilidad de la estrategia y la rentabilidad del inversor ponderada por el dinero.
+El ROI simple sigue siendo sensible al importe y al momento en que se añade capital. Si añades una aportación elevada después de que ya se hayan producido ganancias, el ratio puede caer aunque el valor de mercado no lo haya hecho. Usa [P&L período](period-pnl/index.md), [TWRR](twrr.md) y [MWRR](mwrr.md) para separar el beneficio absoluto, la rentabilidad de la estrategia y la rentabilidad del inversor ponderada por el dinero.

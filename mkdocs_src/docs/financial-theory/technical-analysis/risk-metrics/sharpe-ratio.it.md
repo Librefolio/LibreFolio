@@ -30,7 +30,7 @@ dove:
 
 ## 🏦 Il tasso privo di rischio {: #risk-free-rate }
 
-A partire dalla versione 1.4 il lettore imposta **un unico tasso annuo fisso**, nel campo del tasso di ogni pagina di rischio: sotto la riga del periodo nella scheda Rischio di un singolo asset, accanto al selettore del benchmark nelle altre. È 0% finché non viene impostato. Il valore è conservato nel browser, per account, e viene inviato con ogni richiesta: il backend non memorizza nulla.
+Il lettore imposta **un unico tasso annuo fisso**, nel campo del tasso di ogni pagina di rischio: sotto la riga del periodo nella scheda Rischio di un singolo asset, accanto al selettore del benchmark nelle altre. È 0% finché non viene impostato. Il valore è conservato nel browser, per account, e viene inviato con ogni richiesta: il backend non memorizza nulla.
 
 ### 🎯 Un'unica soglia per ogni misura di rendimento in eccesso {: #one-threshold }
 

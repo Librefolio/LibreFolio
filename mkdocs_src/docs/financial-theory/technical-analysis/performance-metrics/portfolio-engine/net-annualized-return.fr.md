@@ -125,8 +125,8 @@ r_{\mathrm{ann}} =
 \operatorname{annualize}\left(\frac{\mathrm{PnL}_{period}}{\mathrm{CostOut}},\ t_{\mathrm{close}}-t_{\mathrm{start}}\right)
 $$
 
-- $C_s$ est le coût historique, en $C^*$, de chaque cession comptabilisée par le P&L réalisé de la période — un SELL, ou un ADJUSTMENT sortant non lié à une division ([Moteur de portefeuille — §8](index.md#8-realized-gain-loss)). Une cession exclue du P&L réalisé n'ajoute aucun coût.
-- $C_m$ est le coût historique que chaque transfert vers un autre courtier du périmètre a fait sortir, lorsque la ligne compte le tract de ce transfert : il est parti après $t_{\mathrm{from}}$, est arrivé au plus tard à $t_{\mathrm{end}}$, et tant sa valeur à l'arrivée que le coût déplacé sont connus ([P&L période](period-pnl.md), décision de développement P22). Le résultat de la ligne porte ce que ces unités ont fait jusqu'à leur arrivée (l'ajustement de tract), de sorte que leur coût appartient à la base.
+- $C_s$ est le coût historique, en $C^*$, de chaque cession comptabilisée par le P&L réalisé de la période — un SELL, ou un ADJUSTMENT sortant non lié à une division ([Moteur de portefeuille — §8](period-contribution.md#8-realized-gain-loss)). Une cession exclue du P&L réalisé n'ajoute aucun coût.
+- $C_m$ est le coût historique que chaque transfert vers un autre courtier du périmètre a fait sortir, lorsque la ligne compte le tract de ce transfert : il est parti après $t_{\mathrm{from}}$, est arrivé au plus tard à $t_{\mathrm{end}}$, et tant sa valeur à l'arrivée que le coût déplacé sont connus ([P&L période](period-pnl/index.md), décision de développement P22). Le résultat de la ligne porte ce que ces unités ont fait jusqu'à leur arrivée (l'ajustement de tract), de sorte que leur coût appartient à la base.
 - $V_a - C_a$ est, pour chacun de ces transferts que la position a **reçus**, ce que ses unités ont gagné avant leur arrivée : leur valeur à l'arrivée moins le coût historique déplacé avec elles. Le résultat de la ligne initialise ces unités à $V_a$ (l'ajustement de tract retire $V_a - C_a$), tandis que $C_s$ et $C_m$ portent leur coût historique, de sorte que la base ajoute le même montant et les compte, elles aussi, à leur valeur à l'arrivée (MF-A8). Ainsi, $\mathrm{CostOut}$ n'est pas seulement un coût historique : pour les unités que la position a reçues, la base retient leur valeur à l'arrivée.
 - $t_{\mathrm{first\ opening}}$ est la première acquisition de la position chez ce courtier : un transfert l'ouvre à son arrivée chez celui-ci, une division ne l'ouvre jamais. C'est la toute première acquisition, pas celle du dernier lot, de sorte que les jours à zéro entre deux clôtures à l'intérieur de la période restent dans la fenêtre.
 - Le numérateur est le $\mathrm{PnL}_{period}$ entier de la ligne : pour une position détenue à $t_{\mathrm{from}}$, son $\Delta\mathrm{UGL}$ restitue la plus-value ou moins-value latente avec laquelle elle a commencé.
@@ -202,6 +202,6 @@ où $t_{\mathrm{lot\ end}}$ est la date de clôture pour les lots entièrement c
 
 - 🧭 [Résolution des prix](price-resolution.md) — source des valorisations de marché et d'origine transactionnelle
 - 📉 [ROI simple](roi.md) — contexte de rendement global et au niveau des positions
-- 📊 [P&L période](period-pnl.md) — décomposition de la période
-- 🔬 [Analyse des lots FIFO](../fifo-engine/fifo-lot-analysis.md) — métriques nettes par lot
+- 📊 [P&L période](period-pnl/index.md) — décomposition de la période
+- 🔬 [Analyse des lots FIFO](../fifo-engine/fifo-lot-analysis/index.md) — métriques nettes par lot
 - ⚙️ [Moteur de portefeuille](index.md) — modèle mathématique complet

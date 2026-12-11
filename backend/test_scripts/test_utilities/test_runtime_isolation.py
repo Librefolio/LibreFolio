@@ -873,8 +873,10 @@ class TestTestLaneRunsOnTheInstanceDefaults:
 
     @staticmethod
     def lane_exports(lane) -> dict[str, str]:
-        """What ``configure_test_runtime`` itself sets, among the names these tests look at."""
-        return {"TEST_PORT": str(lane.port), "LIBREFOLIO_TEST_DATA_DIR": str(lane.data_dir.resolve()), "LIBREFOLIO_TEST_MODE": "1"}
+        """What ``configure_test_runtime`` itself sets, among the names these tests look at: the planner's seeds are the
+        lane's own, the test server's (lot SEEDS of project 67), whatever the shell or the dotenv file holds."""
+        seeds = ",".join(str(seed) for seed in test_server_helper_module.TEST_SERVER_PLANNER_SEEDS)
+        return {"TEST_PORT": str(lane.port), "LIBREFOLIO_TEST_DATA_DIR": str(lane.data_dir.resolve()), "LIBREFOLIO_TEST_MODE": "1", "LIBREFOLIO_PLANNER_SEEDS": seeds}
 
     @staticmethod
     def present(names) -> dict[str, str]:
@@ -918,7 +920,9 @@ class TestTestLaneRunsOnTheInstanceDefaults:
         reached_kept, reached_dropped = self.present(kept), self.present(dropped)
         assert configured == (lane.port, lane.data_dir.resolve())
         assert reached_kept == {name: exports.get(name, value) for name, value in kept.items()}, "the kept variables come from the dotenv file, the lane's own values over it: without them the absences below prove nothing"
-        assert not reached_dropped, f"documented variables of the instance reached the lane from the {origin}: {sorted(reached_dropped)}"
+        lane_own = {name: exports[name] for name in sorted(dropped) if name in exports}
+        assert lane_own, "a documented name the runner sets itself must be among the dropped ones: without it the replacement below proves nothing"
+        assert reached_dropped == lane_own, f"documented variables of the instance reached the lane from the {origin}: {sorted(name for name in reached_dropped if reached_dropped[name] != lane_own.get(name))}"
 
     @pytest.mark.parametrize("origin", [pytest.param("dotenv", id="dotenv-file-only"), pytest.param("both", id="dotenv-file-and-shell"), pytest.param("shell", id="shell-only")])
     def test_an_undocumented_librefolio_variable_is_dropped_wherever_it_comes_from(self, lane, origin):

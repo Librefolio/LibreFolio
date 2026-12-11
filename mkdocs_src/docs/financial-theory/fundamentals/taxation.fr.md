@@ -124,11 +124,11 @@ Avec $P = 10{,}000$, $r = 7\%$, $\tau = 26\%$, $n = 20$ ans :
 
 | Scénario | Valeur finale | Rendement effectif |
 |----------|------------|-----------------|
-| Imposition annuelle | 28 398 € | 5,18 % par an |
-| Imposition en fin de période | 31 616 € | 5,93 % par an |
-| **Avantage du report** | **+3 218 €** | **+0,75 % par an** |
+| Imposition annuelle | 27 458 € | 5,18 % par an |
+| Imposition en fin de période | 31 236 € | 5,86 % par an |
+| **Avantage du report** | **+3 778 €** | **+0,68 % par an** |
 
-L'avantage croît de façon exponentielle avec le temps — sur 30 ans, l'écart s'élargit à plus de 8 000 € sur le même investissement de 10 000 €.
+L'avantage croît de façon exponentielle avec le temps — sur 30 ans, l'écart s'élargit à plus de 13 000 € sur le même investissement de 10 000 €.
 
 ---
 

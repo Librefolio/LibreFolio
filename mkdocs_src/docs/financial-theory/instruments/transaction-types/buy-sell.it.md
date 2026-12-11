@@ -61,6 +61,6 @@ Le commissioni **non** vengono sottratte in questa cifra: sono allocate ai lotti
 ## 🔗 Correlati
 
 - 📊 **[Prezzo medio di carico (PMC)](../../technical-analysis/performance-metrics/weighted-average-cost.md)** — Costo medio per unità su più acquisti
-- 🔬 **[Analisi dei lotti FIFO](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md)** — Approfondimento per singolo lotto sull'abbinamento FIFO introdotto sopra
+- 🔬 **[Analisi dei lotti FIFO](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md)** — Approfondimento per singolo lotto sull'abbinamento FIFO introdotto sopra
 - 💰 **[Tassazione](../../fundamentals/taxation.md)** — Plusvalenze, metodi di abbinamento, riporto delle perdite
 - 📈 **[Rendimenti](../../fundamentals/returns.md)** — Misurare la performance degli investimenti

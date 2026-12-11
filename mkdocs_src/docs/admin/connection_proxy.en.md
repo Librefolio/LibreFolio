@@ -91,8 +91,8 @@ Only LibreFolio's limits use the header.
 
 LibreFolio limits some requests per visitor's address:
 
-- the failed sign-ins ([Failed Sign-ins](configuration_accounts.md#login-limit));
-- the sign-up emails, **Send the link again** and the forgotten passwords ([Email](email.md)).
+- the failed sign-ins ([Failed Sign-ins](configuration_accounts/login_limit.md#login-limit));
+- the sign-up emails, **Send the link again** and the forgotten passwords ([Email](email/index.md)).
 
 Behind a reverse proxy the connections come from the proxy: if LibreFolio does not learn each
 visitor's address, all of them share the proxy's, and a single count:

@@ -56,7 +56,7 @@ Where:
 
     A `FEE` / `TAX` **linked to an asset** is allocated to the specific lots it relates to and drives that
     lot's **net P&L / net return** (see
-    [FIFO Lot Analysis → Costs & Net Metrics](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md#costs-and-net-metrics)).
+    [FIFO Lot Analysis → Costs & Net Metrics](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/costs.md#costs-and-net-metrics)).
     A cost with **no asset** (`asset_id = null`, e.g. a flat platform fee) is portfolio-level and is handled by
     the Portfolio Engine instead — it never lands on a single lot.
 
