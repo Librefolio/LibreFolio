@@ -407,7 +407,7 @@ plugins:
             "Use an Archive Elsewhere": "Usare un archivio altrove"
             "Back Up with Docker": "Backup con Docker"
             # The nav labels of the backup_restore folder
-            "Make a Backup": "Fare un backup"
+            "1. Make a Backup": "1. Fare un backup"
             "Backup from the App": "Backup dall'app"
             "Backup from the Command Line": "Backup da riga di comando"
             "Secure Backups": "Backup sicuri"
@@ -415,8 +415,8 @@ plugins:
             "Backups on the Server": "Backup sul server"
             "Space Used": "Spazio usato"
             "Copies off the Server": "Copie fuori dal server"
-            "Check a Backup": "Controllare un backup"
-            "Restore": "Ripristinare"
+            "2. Check a Backup": "2. Controllare un backup"
+            "3. Restore": "3. Ripristinare"
             "Restore from the App": "Ripristino dall'app"
             "Restore from the Command Line": "Ripristino da riga di comando"
             "Restore Size Limits": "Limiti di dimensione del ripristino"
@@ -921,7 +921,7 @@ plugins:
             "Use an Archive Elsewhere": "Utiliser une archive ailleurs"
             "Back Up with Docker": "Sauvegarder avec Docker"
             # The nav labels of the backup_restore folder
-            "Make a Backup": "Faire une sauvegarde"
+            "1. Make a Backup": "1. Faire une sauvegarde"
             "Backup from the App": "Sauvegarde depuis l'application"
             "Backup from the Command Line": "Sauvegarde en ligne de commande"
             "Secure Backups": "Sauvegardes sécurisées"
@@ -929,8 +929,8 @@ plugins:
             "Backups on the Server": "Sauvegardes sur le serveur"
             "Space Used": "Espace utilisé"
             "Copies off the Server": "Copies hors du serveur"
-            "Check a Backup": "Vérifier une sauvegarde"
-            "Restore": "Restaurer"
+            "2. Check a Backup": "2. Vérifier une sauvegarde"
+            "3. Restore": "3. Restaurer"
             "Restore from the App": "Restauration depuis l'application"
             "Restore from the Command Line": "Restauration en ligne de commande"
             "Restore Size Limits": "Limites de taille de la restauration"
@@ -1435,7 +1435,7 @@ plugins:
             "Use an Archive Elsewhere": "Usar un archivo en otro lugar"
             "Back Up with Docker": "Copia de seguridad con Docker"
             # The nav labels of the backup_restore folder
-            "Make a Backup": "Hacer una copia"
+            "1. Make a Backup": "1. Hacer una copia"
             "Backup from the App": "Copia desde la aplicación"
             "Backup from the Command Line": "Copia desde la línea de comandos"
             "Secure Backups": "Copias seguras"
@@ -1443,8 +1443,8 @@ plugins:
             "Backups on the Server": "Copias en el servidor"
             "Space Used": "Espacio usado"
             "Copies off the Server": "Copias fuera del servidor"
-            "Check a Backup": "Comprobar una copia"
-            "Restore": "Restaurar"
+            "2. Check a Backup": "2. Comprobar una copia"
+            "3. Restore": "3. Restaurar"
             "Restore from the App": "Restauración desde la aplicación"
             "Restore from the Command Line": "Restauración desde la línea de comandos"
             "Restore Size Limits": "Límites de tamaño de la restauración"
@@ -2008,21 +2008,21 @@ nav:
                   - Back Up with Docker: admin/cli_backup/docker.md
           - Backup, Restore & Moving:
               - Overview: admin/backup_restore/index.md
-              - Make a Backup:
+              - "1. Make a Backup":
                   - Backup from the App: admin/backup_restore/create_app.md
                   - Backup from the Command Line: admin/backup_restore/create_cli.md
                   - Secure Backups: admin/backup_restore/secure.md
                   - Sealed Backups: admin/backup_sealed.md
-              - Keep Backups:
-                  - Backups on the Server: admin/backup_restore/kept.md
-                  - Space Used: admin/backup_restore/space.md
-                  - Copies off the Server: admin/backup_restore/off_server.md
-              - Check a Backup: admin/backup_restore/check.md
-              - Restore:
+              - "2. Check a Backup": admin/backup_restore/check.md
+              - "3. Restore":
                   - Restore from the App: admin/backup_restore/restore_app.md
                   - Restore from the Command Line: admin/backup_restore/restore_cli.md
                   - Restore Size Limits: admin/backup_restore/restore_limits.md
                   - The Start After a Restore: admin/backup_restore/next_start.md
+              - Keep Backups:
+                  - Backups on the Server: admin/backup_restore/kept.md
+                  - Space Used: admin/backup_restore/space.md
+                  - Copies off the Server: admin/backup_restore/off_server.md
               - The Instance Key: admin/backup_restore/instance_key.md
               - Moving and Troubleshooting: admin/backup_moving.md
           - Filesystem Structure: admin/filesystem.md

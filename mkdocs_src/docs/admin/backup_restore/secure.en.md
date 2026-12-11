@@ -29,3 +29,10 @@ For backups made without anyone at the keyboard, with no password on the server'
     After an abrupt interruption (power cut, `kill -9`), the next start of LibreFolio removes what was left in clear, and the backup must be made again. A check decrypts the backup the same way: [Check a Backup](check.md#check).
 
 The design, for developers: [Secure Backups (`.lfbk`)](../../developer/architecture/security/secure-backups.md#secure-backups).
+
+---
+
+<nav class="lf-step-nav" markdown>
+[← Overview](index.md){ .lf-step-nav__prev }
+[2. Check a Backup →](check.md){ .lf-step-nav__next }
+</nav>

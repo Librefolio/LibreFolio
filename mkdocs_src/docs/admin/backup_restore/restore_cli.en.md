@@ -29,3 +29,10 @@ docker compose exec librefolio python dev.py backup pending
 
 - ✅ `--yes` confirms without asking.
 - 🔐 A secure backup (`.lfbk`): `backup restore` asks the password before the check, or reads it with `--password-file` or `--password-stdin`, as `inspect` does ([Check a Backup](check.md#check-secure)). In a script, one of the two together with `--yes`.
+
+---
+
+<nav class="lf-step-nav" markdown>
+[← 2. Check a Backup](check.md){ .lf-step-nav__prev }
+[What Follows →](index.md#what-follows){ .lf-step-nav__next }
+</nav>

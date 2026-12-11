@@ -18,13 +18,17 @@ pipenv run ./dev.py backup create --encrypt -o /mnt/nas/librefolio/
 
 Result: the zip archive, in the place chosen with the options below, and its checksum printed.
 
-| Option | Effect |
-| --- | --- |
-| none | **The archive stays on the server**, in a folder of its own in `backups/`: `backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip` (moment, origin `cli`, short code). Nothing is copied or moved. It appears in **Settings › Administration › Backup** and in the automatic clean-up: [Backups Kept on the Server](../backup_restore/kept.md#kept-backups) |
-| `-o`, `--output PATH` | **The archive is copied there**, nothing stays in `backups/`. An existing folder: the archive with its default name inside. Any other path, even with a trailing `/`: the archive's file, which must not exist and is never renamed. Checked before the backup starts: the command must be able to write there |
-| `--encrypt` | [Secure archive](secure.md#backup-secure) `.lfbk`, password asked twice |
-| `--password-file FILE`, `--password-stdin` | Secure archive with the password from a file or from the standard input, without `--encrypt` |
-| `--recipient age1…`, `--sealed` | [Sealed archive](sealed.md#backup-sealed) `.tar`, no password |
+---
+
+## ⚙️ Options {: #create-options }
+
+### `-o`, `--output PATH` {: #create-output }
+
+**The archive is copied there**, and nothing stays in `backups/`. An existing folder gets the archive with its default name; any other path, even with a trailing `/`, is the archive's file, which must not exist and is never renamed.
+
+**Default**: **the archive stays on the server**, in a folder of its own in `backups/`: `backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip` (moment, origin `cli`, short code). Nothing is copied or moved. It appears in **Settings › Administration › Backup** and in the automatic clean-up: [Backups Kept on the Server](../backup_restore/kept.md#kept-backups).
+
+The path is checked before the backup starts: the command must be able to write there.
 
 ```mermaid
 flowchart LR
@@ -37,6 +41,24 @@ flowchart LR
 ```
 
 Every archive is built inside `backups/` first, whatever `-o` says: that is why `backups/` must be a real folder with room, even when the archive goes to another disk.
+
+### `--encrypt` {: #create-encrypt }
+
+A [secure archive](secure.md#backup-secure) `.lfbk`, with the password asked twice at the terminal.
+
+**Default**: off, a zip archive.
+
+### `--password-file FILE`, `--password-stdin` {: #create-password }
+
+A secure archive with the password from a file or from the standard input, without `--encrypt`.
+
+**Default**: off. Where the password can come from: [A Secure Archive](secure.md#secure-password).
+
+### `--recipient age1…`, `--sealed` {: #create-sealed }
+
+A [sealed archive](sealed.md#backup-sealed) `.tar`, with no password to give.
+
+**Default**: off.
 
 ---
 

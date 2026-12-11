@@ -12,12 +12,6 @@ pipenv run ./dev.py backup inspect /mnt/nas/librefolio/librefolio-backup-2026101
 
 Result: the report of the archive, and `✅ Every entry matches the manifest` once the size and SHA-256 of every entry are compared with the manifest.
 
-| Option | Effect |
-| --- | --- |
-| `--no-verify` | Compares only the entry names, without reading them: `ℹ️ The entry names match the manifest; their contents were not read (--no-verify)` |
-| `--password-file FILE`, `--password-stdin` | The password of a secure archive, from the same sources as `create` ([A Secure Archive](secure.md#backup-secure)); a `.zip` ignores them |
-| `--identity-file FILE` | The private key of a [sealed archive](sealed.md#backup-sealed) |
-
 - 📋 The report: who made the archive and when (`Made by LibreFolio <version> (cli) on <date> UTC`), the database's migration revision, its size and integrity check, rows and tables, number and size of the files, whether the instance key is included.
 - 🔐 A secure archive, recognised by its first bytes whatever its name, asks the password first, once. The report adds `Secure backup: decrypted with its password`.
     - It is decrypted (`🔓 Decrypting <path>`) into a private folder `.decrypt-…` inside the data directory's `backups/`, removed at the end even if the command fails: that directory is needed, and room for the decrypted archive, about the size of the `.lfbk`.
@@ -25,6 +19,30 @@ Result: the report of the archive, and `✅ Every entry matches the manifest` on
     - Wrong password: `❌ The password does not open this backup (wrong_password)`; `password_required`, `envelope_damaged` and `envelope_unsupported` are among the [refusals of a restore check](dry_run.md#dry-run-refusals).
 - ❌ It exits with `1` when entries are missing, differ from the manifest or are not in it (the first five of each kind).
 - ❌ It exits with `1` too when the file is not a readable archive: the message ends with a code, such as `archive_unreadable` (not a zip, or cut short), `manifest_missing`, `manifest_unknown_format` (not a LibreFolio backup) or `manifest_newer_format` (made by a newer LibreFolio: check it with that version or a newer one).
+
+---
+
+## ⚙️ Options {: #inspect-options }
+
+### `--no-verify` {: #inspect-no-verify }
+
+Compares only the entry names, without reading them: `ℹ️ The entry names match the manifest; their contents were not read (--no-verify)`.
+
+**Default**: off: the size and SHA-256 of every entry are compared with the manifest.
+
+### `--password-file FILE`, `--password-stdin` {: #inspect-password }
+
+The password of a secure archive, from the same sources as `create` ([Where the Password Comes From](secure.md#secure-password)); a `.zip` ignores them.
+
+**Default**: asked at the terminal.
+
+### `--identity-file FILE` {: #inspect-identity }
+
+The private key of a [sealed archive](sealed.md#backup-sealed).
+
+**Default**: none.
+
+---
 
 ## 🗂️ What the Archive Holds {: #what-the-archive-holds }
 
