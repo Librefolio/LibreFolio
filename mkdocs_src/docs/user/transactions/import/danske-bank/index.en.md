@@ -174,8 +174,10 @@ it.
 
 ## 🏦 Align with the bank
 
-After the **Review**, LibreFolio compares the cash and shares it will hold with what the bank states, and proposes the
-corrections. Gaps between exports and the importer's limits are there too: [Align with the bank](align-with-the-bank.md).
+After the **Review**, the [Align with the bank](../how-to/align-with-the-bank.md) step compares the cash and shares
+LibreFolio will hold with what the bank states, and proposes the corrections. What is particular to a Danske Bank set
+(where its starting point falls, gaps between exports, the importer's limits):
+[Starting Point, Gaps and Limits](align-with-the-bank.md).
 
 ---
 

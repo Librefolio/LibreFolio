@@ -70,6 +70,7 @@ Open the one the wizard shows you:
     Groups are listed under **Total overlap** (identical copies) and **Partial overlap** (something
     differs).
 
----
-
-Back to [How to Import Transactions](index.md)
+<nav class="lf-step-nav" markdown>
+[← Step 3: Parse](parse.md){ .lf-step-nav__prev }
+[Step 4: Review →](review.md){ .lf-step-nav__next }
+</nav>

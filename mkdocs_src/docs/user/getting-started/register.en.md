@@ -93,5 +93,9 @@ of the link as soon as the page opens: keep the email until your account is acti
 
 ## 🔗 Related
 
-- 🔐 **[2. Log In](sign-in.md)** — The next step
 - ✉️ **[Invitations](../../admin/users/invitations.md)** — How an administrator invites you
+
+<nav class="lf-step-nav" markdown>
+[← Getting Started](index.md){ .lf-step-nav__prev }
+[2. Log In →](sign-in.md){ .lf-step-nav__next }
+</nav>

@@ -48,8 +48,8 @@ Import Wizard creates them as it goes.
     - **Unify assets** — the same security appears under different names or codes.
     - **Corrections** — some rows could not be fully read.
     - **Duplicates** — the same movement is in two files you import together.
-    - **Align with the bank** — after **Review**, for a report set such as Danske Bank, when the
-      bank's figures differ from LibreFolio's.
+    - **[Align with the bank](../transactions/import/how-to/align-with-the-bank.md)** — after **Review**, for a bank
+      whose files state its balances, such as Danske Bank or Crédit Agricole, when they differ from LibreFolio's.
 
     See **[Steps that appear only when needed](../transactions/import/how-to/extra-steps.md)**.
 
@@ -75,4 +75,8 @@ performance history are filled in.
 ## 🔗 Related
 
 - 🧙 **[How to Import Transactions](../transactions/import/how-to/index.md)** — Every step of the wizard
-- 🔮 **[What's Next?](index.md#6-whats-next)** — Share a broker, set up FX rates, install the app
+
+<nav class="lf-step-nav" markdown>
+[← 3. Welcome Setup & Quick Tour](welcome.md){ .lf-step-nav__prev }
+[What's Next? →](index.md#6-whats-next){ .lf-step-nav__next }
+</nav>
