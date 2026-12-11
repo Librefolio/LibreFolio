@@ -22,12 +22,12 @@ CoinGecko account and its API key, which an administrator sets once for the whol
   portfolio (see [Credits](#credits)).
 - **An administrator** puts the key in **Settings › Plugins**, on the **CoinGecko** card under **Shared settings**:
   **API key**, and **Plan** «Demo (free)». The server's environment can set it instead
-  (`LIBREFOLIO_PLUGIN_GROUP_COINGECKO_API_KEY`). The key is a [secret](../../settings/plugins.md#secrets): once saved,
+  (`LIBREFOLIO_PLUGIN_GROUP_COINGECKO_API_KEY`). The key is a [secret](../../settings/plugins/secrets.md#secrets): once saved,
   nobody can read it back.
 - **A self-hosted LibreFolio.** CoinGecko is meant for instances you run yourself ([why](#self-hosted)); a hosted
   service may switch it off.
 
-Until the key is set, CoinGecko is [to configure](../../settings/plugins.md#configured): its chip in **Search Online**
+Until the key is set, CoinGecko is [to configure](../../settings/plugins/status.md#configured): its chip in **Search Online**
 is switched off, you cannot assign it to an asset, and no profile is read from it.
 
 ## ✏️ Set It Up
@@ -117,7 +117,7 @@ the account's exact usage.
 
 LibreFolio keeps its own count: the **Calls** block of the **CoinGecko** card under **Shared settings** shows the calls
 of this instance, and an administrator can cap each window, for example the month below the plan's credits
-(see **Calls and Their Limits** in [Plugin Settings](../../settings/plugins.md)). CoinGecko's month may start again on another day than
+(see **Calls and Their Limits** in [Plugin Settings](../../settings/plugins/index.md)). CoinGecko's month may start again on another day than
 LibreFolio's, so the two counts can differ.
 
 The [profile](#profile) spends the same credits, apart from the table:
@@ -159,7 +159,7 @@ CoinGecko plan, is the one responsible for respecting CoinGecko's terms.
 - 🔌 **[Asset Providers](index.md)** — Compare the providers
 - 👤 **[Profile](../detail/profile/index.md)** — The Profile tab, its enrichers and when they read
 - 🔑 **[Get and Set the CoinGecko Key](../../settings/coingecko-key.md)** — From no account to the first price
-- 🧩 **[Plugin Settings](../../settings/plugins.md)** — The key, the plan and your preferred currency
+- 🧩 **[Plugin Settings](../../settings/plugins/index.md)** — The key, the plan and your preferred currency
 - ✏️ **[Data Editor](../detail/data-editor.md)** — Import the older prices
 - 🛠️ **For developers: [CoinGecko Provider](../../../developer/backend/assets/provider_coingecko.md)** — The SDK, the
   daily closes and the errors

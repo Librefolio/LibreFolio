@@ -77,7 +77,7 @@ Le tue ricerche mostreranno quindi ogni strumento una sola volta, 🇮🇹 Itali
 
 È un'impostazione personale: cambia solo le tue ricerche, mai un prezzo o un asset che possiedi già,
 e la **Lingua** di un asset configurato manualmente resta a tua scelta. Vedi
-[Impostazioni dei plugin](../../settings/plugins.md#search-preferences).
+[Impostazioni dei plugin](../../settings/plugins/search-preferences.md#search-preferences).
 
 ## 🧾 Fondi comuni e NAV
 
@@ -100,5 +100,5 @@ la pagina del fondo lo mostra.
 - 📋 **[Panoramica asset](../index.md)** — Gestisci la tua libreria di asset
 - 🏦 **[Provider asset](./index.md)** — Altre fonti di dati
 - 📡 **[justETF](./justetf.md)** — Fonte alternativa per i dati ETF
-- 🧩 **[Impostazioni dei plugin](../../settings/plugins.md)** — La tua lingua preferita nella ricerca
+- 🧩 **[Impostazioni dei plugin](../../settings/plugins/index.md)** — La tua lingua preferita nella ricerca
 - 🛠️ **Per sviluppatori: [Provider Borsa Italiana](../../../developer/backend/assets/provider_borsa_italiana.md)** — Richieste, parsing delle pagine e mappatura dei campi

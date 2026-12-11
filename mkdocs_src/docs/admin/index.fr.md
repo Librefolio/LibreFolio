@@ -47,7 +47,7 @@ Lorsqu'un administrateur se connecte, LibreFolio vérifie sur GitHub s'il existe
 
 - Une version n'est annoncée qu'une fois son image Docker téléchargeable ; la fenêtre attend qu'aucune autre fenêtre ni aucun guide ne soit ouvert.
 - Sans accès à Internet, la vérification échoue silencieusement : aucune erreur, aucune bannière.
-- Pour vérifier tout de suite : **Vérifier les mises à jour** dans le [journal des modifications](../user/settings/about.md#changelog-modal). Il signale les erreurs, et aussi les versions ignorées.
+- Pour vérifier tout de suite : **Vérifier les mises à jour** dans le [journal des modifications](../user/settings/about/changelog.md#changelog-modal). Il signale les erreurs, et aussi les versions ignorées.
 
 ??? note "👥 Autres utilisateurs — lorsqu'une personne qui n'est pas administrateur effectue une vérification"
 

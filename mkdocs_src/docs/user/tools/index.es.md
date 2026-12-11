@@ -42,4 +42,4 @@ Cuando algunas entradas del catálogo o interfaces no están disponibles, el hub
   cifras: espera un momento e inténtalo de nuevo.
 - **¿Falta una herramienta o no se puede abrir?** Consulta **Configuración → Acerca de → Diagnóstico de plugins**:
   su panel **Herramientas** indica, herramienta por herramienta, si está disponible y, si no lo está, por qué. Consulta
-  [Acerca de](../settings/about.md).
+  [Acerca de](../settings/about/index.md).

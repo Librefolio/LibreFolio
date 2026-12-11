@@ -38,5 +38,5 @@ La pestaña tiene tres partes: las **plazas** ocupadas, arriba; las **Cuentas**;
 - 📝 **[Variables de entorno](../configuration_accounts/sign_ups.md#accounts)** — «Cuentas y registros»: `LIBREFOLIO_MAX_USERS`, `LIBREFOLIO_REGISTRATION` y `LIBREFOLIO_PUBLIC_URL`
 - ⚙️ **[Configuración global](../settings/index.md)** — «Quién puede registrarse»: la configuración **Registro**
 - 🛠️ **[Herramientas de línea de comandos](../cli_tools/index.md)** — «Gestionar usuarios»: la mayoría de estas tareas, sin navegador
-- 👤 **[Perfil](../../user/settings/profile.md)** — Tu propia cuenta y cómo eliminarla
+- 👤 **[Perfil](../../user/settings/profile/index.md)** — Tu propia cuenta y cómo eliminarla
 - 🧑‍💻 Para desarrolladores: **[API de administración](../../developer/architecture/access_control/admin_api.md#admin-user-api)** y **[Componentes de configuración](../../developer/frontend/components/features/settings/users.md#userstab)**

@@ -7,7 +7,7 @@ Un plugin puede solicitar su propia configuración: la clave de API de una fuent
 | **Para toda la instancia** | solo un administrador | cada usuario lee un valor no secreto; de una configuración secreta, como una clave de API, solo sabe si está definida | sí: [Las variables](#plugin-variables) |
 | **Personal** | solo ese usuario | solo ese usuario; los administradores nunca la ven | no |
 
-**Dónde cambiarlas**: en **Configuración › Plugins**, una pestaña que tiene cada usuario: las personales, cada usuario las suyas; las de toda la instancia, solo los administradores (los demás usuarios las ven en solo lectura). En el diálogo del activo, **Configurar**, junto al proveedor de precios elegido, abre el mismo formulario solo para ese proveedor. Lo que muestra la pestaña, opción por opción: [Configuración de los plugins](../../user/settings/plugins.md) en el manual de usuario.
+**Dónde cambiarlas**: en **Configuración › Plugins**, una pestaña que tiene cada usuario: las personales, cada usuario las suyas; las de toda la instancia, solo los administradores (los demás usuarios las ven en solo lectura). En el diálogo del activo, **Configurar**, junto al proveedor de precios elegido, abre el mismo formulario solo para ese proveedor. Lo que muestra la pestaña, opción por opción: [Configuración de los plugins](../../user/settings/plugins/index.md) en el manual de usuario.
 
 Los plugins que tienen configuración, con las claves de su configuración, se enumeran mediante `GET /api/v1/settings/plugins` para cualquier usuario que haya iniciado sesión.
 

@@ -93,7 +93,7 @@ choix.
 Il s'agit d'un paramètre personnel : il ne modifie que vos propres recherches, jamais un prix ou un
 actif que vous possédez déjà, et la **Langue** d'un actif que vous configurez à la main reste à
 votre choix. Voir
-[Paramètres des plugins](../../settings/plugins.md#search-preferences).
+[Paramètres des plugins](../../settings/plugins/search-preferences.md#search-preferences).
 
 ## 🧾 Fonds communs de placement et NAV
 
@@ -117,5 +117,5 @@ principal lorsque la page du fonds l'affiche.
 - 📋 **[Vue d'ensemble des actifs](../index.md)** — Gérez votre bibliothèque d'actifs
 - 🏦 **[Fournisseurs d'actifs](./index.md)** — Autres sources de données
 - 📡 **[justETF](./justetf.md)** — Source alternative pour les données ETF
-- 🧩 **[Paramètres des plugins](../../settings/plugins.md)** — Votre langue préférée dans la recherche
+- 🧩 **[Paramètres des plugins](../../settings/plugins/index.md)** — Votre langue préférée dans la recherche
 - 🛠️ **Pour les développeurs : [Fournisseur Borsa Italiana](../../../developer/backend/assets/provider_borsa_italiana.md)** — Requêtes, analyse des pages et correspondance des champs

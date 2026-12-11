@@ -76,6 +76,6 @@ You never need an Owner to leave. Under **Your access** in the sharing panel, af
 
     If you are the **only Owner** left, the button becomes **Leave and delete broker**: leaving *permanently deletes the broker together with all its transactions and imported report files*. This cannot be undone. To keep the broker, make another user an Owner first, then leave.
 
-Deleting your account follows the same rule — see [Profile](../settings/profile.md).
+Deleting your account follows the same rule — see [Profile](../settings/profile/index.md).
 
 To get access to someone else's broker, ask one of its Owners. The brokers you cannot open are listed under **Other Existing Brokers** on the [Brokers](index.md) page, and their share button shows who has access. Every signed-in user of this LibreFolio can see who has access to any broker, so the people who share an instance can find each other.

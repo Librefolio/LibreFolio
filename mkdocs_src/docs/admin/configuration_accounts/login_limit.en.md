@@ -30,7 +30,7 @@ reveal which accounts exist.
 
 - a wrong password, or a username or email address that no account has;
 - **a wrong current password** in **Change Password**, or when a user changes their own email address in the
-  Profile tab ([Profile](../../user/settings/profile.md)): it counts as a failed sign-in with the account's
+  Profile tab ([Profile](../../user/settings/profile/index.md)): it counts as a failed sign-in with the account's
   username, from the same address.
 
     So 10 wrong current passwords also block signing in with that username from that address,

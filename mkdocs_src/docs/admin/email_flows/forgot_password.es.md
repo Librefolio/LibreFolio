@@ -55,7 +55,7 @@ La búsqueda de la cuenta y el envío se producen después de la respuesta: nadi
 - **La cuenta** se encuentra igual que la encuentra el inicio de sesión: nombre de usuario o dirección de correo electrónico. El correo va a su dirección.
 - **El enlace** sustituye a los enlaces de restablecimiento que solicitudes anteriores enviaron a la cuenta. Un enlace creado por un administrador, en cambio, nunca lo cancela una solicitud.
 
-Es seguro porque cambiar la dirección de correo de una cuenta pide la contraseña actual ([Perfil](../../user/settings/profile.md)): consulta [Notas de seguridad](../email_troubleshooting/security.md#security).
+Es seguro porque cambiar la dirección de correo de una cuenta pide la contraseña actual ([Perfil](../../user/settings/profile/email-change.md)): consulta [Notas de seguridad](../email_troubleshooting/security.md#security).
 
 **La página de inicio de sesión:**
 

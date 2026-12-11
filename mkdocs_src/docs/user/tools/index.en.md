@@ -43,4 +43,4 @@ When some catalogue entries or interfaces are unavailable, the hub says how many
   figures: wait a moment, then try again.
 - **A tool is missing or cannot be opened?** Look in **Settings → About → Plugin diagnostics**:
   its **Tools** panel says, tool by tool, whether it is available and, if not, why. See
-  [About](../settings/about.md).
+  [About](../settings/about/index.md).
