@@ -1,72 +1,129 @@
 # 🎯 Quelle observation est la VaR {: #what-the-correction-changes }
 
-La moyenne de queue utilisée par la [VaR conditionnelle](../conditional-value-at-risk.md) a été corrigée, et la question naturelle est de savoir si le chiffre de la valeur à risque bouge avec elle.
-
-C’est le cas pour certaines configurations et pas pour d’autres, et la frontière entre les deux est exacte. Le côté où tombe un chiffre donné est décidé par l’arithmétique, non par l’inspection, de sorte qu’il peut être vérifié plutôt que supposé.
-
-!!! info "La condition, dans son intégralité"
-
-    La valeur à risque rapportée change **exactement lorsque $(1-c) \cdot T$ est un nombre entier**, où $c$ est le niveau de confiance et $T$ le nombre d’observations entrant dans le calcul de la queue.
-
-    Lorsque ce produit n’est pas un nombre entier, les deux conventions sélectionnent la même observation et le chiffre n’est pas simplement proche, mais identique.
+La valeur à risque est ici une **statistique d'ordre** : le calcul trie les pertes observées, des plus graves aux moins graves, et relève
+celle située à la position qu'indique le niveau de confiance. Le chiffre rapporté est toujours une perte que le portefeuille a réellement
+subie. Cette page indique de quelle position il s'agit, et ce qu'est le nombre d'observations $T$ qui la sous-tend.
 
 ---
 
-## 🎚️ Pourquoi le changement est tout ou rien {: #why-the-change-is-all-or-nothing }
+## 🔢 La position dans la queue {: #the-position-in-the-tail }
 
-Une étude de mesure portant sur 24 combinaisons de niveau de confiance et de longueur d’historique, avec 300 échantillons chacune — 7 200 essais — a constaté que chaque combinaison était de celles où **soit tous les échantillons bougeaient, soit aucun**. Aucune combinaison n’a produit une proportion intermédiaire.
+Avec $T$ pertes triées des plus graves aux moins graves et un niveau de confiance $c$, la queue nominale contient $m = (1-c) \cdot T$
+observations, et la valeur à risque est la $\lceil m \rceil$-ième perte la plus lourde :
 
-Cela découle de ce qu’est le chiffre. Ici, la valeur à risque est une **statistique d’ordre** : le calcul trie les pertes observées et lit celle qui se trouve à la position qu’indique le niveau de confiance, de sorte que le nombre rapporté est toujours une perte que le portefeuille a réellement subie. C’est une fonction en escalier d’un indice, non une fonction continue des données.
+$$
+VaR_c = L_{(\lceil m \rceil)}, \qquad m = (1 - c)\,T
+$$
 
-Lorsque la condition ci-dessus est remplie, l’indice se décale d’une position — et un indice qui se décale ne se décale pas un peu. Il sélectionne une **observation différente**. Le chiffre saute donc d’une statistique d’ordre entière, et le plus grand saut de ce type mesuré a été de **+4,587 %**. Entre deux nombres entiers, les deux conventions arrondissent au même indice et la sortie est identique bit à bit.
+Les pertes sont bornées à zéro par le bas : lorsque l'observation à cette position est un gain, la valeur à risque est zéro, jamais
+négative.
 
-!!! info "Là où le chiffre bouge, il bouge à la hausse"
+!!! example "250 et 500 jours à 95 %"
 
-    Ce chiffre et la [VaR conditionnelle](../conditional-value-at-risk.md) bougent tous deux dans la même direction : à la hausse. Aucune configuration n’a été trouvée dans laquelle l’un ou l’autre nombre aurait bougé vers une lecture plus optimiste. Là où une valeur à risque a changé, le risque précédemment rapporté était **trop faible**.
+    Avec $T = 250$, $m = 12{,}5$ : la valeur à risque est la 13e perte la plus lourde. Avec $T = 500$, $m = 25$ exactement : c'est la
+    25e perte la plus lourde — la dernière observation à l'intérieur de la queue nominale.
 
 ---
 
-## 📅 Quels historiques sont concernés {: #which-histories-are-affected }
+## 🎚️ Une fonction en escalier de l'indice {: #why-the-change-is-all-or-nothing }
 
-$(1-c) \cdot T$ est un nombre entier lorsque $T$ est divisible par 10 à 90 % de confiance, par 20 à 95 %, et par 100 à 99 % :
+Parce qu'elle lit une seule position, le chiffre est une fonction en escalier d'un indice, et non une fonction continue des données.
+Entre une position et la suivante, il ne bouge pas du tout ; lorsque la position se déplace, il sélectionne une **autre
+observation** et saute d'une statistique d'ordre entière.
+
+Ainsi, deux façons de compter la queue donnent soit un chiffre identique, au bit près, soit un écart d'une observation entière.
+Rien entre les deux n'est possible.
+
+---
+
+## 📅 Quand $(1-c) \cdot T$ est un nombre entier {: #which-histories-are-affected }
+
+Lorsque $m$ n'est pas un nombre entier, $\lceil m \rceil = \lfloor m \rfloor + 1$, et les deux façons courantes de compter la queue
+choisissent la même observation. Lorsque $m$ est entier, elles divergent : LibreFolio prend la $m$-ième perte la plus lourde, la dernière à l'intérieur
+de la queue ; une convention qui compte $\lfloor m \rfloor + 1$ prend la $(m+1)$-ième, une perte moins grave.
+
+$m$ est entier lorsque $T$ est divisible par 10 à un niveau de confiance de 90 %, par 20 à 95 %, et par 100 à 99 % :
 
 | Observations $T$ | 90 % | 95 % | 99 % |
 |---|---|---|---|
-| 250 | change | — | — |
-| 500 | change | change | change |
-| 750 | change | — | — |
-| 1000 | change | change | change |
-| 1003 | — | — | — |
-| 2000 | change | change | change |
+| 250 | entier | — | — |
+| 500 | entier | entier | entier |
+| 750 | entier | — | — |
+| 1 000 | entier | entier | entier |
+| 1 003 | — | — | — |
+| 2 000 | entier | entier | entier |
 
-Le schéma de ce tableau mérite d’être nommé, car c’est l’inverse d’un cas limite rare : **les historiques concernés sont les historiques bien ronds**. Un an, deux ans, trois ans, mille jours — les nombres ronds sont précisément les nombres divisibles, et les nombres ronds sont ce qu’une interface vous invite à saisir. Un historique de 1 003 observations, en revanche, n’est concerné à aucun niveau de confiance.
+**Les cas entiers sont les historiques bien nets.** Un an, deux ans, mille jours : les nombres ronds sont les nombres divisibles,
+et les nombres ronds sont ceux qu'une interface vous invite à saisir. Un historique de 1 003 observations n'est entier à aucun
+niveau de confiance.
 
-C’est le fait qui répond à la question que la correction suscite habituellement — **pourquoi une analyse a changé et pas celle d’un collègue**. Deux analyses du même portefeuille au même niveau de confiance peuvent ne pas s’accorder sur le point de savoir si quelque chose a changé, parce que l’une a été exécutée sur une fenêtre ronde et l’autre non. Aucune n’est fausse, et leur différence n’est pas une question de degré : c’est la divisibilité d’un seul entier.
+!!! tip "Comparer avec un autre outil"
+
+    Sur un historique rond, un chiffre calculé ailleurs peut se situer exactement une observation en dessous de celui-ci, pour cette seule
+    raison. Faites correspondre la longueur de l'historique et le niveau de confiance avant d'interpréter l'écart.
 
 ---
 
-## ⏳ Le nombre d’observations n’est pas la longueur de l’historique {: #the-observation-count-is-not-the-history-length }
+## ⏳ Le nombre d'observations n'est pas la longueur de l'historique {: #the-observation-count-is-not-the-history-length }
 
-$T$ n’est pas le nombre de jours de la fenêtre. La queue est calculée à partir de rendements **composés sur l’horizon** — chaque suite de $n$ rendements consécutifs composée en un seul — de sorte que le nombre de valeurs entrant dans le calcul est
+$T$ n'est pas le nombre de jours dans la fenêtre. La queue est calculée à partir de rendements **composés sur l'horizon** — chaque suite de
+$n$ rendements consécutifs composée en un seul — de sorte que le nombre de valeurs entrant dans le calcul est
 
 $$
 T = N - n + 1
 $$
 
-où $N$ est le nombre de rendements de la fenêtre et $n$ l’horizon exprimé en observations. Le paramètre **Horizon (jours)** $h$ est en **jours calendaires**, et il est converti en observations au rythme auquel la série a réellement été observée — son [facteur d’annualisation observé](../observed-annualization.md) $f$ :
+où $N$ est le nombre de rendements dans la fenêtre et $n$ est l'horizon compté en observations. Le
+paramètre **Horizon (jours)** $h$ est en **jours calendaires**, converti au rythme auquel la série a été observée — son
+[facteur d'annualisation observé](../observed-annualization.md) $f$ :
 
 $$
 n = \max\left(1,\ \operatorname{round}\left(\frac{h \cdot f}{365}\right)\right)
 $$
 
-Un horizon couvre donc la même étendue de calendrier sur chaque série, à l’observation la plus proche près. Trente jours — la carte « Trente mauvais jours » que l’application affiche à côté de la carte « mauvais jour » — représentent $n = 21$ observations d’une série cotée en jours de bourse ($f \approx 252$) et $n = 30$ observations d’une série cotée chaque jour calendaire ($f = 365$).
+Un horizon couvre donc la même période calendaire sur chaque série, à l'observation la plus proche près.
 
-L’analyse calcule exactement ces quantités et publie les deux avec le résultat : $n$ comme horizon en observations, $T$ comme nombre d’observations. C’est ce nombre publié, et non la longueur de la fenêtre, qui constitue le $T$ auquel la règle s’applique. C’est aussi le nombre par rapport auquel le minimum de 20 observations est vérifié : avec moins de 20 fenêtres composées, le chiffre n’est pas calculé, et le résultat revient indisponible faute d’historique suffisant. Un mauvais mois nécessite donc $N \ge 40$ rendements à $f \approx 252$, où $n = 21$, et $N \ge 49$ à $f = 365$.
+!!! example "Trente jours sur deux types de séries"
 
-L’horizon est un champ de formulaire de l’analyse, avec une valeur par défaut de $h = 1$ et des valeurs acceptées de 1 à 365. À la valeur par défaut, $n = 1$ sur chaque série — aucune n’est observée plus d’une fois par jour calendaire, donc $f \le 365$ — et $T = N$, ce qui explique pourquoi les historiques ronds sont ceux qui sont concernés.
+    Trente jours — la carte « Trente mauvais jours » à côté de celle du « mauvais jour » — représentent $n = 21$ observations d'une série cotée en
+    jours de bourse ($f \approx 252$), et $n = 30$ pour une série cotée chaque jour calendaire ($f = 365$).
 
-Augmentez-le et le tableau ci-dessus s’inverse. À $h = 10$, une série cotée en jours de bourse compose $n = 7$ observations, si bien qu’un $N$ rond donne $T = N - 6$, un nombre se terminant par 4 ; une série cotée chaque jour calendaire compose $n = 10$, et $T = N - 9$ se termine par 1. Ni l’un ni l’autre n’est jamais divisible par 10, 20 ou 100, et il en va de même pour toute série observée au moins 54,75 fois par an ($f \ge 54{,}75$) : dix jours contiennent alors entre 2 et 10 observations, si bien qu’un $N$ rond en perd entre 1 et 9. Pour les mêmes longueurs d’historique, à $h = 10$, **250, 500, 750, 1000, 1250 et 2000 observations ne sont concernées à aucun des trois niveaux de confiance**, sur l’un ou l’autre type de série. L’horizon par défaut de 1 est précisément le réglage sous lequel les historiques bien ronds bougent ; un horizon de 10 laisse ces mêmes historiques intacts — sauf sur une série observée moins souvent, comme un fonds hebdomadaire ($f \approx 52$), où dix jours arrondissent encore à une seule observation et $T = N$. C’est une conséquence de l’arithmétique plutôt qu’un défaut de celle-ci, mais cela signifie qu’une comparaison entre deux analyses doit faire correspondre l’horizon ainsi que la fenêtre et le niveau — et, comme un même horizon correspond à un $n$ différent selon $f$, la fréquence d’observation de la série également.
+L'analyse publie les deux quantités avec le résultat : $n$ comme son horizon en observations, $T$ comme son
+nombre d'observations. C'est ce nombre publié, et non la longueur de la fenêtre, qui constitue le $T$ de la règle ci-dessus.
+
+C'est aussi le nombre auquel est comparé le minimum de 20 observations : avec moins de 20 fenêtres composées, le
+chiffre n'est pas calculé, et le résultat est renvoyé comme indisponible pour historique insuffisant. Un mauvais mois nécessite donc
+$N \ge 40$ rendements à $f \approx 252$, où $n = 21$, et $N \ge 49$ à $f = 365$.
+
+### 🔀 Comment l'horizon déplace les cas entiers {: #how-the-horizon-moves-the-whole-cases }
+
+L'horizon est un champ de formulaire de l'analyse, avec $h = 1$ par défaut et acceptant des valeurs de 1 à 365. À la valeur par défaut,
+$n = 1$ sur chaque série — aucune n'est observée plus d'une fois par jour calendaire, donc $f \le 365$ — et $T = N$ : les historiques
+ronds sont les cas entiers.
+
+Augmentez-le et le tableau ci-dessus s'inverse :
+
+- à $h = 10$, une série cotée en jours de bourse compose $n = 7$ observations, donc un $N$ rond donne $T = N - 6$, un
+  nombre se terminant par 4 ;
+- une série cotée chaque jour calendaire compose $n = 10$, et $T = N - 9$ se termine par 1.
+
+Aucun des deux n'est jamais divisible par 10, 20 ou 100. Il en va de même pour toute série observée au moins 54,75 fois par an : dix jours
+contiennent alors entre 2 et 10 observations, donc un $N$ rond en perd entre 1 et 9.
+
+À $h = 10$, 250, 500, 750, 1 000, 1 250 et 2 000 observations ne sont entières à aucun des trois niveaux de confiance, sur
+l'un comme sur l'autre type de série.
+
+L'exception est une série observée moins souvent, comme un fonds hebdomadaire ($f \approx 52$) : dix jours s'arrondissent encore à une seule
+observation, et $T = N$.
+
+Ainsi, une comparaison entre deux analyses doit faire correspondre l'horizon ainsi que la fenêtre et le niveau — et, puisque le même
+horizon donne un $n$ différent selon $f$, la fréquence observée de la série également.
 
 !!! info "Comment vérifier un cas particulier"
 
-    Prenez le nombre d’observations que la valeur à risque publie avec ses chiffres — `observations`, déjà net de l’horizon et publié à côté de `horizon_observations` — et multipliez-le par $1 - c$. Un nombre entier signifie que le chiffre a bougé, d’une observation ; tout autre nombre signifie qu’il est inchangé. Le nombre d’observations dans les métadonnées du résultat (`n_observations`, voir [Qualité des données](../data-quality/index.md)) est $N$, compté avant composition : il n’est égal à $T$ que lorsque $n = 1$.
+    Prenez le nombre d'observations que la valeur à risque publie avec ses chiffres — `observations`, déjà net de l'effet de
+    l'horizon et publié à côté de `horizon_observations` — et multipliez-le par $1 - c$. Un nombre entier signifie que le chiffre
+    est exactement la $m$-ième perte la plus lourde ; tout autre nombre signifie qu'il s'agit de l'observation juste après $m$.
+
+    Le nombre d'observations dans les métadonnées du résultat (`n_observations`, voir [Qualité des données](../data-quality/index.md)) est
+    $N$, compté avant composition : il n'est égal à $T$ que lorsque $n = 1$.

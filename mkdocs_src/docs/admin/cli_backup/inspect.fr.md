@@ -12,15 +12,37 @@ pipenv run ./dev.py backup inspect /mnt/nas/librefolio/librefolio-backup-2026101
 
 Résultat : le rapport de l’archive, et `✅ Every entry matches the manifest` une fois la taille et le SHA-256 de chaque entrée comparés au manifeste.
 
-| Option | Effet |
-| --- | --- |
-| `--no-verify` | Compare seulement les noms des entrées, sans les lire : `ℹ️ The entry names match the manifest; their contents were not read (--no-verify)` |
-| `--password-file FILE`, `--password-stdin` | Le mot de passe d’une archive sécurisée, depuis les mêmes sources que `create` ([Une archive sécurisée](secure.md#backup-secure)) ; un `.zip` les ignore |
-| `--identity-file FILE` | La clé privée d’une [archive scellée](sealed.md#backup-sealed) |
-
 - 📋 Le rapport : qui a créé l’archive et quand (`Made by LibreFolio <version> (cli) on <date> UTC`), la révision de migration de la base de données, sa taille et son contrôle d’intégrité, les lignes et les tables, le nombre et la taille des fichiers, si la clé d’instance est incluse.
-- 🔐 Une archive sécurisée, reconnue à ses premiers octets quel que soit son nom, demande d’abord le mot de passe, une fois. Elle est déchiffrée (`🔓 Decrypting <path>`) dans un dossier privé `.decrypt-…` à l’intérieur du `backups/` du répertoire de données, supprimé à la fin même si la commande échoue : ce répertoire est nécessaire, ainsi que la place pour l’archive déchiffrée, environ la taille du `.lfbk`. Un dossier laissé par un `inspect` interrompu brutalement (coupure de courant, `kill -9`) est supprimé par l’exécution suivante de `inspect`, ou par le démarrage suivant de LibreFolio, une fois qu’il a une heure : un dossier plus récent peut appartenir à un autre `inspect` encore en cours. Le rapport ajoute `Secure backup: decrypted with its password`. Mauvais mot de passe : `❌ The password does not open this backup (wrong_password)` ; `password_required`, `envelope_damaged` et `envelope_unsupported` font partie des refus de [Essayer une restauration sur une copie](dry_run.md#backup-restore-dry-run).
-- ❌ Elle sort avec `1` lorsque des entrées manquent, diffèrent du manifeste ou n’y figurent pas (les cinq premières de chaque type), et lorsque le fichier n’est pas une archive lisible : le message se termine par un code, comme `archive_unreadable` (pas un zip, ou tronqué), `manifest_missing`, `manifest_unknown_format` (pas une sauvegarde LibreFolio) ou `manifest_newer_format` (créée par une version plus récente de LibreFolio : vérifiez-la avec cette version ou une plus récente).
+- 🔐 Une archive sécurisée, reconnue à ses premiers octets quel que soit son nom, demande d’abord le mot de passe, une fois. Le rapport ajoute `Secure backup: decrypted with its password`.
+    - Elle est déchiffrée (`🔓 Decrypting <path>`) dans un dossier privé `.decrypt-…` à l’intérieur du `backups/` du répertoire de données, supprimé à la fin même si la commande échoue : ce répertoire est nécessaire, ainsi que la place pour l’archive déchiffrée, environ la taille du `.lfbk`.
+    - Un dossier laissé par un `inspect` interrompu brutalement (coupure de courant, `kill -9`) est supprimé par l’exécution suivante de `inspect`, ou par le démarrage suivant de LibreFolio, une fois qu’il a une heure : un dossier plus récent peut appartenir à un autre `inspect` encore en cours.
+    - Mauvais mot de passe : `❌ The password does not open this backup (wrong_password)` ; `password_required`, `envelope_damaged` et `envelope_unsupported` font partie des [refus d’un contrôle de restauration](dry_run.md#dry-run-refusals).
+- ❌ Elle sort avec `1` lorsque des entrées manquent, diffèrent du manifeste ou n’y figurent pas (les cinq premières de chaque type).
+- ❌ Elle sort aussi avec `1` lorsque le fichier n’est pas une archive lisible : le message se termine par un code, comme `archive_unreadable` (pas un zip, ou tronqué), `manifest_missing`, `manifest_unknown_format` (pas une sauvegarde LibreFolio) ou `manifest_newer_format` (créée par une version plus récente de LibreFolio : vérifiez-la avec cette version ou une plus récente).
+
+---
+
+## ⚙️ Options {: #inspect-options }
+
+### `--no-verify` {: #inspect-no-verify }
+
+Compare seulement les noms des entrées, sans les lire : `ℹ️ The entry names match the manifest; their contents were not read (--no-verify)`.
+
+**Valeur par défaut** : désactivé : la taille et le SHA-256 de chaque entrée sont comparés au manifeste.
+
+### `--password-file FILE`, `--password-stdin` {: #inspect-password }
+
+Le mot de passe d’une archive sécurisée, depuis les mêmes sources que `create` ([D’où vient le mot de passe](secure.md#secure-password)) ; un `.zip` les ignore.
+
+**Valeur par défaut** : demandé au terminal.
+
+### `--identity-file FILE` {: #inspect-identity }
+
+La clé privée d’une [archive scellée](sealed.md#backup-sealed).
+
+**Valeur par défaut** : aucune.
+
+---
 
 ## 🗂️ Ce que contient l’archive {: #what-the-archive-holds }
 
@@ -35,11 +57,19 @@ L’archive reprend l’arborescence du répertoire de données et ne contient q
 | `scenario_catalog/` | Vos propres scénarios de stress, si vous en avez ajouté |
 | `secrets/instance.key` | Dans une [archive sécurisée](secure.md#backup-secure) uniquement, lorsque LibreFolio a généré la clé d’instance : son texte, hors de la liste de fichiers du manifeste. Une restauration la lit pour rechiffrer les secrets enregistrés, et ne la décompresse jamais |
 
-Tout le reste est exclu : `secrets/` (mais `secrets/instance.key` dans une archive sécurisée), `logs/`, `scheduler_state.json`, le dossier `backups/`, le marqueur `.librefolio-production-data` et les fichiers de travail de SQLite à côté de la base de données : `app.db-wal`, `app.db-shm`, `app.db.post-migration.lock` et les copies `.bak` des [corrections post-migration](../cli_tools/post_migration_fixes.md#post-migration-fixes). La copie de la base de données contient déjà ce qui attendait dans `app.db-wal`. Les liens symboliques et les fichiers spéciaux ne sont jamais suivis ni archivés.
+Tout le reste est exclu :
+
+- `secrets/` (mais `secrets/instance.key` dans une archive sécurisée), `logs/`, `scheduler_state.json`, le dossier `backups/` et le marqueur `.librefolio-production-data` ;
+- les fichiers de travail de SQLite à côté de la base de données : `app.db-wal`, `app.db-shm`, `app.db.post-migration.lock` et les copies `.bak` des [corrections post-migration](../cli_tools/post_migration_fixes.md#post-migration-fixes). La copie de la base de données contient déjà ce qui attendait dans `app.db-wal` ;
+- les liens symboliques et les fichiers spéciaux, jamais suivis ni archivés.
 
 !!! warning "🔑 La clé d’instance n’est que dans une archive sécurisée"
 
-    Une archive en clair exclut `secrets/`, avec la [clé d’instance](../configuration_secrets/instance_key.md#instance-key). Sauvegardez-la séparément ([Structure du système de fichiers → Ce qu’il faut sauvegarder](../filesystem.md#what-to-back-up)) et conservez la copie aussi privée que les archives. Avant de démarrer LibreFolio sur les données d’une archive en clair, remettez `secrets/` avec elles : sans sa clé, ce que LibreFolio a chiffré ne peut plus être lu. Une [archive sécurisée](secure.md#backup-secure) contient la clé générée par LibreFolio, jamais une clé issue de `LIBREFOLIO_INSTANCE_KEY` ou `LIBREFOLIO_INSTANCE_KEY_FILE` : conservez celle-là là où vous l’avez définie. Avec une copie de la clé, une restauration sur une autre installation lit encore les secrets enregistrés d’une archive en clair : [La clé d’instance d’une autre installation](instance_key.md#backup-restore-instance-key).
+    Une archive en clair exclut `secrets/`, avec la [clé d’instance](../configuration_secrets/instance_key.md#instance-key). Sauvegardez-la séparément ([Structure du système de fichiers → Ce qu’il faut sauvegarder](../filesystem.md#what-to-back-up)) et conservez la copie aussi privée que les archives.
+
+    Avant de démarrer LibreFolio sur les données d’une archive en clair, remettez `secrets/` avec elles : sans sa clé, ce que LibreFolio a chiffré ne peut plus être lu.
+
+    Une [archive sécurisée](secure.md#backup-secure) contient la clé générée par LibreFolio, jamais une clé issue de `LIBREFOLIO_INSTANCE_KEY` ou `LIBREFOLIO_INSTANCE_KEY_FILE` : conservez celle-là là où vous l’avez définie. Avec une copie de la clé, une restauration sur une autre installation lit encore les secrets enregistrés d’une archive en clair : [La clé d’instance d’une autre installation](instance_key.md#backup-restore-instance-key).
 
 ??? info "📋 `manifest.json` — ce qu’il enregistre"
 

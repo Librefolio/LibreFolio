@@ -1,6 +1,8 @@
 # 💱 Codes de devise qui ne sont pas des codes ISO {: #currency-codes }
 
-LibreFolio n’enregistre une devise que sous forme de code alphabétique ISO 4217 (`EUR`, `USD`). Une base de données d’une version antérieure peut aussi contenir un nom ou un code numérique, enregistré tel qu’écrit : `Euro`, `978`. Une telle valeur est toujours lisible, mais une modification qui enregistre à nouveau sa ligne est refusée tant que le code n’est pas corrigé, et ses montants ne sont pas additionnés à ceux du code ISO : `978` et `EUR` forment deux soldes. Une sauvegarde restaurée peut réintroduire de telles valeurs.
+LibreFolio n’enregistre une devise que sous forme de code alphabétique ISO 4217 (`EUR`, `USD`). Une base de données d’une version antérieure peut aussi contenir un nom ou un code numérique, enregistré tel qu’écrit : `Euro`, `978`.
+
+Une telle valeur est toujours lisible, mais une modification qui enregistre à nouveau sa ligne est refusée tant que le code n’est pas corrigé, et ses montants ne sont pas additionnés à ceux du code ISO : `978` et `EUR` forment deux soldes. Une sauvegarde restaurée peut réintroduire de telles valeurs.
 
 Peu après chaque démarrage, le journal avertit lorsque la base de données en contient ; LibreFolio ne les modifie pas de lui-même :
 

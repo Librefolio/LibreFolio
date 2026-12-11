@@ -38,9 +38,19 @@ Qualsiasi portafoglio **al di sotto** della frontiera è subottimale — è poss
 
 Il fondamento matematico del principio "non mettere tutte le uova in un solo paniere". Come la combinazione di asset con correlazione imperfetta riduca la varianza del portafoglio — e i limiti della diversificazione contro il rischio sistematico.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-diversification" alt="Il blocco «Sono diversificato come credo?» della scheda Rischio della Dashboard"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### ⚖️ [Asset Allocation](asset-allocation.md)
 
 Allocazione strategica vs tattica, glide path, strategie target-date e l'arte del ribilanciamento. Come decidere *quanto* di ogni asset class detenere.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="allocation-tab" alt="La scheda Allocazione della Dashboard"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### 📊 [Metriche di Rischio](../technical-analysis/risk-metrics/index.md)
 
@@ -50,6 +60,11 @@ Misure quantitative del rischio di portafoglio. Dalla deviazione standard all'in
 - **[Indice di Sortino](../technical-analysis/risk-metrics/sortino-ratio.md)** — Rendimento aggiustato per il rischio (solo il rischio di ribasso)
 - **[Max Drawdown](../technical-analysis/risk-metrics/max-drawdown.md)** — Calo massimo da picco a minimo
 - **[Volatilità](../technical-analysis/risk-metrics/volatility.md)** — Deviazione standard dei rendimenti
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-hurt" alt="Il blocco «Quanto può fare male?» della scheda Rischio della Dashboard"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 

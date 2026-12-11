@@ -195,6 +195,10 @@ Un reddito negativo non è un input errato, ma non lascia alcun rendimento da mo
 
 YOC compare nella tabella **Posizioni** condivisa, usata sia dalla scheda Posizioni della Dashboard sia dalla scheda Posizioni di ciascun broker:
 
+<div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="positions-yoc" alt="Posizioni — Rendimento sul costo">
+</div>
+
 - visibile per impostazione predefinita subito accanto a **Annualizzato**;
 - i valori disponibili, incluso lo zero esatto, sono fissati a due decimali;
 - i valori positivi non hanno un `+` iniziale;

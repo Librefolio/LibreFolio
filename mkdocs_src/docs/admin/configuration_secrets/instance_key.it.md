@@ -39,7 +39,24 @@ Un segreto per ogni installazione: LibreFolio ne deriva le proprie chiavi di cif
 
 ## 🔏 Il controllo della chiave {: #instance-key-check }
 
-Accanto alla chiave, LibreFolio conserva un **valore di controllo**: `secrets/instance.key.check` nella directory dei dati (cartella `0700`, file `0600`), una breve impronta della chiave dalla quale non è possibile risalire alla chiave. A ogni avvio confronta l'impronta della chiave che ha in quel momento con quella memorizzata: differiscono quando si avvia con **una chiave diversa da quella con cui sono stati scritti i dati** (una macchina che ha ricevuto la chiave sbagliata, un file della chiave sostituito con uno nuovo).
+Accanto alla chiave, LibreFolio conserva un **valore di controllo**: `secrets/instance.key.check` nella directory dei dati (cartella `0700`, file `0600`), una breve impronta della chiave dalla quale non è possibile risalire alla chiave.
+
+A ogni avvio confronta l'impronta della chiave che ha in quel momento con quella memorizzata: differiscono quando si avvia con **una chiave diversa da quella con cui sono stati scritti i dati** (una macchina che ha ricevuto la chiave sbagliata, un file della chiave sostituito con uno nuovo).
+
+```mermaid
+flowchart TD
+    S([LibreFolio si avvia]) --> A{LIBREFOLIO_INSTANCE_KEY_ACCEPT impostata?}
+    A -- sì --> R[Valore di controllo sostituito,<br>avviso nel log]
+    A -- no --> F{Valore di controllo memorizzato?}
+    F -- sì --> M{Stessa impronta?}
+    M -- sì --> OK[ok]
+    M -- no --> E[Errore nel log,<br>la scheda Sicurezza lo segnala]
+    F -- no --> P{Segreti dei plugin salvati,<br>e la chiave non ne legge nessuno?}
+    P -- sì --> E
+    P -- no --> W[Valore di controllo scritto]
+```
+
+Una volta memorizzato un valore di controllo, solo `LIBREFOLIO_INSTANCE_KEY_ACCEPT` lo sostituisce: senza di essa, una chiave diversa viene solo segnalata.
 
 - **Il primo avvio** scrive il file. Non lo scrive se esistono già segreti dei plugin salvati e la chiave corrente non ne legge nessuno: prenderebbe la chiave sbagliata per quella giusta. Il controllo allora segnala che la chiave non corrisponde finché non rimetti quella giusta.
 - **Con una chiave che non corrisponde**: un errore nel log all'avvio e la scheda **Sicurezza** di Impostazioni › Amministrazione lo segnala (il controllo è `platform.instance_key_check`). **L'istanza continua a funzionare**: i tuoi dati non dipendono da questa chiave, solo i segreti dei plugin salvati.

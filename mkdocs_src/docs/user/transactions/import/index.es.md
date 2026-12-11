@@ -268,7 +268,13 @@ Los importadores sin etiqueta se basan en exportaciones reales de usuarios y cub
 
 ## 🗂️ Asignación de activos {: #asset-mapping }
 
-Cada valor en tu informe debe asignarse a un activo de tu biblioteca. LibreFolio lo hace por sí solo cuando exactamente un activo coincide; para los demás, tú eliges el activo — o lo creas, rellenado desde el informe — en el panel **Resolver activos** del paso [Revisar](how-to/review.md). Hasta entonces, la fila muestra **✗ Sin resolver** y la importación espera.
+Cada valor en tu informe debe asignarse a un activo de tu biblioteca. LibreFolio lo hace por sí solo cuando exactamente un activo coincide.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="brokers" data-name="import-wizard-step4-resolution" alt="El panel Resolver activos del paso Revisar, 1 activo sin resolver: una tarjeta por cada valor leído del informe, AAPL, TSLA y NVDA asignados a un activo de la biblioteca, UNETF con el campo de búsqueda vacío" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+Para los demás, eliges el activo, o lo creas rellenado desde el informe, en el panel **Resolver activos** del paso [Revisar](how-to/review.md). Hasta entonces, la fila muestra **✗ Sin resolver** y la importación espera.
 
 ---
 
@@ -285,7 +291,12 @@ Las copias entre los archivos que importas juntos se manejan de la misma manera,
 
 ## ⛔ Antes de la fecha de apertura del bróker {: #before-opening }
 
-Si un bróker tiene una **fecha de apertura**, las filas con fecha anterior no se pueden importar; el propio día de apertura sí es válido. Si la fecha es incorrecta, corrígela desde el paso [Revisar](how-to/review.md#opening-date) y las filas se comprueban de nuevo. Sea cual sea la fecha de apertura, las fechas de las transacciones pueden remontarse hasta el año 1 y llegar hasta mañana: una fila fechada antes de 1900 pide una confirmación (suele ser un error de escritura), una fila fechada después de mañana se rechaza al guardar las filas importadas, con un mensaje como *Fecha: No posterior al 2026-10-18*, si hoy es 17 de octubre de 2026.
+Si un bróker tiene una **fecha de apertura**, las filas con fecha anterior no se pueden importar; el propio día de apertura sí es válido. Si la fecha es incorrecta, corrígela desde el paso [Revisar](how-to/review.md#opening-date), y las filas se comprueban de nuevo.
+
+Sea cual sea la fecha de apertura, las fechas de las transacciones van del año 1 a mañana:
+
+- una fila fechada antes de 1900 pide una confirmación: suele ser un error de escritura;
+- una fila fechada después de mañana se rechaza al guardar las filas importadas, con un mensaje como *Fecha: No posterior al 2026-10-18* si hoy es 17 de octubre de 2026.
 
 ---
 

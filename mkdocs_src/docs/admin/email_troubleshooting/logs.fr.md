@@ -7,8 +7,12 @@
 | Docker | `docker compose logs librefolio` |
 | Sur l'hôte | `logs/librefolio.log` dans le dossier de données ([Structure du système de fichiers](../filesystem.md)) ; le serveur l'affiche aussi dans la console |
 
-À chaque démarrage, juste après `Starting LibreFolio`, le serveur vérifie la configuration, e-mail compris ([Contrôles au démarrage](../configuration_security/startup_checks.md#startup-checks)) : une configuration inutilisable (les deux premières lignes ci-dessous), `none` vers un serveur hors de votre réseau local (une ligne), `LIBREFOLIO_PUBLIC_URL` manquant ou invalide (une ligne).
-Aucune d'elles n'empêche le démarrage.
+À chaque démarrage, juste après `Starting LibreFolio`, le serveur vérifie la configuration, e-mail compris ([Contrôles au démarrage](../configuration_security/startup_checks.md#startup-checks)). Aucun de ces contrôles n'empêche le démarrage :
+
+- une configuration inutilisable : les deux premières lignes ci-dessous ;
+- `none` vers un serveur hors de votre réseau local : une ligne ;
+- `LIBREFOLIO_PUBLIC_URL` manquant ou invalide : une ligne.
+
 Les trois mêmes contrôles se trouvent dans **Paramètres › Administration › Sécurité**, relus lorsque vous le demandez ; un constat renvoie à l'[onglet Email](../email/email_tab.md#email-tab) (voir « Sécurité » dans [Paramètres globaux](../settings/security_tab.md)).
 
 **Démarrage et envoi**
@@ -73,6 +77,11 @@ Chaque lien de réinitialisation laisse aussi une ligne `Password reset link cre
 | `Email change notice: not sent` | `warning` | L'e-mail est configuré mais ne peut pas être utilisé maintenant, la limite horaire est atteinte, une adresse n'est pas une adresse simple, ou l'envoi a échoué : `reason` et `code` indiquent de quoi il s'agit, et `recipient` (`previous` ou `new`) lequel des deux e-mails est concerné, si c'est l'un des deux. |
 | `Email change notice: the request failed` | `error` | Une erreur inattendue, avec son type dans `error` et le `user_id`, rien de plus. |
 
-Aucune de ces lignes ne contient le mot de passe SMTP, le contenu d'un e-mail, un lien ou sa partie secrète, ce que quelqu'un a saisi pour demander un lien de réinitialisation ou de vérification, ni l'adresse complète du destinataire : seulement son domaine, dans `recipient_domain`.
+Aucune de ces lignes ne contient :
+
+- le mot de passe SMTP, le contenu d'un e-mail, un lien ou sa partie secrète ;
+- ce que quelqu'un a saisi pour demander un lien de réinitialisation ou de vérification ;
+- l'adresse complète du destinataire : seulement son domaine, dans `recipient_domain`.
+
 La réponse du serveur est également masquée, car elle cite souvent l'adresse refusée : `550 5.1.1 <***@example.com>: Recipient address rejected`.
 Les lignes d'un changement d'e-mail ne nomment ni l'ancienne adresse ni la nouvelle.

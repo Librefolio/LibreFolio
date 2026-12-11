@@ -1,5 +1,10 @@
 # ![](../../../static/icons/transactions/fee.png){: width="32" style="vertical-align: middle;" } Comisiones e Impuestos ![](../../../static/icons/transactions/tax.png){: width="32" style="vertical-align: middle;" }
 
+<div class="lf-screenshot-carousel" data-carousel="fee-tax" data-carousel-interval="4000" data-show-titles="true">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="transactions" data-name="form-modal-fee" data-title='<img src="/LibreFolio/static/icons/transactions/fee.png" style="width:24px; vertical-align:-5px; margin-right:6px;"> FEE' alt="Comisión">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="transactions" data-name="form-modal-tax" data-title='<img src="/LibreFolio/static/icons/transactions/tax.png" style="width:24px; vertical-align:-5px; margin-right:6px;"> TAX' alt="Impuesto">
+</div>
+
 Las **comisiones** y los **impuestos** representan costes que reducen el valor de tu cartera. Son tipos de transacciones separados para distinguir entre los costes cobrados por el bróker y las obligaciones impuestas por el gobierno.
 
 ---

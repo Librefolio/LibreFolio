@@ -92,11 +92,15 @@ Cuando varias transacciones ocurren en la misma fecha:
     PMC = \frac{150 \times 10 + 0 \times 5}{10 + 5} = \frac{1500}{15} = 100.00
     $$
 
-    El PMC se **diluye** porque 5 unidades entraron a coste cero — un ajuste cuya sobrescritura del coste base es cero, una adición gratuita de unidades registrada manualmente. (Un airdrop no es este caso: es una [recompensa](../../instruments/transaction-types/reward.md), valorada al recibirse.) Un desdoblamiento de 3 por 2 vinculado a su evento de desdoblamiento alcanza los mismos $100.00 sin ninguna adquisición: el pool conserva sus $1,500 y los reparte entre 15 unidades.
+    El PMC se **diluye** porque 5 unidades entraron a coste cero: un ajuste cuya sobrescritura del coste base es cero, una adición gratuita registrada manualmente. Un airdrop no es este caso: es una [recompensa](../../instruments/transaction-types/reward.md), valorada al recibirse.
+
+    Un desdoblamiento de 3 por 2 vinculado a su evento de desdoblamiento alcanza los mismos $100.00 sin ninguna adquisición: el pool conserva sus $1,500 y los reparte entre 15 unidades.
 
 ## 🔄 Sobrescritura del coste base {: #cost-basis-override }
 
-Para transferencias y ajustes, LibreFolio admite una **sobrescritura del coste base**: un coste unitario, en una moneda de tu elección, que representa el coste histórico de las unidades que entran. Una transferencia o un ajuste que añade cantidad necesita una: el formulario de transacción la exige. Una [recompensa](../../instruments/transaction-types/reward.md) (ingreso en especie, como staking o un airdrop) también añade cantidad y siempre lleva un coste base declarado, su valor al recibirse; entra en el PMC como una adquisición ponderada normal a ese coste y no puede usar el modo Auto.
+Para transferencias y ajustes, LibreFolio admite una **sobrescritura del coste base**: un coste unitario, en una moneda de tu elección, que representa el coste histórico de las unidades que entran. Una transferencia o un ajuste que añade cantidad necesita una: el formulario de transacción la exige.
+
+Una [recompensa](../../instruments/transaction-types/reward.md) (ingreso en especie, como staking o un airdrop) siempre lleva un coste base declarado, su valor al recibirse. Entra en el PMC como una adquisición ponderada normal a ese coste y no puede usar el modo Auto.
 
 **Cuando se establece (modo manual):**
 
@@ -151,7 +155,9 @@ $$
 \mathrm{CB}(a,b,t) = q(a,b,t) \times \mathrm{PMC}^{T}(a,b,t)
 $$
 
-sin **ningún tipo de cambio en $t$**: es lo que se pagó y no se mueve cuando se mueven los tipos de cambio. Por lo tanto, para un activo valorado en otra moneda, el efecto del tipo de cambio queda en la ganancia/pérdida no realizada — valor de mercado al tipo del día menos el coste histórico —, donde el panel lo separa (ver [P&L período](portfolio-engine/period-pnl/by-currency.md#unrealized-change-by-currency)).
+sin **ningún tipo de cambio en $t$**: es lo que se pagó y no se mueve cuando se mueven los tipos de cambio.
+
+Por lo tanto, para un activo valorado en otra moneda, el efecto del tipo de cambio queda en la ganancia/pérdida no realizada — valor de mercado al tipo del día menos el coste histórico —, donde el panel lo separa ([P&L período](portfolio-engine/period-pnl/by-currency.md#unrealized-change-by-currency)).
 
 La moneda objetivo depende de dónde se muestra el PMC:
 
@@ -179,19 +185,34 @@ La moneda de la última adquisición es la moneda pagada por la transacción má
 
 !!! warning "Disponibilidad de tipos de cambio"
 
-    Cuando no existe un tipo de cambio en la fecha de adquisición ni antes, LibreFolio nunca cuenta ese coste como cero. Las unidades entran en el pool sin su coste y el PMC se marca como incompleto: la vista previa de transacciones no muestra PMC y enumera el par faltante con sus fechas, el panel muestra el coste promedio y el P&L no realizado de la posición como no disponibles, y el análisis de lotes deja esos días fuera de sus líneas de PMC. La interfaz advierte sobre los pares FX faltantes y ofrece acciones rápidas para añadirlos o sincronizarlos.
+    Cuando no existe un tipo de cambio en la fecha de adquisición ni antes, LibreFolio nunca cuenta ese coste como cero. Las unidades entran en el pool sin su coste y el PMC se marca como incompleto:
+
+    - la vista previa de transacciones no muestra PMC y enumera el par faltante con sus fechas;
+    - el panel muestra el coste promedio y el P&L no realizado de la posición como no disponibles;
+    - el análisis de lotes deja esos días fuera de sus líneas de PMC.
+
+    La interfaz advierte sobre los pares FX faltantes y ofrece acciones rápidas para añadirlos o sincronizarlos.
 
 ## 🎯 Dónde se usa el PMC en LibreFolio
 
+<div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="fifo-lots-wac-chart" alt="Gráfico PMC / Precio de mercado — una burbuja por lote, coloreada según el bróker de apertura, dimensionada por el valor de apertura y representada frente a la línea de precio de mercado">
+</div>
+
+El panel de lotes dibuja el PMC de cada bróker, y de todos los brókeres juntos, frente a la línea de precio de mercado, con una burbuja por lote: el coste medio y los lotes que combina, en un solo gráfico.
+
 - **Coste base**: $\text{CB}(a,b,t) = q(a,b,t) \times \text{PMC}^{T}(a,b,t)$, histórico, sin conversión en $t$
-- **P&L realizado en la VENTA**: $\text{realizado} = P_{\text{venta}} - q_{\text{vendidas}} \times \text{PMC}^{T}_{\text{antes de la venta}}$, con los ingresos $P_{\text{venta}}$ convertidos en la fecha de venta y las unidades vendidas saliendo a su coste histórico. Un ajuste saliente se realiza de la misma forma con un importe de cero, ya que no tiene valor: menos el coste histórico de sus unidades (ver [Ajustes salientes](../../instruments/transaction-types/adjustment.md#outgoing-adjustments))
+- **P&L realizado en la VENTA**: $\text{realizado} = P_{\text{venta}} - q_{\text{vendidas}} \times \text{PMC}^{T}_{\text{antes de la venta}}$, con los ingresos $P_{\text{venta}}$ convertidos en la fecha de venta y las unidades vendidas saliendo a su coste histórico
+    - Un ajuste saliente se realiza de la misma forma con un importe de cero, ya que no tiene valor: menos el coste histórico de sus unidades ([Ajustes salientes](../../instruments/transaction-types/adjustment.md#outgoing-adjustments))
 - **Descomposición del pool de efectivo**: la VENTA devuelve $C = q_{\text{vendidas}} \times \text{PMC}^{T}_{\text{antes de la venta}}$ al pool de capital
 - **Rendimiento sobre coste**: el precio medio de compra del denominador del [Rendimiento sobre coste](portfolio-engine/yield-on-cost.md)
 - **Formulario de transferencia**: sugiere automáticamente el cost_basis_override del lado receptor a partir del PMC de la posición emisora
 
 !!! warning "El PMC nunca es un precio"
 
-    El PMC es una construcción contable para el coste base. El valor de mercado usa los niveles del resolutor unificado: `MARKET → TRADE_AVG → CARRIED → MISSING`, expuestos a las filas de cartera como `MARKET_PRICE` o `LAST_TRADE_PRICE`. Solo una posición cuyo activo no tiene ninguna marca de precio — ninguna cotización, ninguna COMPRA o VENTA, ninguna [estimación del coste de transferencia](portfolio-engine/price-resolution.md#transfer-cost-estimate) todavía — se cuenta a su coste base $q \times \text{PMC}^{T}$, como una estimación declarada sin precio y sin P&L no realizado (`ESTIMATED_AT_COST`), o se deja sin valorar (`MISSING`) cuando ese coste está incompleto. Ver [Resolución de precios](portfolio-engine/price-resolution.md).
+    El PMC es una construcción contable para el coste base. El valor de mercado usa los niveles del resolutor unificado: `MARKET → TRADE_AVG → CARRIED → MISSING`, expuestos a las filas de cartera como `MARKET_PRICE` o `LAST_TRADE_PRICE` ([Resolución de precios](portfolio-engine/price-resolution.md)).
+
+    Solo una posición cuyo activo no tiene ninguna marca de precio — ninguna cotización, ninguna COMPRA o VENTA, ninguna [estimación del coste de transferencia](portfolio-engine/price-resolution.md#transfer-cost-estimate) todavía — se cuenta a su coste base $q \times \text{PMC}^{T}$, como una estimación declarada sin precio y sin P&L no realizado (`ESTIMATED_AT_COST`), o se deja sin valorar (`MISSING`) cuando ese coste está incompleto.
 
 ## ⚙️ Implementación: alcance a nivel de posición
 

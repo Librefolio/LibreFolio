@@ -96,6 +96,30 @@ Questo è utile per:
 
 ---
 
+## 🎛️ Equivalente nell'elaborazione del segnale — L'inviluppo RMS dei rendimenti {: #signal-processing-equivalent }
+
+Il segnale del grafico **Volatilità mobile** è un **rivelatore di potenza**: i rendimenti vengono elevati al quadrato, mediati da una
+finestra FIR rettangolare di $w$ osservazioni (30 per impostazione predefinita), e la radice quadrata riporta il risultato alle unità dei rendimenti. Scritta
+con la [media mobile semplice](../indicators/sma.md) $\text{MA}_w$:
+
+$$
+\sigma_t^{(w)} = \sqrt{\frac{w}{w-1}\Big(\text{MA}_w\big(R^2\big)_t - \text{MA}_w(R)_t^{\,2}\Big)} \times \sqrt{f}
+$$
+
+Sottrarre la media al quadrato elimina la parte lenta dei rendimenti (il trend), quindi ciò che si misura è l'energia delle
+fluttuazioni attorno ad essa. La finestra è un boxcar: ogni rendimento pesa allo stesso modo finché è al suo interno, e nulla dopo.
+
+!!! example "Un crollo entra ed esce dalla finestra"
+
+    Trenta rendimenti di −1% e +1% alternati, a 252 rendimenti all'anno, danno 16,1%. Si metta un giorno di −8% al posto del primo: la linea salta
+    a 28,2% e vi resta per 30 osservazioni, poi scende di colpo quando il −8% esce dalla finestra. Quel calo non è
+    la calma che ritorna — è il boxcar che dimentica.
+
+Un [ATR](../indicators/atr.md) misura la stessa ampiezza sugli intervalli di prezzo, con una finestra esponenziale che dimentica
+gradualmente anziché tutto in una volta.
+
+---
+
 ## 📐 Volatilità e Teoria del Portafoglio {: #volatility-and-portfolio-theory }
 
 La volatilità gioca un ruolo centrale nella [Teoria Moderna del Portafoglio](../index.md):

@@ -1,4 +1,4 @@
-# 📄 `docker-compose.yml` {: #docker-composeyml }
+# 📄 Il file Compose: `docker-compose.yml` {: #docker-composeyml }
 
 Definisce il servizio `librefolio` e la sua directory di dati persistenti.
 
@@ -46,15 +46,36 @@ Sopravvive ad arresto, riavvio e rimozione del container; la salvi direttamente 
 
 ## 🎮 Personalizzare `docker-compose.yml` {: #1-customizing-docker-composeyml }
 
-Le modifiche più comuni. Dopo (2)–(5), riavvia LibreFolio. Con Docker Compose, esegui `docker compose up -d`.
+Il file Compose legge queste variabili da `.env`: modificale lì, non nel file. Dopo una modifica, riavvia LibreFolio. Con Docker Compose, esegui `docker compose up -d`.
 
-| # | Cosa | Dove e come |
-| --- | --- | --- |
-| (1) | Allineare UID/GID dell'host | Ricompila l'immagine con essi: `./dev.py docker build` come l'utente che deve possedere i file, oppure `UID=1001` e `GID=1001` in `.env` e poi `docker compose build` |
-| (2) | Cambiare la porta di produzione | In `.env`: `PORT=3000` |
-| (3) | Percorso dati personalizzato | In `docker-compose.yml`, il bind mount: `./my-data:/app/backend/data/prod-docker` |
-| (4) | Tutta la configurazione | In `.env` (copiato da `.env.example`) |
-| (5) | Eseguire un altro tag dell'immagine | In `.env`: `LIBREFOLIO_IMAGE`, per esempio `LIBREFOLIO_IMAGE=ghcr.io/librefolio/librefolio:1.1.0` |
+### `PORT` {: #compose-port }
+
+La porta dell'host che raggiunge LibreFolio, per esempio `PORT=3000`. Dentro il container il server ascolta sempre su `6040`.
+
+**Predefinito**: `6040`. Vedi [`PORT`](../configuration/server.md#port).
+
+### `LIBREFOLIO_IMAGE` {: #compose-image }
+
+Il tag dell'immagine da eseguire, per esempio `LIBREFOLIO_IMAGE=ghcr.io/librefolio/librefolio:1.1.0`.
+
+**Predefinito**: `ghcr.io/librefolio/librefolio:latest` in `docker-compose.prod.yml`; `librefolio:latest`, compilata da `./dev.py docker build`, nel file del repository. I tag: [Varianti dell'immagine](../../user/installation.md#image-variants-full-and-light).
+
+### `UID`, `GID` {: #compose-uid-gid }
+
+L'utente e il gruppo che possiedono i file di dati, letti solo quando l'immagine è compilata dal file del repository. Per farli coincidere con quelli dell'host: `./dev.py docker build` come l'utente che deve possedere i file, oppure `UID=1001` e `GID=1001` in `.env`, poi `docker compose build`.
+
+**Predefinito**: `1000`. Vedi [Utente e permessi](permissions.md#user-and-permissions).
+
+### `DOCS_VARIANT` {: #compose-docs-variant }
+
+`light` compila l'immagine senza le schermate di questa documentazione; letta solo quando l'immagine è compilata dal file del repository.
+
+**Predefinito**: `full`. Le due varianti: [Varianti dell'immagine](../../user/installation.md#image-variants-full-and-light).
+
+Due modifiche non sono variabili:
+
+- 📂 **Il percorso dei dati**: il bind mount in `docker-compose.yml`, per esempio `./my-data:/app/backend/data/prod-docker`.
+- 📝 **Tutta la configurazione**: in `.env`, copiato da `.env.example` ([Variabili d'ambiente](#4-environment-variables)).
 
 Il primo account creato nel browser diventa l'amministratore: nessun comando. Per farlo creare a LibreFolio al primo avvio, da `LIBREFOLIO_ADMIN_EMAIL`: [L'amministratore iniziale](../configuration_accounts/initial_admin.md#initial-admin).
 
@@ -63,26 +84,26 @@ Il primo account creato nel browser diventa l'amministratore: nessun comando. Pe
     ```yaml
     services:
       librefolio:
-        image: ${LIBREFOLIO_IMAGE:-librefolio:latest}  # (5) Built by ./dev.py docker build
+        image: ${LIBREFOLIO_IMAGE:-librefolio:latest}  # Built by ./dev.py docker build
         build:
           context: .
           args:
-            UID: ${UID:-1000}              # (1) UID owning the data files (build time only)
-            GID: ${GID:-1000}              # (1) GID owning the data files (build time only)
+            UID: ${UID:-1000}              # UID owning the data files (build time only)
+            GID: ${GID:-1000}              # GID owning the data files (build time only)
             DOCS_VARIANT: ${DOCS_VARIANT:-full}  # light = no documentation screenshots
         container_name: librefolio
         # No 'user:' directive — entrypoint starts as root, fixes permissions,
         # then drops to the numeric LIBREFOLIO_UID:LIBREFOLIO_GID via gosu, like ./dev.py docker exec.
         restart: unless-stopped
         ports:
-          - "${PORT:-6040}:6040"           # (2) Production port — change via PORT in .env
+          - "${PORT:-6040}:6040"           # Production port — change via PORT in .env
         volumes:
-          - ./LibreFolio-data:/app/backend/data/prod-docker  # (3) Persistent data (bind mount)
-        env_file: .env                     # (4) All config from .env file
+          - ./LibreFolio-data:/app/backend/data/prod-docker  # Persistent data (bind mount)
+        env_file: .env                     # All config from .env file
         environment:
           - LIBREFOLIO_DATA_DIR=/app/backend/data/prod-docker  # Docker-specific override
           - HOST=0.0.0.0
-          - PORT=6040                      # The container's port; (2) sets the host side
+          - PORT=6040                      # The container's port; PORT in .env sets the host side
         healthcheck:
           test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:6040/api/v1/system/health')"]
           interval: 30s

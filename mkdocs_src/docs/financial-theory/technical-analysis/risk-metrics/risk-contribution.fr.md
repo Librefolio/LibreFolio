@@ -2,7 +2,7 @@
 
 La contribution au risque attribue le risque total du portefeuille aux positions individuelles, et ce que chaque position apporte n'est généralement pas la même chose que la part du portefeuille qu'elle représente.
 
-Connaître les pondérations n'apprend rien de nouveau — elles sont visibles dans le portefeuille lui-même. Savoir d'où vient le **risque** est en revanche généralement instructif, car la contribution d'une position dépend de sa volatilité et de la manière dont elle évolue conjointement avec tout le reste du portefeuille.
+Les pondérations sont visibles dans le portefeuille lui-même. D'où vient le **risque**, en revanche, ne l'est pas : la contribution d'une position dépend de sa volatilité et de la manière dont elle évolue conjointement avec tout le reste du portefeuille.
 
 ---
 
@@ -28,11 +28,24 @@ $$
 | $CCTR_i$ — composante | Cette sensibilité multipliée par la pondération effectivement détenue | *Quelle part du risque total cette position apporte-t-elle, en unités de volatilité ?* |
 | $PCTR_i$ — pourcentage | La composante en proportion de la volatilité totale | *Quelle fraction du risque du portefeuille cette position représente-t-elle ?* |
 
-La grandeur marginale est la dérivée $\partial \sigma_p / \partial w_i$ : elle décrit la **prochaine** unité de la position, et non celle déjà détenue. C'est la grandeur de composante qui décrit la position telle qu'elle se présente.
+La grandeur marginale est la dérivée $\partial \sigma_p / \partial w_i$ : elle décrit la **prochaine** unité de la position, et non celle déjà détenue. La grandeur de composante décrit la position telle qu'elle se présente.
+
+!!! example "Deux positions à parts égales"
+
+    Un actif oscille de 20 % par an, l'autre de 10 %, avec une corrélation de 0,5, chacun à une pondération de 50 %. Alors $(\Sigma w) = (0.025,\ 0.010)$ et $\sigma_p = \sqrt{0.0175} \approx 13.2\%$ :
+
+    | Position | Pondération | $MCTR$ | $CCTR$ | $PCTR$ |
+    |---|---|---|---|---|
+    | L'actif à 20 % | 50% | 18,9% | 9,4% | **71%** |
+    | L'actif à 10 % | 50% | 7,6% | 3,8% | **29%** |
+
+    La moitié de l'argent, presque les trois quarts du risque. Les deux composantes s'additionnent pour donner les 13,2 % du portefeuille.
 
 !!! info "L'annualisation est appliquée à la matrice de covariance"
 
-    Chaque entrée de $\Sigma$ est multipliée par le facteur d'annualisation observé $f$ avant que la décomposition ne soit calculée, de sorte que la volatilité du portefeuille et les trois grandeurs de contribution ressortent sur une base annuelle. Mettre une covariance à l'échelle par $f$ correspond, sous forme matricielle, à multiplier un écart-type par $\sqrt{f}$ — la même opération, et le même facteur mesuré, que dans [Volatilité](volatility.md). Voir [Annualisation observée](observed-annualization.md) pour savoir d'où vient $f$.
+    Chaque entrée de $\Sigma$ est multipliée par le facteur d'annualisation observé $f$ avant que la décomposition ne soit calculée, de sorte que la volatilité du portefeuille et les trois grandeurs de contribution ressortent sur une base annuelle.
+
+    Mettre une covariance à l'échelle par $f$ correspond, sous forme matricielle, à multiplier un écart-type par $\sqrt{f}$ — la même opération, et le même facteur mesuré, que dans [Volatilité](volatility.md). Voir [Annualisation observée](observed-annualization.md) pour savoir d'où vient $f$.
 
 ---
 
@@ -46,9 +59,9 @@ $$
 \sum_i PCTR_i = 1
 $$
 
-Il ne s'agit pas d'une approximation qui se trouve être proche, ni d'une normalisation appliquée après coup pour forcer les chiffres à tomber sur un total rond. C'est la décomposition d'Euler, et elle tient parce que $\sigma_p$ est **homogène de degré 1** en les pondérations : doubler chaque pondération double la volatilité du portefeuille. Toute fonction de ce type est reconstituée exactement par la somme de ses arguments multipliés par ses propres dérivées partielles, ce qui est précisément la somme ci-dessus.
+Il ne s'agit pas d'une approximation, ni d'une normalisation appliquée après coup pour forcer un total rond. C'est la décomposition d'Euler, et elle tient parce que $\sigma_p$ est **homogène de degré 1** en les pondérations : doubler chaque pondération double la volatilité du portefeuille. Toute fonction de ce type est reconstituée exactement par la somme de ses arguments multipliés par ses propres dérivées partielles.
 
-La conséquence pratique est la raison même pour laquelle cette métrique est publiée : parce que les parts sont exactes et totalisent 1, **une contribution en pourcentage peut être comparée directement à une pondération**. Une position représentant 10 % du portefeuille et portant 30 % du risque est un énoncé qui ne contient aucune mise à l'échelle cachée.
+Parce que les parts sont exactes et totalisent 1, **une contribution en pourcentage peut être comparée directement à une pondération**. Une position représentant 10 % du portefeuille et portant 30 % du risque est un énoncé qui ne contient aucune mise à l'échelle cachée.
 
 ---
 
@@ -63,27 +76,37 @@ C'est cette seconde raison qui fait que la contribution ne peut pas être lue su
 
 !!! tip "Là où la métrique justifie sa place"
 
-    Une petite position sur un actif volatil et étroitement lié au reste du portefeuille peut porter une part de risque plusieurs fois supérieure à sa part de capital — et la vue du portefeuille ne le montrera jamais, car la vue du portefeuille montre des pondérations. À l'inverse, une grosse position qui évolue en décalage avec tout le reste peut contribuer bien moins au risque que sa taille ne le suggère. La diversification est visible ici d'une manière qu'on ne retrouve pas dans la seule [Corrélation](correlation.md) : la corrélation indique quelles paires évoluent ensemble, cette page indique ce que cela coûte une fois les montants détenus pris en compte.
+    Une petite position sur un actif volatil et étroitement lié au reste du portefeuille peut porter une part de risque plusieurs fois supérieure à sa part de capital — et la vue du portefeuille, qui montre des pondérations, ne le montrera jamais. À l'inverse, une grosse position qui évolue en décalage avec tout le reste peut contribuer bien moins au risque que sa taille ne le suggère.
+
+    La [corrélation](correlation.md) indique quelles paires évoluent ensemble ; cette page indique ce que cela coûte une fois les montants détenus pris en compte.
+
+Dans l'onglet **Risque**, le bloc **Suis-je aussi diversifié que je le crois ?** dessine une barre par position : l'écart entre sa part de risque et sa pondération, rouge lorsqu'elle porte plus de risque que de pondération, verte lorsqu'elle en porte moins.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-diversification" alt="Le bloc Suis-je aussi diversifié que je le crois ? du tableau de bord : sous trois cartes de synthèse, une ligne par position avec une barre partant du centre, rouge vers la droite pour une position qui porte plus de risque que de pondération et verte vers la gauche pour une qui en porte moins, avec sa pondération et sa contribution au risque écrites sous la barre" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 
 ## 🧾 Ce que les entrées doivent satisfaire {: #what-the-inputs-must-satisfy }
 
-La décomposition refuse les entrées qu'elle ne peut pas décomposer honnêtement. Ce sont là des **limites déclarées de la première vague**, et non des manques laissés par omission :
+La décomposition refuse les entrées qu'elle ne peut pas décomposer honnêtement. Ce sont là des **limites déclarées** du contrat, et non des manques laissés par omission :
 
 | Exigence | Comportement en cas de violation |
 |---|---|
-| Les pondérations doivent être non négatives | Rejeté — les positions courtes sont hors du contrat de la première vague |
+| Les pondérations doivent être non négatives | Rejeté — les positions courtes sont hors du contrat |
 | La composition ne doit pas être à effet de levier | Rejeté en amont — des pondérations d'actifs supérieures à 100 % de la valeur du périmètre sont hors du contrat |
 | La matrice de covariance doit être symétrique | Rejeté, à une tolérance numérique près pour le bruit de virgule flottante |
 | Les dimensions de la matrice doivent correspondre aux pondérations | Rejeté |
 | Toutes les séries de rendements doivent partager un calendrier commun | Rejeté — la matrice de covariance est construite sur un calendrier d'observation unique |
 
-Les pondérations négatives sont refusées (`risk_contributions_from_covariance` lève une exception dans ce cas), donc toute position examinée par la décomposition est longue. Cela ne rend **pas** pour autant toutes les contributions positives. Le signe d'une contribution de composante est le signe de $(\Sigma w)_i = \sum_j \sigma_{ij} w_j$, la covariance de l'actif $i$ avec le portefeuille dans son ensemble : une position longue qui tend à évoluer **contre** le reste du portefeuille — une couverture, ou tout actif corrélé négativement au portefeuille — a $(\Sigma w)_i < 0$, et donc des contributions marginale, de composante et en pourcentage négatives, à une pondération positive.
+Les pondérations négatives sont refusées (`risk_contributions_from_covariance` lève une exception dans ce cas), donc toute position examinée par la décomposition est longue. Cela ne rend **pas** pour autant toutes les contributions positives.
 
-Une telle part négative est publiée telle que calculée : rien ne la ramène à zéro. Ce n'est pas un défaut de l'arithmétique mais son énoncé le plus simple — la position **réduit** la volatilité du portefeuille — et les parts totalisent toujours exactement $1$, celles des autres positions dépassant alors $1$ au total.
+Le signe d'une contribution de composante est le signe de $(\Sigma w)_i = \sum_j \sigma_{ij} w_j$, la covariance de l'actif $i$ avec le portefeuille dans son ensemble. Une position longue qui tend à évoluer **contre** le reste du portefeuille — une couverture — a $(\Sigma w)_i < 0$, et donc des contributions marginale, de composante et en pourcentage négatives, à une pondération positive.
 
-Les liquidités sont traitées sans apparaître du tout dans la matrice. La somme des pondérations d'actifs est égale à un moins la part de liquidités, de sorte que la volatilité calculée est déjà celle du portefeuille **entier**, liquidités comprises — et les liquidités n'apparaissent jamais comme contributrices, car une position qui ne varie pas a une contribution marginale nulle. La part de liquidités est publiée aux côtés des contributions afin que le lecteur puisse voir ce que représente le reste.
+Une telle part négative est publiée telle que calculée : rien ne la ramène à zéro. La position **réduit** la volatilité du portefeuille, et les parts totalisent toujours exactement $1$, celles des autres positions dépassant alors $1$ au total.
+
+Les liquidités sont traitées sans apparaître du tout dans la matrice. La somme des pondérations d'actifs est égale à un moins la part de liquidités, de sorte que la volatilité calculée est déjà celle du portefeuille **entier**, liquidités comprises. Les liquidités n'apparaissent jamais comme contributrices, car une position qui ne varie pas a une contribution marginale nulle ; la part de liquidités est publiée aux côtés des contributions.
 
 ---
 
@@ -104,7 +127,7 @@ La grandeur marginale répond à une autre question et c'est celle à utiliser l
 
 !!! warning "Elle décompose la volatilité, pas la perte"
 
-    Chaque grandeur de cette page est une part de la **volatilité du portefeuille**. La volatilité compte les mouvements dans les deux sens, donc une position qui contribue à hauteur de 30 % du risque n'est pas pour autant censée produire 30 % d'une quelconque perte. Les contributions à une mesure de baisse relèvent d'une autre décomposition, et ce n'est pas celle-ci. Pour savoir ce que la fluctuation capte et ne capte pas, voir [Volatilité](volatility.md).
+    Chaque grandeur de cette page est une part de la **volatilité du portefeuille**. La volatilité compte les mouvements dans les deux sens, donc une position qui contribue à hauteur de 30 % du risque n'est pas pour autant censée produire 30 % d'une quelconque perte. Les contributions à une mesure de baisse relèvent d'une autre décomposition. Pour savoir ce que la fluctuation capte et ne capte pas, voir [Volatilité](volatility.md).
 
 !!! warning "C'est un instantané de la composition actuelle"
 
@@ -112,11 +135,15 @@ La grandeur marginale répond à une autre question et c'est celle à utiliser l
 
 !!! warning "La matrice est une estimation, et elle hérite de sa fenêtre"
 
-    Les covariances sont estimées à partir d'un échantillon fini sur un calendrier commun. Une fenêtre courte, une période agitée ou un actif dont l'historique de prix est clairsemé produisent une estimation qu'une autre fenêtre ne reproduirait pas, et chaque contribution découle de cette estimation. On sait en particulier que les corrélations évoluent lorsque les marchés sont sous tension. Chaque résultat publie le nombre d'observations et la fenêtre utilisés — voir [Qualité des données](data-quality/index.md).
+    Les covariances sont estimées à partir d'un échantillon fini sur un calendrier commun. Une fenêtre courte, une période agitée ou un actif dont l'historique de prix est clairsemé produisent une estimation qu'une autre fenêtre ne reproduirait pas, et chaque contribution découle de cette estimation. Les corrélations en particulier évoluent lorsque les marchés sont sous tension.
+
+    Chaque résultat publie le nombre d'observations et la fenêtre utilisés — voir [Qualité des données](data-quality/index.md).
 
 !!! warning "Une volatilité nulle renvoie des zéros, pas un résultat absent"
 
-    Si la volatilité du portefeuille est indiscernable de zéro, les trois grandeurs de contribution sont renvoyées comme exactement nulles. C'est la réponse, pas un espace réservé : sans risque à attribuer, chaque part de ce risque n'est véritablement rien. Il est instructif de comparer avec la page [Bêta et rendement actif](beta-active-return.md), où un indice de référence sans variance produit **aucune valeur du tout** — là, la grandeur serait une division par zéro, donc il n'y a rien à signaler ; ici la grandeur existe et vaut zéro.
+    Si la volatilité du portefeuille est indiscernable de zéro, les trois grandeurs de contribution sont renvoyées comme exactement nulles. C'est la réponse, pas un espace réservé : sans risque à attribuer, chaque part de ce risque est nulle.
+
+    Sur [Bêta et rendement actif](beta-active-return.md), en revanche, un indice de référence sans variance ne produit **aucune valeur** : là, la grandeur serait une division par zéro ; ici elle existe et vaut zéro.
 
 ---
 

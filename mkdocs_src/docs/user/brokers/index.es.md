@@ -127,6 +127,15 @@ La pestaña **Posiciones** enumera lo que tienes en este bróker, en el mismo pa
 
 ## 📑 En esta sección
 
+<div class="lf-screenshot-carousel" data-carousel="broker-sections" data-carousel-interval="3000" data-show-titles="true">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="brokers" data-name="transactions-tab" data-title="Transacciones"
+         alt="La pestaña Transacciones de un bróker: Informes subidos, Ver en Transacciones, Importar y Añadir transacción encima de la lista de transacciones del bróker">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="brokers" data-name="info-tab" data-title="Información"
+         alt="La pestaña Información de un bróker: la tarjeta Detalles con las opciones de la cuenta y de trading, y la tarjeta Compartir Bróker con el indicador de propiedad y los Propietarios, los Editores y los Lectores">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="brokers" data-name="sharing-modal" data-title="Compartir"
+         alt="La ventana Compartir Bróker: el indicador de propiedad, asignado 90 % y disponible 10 %, después los Propietarios, los Editores y los Lectores, y Abandonar el bróker">
+</div>
+
 - 📥 **[Transacciones del bróker](import.md)** — añade transacciones a este bróker, importa extractos y gestiona sus informes subidos.
 - ⚙️ **[Configuración e información](info.md)** — detalles de la cuenta, opciones de trading y el panel de uso compartido.
 - 🧠 **[Exportación IA del bróker](../ai-export/broker.md)** — qué contiene una exportación de bróker y los análisis que puedes pedir a una IA.

@@ -1,7 +1,9 @@
 # 🛡️ La Content-Security-Policy {: #csp }
 
 Elle indique au navigateur ce qu'une page peut exécuter et où elle peut se connecter. LibreFolio en **applique
-toujours** une, dans chaque profil, sans aucun paramètre pour la désactiver. Dans le cas habituel, elle ne vous demande
+toujours** une, dans chaque profil, sans aucun paramètre pour la désactiver.
+
+Dans le cas habituel, elle ne vous demande
 rien : elle ne compte que lorsque quelque chose entre LibreFolio et le navigateur ajoute un script à la page
 ([Un script que vous n'avez pas envoyé](#csp-blocked-script)).
 
@@ -29,7 +31,9 @@ suivent le nouveau build : vous n'avez pas besoin de le redémarrer.
     LibreFolio. Si cette copie est inaccessible, l'aperçu affiche le lecteur PDF de votre navigateur.
 
     La seule chose que le lecteur télécharge est le texte chinois, japonais et coréen, et il le demande à votre
-    instance (`/api/v1/files/pdf-fonts/…`, pour les utilisateurs connectés uniquement). La première fois, **le
+    instance (`/api/v1/files/pdf-fonts/…`, pour les utilisateurs connectés uniquement).
+
+    La première fois, **le
     serveur** télécharge la police depuis `cdn.jsdelivr.net` (adresse et version fixes), ne la conserve que si sa somme
     de contrôle (sha256) correspond à la liste livrée avec LibreFolio, et la stocke dans `cache/pdf-fonts/` à
     l'intérieur du [répertoire de données](../filesystem.md).
@@ -87,7 +91,9 @@ Redémarrez LibreFolio. Avec Docker Compose, exécutez `docker compose up -d`.
 ## 📡 La vérification d'adresse d'un lien de partage {: #csp-address-check }
 
 Le champ **Adresse du serveur** des dialogues d'invitation et de réinitialisation de mot de passe de l'onglet
-[Utilisateurs](../users/share_link.md#server-address) ne demande pas de données à l'adresse : la politique l'en empêcherait. Il
+[Utilisateurs](../users/share_link.md#server-address) ne demande pas de données à l'adresse : la politique l'en empêcherait.
+
+Il
 charge une minuscule image transparente depuis l'adresse que vous avez saisie, `/api/v1/auth/address-probe.png`, que la
 politique autorise, et lit sa taille : une taille indique que **cette** instance répond à cette adresse, une autre
 qu'autre chose y répond.

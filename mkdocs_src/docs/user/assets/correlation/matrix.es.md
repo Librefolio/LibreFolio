@@ -16,7 +16,8 @@ Esta sección responde a *¿cuáles se mueven juntos?* — para detectar los act
 - **Un cuadrado por cada par**: azul cuando los dos activos se mueven juntos, rojo cuando se mueven en sentidos opuestos, gris cuando se mueven de forma independiente. Pasa el cursor o tócalo para ver el valor en palabras.
 - **Empieza por las dos listas**: **Los más parecidos** nombran los pares que son casi la misma exposición; **Los que se compensan** nombran los pares que se amortiguan entre sí. Una lista vacía es un hallazgo. Haz clic en un par para encontrarlo en la matriz.
 - **Un guion no es un cero**: el par no se pudo medir — por falta de historial o por un precio que nunca se movió.
-- **Los botones de orden** reorganizan la matriz; nunca cambian un valor. Los cinco están siempre ahí —por similitud, tipo, sector, región y nombre—; el que no tiene datos para la selección aparece atenuado y, al tocarlo, indica por qué: no se conoce el tipo, el sector o la región de estos activos, o sus detalles aún se están cargando o no se han cargado —recarga la página para intentarlo de nuevo.
+- **Los botones de orden** —por similitud, tipo, sector, región y nombre— reorganizan la matriz; nunca cambian un valor.
+- **Un botón de orden atenuado** no tiene datos para esta selección: no se conoce el tipo, el sector o la región de estos activos, o sus detalles aún no se han cargado. Tócalo para leer por qué; recarga la página para intentarlo de nuevo.
 - **Encima de la matriz**, una fila de insignias por tipo, sector y región indica qué contiene la selección, y cada grupo, cuántos activos abarca.
 
 ---

@@ -31,7 +31,11 @@ Après un `--recover`, la ligne décrit l’état **après cette commande** et a
 
 La ligne ne contient jamais de nom d’utilisateur, d’adresse e-mail, de chemin ni d’identifiant : qui a confirmé, le répertoire de données et la copie vérifiée n’y figurent pas. `safety_copy.at` est le moment où la restauration a été appliquée ou, avec un état illisible, la dernière modification de `.restore/previous/`.
 
-**Les codes de sortie.** `--recover previous` remet les données d’avant lorsque l’état ne peut pas être lu, avec LibreFolio arrêté ; `--recover cancel` annule la restauration en attente, avec sa copie vérifiée ; `--recover owner`, après une restauration terminée dont le compte du propriétaire a échoué, efface l’erreur et réessaie immédiatement lorsqu’aucun serveur ne sert le répertoire de données (sinon au démarrage suivant), et sort avec `5` s’il échoue de nouveau (`owner_assignment_failed`). Identique avec ou sans `--json` :
+**Les codes de sortie.** Identiques avec ou sans `--json` :
+
+- `--recover previous` remet les données d’avant lorsque l’état ne peut pas être lu, avec LibreFolio arrêté ;
+- `--recover cancel` annule la restauration en attente, avec sa copie vérifiée ;
+- `--recover owner`, après une restauration terminée dont le compte du propriétaire a échoué, efface l’erreur et réessaie immédiatement lorsqu’aucun serveur ne sert le répertoire de données (sinon au démarrage suivant), et sort avec `5` s’il échoue de nouveau (`owner_assignment_failed`).
 
 | Sortie | Quand | `error` dans la ligne |
 | --- | --- | --- |

@@ -4,6 +4,11 @@
 l'historique des prix et les détails des instruments depuis son site web public — aucun compte ni
 clé API n'est nécessaire.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="provider-borsa-italiana" alt="La section Fournisseur de la fenêtre de l'actif avec Borsa Italiana choisi"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ## 🔍 Ce qu'il propose
 
 - **Prix actuel** : le dernier prix du marché. Pour un fonds commun de placement, sa NAV —

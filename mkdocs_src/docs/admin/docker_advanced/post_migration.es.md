@@ -31,4 +31,5 @@ Orphan broker folder: broker_reports/uploaded/broker_7
 ```
 
 Cada corrección es `clean` (nada que hacer), `would_apply` (simulacro), `applied` o `failed`; también lista una copia de seguridad conservada, los errores y cada traspaso de valores enviado a un bróker eliminado, con el coste que asume o el motivo por el que se queda como está ([detalles](../cli_tools/post_migration_fixes.md#post-migration-fixes)).
+
 Código de salida `0` cuando nada falló, simulacro incluido; `1` si falló una corrección, la comprobación de integridad o la conversión de esos traspasos.

@@ -27,19 +27,15 @@ Resultado: `backup pending` no cambia nada y sale con `0`, excepto cuando no pue
 | `✅ The last restore was applied on <date> UTC: backup made by LibreFolio <version> on <date> UTC` | Completada |
 | `⚠️ The last restore was rolled back on <date> UTC, the data is as it was before: <reason> (<code>)` | Deshecha, por el motivo de la tabla de abajo |
 
-| Opción | Efecto |
-| --- | --- |
-| `--cancel` | Descarta la restauración en espera, con su copia: [más abajo](#backup-pending-unreadable) |
-| `--json` | El estado como una línea JSON, para scripts: [Para scripts](pending_scripts.md#backup-pending-json) |
-| `--recover CHOICE` | `previous`, `cancel` u `owner`, con códigos de salida fijos: [Para scripts](pending_scripts.md#backup-pending-json) |
-
 Cuando un inicio encontró una restauración en espera sin aplicarla, una línea más dice por qué, y la restauración sigue esperando:
 
 - `⚠️ At the last start a backup was running: the next start applies it (backup_running)`: una copia de seguridad estaba en curso al iniciar, por ejemplo un `backup create` desde la línea de comandos.
 - `⚠️ It was confirmed for another data directory (<path>): this one does not apply it (other_data_directory)`: el servidor encontró su directorio de datos bajo una ruta distinta de la de la confirmación, por ejemplo una copia del directorio de datos. Descártala con `--cancel` y luego ejecuta `backup restore` donde se ejecuta el servidor.
 - `⚠️ At the last start another server process was serving the data directory: restart the whole server to apply it (server_running)`: un worker se reinició mientras los demás servían (`--workers`), o hay otro servidor en el mismo directorio de datos. Reinicia todo el servidor.
 - `⚠️ The hosting provider blocked this instance: the restore waits until it is unblocked (instance_blocked)`: el proveedor de alojamiento ha bloqueado la instancia. La línea también aparece cuando el propio comando detecta el bloqueo, no solo en el último inicio.
-- En una instancia gestionada, la cuenta del propietario de la restauración tiene su propia línea: `✉️ The owner's account is set: a link to choose its password went to the owner's address`, `🔑 The owner's account kept its password and its open sessions (restore from the hosting panel)`, o, cuando falló, `❌ The owner's account could not be set (<cause>)`: `backup pending --recover owner` lo intenta de nuevo. Si no hay ninguna cuenta que tomar, `⚠️ No owner was assigned at the restore` indica que se nombre una con `./dev.py user reassign-owner <username>`.
+- En una instancia gestionada, la cuenta del propietario de la restauración tiene su propia línea: `✉️ The owner's account is set: a link to choose its password went to the owner's address`, o `🔑 The owner's account kept its password and its open sessions (restore from the hosting panel)`.
+    - Cuando falló, `❌ The owner's account could not be set (<cause>)`: `backup pending --recover owner` lo intenta de nuevo.
+    - Si no hay ninguna cuenta que tomar, `⚠️ No owner was assigned at the restore` indica que se nombre una con `./dev.py user reassign-owner <username>`.
 
 | Código | `<reason>` | Qué hacer |
 | --- | --- | --- |
@@ -50,7 +46,43 @@ Cuando un inicio encontró una restauración en espera sin aplicarla, una línea
 
 Una reversión también elimina los datos restaurados y la copia: para volver a intentarlo, ejecuta `backup restore` de nuevo. Si incluso volver a los datos anteriores falla (disco, permisos), LibreFolio no arranca: el registro contiene `The data directory is half restored: the restore could not be undone, and LibreFolio does not start on it`, y cada inicio lo intenta de nuevo.
 
+---
+
+## ⚙️ Opciones {: #pending-options }
+
+### `--cancel` {: #pending-cancel }
+
+Descarta la restauración en espera, con su copia: [más abajo](#backup-pending-unreadable).
+
+**Valor predeterminado**: desactivado: el comando solo muestra el estado.
+
+### `--json` {: #pending-json }
+
+El estado como una línea JSON, para scripts: [Para scripts](pending_scripts.md#backup-pending-json).
+
+**Valor predeterminado**: desactivado: líneas para una persona.
+
+### `--recover CHOICE` {: #pending-recover }
+
+`previous`, `cancel` u `owner`, con códigos de salida fijos: [Para scripts](pending_scripts.md#backup-pending-json).
+
+**Valor predeterminado**: ninguno.
+
+---
+
 ## 🧩 Un estado de restauración ilegible {: #backup-pending-unreadable }
+
+```mermaid
+flowchart LR
+    U["Estado ilegible"] --> Q{"motivo"}
+    Q -- io --> P["Devolver .restore/<br/>al usuario de LibreFolio"]
+    P --> A["backup pending<br/>de nuevo"]
+    Q -- not_a_file<br/>invalid --> S["Detener LibreFolio"]
+    S --> R["--recover previous"]
+    R --> N["Iniciar LibreFolio,<br/>o restaurar de nuevo"]
+```
+
+Un problema de permisos a menudo se arregla en el sitio; cualquier otra cosa significa que LibreFolio no puede fiarse de lo que escribió, así que vuelve a los datos que guardó.
 
 El estado de la restauración, `.restore/restore.json`, puede volverse ilegible: propietario o permisos cambiados, un error de disco, un enlace o una carpeta en su lugar, contenido que LibreFolio no escribió. Puede que una restauración se haya detenido a mitad, y LibreFolio no sabe qué datos contiene. `backup pending` lo dice y sale con `1`:
 
@@ -61,16 +93,25 @@ El estado de la restauración, `.restore/restore.json`, puede volverse ilegible:
 👉 Stop LibreFolio, then run ./dev.py backup pending --recover previous: it puts the data of before back.
 ```
 
-`<reason>` es `io` (el sistema de archivos lo rechaza: devuelve `.restore/` y sus archivos al usuario que ejecuta LibreFolio, luego ejecuta `backup pending` de nuevo, lo que puede bastar), `not_a_file` o `invalid`. Mientras el estado no se pueda leer, no se elimina ninguna copia comprobada, ni por la limpieza del servidor ni desde Configuración › Administración › Copia de seguridad, y no se puede confirmar ninguna restauración.
+`<reason>` es `io` (el sistema de archivos lo rechaza: devuelve `.restore/` y sus archivos al usuario que ejecuta LibreFolio, luego ejecuta `backup pending` de nuevo, lo que puede bastar), `not_a_file` o `invalid`.
 
-**`--recover previous`**, con LibreFolio detenido, devuelve los datos de antes desde las carpetas: cada carpeta guardada en `.restore/previous/` vuelve a su sitio, y la que reemplaza va a `.restore/failed/`. Una restauración completada no guardó datos anteriores: sus datos se quedan. El estado ilegible se conserva como `.restore/restore.json.unreadable-<date>` para echarle un vistazo, y nunca se vuelve a leer. Luego inicia LibreFolio con los datos de antes, o restaura una copia de seguridad de nuevo con `backup restore`. Con LibreFolio en marcha se detiene con `(restore_in_use)`, código de salida `5`; sin estado de restauración, con `(restore_nothing_to_recover)`, código de salida `3`; con un estado legible, con `(choice_not_valid)`, código de salida `4` ([Para scripts](pending_scripts.md#backup-pending-json)). Ejecutado dos veces, la segunda ejecución no cambia nada.
+Mientras el estado no se pueda leer, no se elimina ninguna copia comprobada, ni por la limpieza del servidor ni desde Configuración › Administración › Copia de seguridad, y no se puede confirmar ninguna restauración.
+
+**`--recover previous`**, con LibreFolio detenido, devuelve los datos de antes desde las carpetas: cada carpeta guardada en `.restore/previous/` vuelve a su sitio, y la que reemplaza va a `.restore/failed/`. Una restauración completada no guardó datos anteriores: sus datos se quedan.
+
+- 🔍 El estado ilegible se conserva como `.restore/restore.json.unreadable-<date>` para echarle un vistazo, y nunca se vuelve a leer.
+- ▶️ Luego inicia LibreFolio con los datos de antes, o restaura una copia de seguridad de nuevo con `backup restore`.
+- ⛔ Con LibreFolio en marcha se detiene con `(restore_in_use)`, código de salida `5`; sin estado de restauración, con `(restore_nothing_to_recover)`, código de salida `3`; con un estado legible, con `(choice_not_valid)`, código de salida `4` ([Para scripts](pending_scripts.md#backup-pending-json)).
+- 🔁 Ejecutado dos veces, la segunda ejecución no cambia nada.
 
 **`--cancel`**, lo mismo que `--recover cancel` pero con los códigos de salida de abajo, descarta la restauración en espera con su copia comprobada, quienquiera que la haya confirmado:
 
 | Resultado | Imprime | Salida |
 | --- | --- | --- |
 | Descartada | `✅ The restore waiting for the next start was dropped, with its copy: the data stays as it is` | `0` |
-| Descartada, copia no eliminada (permisos, disco) | `✅ The restore waiting for the next start was dropped: the data stays as it is` y `⚠️ Its checked copy could not be removed: it goes when its check expires`. Con un error, el registro de arriba contiene `The copy of a cancelled restore could not be removed: it goes when its check expires`; una copia dejada sin error, como una con una carpeta de solo lectura, no tiene ninguno. LibreFolio lo intenta de nuevo en su primer inicio cuando la comprobación tiene 24 horas | `0` |
+| Descartada, copia no eliminada (permisos, disco) | `✅ The restore waiting for the next start was dropped: the data stays as it is` y `⚠️ Its checked copy could not be removed: it goes when its check expires` | `0` |
 | No se puede descartar, por un error del sistema de archivos anterior (el bloqueo, o eliminar el estado) | `❌ The restore could not be cancelled: <reason>. It still waits for the next start (restore_cancel_failed)` | `1` |
 | Estado ilegible | La línea `restore_state_unreadable` de `backup pending` | `1` |
 | Ninguna restauración en espera, o una ya en aplicación | `❌ No restore waits for the next start: nothing to cancel (restore_not_pending)` | `1` |
+
+Cuando la copia no se elimina, LibreFolio lo intenta de nuevo en su primer inicio cuando la comprobación tiene 24 horas. Con un error, el registro de arriba contiene `The copy of a cancelled restore could not be removed: it goes when its check expires`; una copia dejada sin error, como una con una carpeta de solo lectura, no tiene ninguno.

@@ -1,6 +1,6 @@
 # 💰 P&L — el dinero que has ganado {: #pnl-mode }
 
-**P&L** representa tu **P&L total** (NAV menos capital depositado): cuánto dinero ha ganado realmente la cartera desde su inicio. Hacer zoom no reinicia el conteo en cero.
+La vista **P&L** del [gráfico de Crecimiento](growth.md) representa tu **P&L total** (NAV menos capital depositado): cuánto dinero ha ganado realmente la cartera desde su inicio. Hacer zoom no reinicia el conteo en cero.
 
 Un segundo interruptor, en la esquina superior izquierda del gráfico, elige cómo dibujarlo (solo iconos en un gráfico estrecho):
 
@@ -12,8 +12,7 @@ Un segundo interruptor, en la esquina superior izquierda del gráfico, elige có
 
 ## Línea — P&L acumulado {: #pnl-line }
 
-- La línea es **verde por encima de cero y roja por debajo**.
-- Una **línea gris discontinua** marca el P&L del primer día de la vista: la brecha hasta ella es lo que has ganado o perdido desde el borde izquierdo.
+La brecha hasta la línea discontinua es lo que has ganado o perdido desde el borde izquierdo del gráfico.
 
 <div class="lf-screenshot-carousel" style="margin: 1.5rem 0 2.5rem 0;">
   <div class="lf-screenshot-carousel-item is-active chart-crop-container" alt="El gráfico Crecimiento de la cartera en modo P&L, vista Línea: la línea del P&L total en verde, la línea gris discontinua en el P&L del primer día de la vista y una línea discontinua por bróker">
@@ -21,12 +20,13 @@ Un segundo interruptor, en la esquina superior izquierda del gráfico, elige có
   </div>
 </div>
 
-**Líneas por bróker.** Con dos o más brókeres en el ámbito, cada bróker recibe una línea discontinua y una fila en la información emergente con su parte del total; las partes suman el total cada día. La línea de un bróker es el P&L generado mientras el valor estuvo en ese bróker: mover dinero o valores entre dos de tus brókeres no es ni una ganancia ni una pérdida, así que ninguna línea da un salto cuando llega una transferencia.
+**Líneas por bróker.** Con dos o más brókeres en el ámbito, la línea discontinua de cada bróker es su parte del total, y las partes suman el total cada día. La línea de un bróker es el P&L generado mientras el valor estuvo en ese bróker: mover dinero o valores entre dos de tus brókeres no es ni una ganancia ni una pérdida, así que ninguna línea da un salto cuando llega una transferencia.
 
 - **En tránsito** — hasta que llega la transferencia, el valor y sus movimientos de precio o de tipo de cambio permanecen con el bróker del que salió.
 - **Porcentajes de propiedad distintos** — cuando los dos brókeres tienen distintos [porcentajes de propiedad](../../brokers/sharing.md), la línea receptora mantiene un escalón el día de la llegada: el mismo escalón que muestra el total.
 - **Sin valor el día de la llegada** — si falta un tipo de cambio, o el valor aún no tiene precio y no se registró ningún coste en su llegada, el salto se mantiene: no se adivina nada. Un valor sin precio alguno se mueve al coste que el bróker receptor registra para él, el valor que LibreFolio le da allí; si parte de lo que ese bróker pagó por el activo ya era desconocida, su propia línea asume la brecha.
-- **Brókeres fuera de la vista** — en la página de un bróker, o con el filtro de bróker activado, los valores enviados a un bróker fuera de la vista o recibidos de él cuentan como capital a su valor de mercado de ese día —a su coste si no tienen precio alguno—, no como una ganancia o una pérdida; el dinero cuenta como un depósito o un retiro. Cuando se elimina el otro bróker de una transferencia, la mitad que queda ya no es una transferencia: los valores pasan a ser un ajuste, contado como capital a su coste en lugar de a su valor de mercado, y el dinero, un depósito o un retiro (consulta [Editar o eliminar un bróker](../../brokers/index.md)). Solo los valores enviados cuyo coste medio necesita un tipo de cambio que falta siguen siendo una transferencia, contada a valor de mercado.
+- **Brókeres fuera de la vista** — en la página de un bróker, o con el filtro de bróker activado, los valores enviados a un bróker fuera de la vista o recibidos de él cuentan como capital a su valor de mercado de ese día —a su coste si no tienen precio alguno—, no como una ganancia o una pérdida; el dinero cuenta como un depósito o un retiro.
+- **El otro bróker eliminado** — la mitad que queda ya no es una transferencia: los valores pasan a ser un ajuste, contado como capital a su coste en lugar de a su valor de mercado, y el dinero, un depósito o un retiro (consulta [Editar o eliminar un bróker](../../brokers/index.md)). Solo los valores enviados cuyo coste medio necesita un tipo de cambio que falta siguen siendo una transferencia, contada a valor de mercado.
 
 Con un solo bróker, o en la página de un bróker, solo se dibuja el total.
 

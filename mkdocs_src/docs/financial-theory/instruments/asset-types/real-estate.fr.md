@@ -34,14 +34,14 @@ La règle porte sur ce que le prêt finance, et non sur la plateforme. En cas de
 
 ## 📊 Comment cela fonctionne
 
-### 🏗️ Crowdfunding immobilier — `CROWDFUND_REAL_ESTATE`
+### ![](../../../static/icons/asset-types/crowdfunding-real-estate.png){: width="24" style="vertical-align: middle;" } Crowdfunding immobilier — `CROWDFUND_REAL_ESTATE`
 
 1. Une plateforme référence un projet immobilier nécessitant un financement
 2. Plusieurs investisseurs contribuent de petits montants (500 €–10 000 € typiquement)
 3. Le projet verse des intérêts sur le capital investi
 4. À l'échéance, le principal est remboursé (si le projet aboutit)
 
-### 💸 Prêt P2P — `CROWDFUND`
+### ![](../../../static/icons/asset-types/crowdfunding.png){: width="24" style="vertical-align: middle;" } Prêt P2P — `CROWDFUND`
 
 1. Les emprunteurs — consommateurs ou entreprises — demandent des prêts via une plateforme
 2. Les investisseurs financent des portions de prêts

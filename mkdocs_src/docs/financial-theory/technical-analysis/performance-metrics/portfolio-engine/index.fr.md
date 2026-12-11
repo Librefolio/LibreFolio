@@ -2,13 +2,39 @@
 
 ## 💡 Vue d'ensemble
 
-Cette page définit formellement le modèle mathématique qui sous-tend le moteur de calcul de portefeuille de LibreFolio. Toutes les autres pages de métriques ([NAV](nav.md), [Valeur comptable](book-value.md), [P&L période](period-pnl/index.md), [Rendement sur coût](yield-on-cost.md), [PRU](../weighted-average-cost.md), [Capital versé](deposited-capital/index.md)) font référence à cette page pour leurs règles de calcul précises.
+Ces pages définissent formellement le modèle mathématique qui sous-tend le moteur de calcul de portefeuille de LibreFolio. Les pages de métriques ([NAV](nav.md), [Valeur comptable](book-value.md), [P&L période](period-pnl/index.md), [Rendement sur coût](yield-on-cost.md), [PRU](../weighted-average-cost.md), [Capital versé](deposited-capital/index.md)) en tirent leurs règles de calcul.
+
+```mermaid
+flowchart LR
+    TX["Transactions,<br>cotations, taux FX"] --> RP["§9 Un rejeu quotidien"]
+    RP --> MK["§2 Prix de valorisation"]
+    RP --> WAC["§4 Pool PRU"]
+    MK --> PS["§3 État de position"]
+    WAC --> PS
+    RP --> CP["§6 Pools de trésorerie K, R, W"]
+    PS --> AG["§5 NAV et valeur comptable"]
+    CP --> AG
+    PS --> PC["§7–8 Contribution de période,<br>réalisé"]
+    AG --> L2["§10 Métriques de performance"]
+```
+
+Le rejeu est l'unique passage dans le temps : chaque état qu'il retourne est lu selon les mêmes règles jour par jour. Les métriques du §10 viennent après lui et ne le réalimentent jamais.
+
+| Section | Page |
+|---|---|
+| §1 | [Notation et ensembles](#1-notation-and-sets), ci-dessous |
+| §2–§4 | [Valorisation et état de la position](position-state.md) |
+| §5 | [Agrégation du portefeuille](portfolio-aggregation.md) |
+| §6 | [Modèle de trésorerie à trois pools](cash-pools.md) |
+| §7–§8 | [Contribution de période et gain/perte réalisé](period-contribution.md) |
+| §9 | [Un rejeu quotidien](daily-replay.md) |
+| §10 | [Métriques de performance (couche 2)](#10-performance-metrics-layer-2), ci-dessous |
 
 ---
 
-## 📐 1. Notation et ensembles {: #1-notation-and-sets }
+## 📐 Notation et ensembles {: #1-notation-and-sets }
 
-<span id="1-notation-et-ensembles"></span>
+*§1 du modèle.*
 
 | Symbole | Signification |
 |--------|---------|
@@ -23,9 +49,9 @@ Cette page définit formellement le modèle mathématique qui sous-tend le moteu
 
 ---
 
-## 📐 10. Métriques de performance (couche 2) {: #10-performance-metrics-layer-2 }
+## 📐 Métriques de performance (couche 2) {: #10-performance-metrics-layer-2 }
 
-<span id="10-metriques-de-performance-couche-2"></span>
+*§10 du modèle.*
 
 Calculées **après** les états quotidiens, comme une passe séparée :
 

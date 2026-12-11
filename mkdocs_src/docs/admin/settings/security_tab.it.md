@@ -4,7 +4,7 @@
 Non è la categoria 🛡️ **Sicurezza** delle Impostazioni globali, che contiene **Registrazione** e **Richiedi verifica email**.
 
 <div class="screenshot-container" style="max-width: 800px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="settings" data-name="security" alt="The Security tab: the findings, then the passed checks"
+    <img class="gallery-img" data-category="settings" data-name="security" alt="La scheda Sicurezza: i rilevamenti, poi i controlli superati"
          style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
@@ -31,7 +31,7 @@ Ogni rilevamento indica cosa non va, con un'icona e un colore: ❌ un **errore**
 | Link nelle email | ℹ️ L'email funziona, ma `LIBREFOLIO_PUBLIC_URL` non è impostata. ⚠️ `LIBREFOLIO_PUBLIC_URL` non può essere usata all'inizio di un link | **Apri la scheda Email** |
 | Segreti dei plugin | ❌ I segreti dei plugin a livello di istanza non possono essere letti con la chiave dell'istanza | **Apri le impostazioni dei plugin**, in **Impostazioni › Plugin** |
 | Controllo della chiave | ❌ La chiave dell'istanza non è quella con cui sono stati scritti i dati di questa istanza: rimetti la chiave giusta, oppure accetta quella nuova di proposito ([Il controllo della chiave](../configuration_secrets/instance_key.md#instance-key-check)) | **Apri le impostazioni dei plugin**, in **Impostazioni › Plugin** |
-| Registrazione aperta, controllata dal tuo browser | ⚠️ **Registrazione** è **Aperta** e hai raggiunto LibreFolio a un indirizzo esterno alla tua rete locale, come per [l'avviso sopra le pagine](registration.md#open-registration-warning) | **Cambia chi può registrarsi**, in **Impostazioni globali**. **Nessun link** quando `LIBREFOLIO_REGISTRATION` imposta la modalità: il rilevamento indica invece quella variabile |
+| Registrazione aperta, controllata dal tuo browser | ⚠️ **Registrazione** è **Aperta** e hai raggiunto LibreFolio a un indirizzo esterno alla tua rete locale, come per [l'avviso sopra le pagine](registration.md#open-registration-warning) | **Cambia chi può registrarsi**, in **Impostazioni globali**. Nessun link quando `LIBREFOLIO_REGISTRATION` imposta la modalità: il rilevamento indica invece quella variabile |
 | Uno script bloccato, controllato dal tuo browser | ⚠️ Uno script che LibreFolio non ha inviato, aggiunto da un proxy, una CDN o un'estensione del browser, è stato bloccato in questa scheda del browser: il rilevamento ne indica le fonti. Scompare quando chiudi la scheda del browser. Non si corregge sul server, ma nel proxy, nella CDN o nell'estensione: [Uno script che non hai inviato](../configuration_security/csp.md#csp-blocked-script) | — |
 
 Ogni riga ha un pulsante di aiuto, scelto in base a chi può risolvere il controllo:
@@ -48,13 +48,19 @@ I rilevamenti senza link si correggono nella configurazione del server (**file `
 
 **Sicurezza** mostra quanti errori e avvisi elenca; **Amministrazione** mostra lo stesso numero, visibile da ogni scheda delle Impostazioni. Le informazioni vengono elencate ma mai conteggiate: con sole informazioni non c'è alcun numero, e la scheda non dice *Nulla richiede la tua attenzione.* neppure.
 
-Fuori dalle Impostazioni, lo stesso conteggio ti segue in ogni pagina, come un punto sulla riga di connessione in fondo alla barra laterale: rosso con almeno un errore, ambra con soli avvisi, nessuno con sole informazioni. Fai clic sulla riga: dopo il suo motivo, i dettagli rimandano a questa scheda con il conteggio, ad esempio **2 avvisi di sicurezza**, errori inclusi. Su un telefono, anche il pulsante del menu porta il punto. Come appare: [Avvisi di sicurezza per gli amministratori](../../user/connection-security.md#security-warnings).
+Fuori dalle Impostazioni, lo stesso conteggio ti segue in ogni pagina, come un punto sulla riga di connessione in fondo alla barra laterale: rosso con almeno un errore, ambra con soli avvisi, nessuno con sole informazioni.
+
+Fai clic sulla riga: dopo il suo motivo, i dettagli rimandano a questa scheda con il conteggio, ad esempio **2 avvisi di sicurezza**, errori inclusi. Su un telefono, anche il pulsante del menu porta il punto. Come appare: [Avvisi di sicurezza per gli amministratori](../../user/connection-security.md#security-warnings).
 
 ---
 
 ## 🔄 Quando controlla {: #security-refresh }
 
-LibreFolio legge i controlli una volta, appena si apre nel tuo browser, qualunque sia la pagina: è la riga di connessione della barra laterale a richiederli, così il punto e il numero sulla scheda ci sono già quando apri **Impostazioni**. Se quella lettura non riesce, aprire **Impostazioni** riprova. I controlli restano gli stessi mentre usi l'app: dopo aver modificato la configurazione del server (file `.env`) e riavviato, fai clic su **Controlla di nuovo**, in cima alla scheda, oppure ricarica la pagina. Il rilevamento della registrazione aperta segue subito **Registrazione**: salvarla nelle Impostazioni globali aggiorna l'elenco, il numero e il punto.
+LibreFolio legge i controlli una volta, appena si apre nel tuo browser, qualunque sia la pagina: è la riga di connessione della barra laterale a richiederli, così il punto e il numero sulla scheda ci sono già quando apri **Impostazioni**. Se quella lettura non riesce, aprire **Impostazioni** riprova.
+
+I controlli restano gli stessi mentre usi l'app: dopo aver modificato la configurazione del server (file `.env`) e riavviato, fai clic su **Controlla di nuovo**, in cima alla scheda, oppure ricarica la pagina.
+
+Il rilevamento della registrazione aperta segue subito **Registrazione**: salvarla nelle Impostazioni globali aggiorna l'elenco, il numero e il punto.
 
 - ⏳ Fino alla prima risposta, la scheda mostra righe segnaposto.
 - ⚠️ Quando i controlli non possono essere letti, la scheda dice *Impossibile caricare i controlli di sicurezza.*, con **Riprova**. Dopo un **Controlla di nuovo** non riuscito, gli ultimi risultati restano elencati sotto.
@@ -63,4 +69,6 @@ LibreFolio legge i controlli una volta, appena si apre nel tuo browser, qualunqu
 
 ## ✅ Controlli superati {: #security-passed }
 
-Senza rilevamenti, la scheda dice *Nulla richiede la tua attenzione.* Sotto i rilevamenti, una sezione compressa, **N controlli superati**, elenca i controlli superati, ciascuno con la propria frase (ad esempio *Le sessioni sono firmate con una chiave impostata dall'amministratore.*): fai clic per espanderla. L'email disattivata, o inviata non crittografata a un server della tua rete, conta come superata e lo dice lì.
+Senza rilevamenti, la scheda dice *Nulla richiede la tua attenzione.*
+
+Sotto i rilevamenti, una sezione compressa, **N controlli superati**, elenca i controlli superati, ciascuno con la propria frase (ad esempio *Le sessioni sono firmate con una chiave impostata dall'amministratore.*): fai clic per espanderla. L'email disattivata, o inviata non crittografata a un server della tua rete, conta come superata e lo dice lì.

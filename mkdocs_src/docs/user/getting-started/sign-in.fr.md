@@ -1,24 +1,28 @@
 # 🔐 2. Connexion
 
-Après votre inscription, vous revenez à la page de connexion. Connectez-vous avec votre nom d'utilisateur (ou votre e-mail) et votre
-mot de passe. Saisissez votre nom d'utilisateur exactement comme vous l'avez choisi, majuscules comprises. Si votre nom d'utilisateur contient
-un `@`, connectez-vous plutôt avec votre adresse e-mail.
-Si LibreFolio vous a demandé de confirmer votre adresse e-mail, ouvrez d'abord le lien qu'il vous a envoyé par e-mail
-: voir [Si LibreFolio vous demande de confirmer votre adresse e-mail](register.md#verify-email).
+Après votre inscription, vous revenez à la page de connexion.
 
 <div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="auth" data-name="01-login" alt="Page de connexion" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="auth" data-name="01-login"
+         alt="La carte de connexion : le champ Nom d'utilisateur ou Email, le champ Mot de passe, Mot de passe oublié ?, le bouton Connexion et le lien S'inscrire ici">
 </div>
 
-Sous la carte, comme sur chaque page de connexion, une ligne affiche les [mentions légales](../settings/about/index.md#legal-notice)
-de votre instance.
+1. Saisissez votre nom d'utilisateur exactement comme vous l'avez choisi, majuscules comprises, ou votre adresse e-mail.
+2. Saisissez votre mot de passe et cliquez sur **Connexion**.
+
+Si LibreFolio vous a demandé de confirmer votre adresse e-mail, ouvrez d'abord le lien qu'il vous a envoyé par e-mail :
+voir [Si LibreFolio vous demande de confirmer votre adresse e-mail](register.md#verify-email). Sous la carte, comme sur chaque page
+de connexion, une ligne affiche les [mentions légales](../settings/about/index.md#legal-notice) de votre instance.
 
 !!! note "Trop de tentatives de connexion"
 
-    Après 10 mots de passe erronés en 15 minutes pour le même nom d'utilisateur ou la même adresse e-mail depuis une adresse IP, ou 50 depuis cette adresse IP,
-    la page de connexion depuis celle-ci indique *Trop de tentatives de connexion : attendez quelques minutes et réessayez.*
-    Jusqu'à la fin de l'attente, même le bon mot de passe est refusé : attendez jusqu'à 15 minutes, puis
-    connectez-vous. Votre administrateur peut aussi vous laisser entrer immédiatement en redémarrant LibreFolio.
+    Après 10 mots de passe erronés en 15 minutes pour le même nom d'utilisateur ou la même adresse e-mail depuis une adresse IP, ou 50 depuis cette adresse IP, la page indique *Trop de tentatives de connexion : attendez quelques minutes et réessayez.* Même le bon mot de passe est alors refusé pendant 15 minutes au plus.
+
+    Votre administrateur peut aussi vous laisser entrer immédiatement, en redémarrant LibreFolio.
+
+??? info "Données d'une version antérieure"
+
+    Un compte peut avoir un nom d'utilisateur contenant un `@`, comme `anna@example.com`. Connectez-vous plutôt avec votre adresse e-mail.
 
 ---
 
@@ -58,3 +62,14 @@ e-mail.
   qu'il a été retiré, demandez-en un nouveau : chaque nouveau lien retire ceux envoyés avant lui.
 - 🚪 La définition du nouveau mot de passe déconnecte votre compte sur tous les appareils : reconnectez-vous avec le nouveau
   mot de passe sur chacun d'eux.
+
+---
+
+## 🔗 Voir aussi
+
+- 🔑 **[Changer le mot de passe](../settings/profile/password.md)** — Changez-le depuis votre Profil une fois connecté
+
+<nav class="lf-step-nav" markdown>
+[← 1. Créez votre compte](register.md){ .lf-step-nav__prev }
+[3. Configuration d'accueil et visite rapide →](welcome.md){ .lf-step-nav__next }
+</nav>

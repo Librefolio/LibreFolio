@@ -45,7 +45,7 @@ Le **commissioni** non fanno parte dell'acquisto né del lotto. Una commissione 
 Quando vendi, LibreFolio abbina la vendita ai lotti esistenti usando il **FIFO** (First In, First Out) per determinare:
 
 $$
-\text{Realized P\&L} = Q_{matched} \times (P_{sell} - P_{buy})
+\text{Realized P}\&\text{L} = Q_{matched} \times (P_{sell} - P_{buy})
 $$
 
 Le commissioni **non** vengono sottratte in questa cifra: sono allocate ai lotti e riportate separatamente. Per una posizione short il segno è invertito, e quando le valute di acquisto e di vendita differiscono il P&L realizzato non viene calcolato (resta vuoto).

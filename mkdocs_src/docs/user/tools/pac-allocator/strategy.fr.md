@@ -1,55 +1,78 @@
-# 🧠 Stratégie et calcul
+# 🧠 4. Stratégie et calcul
+
+Les dernières étapes indiquent combien le plan peut dépenser pour se rapprocher des cibles, comment vérifier le brouillon et comment lancer le calcul.
 
 ## 🧠 Stratégie
 
-La stratégie est **Proportionnelle** : uniquement des achats, elle ne vend rien.
+La stratégie est **Proportionnelle** : elle achète de façon à ce que l’argent que vous investissez se répartisse entre les Actifs le plus près possible de vos cibles. Elle achète uniquement ; elle ne vend jamais.
 
-Parmi tous les plans d'achat qui respectent vos paramètres, elle choisit le meilleur avec une
-cascade de critères, chacun ne décidant qu'entre les plans encore à égalité sur les précédents :
+Choisissez la **Fidélité à la cible** : combien le plan peut dépenser pour se rapprocher des cibles.
 
-1. **Proximité des cibles (distance L2)** : la plus petite distance
+| Niveau | Ce que fait le plan |
+|---|---|
+| **Attentif aux coûts** | Ne bouge que pour les écarts importants |
+| **Équilibré** (par défaut) | Un juste milieu |
+| **Fidèle à la cible** | Bouge aussi pour les petits écarts |
+| **La cible avant tout** | Paie n’importe quel coût pour se rapprocher |
+| **Personnalisée** | Vous saisissez combien vous acceptez de dépenser pour la ligne de référence du tableau ci-dessous |
+
+### 💰 Coût maximal acceptable
+
+Le tableau convertit la fidélité en argent. Chaque ligne correspond à une somme d’argent au mauvais endroit ; chaque cellule est le maximum que le plan peut dépenser pour la remettre là où les cibles la veulent. Si la remettre coûte plus cher, le plan laisse l’écart.
+
+- La ligne de **référence** est un chiffre rond, une puissance de dix de 10 à 10 000 (de 1 000 à 1 000 000 dans une devise sans centimes, comme le yen) : celle qui est la plus proche de 5 % de la base des cibles. Sur une base très petite ou très grande, elle reste à la première ou à la dernière de ces puissances.
+- Les autres lignes sont un cinquième, la moitié et le double de la référence.
+- Avec **Personnalisée**, le montant que vous saisissez est la cellule de la ligne de référence. **La cible avant tout** n’a pas de colonne : elle n’a pas de maximum.
+
+!!! example "Une base de 47 000 €"
+
+    Les lignes sont 200, 500, 1 000 et 2 000 €. Avec **Équilibré**, remettre 1 000 € sur la cible vaut au plus 42,55 € ; avec **Attentif aux coûts**, 10,64 € ; avec **Fidèle à la cible**, 170,21 €.
+
+Ainsi, le tableau n’est pas un budget que le plan dépense : c’est le prix au-delà duquel le plan préfère l’écart au coût.
+
+??? info "📐 Le score que le plan minimise"
+
+    Parmi tous les plans qui respectent vos paramètres, le calcul choisit celui qui a le score le plus bas
 
     $$
-    D = \sum_i \big(V_i - w_i\,R\big)^2
+    J = \lambda\,\frac{D}{R} + C
     $$
 
-    où $V_i$ est la valeur de l'actif $i$ après le plan, $w_i$ son poids cible,
-    et $R$ la **Base des cibles** : les liquidités que vous avez choisies et qui peuvent atteindre
-    un courtier où elles peuvent acheter (dans un PAC, rien n'est déjà investi). Donc
-    $w_i\,R$ est la valeur idéale de l'actif $i$. Les valeurs sont dans la devise de
-    valorisation, au prix de cotation, sans frais ni marge sur le prix. Le carré fait que les
-    grands écarts pèsent davantage, et $D$ est mesuré en argent au carré, par exemple EUR².
+    - $R$ est la **Base des cibles** : les liquidités que vous avez choisies et qui peuvent atteindre un Courtier où elles peuvent être utilisées pour acheter.
+    - $D$ est la distance aux cibles, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, avec $V_i$ la valeur de l’Actif $i$ après le plan, $w_i$ sa cible et $N$ la partie de la base qui n’aboutit à aucun Actif. Les valeurs sont au prix de cotation, sans frais ni marge. $D/R$ est la **Distance en argent** du résultat.
+    - $C$ représente les **Frais et commissions** : frais, spreads de change, marges sur le prix et arrondis.
+    - $\lambda$ vaut $1/4$ pour **Attentif aux coûts**, $1$ pour **Équilibré**, $4$ pour **Fidèle à la cible** ; pour **Personnalisée**, la valeur calculée à partir de votre montant.
 
-2. **Liquidités non investies** : le moins d'argent possible laissé en dehors des actifs,
-    $R - \sum_i V_i$.
+    Déplacer $d$ de là où il y en a trop vers là où il en manque réduit $D$ d’environ $2\,d^2$, donc une cellule du tableau vaut $2\,\lambda\,d^2 / R$. **La cible avant tout** n’a pas de $\lambda$ : elle rend d’abord $D$ aussi petit que possible, puis, parmi ces plans, $C$.
 
-3. **Priorité des courtiers et des sources** : la plus petite somme des numéros de
-    **Priorité** des ordres et des sources de liquidités que le plan utilise.
+??? info "Égalités : lorsque deux plans obtiennent le même score"
 
-4. **Coûts explicites (frais, spread, marge)** : le total le plus faible des frais,
-    du spread de conversion et de la marge sur le prix, dans la devise de valorisation.
+    Parmi les plans ayant le même score, le calcul privilégie, dans l’ordre : le plus petit nombre d’opérations (ordres, mouvements de liquidités et échanges), la plus petite somme des numéros de **Priorité** utilisés, puis un ordre fixe des Actifs et des Courtiers.
 
-5. **Nombre d’ordres** : le moins d'ordres.
-
-Un ordre fixe d'actifs et de courtiers départage toute égalité finale, donc une recherche qui
-se termine donne toujours le même plan pour les mêmes données ; une recherche arrêtée par une
-limite de temps ou de nœuds peut donner un plan différent sur une machine plus lente ou plus chargée.
+    Plusieurs plans peuvent atteindre exactement le même meilleur score : chacun est optimal, et le calcul prouve seulement que ce score ne peut pas être battu. Un plan issu d’une recherche arrêtée par une limite de temps ou de nœuds n’est pas prouvé, et les mêmes données peuvent produire un plan différent.
 
 ## ✅ Récapitulatif {: #review }
-Une dernière vérification avant le calcul. Elle liste la copie complète qui sera
-envoyée (le backend reçoit cette copie, et uniquement celle-ci), signale les champs restant
-à compléter, et propose **Calculer le plan**.
+Une dernière vérification avant le calcul :
+
+1. Lisez le résumé de chaque étape. Une étape à laquelle il manque quelque chose est signalée, avec un lien vers celle-ci.
+2. Dépliez **Données de calcul** pour voir la copie complète qui sera envoyée : le calcul reçoit ceci, et uniquement ceci.
+3. Cliquez sur **Calculer le plan**.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="tools" data-name="pac-step-review" alt="L'étape Récapitulatif : le résumé de chaque étape, avec l'étape Cibles signalée ; le champ restant à compléter avant le calcul, avec un lien vers son étape ; Données de calcul repliées ; et Calculer le plan, désactivé jusqu'à ce que ce champ soit complété">
+    <img class="gallery-img" data-category="tools" data-name="pac-step-review" alt="L’étape Récapitulatif : le résumé de chaque étape, avec l’étape Cibles signalée ; le champ qu’il reste à compléter avant le calcul, avec un lien vers son étape ; Données de calcul repliées ; et Calculer le plan, désactivé jusqu’à ce que ce champ soit rempli">
 </div>
 
 ## ⏳ Pendant le calcul {: #while-it-calculates }
-Pendant que la requête est active, le planificateur affiche **Calcul en cours** et
-la configuration est verrouillée. **Arrêter l’attente** arrête seulement l'attente : le serveur
-peut terminer malgré tout, et cette réponse est ignorée.
+Le planificateur affiche **Calcul en cours** et verrouille la configuration. **Arrêter l’attente** arrête seulement l’attente : le serveur peut quand même terminer, et cette réponse est écartée.
 
-Si vous modifiez le brouillon après un résultat, une bannière **Résultat non à jour**
-apparaît : les valeurs précédentes peuvent encore être consultées, mais elles ne décrivent
-plus le brouillon actuel. Depuis la bannière, **Retour à Récapitulatif** revient à
-la dernière étape, et **Abandonner le résultat précédent** supprime l'ancien résultat et vous y amène aussi.
+Si vous modifiez le brouillon après un résultat, une bannière **Résultat non à jour** apparaît : les anciens chiffres restent lisibles, mais ne décrivent plus le brouillon.
+
+- **Retour à Récapitulatif** revient à la dernière étape.
+- **Abandonner le résultat précédent** supprime l’ancien résultat et vous y ramène aussi.
+
+---
+
+<nav class="lf-step-nav" markdown>
+[← 3. Change (uniquement lorsque nécessaire)](fx.md){ .lf-step-nav__prev }
+[5. Lire le résultat →](result.md){ .lf-step-nav__next }
+</nav>

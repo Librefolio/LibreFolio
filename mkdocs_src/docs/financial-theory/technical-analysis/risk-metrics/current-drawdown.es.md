@@ -22,7 +22,16 @@ En un nuevo máximo histórico, el último valor de riqueza *es* el máximo acum
 
 !!! info "Estar bajo el pico se decide con una tolerancia"
 
-    Una cartera se considera bajo el pico solo cuando la caída actual es negativa **más allá de una tolerancia numérica**, no en cada fracción de céntimo por debajo del máximo. La tolerancia existe para absorber el ruido de punto flotante, de modo que un valor indistinguible del máximo se trata como si estuviera en el máximo. Es una protección contra artefactos aritméticos, no un umbral orientado al usuario por debajo del cual una caída deja de importar.
+    Una cartera se considera bajo el pico solo cuando la caída actual es negativa **más allá de una tolerancia numérica**, no en cada fracción de céntimo por debajo del máximo.
+
+    La tolerancia existe para absorber el ruido de punto flotante, de modo que un valor indistinguible del máximo se trata como si estuviera en el máximo. Es una protección contra artefactos aritméticos, no un umbral orientado al usuario por debajo del cual una caída deja de importar.
+
+En el gráfico del activo, la señal **Caída desde el máximo** dibuja este valor para cada fecha, en un eje propio:
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-drawdown" alt="Gráfico del activo con la línea Caída desde el máximo"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 
@@ -39,9 +48,13 @@ Cuatro cantidades describen la posición presente. Su comportamiento cuando la c
 
 Dos de estas merecen leerse con atención.
 
-**La duración se cuenta desde el máximo, no desde el punto mínimo.** Esta es la misma convención que la caída máxima usa para su duración: el reloj empieza cuando la cartera abandona su máximo histórico, no cuando deja de caer. La caída no es un preludio de la pérdida — es la pérdida ocurriendo —, por lo que la cuenta cubre todo el tramo pasado por debajo del máximo. Véase [Tiempo de recuperación](max-drawdown.md#recovery-time) para el mismo razonamiento aplicado al peor episodio.
+**La duración se cuenta desde el máximo, no desde el punto mínimo.** Esta es la misma convención que la caída máxima usa para su duración: el reloj empieza cuando la cartera abandona su máximo histórico, no cuando deja de caer.
 
-**La fecha del máximo actual no es el máximo del peor episodio.** Es el máximo histórico más reciente, que el máximo acumulado avanza cada vez que la cartera establece uno nuevo. Una cartera en un máximo de todos los tiempos, por tanto, informa la fecha de hoy y una caída de duración cero; el máximo que precedió a la caída histórica más profunda pertenece a la [Caída máxima](max-drawdown.md) y se publica por separado.
+La caída no es un preludio de la pérdida — es la pérdida ocurriendo —, por lo que la cuenta cubre todo el tramo pasado por debajo del máximo. Véase [Tiempo de recuperación](max-drawdown.md#recovery-time) para el mismo razonamiento aplicado al peor episodio.
+
+**La fecha del máximo actual no es el máximo del peor episodio.** Es el máximo histórico más reciente, que el máximo acumulado avanza cada vez que la cartera establece uno nuevo.
+
+Una cartera en un máximo de todos los tiempos, por tanto, informa la fecha de hoy y una caída de duración cero; el máximo que precedió a la caída histórica más profunda pertenece a la [Caída máxima](max-drawdown.md) y se publica por separado.
 
 ---
 
@@ -53,7 +66,11 @@ $$
 \text{Ganancia requerida} = \frac{1}{1 + DD} - 1 = \frac{-DD}{1 + DD}
 $$
 
-Las dos formas son la misma expresión — la segunda es la primera con la fracción combinada — y [Caída máxima](max-drawdown.md) explica la asimetría que esto crea, con los valores desarrollados. La segunda forma es la que se evalúa: en una caída pequeña mantiene precisa la ganancia, mientras que la primera pierde dígitos al restar $1$ de un número muy cercano a $1$. La cifra restante para el máximo y la [ganancia de mínimo a máximo](max-drawdown.md#recovery-time) de la caída máxima se calculan con una sola función compartida, de modo que las dos nunca pueden seguir fórmulas distintas.
+Las dos formas son la misma expresión — la segunda es la primera con la fracción combinada — y [Caída máxima](max-drawdown.md) explica la asimetría que esto crea, con los valores desarrollados.
+
+La segunda forma es la que se evalúa: en una caída pequeña mantiene precisa la ganancia, mientras que la primera pierde dígitos al restar $1$ de un número muy cercano a $1$.
+
+La cifra restante para el máximo y la [ganancia de mínimo a máximo](max-drawdown.md#recovery-time) de la caída máxima se calculan con una sola función compartida, de modo que las dos nunca pueden seguir fórmulas distintas.
 
 Una pérdida total no tiene una ganancia de recuperación finita: con $DD = -100\%$ el denominador $1 + DD$ es cero. La cifra restante para el máximo se deja entonces sin número en lugar de recibir uno infinito, y el resultado lleva un aviso que explica el motivo.
 
@@ -72,9 +89,31 @@ Una pérdida total no tiene una ganancia de recuperación finita: con $DD = -100
 
 La caída actual responde *¿dónde estoy, en relación con mi propio mejor resultado?* — una pregunta que ninguna cifra de rentabilidad responde, porque una rentabilidad mide un trayecto entre dos fechas elegidas, mientras que esta mide una distancia desde un máximo que la propia cartera estableció.
 
-Leídas en conjunto, las cuatro cantidades describen una posición en lugar de una puntuación: **a qué distancia** por debajo del máximo, **desde cuándo**, y **cuánto** falta todavía. La duración suele ser la más reveladora de las dos: una caída modesta que se ha prolongado durante mucho tiempo es una experiencia diferente de una más profunda que comenzó la semana pasada, y la profundidad por sí sola no puede distinguirlas. Esa combinación de profundidad y persistencia es lo que el [índice de Ulcer](ulcer-index.md) se propone resumir en un solo número.
+Leídas en conjunto, las cuatro cantidades describen una posición en lugar de una puntuación: **a qué distancia** por debajo del máximo, **desde cuándo**, y **cuánto** falta todavía.
+
+La duración suele ser la más reveladora de las dos: una caída modesta que se ha prolongado durante mucho tiempo es una experiencia diferente de una más profunda que comenzó la semana pasada, y la profundidad por sí sola no puede distinguirlas.
+
+Esa combinación de profundidad y persistencia es lo que el [índice de Ulcer](ulcer-index.md) se propone resumir en un solo número.
 
 Debido a que se mide con respecto al máximo acumulado, la cifra tiene una asimetría propia incorporada: mejora a medida que la cartera sube y se restablece a cero en el momento en que se establece un nuevo máximo, por poco que se supere ese máximo.
+
+---
+
+## 🎛️ Equivalente en procesamiento de señales — Un detector de picos con retención {: #signal-processing-equivalent }
+
+El máximo acumulado $\max_{\tau \le t} W_\tau$ es un **detector de picos con retención infinita**: sigue la serie
+al alza y, cuando la serie cae, retiene el último máximo sin ningún decaimiento. La señal del gráfico **Caída desde el máximo**
+dibuja la serie dividida por esa envolvente, menos uno:
+
+$$
+DD_t = \frac{W_t}{\max_{\tau \le t} W_\tau} - 1
+$$
+
+Es un filtro causal y no lineal, sin ventana. La banda superior del [canal de Donchian](../indicators/donchian-channels.md)
+es el mismo tipo de máximo, sobre los máximos y en una ventana finita, así que olvida un máximo antiguo tras $N$ observaciones;
+la caída nunca olvida ninguno, por lo que su línea vuelve a cero solo en un nuevo máximo.
+
+Su única opción, **Historial completo** (activada por defecto), busca el máximo en todo el historial, no solo en el periodo visible.
 
 ---
 
@@ -90,7 +129,9 @@ Debido a que se mide con respecto al máximo acumulado, la cifra tiene una asime
 
 !!! warning "Hereda la serie sobre la que se calculó"
 
-    La serie bajo el pico se construye a partir de los mismos rendimientos que el resto del análisis, sobre la misma ventana de observación. Una ventana más corta solo puede contener los máximos que vio: una cartera analizada durante una ventana reciente puede parecer cerca de su máximo simplemente porque el máximo más alto se encuentra antes de la fecha de inicio. Cada resultado publica la ventana que utilizó, su número de observaciones y la base sobre la que se calcularon los rendimientos. Véase [Calidad de datos](data-quality/index.md).
+    La serie bajo el pico se construye a partir de los mismos rendimientos que el resto del análisis, sobre la misma ventana de observación. Una ventana más corta solo puede contener los máximos que vio: una cartera analizada durante una ventana reciente puede parecer cerca de su máximo simplemente porque el máximo más alto se encuentra antes de la fecha de inicio.
+
+    Cada resultado publica la ventana que utilizó, su número de observaciones y la base sobre la que se calcularon los rendimientos. Véase [Calidad de datos](data-quality/index.md).
 
 ---
 

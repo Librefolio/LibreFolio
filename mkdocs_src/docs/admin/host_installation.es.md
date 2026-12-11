@@ -102,9 +102,9 @@ Resultado: el archivo `.env` con valores predeterminados que funcionan tal cual.
 
 | Variable | Predeterminado | Descripción |
 | --- | --- | --- |
-| `PORT` | `6040` | Puerto de escucha del servidor. |
-| `LIBREFOLIO_DATA_DIR` | `./backend/data/prod` | Directorio de la base de datos, los archivos subidos y los registros (consulta [Estructura del sistema de archivos](filesystem.md)). |
-| `LOG_LEVEL` | `INFO` | Verbosidad del registro. |
+| [`PORT`](configuration/server.md#port) | `6040` | Puerto de escucha del servidor. |
+| [`LIBREFOLIO_DATA_DIR`](configuration/server.md#librefolio-data-dir) | `./backend/data/prod` | Directorio de la base de datos, los archivos subidos y los registros (consulta [Estructura del sistema de archivos](filesystem.md)). |
+| [`LOG_LEVEL`](configuration/server.md#log-level) | `INFO` | Verbosidad del registro. |
 
 Las demás variables: [Guía de variables de entorno](configuration/index.md).
 

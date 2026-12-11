@@ -57,7 +57,7 @@ Questa è la stessa forma di errore che la pagina [VaR condizionale](conditional
 
     | Misura | Quando $(1 - c) \cdot T$ è un numero intero |
     |---|---|
-    | [Value at Risk](value-at-risk/order-statistic.md#what-the-correction-changes) | le due convenzioni **divergono** — la cifra si sposta di un'osservazione intera |
+    | [Value at Risk](value-at-risk/order-statistic.md#what-the-correction-changes) | le due convenzioni **divergono** — scelgono osservazioni distanti una posizione |
     | **Drawdown a rischio condizionale** | la scorciatoia **è corretta per caso** — le due forme coincidono esattamente |
 
     La divisibilità è la condizione in entrambi i casi; semplicemente seleziona il disaccordo in uno e l'accordo nell'altro.

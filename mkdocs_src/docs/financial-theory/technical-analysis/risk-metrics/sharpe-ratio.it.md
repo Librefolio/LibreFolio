@@ -24,7 +24,12 @@ dove:
     r_{period} = (1 + r_{annual})^{1/f} - 1
     $$
 
-    dove $f$ è lo stesso fattore di annualizzazione che scala la volatilità, misurato dai dati osservati — vedi [Annualizzazione](#annualization). Quel tasso per periodo viene sottratto a ciascun rendimento periodale, e i rendimenti in eccesso risultanti sono ciò su cui si costruisce l'indice. Condividere $f$ con la volatilità mantiene numeratore e denominatore sullo stesso periodo: applicare un tasso su giorni di calendario a rendimenti su giorni di negoziazione sottostimerebbe l'onere e, quando il tasso è positivo, renderebbe l'indice più favorevole del dovuto. La conversione tiene conto della capitalizzazione: un semplice $r_{annual}/f$ tratterebbe il tasso come se non si capitalizzasse nell'arco dell'anno.
+    dove $f$ è lo stesso fattore di annualizzazione che scala la volatilità, misurato dai dati osservati — vedi [Annualizzazione](#annualization). Quel tasso per periodo viene sottratto a ciascun rendimento periodale, e i rendimenti in eccesso risultanti sono ciò su cui si costruisce l'indice.
+
+    - **Condividere $f$ con la volatilità** mantiene numeratore e denominatore sullo stesso periodo: un tasso su giorni
+      di calendario applicato a rendimenti su giorni di negoziazione sottostimerebbe l'onere e renderebbe l'indice più favorevole del dovuto.
+    - **La conversione tiene conto della capitalizzazione**: un semplice $r_{annual}/f$ tratterebbe il tasso come se non si capitalizzasse
+      nell'arco dell'anno.
 
 ---
 
@@ -43,7 +48,9 @@ Lo stesso valore viene usato ovunque una misura chieda "sopra cosa?":
 | [Guadagni rispetto alle perdite (Omega)](omega-ratio.md) | La soglia tra guadagni e carenze | `target_annual_return` |
 | Semi-deviazione ([deviazione al ribasso](sortino-ratio.md#downside-deviation)) | Il livello sotto il quale un rendimento conta come carenza | `target_annual_return` |
 
-Il motore dichiara ancora i due parametri separatamente; l'app li compila entrambi a partire dall'unico tasso, così un indice di Sharpe e l'indice di Sortino ad esso affiancato non applicano mai due tassi diversi. I tre segnali mobili del grafico dell'asset che richiedono un tasso — **Indice di Sharpe mobile**, **Semi-deviazione mobile** e **Guadagni / Perdite (Omega) mobili** — leggono lo stesso valore: il loro parametro del tasso è dichiarato con `x-control: "risk_free_rate"`, quindi il grafico mostra il tasso impostato dal lettore al posto di un campo.
+Il motore dichiara i due parametri separatamente; l'app li compila entrambi a partire dall'unico tasso, così un indice di Sharpe e l'indice di Sortino ad esso affiancato non applicano mai due tassi diversi.
+
+I tre segnali mobili del grafico dell'asset che richiedono un tasso — **Indice di Sharpe mobile**, **Semi-deviazione mobile** e **Guadagni / Perdite (Omega) mobili** — leggono lo stesso valore: il loro parametro del tasso è dichiarato con `x-control: "risk_free_rate"`, quindi il grafico mostra il tasso impostato dal lettore al posto di un campo.
 
 Le analisi che richiedono il tasso — `historical_kpi`, `asset_set_kpi`, `comparison`, `asset_set_comparison` e `asset_risk_return` — riportano il tasso applicato in `metadata.risk_free.annual_rate`. Quello che una pagina indica come "il tasso usato" viene letto da lì, non dal campo: tra il momento della modifica e la nuova risposta i due valori differiscono.
 
@@ -75,7 +82,7 @@ $$
 
 !!! warning "Una costante per l'intera finestra"
 
-    Il tasso è un unico valore annuo fisso applicato a ogni giorno del periodo, non una serie storica di tassi. Su una finestra che attraversa regimi di tasso diversi — anni vicini allo zero seguiti da anni di tassi elevati — è un'approssimazione, e la lettura dell'indice ne eredita l'approssimazione. Impostalo al tasso che meglio rappresenta il periodo misurato.
+    Il tasso è un unico valore annuo fisso applicato a ogni giorno del periodo, non una serie storica di tassi. Su una finestra che attraversa regimi di tasso diversi — anni vicini allo zero seguiti da anni di tassi elevati — è un'approssimazione, e l'indice ne eredita l'approssimazione. Impostalo al tasso che meglio rappresenta il periodo misurato.
 
 ---
 
@@ -89,9 +96,18 @@ $$
 | $1.0 - 2.0$ | Da una a due unità di rendimento in eccesso per unità di volatilità: il rendimento in eccesso è stato maggiore della volatilità che lo ha prodotto |
 | $> 2.0$ | Più di due unità di rendimento in eccesso per unità di volatilità — non comune su periodi lunghi, molto meno raro su periodi brevi e favorevoli |
 
+Nella scheda **Rischio**, il blocco **Mi pagano per questo rischio?** riporta l'indice nella colonna *Sharpe*: una riga per
+il portafoglio, una per ogni posizione e una per il benchmark quando non lo si detiene, ciascuna misurata sulla propria serie.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid" alt="Il blocco Mi pagano per questo rischio? nella Dashboard: una tabella con il portafoglio, il benchmark e ogni posizione, con le colonne peso, volatilità, rendimento annuo, Sortino, Sharpe, beta e correlazione, e sotto il grafico rischio/rendimento con la linea tratteggiata che passa per il rombo del benchmark" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 !!! warning "Lo stesso numero non significa la stessa cosa"
 
-    Un indice non significa nulla se separato dalla finestra e dalla classe di attività su cui è stato misurato. Un periodo breve e favorevole produce valori che un ciclo di mercato completo non sosterrebbe, e classi di attività con ritmi di rendimento diversi occupano per costruzione parti diverse della scala. Due indici sono confrontabili solo quando coprono lo stesso periodo e sono stati annualizzati sullo stesso fattore osservato — vedi [Annualizzazione osservata](observed-annualization.md). La tabella dice che cosa il numero *è*, non se il risultato sia stato buono: quel giudizio richiede l'obiettivo per cui il portafoglio è stato costruito.
+    Un indice non significa nulla se separato dalla finestra e dalla classe di attività su cui è stato misurato. Un periodo breve e favorevole produce valori che un ciclo di mercato completo non sosterrebbe, e classi di attività con ritmi di rendimento diversi occupano per costruzione parti diverse della scala.
+
+    Due indici sono confrontabili solo quando coprono lo stesso periodo e sono stati annualizzati sullo stesso fattore osservato — vedi [Annualizzazione osservata](observed-annualization.md). La tabella dice che cosa il numero *è*, non se il risultato sia stato buono: quel giudizio richiede l'obiettivo per cui il portafoglio è stato costruito.
 
 !!! example "Esempio numerico"
 
@@ -124,6 +140,26 @@ dove $N$ è il numero di rendimenti periodali e $D$ i giorni di calendario che c
     Un'azione prezzata giornalmente contribuisce con circa 252 rendimenti in un anno solare completo, quindi $f \approx 252$ e il familiare $\sqrt{252}$ emerge come esito della misurazione anziché essere incorporato nella formula. Uno strumento prezzato ogni giorno di calendario dà invece $f \approx 365$, e un fondo prezzato settimanalmente $f \approx 52$.
 
     → Vedi **[Annualizzazione osservata](observed-annualization.md)** per la derivazione e gli esempi svolti.
+
+---
+
+## 🎛️ Equivalente nell'elaborazione del segnale — Un momentum normalizzato dal proprio rumore {: #signal-processing-equivalent }
+
+Il segnale del grafico **Indice di Sharpe mobile** è il rapporto tra due finestre rettangolari di $w$ osservazioni (90 per impostazione predefinita)
+sugli stessi rendimenti in eccesso:
+
+$$
+S_t^{(w)} = \frac{\text{MA}_w(R - r_{period})_t}{\sigma_t^{(w)}} \times \sqrt{f}
+$$
+
+- **Il numeratore è un momentum.** Per rendimenti piccoli $\sum R \approx \ln(P_t / P_{t-w})$, quindi la media su finestra è
+  vicina a una [variazione percentuale (ROC)](../indicators/roc.md) su $w$ osservazioni, divisa per $w$: un filtro a pettine sul logaritmo
+  del prezzo, che risponde al suo trend e annulla ogni ciclo il cui periodo divide $w$.
+- **Il denominatore è un controllo automatico di guadagno.** Dividere per la [volatilità mobile](volatility.md#signal-processing-equivalent)
+  riporta il momentum al livello di rumore della stessa finestra, come fa l'[NATR](../indicators/natr.md) con gli intervalli.
+
+La linea si legge quindi come un rapporto segnale-rumore: quanta parte del movimento della finestra era deriva e quanta rumore. Una
+finestra i cui rendimenti sono tutti uguali non ha rumore per cui dividere, e la linea lì non ha valore.
 
 ---
 

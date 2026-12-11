@@ -2,6 +2,19 @@
 
 Il pannello Impostazioni di LibreFolio ti consente di personalizzare l'applicazione e, se sei un amministratore, di gestire la configurazione globale.
 
+<div class="lf-screenshot-carousel" data-carousel="settings-tabs" data-carousel-interval="3000" data-show-titles="true">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="settings" data-name="profile" data-title="Profilo"
+         alt="La scheda Profilo, bloccata: l'avatar, i campi Nome utente ed Email, la data di creazione dell'account e il blocco Sicurezza con Cambia password ed Elimina account">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="settings" data-name="user-preferences" data-title="Preferenze"
+         alt="La scheda Preferenze: Visualizzazione, Valuta, Aspetto e Introduzione a sinistra, poi Lingua, Valuta predefinita, Tema, Forma della linea e la scheda Introduzione e guide">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="settings" data-name="plugins" data-title="Plugin"
+         alt="La scheda Plugin: il menu delle famiglie a sinistra, il campo di ricerca e le fonti di ogni famiglia">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="settings" data-name="about" data-title="Informazioni"
+         alt="La scheda Informazioni: il logo e la versione di LibreFolio, la descrizione del progetto e le schede Sito web ufficiale, Repository GitHub e Licenza">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="settings" data-name="global-settings" data-title="Amministrazione"
+         alt="Impostazioni globali, la prima scheda di Amministrazione: le categorie a sinistra, ogni impostazione con il suo valore">
+</div>
+
 Tutti gli utenti hanno quattro schede; gli amministratori hanno anche il gruppo **Amministrazione**, che raccoglie le schede dell'istanza:
 
 - 👤 **[Profilo](profile/index.md)** — Nome utente, email, avatar, password ed eliminazione dell'account.

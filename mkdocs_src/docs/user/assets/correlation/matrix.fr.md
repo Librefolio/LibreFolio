@@ -16,7 +16,8 @@ Cette section répond à la question *lesquels évoluent ensemble ?* — pour re
 - **Un carré par paire** : bleu quand les deux actifs évoluent ensemble, rouge quand ils vont en sens opposé, gris quand ils évoluent indépendamment. Survolez-le ou touchez-le pour obtenir la valeur en toutes lettres.
 - **Partez des deux listes** : **Les plus semblables** désignent les paires qui constituent presque la même exposition ; **Ceux qui se compensent** désignent celles qui s'amortissent mutuellement. Une liste vide est en soi un résultat. Cliquez sur une paire pour la retrouver dans la matrice.
 - **Un tiret n'est pas un zéro** : la paire n'a pas pu être mesurée — historique trop court, ou cours qui n'a jamais bougé.
-- **Les boutons d'ordre** réorganisent la matrice ; ils ne modifient jamais une valeur. Les cinq sont toujours présents — par similarité, type, secteur, région et nom ; celui pour lequel la sélection n'a pas de données est grisé, et le toucher en explique la raison : aucun type, secteur ou région connu pour ces actifs, ou leurs détails encore en cours de chargement ou non chargés — rechargez la page pour réessayer.
+- **Les boutons d'ordre** — par similarité, type, secteur, région et nom — réorganisent la matrice ; ils ne modifient jamais une valeur.
+- **Un bouton d'ordre grisé** n'a pas de données pour cette sélection : aucun type, secteur ou région connu pour ces actifs, ou leurs détails pas encore chargés. Touchez-le pour en lire la raison ; rechargez la page pour réessayer.
 - **Au-dessus de la matrice**, une ligne de badges par type, secteur et région indique ce que contient la sélection, chaque groupe avec le nombre d'actifs qu'il couvre.
 
 ---

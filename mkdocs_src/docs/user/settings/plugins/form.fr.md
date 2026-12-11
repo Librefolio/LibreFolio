@@ -1,10 +1,24 @@
 # 🧾 Un plugin, un formulaire {: #form }
 
-Chaque plugin possède son propre formulaire : son icône et son nom (une pièce de puzzle lorsque le plugin n’a pas d’icône), un [badge](status.md#configured) qui indique s’il peut fonctionner, puis ses paramètres. Chaque paramètre affiche son nom, un **\*** rouge lorsqu’il est obligatoire, à qui il appartient — **Personnel** ou **Toute l’instance** — et ce qu’il fait.
+Chaque plugin possède son propre formulaire, enregistré séparément : modifiez ce qui est nécessaire, puis cliquez sur
+**Enregistrer** en bas de ce formulaire.
 
-- Modifiez ce qui est nécessaire, puis cliquez sur **Enregistrer** en bas du formulaire de ce plugin : chaque plugin est enregistré séparément. **Abandonner** rejette les modifications que vous n’avez pas enregistrées.
+<div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="plugin-group-coingecko"
+         alt="Le formulaire du compte CoinGecko : son icône et son nom, un badge À configurer, un champ Clé API marqué obligatoire et Toute l'instance, une liste Formule sur Demo (gratuit), le bloc Appels avec cinq cases, et les boutons Abandonner et Enregistrer">
+</div>
+
+À côté de son nom, le [badge](status.md) indique si le plugin peut fonctionner. Chaque paramètre indique s’il est obligatoire
+(un **\*** rouge) et [à qui il appartient](personal-and-instance.md), **Personnel** ou **Toute l’instance** ; un plugin sans
+icône affiche une pièce de puzzle.
+
+---
+
+## 💾 Enregistrer ou abandonner {: #save }
+
 - **Enregistrer** conserve toutes les modifications du plugin, ou aucune : lorsqu’une modification est refusée, rien n’est enregistré, et le paramètre en cause indique pourquoi.
-- Avant d’enregistrer, LibreFolio vérifie ce que vous avez saisi par rapport aux règles du plugin — un nombre, un nombre entier, un minimum ou un maximum, une longueur, l’une des options — et indique sous le paramètre ce qui ne va pas, par exemple *Au moins 8 caractères*. **Enregistrer** reste désactivé jusqu’à correction.
+- **Abandonner** rejette les modifications que vous n’avez pas enregistrées.
+- Avant d’enregistrer, LibreFolio vérifie chaque valeur par rapport aux règles du plugin (un nombre, un minimum, une longueur, l’une des options) et indique sous le paramètre ce qui ne va pas, par exemple *Au moins 8 caractères*. **Enregistrer** reste désactivé jusqu’à correction.
 - Une modification enregistrée s’affiche dans le paramètre lui-même, sans message. Un plugin dont vous ne pouvez pas modifier les paramètres n’a aucun bouton.
 
 ??? note "💬 Quand un enregistrement échoue"
@@ -20,4 +34,16 @@ Chaque plugin possède son propre formulaire : son icône et son nom (une pièce
 
 ## ↩️ Revenir à la valeur par défaut {: #use-the-default }
 
-Une fois que vous avez enregistré une valeur qui vous est propre dans un paramètre que vous pouvez modifier, **Utiliser la valeur par défaut** apparaît en dessous. Cela supprime la valeur enregistrée lorsque vous cliquez sur **Enregistrer**, et le paramètre revient à la valeur par défaut du plugin : *La valeur enregistrée sera supprimée lors de l’enregistrement : la valeur par défaut s’applique.*, avec **Annuler la suppression**. Vider un champ texte qui affiche une valeur enregistrée produit le même effet. Un secret n’a pas de valeur par défaut : **Effacer** le supprime ([Secrets](secrets.md#secrets)).
+Une fois que vous avez enregistré une valeur qui vous est propre, **Utiliser la valeur par défaut** apparaît sous le paramètre :
+
+1. Cliquez sur **Utiliser la valeur par défaut**. Le paramètre indique *La valeur enregistrée sera supprimée lors de l’enregistrement : la valeur par défaut s’applique.* ; **Annuler la suppression** conserve votre valeur.
+2. Cliquez sur **Enregistrer** : la valeur enregistrée est supprimée, et la valeur par défaut du plugin s’applique.
+
+Vider un champ texte qui affiche une valeur enregistrée produit le même effet. Un secret n’a pas de valeur par défaut : **Effacer** le supprime ([Secrets](secrets.md)).
+
+---
+
+## 🔗 Voir aussi {: #related }
+
+- 🧩 **[Paramètres des plugins](index.md)** — L’onglet, son menu et sa recherche
+- 🚦 **[Configuré ou à configurer](status.md)** — Le badge, et ce que dit un paramètre qui pose problème

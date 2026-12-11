@@ -2,6 +2,11 @@
 
 **Dónde:** **Configuración global › Seguridad › Registro**, o la pestaña [Usuarios](../users/places.md#registration), junto a **Invitar**: allí el modo se guarda de inmediato, y solo se pregunta antes para **Abierto**.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="users-registration" alt="La parte superior de la pestaña Usuarios, con el selector Registro abierto en sus tres modos"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 | Modo | Quién puede crear una cuenta |
 |---|---|
 | 🌐 **Abierto** | Cualquiera que llegue a la página de inicio de sesión, con **Regístrate aquí**. |
@@ -21,7 +26,9 @@
 
 !!! warning "🆕 Una instancia nueva: crea tu cuenta primero"
 
-    Hasta que exista la primera cuenta, cualquiera que llegue a la página de inicio de sesión puede crearla con **Regístrate aquí**, sea cual sea el modo, incluido `LIBREFOLIO_REGISTRATION`, y esa cuenta pasa a ser la administradora. Regístrate en cuanto el servidor esté en marcha, antes de hacerlo accesible desde internet. A partir de la segunda cuenta, se aplica el modo: con **Por invitación**, el valor predeterminado, la página de inicio de sesión ya no muestra **Regístrate aquí**.
+    Hasta que exista la primera cuenta, cualquiera que llegue a la página de inicio de sesión puede crearla con **Regístrate aquí**, sea cual sea el modo, incluido `LIBREFOLIO_REGISTRATION`, y esa cuenta pasa a ser la administradora.
+
+    Regístrate en cuanto el servidor esté en marcha, antes de hacerlo accesible desde internet. A partir de la segunda cuenta, se aplica el modo: con **Por invitación**, el valor predeterminado, la página de inicio de sesión ya no muestra **Regístrate aquí**.
 
     O crea el primer administrador **en la terminal del servidor**, sin navegador ([línea de comandos](../cli_tools/index.md)):
 

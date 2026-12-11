@@ -1,4 +1,15 @@
-# 📏 Places {: #places }
+# 📏 Places et inscriptions {: #places }
+
+En haut de l'onglet **Utilisateurs**, un compteur indique combien de places sont occupées et un sélecteur indique qui peut s'inscrire.
+
+<div class="screenshot-container" style="max-width: 800px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="users" alt="L'onglet Utilisateurs : places, comptes et liens de compte"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+---
+
+## 🔢 Les places occupées {: #places-count }
 
 L'en-tête compte les places occupées : **3 / 10 comptes** avec une limite d'utilisateurs, **3 comptes** sans.
 
@@ -12,7 +23,9 @@ L'en-tête compte les places occupées : **3 / 10 comptes** avec une limite d'ut
 
 **Où la limite est définie :** dans le fichier `.env` de LibreFolio, avec `LIBREFOLIO_MAX_USERS` : [Quand l'instance est pleine](../configuration_accounts/user_limit.md#user-limit).
 
-Lorsque **Inviter** est désactivé :
+---
+
+## 🚫 Lorsque Inviter est désactivé {: #invite-off }
 
 | Raison | Ce que dit l'onglet | Ce que vous pouvez faire |
 |---|---|---|

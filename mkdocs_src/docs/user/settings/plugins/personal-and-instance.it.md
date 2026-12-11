@@ -24,9 +24,17 @@ singolo utente: per essi, un'impostazione personale assume sempre il valore pred
 ## 🔒 Impostata dal server {: #set-by-the-server }
 
 Un amministratore può anche fornire un'impostazione dell'intera istanza tramite la configurazione del server, con una
-variabile d'ambiente. L'impostazione mostra allora il suo valore in sola lettura, un segreto solo come *Impostato*, con
-:material-lock-outline: *Impostata dal server*: nessuno può modificarla qui, nemmeno un amministratore.
+variabile d'ambiente. Nessuno può allora modificarla qui, nemmeno un amministratore.
+
+L'impostazione mostra il suo valore in sola lettura, un segreto solo come *Impostato*, con :material-lock-outline: *Impostata dal server*.
 Gli amministratori vedono anche il nome della variabile, che segue *Impostata dalla variabile del server*.
 
 Per modificare una tale impostazione, un amministratore cambia la variabile e riavvia LibreFolio: vedi
 [Una variabile blocca l'impostazione](../../../admin/configuration_secrets/plugin_settings.md#plugin-variable-lock).
+
+---
+
+## 🔗 Correlati {: #related }
+
+- 🔐 **[Segreti](secrets.md)** — Cosa vede un utente non amministratore di un segreto dell'intera istanza
+- 🛠️ **[Impostazioni dei plugin per gli amministratori](../../../admin/configuration_secrets/plugin_settings.md#plugin-settings)** — Le variabili del server

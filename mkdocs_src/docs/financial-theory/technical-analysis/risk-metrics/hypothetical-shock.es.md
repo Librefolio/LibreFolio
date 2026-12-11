@@ -16,13 +16,21 @@ $$
 s_i = \sum_b e_{ib} \cdot \text{shock}_b
 $$
 
-donde $e_{ib}$ es la exposición de la posición $i$ al bucket $b$. Esto importa más de lo que parece: una posición rara vez está *en* un único bucket. Un fondo diversificado repartido entre varios sectores recibe una **mezcla ponderada por exposición** de los choques que configuraste, no uno de ellos. La cifra por posición que ves ya es una mezcla.
+donde $e_{ib}$ es la exposición de la posición $i$ al bucket $b$. Una posición rara vez está *en* un único bucket: un fondo diversificado repartido entre varios sectores recibe una **mezcla ponderada por exposición** de los choques que configuraste, no uno de ellos.
 
 Segundo, el impacto en la cartera es la suma ponderada de esos choques por posición, y la contribución de cada posición es su propio término:
 
 $$
 r_{shock} = \sum_i w_i \, s_i, \qquad \text{contribution}_i = w_i \, s_i
 $$
+
+!!! example "Un fondo repartido entre dos sectores"
+
+    Un fondo tiene un 60% en tecnología y un 40% en energía, y pesa el 25% de la cartera. Con tecnología a −30% y energía a +5%:
+
+    $$
+    s = 0.6 \times (-30\%) + 0.4 \times 5\% = -16\%, \qquad \text{contribution} = 0.25 \times (-16\%) = -4\%
+    $$
 
 En este cálculo no hay historial de rendimientos. A diferencia de cualquier otro analítico de la sección, un choque hipotético no lee una sola observación pasada: necesita los pesos de hoy y las clasificaciones de hoy, y nada más. El resultado informa de cero observaciones exactamente por ese motivo.
 
@@ -43,20 +51,35 @@ El rechazo de la primera fila ocurre en la puerta: un escenario de sector o de g
 
     Dejar una posición sin choque no la elimina del escenario. Afirma que, mientras las acciones caen un 30%, esa posición **no se mueve**. Eso es una afirmación sobre el mundo y, en una venta masiva generalizada, suele ser generosa.
 
-    Lo que hace defendible el diseño no es que sea prudente, sino que la afirmación queda **registrada por escrito**. El escenario no asume en silencio que el resto de la cartera permanece quieto; registra, para cada posición y cada bucket, que se aplicó un cero porque no se configuró nada. El supuesto sigue siendo un supuesto. Simplemente, no está oculto.
+    La afirmación queda al menos **registrada por escrito**: el escenario registra, para cada posición y cada bucket, que se aplicó un cero porque no se configuró nada. El supuesto sigue siendo un supuesto, solo que no está oculto.
 
-La asimetría entre las dimensiones merece conocerse más que juzgarse: en sector y geografía estás **obligado** a declarar el residual; en clase de activo, no. La dimensión en la que estés trabajando decide qué tienes que comprobar y, si aplicas el choque por clase de activo, lo que hay que comprobar es si algo volvió como no configurado.
+En sector y geografía estás **obligado** a declarar el residual; en clase de activo, no. Así que, si aplicas el choque por clase de activo, comprueba si algo volvió como no configurado.
 
 ---
 
 ## 🖥️ Qué muestra el resultado {: #what-the-result-shows }
 
-Un choque hipotético se ofrece en la pestaña **Riesgo** del panel y de la página de un bróker, como segunda herramienta de **¿Y si…?**, y en la pestaña **Riesgo y escenarios** de la página de detalle de un activo, que monta el mismo panel. La [pestaña Correlación](../../../user/assets/correlation/what-if.md) de la página de Activos no lo ofrece: una selección no tiene pesos a los que aplicar un choque.
+Un choque hipotético se ofrece en la pestaña **Riesgo** del panel y de la página de un bróker, como segunda herramienta de **¿Qué pasa si…?**, y en la pestaña **Riesgo y escenarios** de la página de detalle de un activo, que monta el mismo panel.
 
-Un escenario es un clic. Cada escenario con nombre —*Aversión global al riesgo*, *Crac bursátil*, *Crisis bancaria*, *Choque de la Unión Europea*— se ejecuta en cuanto se elige, a lo largo de la dimensión para la que está escrito. **Mostrar el choque por bucket** despliega sus buckets, cada uno con su choque en porcentaje entero; cambiar uno deja de lado el escenario con nombre, ya que lo que hay en pantalla ya no es ese escenario, y **Ejecutar escenario** ejecuta el editado. El resultado se lee así:
+La [pestaña Correlación](../../../user/assets/correlation/what-if.md) de la página de Activos no lo ofrece: una selección no tiene pesos a los que aplicar un choque.
+
+Un escenario es un clic. Cada escenario con nombre —*Aversión global al riesgo*, *Crac bursátil*, *Crisis bancaria*, *Choque de la Unión Europea*— se ejecuta en cuanto se elige, a lo largo de la dimensión para la que está escrito.
+
+- **Mostrar el choque por grupo** despliega sus buckets, cada uno con su choque en porcentaje entero.
+- Cambiar uno deja de lado el escenario con nombre, ya que los buckets en pantalla describen entonces otro.
+- **Ejecutar escenario** ejecuta el editado.
+
+El resultado se lee así:
 
 - el total, $r_{shock}$, como *Este escenario movería el ámbito en …*, con la cuantía que representa;
-- una tabla con **una fila por bucket del escenario**, no una por posición, empezando por el peor: el choque aplicado al bucket (**Rendimiento**), lo que las posiciones que cayeron en él aportaron al total (**Contribución**: el peso de cada posición multiplicado por la parte de su choque que suministró este bucket, sumado sobre las posiciones, de modo que las filas cuadran con el total) y una barra de esa contribución (**Efecto**), en una escala compartida por todas las filas;
+- una tabla con **una fila por bucket del escenario**, no una por posición, empezando por el peor:
+
+    | Columna | Qué contiene |
+    |---|---|
+    | **Rendimiento** | El choque aplicado al bucket |
+    | **Contribución** | El peso de cada posición multiplicado por la parte de su choque que suministró este bucket, sumado sobre las posiciones — las filas cuadran con el total |
+    | **Efecto** | Una barra de esa contribución, en una escala compartida por todas las filas |
+
 - cuando un bucket en cartera quedó fuera del escenario, una nota que lo nombra: *No está en este escenario, por lo que recibe un choque de 0*, contando el total como si no se hubiera tocado;
 - cuando no se pudieron clasificar todas las posiciones, una nota que indica la proporción que sí se pudo clasificar — véase [Cuando falta la clasificación](#when-the-classification-is-missing).
 
@@ -77,7 +100,19 @@ La aplicación no dibuja la auditoría, pero el análisis la devuelve junto con 
 | Contribución | Ese choque escalado por la exposición |
 | Regla | **Cómo** se eligió el bucket aplicado |
 
-La última columna es la que hay que leer primero, porque dos posiciones pueden mostrar el mismo choque por motivos completamente distintos y solo la regla las distingue. Existen seis reglas, nombradas tal como las devuelve la API, y en la dimensión de geografía forman una cascada que se prueba en orden:
+La última columna es la que hay que leer primero: dos posiciones pueden mostrar el mismo choque por motivos completamente distintos y solo la regla las distingue. Existen seis reglas, nombradas tal como las devuelve la API. En la dimensión de geografía forman una cascada que se prueba en orden:
+
+```mermaid
+flowchart TD
+    H["Exposición por país de una posición"] --> M{"Clasificación<br/>disponible?"}
+    M -- "no" --> MO["missing_metadata_other:<br/>Other 100%"]
+    M -- "sí" --> C{"¿Ese país<br/>configurado?"}
+    C -- "sí" --> CO["country"]
+    C -- "no" --> G{"¿Un grupo configurado<br/>lo contiene?"}
+    G -- "sí, uno" --> GG["geography_group"]
+    G -- "sí, dos o más" --> X["Rechazado: se notifica el conflicto"]
+    G -- "no" --> O["other: el residual"]
+```
 
 | Regla | Cuándo aparece esta regla en una fila |
 |---|---|
@@ -88,21 +123,27 @@ La última columna es la que hay que leer primero, porque dos posiciones pueden 
 | `missing_metadata_other` | La clasificación de la posición no estaba disponible, así que se trató como `Other` al 100% |
 | `unconfigured_zero` | Solo clase de activo: el bucket nunca se configuró y se aplicó cero |
 
-Recorrer esa lista de arriba abajo te dice cuánto se alejó un choque de tu intención antes de aterrizar. Una fila `country` es el escenario que escribiste; una fila `other` es el residual atrapando algo que no nombraste; una fila `missing_metadata_other` es un problema de clasificación disfrazado con la misma ropa.
+Recorrer esa lista de arriba abajo te dice cuánto se alejó un choque de tu intención antes de aterrizar:
+
+- una fila `country` es el escenario que escribiste;
+- una fila `other` es el residual atrapando algo que no nombraste;
+- una fila `missing_metadata_other` es un problema de clasificación disfrazado con la misma ropa.
 
 !!! info "La ambigüedad se rechaza, no se resuelve"
 
-    Un país puede pertenecer a más de un grupo que configuraste: una posición en un país cubierto por dos buckets regionales solapados no tiene un único choque correcto. En lugar de elegir uno e informar de un número, el análisis **se detiene y notifica el conflicto**, nombrando el país y los grupos que colisionaron. Es el mismo principio que el del bucket residual, aplicado a un caso que la mayoría de los usuarios nunca prevería: cuando el escenario está genuinamente indeterminado, la respuesta no es un valor.
+    Un país puede pertenecer a más de un grupo que configuraste: una posición en un país cubierto por dos buckets regionales solapados no tiene un único choque correcto. En lugar de elegir uno, el análisis **se detiene y notifica el conflicto**, nombrando el país y los grupos que colisionaron. Cuando el escenario está genuinamente indeterminado, la respuesta no es un valor.
 
 ---
 
 ## 🏷️ Cuando falta la clasificación {: #when-the-classification-is-missing }
 
-Los choques de sector y geografía dependen de saber a qué está expuesta cada posición. Cuando esos metadatos no están disponibles, la posición no se descarta ni se adivina: se trata como **`Other` al 100%**, que es la razón por la que esas dos dimensiones exigen el bucket `Other` desde el principio. La posición se marca, de modo que el fallback sea visible allí donde ocurrió.
+Los choques de sector y geografía dependen de saber a qué está expuesta cada posición. Cuando esos metadatos no están disponibles, la posición no se descarta ni se adivina: se trata como **`Other` al 100%**, que es la razón por la que esas dos dimensiones exigen el bucket `Other` . La posición se marca, de modo que el fallback sea visible allí donde ocurrió.
 
 !!! info "La cifra de cobertura de este analítico no tiene que ver con la densidad de datos"
 
-    En otras partes de la sección, la cobertura describe con qué densidad se muestreó un periodo; véase [Calidad de datos](data-quality/index.md). Un choque hipotético no lee ningún historial, así que en este analítico la cifra de cobertura significa algo distinto: la proporción del ámbito que se clasificó a partir de **metadatos reales** en lugar de recurrir a `Other`. Una cifra baja no significa precios escasos; significa que buena parte del escenario aterrizó en el bucket residual en vez de en los buckets que configuraste.
+    En otras partes de la sección, la cobertura describe con qué densidad se muestreó un periodo; véase [Calidad de datos](data-quality/index.md). Un choque hipotético no lee ningún historial, así que aquí la cifra de cobertura es la proporción del ámbito clasificada a partir de **metadatos reales** en lugar de recurrir a `Other`.
+
+    Una cifra baja no significa precios escasos: significa que buena parte del escenario aterrizó en el bucket residual en vez de en los buckets que configuraste.
 
 ---
 
@@ -114,11 +155,11 @@ Cada palabra de esa frase tiene peso.
 
 - **Un solo periodo.** No hay trayectoria. La aritmética da un punto final, no una secuencia, así que del resultado no puede leerse nada del camino hasta él: ni la caída por el camino, ni el [tiempo de recuperación](max-drawdown.md#recovery-time), ni el orden de los eventos.
 - **Lineal.** El impacto es exactamente la suma ponderada de lo que especificaste. No hay efectos de segundo orden, ni retroalimentación, ni contagio de un bucket a otro.
-- **Sin correlaciones.** Esta es la diferencia más marcada con el resto de la sección. [Correlación](correlation.md) y [Contribución al riesgo](risk-contribution.md) derivan del historial cómo se mueven juntas las posiciones; un choque hipotético no consulta eso en absoluto. Si configuras que la tecnología cae y los bonos se quedan planos, eso es exactamente lo que hacen, sea cual sea su comportamiento conjunto en el pasado. Los movimientos conjuntos del escenario son los que **tú** afirmaste.
+- **Sin correlaciones.** Esta es la diferencia más marcada con el resto de la sección. [Correlación](correlation.md) y [Contribución al riesgo](risk-contribution.md) derivan del historial cómo se mueven juntas las posiciones; un choque hipotético no lo consulta. Si configuras que la tecnología cae y los bonos se quedan planos, eso es exactamente lo que hacen: los movimientos conjuntos del escenario son los que **tú** afirmaste.
 
 La parte en efectivo no recibe choque: no contribuye en nada al impacto, así que una cartera que mantiene efectivo ve el resultado reducido únicamente por la fracción invertida. Para el efectivo, ese supuesto es mucho menor que para una posición no configurada, pero el mecanismo es el mismo.
 
-Bien usado, es la herramienta para una pregunta que el historial no puede responder, porque el escenario que quieres probar nunca ocurrió. Usado sin cuidado, es una forma de obtener cualquier número: la salida solo puede ser tan disciplinada como los choques que se introducen, y nada en la aritmética te dirá que un escenario es inverosímil.
+Bien usado, es la herramienta para una pregunta que el historial no puede responder, porque el escenario que quieres probar nunca ocurrió. Usado sin cuidado, da cualquier número: nada en la aritmética te dirá que un escenario es inverosímil.
 
 ---
 

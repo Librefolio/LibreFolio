@@ -2,6 +2,11 @@
 
 **Dove:** **Impostazioni globali › Sicurezza › Registrazione**, oppure la scheda [Utenti](../users/places.md#registration), accanto a **Invita**: lì la modalità viene salvata subito, chiedendo prima conferma solo per **Aperta**.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="users-registration" alt="La parte alta della scheda Utenti, con il selettore Registrazione aperto sulle sue tre modalità"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 | Modalità | Chi può creare un account |
 |---|---|
 | 🌐 **Aperta** | Chiunque raggiunga la pagina di accesso, con **Registrati qui**. |
@@ -21,7 +26,9 @@
 
 !!! warning "🆕 Una nuova istanza: crea prima il tuo account"
 
-    Finché non esiste il primo account, chiunque raggiunga la pagina di accesso può crearlo con **Registrati qui**, qualunque sia la modalità, `LIBREFOLIO_REGISTRATION` inclusa, e quell'account diventa l'amministratore. Registrati appena il server è attivo, prima di renderlo raggiungibile da internet. Dal secondo account in poi, si applica la modalità: con **Su invito**, quella predefinita, la pagina di accesso non mostra più **Registrati qui**.
+    Finché non esiste il primo account, chiunque raggiunga la pagina di accesso può crearlo con **Registrati qui**, qualunque sia la modalità, `LIBREFOLIO_REGISTRATION` inclusa, e quell'account diventa l'amministratore.
+
+    Registrati appena il server è attivo, prima di renderlo raggiungibile da internet. Dal secondo account in poi, si applica la modalità: con **Su invito**, quella predefinita, la pagina di accesso non mostra più **Registrati qui**.
 
     Oppure crea il primo amministratore **nel terminale del server**, senza browser ([riga di comando](../cli_tools/index.md)):
 

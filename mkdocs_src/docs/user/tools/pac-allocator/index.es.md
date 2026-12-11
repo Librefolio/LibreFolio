@@ -1,62 +1,80 @@
 ---
 title: Asignador PAC
-description: Planifica las compras que acercan lo más posible una nueva inversión a su asignación objetivo, en unidades enteras o por importe, sin realizar órdenes.
+description: Planifica las compras que acercan una nueva inversión lo más cerca posible de su asignación objetivo, en unidades enteras o por importe, sin cursar órdenes.
 ---
 
 # 🧮 Asignador PAC
 
 El **asignador PAC** responde a una pregunta:
 
-> Con el dinero disponible para este ciclo de aportaciones, ¿qué compras acercan
-> mi asignación lo más posible a su objetivo?
+> Con el dinero disponible para este ciclo de aportación, ¿qué compras acercan
+> mi asignación lo más cerca posible de su objetivo?
 
-Abre **Herramientas** desde la barra lateral y haz clic en la tarjeta del asignador PAC: se abre un planificador guiado. Describes un escenario paso a paso, pulsas **Calcular plan** y obtienes un plan de compra para evaluar. Es una simulación: no se compra nada y no se envía ninguna orden a un bróker.
+Es una simulación: no se compra nada y no se envía ninguna orden a un bróker. Parte de una cartera vacía, así que lo que ya tienes no cuenta. Para planificar desde la cartera que tienes, usa **Solo invertir** en el [Reequilibrador de cartera](../portfolio-rebalancer/index.md).
+
+!!! example "Una aportación mensual"
+
+    Inviertes 1.000,00 EUR al mes en dos ETF, con objetivos del 60 % y el 40 %. El planificador propone cuántas unidades
+    de cada uno comprar en tu bróker, teniendo en cuenta sus comisiones y sus incrementos de orden, para que el dinero acabe lo más cerca
+    posible de 600,00 y 400,00 EUR.
 
 ## 🗺️ Uso del planificador
 
-El planificador te guía por estos pasos, en orden. El paso **Cambio** solo aparece cuando el escenario necesita tipos de cambio.
+1. Abre **Herramientas** en la barra lateral y haz clic en la tarjeta del asignador PAC.
+2. Recorre los pasos, en orden:
+    - 🎬 **[1. Escenario, efectivo, brókeres y activos](scenario.md)** — la divisa de valoración, de dónde viene el dinero,
+      dónde y qué puede comprar el plan.
+    - 🔀 **[2. Rutas y objetivos](routing-targets.md)** — qué bróker puede comprar qué activo, y el objetivo y los límites
+      de cada activo.
+    - 💱 **[3. Cambio](fx.md)** — los tipos de cambio y el spread de conversión; el paso solo aparece cuando el escenario los necesita.
+    - 🧠 **[4. Estrategia y cálculo](strategy.md)** — cuánto puede gastar el plan para acercarse a los objetivos,
+      la última comprobación, el cálculo.
+3. Haz clic en **Calcular plan** y lee el plan: 📊 **[5. Lectura del resultado](result.md)**.
 
-- 🎬 **[Escenario, liquidez, brókeres y activos](scenario.md)** — la divisa de valoración, de dónde viene el dinero, dónde y qué puede comprar el plan.
-- 🔀 **[Rutas y objetivos](routing-targets.md)** — qué Bróker puede comprar qué Activo, y el objetivo y los límites de cada Activo.
-- 💱 **[Cambio](fx.md)** — los tipos de cambio y el diferencial de conversión, solo cuando el escenario los necesita.
-- 🧠 **[Estrategia y cálculo](strategy.md)** — cuánto puede gastar el plan para acercarse a los objetivos, la última comprobación, el cálculo.
-- 📊 **[Leer el resultado](result.md)** — el resultado, el plan que seguir y su prueba.
+<div class="lf-screenshot-carousel" data-carousel="carousel-pac-steps" data-carousel-interval="5000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
+  <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="tools" data-name="pac-step-liquidity" data-title="1. Efectivo" alt="El paso Efectivo, junto a la lista de pasos: efectivo de un bróker, con el importe a usar de lo disponible; una nueva aportación, con su importe y su moneda; y una cuenta externa, con su efectivo declarado y el importe a usar">
+  <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="tools" data-name="pac-step-assets" data-title="1. Activos" alt="El paso Activos: Buscar activo, Tus activos y Activo manual, después un activo de LibreFolio con precio Automático, otro con precio Manual, y un Activo manual con su insignia Manual, cada uno con su precio y su composición">
+  <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="tools" data-name="pac-step-routing" data-title="2. Rutas" alt="El paso Rutas: para cada bróker, su configuración de órdenes, Permitir todo, Excluir todo y cuántos activos puede comprar; en el primer bróker, los activos excluidos y uno permitido con su Compra mínima, Compra máxima, Margen sobre el precio y Prioridad">
+  <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="tools" data-name="pac-step-targets" data-title="2. Objetivos" alt="El paso Objetivos del asignador PAC: la nota sobre qué escribir en la columna Límites; para cada activo, su barra de distribución, su porcentaje objetivo y sus campos mínimo y máximo; la fila Total al 100 %; Equilibrar todo, deshabilitado porque los objetivos ya están equilibrados, Copiar distribución actual y Añadir una entrada de efectivo">
+  <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="tools" data-name="pac-step-review" data-title="4. Revisión" alt="El paso Revisión: el resumen de cada paso, con el paso Objetivos marcado; el campo que aún queda por completar antes de calcular, con un enlace a su paso; Datos del cálculo plegados; y Calcular plan, deshabilitado hasta que se complete ese campo">
+  <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="tools" data-name="pac-result" data-title="5. El resultado" alt="Un plan calculado: la cabecera con sus insignias de resultado, la Puntuación y las notas, Editar configuración y Calcular nuevo plan; las Cifras clave, con el desglose de la mayoría de ellas y, bajo Queda en efectivo, el efectivo al inicio y al final moneda por moneda, junto al cuadro Cálculo; y la tabla Asignación por entrada, con la parte objetivo de cada activo junto a su parte final, su valor ideal y su valor final, después el Efectivo libre y los Costes de las filas base, cada uno explicado debajo de la tabla">
+</div>
 
-## 📋 Valores copiados o introducidos {: #copied-or-typed-values }
-El planificador funciona sin ningún bróker o Activo registrado: todo se puede introducir a mano. Cuando prefieras partir de tus datos de LibreFolio, los copias con una acción explícita: **Elegir bróker existente**, **De tus brókeres**, la búsqueda de Activos o **Tus Activos**, y **Copiar la distribución actual**. En el paso **Cambio**, un tipo **Auto** se lee de LibreFolio en cuanto se abre el paso.
+## 📋 Valores copiados o escritos {: #copied-or-typed-values }
+Todo se puede escribir: el planificador funciona sin necesidad de tener ningún bróker ni activo registrado. Para partir de tus datos de LibreFolio, cópialos con una de estas acciones: **Elegir bróker existente**, **De tus brókeres**, la búsqueda de activos o **Tus activos**, y **Copiar la distribución actual**.
 
-Cada valor muestra de dónde proviene (**Copiado**, **Manual** o **Modificado**), y una copia también muestra su fecha. Una copia no sigue a su fuente mientras editas, y una copia que hayas modificado se puede restaurar.
+- Cada valor muestra de dónde procede: **Copiado**, **Manual** o **Modificado**. Una copia también muestra su fecha.
+- Una copia no sigue a su origen mientras editas. Una copia que hayas modificado se puede restaurar.
+- En el paso **Cambio**, un tipo de cambio **Auto** se lee de LibreFolio en cuanto se abre el paso.
 
-Cuando pulsas **Calcular plan**, el planificador primero vuelve a leer de LibreFolio los precios, tipos y saldos que copiaste y no has cambiado. Los valores que introdujiste o cambiaste permanecen como están. Si esa lectura falla, no se calcula nada: puedes **Reintentar** o **Calcular con los datos copiados** para usar las copias anteriores.
+Antes de cada cálculo, el planificador vuelve a leer los precios, los tipos de cambio y los saldos que copiaste y no modificaste. Si esa lectura falla, no se calcula nada: **Reintentar**, o **Calcular con los datos copiados** para usar las copias anteriores.
 
-## 🎯 Cómo debe interpretarse su objetivo
+## 🎯 Qué describen los objetivos
 
-El asignador PAC distribuye la liquidez disponible **ahora**: efectivo existente más nuevas aportaciones. Sus objetivos describen cómo debería asignarse ese dinero; no describen la mezcla final de una cartera que ya posees.
-
-El cálculo no toma en absoluto las posiciones que ya posees como entrada, así que cambiarlas no puede cambiar lo que planifica esta herramienta. **Copiar la distribución actual** solo las convierte en pesos objetivo para que los edites, y esos pesos no siguen cambios posteriores.
+Los objetivos reparten el efectivo disponible **ahora**, el efectivo existente más las nuevas aportaciones. No describen la mezcla final de una cartera que ya tienes. **Copiar la distribución actual** solo convierte las posiciones de hoy en pesos objetivo para que los edites.
 
 ## 🚫 Lo que esta herramienta nunca hace
 
-El planificador y el cálculo que hay detrás se mantienen dentro del contrato de la plataforma de Herramientas:
+- No cursa órdenes, no ejecuta operaciones ni contacta con un bróker.
+- No escribe en tus activos ni en tus transacciones. Solo modifica un bróker mediante **Guardar en el bróker**, después de que confirmes la lista de cambios.
+- Solo lee tus datos de LibreFolio cuando copias algo, abres el paso **Cambio**, guardas en un bróker o calculas.
+- Su resultado es un plan para evaluar, no un consejo ni una instrucción.
 
-- no realiza órdenes, no ejecuta operaciones ni contacta con un bróker;
-- no escribe en tus Activos, brókeres o transacciones;
-- no lee tu cartera por sí mismo: el cálculo recibe solo el escenario enviado desde **Revisión**, y el planificador lee tus datos de LibreFolio solo cuando copias algo o abres el paso **Cambio** (para sus tipos **Auto**), y luego de nuevo justo antes de un cálculo para los valores copiados que no hayas cambiado;
-- su resultado es un plan para evaluar, no un consejo ni una instrucción.
+## 🔒 Tu borrador
 
-## 🔒 Tus datos financieros
+Tu borrador solo existe en la página abierta: no se guarda ni en el servidor ni en el navegador, y el cálculo no almacena nada.
 
-El cálculo se ejecuta sobre el escenario enviado con la solicitud. No se le entrega una cartera en vivo, una conexión a la base de datos ni tu sesión iniciada, y no produce nada que se almacene.
+- Al salir del planificador, al recargar o al cerrar la pestaña, se te pedirá confirmación.
+- Cerrar sesión o cambiar de cuenta descarta el borrador sin preguntar.
 
-Tu borrador vive solo en la página abierta: no se guarda ni en el servidor ni en el navegador. Salir del planificador, o recargar o cerrar la pestaña, con un borrador en curso te pide confirmación primero. Cerrar sesión o cambiar de cuenta descarta el borrador sin preguntar.
+## 📊 Lectura del resultado {: #reading-the-result }
 
-Como siempre, evita pegar valores reales de cartera, exportaciones de bróker o identificadores de cuenta en ejemplos o mensajes de soporte.
-
-## 📊 Leer el resultado {: #reading-the-result }
-
-Los resultados de un cálculo y cómo se estructura un plan: [Leer el resultado](result.md).
+Los resultados de un cálculo y cómo se presenta un plan: [Lectura del resultado](result.md).
 
 ## 🔗 Relacionado
 
-- [Resumen de Herramientas](../index.md)
-- [Preferencias de usuario](../../settings/preferences.md), incluido el modo privacidad
+- 🧰 **[Resumen de Herramientas](../index.md)**
+- ⚖️ **[Reequilibrador de cartera](../portfolio-rebalancer/index.md)** — el mismo planificador, partiendo de tus posiciones
+- 🙈 **[Preferencias de usuario](../../settings/preferences.md)** — modo privacidad
+- 🛠️ **[Motor del planificador](../../../developer/backend/pac_allocator/index.md)** — para desarrolladores: cómo funciona el cálculo
+  y demuestra su plan

@@ -1,6 +1,6 @@
 # 📊 Modelo de efectivo de tres pools {: #three-pool-cash-model }
 
-El gráfico de crecimiento descompone el efectivo actual en dos agregados visibles más un rastreador global oculto:
+El gráfico de crecimiento divide el efectivo que mantiene una cartera según su procedencia: el capital que el usuario aportó, o los rendimientos que la cartera generó. Tres pools rastrean esa procedencia:
 
 $$
 \mathrm{Cash}(t) \approx \sum_b K_b(t) + \sum_b R_b(t)
@@ -12,35 +12,38 @@ $$
 | $R_b$ | Por bróker | Rendimientos generados que aún están en el bróker $b$ |
 | $W$ | Global | Rendimientos que salieron del sistema (restaurables al volver a depositar) |
 
+```mermaid
+flowchart LR
+    DEP["DEPOSIT"] -->|"primero W"| R["R_b rendimientos"]
+    DEP -->|"el resto"| K["K_b capital"]
+    INC["DIVIDEND, INTEREST,<br>ganancia de cambio"] --> R
+    R -->|"1.º"| OUT["BUY, FEE, TAX"]
+    K -->|"2.º"| OUT
+    K -->|"1.º"| WD["WITHDRAWAL"]
+    R -->|"2.º"| WD
+    WD -->|"parte de rendimientos"| W["W rendimientos retirados"]
+    W -.->|"restaurado por el siguiente depósito"| R
+```
+
+El gasto toma primero los rendimientos y el capital en último lugar; un retiro hace lo contrario. Los rendimientos retirados se recuerdan en $W$, y el siguiente depósito los restaura primero.
+
 !!! info "Propiedades clave"
 
-    - $\mathrm{CapitalBaseline}$ = suma histórica de flujos de efectivo y capital en especie. $\sum K_b$ = cuánto del efectivo actual es capital externo. Difieren tras BUY/SELL.
-    - Una BUY en el bróker $b_1$ solo consume $R_{b_1}$, nunca $R_{b_2}$.
-    - Las transferencias de fondos entre brókeres y las conversiones de divisa con ambas patas en el ámbito mueven $R$ y $K$ del origen al destino sin tocar $W$: la salida deja primero los rendimientos, y la llegada devuelve lo que tomó del capital y de los rendimientos; cualquier brecha entre las dos patas —otra divisa, el tipo de otro día, otra participación— es un resultado.
-    - Una pata de transferencia de fondos o de conversión cuya otra pata está fuera del ámbito, o que ha perdido su pareja, mueve los pools como un DEPOSIT o un WITHDRAWAL por su importe: al llegar, primero restaura los rendimientos retirados de $W$ en $R_b$ y el resto es $K_b$; al salir, toma primero $K_b$, luego $R_b$, que va a $W$ ([ejemplo E](#e-cash-from-outside-the-view)).
-    - Un resultado de cambio sobre el efectivo que un bróker mantiene en otra divisa va a $R_b$; una pérdida mayor que $R_b$ sale de $K_b$, como lo hace una FEE. $\mathrm{CapitalBaseline}$ no se mueve ([Motor de cartera — §6](#exchange-result-on-foreign-cash)).
-
-🔗 Reglas completas de actualización por bróker: **[Motor de cartera — §6 Modelo de tres pools](#6-three-pool-cash-model-per-broker-k_b-r_b-w)**
+    - $\mathrm{CapitalBaseline}$ es la suma histórica de los flujos de efectivo y de capital en especie; $\sum K_b$ es cuánto del efectivo actual es capital externo. Difieren tras una BUY o una SELL.
+    - Una BUY en el bróker $b_1$ solo consume $R_{b_1}$, nunca $R_{b_2}$. El efectivo no se teletransporta entre brókers: solo las transferencias explícitas mueven los saldos de los pools.
+    - Una transferencia de fondos o una conversión con ambas patas en el ámbito mueve $R$ y $K$ del origen al destino sin tocar $W$. Cualquier brecha entre las dos patas —otra divisa, el tipo de otro día, otra participación— es un resultado.
+    - Una pata de efectivo cuya otra pata está fuera del ámbito, o que ha perdido su pareja, mueve los pools como un DEPÓSITO o un RETIRO por su importe ([ejemplo E](#e-cash-from-outside-the-view)).
+    - Un resultado de cambio sobre el efectivo en divisa extranjera va a $R_b$; una pérdida mayor que $R_b$ sale de $K_b$, como lo hace una FEE. $\mathrm{CapitalBaseline}$ no se mueve ([abajo](#exchange-result-on-foreign-cash)).
 
 ---
 
-## 📐 6. Modelo de efectivo de tres fondos — Por bróker $(K_b, R_b, W)$ {: #6-three-pool-cash-model-per-broker-k_b-r_b-w }
+## 📐 Reglas de actualización por bróker {: #6-three-pool-cash-model-per-broker-k_b-r_b-w }
 
-Tres fondos acumuladores rastrean la procedencia del efectivo. $K$ y $R$ se mantienen **por bróker** $b$; $W$ es global (sale del sistema por completo).
+*§6 del modelo del [Motor de cartera](index.md).*
 
-| Fondo | Ámbito | Significado |
-|------|-------|---------|
-| $K_b$ | Por bróker | Capital externo que sigue en el bróker $b$ como efectivo |
-| $R_b$ | Por bróker | Rendimientos generados que siguen en el bróker $b$ como efectivo |
-| $W$ | Global | Rendimientos que salieron del sistema (ocultos, restaurables al volver a depositar) |
+$K$ y $R$ se mantienen **por bróker** $b$; $W$ es global, ya que lo que contiene ha salido por completo del sistema.
 
-!!! info "Propiedad clave"
-
-    Una COMPRA en el bróker $b_1$ solo puede consumir $R_{b_1}$, nunca $R_{b_2}$. El efectivo no se teletransporta entre brókers: solo las transferencias explícitas mueven los saldos de los fondos.
-
-### 🔁 Reglas de actualización (por transacción en el bróker $b$, cronológicas) {: #update-rules-per-transaction-on-broker-b-chronological }
-
-<span id="reglas-de-actualizacion-por-transaccion-en-el-broker-b-cronologicas"></span>
+### 🔁 Una transacción a la vez, en orden de fecha {: #update-rules-per-transaction-on-broker-b-chronological }
 
 | Icono y tipo | Fórmulas de actualización | Lógica y descripción |
 |:---:|---|---|
@@ -53,15 +56,33 @@ Tres fondos acumuladores rastrean la procedencia del efectivo. $K$ y $R$ se mant
 | ![](../../../../static/icons/transactions/cash-transfer.png){: width="24" } ![](../../../../static/icons/transactions/fx-conversion.png){: width="24" }<br>**TRANSFERENCIA DE FONDOS / CONVERSIÓN FX**<br>(Interna, $s \to d$, $X > 0$ sale, $Y > 0$ llega) | **Tramo de salida ($s$):**<br>$\rho = \min(X,\, R_s)$<br>$R_s \mathrel{-}= \rho$<br>$\kappa = X - \rho$<br>$K_s \mathrel{-}= \kappa$<br><br>**Tramo de llegada ($d$):**<br>$K_d \mathrel{+}= \kappa$<br>$R_d \mathrel{+}= \rho + (Y - X)$<br>$\text{si } R_d < 0\text{: } K_d \mathrel{+}= R_d,\; R_d = 0$ | La salida toma primero los rendimientos $R_s$ y luego el capital $K_s$. La llegada devuelve lo que la salida tomó de cada fondo. $X$ e $Y$ están en $C^*$ al tipo de cambio de la fecha de cada tramo, cada uno ponderado por la participación de propiedad de su bróker, por lo que pueden diferir: el diferencial de una conversión frente al tipo de referencia, el movimiento del tipo mientras el efectivo viaja, dos brókers con participaciones distintas. Ningún tramo es un flujo externo, así que la línea base de capital no se mueve y el P&L total ya cuenta la brecha $Y - X$: es un **resultado**, registrado como el [resultado de cambio sobre el efectivo en reposo](#exchange-result-on-foreign-cash) —una ganancia para los rendimientos, una pérdida que se carga primero a los rendimientos y luego al capital, como una COMISIÓN. Con $Y = X$: $K_d \mathrel{+}= \kappa$, $R_d \mathrel{+}= \rho$.<br>Una CONVERSIÓN FX tiene ambos tramos en el mismo bróker ($s = d$), en dos monedas.<br>El rastreador global $W$ **nunca** se toca (el capital permanece dentro del sistema). |
 | ![](../../../../static/icons/transactions/cash-transfer.png){: width="24" } ![](../../../../static/icons/transactions/fx-conversion.png){: width="24" }<br>**TRANSFERENCIA DE FONDOS / CONVERSIÓN FX**<br>(Tramo externo o huérfano en $b$: llega $Y > 0$, o sale $X > 0$) | **Entrante ($Y$), como un DEPÓSITO:**<br>$r = \min(Y,\, W)$<br>$R_b \mathrel{+}= r$<br>$W \mathrel{-}= r$<br>$K_b \mathrel{+}= Y - r$<br><br>**Saliente ($X$), como un RETIRO:**<br>$k = \min(X,\, K_b)$<br>$K_b \mathrel{-}= k$<br>$\rho = \min(X - k,\, R_b)$<br>$R_b \mathrel{-}= \rho$<br>$W \mathrel{+}= \rho$ | Un tramo cuyo otro tramo está en un bróker fuera de $S$, o que ha perdido su pareja —el enlace borrado, o la fila emparejada eliminada—, es un flujo externo: la línea base de capital lo cuenta por su importe, como un depósito o un retiro. Sus fondos se mueven como lo harían ese depósito o ese retiro: una llegada restaura primero los rendimientos retirados $W$ en $R_b$, el resto es capital $K_b$; una salida toma primero el capital $K_b$ y luego los rendimientos $R_b$, que van a $W$. A diferencia de un par interno, este tramo **sí** toca $W$, y no registra ni recoge ningún reparto. |
 
-Por ejemplo, con $C^* = \mathrm{EUR}$, un bróker con $K = 1000$, $R = 300$ convierte 650 EUR en 715 USD a un tipo de referencia de 0.92 EUR por USD ($Y = 657.80$): después $K = 1000$ y $R = 307.80$ —el capital sigue siendo igual a lo depositado, y el diferencial de 7.80 es un resultado. Entre brókers con participaciones distintas, $A$ al 100 % enviando 400 a $B$ al 50 % da $X = 400$, $Y = 200$: una pérdida de 200, primero con cargo a los rendimientos.
+!!! example "Una conversión con diferencial, y dos participaciones"
 
-Cada salida registra su reparto $(\rho, X)$ hasta que su llegada lo recoge, una sola vez. Una llegada cuya salida es desconocida —sin reparto registrado, o con $X = 0$— va íntegramente a $K_d$. Cuando ambos tramos caen el mismo día, la llegada se aplica después de los demás movimientos de ese día, cualesquiera que sean sus ids de transacción, de modo que siempre encuentra el reparto de su salida. Una transferencia o conversión cuyo otro tramo está fuera de $S$, o que ha perdido su pareja, no es interna y no sigue esta regla: mueve los fondos como un DEPÓSITO o un RETIRO (la fila anterior). En una vista del bróker $B$ solo, $650$ que llegan desde un bróker $A$ fuera de la vista hacen que un $B$ vacío mantenga $K_B = 650$, $R_B = 0$; un $B$ que mantiene $K_B = 100$, $R_B = 100$ termina en $K_B = 750$, $R_B = 100$. Si el $B$ que mantiene $K_B = 100$, $R_B = 100$ envía $150$ fuera de la vista, conserva $K_B = 0$, $R_B = 50$, y $W = 50$: la siguiente entrada —un depósito u otro tramo desde fuera— restaura esos $50$ en $R_B$ primero, y una COMPRA posterior gasta $R_B$ primero, como de costumbre. En la vista de $A$ y $B$ juntos, el mismo par es interno y sigue la regla anterior.
+    Con $C^* = \mathrm{EUR}$, un bróker con $K = 1000$, $R = 300$ convierte 650 EUR en 715 USD a un tipo de referencia de 0.92 EUR por USD ($Y = 657.80$). Después $K = 1000$ y $R = 307.80$: el capital sigue siendo igual a lo depositado, y el diferencial de 7.80 es un resultado.
+
+    Entre brókers con participaciones distintas, $A$ al 100 % enviando 400 a $B$ al 50 % da $X = 400$, $Y = 200$: una pérdida de 200, primero con cargo a los rendimientos.
+
+Cada salida registra su reparto $(\rho, X)$ hasta que su llegada lo recoge, una sola vez.
+
+- **Salida desconocida.** Una llegada sin reparto registrado, o con $X = 0$, va íntegramente a $K_d$.
+- **Mismo día.** Cuando ambas patas caen el mismo día, la llegada se aplica después de los demás movimientos de ese día, cualesquiera que sean sus ids de transacción, de modo que siempre encuentra el reparto de su salida.
+- **No interna.** Una transferencia o conversión cuya otra pata está fuera de $S$, o que ha perdido su pareja, no sigue esta regla: mueve los pools como un DEPÓSITO o un RETIRO (la última fila de la tabla).
+
+!!! example "Efectivo desde fuera de la vista de $B$"
+
+    En una vista del bróker $B$ solo, $650$ que llegan desde un bróker $A$ fuera de la vista hacen que un $B$ vacío mantenga $K_B = 650$, $R_B = 0$. Un $B$ que mantiene $K_B = 100$, $R_B = 100$ termina en $K_B = 750$, $R_B = 100$.
+
+    Si ese $B$ envía en cambio $150$ fuera de la vista, conserva $K_B = 0$, $R_B = 50$, y $W = 50$.
+
+    La siguiente entrada —un depósito u otra pata desde fuera— restaura esos $50$ en $R_B$ primero, y una BUY posterior gasta $R_B$ primero, como de costumbre. En la vista de $A$ y $B$ juntos, el mismo par es interno y sigue la regla anterior.
 
 Si las fechas de salida y llegada difieren, la transferencia está en tránsito: se resta de $s$ el día de salida y se suma a $d$ el día de llegada. Entre esas fechas, $\sum K_b + \sum R_b < \mathrm{Cash}_{\text{like}}$ por el importe en tránsito —la conciliación de abajo lee ese efectivo con la mezcla actual de los fondos hasta que la llegada devuelve el reparto de la salida.
 
 ### 💱 Resultado de cambio sobre el efectivo en moneda extranjera {: #exchange-result-on-foreign-cash }
 
-Cada movimiento de efectivo entra en el efectivo del bróker, y en sus fondos, al tipo de cambio de su propia fecha; el saldo mantenido después sigue el tipo de cambio ([§5](portfolio-aggregation.md#5-portfolio-aggregation)). En cada día $t$ en que cambia el tipo de cambio de una moneda extranjera mantenida como efectivo en $S$ —incluido su primer tipo de cambio conocido—, después de los movimientos de efectivo de ese día y antes de que las transacciones de ese día actualicen los fondos, cada bróker $b$ que mantiene efectivo en moneda extranjera se revalúa:
+Cada movimiento de efectivo entra en el efectivo del bróker, y en sus pools, al tipo de cambio de su propia fecha; el saldo mantenido después sigue el tipo de cambio ([§5](portfolio-aggregation.md#5-portfolio-aggregation)).
+
+En cada día $t$ en que cambia el tipo de cambio de una divisa extranjera mantenida como efectivo en $S$ —incluido su primer tipo conocido—, cada bróker $b$ que mantiene efectivo en divisa extranjera se revalúa. Esto ocurre después de los movimientos de efectivo de ese día y antes de que las transacciones de ese día actualicen los pools:
 
 $$
 \varepsilon_b(t) = \sum_{c} N_{b,c}(t) \cdot \mathrm{fx}(c, C^*, t) - \mathrm{Cash}^{\text{replay}}_b(t)
@@ -73,7 +94,9 @@ R_b \mathrel{+}= \varepsilon_b, \qquad
 \text{si } R_b < 0\text{: } K_b \mathrel{+}= R_b,\; R_b = 0
 $$
 
-$\mathrm{Cash}^{\text{replay}}_b(t)$ es el efectivo que la reproducción arrastra para $b$: su valor en la revaluación anterior más cada movimiento posterior al tipo de cambio de su propia fecha. Una ganancia va a los rendimientos; una pérdida consume primero los rendimientos y luego el capital, exactamente igual que una COMISIÓN. La línea base de capital no se mueve: un resultado de cambio es un resultado, no una contribución, así que está en el NAV, el P&L total, el ROI, el TWRR y el MWRR, nunca en el capital depositado.
+$\mathrm{Cash}^{\text{replay}}_b(t)$ es el efectivo que la reproducción arrastra para $b$: su valor en la revaluación anterior más cada movimiento posterior al tipo de cambio de su propia fecha. Una ganancia va a los rendimientos; una pérdida consume primero los rendimientos y luego el capital, exactamente igual que una FEE.
+
+La línea base de capital no se mueve. Un resultado de cambio es un resultado, no una contribución, así que está en el NAV, el P&L total, el ROI, el TWRR y el MWRR, nunca en el capital depositado.
 
 ### 🧮 Agregación para la salida
 
@@ -100,8 +123,12 @@ $$
 
 En caso contrario, $\mathrm{CashFromCapital}(t) = \min\bigl(\sum_b K_b(t),\, \mathrm{Cash}_{\text{like}}(t)\bigr)$ y $\mathrm{CashFromReturns}$ es el resto, limitado a cero como mínimo. Los resultados de cambio sobre el efectivo en reposo se registran en los fondos (arriba); el escalado absorbe dos desviaciones:
 
-- **Efectivo en tránsito.** La salida ha abandonado los fondos, mientras que $\mathrm{Cash}_{\text{like}}$ sigue contando el efectivo en tránsito —y el movimiento de su tipo de cambio mientras viaja—, por lo que $\sum K_b + \sum R_b < \mathrm{Cash}_{\text{like}}$. Hasta la llegada, la escala lee ese efectivo con la mezcla actual de los fondos. Un bróker con $K = 1000$, $R = 300$ envía $650$ en $C^*$ a un bróker vacío de $S$: conserva $K = 650$, $R = 0$, la escala es $1300 / 650 = 2$, así que $\mathrm{CashFromCapital} = 1300$ y $\mathrm{CashFromReturns} = 0$ durante el tránsito. Al llegar, el reparto vuelve: $1000$ y $300$.
+- **Efectivo en tránsito.** La salida ha abandonado los pools, mientras que $\mathrm{Cash}_{\text{like}}$ sigue contando el efectivo en tránsito, y el movimiento de su tipo de cambio mientras viaja. Por tanto $\sum K_b + \sum R_b < \mathrm{Cash}_{\text{like}}$, y hasta la llegada la escala lee ese efectivo con la mezcla actual de los pools.
 - **Efectivo negativo (descubierto).** Ambos fondos se limitan a cero por bróker, así que un bróker cuyo efectivo baja de cero deja fondos que ya no suman su efectivo —también en los días siguientes, ya que se conservan los valores limitados.
+
+!!! example "650 en tránsito"
+
+    Un bróker con $K = 1000$, $R = 300$ envía $650$ en $C^*$ a un bróker vacío de $S$. Conserva $K = 650$, $R = 0$; la escala es $1300 / 650 = 2$, así que durante el tránsito $\mathrm{CashFromCapital} = 1300$ y $\mathrm{CashFromReturns} = 0$. Al llegar, el reparto vuelve: $1000$ y $300$.
 
 ---
 
@@ -131,8 +158,6 @@ Tras el paso 5: Efectivo=30, K=0, R=30 ✓ (rendimientos restaurados desde W)
 
 ### 🧪 C — Regresión de venta completa {: #c-full-sell-regression }
 
-<span id="c-regresion-de-venta-completa"></span>
-
 | Paso | Tx | $K$ | $R$ | Efectivo |
 |------|----|-----|-----|------|
 | 1 | DEPOSIT 1.000 €, BUY 1@1.000 € | 0 | 0 | 0 |
@@ -155,7 +180,7 @@ El CapitalBaseline se mantiene en 900 € durante todo el proceso: los resultado
 
 ### 🔀 E — Efectivo desde fuera de la vista {: #e-cash-from-outside-the-view }
 
-La vista del bróker $B$ por sí solo; el bróker $A$ está fuera de ella, así que cada transferencia de fondos entre ellos es un flujo externo de la vista, como en Vistas filtradas arriba.
+La vista del bróker $B$ por sí solo; el bróker $A$ está fuera de ella, así que cada transferencia de fondos entre ellos es un flujo externo de la vista, como en [Vistas filtradas](deposited-capital/filtered-views.md#filtered-views).
 
 | Paso | Tx en $B$ | $K$ | $R$ | $W$ | Efectivo |
 |------|-----------|-----|-----|-----|------|
@@ -175,9 +200,4 @@ El modelo de 3 pools se ejecuta en un **único bucle por transacción** (dirigid
 1. Tome el paso de la transacción en el pool de PMC de su posición, calculado antes de la repetición histórica —para una SELL, el coste que elimina ($C$ = PMC previo a la venta × cantidad vendida, a tipos históricos)
 2. Actualice K/R/W según las reglas del tipo de transacción, con ese $C$ para una SELL
 
-Cada día que cambia el tipo de cambio de una divisa extranjera mantenida como efectivo, el resultado de cambio de cada bróker sobre ese efectivo también se contabiliza en sus pools, después de los movimientos de efectivo del día y antes de las transacciones del día ([§6](#exchange-result-on-foreign-cash)).
-
 La serie de entrada de ROI/TWRR/MWRR se deriva de los cambios día a día en `cumulative_external_cash_flow`, la base de capital. No se deriva del campo `external_cash_flow`, que solo contiene efectivo.
-
-🔗 Consulte **[Motor de cartera — §6](#6-three-pool-cash-model-per-broker-k_b-r_b-w)** para todas las reglas formales.
-

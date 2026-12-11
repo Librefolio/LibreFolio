@@ -62,13 +62,13 @@ ma sono nascosti finché non riporti l'anteprima a **Assoluto** o **%**.
 
 ## 🎨 Aspetto
 
-| Impostazione | Cosa fa |
-|---------|--------------|
-| **Colori della linea di base** | Verde sopra, rosso sotto l'inizio del periodo, con una linea di base tratteggiata. Si applica alle schede negli elenchi, alle pagine di dettaglio e all'anteprima |
-| **Riempimento area** | Gradiente sotto la linea |
-| **Linee della griglia** | Griglia orizzontale tratteggiata |
-| **Gradiente dati obsoleti** | Sfuma i giorni senza un nuovo valore, che ripetono un valore precedente |
-| **Forma linea** | Come il grafico unisce i suoi punti: **Segmenti**, **A gradini** o **Curva morbida**. Questa riga è nel pannello inline dell'aspetto delle pagine di dettaglio, solo per quel grafico; la forma di ogni grafico è una preferenza nelle tue impostazioni utente |
+| Impostazione | Cosa fa | Predefinito |
+|---------|--------------|---------|
+| **Colori della linea di base** | Verde sopra, rosso sotto l'inizio del periodo, con una linea di base tratteggiata. Si applica alle schede negli elenchi, alle pagine di dettaglio e all'anteprima | Attivo |
+| **Riempimento area** | Gradiente sotto la linea | Attivo |
+| **Linee della griglia** | Griglia orizzontale tratteggiata | Attivo |
+| **Gradiente dati obsoleti** | Sfuma i giorni senza un nuovo valore, che ripetono un valore precedente | Attivo |
+| **Forma linea** | Come il grafico unisce i suoi punti: **Segmenti**, **A gradini** o **Curva morbida**. Questa riga è nel pannello inline dell'aspetto delle pagine di dettaglio, solo per quel grafico; la forma di ogni grafico è una preferenza nelle tue impostazioni utente | **Segmenti** |
 
 ### 📏 Intervalli degli assi
 
@@ -76,8 +76,8 @@ La voce **Scala asse Y** presenta una riga per ogni asse del grafico: l'asse pri
 nella vista %) e una per ogni scala degli indicatori, come l'**asse RSI**. Gli indicatori che condividono una
 scala condividono una riga.
 
-- **Auto** adatta i dati su quell'asse.
-- **Includi 0** adatta i dati e mostra anche lo zero.
+- **Auto** adatta i dati su quell'asse. **Predefinito** sull'asse principale nella vista **Abs**.
+- **Includi 0** adatta i dati e mostra anche lo zero. **Predefinito** sull'asse principale nella vista **%**.
 - **Personalizzato** usa i valori **Min** e **Max** che digiti.
 
 Le viste **Assoluto** e **%** mantengono intervalli separati: passa l'anteprima a **%** per impostare

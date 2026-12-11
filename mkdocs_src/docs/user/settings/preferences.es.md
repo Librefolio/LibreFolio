@@ -1,40 +1,53 @@
 # 🎛️ Preferencias de usuario
 
 <div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="settings" data-name="user-preferences" alt="Preferencias de usuario">
+    <img class="gallery-img" data-category="settings" data-name="user-preferences" alt="La pestaña Preferencias: Visualización, Moneda, Apariencia e Introducción a la izquierda, y después Idioma, Moneda predeterminada, Tema, Forma de las líneas y la tarjeta Introducción y guías">
 </div>
 
 La pestaña **Preferencias** controla **cómo se ve y se comporta la aplicación para ti** — los cambios se aplican solo a tu cuenta. Tu identidad (nombre de usuario, correo electrónico, avatar, contraseña) reside, en su lugar, en la pestaña **[Perfil](profile/index.md)**.
 
-| Ajuste | Categoría | Descripción |
-|---------|----------|-------------|
-| **Idioma** | 🌍 Visualización | Idioma de la interfaz — 🇬🇧 English, 🇮🇹 Italiano, 🇫🇷 Français, 🇪🇸 Español. Se aplica en cuanto lo guardas y también decide cómo se escriben los números y las fechas |
-| **Moneda predeterminada** | 💰 Moneda | Tu propia moneda base. El panel, la página de Brókers y la página de cada bróker, así como la pestaña **Correlación** de la página de Activos, se abren en ella, y la exportación IA de un par FX también la usa; una moneda que elijas en el panel se mantiene durante la sesión. También se propone cuando creas algo nuevo — un activo, el primer saldo de efectivo de un bróker nuevo, un plan PAC. Este menú incluye todas las monedas |
-| **Tema** | 🎨 Apariencia | ☀️ Claro / 🌙 Oscuro / 🖥️ Automático (sigue tu sistema operativo). Se guarda con tu cuenta, así que te acompaña en todos los navegadores y dispositivos. Hasta que elijas uno, sigue el valor predeterminado del administrador y se muestra una insignia **Global** junto a él; el botón **↺** junto a un tema que hayas elegido vuelve a ese valor predeterminado, como cualquier cambio en cuanto lo **guardas**. El botón de sol/luna de la cabecera sigue cambiando el tema solo en este navegador |
+## ⚙️ Los ajustes {: #settings }
 
-<style>
-/* Keep the first two columns on one line (long setting names would wrap otherwise) */
-article table:first-of-type th:nth-child(-n + 2),
-article table:first-of-type td:nth-child(-n + 2) {
-    white-space: nowrap;
-    min-width: 11rem;
-}
-</style>
+Elige una categoría en la barra lateral —en un teléfono, en el menú **Categoría**— para mostrar solo su configuración;
+**Toda la configuración** muestra todo.
+
+Cada ajuste parte de un valor predeterminado que tu administrador elige para toda la instancia; un cambio se aplica en cuanto lo
+**guardas**.
+
+### 🌍 `Idioma` {: #language }
+
+El idioma de la interfaz: 🇬🇧 English, 🇮🇹 Italiano, 🇫🇷 Français o 🇪🇸 Español, en la categoría **Visualización**. Se aplica en cuanto lo guardas y también decide cómo se escriben los números y las fechas.
+
+**Predeterminado**: el idioma predeterminado de la instancia, inglés salvo que tu administrador lo haya cambiado
+([Idioma predeterminado](../../admin/settings/what_each_setting.md#setting-default-language)).
 
 !!! info "🌍 Los números y las fechas siguen el idioma de la interfaz"
 
     Los importes, los porcentajes y las fechas se escriben tal como los escribe el idioma de la interfaz: por ejemplo, `14.788,01` y
-    `12 ott 2026` en italiano, `14 788,01` y `12 oct. 2026` en francés, `14.788,01` y `12 oct 2026` en español. Tu navegador
-    solo añade su región, y únicamente cuando usa el mismo idioma: en inglés, un navegador configurado en inglés de EE. UU. escribe
-    `14,788.01` y `Oct 12, 2026`, y un navegador en otro idioma recibe el formato británico, `14,788.01` y
-    `12 Oct 2026`.
+    `12 ott 2026` en italiano, `14 788,01` y `12 oct. 2026` en francés, `14.788,01` y `12 oct 2026` en español.
 
-!!! tip "Forma de las líneas de los gráficos"
+    Tu navegador solo añade su región, y únicamente cuando usa el mismo idioma. En inglés, un navegador configurado en inglés de EE. UU. escribe `14,788.01` y `Oct 12, 2026`; un navegador en otro idioma recibe el formato británico, `14,788.01` y `12 Oct 2026`.
 
-    **Preferencias** también contiene la **Forma de la línea** de todos los gráficos — segmentos, escalones o una curva suave. Se guarda con tu cuenta y se aplica en cuanto la **guardas**, como los demás campos. Hasta que elijas una, sigue el valor predeterminado del administrador (se muestra una insignia **Global** junto a ella); **↺** vuelve a ese valor predeterminado una vez guardado el cambio. Cómo se ven las formas: **[Gráficos del panel](../dashboard/charts/growth.md#line-shape)**.
+### 💰 `Moneda predeterminada` {: #default-currency }
 
-Elige una categoría en la barra lateral —en un teléfono, en el menú **Categoría**— para mostrar solo su configuración;
-**Toda la configuración** muestra todo.
+Tu propia moneda base, en la categoría **Moneda**. El panel, la página de Brókers y la página de cada bróker, así como la pestaña **Correlación** de la página de Activos, se abren en ella, y la exportación IA de un par FX también la usa; una moneda que elijas en el panel se mantiene durante la sesión. También se propone cuando creas algo nuevo: un activo, el primer saldo de efectivo de un bróker nuevo, un plan PAC. Este menú incluye todas las monedas.
+
+**Predeterminado**: la moneda predeterminada de la instancia, EUR salvo que tu administrador la haya cambiado
+([Moneda predeterminada](../../admin/settings/what_each_setting.md#setting-default-currency)).
+
+### 🎨 `Tema` {: #theme }
+
+☀️ Claro, 🌙 Oscuro o 🖥️ Automático (sigue tu sistema operativo), en la categoría **Apariencia**. Se guarda con tu cuenta, así que te acompaña en todos los navegadores y dispositivos. El botón de sol/luna de la cabecera sigue cambiando el tema solo en este navegador.
+
+**Predeterminado**: el tema predeterminado de la instancia, Automático salvo que tu administrador lo haya cambiado
+([Tema predeterminado](../../admin/settings/what_each_setting.md#setting-default-theme)). Hasta que elijas uno, se muestra una insignia **Global** junto a él; el botón **↺** junto a un tema que hayas elegido vuelve a ese valor predeterminado una vez que **guardas**.
+
+### 📈 `Forma de las líneas` {: #line-shape }
+
+La forma de cada línea de los gráficos: segmentos, escalones o una curva suave. Un gráfico concreto puede tener su propia forma en sus ajustes del gráfico. Cómo se ven las formas: **[Gráficos del panel](../dashboard/charts/growth.md#line-shape)**.
+
+**Predeterminado**: la forma de línea predeterminada de la instancia, segmentos salvo que tu administrador la haya cambiado
+([Forma de línea predeterminada de los gráficos](../../admin/settings/what_each_setting.md#setting-default-chart-line-shape)). Hasta que elijas una, se muestra una insignia **Global** junto a ella; **↺** vuelve a ese valor predeterminado una vez guardada.
 
 !!! tip "Menús de moneda en el panel y en las páginas de activos"
 
@@ -99,7 +112,9 @@ sale sin guardar).
 
     Una repetición se guarda en este navegador, para tu cuenta: una a medias sobrevive a una recarga,
     al cierre del navegador, o a cerrar sesión y volver a entrar. No se comparte con otras cuentas,
-    navegadores ni dispositivos. Termina cuando la finalizas o sales de ella, la cancelas aquí, o una actualización trae una
+    navegadores ni dispositivos.
+
+    Termina cuando la finalizas o sales de ella, la cancelas aquí, o una actualización trae una
     versión más reciente de la guía — y entonces también se cierra en tus otras pestañas abiertas.
 
 Si no se puede cargar la lista de guías, esta sección muestra su propio botón **Reintentar**.

@@ -262,10 +262,13 @@ Gli importatori senza etichetta sono costruiti su export veri di utenti e ne cop
 
 ## 🗂️ Mappatura degli asset {: #asset-mapping }
 
-Ogni titolo nel tuo report deve essere associato a un asset della tua libreria. LibreFolio lo fa
-da solo quando esattamente un asset è adatto; per gli altri scegli l'asset — o crealo, compilato
-dal report — nel pannello **Risolvi Asset** del passaggio [Revisione](how-to/review.md). Fino
-ad allora la riga mostra **✗ Non risolto** e l'importazione attende.
+Ogni titolo nel tuo report deve essere associato a un asset della tua libreria. LibreFolio lo fa da solo quando esattamente un asset è adatto.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="brokers" data-name="import-wizard-step4-resolution" alt="Il pannello Risolvi Asset del passaggio Revisione, 1 asset non risolto: una scheda per ogni titolo letto dal report, AAPL, TSLA e NVDA associati a un asset della libreria, UNETF con il campo di ricerca vuoto" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+Per gli altri scegli l'asset, o lo crei compilato dal report, nel pannello **Risolvi Asset** del passaggio [Revisione](how-to/review.md). Fino ad allora la riga mostra **✗ Non risolto** e l'importazione attende.
 
 ---
 
@@ -283,10 +286,12 @@ Le copie tra i file che importi insieme sono gestite allo stesso modo, e il pass
 
 ## ⛔ Prima della data di apertura del broker {: #before-opening }
 
-Se un broker ha una **data di apertura**, le righe datate prima non possono essere importate; il giorno di apertura
-stesso va bene. Se la data è sbagliata, correggila nel passaggio
-[Revisione](how-to/review.md#opening-date) e le righe vengono ricontrollate. Qualunque sia la data di apertura,
-le date delle transazioni possono risalire fino all'anno 1 e arrivare a domani: una riga datata prima del 1900 chiede una conferma (di solito è un refuso), una riga datata dopo domani è rifiutata quando salvi le righe importate, con un messaggio come *Data: Non oltre il 2026-10-18*, se oggi è il 17 ottobre 2026.
+Se un broker ha una **data di apertura**, le righe datate prima non possono essere importate; il giorno di apertura stesso va bene. Se la data è sbagliata, correggila nel passaggio [Revisione](how-to/review.md#opening-date) e le righe vengono ricontrollate.
+
+Qualunque sia la data di apertura, le date delle transazioni vanno dall'anno 1 a domani:
+
+- una riga datata prima del 1900 chiede una conferma: di solito è un refuso;
+- una riga datata dopo domani è rifiutata quando salvi le righe importate, con un messaggio come *Data: Non oltre il 2026-10-18* se oggi è il 17 ottobre 2026.
 
 ---
 

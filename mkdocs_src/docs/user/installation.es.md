@@ -180,7 +180,7 @@ Cada versión se publica con estas etiquetas:
 
 | Etiqueta | Variante | Úsala para |
 |-----|---------|-----------|
-| `latest` | 🪶 Ligera | Seguir la versión más reciente (la etiqueta que usa el `docker-compose.yml` de arriba) |
+| <span class="lf-recommended"></span>`latest` | 🪶 Ligera | Seguir la versión más reciente (la etiqueta que usa el `docker-compose.yml` de arriba) |
 | `X.Y.Z` (p. ej. `1.1.0`) | 🗂️ Completa | Fijar una versión, con la documentación totalmente sin conexión |
 | `X.Y.Z-light` (p. ej. `1.1.0-light`) | 🪶 Ligera | Fijar una versión y permanecer en la variante ligera |
 

@@ -102,9 +102,9 @@ Risultato: il file `.env` con valori predefiniti che funzionano così come sono.
 
 | Variabile | Predefinito | Descrizione |
 | --- | --- | --- |
-| `PORT` | `6040` | Porta di bind del server. |
-| `LIBREFOLIO_DATA_DIR` | `./backend/data/prod` | Directory di database, file caricati e log (vedi [Struttura del Filesystem](filesystem.md)). |
-| `LOG_LEVEL` | `INFO` | Verbosità del logging. |
+| [`PORT`](configuration/server.md#port) | `6040` | Porta di bind del server. |
+| [`LIBREFOLIO_DATA_DIR`](configuration/server.md#librefolio-data-dir) | `./backend/data/prod` | Directory di database, file caricati e log (vedi [Struttura del Filesystem](filesystem.md)). |
+| [`LOG_LEVEL`](configuration/server.md#log-level) | `INFO` | Verbosità del logging. |
 
 Le altre variabili: [Guida alle Variabili d'Ambiente](configuration/index.md).
 

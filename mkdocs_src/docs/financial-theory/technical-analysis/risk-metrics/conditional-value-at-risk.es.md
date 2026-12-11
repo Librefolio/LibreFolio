@@ -32,25 +32,35 @@ Por tanto, el promedio pondera esa observación de la frontera por la fracción 
 
 ---
 
-## 📐 La corrección y qué le hace a su cifra {: #the-correction }
+## 📐 El estimador coherente {: #the-correction }
 
-Este es un cambio en una cifra que puede que ya haya visto. El estimador anterior tomaba un promedio **uniforme** sobre la cola; el actual aplica la ponderación fraccionaria descrita anteriormente.
+El cálculo es el estimador coherente de Acerbi y Tasche (Rockafellar y Uryasev). Con las $T$ pérdidas ordenadas de la peor a la menos grave,
+$m = (1 - c) \cdot T$ y $k = \lfloor m \rfloor$:
 
-!!! warning "La nueva cifra no es meramente diferente — es menos optimista"
+$$
+CVaR_c = \frac{1}{m} \left( \sum_{j=1}^{k} L_{(j)} + (m - k)\, L_{(k+1)} \right)
+$$
 
-    La corrección desplaza el VaR condicional **hacia arriba en todos los niveles de confianza**, en cada muestra de un estudio de medición de 2.000 series simuladas: 2.000 de 2.000, sin una sola excepción en ninguna dirección.
+la suma de las $k$ peores pérdidas más la fracción $m - k$ de la siguiente, dividida por $m$.
 
-    Esa dirección es lo importante. La cifra anterior **subestimaba la cola**: presentaba el caso adverso promedio como más leve de lo que indicaban los datos. Un usuario que ve subir este número no está viendo una nueva metodología producir una diferencia arbitraria — está viendo una estimación optimista sustituida por una precisa.
+!!! example "250 días al 95 %"
 
-La magnitud de la antigua subestimación se midió en alrededor del **0,27%** en las 2.000 muestras de ese estudio (el código documenta esto como el sesgo del estimador anterior).
+    $m = 12.5$ y $k = 12$: las doce peores pérdidas cuentan enteras, la 13.ª cuenta la mitad, y el total se divide
+    entre 12,5.
 
-**Se espera que el desplazamiento aumente con el nivel de confianza**, y la razón se desprende del mecanismo: cuanto mayor es el nivel, menos observaciones quedan en la cola, de modo que la única observación incluida parcialmente representa una mayor proporción del promedio. Al 99%, un puñado de observaciones decide la cifra, y ponderar mal una de ellas desplaza el resultado más de lo que lo haría al 90%.
+!!! warning "Un promedio uniforme lee la cola como menos profunda"
 
-!!! info "La cifra corregida es el estimador coherente"
+    Contar entera la observación del límite da a cada observación de la cola el mismo peso, y esa observación es la
+    menor pérdida de la cola. En 2000 series simuladas el promedio uniforme resultó más bajo que el coherente
+    en cada una de ellas, en torno al 0,27 % de su valor de media: presenta el caso adverso medio como más suave de lo que dicen los datos.
 
-    El cálculo actual es el estimador coherente de Acerbi y Tasche (Rockafellar y Uryasev): la suma de las $k = \lfloor m \rfloor$ peores pérdidas más la fracción $m - k$ de la siguiente, dividida por $m = (1 - \text{confianza}) \times T$.
+La diferencia entre ambos crece con el nivel de confianza: cuanto más alto es el nivel, menos observaciones hay en la cola,
+y la única observación parcialmente incluida pesa más en el promedio. Al 99 %, un puñado de observaciones decide
+la cifra.
 
-La cifra del umbral también se desplaza, aunque bajo una condición mucho más estrecha: el [valor en riesgo](value-at-risk/index.md) que se reporta junto a esta cifra cambia solo cuando el número de observaciones es divisible de la manera que exige el nivel de confianza, y cuando lo hace, salta una observación completa en lugar de desplazarse ligeramente. La regla, y cómo comprobar un caso concreto, se expone en [qué cambia la corrección](value-at-risk/order-statistic.md#what-the-correction-changes). Son dos cambios distintos que coinciden en el tiempo: este afecta a cómo se promedia la cola, no a dónde comienza.
+El [valor en riesgo](value-at-risk/index.md) junto a esta cifra es la observación en la posición $\lceil m \rceil$ — véase
+[Qué observación es el VaR](value-at-risk/order-statistic.md#what-the-correction-changes). Los dos responden a preguntas
+distintas: esta, cómo se promedia la cola; aquella, dónde empieza la cola.
 
 ---
 

@@ -2,7 +2,7 @@
 
 La concentrazione misura quanto il peso di un portafoglio si raccoglie in poche posizioni, offrendo una lettura che un semplice conteggio delle posizioni non può fornire.
 
-Qui è trattata come **due** valori anziché uno, e la scelta è deliberata: il primo conta come viene distribuito il denaro, il secondo verifica se la distribuzione abbia prodotto qualcosa. Letto da solo, il primo considererà diversificato un portafoglio che non lo è.
+Qui è trattata come **due** valori anziché uno: il primo conta come viene distribuito il denaro, il secondo verifica se la distribuzione abbia prodotto qualcosa. Letto da solo, il primo considererà diversificato un portafoglio che non lo è.
 
 ---
 
@@ -22,9 +22,12 @@ $$
 N_{eff} = \frac{1}{H}
 $$
 
-Risponde alla domanda: *quante posizioni di uguale dimensione produrrebbero la concentrazione che ho effettivamente?* Dieci posizioni del 10% ciascuna danno $H = 10 \times 0.1^2 = 0.1$ e quindi esattamente 10. Una posizione del 50% insieme a dieci del 5% dà molto meno di undici — il numero scende verso il conteggio delle posizioni che contano davvero.
+Risponde alla domanda: *quante posizioni di uguale dimensione produrrebbero la concentrazione che ho effettivamente?*
 
-Il valore è intuitivo proprio perché è espresso sulla scala di un conteggio pur comportandosi per nulla come tale. Quella lettura dipende dal fatto che i pesi sommino a uno. La pagina Risk garantisce che sia così: pesa le posizioni misurate sul loro stesso totale, così il suo valore resta tra uno e il loro conteggio. Quando la liquidità resta al denominatore, i pesi non sommano più a uno e il risultato può addirittura superare il numero di posizioni — [Dove si trova la liquidità](#where-cash-sits) tratta entrambi i casi.
+- Dieci posizioni del 10% ciascuna danno $H = 10 \times 0.1^2 = 0.1$ e quindi esattamente 10.
+- Una posizione del 50% insieme a dieci del 5% dà $H = 0.25 + 10 \times 0.0025 = 0.275$, quindi circa 3.6 — molto meno di undici: il numero scende verso il conteggio delle posizioni che contano davvero.
+
+Quella lettura dipende dal fatto che i pesi sommino a uno. La pagina Risk garantisce che sia così: pesa le posizioni misurate sul loro stesso totale, così il suo valore resta tra uno e il loro conteggio. Dove la liquidità resta al denominatore, il risultato può superare il numero di posizioni — [Dove si trova la liquidità](#where-cash-sits) tratta entrambi i casi.
 
 ---
 
@@ -48,9 +51,9 @@ Il valore basato sul conteggio non si muove di un centesimo. Il rapporto di dive
 
 !!! warning "Dieci posizioni che si muovono insieme non sono dieci scommesse"
 
-    Con una correlazione di 0.95 il portafoglio si comporta quasi esattamente come una singola posizione: il rapporto di 1.02 dice che distribuire il denaro su dieci asset ha comportato una riduzione del 2% della volatilità rispetto a detenerne uno solo. Il valore basato sul conteggio riporta 10.00 in tutti e tre i casi, e un lettore che guardasse solo quel numero concluderebbe che tutti e tre i portafogli sono ugualmente ben diversificati.
+    Con una correlazione di 0.95 il portafoglio si comporta quasi esattamente come una singola posizione: il rapporto di 1.02 dice che distribuire il denaro su dieci asset ha comportato una riduzione del 2% della volatilità rispetto a detenerne uno solo. Il valore basato sul conteggio riporta 10.00 in tutti e tre i casi.
 
-    Ecco perché i due valori devono stare nella stessa pagina e in un solo sguardo. Uno misura come il denaro è **distribuito**, l'altro se la distribuzione ha **funzionato**.
+    Ecco perché i due valori appartengono allo stesso sguardo. Uno misura come il denaro è **distribuito**, l'altro se la distribuzione ha **funzionato**.
 
 I valori misurati sopra sono coerenti con il caso idealizzato: per $n$ posizioni di uguale peso, uguale volatilità e correlazione costante a coppie $\rho$, il rapporto è $\sqrt{n / (1 + (n-1)\rho)}$, che dà approssimativamente 3.16, 1.35 e 1.02 per le tre righe.
 
@@ -81,23 +84,36 @@ Un valore calcolato sulle posizioni è verificabile su questo punto: il reportin
 
 La liquidità deve essere gestita in qualche modo, e la scelta cambia il risultato. LibreFolio fa due scelte, una per valore.
 
-**Nella pagina Risk** il numero effettivo di posizioni è misurato solo sulle posizioni dotate di un prezzo, ciascuna pesata sul loro totale: la liquidità e le posizioni senza una serie di prezzi non sono nel suo denominatore — il banner in cima alla pagina indica le posizioni escluse. Il valore è quindi la semplice lettura del conteggio di posizioni di pari dimensione, e non supera mai le posizioni misurate.
+**Nella pagina Risk** il numero effettivo di posizioni è misurato solo sulle posizioni dotate di un prezzo, ciascuna pesata sul loro totale: la liquidità e le posizioni senza una serie di prezzi non sono nel suo denominatore — il banner in cima alla pagina indica le posizioni escluse. Il valore non supera mai le posizioni misurate.
 
-**Nel reporting di portafoglio e broker**, la regola è dichiarata nel codice stesso: i pesi sono il valore della posizione rapportato al **NAV totale**, e la liquidità è *inclusa nel denominatore ma non è essa stessa un termine dell'indice*. Quel denominatore deve essere positivo: con un NAV totale — il patrimonio netto — pari o inferiore a zero non esiste alcun peso, quindi il reporting non fornisce né un peso della posizione più grande né un indice (entrambi nulli), anziché un valore diviso per un sostituto arbitrario.
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-diversification" alt="Il blocco Sono diversificato come credo? nella Dashboard: tre schede in alto — il numero effettivo di posizioni, il rapporto di diversificazione e la quota non misurata, liquidità e posizioni senza prezzi — poi una barra per posizione che confronta il suo peso con la sua quota di rischio, e sotto la matrice di correlazione" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
-Vale la pena esplicitare la conseguenza, perché va in una direzione che la maggior parte dei lettori non indovinerebbe. La liquidità diluisce ogni peso senza contribuire con un quadrato proprio, quindi detenere più liquidità **abbassa** l'indice e di conseguenza **alza** il numero di asset effettivi. Un portafoglio che detiene metà del proprio valore in liquidità sembra meglio diversificato rispetto alle stesse posizioni senza di essa.
+**Nel reporting di portafoglio e broker**, i pesi sono il valore della posizione rapportato al **NAV totale**, e la liquidità è *inclusa nel denominatore ma non è essa stessa un termine dell'indice*. Quel denominatore deve essere positivo: con un NAV totale — il patrimonio netto — pari o inferiore a zero il reporting non fornisce né un peso della posizione più grande né un indice (entrambi nulli).
 
-Con quella regola l'effetto va oltre il semplice *sembrare migliore*. Indichiamo con $s$ la quota investita del portafoglio, così che $s = 1 - \text{quota di liquidità}$ e i pesi sommino a $s$ anziché a uno. Aggiungere liquidità a un insieme fisso di posizioni moltiplica l'indice per $s^{2}$ e il numero di asset effettivi per $1/s^{2}$; per $n$ posizioni di uguale peso ciò è esattamente
+La conseguenza va in una direzione che la maggior parte dei lettori non indovinerebbe. La liquidità diluisce ogni peso senza contribuire con un quadrato proprio, quindi detenere più liquidità **abbassa** l'indice e di conseguenza **alza** il numero di asset effettivi. Un portafoglio che detiene metà del proprio valore in liquidità sembra meglio diversificato rispetto alle stesse posizioni senza di essa.
+
+Con quella regola l'effetto va oltre il semplice *sembrare migliore*. Indichiamo con $s$ la quota investita del portafoglio, così che $s = 1 - \text{quota di liquidità}$ e i pesi sommino a $s$ anziché a uno.
+
+Aggiungere liquidità a un insieme fisso di posizioni moltiplica l'indice per $s^{2}$ e il numero di asset effettivi per $1/s^{2}$; per $n$ posizioni di uguale peso ciò è esattamente
 
 $$
 N_{eff} = \frac{n}{s^{2}}
 $$
 
-Due posizioni senza liquidità danno 2.00. Le stesse due posizioni danno 8.00 con metà del valore in liquidità, circa **11.4** con poco più della metà in liquidità, e 200 con il novanta per cento in liquidità. Un portafoglio di due posizioni può quindi riportare un valore molte volte maggiore di due, e non esiste alcun limite superiore: man mano che la liquidità si avvicina all'intero portafoglio, il conteggio diverge.
+| Due posizioni uniformi, quota di liquidità | $s$ | $N_{eff} = 2/s^2$ |
+|---|---|---|
+| 0% | 1.00 | 2.00 |
+| 50% | 0.50 | 8.00 |
+| 58% | 0.42 | ≈ 11.3 |
+| 90% | 0.10 | 200 |
 
-Pesi disomogenei spingono nella direzione opposta, quindi un portafoglio sbilanciato che detiene poca liquidità può comunque riportare meno asset effettivi di quante siano le posizioni. L'inflazione in sé, però, è sempre presente — e la lettura consueta, un valore compreso tra uno e il numero di posizioni, descrive solo il caso senza liquidità.
+Un portafoglio di due posizioni può riportare un valore molte volte maggiore di due, e non esiste alcun limite superiore: man mano che la liquidità si avvicina all'intero portafoglio, il conteggio diverge.
 
-Ciò è difendibile — la liquidità è davvero una posizione non concentrata e riduce davvero l'esposizione a qualsiasi singolo strumento — ma è un'assunzione, non un fatto neutrale, e leggere un valore di concentrazione senza conoscerla porta alla conclusione sbagliata. Due portafogli con posizioni identiche e saldi di cassa diversi non sono ugualmente diversificati nel loro capitale investito.
+Pesi disomogenei spingono nella direzione opposta, quindi un portafoglio sbilanciato che detiene poca liquidità può comunque riportare meno asset effettivi di quante siano le posizioni. L'inflazione in sé è sempre presente: la lettura consueta, un valore compreso tra uno e il numero di posizioni, descrive solo il caso senza liquidità.
+
+Ciò è difendibile — la liquidità è una posizione non concentrata e riduce l'esposizione a qualsiasi singolo strumento — ma è un'assunzione, non un fatto neutrale. Due portafogli con posizioni identiche e saldi di cassa diversi non sono ugualmente diversificati nel loro capitale investito.
 
 ---
 
@@ -105,10 +121,12 @@ Ciò è difendibile — la liquidità è davvero una posizione non concentrata e
 
 Leggere i due valori come una coppia, in questo ordine:
 
-1. **Asset effettivi rispetto al numero reale di posizioni.** Nella pagina Risk il valore non supera mai le posizioni misurate: **sotto** il conteggio, i pesi sono sbilanciati e poche posizioni sostengono il portafoglio indipendentemente da quante righe abbia; **pari al** conteggio, i pesi sono uniformi. Nel reporting di portafoglio e broker, dove la liquidità resta al denominatore, un valore **superiore** al conteggio è dovuto alla liquidità, e non dice nulla su come siano distribuiti i pesi.
+1. **Asset effettivi rispetto al numero reale di posizioni.**
+    - Nella pagina Risk, **sotto** il conteggio i pesi sono sbilanciati e poche posizioni sostengono il portafoglio; **pari al** conteggio i pesi sono uniformi.
+    - Nel reporting di portafoglio e broker, dove la liquidità resta al denominatore, un valore **superiore** al conteggio è dovuto alla liquidità, e non dice nulla su come siano distribuiti i pesi.
 2. **Rapporto di diversificazione.** Un valore vicino a 1 significa che le posizioni si muovono come una sola, e che la distribuzione ha prodotto poco. Più il valore supera 1, più le posizioni si compensano a vicenda.
 
-Il secondo valore è quello che può contraddire il primo, ed è la contraddizione a portare l'informazione. Un portafoglio può essere perfettamente bilanciato nei pesi e non diversificato nella sostanza — è l'esito ordinario del detenere diversi fondi che seguono mercati sovrapposti.
+Il secondo valore può contraddire il primo, ed è quella contraddizione a portare l'informazione. Un portafoglio può essere perfettamente bilanciato nei pesi e non diversificato nella sostanza — è l'esito ordinario del detenere diversi fondi che seguono mercati sovrapposti.
 
 Nessuno dei due valori dice nulla su **quali** posizioni guidino il rischio. Quell'attribuzione è [Contributo al rischio](risk-contribution.md), e il comportamento a coppie che sta alla base di entrambi è la [Correlazione](correlation.md).
 

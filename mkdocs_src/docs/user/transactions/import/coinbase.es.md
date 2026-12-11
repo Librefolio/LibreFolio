@@ -46,7 +46,7 @@ Para exportar tu historial de transacciones desde Coinbase:
 
 ## ⚠️ Límites {: #limits }
 
-- **La comisión cuenta dos veces.** El importe de una compra o una venta es la columna `Total (inclusive of fees and/or spread)`, que ya incluye la comisión, y la columna `Fees and/or Spread` también se importa como una fila **Comisión** independiente. El importador no vincula las dos, así que tu efectivo queda por debajo del de Coinbase en la suma de esas comisiones. Tras la importación, elimina las filas **Comisión**, o fija el importe de cada operación en su `Subtotal` y conserva la comisión, [vinculada a la operación](../form.md).
+- **La comisión cuenta dos veces.** El importe de una compra o una venta es la columna `Total (inclusive of fees and/or spread)`, que ya incluye la comisión, y la columna `Fees and/or Spread` también se importa como una fila **Comisión** independiente. El importador no vincula las dos, así que tu efectivo queda por debajo del de Coinbase en la suma de esas comisiones. Tras la importación, elimina las filas **Comisión**, o fija el importe de cada operación en su `Subtotal` y conserva la comisión, [vinculada a la operación](../form.md#linked-charges).
 
 ## 🔗 Referencia para desarrolladores
 

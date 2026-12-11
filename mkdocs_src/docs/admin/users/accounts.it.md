@@ -1,6 +1,17 @@
 # 👤 Account {: #accounts }
 
-Una riga per account, dal più vecchio: avatar, nome utente con i relativi badge, email, data di creazione. L'avatar è l'immagine scelta dall'utente nel suo [Profilo](../../user/settings/profile/index.md); senza avatar, la prima lettera del nome utente in un cerchio.
+Una riga per account, dal più vecchio. Fai clic su una riga per aprirne le azioni, di nuovo per chiuderle; i badge accanto al nome utente dicono in che stato si trova l'account.
+
+<div class="screenshot-container" style="max-width: 800px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="users" alt="La riga di un account aperta, con le sue azioni"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+L'avatar è l'immagine scelta dall'utente nel suo [Profilo](../../user/settings/profile/index.md); senza avatar, la prima lettera del nome utente. La tua riga non ha azioni: rimanda a **Profilo**, dove modifichi i tuoi dati o [elimini il tuo account](../../user/settings/profile/index.md).
+
+---
+
+## 🏷️ I badge {: #badges }
 
 | Badge | Significato |
 |---|---|
@@ -11,8 +22,6 @@ Una riga per account, dal più vecchio: avatar, nome utente con i relativi badge
 | **In attesa della configurazione** | L'[amministratore iniziale](../configuration_accounts/initial_admin.md#initial-admin), non ancora attivo: nessuno ha usato il suo link di configurazione, né lo ha configurato in altro modo. Al posto di **Disattivato**: vedi [In attesa del suo link di configurazione](waiting.md#pending-setup) |
 | **In attesa di verifica** | Un account che non ha ancora aperto il link di verifica inviato al suo indirizzo, anche dopo la scadenza del link. Non può accedere e occupa un posto finché il link è attivo. Al posto di **Disattivato**: vedi [Account in attesa della loro email](waiting.md#waiting) |
 | **Cambio email in sospeso** | L'account ha richiesto un nuovo indirizzo dal suo [Profilo](../../user/settings/profile/email-change.md#email-change-verified) e attende il link inviato: l'email mostrata nella riga è ancora quella vecchia. Aggiunto accanto agli altri badge, qualunque sia lo stato dell'account. Il suo link è in [Link degli account](account_links.md#account-links), dove puoi revocarlo; non puoi confermare al posto dell'utente |
-
-**Dove sono le azioni:** fai clic su una riga per aprirle, di nuovo per chiuderle. La tua riga non ne ha: dice *Questo è il tuo account. Gestiscilo da:* con un link a **Profilo**, dove modifichi i tuoi dati o [elimini il tuo account](../../user/settings/profile/index.md).
 
 ---
 
@@ -51,7 +60,9 @@ LibreFolio disattiva le azioni che il server rifiuterebbe e ne spiega il motivo 
 
 ## 🔤 Nomi utente con una @ {: #usernames-with-at }
 
-Un nuovo nome utente non può contenere `@`: all'accesso, LibreFolio interpreta qualsiasi cosa con una `@` come indirizzo email. La registrazione, un cambio di nome utente nel Profilo e `user create` sulla [riga di comando](command_line/index.md) lo rifiutano; un `LIBREFOLIO_ADMIN_USERNAME` con una `@` blocca il server all'avvio ([L'amministratore iniziale](../configuration_accounts/initial_admin.md#initial-admin)). Spazi, lettere accentate e segni come `.`, `_`, `-` o `+` vanno bene.
+Un nuovo nome utente non può contenere `@`: all'accesso, LibreFolio interpreta qualsiasi cosa con una `@` come indirizzo email. La registrazione, un cambio di nome utente nel Profilo e `user create` sulla [riga di comando](command_line/index.md) lo rifiutano; un `LIBREFOLIO_ADMIN_USERNAME` con una `@` blocca il server all'avvio ([L'amministratore iniziale](../configuration_accounts/initial_admin.md#initial-admin)).
+
+Spazi, lettere accentate e segni come `.`, `_`, `-` o `+` vanno bene.
 
 ??? info "Dati da una versione precedente"
 

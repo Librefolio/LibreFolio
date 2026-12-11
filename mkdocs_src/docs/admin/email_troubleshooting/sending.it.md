@@ -3,6 +3,19 @@
 L'email di prova, in **Impostazioni › Amministrazione › Email**, dice perché non è partita.
 La risposta esatta del server è nel log ([Cosa dice il log](logs.md#logs)).
 
+Un'email attraversa questi passaggi, e il primo che va male dà il codice:
+
+```mermaid
+flowchart LR
+    C["Connessione<br>CONNECTION_FAILED"] --> T["Crittografia<br>TLS_FAILED"]
+    T --> A["Accesso<br>AUTH_FAILED"]
+    A --> S["Mittente<br>SENDER_REFUSED"]
+    S --> R["Destinatario<br>RECIPIENT_REFUSED"]
+    R --> M["Messaggio<br>SEND_FAILED"]
+```
+
+Quindi il codice dice anche fin dove è arrivato LibreFolio: con `TLS_FAILED` il server è stato raggiunto. `TIMEOUT` può arrivare a qualsiasi passaggio.
+
 | Cosa vedi (email di prova) | Codice | Perché | Cosa fare — dove |
 | --- | --- | --- | --- |
 | LibreFolio non riesce a raggiungere il server SMTP… | `CONNECTION_FAILED` | Nome del server, porta o firewall. Il nome è risolto da dove gira LibreFolio: in un container, `localhost` è il container stesso | **`.env`**: `LIBREFOLIO_SMTP_HOST`, `LIBREFOLIO_SMTP_PORT`. **Rete**: un firewall che rifiuta la connessione. |

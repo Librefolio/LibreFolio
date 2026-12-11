@@ -22,7 +22,16 @@ In corrispondenza di un nuovo high-water mark l'ultimo valore di ricchezza *è* 
 
 !!! info "Lo stato sotto il picco è deciso con una tolleranza"
 
-    Un portafoglio è considerato sotto il picco solo quando il drawdown attuale è negativo **oltre una tolleranza numerica**, non ad ogni frazione di centesimo al di sotto del picco. La tolleranza esiste per assorbire il rumore in virgola mobile, in modo che un valore indistinguibile dal picco venga trattato come se fosse al picco. È una protezione contro artefatti aritmetici, non una soglia visibile all'utente al di sotto della quale un calo smette di avere importanza.
+    Un portafoglio è considerato sotto il picco solo quando il drawdown attuale è negativo **oltre una tolleranza numerica**, non ad ogni frazione di centesimo al di sotto del picco.
+
+    La tolleranza esiste per assorbire il rumore in virgola mobile, in modo che un valore indistinguibile dal picco venga trattato come se fosse al picco. È una protezione contro artefatti aritmetici, non una soglia visibile all'utente al di sotto della quale un calo smette di avere importanza.
+
+Sul grafico dell'asset il segnale **Drawdown dal massimo** disegna questo valore per ogni data, su un asse a parte:
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-drawdown" alt="Grafico dell'asset con la linea Drawdown dal massimo"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 
@@ -39,9 +48,13 @@ Quattro grandezze descrivono la posizione attuale. Il loro comportamento quando 
 
 Due di queste meritano una lettura attenta.
 
-**La durata è contata dal picco, non dal punto minimo.** È la stessa convenzione che il drawdown massimo usa per la sua durata: il cronometro parte quando il portafoglio lascia il suo high-water mark, non quando smette di scendere. Il calo non è un preludio alla perdita — è la perdita che si sta verificando — quindi il conteggio copre l'intero tratto trascorso al di sotto del picco. Vedi [Tempo di recupero](max-drawdown.md#recovery-time) per lo stesso ragionamento applicato al peggior episodio.
+**La durata è contata dal picco, non dal punto minimo.** È la stessa convenzione che il drawdown massimo usa per la sua durata: il cronometro parte quando il portafoglio lascia il suo high-water mark, non quando smette di scendere.
 
-**La data del picco corrente non è il picco del peggior episodio.** È l'high-water mark più recente: il picco corrente avanza ogni volta che il portafoglio ne stabilisce uno nuovo. Un portafoglio ai massimi storici riporta quindi la data odierna e un drawdown di durata zero; il picco che ha preceduto il calo storico più profondo appartiene al [Drawdown massimo](max-drawdown.md) ed è pubblicato separatamente.
+Il calo non è un preludio alla perdita — è la perdita che si sta verificando — quindi il conteggio copre l'intero tratto trascorso al di sotto del picco. Vedi [Tempo di recupero](max-drawdown.md#recovery-time) per lo stesso ragionamento applicato al peggior episodio.
+
+**La data del picco corrente non è il picco del peggior episodio.** È l'high-water mark più recente: il picco corrente avanza ogni volta che il portafoglio ne stabilisce uno nuovo.
+
+Un portafoglio ai massimi storici riporta quindi la data odierna e un drawdown di durata zero; il picco che ha preceduto il calo storico più profondo appartiene al [Drawdown massimo](max-drawdown.md) ed è pubblicato separatamente.
 
 ---
 
@@ -53,7 +66,11 @@ $$
 \text{Guadagno richiesto} = \frac{1}{1 + DD} - 1 = \frac{-DD}{1 + DD}
 $$
 
-Le due forme sono la stessa espressione — la seconda è la prima con la frazione combinata — e il [Drawdown massimo](max-drawdown.md) spiega l'asimmetria che questo crea, con i valori calcolati. La seconda forma è quella valutata: su un piccolo drawdown mantiene preciso il guadagno, mentre la prima perde cifre sottraendo $1$ da un numero molto vicino a $1$. La cifra mancante al picco e il [guadagno da minimo a picco](max-drawdown.md#recovery-time) del drawdown massimo sono calcolati da un'unica funzione condivisa, quindi non possono mai seguire formule diverse.
+Le due forme sono la stessa espressione — la seconda è la prima con la frazione combinata — e il [Drawdown massimo](max-drawdown.md) spiega l'asimmetria che questo crea, con i valori calcolati.
+
+La seconda forma è quella valutata: su un piccolo drawdown mantiene preciso il guadagno, mentre la prima perde cifre sottraendo $1$ da un numero molto vicino a $1$.
+
+La cifra mancante al picco e il [guadagno da minimo a picco](max-drawdown.md#recovery-time) del drawdown massimo sono calcolati da un'unica funzione condivisa, quindi non possono mai seguire formule diverse.
 
 Una perdita totale non ha un guadagno di recupero finito: a $DD = -100\%$ il denominatore $1 + DD$ è zero. La cifra mancante al picco resta allora senza un numero invece di averne uno infinito, e il risultato porta un avviso che ne spiega il motivo.
 
@@ -72,9 +89,31 @@ Una perdita totale non ha un guadagno di recupero finito: a $DD = -100\%$ il den
 
 Il drawdown attuale risponde a *dove sono, rispetto al mio miglior risultato?* — una domanda a cui nessuna cifra di rendimento risponde, perché un rendimento misura un percorso tra due date scelte, mentre questo misura una distanza da un picco che il portafoglio stesso ha stabilito.
 
-Lette insieme, le quattro grandezze descrivono una posizione piuttosto che un punteggio: **quanto in basso** rispetto al picco, **da quando**, e **quanto** manca ancora. La durata è spesso la più rivelatrice delle due: un calo modesto che si protrae a lungo è un'esperienza diversa da uno più profondo apertosi la settimana scorsa, e la sola profondità non riesce a distinguerli. Quella combinazione di profondità e persistenza è ciò che l'[Indice di Ulcer](ulcer-index.md) si propone di riassumere in un unico numero.
+Lette insieme, le quattro grandezze descrivono una posizione piuttosto che un punteggio: **quanto in basso** rispetto al picco, **da quando**, e **quanto** manca ancora.
+
+La durata è spesso la più rivelatrice delle due: un calo modesto che si protrae a lungo è un'esperienza diversa da uno più profondo apertosi la settimana scorsa, e la sola profondità non riesce a distinguerli.
+
+Quella combinazione di profondità e persistenza è ciò che l'[Indice di Ulcer](ulcer-index.md) si propone di riassumere in un unico numero.
 
 Poiché è misurato rispetto al picco corrente, il valore ha una sua asimmetria intrinseca: migliora man mano che il portafoglio sale e si azzera nel momento in cui viene stabilito un nuovo picco, per quanto poco quel picco venga superato.
+
+---
+
+## 🎛️ Equivalente nell'elaborazione del segnale — Un rivelatore di picco con tenuta {: #signal-processing-equivalent }
+
+Il massimo corrente $\max_{\tau \le t} W_\tau$ è un **rivelatore di picco con tenuta infinita**: segue la serie
+verso l'alto e, quando la serie scende, mantiene l'ultimo picco senza alcun decadimento. Il segnale del grafico **Drawdown dal massimo**
+disegna la serie divisa per quell'inviluppo, meno uno:
+
+$$
+DD_t = \frac{W_t}{\max_{\tau \le t} W_\tau} - 1
+$$
+
+È un filtro causale e non lineare, senza finestra. La banda superiore del [canale di Donchian](../indicators/donchian-channels.md)
+è lo stesso tipo di massimo, sui massimi di giornata e su una finestra finita, quindi dimentica un vecchio picco dopo $N$ osservazioni;
+il drawdown non ne dimentica mai uno, perciò la sua linea torna a zero solo a un nuovo massimo.
+
+La sua unica opzione, **Storia completa** (attiva per impostazione predefinita), cerca il picco nell'intera storia, non solo nel periodo visibile.
 
 ---
 
@@ -90,7 +129,9 @@ Poiché è misurato rispetto al picco corrente, il valore ha una sua asimmetria 
 
 !!! warning "Eredita la serie su cui è stato calcolato"
 
-    La serie sotto il picco è costruita dagli stessi rendimenti del resto dell'analisi, sulla stessa finestra di osservazione. Una finestra più corta può contenere solo i picchi che ha visto: un portafoglio analizzato su una finestra recente può apparire vicino al suo massimo semplicemente perché il picco più alto si trova prima della data di inizio. Ogni risultato pubblica la finestra utilizzata, il suo numero di osservazioni e la base su cui sono stati calcolati i rendimenti. Vedi [Qualità dei dati](data-quality/index.md).
+    La serie sotto il picco è costruita dagli stessi rendimenti del resto dell'analisi, sulla stessa finestra di osservazione. Una finestra più corta può contenere solo i picchi che ha visto: un portafoglio analizzato su una finestra recente può apparire vicino al suo massimo semplicemente perché il picco più alto si trova prima della data di inizio.
+
+    Ogni risultato pubblica la finestra utilizzata, il suo numero di osservazioni e la base su cui sono stati calcolati i rendimenti. Vedi [Qualità dei dati](data-quality/index.md).
 
 ---
 

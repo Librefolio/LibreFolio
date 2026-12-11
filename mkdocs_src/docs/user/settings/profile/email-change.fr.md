@@ -1,36 +1,78 @@
-# 📧 Modifier votre adresse e-mail {: #email-change }
+# 📧 Changer votre adresse e-mail {: #email-change }
 
-Dès que l'adresse e-mail saisie dans le champ diffère de votre adresse actuelle, un champ **Mot de passe actuel** apparaît juste sous le champ e-mail, avec un rappel : *Pour modifier votre adresse e-mail, saisissez votre mot de passe actuel. Vos autres appareils seront déconnectés.* Le bouton d'enregistrement de l'e-mail, ainsi que **tout enregistrer**, restent désactivés tant que vous ne l'avez pas saisi.
+Votre adresse e-mail est ce qui permet de récupérer votre compte ; c'est pourquoi une nouvelle adresse exige votre mot de passe actuel. Lorsque votre instance peut envoyer des e-mails contenant des liens, le changement attend également que vous le confirmiez depuis la nouvelle adresse.
 
-- **Mot de passe incorrect** : l'onglet indique *Le mot de passe actuel est incorrect*. Votre nouvelle adresse e-mail reste dans son champ et seul le mot de passe est vidé : saisissez-le à nouveau, puis enregistrez.
-- **Mot de passe incorrect, encore et encore** : les mots de passe erronés saisis ici et les tentatives de connexion échouées avec votre nom d'utilisateur depuis la même adresse sont comptabilisés ensemble. Après 10 échecs en 15 minutes, la modification est refusée même avec le bon mot de passe, tout comme la connexion avec votre nom d'utilisateur depuis cette adresse, pendant 15 minutes au maximum. L'onglet indique alors *Trop de mots de passe erronés : patientez quelques minutes et réessayez.*, et conserve à la fois votre nouvelle adresse e-mail et le mot de passe que vous avez saisi : enregistrez à nouveau une fois l'attente terminée.
-- **Adresse e-mail refusée pour une autre raison**, par exemple parce qu'un autre compte l'utilise déjà, comme adresse e-mail ou comme nom d'utilisateur, même avec d'autres majuscules : l'onglet affiche la raison, et votre adresse e-mail actuelle revient.
-- **Adresse e-mail enregistrée** (sur une instance qui ne peut pas envoyer d'e-mails avec liens : lorsqu'elle le peut, voir [Confirmer la nouvelle adresse](#email-change-verified) ci-dessous, où l'adresse attend votre confirmation) : vous restez connecté sur cet appareil. Tous les autres appareils connectés à votre compte sont déconnectés et doivent se reconnecter. Tout lien de réinitialisation de mot de passe qui vous a été envoyé avant la modification cesse de fonctionner, même celui qui attend encore dans votre ancienne boîte mail.
-- **Un e-mail à chaque adresse** : lorsque votre instance peut envoyer des e-mails, LibreFolio écrit à l'adresse que vous aviez auparavant, pour vous informer de la modification, et à votre nouvelle adresse, pour confirmer qu'elle est désormais celle de votre compte. Le premier ne mentionne rien de la nouvelle adresse et indique quoi faire si vous n'êtes pas à l'origine de la modification ; le second ne mentionne rien de l'ancienne. Si l'un d'eux n'arrive pas, vérifiez aussi le dossier des spams.
-- **Seules les majuscules ont changé**, par exemple `Anna@example.com` au lieu de `anna@example.com` : il s'agit toujours de votre adresse, donc l'onglet ne demande pas de mot de passe, vous l'enregistrez directement, aucun appareil n'est déconnecté et elle reste vérifiée. Seules les lettres A à Z sont comparées de cette manière, les lettres accentuées ne le sont pas : `Émile@example.com` et `émile@example.com` sont deux adresses différentes.
+---
+
+## 🔑 Saisir la nouvelle adresse et votre mot de passe {: #type-password }
+
+1. Déverrouillez l'onglet [Profil](index.md) et saisissez la nouvelle adresse dans **E-mail**.
+2. Un champ **Mot de passe actuel** apparaît en dessous : *Pour changer d'e-mail, saisissez votre mot de passe actuel. Vos autres appareils seront déconnectés.* Saisissez votre mot de passe ; tant que ce n'est pas fait, le bouton d'enregistrement de l'e-mail et **Enregistrer Tout** restent désactivés.
+3. Enregistrez.
+
+| Ce que dit l'onglet | Que faire |
+|---|---|
+| *Le mot de passe actuel est incorrect* | Votre nouvelle adresse e-mail reste dans son champ et le mot de passe est effacé : saisissez-le à nouveau, puis enregistrez |
+| *Trop de mots de passe erronés : patientez quelques minutes et réessayez.* | Les mots de passe incorrects saisis ici et les échecs de connexion avec votre nom d'utilisateur depuis la même adresse sont cumulés : après 10 tentatives en 15 minutes, les deux types de tentative sont refusés pendant 15 minutes maximum. Les deux champs conservent ce que vous avez saisi : enregistrez à nouveau une fois l'attente terminée |
+| Une autre raison, par exemple une adresse déjà utilisée par un autre compte (comme adresse e-mail ou comme nom d'utilisateur, quelle que soit la casse) | Votre adresse e-mail actuelle revient |
+
+??? info "Seule la casse a changé"
+
+    `Anna@example.com` à la place de `anna@example.com` reste votre adresse : pas de mot de passe, le changement est enregistré immédiatement, aucun appareil n'est déconnecté et l'adresse reste vérifiée. Seules les lettres A à Z sont comparées sans tenir compte de la casse : `Émile@example.com` et `émile@example.com` sont deux adresses différentes.
+
+---
 
 ## ✅ Confirmer la nouvelle adresse {: #email-change-verified }
 
-Lorsque votre instance peut envoyer des e-mails avec liens, une nouvelle adresse **n'est pas utilisée avant que vous ne l'ayez confirmée** : quelle que soit la personne qui saisit une adresse, elle doit être joignable, et c'est vous qui devez l'ouvrir. (Sans configuration e-mail, l'adresse change immédiatement, comme décrit ci-dessus.)
+Lorsque votre instance peut envoyer des e-mails contenant des liens, une nouvelle adresse **n'est pas utilisée tant que vous ne l'avez pas confirmée** : elle doit être joignable, et c'est vous qui devez ouvrir le message de confirmation.
 
-1. Enregistrez la nouvelle adresse avec votre mot de passe actuel, comme ci-dessus. Votre compte conserve son adresse e-mail actuelle et vous restez connecté sur chaque appareil. Un encadré bleu apparaît sous la ligne **E-mail** avec l'adresse en attente, **écrite en entier** (afin qu'une faute de frappe se voie), la date d'expiration de son lien, et deux boutons : **Renvoyer** et **Annuler la demande**. Un message temporaire indique où le lien a été envoyé.
-2. LibreFolio envoie par e-mail un lien valable **24 heures** à la **nouvelle** adresse, et envoie à l'adresse que vous avez actuellement un avis indiquant qu'un changement a été demandé. L'avis ne mentionne rien de la nouvelle adresse et indique de changer votre mot de passe si vous n'êtes pas à l'origine de la demande.
-3. Ouvrez le lien et appuyez sur **Confirmer la nouvelle adresse**. L'adresse devient celle vers laquelle le lien a été envoyé, déjà vérifiée. **Vous restez connecté dans le navigateur où vous avez confirmé** : LibreFolio ouvre votre Profil, avec un message indiquant que l'adresse a changé. Tous les autres appareils connectés à votre compte sont déconnectés et se reconnectent avec la nouvelle adresse.
+1. Enregistrez la nouvelle adresse avec votre mot de passe actuel. Votre compte conserve son adresse e-mail actuelle et vous restez connecté partout. Un encadré bleu sous **E-mail** affiche l'adresse en attente, **écrite en entier** pour qu'une faute de frappe se voie, le moment où son lien expire, ainsi que les boutons **Renvoyer** et **Annuler la demande**.
+2. LibreFolio envoie par e-mail un lien, valable **24 heures**, à la **nouvelle** adresse. L'adresse que vous avez actuellement reçoit un avis indiquant qu'un changement a été demandé, sans aucune information sur la nouvelle adresse, ainsi que le conseil de changer votre mot de passe si vous n'êtes pas à l'origine de la demande.
+3. Ouvrez le lien et appuyez sur **Confirmer la nouvelle adresse**. LibreFolio ouvre votre Profil avec la nouvelle adresse, déjà vérifiée. Vous restez connecté sur ce navigateur ; tous les autres appareils sont déconnectés.
 
-**Le lien ne confirme que depuis l'intérieur de votre compte.** Dès qu'il s'ouvre, avant tout clic, la page vérifie le lien sans l'utiliser et indique ce que ce navigateur peut en faire :
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="profile-email-pending"
+         alt="L'onglet Profil avec un changement d'adresse en attente : sous E-mail, l'adresse actuelle, et un encadré bleu En attente de confirmation avec la nouvelle adresse en entier, le moment où son lien expire, ainsi que les boutons Renvoyer et Annuler la demande">
+</div>
 
-- **Connecté avec le compte qui a demandé la modification** : le bouton **Confirmer la nouvelle adresse**, et un seul clic suffit.
-- **Non connecté** (une fenêtre privée, un autre navigateur) : la page vous demande de vous connecter avec le compte qui a demandé la modification, et son bouton ouvre la connexion. Une fois connecté, vous revenez à la page, où un clic confirme.
-- **Un autre compte connecté dans ce navigateur** : la page indique que le lien appartient à un autre compte, sans jamais dire lequel, et que rien n'a changé. Son bouton déconnecte ce compte et ouvre la connexion, afin que le bon compte puisse se connecter et revenir.
-- **Un lien qui ne fonctionne plus** (la demande a été annulée ou remplacée, le lien a déjà été utilisé ou a expiré, ou il est incomplet) : la page l'indique aussitôt, sans bouton **Confirmer la nouvelle adresse** et avec le chemin de retour vers la connexion. Rien n'a changé : redemandez la modification depuis votre Profil.
+### 🔗 Ce qu'affiche la page du lien {: #link-page }
 
-Une personne qui reçoit le lien par erreur ne peut rien en faire : sans votre compte, il ne confirme rien, et le lien reste valable pour vous. Un programme de messagerie qui ouvre de lui-même les liens d'un message ne confirme rien non plus : seul le clic sur **Confirmer la nouvelle adresse** le fait.
+La confirmation par ce lien ne fonctionne que depuis votre compte connecté. Dès que la page s'ouvre, avant tout clic, elle vérifie le lien sans l'utiliser :
 
-- **Renvoyer** : un nouveau lien vers la même adresse, avec une nouvelle date d'expiration ; le lien précédent cesse de fonctionner une fois le nouvel e-mail envoyé. Au moins 60 secondes d'intervalle, et 5 e-mails de confirmation par heure au maximum.
-- **Annuler la demande** : le lien cesse de fonctionner et votre adresse reste telle quelle. La demande est également annulée en changeant ou en réinitialisant votre mot de passe, en désactivant le compte, en demandant une autre adresse, et lorsqu'un administrateur révoque le lien depuis l'onglet Utilisateurs.
-- **Si l'envoi échoue** : l'onglet l'indique (*L'e-mail n'a pas pu être envoyé*, ou que l'instance ne peut pas envoyer d'e-mails pour le moment, ou que trop de demandes ont été faites) et votre adresse reste inchangée, sans rien en attente. LibreFolio ne recourt jamais à un fallback pour modifier l'adresse sans la confirmation.
-- **Si l'adresse a été prise entre-temps** : le lien cesse de fonctionner, et *Ce lien ne fonctionne plus* s'affiche lorsque vous appuyez sur **Confirmer la nouvelle adresse**.
+| Dans ce navigateur | La page affiche |
+|---|---|
+| Le compte qui a demandé le changement est connecté | **Confirmer la nouvelle adresse** : un seul clic suffit |
+| Personne n'est connecté (fenêtre de navigation privée, autre navigateur) | Un bouton pour se connecter avec ce compte ; vous revenez ensuite sur la page, où un clic suffit pour confirmer |
+| Un autre compte est connecté | Que le lien appartient à un autre compte, sans jamais dire lequel. Son bouton déconnecte ce compte et ouvre la page de connexion |
+| Le lien ne fonctionne plus : annulé, remplacé, utilisé, expiré ou incomplet | Qu'il ne fonctionne pas, avec le moyen de revenir à la page de connexion. Rien n'a changé : refaites la demande depuis votre Profil |
+
+Ainsi, une personne qui reçoit le lien par erreur ne peut rien en faire, et le lien reste valable pour vous. Un logiciel de messagerie qui ouvre les liens automatiquement ne confirme rien non plus : seul le clic sur **Confirmer la nouvelle adresse** le fait.
+
+### ⏳ Pendant que l'adresse attend {: #while-waiting }
+
+- **Renvoyer** : un nouveau lien, avec une nouvelle échéance ; le précédent cesse de fonctionner dès que le nouvel e-mail a été envoyé. Au moins 60 secondes d'écart, au plus 5 e-mails de confirmation par heure.
+- **Annuler la demande** : le lien cesse de fonctionner et votre adresse reste inchangée.
+- La demande est également annulée lorsque vous changez ou réinitialisez votre mot de passe, désactivez le compte ou demandez une autre adresse, et lorsqu'un administrateur révoque le lien depuis l'onglet Utilisateurs.
+- **Si l'e-mail ne peut pas être envoyé** : l'onglet en indique la raison (*L'e-mail n'a pas pu être envoyé*, e-mail indisponible pour le moment, trop d'envois demandés). Votre adresse reste inchangée et rien n'est en attente : LibreFolio ne la change jamais sans la confirmation.
+- **Si l'adresse est prise entre-temps** : *Ce lien ne fonctionne plus* s'affiche lorsque vous appuyez sur **Confirmer la nouvelle adresse**.
+
+---
+
+## 📬 Une fois l'adresse changée {: #changed }
+
+Sans liens par e-mail, l'adresse change dès que vous enregistrez ; avec ces liens, elle change lorsque vous confirmez. Ensuite :
+
+- vous restez connecté sur l'appareil où vous avez fait le changement ; tous les autres appareils sont déconnectés ;
+- tout lien de réinitialisation de mot de passe envoyé avant le changement cesse de fonctionner, même celui qui se trouve encore dans votre ancienne boîte aux lettres ;
+- lorsque votre instance peut envoyer des e-mails, l'ancienne adresse reçoit un avis du changement, sans aucune information sur la nouvelle adresse, et ce qu'il faut faire si vous n'êtes pas à l'origine de la demande ; la nouvelle adresse reçoit une confirmation qu'elle est désormais celle de votre compte, sans révéler l'ancienne adresse. Si l'un des deux n'arrive pas, vérifiez aussi le dossier des indésirables.
 
 !!! info "Pourquoi votre mot de passe"
 
-    Votre adresse e-mail est le moyen de récupérer votre compte : un lien de réinitialisation de mot de passe qui y est envoyé permet à quiconque le lit de choisir un nouveau mot de passe. Sans cette vérification, une personne ayant un instant accès à votre session ouverte (un ordinateur laissé déverrouillé, un cookie de session volé) pourrait mettre sa propre adresse sur votre compte et le conserver définitivement. Sans votre mot de passe, elle ne peut pas modifier l'adresse.
+    Un lien de réinitialisation de mot de passe envoyé à votre adresse permet à quiconque le lit de choisir un nouveau mot de passe. Sans cette vérification, une personne qui aurait un bref accès à votre session ouverte (un ordinateur laissé déverrouillé, un cookie de session volé) pourrait mettre sa propre adresse sur votre compte et la conserver définitivement.
+
+---
+
+## 🔗 Voir aussi
+
+- 🔑 **[Changer le mot de passe](password.md)** — La même limite sur les mots de passe incorrects
+- 📬 **[Si LibreFolio vous demande de confirmer votre adresse e-mail](../../getting-started/register.md#verify-email)** — Confirmer une adresse lors de l'inscription

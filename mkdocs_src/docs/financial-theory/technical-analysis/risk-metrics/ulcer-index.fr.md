@@ -75,6 +75,18 @@ L'égalité nécessiterait que le portefeuille reste à son point le plus profon
 
 ---
 
+## 🎛️ Équivalent en traitement du signal — Le RMS de la courbe sous le sommet {: #signal-processing-equivalent }
+
+L'indice d'Ulcer est la **valeur efficace (root-mean-square)** de la sortie du
+[détecteur de crête à maintien](current-drawdown.md#signal-processing-equivalent) : la série des replis est élevée au carré, moyennée sur les
+$T$ observations et ramenée à ses unités par la racine.
+
+Là où la [perte maximale](max-drawdown.md) lit
+le seul échantillon le plus profond de cette sortie, le RMS en lit l'énergie : profondeur et durée ensemble, les tronçons profonds
+pesant plus que les tronçons superficiels à cause du carré.
+
+---
+
 ## 💡 Interprétation {: #interpretation }
 
 Lisez la valeur comme une profondeur *typique* plutôt qu'une profondeur extrême — pondérée par la durée, et exprimée dans les mêmes unités que les replis à partir desquels elle est construite.

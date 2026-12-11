@@ -3,6 +3,19 @@
 L'e-mail de test, dans **Paramètres › Administration › Email**, indique pourquoi il n'est pas parti.
 La réponse exacte du serveur se trouve dans le journal ([Ce que dit le journal](logs.md#logs)).
 
+Un e-mail franchit ces étapes, et la première qui échoue donne le code :
+
+```mermaid
+flowchart LR
+    C["Connexion<br>CONNECTION_FAILED"] --> T["Chiffrement<br>TLS_FAILED"]
+    T --> A["Identification<br>AUTH_FAILED"]
+    A --> S["Expéditeur<br>SENDER_REFUSED"]
+    S --> R["Destinataire<br>RECIPIENT_REFUSED"]
+    R --> M["Message<br>SEND_FAILED"]
+```
+
+Le code dit donc aussi jusqu'où LibreFolio est allé : avec `TLS_FAILED`, le serveur a été atteint. `TIMEOUT` peut survenir à n'importe quelle étape.
+
 | Ce que vous voyez (e-mail de test) | Code | Pourquoi | Que faire — où |
 | --- | --- | --- | --- |
 | LibreFolio ne peut pas joindre le serveur SMTP… | `CONNECTION_FAILED` | Nom de serveur, port ou pare-feu. Le nom est résolu depuis l'endroit où LibreFolio s'exécute : dans un conteneur, `localhost` désigne le conteneur lui-même | **`.env`** : `LIBREFOLIO_SMTP_HOST`, `LIBREFOLIO_SMTP_PORT`. **Réseau** : un pare-feu qui refuse la connexion. |

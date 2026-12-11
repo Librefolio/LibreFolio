@@ -1,22 +1,22 @@
 # <img src="https://bitvavo.com/favicon-32x32.png?v=7ba51b544a17c10de8defa086df79917" alt=""> Bitvavo
 
-!!! warning "Beta — comentarios bienvenidos"
+!!! warning "Beta — se agradecen los comentarios de la comunidad"
 
-    Este plugin se ha escrito a partir de los **archivos de ejemplo** y actualmente está en **beta**. Estaremos encantados de recibir cualquier informe para mejorarlo o para actualizar la documentación sobre cómo obtener la exportación.
+    Este plugin se creó a partir de **archivos de exportación de ejemplo** y actualmente está en **beta**. Agradecemos cualquier informe para mejorarlo o para actualizar la documentación sobre cómo obtener la exportación.
 
-## 📥 Cómo Exportar
+## 📥 Cómo exportar
 
-Exporta tu historial de transacciones en formato **CSV** desde Bitvavo e impórtalo en LibreFolio. Para el proceso guiado paso a paso, consulta la **[Guía de Importación](how-to/index.md)**.
+Exporta tu historial de transacciones como **CSV** desde Bitvavo y súbelo a LibreFolio. Para ver el flujo de importación paso a paso, consulta la **[Guía de importación](how-to/index.md)**.
 
 ## 📝 Notas
 
-- Escrito a partir de los archivos de ejemplo — puede que algunos casos límite aún no estén cubiertos.
-- Las **recompensas de staking** (estado `Distributed`) se importan como transacciones **Recompensa**: las unidades que recibiste, sin efectivo.
-  El archivo no da ningún valor para ellas: en el espacio de trabajo masivo, **Rellenar desde el historial de precios** escribe el cierre del activo
-  ese mismo día, por unidad, en la moneda del precio. Un día sin precio guardado queda para que lo rellenes tú; los valores
+- Creado a partir de exportaciones de ejemplo — puede que algunos casos límite aún no estén cubiertos.
+- Las **recompensas de staking** (estado `Distributed`) se importan como transacciones de tipo **Recompensa**: las unidades que recibiste, sin efectivo.
+  El archivo no les asigna ningún valor: en el espacio de trabajo masivo, **Rellenar desde el historial de precios** escribe el cierre del activo de ese
+  mismo día, por unidad, en la moneda del precio. Un día sin precio almacenado queda para que lo rellenes tú; los valores
   siempre se pueden cambiar.
-- ¿Has encontrado un problema o quieres documentar los pasos de exportación? [Abre un informe](../../../community/contribute.md) — ¡las contribuciones son bienvenidas!
+- ¿Has encontrado un problema o quieres documentar los pasos de la exportación? [Envía un informe](../../../community/contribute.md) — ¡las contribuciones son bienvenidas!
 
 ## ⚠️ Límites {: #limits }
 
-- **Una comisión en euros cuenta dos veces.** El importe de una compra o una venta (`Received / Paid Amount`) ya incluye la comisión, y la comisión (`Fee amount`) también se importa como una fila **Comisión** independiente. Hasta que LibreFolio vincule las dos, tu efectivo queda por debajo del de Bitvavo en la suma de esas comisiones. Tras la importación, elimina las filas **Comisión**, o quita la comisión del importe de cada operación y consérvala, [vinculada a la operación](../form.md).
+- **Una comisión en euros cuenta dos veces.** El importe de una compra o una venta (`Received / Paid Amount`) ya incluye la comisión, y la comisión (`Fee amount`) también se importa como una fila **Comisión** independiente. Hasta que LibreFolio vincule la operación y la comisión, tu efectivo acaba siendo inferior al de Bitvavo por la suma de esas comisiones. Después de la importación, elimina las filas **Comisión**, o resta la comisión del importe de cada operación y consérvala, [vinculada a la operación](../form.md#linked-charges).

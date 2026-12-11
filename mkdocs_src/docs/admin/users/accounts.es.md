@@ -1,6 +1,17 @@
 # 👤 Cuentas {: #accounts }
 
-Una fila por cuenta, de la más antigua a la más reciente: avatar, nombre de usuario con sus insignias, correo electrónico, fecha de creación. El avatar es la imagen que el usuario eligió en su [Perfil](../../user/settings/profile/index.md); sin avatar, la primera letra del nombre de usuario dentro de un círculo.
+Una fila por cuenta, de la más antigua a la más reciente. Haz clic en una fila para abrir sus acciones y de nuevo para cerrarlas; las insignias junto al nombre de usuario indican en qué estado está la cuenta.
+
+<div class="screenshot-container" style="max-width: 800px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="users" alt="La fila de una cuenta abierta, con sus acciones"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+El avatar es la imagen que el usuario eligió en su [Perfil](../../user/settings/profile/index.md); sin avatar, la primera letra del nombre de usuario. Tu propia fila no tiene acciones: enlaza a **Perfil**, donde cambias tus datos o [eliminas tu cuenta](../../user/settings/profile/index.md).
+
+---
+
+## 🏷️ Las insignias {: #badges }
 
 | Insignia | Significado |
 |---|---|
@@ -11,8 +22,6 @@ Una fila por cuenta, de la más antigua a la más reciente: avatar, nombre de us
 | **Esperando configuración** | El [administrador inicial](../configuration_accounts/initial_admin.md#initial-admin), aún no activo: nadie ha usado su enlace de configuración ni lo ha configurado de otra forma. En lugar de **Desactivada**: consulta [Esperando su enlace de configuración](waiting.md#pending-setup) |
 | **Esperando verificación** | Una cuenta que todavía no ha abierto el enlace de verificación enviado a su dirección, incluso después de que el enlace haya caducado. No puede iniciar sesión y ocupa una plaza mientras el enlace esté vigente. En lugar de **Desactivada**: consulta [Cuentas esperando su correo electrónico](waiting.md#waiting) |
 | **Cambio de correo pendiente** | La cuenta solicitó una nueva dirección desde su [Perfil](../../user/settings/profile/email-change.md#email-change-verified) y espera el enlace enviado a ella: el correo que se muestra en la fila sigue siendo el antiguo. Se añade junto a las demás insignias, sea cual sea el estado de la cuenta. Su enlace está en [Enlaces de cuenta](account_links.md#account-links), donde puedes revocarlo; no puedes confirmar en lugar del usuario |
-
-**Dónde están las acciones:** haz clic en una fila para abrirlas y de nuevo para cerrarlas. Tu propia fila no tiene ninguna: dice *Esta es tu cuenta. Gestiónala desde:* con un enlace a **Perfil**, donde cambias tus datos o [eliminas tu cuenta](../../user/settings/profile/index.md).
 
 ---
 
@@ -51,7 +60,9 @@ LibreFolio desactiva las acciones que el servidor rechazaría y explica por qué
 
 ## 🔤 Nombres de usuario con @ {: #usernames-with-at }
 
-Un nombre de usuario nuevo no puede contener `@`: al iniciar sesión, LibreFolio interpreta cualquier cosa con un `@` como una dirección de correo electrónico. El registro, un cambio de nombre de usuario en el Perfil y `user create` en la [línea de comandos](command_line/index.md) lo rechazan; un `LIBREFOLIO_ADMIN_USERNAME` con un `@` detiene el servidor al arrancar ([El administrador inicial](../configuration_accounts/initial_admin.md#initial-admin)). Los espacios, las letras acentuadas y los signos como `.`, `_`, `-` o `+` están permitidos.
+Un nombre de usuario nuevo no puede contener `@`: al iniciar sesión, LibreFolio interpreta cualquier cosa con un `@` como una dirección de correo electrónico. El registro, un cambio de nombre de usuario en el Perfil y `user create` en la [línea de comandos](command_line/index.md) lo rechazan; un `LIBREFOLIO_ADMIN_USERNAME` con un `@` detiene el servidor al arrancar ([El administrador inicial](../configuration_accounts/initial_admin.md#initial-admin)).
+
+Los espacios, las letras acentuadas y los signos como `.`, `_`, `-` o `+` están permitidos.
 
 ??? info "Datos de una versión anterior"
 

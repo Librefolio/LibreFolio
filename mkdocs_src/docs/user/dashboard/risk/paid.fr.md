@@ -19,6 +19,7 @@ Le risque ne vaut la peine d'être pris que s'il rapporte. Ce bloc compare le re
 **Comment le lire**
 
 - **Choisissez un indice de référence** dans **Comparer avec** — un tracker d'un large indice mondial est le plus pertinent. Il s'applique à toutes les pages Risque et ajoute les colonnes **Bêta** et **Corrélation**.
+- **Le taux sans risque** à côté de **Comparer avec** trace le début de la ligne pointillée et entre dans Sharpe et Sortino → [Le taux sans risque](index.md#risk-free-rate)
 - **Au-dessus de la ligne pointillée**, un point était mieux rémunéré pour son risque que l'indice de référence — ou, sans indice de référence, que votre portefeuille.
 - **Cliquez** sur le titre d'une colonne pour trier le tableau, ou sur une ligne pour trouver son point dans le graphique. Survolez un titre (sur un téléphone, maintenez-le enfoncé) pour savoir ce qu'il mesure.
 - **La ligne Portefeuille** (*Portefeuille, positions actuelles*) rejoue les positions actuelles, aux poids actuels, sur la période — le titre indique *sur la composition actuelle* — elle ne correspond donc pas à l'historique de vos transactions. Les rendements proviennent uniquement des prix, sans dividendes ni coupons pour l'instant.

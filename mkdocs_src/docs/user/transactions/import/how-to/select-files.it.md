@@ -20,6 +20,7 @@ Ogni **set di report** è un'unica scheda, selezionata nel suo insieme. **Leggi 
 
 **Analizza è disattivato?** Un file selezionato non ha un plugin, oppure un set selezionato è incompleto o solo parzialmente selezionato (un trattino nella sua casella di controllo): scegli il plugin, usa **Carica il file mancante**, oppure seleziona o deseleziona l'intero set.
 
----
-
-Torna a [Come importare le transazioni](index.md)
+<nav class="lf-step-nav" markdown>
+[← Passaggio 1: Carica](upload.md){ .lf-step-nav__prev }
+[Passaggio 3: Analizza →](parse.md){ .lf-step-nav__next }
+</nav>

@@ -76,6 +76,7 @@ Son lien commence par `LIBREFOLIO_PUBLIC_URL` ([E-mails avec un lien](public_url
 
     Les filtres de courrier qui analysent les liens, comme Microsoft Defender Safe Links, ouvrent les liens d'un message dans un
     navigateur qui exécute des scripts : si l'ouverture suffisait, le filtre activerait le compte à la place de son propriétaire.
+
     Une telle ouverture ne consomme rien ; le lien reste valide pour son propriétaire.
     Quelqu'un qui ouvre un lien sans s'être inscrit n'a qu'à fermer la page.
 
@@ -159,4 +160,11 @@ flowchart TD
 | Cela change entre l'ouverture de l'onglet et l'enregistrement | L'enregistrement est refusé et rien n'en est stocké : *La vérification de l'e-mail nécessite qu'un e-mail avec un lien puisse partir, et aucun ne le peut maintenant : vérifiez Paramètres › Administration › E-mail.* |
 | Activé : enregistrement des autres paramètres | Fonctionne toujours, même lorsque l'e-mail a cessé de fonctionner depuis. |
 | Désactiver | Les comptes déjà en attente continuent d'attendre : leurs liens fonctionnent toujours, et **Renvoyer le lien** aussi. Pour en laisser entrer un immédiatement, activez-le ([Comptes en attente](verification_waiting.md#verification-waiting)). |
-| L'e-mail cesse de fonctionner alors qu'il est activé (le serveur ou une variable casse) | Personne ne peut plus s'inscrire, pas même avec une invitation, qui reste valide ; aucun compte n'est créé. La page d'inscription indique : *L'inscription n'est pas possible pour l'instant : cette instance ne peut pas envoyer l'e-mail de vérification. Réessayez plus tard, ou demandez à son administrateur.* Seul le premier compte d'une nouvelle instance est laissé passer. **Renvoyer le lien** échoue de la même façon. Réparez l'e-mail ([Quand il ne fonctionne pas](../email_troubleshooting/index.md#troubleshooting)) ou désactivez l'interrupteur. |
+| L'e-mail cesse de fonctionner alors qu'il est activé (le serveur ou une variable casse) | Personne ne peut plus s'inscrire, pas même avec une invitation, qui reste valide ; aucun compte n'est créé. Plus bas, sous le tableau. |
+
+Quand l'e-mail cesse de fonctionner alors que l'interrupteur est activé :
+
+- la page d'inscription indique : *L'inscription n'est pas possible pour l'instant : cette instance ne peut pas envoyer l'e-mail de vérification.
+  Réessayez plus tard, ou demandez à son administrateur.* Seul le premier compte d'une nouvelle instance est laissé passer ;
+- **Renvoyer le lien** échoue de la même façon ;
+- réparez l'e-mail ([Quand il ne fonctionne pas](../email_troubleshooting/index.md#troubleshooting)) ou désactivez l'interrupteur.

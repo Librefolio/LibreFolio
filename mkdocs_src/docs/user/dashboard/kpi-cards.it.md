@@ -1,6 +1,12 @@
 # 💰 Schede KPI
 
-Le tre schede in cima alla Dashboard rispondono a colpo d'occhio a tre domande: **quanto ho guadagnato in questo periodo**, **quanto bene ha lavorato il mio denaro** e **quanto vale il mio portafoglio**. Seguono l'intervallo temporale e il filtro broker in cima alla pagina, e la pagina di un broker mostra le stesse schede per quel solo broker. L'icona **?** nell'angolo di una scheda apre la sua sezione qui sotto.
+Le tre schede in cima alla Dashboard rispondono a colpo d'occhio a tre domande: **quanto ho guadagnato in questo periodo**, **quanto bene ha lavorato il mio denaro** e **quanto vale il mio portafoglio**.
+
+Seguono l'intervallo temporale e il filtro broker in cima alla pagina, e la pagina di un broker mostra le stesse schede per quel solo broker. L'icona **?** nell'angolo di una scheda apre la sua sezione qui sotto.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1.5rem auto 2rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="kpi-top" alt="La parte alta della Dashboard: i controlli di periodo, valuta e broker, poi le tre schede KPI — P&L periodo con le sue quattro righe, Rendimenti con l'effetto timing e quattro rendimenti, Patrimonio netto con le sue righe e barre">
+</div>
 
 - 📉 **[Scheda 1 — P&L periodo](#card-1-period-pl)** — il denaro che i tuoi investimenti hanno prodotto nel periodo
 - 📈 **[Scheda 2 — Rendimenti](#card-2-returns)** — i tuoi rendimenti in percentuale, e cosa ha fatto il tuo timing ai rendimenti
@@ -9,10 +15,6 @@ Le tre schede in cima alla Dashboard rispondono a colpo d'occhio a tre domande: 
 !!! note "I broker condivisi contano per la tua quota"
 
     La Dashboard somma i broker che **possiedi** con una quota superiore allo 0%, ciascuno in proporzione a quella quota: un proprietario al 50% vede metà del valore e del P&L del broker. I broker in cui sei un editor o un visualizzatore non sono conteggiati qui; la loro pagina li mostra, con gli importi completi. Vedi [Condivisione broker](../brokers/sharing.md).
-
-<div class="screenshot-container" style="max-width: 700px; margin: 1.5rem auto 2rem auto;">
-    <img class="gallery-img" data-category="dashboard" data-name="kpi-top" alt="Panoramica delle schede KPI">
-</div>
 
 ---
 
@@ -29,14 +31,17 @@ Quanto denaro hanno prodotto i tuoi investimenti nel periodo selezionato? La sch
 - **P&L periodo** — il numero grande: $\text{NAV}_{\text{fine}} - \text{NAV}_{\text{inizio}} - \text{Flussi netti}$, dove i flussi netti sono il capitale che hai fatto entrare o uscire → [P&L periodo](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md)
 - **La riga sottostante** — per esempio `-1.141 € (-1,95%)`: di quanto si è mosso il tuo P&L totale da ieri, e quella variazione in percentuale del valore del portafoglio di ieri (pannello sotto)
 - **Variazione non realizzata** — come si sono mosse nel periodo la plusvalenza o la minusvalenza non realizzate delle tue posizioni, effetto cambio incluso → [P&L periodo](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md)
-- **Vendite** — la plusvalenza o minusvalenza realizzata delle vendite del periodo, rispetto al prezzo medio di carico delle unità vendute. Una rettifica che rimuove unità non ha valore: qui conta come una vendita senza ricavo, una perdita pari a quanto sono costate quelle unità (vedi [Rettifiche in uscita](../../financial-theory/instruments/transaction-types/adjustment.md#outgoing-adjustments)) → [Prezzo medio di carico (PMC)](../../financial-theory/technical-analysis/performance-metrics/weighted-average-cost.md)
+- **Vendite** — la plusvalenza o minusvalenza realizzata delle vendite del periodo, rispetto al prezzo medio di carico delle unità vendute → [Prezzo medio di carico (PMC)](../../financial-theory/technical-analysis/performance-metrics/weighted-average-cost.md). Una rettifica che rimuove unità conta come una vendita senza ricavo: una perdita pari a quanto sono costate quelle unità ([Rettifiche in uscita](../../financial-theory/instruments/transaction-types/adjustment.md#outgoing-adjustments))
 - **Proventi** — quanto ti hanno pagato i tuoi asset e la tua liquidità: dividendi, interessi (cedole e interessi P2P inclusi) e [Rewards](../../financial-theory/instruments/transaction-types/reward.md) al loro valore al momento dell'incasso; il suo tooltip riporta le tre cifre → [Dividendi e interessi](../../financial-theory/instruments/transaction-types/dividend-interest.md)
 - **Commissioni e imposte** — commissioni e imposte registrate come transazioni; passa il mouse sulla riga per la ripartizione → [Commissioni e imposte](../../financial-theory/instruments/transaction-types/fee.md)
 
 **Come leggerla**
 
 - **Il verde è un guadagno, il rosso una perdita** — e un deposito o un prelievo non rientrano in nessuna delle due categorie.
-- **Le quattro righe spiegano il numero grande.** Ciò che non riescono a vedere finisce nella [Vista del periodo](positions/period.md): quello che i tassi di cambio hanno fatto alla liquidità che detieni in un'altra valuta appare lì come **Effetto cambio sulla liquidità**, una riga per ogni broker la cui liquidità è stata mossa dai cambi. Quando consideri solo alcuni dei tuoi broker, i titoli trasferiti da o verso un broker fuori dalla tua selezione contano al loro valore di mercato del giorno: il guadagno che hanno prodotto presso l'altro broker appare come **Trasferimenti a valore di mercato**, una riga per ogni broker coinvolto ([come funziona](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/other-effects.md#transfers-at-market-value)). Il resto — per esempio asset che si spostano tra due dei tuoi broker il primo o l'ultimo giorno — è l'**Altro / residuo di riconciliazione**.
+- **Le quattro righe spiegano il numero grande.** Ciò che non riescono a vedere è nella [Vista del periodo](positions/period.md):
+    - **Effetto cambio sulla liquidità** — quello che i tassi di cambio hanno fatto alla liquidità che detieni in un'altra valuta, una riga per ogni broker la cui liquidità è stata mossa dai cambi;
+    - **Trasferimenti a valore di mercato** — quando consideri solo alcuni dei tuoi broker, i titoli trasferiti da o verso un broker fuori dalla tua selezione contano al loro valore di mercato del giorno, una riga per ogni broker coinvolto ([come funziona](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/other-effects.md#transfers-at-market-value));
+    - **Altro / residuo di riconciliazione** — il resto, per esempio asset che si spostano tra due dei tuoi broker il primo o l'ultimo giorno.
 - **La barra più lunga** è la riga che ha influito di più sul tuo risultato.
 
 ??? info "📏 La riga sotto il numero grande — come si calcola"
@@ -47,8 +52,10 @@ Quanto denaro hanno prodotto i tuoi investimenti nel periodo selezionato? La sch
     \Delta = \text{P}\&\text{L totale}_{\text{oggi}} - \text{P}\&\text{L totale}_{\text{ieri}} \qquad \text{percentuale} = \frac{\Delta}{\left|\text{Patrimonio netto}_{\text{ieri}}\right|} \times 100
     $$
 
-    - **Il segno e il colore seguono la variazione**, anche mentre il P&L totale è una perdita: da `-558,10 €` a `-466,79 €` su un patrimonio netto di 10.000 €, la riga mostra `+91,31 € (+0,91%)`. La base è il portafoglio, non il P&L totale: vicino allo zero, un P&L totale trasformerebbe la stessa variazione in una percentuale enorme che non dice nulla.
-    - **Manca solo quando il periodo termina il primo giorno del tuo portafoglio**, perché non c'è un giorno precedente con cui confrontare; la percentuale è omessa quando il patrimonio netto di ieri è esattamente zero, e un giorno senza variazioni mostra `0,00%`. Di lunedì la riga copre l'intero fine settimana, dato che un giorno senza mercato mantiene i prezzi dell'ultimo giorno di contrattazione.
+    - **Il segno e il colore seguono la variazione**, anche mentre il P&L totale è una perdita: da `-558,10 €` a `-466,79 €` su un patrimonio netto di 10.000 €, la riga mostra `+91,31 € (+0,91%)`.
+    - **La base è il portafoglio, non il P&L totale**: vicino allo zero, un P&L totale trasformerebbe la stessa variazione in una percentuale enorme che non dice nulla.
+    - **Manca solo quando il periodo termina il primo giorno del tuo portafoglio**: non c'è un giorno precedente con cui confrontare. La percentuale è omessa quando il patrimonio netto di ieri è esattamente zero; un giorno senza variazioni mostra `0,00%`.
+    - **Di lunedì** la riga copre l'intero fine settimana, dato che un giorno senza mercato mantiene i prezzi dell'ultimo giorno di contrattazione.
 
 ### 💱 Variazione non realizzata per valuta {: #unrealized-change-by-currency }
 
@@ -60,7 +67,9 @@ Passa il mouse su **Variazione non realizzata** per suddividerla in base alla va
 | 💱 **Tasso di cambio USD → EUR** | Cosa ha fatto il tasso di cambio rispetto a quanto li hai pagati |
 | ❔ **USD, non suddiviso** | Solo quando, il primo o l'ultimo giorno, alcuni di quegli asset non avevano un tasso di cambio o avevano un valore di acquisto incompleto: la loro variazione, in un unico blocco |
 
-C'è una riga 📈 per ogni valuta, euro compreso, e una riga 💱 per ogni valuta diversa dalla tua valuta di visualizzazione; insieme le righe sommano **esattamente** alla Variazione non realizzata. In un giorno in cui un asset è valutato a quanto ti è costato, perché non ha alcun prezzo, non ha plusvalenze o minusvalenze non realizzate e non aggiunge nulla a nessuna riga.
+C'è una riga 📈 per ogni valuta, euro compreso, e una riga 💱 per ogni valuta diversa dalla tua valuta di visualizzazione; insieme le righe sommano **esattamente** alla Variazione non realizzata.
+
+Un asset senza alcun prezzo è valutato a quanto ti è costato: in quel giorno non ha plusvalenze o minusvalenze non realizzate e non aggiunge nulla a nessuna riga.
 
 ??? example "Un ETF statunitense su una dashboard in euro"
 
@@ -94,7 +103,11 @@ Quanto bene ha lavorato il tuo denaro, qualunque sia la dimensione del portafogl
 - **Timing favorevole** (verde): tendevi a depositare prima che i prezzi salissero. **Timing sfavorevole** (rosso): tendevi a depositare sui massimi. Vicino allo zero si legge **Timing neutro**, né verde né rosso.
 - **Il TWRR giudica la strategia, il MWRR il tuo risultato personale** — come per un gestore di fondi e un investitore.
 - **Le quattro righe coprono l'intero periodo**.
-- **`—` significa nessun valore**: un rendimento che LibreFolio non riesce a calcolare per il periodo mostra `—` invece di un numero. TWRR e MWRR mostrano `—` quando il tuo portafoglio vale zero o meno alla fine del periodo, per esempio dopo che hai venduto tutto e prelevato la liquidità; il TWRR mostra `—` anche quando il periodo non contiene alcun deposito o prelievo ([Quando non viene mostrato il TWRR](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr), [MWRR](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)). L'effetto timing richiede sia TWRR sia MWRR: quando ne manca uno mostra un `—` grigio, senza etichetta di timing. Il ROI non è mai `—`: senza capitale investito nel periodo mostra `0,00%`.
+- **`—` significa nessun valore**: un rendimento che LibreFolio non riesce a calcolare per il periodo.
+    - **TWRR e MWRR** mostrano `—` quando il tuo portafoglio vale zero o meno alla fine del periodo, per esempio dopo che hai venduto tutto e prelevato la liquidità ([MWRR](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)).
+    - **Il TWRR** mostra `—` anche quando il periodo non contiene alcun deposito o prelievo ([Quando non viene mostrato il TWRR](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr)).
+    - **L'effetto timing** richiede entrambi: quando ne manca uno mostra un `—` grigio, senza etichetta di timing.
+    - **Il ROI non è mai `—`**: senza capitale investito nel periodo mostra `0,00%`.
 
 ---
 

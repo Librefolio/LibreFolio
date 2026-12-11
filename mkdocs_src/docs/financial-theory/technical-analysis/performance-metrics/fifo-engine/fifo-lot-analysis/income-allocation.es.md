@@ -25,11 +25,9 @@ La regla de **D-1** mantiene limpio el día de registro: una compra realizada *e
 
 El ingreso conserva su signo: una corrección negativa de un dividendo o de un pago de intereses reduce el ingreso del lote, al igual que en el panel.
 
-!!! warning "Cambiado en FIFO v5"
+!!! info "Ningún lote elegible"
 
-    Las versiones anteriores usaban la propia fecha del ingreso con **todos** los brókers ($\text{OpenQty}_i(t)$ sobre cada lote).
-    El motor actual usa la elegibilidad en D-1 limitada al bróker pagador. Si ningún lote es elegible, el ingreso se
-    conserva como **ingreso huérfano a nivel de activo** (nunca se descarta, nunca se asigna al lote equivocado).
+    Si ningún lote es elegible en D-1 en el bróker pagador, el ingreso se conserva como **ingreso huérfano a nivel de activo**: nunca se descarta, nunca se asigna al lote equivocado.
 
 !!! tip "Regla de conservación"
 

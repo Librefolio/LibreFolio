@@ -2,7 +2,7 @@
 
 La concentration mesure à quel point le poids d'un portefeuille se rassemble sur quelques positions, offrant une lecture qu'un simple décompte des positions ne peut pas fournir.
 
-Elle est traitée ici sous la forme de **deux** chiffres plutôt que d'un seul, et c'est délibéré : le premier compte la façon dont l'argent est réparti, le second vérifie si répartir l'argent a effectivement apporté quelque chose. Lu seul, le premier qualifiera de diversifié un portefeuille qui ne l'est pas.
+Elle est traitée ici sous la forme de **deux** chiffres plutôt que d'un seul : le premier compte la façon dont l'argent est réparti, le second vérifie si répartir l'argent a effectivement apporté quelque chose. Lu seul, le premier qualifiera de diversifié un portefeuille qui ne l'est pas.
 
 ---
 
@@ -22,9 +22,12 @@ $$
 N_{eff} = \frac{1}{H}
 $$
 
-Il répond à la question : *combien de positions de taille égale produiraient la concentration que j'ai réellement ?* Dix positions de 10 % chacune donnent $H = 10 \times 0.1^2 = 0.1$ et donc exactement 10. Une position de 50 % accompagnée de dix positions de 5 % donne bien moins que onze — le nombre descend vers le décompte des positions qui comptent réellement.
+Il répond à la question : *combien de positions de taille égale produiraient la concentration que j'ai réellement ?*
 
-Le chiffre est intuitif précisément parce qu'il s'exprime sur l'échelle d'un décompte tout en ne se comportant pas du tout comme tel. Cette lecture dépend du fait que les poids somment à un. La page Risque s'en assure : elle pondère les positions qu'elle a mesurées sur leur propre total, si bien que son chiffre reste compris entre un et leur décompte. Là où la trésorerie est conservée au dénominateur, les poids ne somment plus à un, et le résultat peut dépasser nettement le nombre de positions — [Où se situe la trésorerie](#where-cash-sits) traite des deux cas.
+- Dix positions de 10 % chacune donnent $H = 10 \times 0.1^2 = 0.1$ et donc exactement 10.
+- Une position de 50 % accompagnée de dix positions de 5 % donne $H = 0.25 + 10 \times 0.0025 = 0.275$, soit environ 3,6 — bien moins que onze : le nombre descend vers le décompte des positions qui comptent réellement.
+
+Cette lecture dépend du fait que les poids somment à un. La page Risque s'en assure : elle pondère les positions qu'elle a mesurées sur leur propre total, si bien que son chiffre reste compris entre un et leur décompte. Là où la trésorerie est conservée au dénominateur, le résultat peut dépasser le nombre de positions — [Où se situe la trésorerie](#where-cash-sits) traite des deux cas.
 
 ---
 
@@ -48,9 +51,9 @@ Le chiffre fondé sur le décompte ne bouge pas d'un centième. Le ratio de dive
 
 !!! warning "Dix positions qui évoluent ensemble ne font pas dix paris"
 
-    À une corrélation de 0,95, le portefeuille se comporte presque exactement comme une seule position : le ratio de 1,02 dit que répartir l'argent sur dix actifs n'a apporté qu'une réduction de 2 % de la volatilité par rapport à la détention de l'un d'entre eux. Le chiffre fondé sur le décompte indique 10,00 dans les trois cas, et un lecteur qui ne regarderait que ce nombre conclurait que les trois portefeuilles étaient aussi bien diversifiés.
+    À une corrélation de 0,95, le portefeuille se comporte presque exactement comme une seule position : le ratio de 1,02 dit que répartir l'argent sur dix actifs n'a apporté qu'une réduction de 2 % de la volatilité par rapport à la détention de l'un d'entre eux. Le chiffre fondé sur le décompte indique 10,00 dans les trois cas.
 
-    C'est pourquoi les deux chiffres ont leur place sur la même page et d'un même coup d'œil. L'un mesure comment l'argent est **réparti**, l'autre si la répartition a **fonctionné**.
+    C'est pourquoi les deux chiffres appartiennent au même coup d'œil. L'un mesure comment l'argent est **réparti**, l'autre si la répartition a **fonctionné**.
 
 Les valeurs mesurées ci-dessus sont cohérentes avec le cas idéalisé : pour $n$ positions de poids égal, de volatilité égale et de corrélation par paires constante $\rho$, le ratio vaut $\sqrt{n / (1 + (n-1)\rho)}$, ce qui donne environ 3,16, 1,35 et 1,02 pour les trois lignes du tableau.
 
@@ -81,23 +84,36 @@ Un chiffre calculé sur les positions est vérifiable sur ce point : les rapport
 
 La trésorerie doit bien être traitée d'une manière ou d'une autre, et ce choix change le résultat. LibreFolio fait deux choix, un par chiffre.
 
-**Sur la page Risque**, le nombre effectif de positions est mesuré sur les seules positions disposant d'un prix, chacune pondérée sur le total de ces positions : la trésorerie et les positions sans série de prix ne figurent pas dans ce dénominateur — le bandeau en haut de la page indique les positions écartées. Le chiffre correspond donc à la lecture simple en nombre de positions égales, et il ne dépasse jamais les positions mesurées.
+**Sur la page Risque**, le nombre effectif de positions est mesuré sur les seules positions disposant d'un prix, chacune pondérée sur le total de ces positions : la trésorerie et les positions sans série de prix ne figurent pas dans ce dénominateur — le bandeau en haut de la page indique les positions écartées. Le chiffre ne dépasse jamais les positions mesurées.
 
-**Dans les rapports de portefeuille et de courtier**, la règle est énoncée dans le code lui-même : les poids sont la valeur de la position rapportée à la **NAV totale**, et la trésorerie est *incluse dans le dénominateur mais ne constitue pas elle-même un terme de l'indice*. Ce dénominateur doit être positif : avec une NAV totale — la valeur nette — nulle ou négative, il n'y a pas de poids, si bien que le rapport ne fournit ni le poids de la plus grande position ni l'indice (les deux valant null), plutôt qu'un chiffre divisé par une valeur de substitution arbitraire.
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-diversification" alt="Le bloc Suis-je aussi diversifié que je le crois ? sur le tableau de bord : trois cartes en haut — le nombre effectif de positions, le ratio de diversification et la part non mesurée, trésorerie et positions sans prix — puis une barre par position comparant son poids à sa part du risque, et la matrice de corrélation en dessous" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
-La conséquence mérite d'être explicitée, car elle va dans une direction que la plupart des lecteurs ne devineraient pas. La trésorerie dilue chaque poids sans apporter son propre carré, si bien que détenir plus de trésorerie **abaisse** l'indice et donc **augmente** le décompte d'actifs effectifs. Un portefeuille détenant la moitié de sa valeur en trésorerie paraît mieux diversifié que les mêmes positions sans cette trésorerie.
+**Dans les rapports de portefeuille et de courtier**, les poids sont la valeur de la position rapportée à la **NAV totale**, et la trésorerie est *incluse dans le dénominateur mais ne constitue pas elle-même un terme de l'indice*. Ce dénominateur doit être positif : avec une NAV totale — la valeur nette — nulle ou négative, le rapport ne fournit ni le poids de la plus grande position ni l'indice (les deux valant null).
 
-Sous cette règle, l'effet est plus marqué que ne le suggère « paraît mieux ». Notons $s$ la part investie du portefeuille, de sorte que $s = 1 - \text{fraction de trésorerie}$ et que les poids somment à $s$ au lieu de un. Ajouter de la trésorerie à un ensemble fixe de positions multiplie l'indice par $s^{2}$ et le décompte d'actifs effectifs par $1/s^{2}$ ; pour $n$ positions de poids égal, cela vaut exactement
+La conséquence va dans une direction que la plupart des lecteurs ne devineraient pas. La trésorerie dilue chaque poids sans apporter son propre carré, si bien que détenir plus de trésorerie **abaisse** l'indice et donc **augmente** le décompte d'actifs effectifs. Un portefeuille détenant la moitié de sa valeur en trésorerie paraît mieux diversifié que les mêmes positions sans cette trésorerie.
+
+Sous cette règle, l'effet est plus marqué que ne le suggère « paraît mieux ». Notons $s$ la part investie du portefeuille, de sorte que $s = 1 - \text{fraction de trésorerie}$ et que les poids somment à $s$ au lieu de un.
+
+Ajouter de la trésorerie à un ensemble fixe de positions multiplie l'indice par $s^{2}$ et le décompte d'actifs effectifs par $1/s^{2}$ ; pour $n$ positions de poids égal, cela vaut exactement
 
 $$
 N_{eff} = \frac{n}{s^{2}}
 $$
 
-Deux positions et pas de trésorerie donnent 2,00. Les deux mêmes positions donnent 8,00 avec la moitié de la valeur en trésorerie, environ **11,4** avec un peu plus de la moitié en trésorerie, et 200 avec quatre-vingt-dix pour cent de trésorerie. Un portefeuille de deux positions peut donc afficher un chiffre plusieurs fois supérieur à deux, et il n'y a aucune borne supérieure : à mesure que la trésorerie tend vers la totalité du portefeuille, le décompte diverge.
+| Deux positions égales, part de trésorerie | $s$ | $N_{eff} = 2/s^2$ |
+|---|---|---|
+| 0 % | 1,00 | 2,00 |
+| 50 % | 0,50 | 8,00 |
+| 58 % | 0,42 | ≈ 11,3 |
+| 90 % | 0,10 | 200 |
 
-Des poids inégaux tirent dans l'autre sens, si bien qu'un portefeuille déséquilibré détenant peu de trésorerie peut encore afficher moins d'actifs effectifs que de positions. L'inflation elle-même, en revanche, est toujours présente — et la lecture habituelle, une valeur située entre un et le nombre de positions, ne décrit que le cas sans trésorerie.
+Un portefeuille de deux positions peut afficher un chiffre plusieurs fois supérieur à deux, et il n'y a aucune borne supérieure : à mesure que la trésorerie tend vers la totalité du portefeuille, le décompte diverge.
 
-Cela se défend — la trésorerie est réellement une position non concentrée, et elle réduit réellement l'exposition à un instrument donné —, mais c'est une hypothèse, non un fait neutre, et lire un chiffre de concentration sans connaître cette hypothèse invite à la mauvaise conclusion. Deux portefeuilles aux positions identiques et avec des soldes de trésorerie différents ne sont pas également diversifiés dans leur capital investi.
+Des poids inégaux tirent dans l'autre sens, si bien qu'un portefeuille déséquilibré détenant peu de trésorerie peut encore afficher moins d'actifs effectifs que de positions. L'inflation elle-même est toujours présente : la lecture habituelle, une valeur située entre un et le nombre de positions, ne décrit que le cas sans trésorerie.
+
+Cela se défend — la trésorerie est une position non concentrée, et elle réduit l'exposition à un instrument donné —, mais c'est une hypothèse, non un fait neutre. Deux portefeuilles aux positions identiques et avec des soldes de trésorerie différents ne sont pas également diversifiés dans leur capital investi.
 
 ---
 
@@ -105,10 +121,12 @@ Cela se défend — la trésorerie est réellement une position non concentrée,
 
 Lisez les deux chiffres comme une paire, dans cet ordre :
 
-1. **Les actifs effectifs face au nombre réel de positions.** Sur la page Risque, le chiffre ne dépasse jamais les positions mesurées : **en dessous** du décompte, les poids sont déséquilibrés et quelques positions portent le portefeuille quel que soit le nombre de lignes ; **au niveau** du décompte, les poids sont égaux. Dans les rapports de portefeuille et de courtier, où la trésorerie reste au dénominateur, un chiffre **au-dessus** du décompte correspond à la trésorerie, et il ne dit rien de la répartition des poids.
+1. **Les actifs effectifs face au nombre réel de positions.**
+    - Sur la page Risque, **en dessous** du décompte, les poids sont déséquilibrés et quelques positions portent le portefeuille ; **au niveau** du décompte, les poids sont égaux.
+    - Dans les rapports de portefeuille et de courtier, où la trésorerie reste au dénominateur, un chiffre **au-dessus** du décompte correspond à la trésorerie, et il ne dit rien de la répartition des poids.
 2. **Le ratio de diversification.** Une valeur proche de 1 signifie que les positions évoluent comme une seule et que la répartition a peu apporté. Plus la valeur dépasse 1, plus les positions se compensent mutuellement.
 
-C'est le second chiffre qui peut contredire le premier, et c'est cette contradiction qui porte l'information. Un portefeuille peut être parfaitement équilibré en poids et non diversifié en substance — c'est le résultat ordinaire de la détention de plusieurs fonds suivant des marchés qui se recoupent.
+Le second chiffre peut contredire le premier, et c'est cette contradiction qui porte l'information. Un portefeuille peut être parfaitement équilibré en poids et non diversifié en substance — c'est le résultat ordinaire de la détention de plusieurs fonds suivant des marchés qui se recoupent.
 
 Aucun des deux chiffres ne dit **quelles** positions portent le risque. Cette attribution est traitée dans [Contribution au risque](risk-contribution.md), et le comportement par paires qui sous-tend les deux est traité dans [Corrélation](correlation.md).
 
