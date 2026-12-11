@@ -9,8 +9,8 @@ Quanto potresti perdere e quanto è già andata male? Ogni valore qui rappresent
 **Strumenti mostrati**
 
 - **Un brutto giorno**, **Trenta brutti giorni** — la tua perdita media nel 5% peggiore dei giorni, o dei periodi di 30 giorni → [VaR condizionale](../../../financial-theory/technical-analysis/risk-metrics/conditional-value-at-risk.md)
-- **Soglia VaR** — su *Distribuzione dei rendimenti giornalieri*: la perdita giornaliera che solo il 5% peggiore dei giorni ha superato; una linea tratteggiata la contrassegna sul grafico, e passando il mouse su una barra si vede quanti giorni vi sono ricaduti e se la barra si trova oltre la soglia; la rotellina o due dita ingrandiscono il grafico, e con molte barre compare un dispositivo di scorrimento (slider) sotto il grafico → [Value at Risk](../../../financial-theory/technical-analysis/risk-metrics/value-at-risk/index.md)
-- **I giorni migliori** — sullo stesso grafico, la coda destra in verde: il guadagno che solo il 5% migliore dei giorni ha superato, lo specchio della soglia VaR; la riga sotto il grafico dice da dove inizia, e passando il mouse su una barra verde viene indicato che è tra i giorni migliori
+- **Soglia VaR** — la linea tratteggiata su *Distribuzione dei rendimenti giornalieri*: la perdita giornaliera che solo il 5% peggiore dei giorni ha superato → [Value at Risk] → [Value at Risk](../../../financial-theory/technical-analysis/risk-metrics/value-at-risk/index.md)
+- **I giorni migliori** — sullo stesso grafico, la coda destra in verde: il guadagno che solo il 5% migliore dei giorni ha superato, lo specchio della soglia VaR. La riga sotto il grafico dice da dove inizia
 - **Il giorno peggiore** — sotto *Un brutto giorno*: il singolo giorno peggiore del periodo e quando è avvenuto → [Peggior realizzazione](../../../financial-theory/technical-analysis/risk-metrics/worst-realization.md)
 - **I 30 giorni peggiori** — sotto *Trenta brutti giorni*: il periodo di 30 giorni peggiore che il portafoglio ha realmente attraversato, e quando è avvenuto. *Trenta brutti giorni* è di per sé una media del 5% peggiore, che nessun singolo periodo ha mai registrato
 - **La caduta peggiore** — il calo più profondo da un massimo a un minimo successivo, quando è iniziata e finita e quanto è durata → [Drawdown massimo](../../../financial-theory/technical-analysis/risk-metrics/max-drawdown.md)
@@ -23,7 +23,7 @@ Quanto potresti perdere e quanto è già andata male? Ogni valore qui rappresent
 
 - **Orizzonti diversi**: le schede passano da un giorno a un mese fino alla caduta peggiore, quindi non sommarle mai.
 - **L'importo** accanto a ogni percentuale è quella perdita applicata al tuo patrimonio netto.
-- **Ogni scheda ha la stessa struttura**: un titolo e un sottotitolo, la percentuale con il suo importo, poi righe di dettaglio con il nome a sinistra e il valore a destra. Una data è scritta come la scrive la tua lingua.
+- **Passa il mouse su una barra** della distribuzione per vedere quanti giorni vi sono ricaduti e se si trova oltre la soglia o tra i giorni migliori. La rotellina o due dita ingrandiscono; con molte barre compare un dispositivo di scorrimento (slider) sotto il grafico.
 - **Sotto il picco, oggi** compare solo finché il tuo portafoglio è sotto il suo ultimo massimo.
 - **Le icone ? e ⓘ** accanto a un valore aprono la relativa pagina teorica.
 

@@ -1,16 +1,28 @@
 # 🔐 2. Inicia sesión
 
-Después de registrarte, volverás a la página de inicio de sesión. Inicia sesión con tu nombre de usuario (o correo electrónico) y tu contraseña. Escribe tu nombre de usuario exactamente como lo elegiste, incluidas las mayúsculas. Si tu nombre de usuario contiene una `@`, inicia sesión con tu dirección de correo electrónico en su lugar. Si LibreFolio te pidió que confirmaras tu dirección de correo electrónico, abre primero el enlace que te envió por correo: consulta [Si LibreFolio te pide que confirmes tu correo electrónico](register.md#verify-email).
+Después de registrarte, vuelves a la página de inicio de sesión.
 
 <div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="auth" data-name="01-login" alt="Página de inicio de sesión" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="auth" data-name="01-login"
+         alt="La tarjeta de inicio de sesión: el campo Nombre de Usuario o Email, el campo Contraseña, ¿Olvidaste tu contraseña?, el botón Iniciar Sesión y el enlace Regístrate aquí">
 </div>
 
-Debajo de la tarjeta, como en todas las páginas de inicio de sesión, una línea contiene el [aviso legal](../settings/about/index.md#legal-notice) de tu instancia.
+1. Escribe tu nombre de usuario exactamente como lo elegiste, incluidas las mayúsculas, o tu dirección de correo electrónico.
+2. Escribe tu contraseña y haz clic en **Iniciar Sesión**.
+
+Si LibreFolio te pidió que confirmaras tu dirección de correo electrónico, abre primero el enlace que te envió por correo:
+consulta [Si LibreFolio te pide que confirmes tu correo electrónico](register.md#verify-email). Debajo de la tarjeta, como en todas
+las páginas de inicio de sesión, una línea contiene el [aviso legal](../settings/about/index.md#legal-notice) de tu instancia.
 
 !!! note "Demasiados intentos de inicio de sesión"
 
-    Tras 10 contraseñas incorrectas en 15 minutos para el mismo nombre de usuario o dirección de correo electrónico desde una dirección IP, o 50 desde esa dirección IP, la página de inicio de sesión desde ella dice *Demasiados intentos de inicio de sesión: espera unos minutos e inténtalo de nuevo.* Hasta que termine la espera, se rechaza incluso la contraseña correcta: espera hasta 15 minutos y luego inicia sesión. Tu administrador también puede permitirte entrar de inmediato reiniciando LibreFolio.
+    Tras 10 contraseñas incorrectas en 15 minutos para el mismo nombre de usuario o dirección de correo electrónico desde una dirección IP, o 50 desde esa dirección IP, la página dice *Demasiados intentos de inicio de sesión: espera unos minutos e inténtalo de nuevo.* Entonces se rechaza incluso la contraseña correcta durante un máximo de 15 minutos.
+
+    Tu administrador también puede dejarte entrar de inmediato, reiniciando LibreFolio.
+
+??? info "Datos de una versión anterior"
+
+    Una cuenta puede tener un nombre de usuario con una `@`, como `anna@example.com`. Inicia sesión con tu dirección de correo electrónico en su lugar.
 
 ---
 
@@ -39,3 +51,14 @@ Tu administrador también puede enviarte un enlace para que elijas una nueva con
 
 - ⏱️ El enlace funciona una sola vez, durante 30 minutos. Si la página indica que ha caducado, que ya se ha usado o que se ha retirado, pide uno nuevo: cada enlace nuevo retira los enviados antes.
 - 🚪 Al establecer la nueva contraseña, se cierra la sesión de tu cuenta en todos los dispositivos: vuelve a iniciar sesión con la nueva contraseña en cada uno.
+
+---
+
+## 🔗 Relacionado
+
+- 🔑 **[Cambiar contraseña](../settings/profile/password.md)** — Cámbiala desde tu Perfil una vez iniciada la sesión
+
+<nav class="lf-step-nav" markdown>
+[← 1. Registra tu cuenta](register.md){ .lf-step-nav__prev }
+[3. Configuración de bienvenida y recorrido rápido →](welcome.md){ .lf-step-nav__next }
+</nav>

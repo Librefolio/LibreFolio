@@ -1,39 +1,43 @@
 # ℹ️ Acerca de
 
+Qué versión se ejecuta aquí, bajo qué licencia y dónde obtener ayuda.
+
 <div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="settings" data-name="about" alt="Acerca de">
+    <img class="gallery-img" data-category="settings" data-name="about"
+         alt="La pestaña Acerca de: el logotipo y la versión de LibreFolio, la descripción del proyecto, las tarjetas Sitio web oficial, Repositorio de GitHub y Licencia (AGPL-3.0), y la parte superior de la tarjeta Apoyar LibreFolio con Buy Me a Coffee">
 </div>
 
-La pestaña **Acerca de** muestra:
+Debajo de lo que muestra la captura, la pestaña contiene:
 
-- La **versión** actual de LibreFolio
-- La **licencia** (AGPL-3.0)
-- Enlaces al **repositorio de GitHub** y a la **documentación**
-- Una tarjeta **Apoya a LibreFolio** con el enlace del café y los botones para compartir — consulta [Apoya a LibreFolio](support.md#support-librefolio) más abajo
-- Una tarjeta de **Aviso legal** — consulta [Aviso legal](#legal-notice) más abajo
-- Una cuadrícula de **información del sistema** (versión de Python, sistema operativo, modo de despliegue —Docker o local—, navegador, ventana gráfica, tema e idioma) con un botón de **copiar para incidencia** que reúne estos detalles en un informe de error listo para pegar
-- Los **plugins instalados**: listas desplegables de los proveedores de precios de activos, enriquecedores (se muestran cuando hay al menos uno instalado), proveedores de tipos de cambio, plugins de importación de brókers e indicadores de señales detectados al iniciar, seguidas de **Diagnóstico de plugins**
+- la cuadrícula **Información del Sistema**: versión de Python, sistema operativo, modo de despliegue (Docker o local), navegador,
+  viewport, tema e idioma. **Copiar para Issue** empaqueta estos detalles en un informe de error listo para pegar;
+- los **plugins instalados**: listas plegables de los proveedores de precios, los enriquecedores (cuando hay al menos uno
+  instalado), los proveedores de tipos de cambio (FX), los plugins de importación de brókers y los indicadores de señal detectados al inicio.
 
 ---
 
 ## 📚 En esta sección {: #in-this-section }
 
-- **[❤️ Apoya a LibreFolio](support.md){: #support-librefolio }** — [☕ La ventana emergente de donaciones](support.md#donation-popup){: #donation-popup }
-- **[🧩 Diagnóstico de plugins](diagnostics.md){: #plugin-diagnostics }** — [🧰 Herramientas y diagnóstico de herramientas](diagnostics.md#tool-diagnostics){: #tool-diagnostics }
-- **[📜 Modal del registro de cambios](changelog.md){: #changelog-modal }** — [✨ Novedades tras una actualización](changelog.md#whats-new){: #whats-new }
+| Página | Qué cubre |
+|---|---|
+| ❤️ **[Apoyar LibreFolio](support.md){: #support-librefolio }** | El enlace del café, los botones de compartir y [la ventana emergente de donación](support.md#donation-popup){: #donation-popup } |
+| 🧩 **[Diagnóstico de plugins](diagnostics.md){: #plugin-diagnostics }** | Por qué falta un plugin y el [diagnóstico de herramientas](diagnostics.md#tool-diagnostics){: #tool-diagnostics } |
+| 📜 **[Modal de registro de cambios](changelog.md){: #changelog-modal }** | Qué cambió en cada versión, [buscar actualizaciones](changelog.md#checking-for-updates){: #checking-for-updates } y [las novedades tras una actualización](changelog.md#whats-new){: #whats-new } |
 
 ---
 
 ## ⚖️ Aviso legal {: #legal-notice }
 
-La tarjeta de **Aviso legal** contiene un breve descargo de responsabilidad: LibreFolio te ayuda a seguir tus inversiones
-y no constituye asesoramiento financiero. Si tu instancia los tiene, la tarjeta también enlaza sus
-**Términos del servicio** y su **Política de privacidad**: cada uno se abre en una nueva pestaña.
+La tarjeta **Aviso legal** contiene un breve descargo de responsabilidad: LibreFolio te ayuda a seguir tus inversiones y no
+constituye asesoramiento financiero. Si tu instancia los tiene, la tarjeta también enlaza sus **Términos del servicio** y **Política de privacidad**,
+cada uno de ellos en una pestaña nueva.
 
-Encontrarás el mismo aviso bajo la tarjeta de la página de Bienvenida. Una versión más corta, en una sola línea con los
-mismos enlaces, aparece bajo la tarjeta de cada página de inicio de sesión y al pie de la barra lateral, debajo del
-número de versión, mientras la barra lateral está expandida. Todos los textos que copies con
-[exportación IA](../../ai-export/index.md) también incluyen el aviso, cerca del final y sin los enlaces.
+El mismo aviso aparece:
+
+- debajo de la tarjeta de la página de bienvenida;
+- más corto, en una sola línea con los mismos enlaces, debajo de la tarjeta de cada página de inicio de sesión, y al pie de la barra lateral
+  expandida, debajo del número de versión;
+- cerca del final de cada texto que copies con [Exportación IA](../../ai-export/index.md), sin los enlaces.
 
 ---
 
@@ -41,5 +45,5 @@ número de versión, mientras la barra lateral está expandida. Todos los textos
 
 - ⚙️ **[Resumen de configuración](../index.md)** — Resumen de la configuración general
 - 👤 **[Perfil](../profile/index.md)** — Nombre de usuario, correo electrónico, avatar, contraseña
-- 🎛️ **[Preferencias del usuario](../preferences.md)** — Idioma, moneda base y tema
-- 🛡️ **[Configuración global](../../../admin/settings/index.md)** — Opciones de administrador y planificador
+- 🎛️ **[Preferencias del usuario](../preferences.md)** — Idioma, divisa base y tema
+- 🛡️ **[Configuración global](../../../admin/settings/index.md)** — Opciones del administrador y planificador

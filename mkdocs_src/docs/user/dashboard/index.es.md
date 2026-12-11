@@ -1,99 +1,153 @@
 # 📊 Panel
 
-El Panel es el **centro de mando de tu cartera** —una única pantalla que te dice cuánto vale tu cartera, cómo se está comportando y dónde está asignado tu dinero.
+El Panel es el **centro de control de tu cartera**: una sola pantalla que te dice cuánto vale tu cartera, cómo
+está rindiendo y dónde está asignado tu dinero.
 
-<div class="lf-screenshot-carousel" data-carousel="carousel-dashboard-main" data-carousel-interval="6000" data-show-titles="true" style="margin: 1rem 0 2rem 0;">
-  <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="main" data-title="📈 Vista principal (Absoluta)" alt="Panel — Modo absoluto">
-  <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="main-pct" data-title="📈 Vista principal (Porcentual)" alt="Panel — Modo porcentual">
-  <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-type-now" data-title="📊 Asignación" alt="Panel — Asignación">
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="kpi-top" alt="La parte superior del Panel: los rangos de tiempo predefinidos y las fechas, los filtros de divisa y bróker, Exportación IA y Actualizar, las pestañas, y después las tarjetas P&L período, Rentabilidades y Patrimonio neto, y los Saldos de efectivo" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-## 🗂️ Diseño con pestañas
+---
 
-La interfaz del Panel se organiza en cinco pestañas principales, que te permiten cambiar entre distintos niveles de detalle:
+## 🗂️ Diseño por pestañas
 
-1. **Resumen** (predeterminada): métricas clave, saldos de efectivo y gráficos visuales de tu cartera.
-2. **[Posiciones](positions/index.md)**: posiciones abiertas, ponderaciones y análisis detallado de lotes fiscales (FIFO).
-3. **[Asignación](allocation.md)**: dónde estás expuesto, examinando solo una parte de tu cartera: filtros por clase, activo y grupo de exposición, un gráfico o mapa, una tabla y una matriz de clase por dimensión.
-4. **[Riesgo](#risk-tab)**: el panel **Riesgo de la cartera**, que responde a cinco preguntas sobre el riesgo de tu cartera.
-5. **Transacciones**: las operaciones del rango de fechas y el ámbito de brókeres seleccionados, como una lista paginada que funciona como la pestaña Transacciones de un bróker: **Informes subidos**, **Ver en Transacciones**, las columnas, **Importar** y **Añadir transacción** encima de ella, las acciones de fila y la barra de selección, y el lápiz en el visor de una transacción (haz doble clic en una fila; en un teléfono, mantén pulsada la fila y elige **Ver**). Con un solo bróker en el filtro, **Importar** y **Añadir transacción** se inician en él; con varios, eliges el bróker en el formulario. **Informes subidos** muestra una sección por cada bróker del filtro. Una transferencia vinculada a un bróker que solo puedes ver no tiene casilla de verificación. Consulta [Transacciones](../transactions/index.md) para ver la guía completa.
+1. **Resumen** (predeterminado) — las cifras y los gráficos de toda la cartera, más abajo.
+2. **[Posiciones](positions/index.md)** — posiciones abiertas, ponderaciones y los lotes (FIFO) que hay detrás de cada una.
+3. **[Asignación](allocation.md)** — dónde está expuesta una parte de tu cartera: filtros por clase, activo y grupo de exposición, un
+   gráfico o un mapa, una tabla y una matriz de clase por dimensión.
+4. **[Riesgo](#risk-tab)** — el panel **Riesgo de la cartera**.
+5. **[Transacciones](#transactions-tab)** — las operaciones del rango y los brókers seleccionados.
 
 ---
 
 ## 📈 Pestaña Resumen
 
-La pestaña Resumen es la página de inicio predeterminada. Se estructura en las siguientes secciones:
-
 | Sección | Descripción |
 |---------|-------------|
-| **[Tarjetas KPI](kpi-cards.md)** | Resumen del patrimonio neto, P&L período y las métricas de rentabilidad. |
-| **Saldos de efectivo** | Saldos líquidos agrupados por divisa en el ámbito de brókeres activo. |
+| **[Tarjetas KPI](kpi-cards.md)** | Patrimonio neto, P&L período y métricas de rentabilidad. |
+| **Saldos de efectivo** | Saldos líquidos por divisa en los brókers del ámbito seleccionado. |
 | **[Gráfico de crecimiento](charts/growth.md)** | Valor de la cartera a lo largo del tiempo en tres vistas: valores absolutos (Abs), tasas de rentabilidad (%) y el dinero realmente ganado (P&L). |
-| **[Panel de asignación](charts/allocation-panel.md)** | Gráficos de anillo y apilados históricos agrupados por tipo, sector, área o activo. |
+| **[Panel de asignación](charts/allocation-panel.md)** | De qué está compuesta la cartera, por Tipo, Sector, Área o Activo, hoy y a lo largo del tiempo. |
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="main" alt="El Resumen del Panel: las tarjetas KPI y los Saldos de efectivo arriba, después el gráfico de Crecimiento de la cartera en vista Abs junto al gráfico de anillo de Asignación de activos por tipo" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### 🪙 Saldos de efectivo
 
-Justo debajo de las tarjetas KPI, el panel **Saldos de efectivo** muestra el total de tu efectivo líquido agregado por divisa. Por ejemplo, si tienes USD en el bróker A y EUR en el bróker B, ambos saldos se mostrarán uno al lado del otro. 
-
-Cuando aplicas un filtro de brókeres, los saldos de efectivo se actualizan automáticamente para reflejar solo el efectivo mantenido en los brókeres seleccionados.
+El panel **Saldos de efectivo** suma tu efectivo por divisa: USD en un bróker y EUR en otro aparecen uno al lado del
+otro. Con el filtro de bróker activado, cuenta solo el efectivo de los brókers seleccionados.
 
 ---
 
 ## 🛡️ Pestaña Riesgo {: #risk-tab }
 
-La pestaña Riesgo contiene el panel **Riesgo de la cartera**, que responde a cinco preguntas sobre el riesgo de tu cartera: **¿Cuánto puede perjudicarme?**, **¿Cómo se mueve?**, **¿Estoy tan diversificado como creo?**, **¿Me están compensando por este riesgo?** y **¿Y si…?** Cubre todos los brókeres que posees con una participación superior al 0%, o solo los brókeres que conserva el filtro de brókeres, y sigue el rango de fechas y la divisa de destino del Panel: cuando hay un filtro activo, un subtítulo indica que el riesgo es el de ese subconjunto de brókeres. Consulta [Pestaña Riesgo](risk/index.md) para ver los bloques y las herramientas que muestran.
+El panel **Riesgo de la cartera** responde a cinco preguntas: **¿Cuánto puede doler?**, **¿Cómo se mueve?**, **¿Estoy tan
+diversificado como creo?**, **¿Me están pagando por este riesgo?** y **¿Qué pasa si…?** Consulta [Pestaña Riesgo](risk/index.md).
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-hurt" alt="El bloque ¿Cuánto puede doler?: las tarjetas Un mal día, Treinta malos días y La peor caída, cada una con su importe, y sus líneas de detalle (el peor día y cuándo, los peores 30 días y cuándo, las fechas de la peor caída y cuánto duró, recuperación necesaria, caída en riesgo, promedio más allá del umbral, índice de Ulcer); después tiempo bajo el pico, y la distribución de rentabilidades diarias con el umbral VaR" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+Respeta el rango de fechas y la divisa objetivo del panel, y abarca todos los brókers que posees con una participación
+superior al 0%, o solo aquellos que conserva el filtro de bróker: un subtítulo indica entonces que el riesgo es el de ese
+subconjunto.
+
+---
+
+## 💸 Pestaña Transacciones {: #transactions-tab }
+
+Las operaciones del rango y los brókers seleccionados, en una lista que funciona como la pestaña Transacciones de un
+bróker, con los mismos botones, columnas, acciones de fila y barra de selección. Consulta [Transacciones](../transactions/index.md).
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="transactions-tab" alt="La pestaña Transacciones del Panel: las operaciones del rango y los brókers seleccionados, en la misma lista que la pestaña Transacciones de un bróker" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+- Con un bróker en el filtro, **Importar** y **Agregar Transacción** se inician en él; con varios, eliges el bróker en
+  el formulario.
+- **Informes Cargados** muestra una sección por cada bróker del filtro.
+- Una transferencia emparejada con un bróker que solo puedes ver no tiene casilla de verificación.
 
 ---
 
 ## 🎛️ Rango de fechas, filtros y exportación IA
 
-En la esquina superior derecha del Panel tienes varios controles para personalizar tu vista:
+- **Rango de tiempo** — rangos predefinidos de **1W** a **All**, o un rango personalizado mediante el selector de fechas.
+- **Filtro de bróker** — los brókers contabilizados, en todas las pestañas, incluida Riesgo.
+- **Divisa objetivo** — la única divisa a la que se convierte cada importe. La lista ofrece tu divisa por defecto y
+  ambos extremos de cada uno de tus pares FX.
+- **Exportación IA** (:material-brain:) — una exportación al portapapeles de los datos del ámbito (**Exportar datos**), o de los datos con
+  una pregunta enfocada (**Solicitar análisis**), con el nivel de detalle **Compacto**, **Estándar** o **Completo**. LibreFolio no
+  contacta con ningún servicio de IA. Consulta [Exportación IA de la cartera](../ai-export/portfolio.md) o el
+  [Resumen de exportación IA](../ai-export/index.md).
+- **Actualizar** (:material-refresh:) — recalcula todo: consulta [Volver y actualizar](#coming-back-and-refreshing).
 
-- **Rango temporal** — preajustes desde **1 sem** hasta **Todo**, o un rango personalizado mediante el selector de fechas.
-- **Filtro de brókeres** — filtra las métricas a uno o varios brókeres concretos, en todas las pestañas, incluida Riesgo.
-- **Divisa de destino** — convierte dinámicamente todos los activos y saldos de efectivo a una única divisa seleccionada para verlos de forma agregada. La lista ofrece tu divisa predeterminada y las divisas de tus pares FX configurados — ambos extremos de cada par. Una divisa por la que solo pasa una [ruta en cadena](../fx/add-pair.md) no se ofrece: al sincronizar una cadena solo se almacena el tipo de cambio de su propio par, por lo que LibreFolio no tiene tipos con los que convertir a esa divisa. Para que una divisa esté disponible, asígnale un par propio: elige **Crear forex…** al final de la lista, o marca **Crear también pares intermedios** al añadir un par mediante una ruta en cadena.
-- **Exportación IA** (:material-brain:) — abre una exportación al portapapeles. Elige **Exportar datos** para exportar solo los datos seleccionados, o **Solicitar análisis** para incluir los datos más una pregunta concreta y una estructura de respuesta; después, selecciona el **nivel de detalle** (Compacto, Estándar o Completo). La instantánea del backend sigue el filtro de brókeres, el rango de fechas y la divisa de destino activos; LibreFolio no contacta con ningún servicio de IA. Consulta [Exportación IA de la cartera](../ai-export/portfolio.md) o la [descripción general de la exportación IA](../ai-export/index.md).
+Tus elecciones duran durante la sesión en esta pestaña del navegador, incluida una recarga, y se restablecen al cerrar sesión. El
+rango de tiempo se comparte con las otras páginas que tienen uno (Activos, FX, sus páginas de detalle y la página de cada bróker).
 
-El rango temporal, el filtro de brókeres y la divisa de destino se mantienen tal como los configures durante el resto de tu sesión en esta pestaña del navegador —recargar la página también los conserva— y se restablecen cuando cierras la sesión. El rango temporal se comparte con las demás páginas que tienen uno (las páginas de Activos y FX, sus páginas de detalle y la página de cada bróker), por lo que un cambio realizado allí también se refleja aquí. Junto a **Exportación IA**, el botón **Actualizar** (:material-refresh:) recalcula todo a petición: consulta [Volver y actualizar](#coming-back-and-refreshing).
+??? info "💱 Falta una divisa en la lista"
+
+    Una divisa por la que solo pasa una [ruta en cadena](../fx/add-pair.md) no se ofrece: sincronizar una cadena almacena solo
+    el tipo de cambio de su propio par, así que LibreFolio no tiene tipos de cambio para convertir a esa divisa. Dale un par propio: elige
+    **Crear forex…** al final de la lista, o marca **Crear también los pares intermedios** cuando añadas un par mediante
+    una ruta en cadena.
 
 !!! tip "El ámbito importa"
 
-    Cuando filtras a un solo bróker, las transferencias de fondos *a otros brókeres* se convierten en flujos externos para ese ámbito. Esto afecta a los cálculos de [Capital depositado](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md) y [P&L](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md).
+    Cuando filtras a un solo bróker, las transferencias de fondos *a otros brókers* se convierten en flujos externos para ese ámbito. Esto afecta a los cálculos de [Capital depositado](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md) y de [P&L](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md).
 
-!!! note "El uso compartido afecta a estas cifras"
+!!! note "Compartir afecta a estas cifras"
 
-    El Panel solo cuenta los brókeres de los que eres **propietario** con una participación superior al 0%, y cada importe procedente de ellos se **escala según tu participación de propiedad**: un Propietario con una participación del 50% ve la mitad del valor, los ingresos y el P&L de ese bróker contabilizados en los totales. Los brókeres en los que eres **Editor** o **Lector** —que por norma siempre tienen una participación del 0%— quedan excluidos, igual que aquellos de los que eres propietario con una participación del 0%: faltan en los totales, en el filtro de brókeres, en la pestaña Posiciones (incluidas la vista de período y el panel de lotes), en la pestaña Riesgo y en la pestaña Transacciones. Los ves en su propia página de bróker, que cuenta el bróker **entero** para todos los roles. Consulta [Uso compartido de brókeres](../brokers/sharing.md) para obtener más detalles.
+    El panel cuenta solo los brókers de los que eres **propietario** con una participación superior al 0%, cada uno **escalado según tu porcentaje
+    de propiedad**: con una participación del 50% ves la mitad del valor, los ingresos y el P&L de ese bróker en los totales.
 
-La página de un bróker es este mismo Panel con un solo bróker, con su propia pestaña **Información**: consulta [La página del bróker es el Panel con un solo bróker](../brokers/index.md#broker-page-is-dashboard).
+    Los brókers en los que eres **Editor** o **Lector** (siempre con una participación del 0%) quedan fuera de los totales, del filtro de bróker y de todas las pestañas, igual que aquellos de los que eres propietario al 0%. Su propia página de bróker los cuenta **enteros**, para cualquier rol. Consulta
+    [Compartir brókers](../brokers/sharing.md).
+
+La página de un bróker es este mismo Panel sobre un solo bróker, con la pestaña **Info** propia de ese bróker: consulta [La página del bróker es el Panel sobre un solo bróker](../brokers/index.md#broker-page-is-dashboard).
 
 ---
 
 ## 🔄 Volver y actualizar {: #coming-back-and-refreshing }
 
-Vuelve al Panel —desde la barra lateral o con el botón **←** de retroceso de una página de activo— y este muestra de inmediato lo que mostraba cuando lo dejaste: las tarjetas KPI, los gráficos, la pestaña Posiciones con su vista de período y el panel [Análisis de lotes FIFO](positions/lots.md), y la pestaña Riesgo. No hay marcadores de carga, y las cifras de KPI aparecen directamente con su valor en lugar de ir contando desde cero. Si mientras tanto cambiaste el rango temporal en otra página, el Panel se abre en ese rango.
+Vuelve al Panel, desde la barra lateral o con la **←** de la página de un activo, y muestra al instante lo que mostraba
+cuando lo dejaste, todas las pestañas incluidas: sin marcadores de carga, y las cifras KPI no cuentan desde cero. Si
+mientras tanto cambiaste el rango de tiempo en otra página, se abre con ese rango.
 
-- **Si nada ha cambiado mientras tanto**, eso es todo: LibreFolio no recalcula nada.
-- **Si algo ha cambiado** —por ejemplo, una transacción; precios, tipos de cambio o eventos introducidos a mano o traídos por una sincronización; un activo editado o fusionado; un cambio en uno de tus brókeres o en tu acceso a él; o el precio en vivo que comprueba una página de activo mientras está abierta—, las cifras antiguas permanecen en pantalla mientras LibreFolio recalcula en segundo plano; después, los números pasan a los nuevos valores. Una sincronización de precios o tipos de cambio que no trajo nada nuevo no es un cambio.
+- **Si nada ha cambiado mientras tanto**, LibreFolio no recalcula nada.
+- **Si algo ha cambiado** (una transacción; precios, tipos de cambio o eventos introducidos a mano o sincronizados; un activo editado o
+  fusionado; uno de tus brókers o tu acceso a él; el precio en vivo que comprueba una página de activo abierta), las cifras anteriores permanecen en
+  pantalla mientras LibreFolio recalcula, y después los números pasan a los nuevos valores. Una sincronización que no trajo nada nuevo no es
+  un cambio.
 
-El botón **Actualizar** recalcula todo, incluso cuando nada ha cambiado: las cifras, la vista de período, el panel de lotes y la pestaña Riesgo. Lo que ves permanece en pantalla mientras tanto.
+**Actualizar** recalcula todo, incluso cuando nada ha cambiado: las cifras, la vista del período, el panel de lotes y la
+pestaña Riesgo. Lo que ves permanece en pantalla mientras tanto.
 
-Si falla un recálculo, las cifras que ya están en pantalla permanecen y un mensaje te lo indica. En la pestaña Riesgo, esto solo se cumple para las cifras del período y la divisa que estás viendo: si cambias a un período o a una divisa para los que la pestaña aún no tiene cifras y el cálculo falla, muestra *No se pudieron cargar los datos de riesgo.* en lugar de sus niveles, en vez de las cifras de tu elección anterior.
+Si un recálculo falla, las cifras que ya están en pantalla se mantienen y un mensaje te lo indica. En la pestaña Riesgo esto se cumple
+solo para el período y la divisa que estás viendo: una nueva elección cuyo cálculo falla muestra *No se pudieron cargar los datos de riesgo.*
+en lugar de las cifras de tu elección anterior.
 
 ---
 
 ## 🌡️ Banner de calidad de datos {: #data-quality-banner }
 
-Cuando falta un precio o un tipo de cambio, o es antiguo, en la fecha final, un banner encima de las tarjetas KPI indica a qué activos o pares afecta y cómo solucionarlo: [Banner de calidad de datos](data-quality.md).
+Cuando en la fecha final falta un precio o un tipo de cambio, o alguno está obsoleto, un banner encima de las tarjetas KPI indica a qué activos o
+pares afecta y cómo corregirlos: [Banner de calidad de datos](data-quality.md).
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="data-quality-banner" alt="Banner de calidad de datos del Panel con enlaces por activo: dos activos con precios obsoletos y un par con tipos de cambio faltantes" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 
 ## 🔗 En esta sección
 
-- 💰 **[Tarjetas KPI](kpi-cards.md)** — Patrimonio neto, P&L período y rentabilidades explicados
-- 📊 **[Gráficos](charts/index.md)** — Gráfico de crecimiento y panel de asignación explicados
-- 🌡️ **[Banner de calidad de datos](data-quality.md)** — precios y tipos que faltan o son antiguos, y qué hacer
-- 🔍 **[Posiciones y análisis](positions/index.md)** — Posiciones abiertas, vistas de tabla frente a mapa y análisis detallado de lotes fiscales FIFO.
-- 🥧 **[Asignación](allocation.md)** — Filtra tu cartera y comprueba dónde está expuesta esa parte, por sector, área, tipo o activo.
+- 💰 **[Tarjetas KPI](kpi-cards.md)** — Patrimonio neto, P&L período y Rentabilidades explicados
+- 📊 **[Gráficos](charts/index.md)** — Gráfico de crecimiento y Panel de asignación explicados
+- 🌡️ **[Banner de calidad de datos](data-quality.md)** — precios y tipos de cambio faltantes u obsoletos, y qué hacer
+- 🔍 **[Posiciones y análisis](positions/index.md)** — Posiciones abiertas, vistas de tabla frente a mapa, y análisis detallado de lotes fiscales FIFO.
+- 🥧 **[Asignación](allocation.md)** — Filtra tu cartera y observa dónde está expuesta esa parte, por sector, área, tipo o activo.
 
 ## 🔗 Teoría relacionada
 
@@ -101,4 +155,4 @@ Cuando falta un precio o un tipo de cambio, o es antiguo, en la fecha final, un 
 - **[Valor contable](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/book-value.md)**
 - **[P&L período](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md)**
 - **[Capital depositado y P&L total](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)**
-- **[Descripción general de las métricas de rendimiento](../../financial-theory/technical-analysis/performance-metrics/index.md)**
+- **[Resumen de métricas de rendimiento](../../financial-theory/technical-analysis/performance-metrics/index.md)**

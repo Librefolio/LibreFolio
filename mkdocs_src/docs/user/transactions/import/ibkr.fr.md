@@ -29,7 +29,7 @@ LibreFolio lit les transactions d'une **Requête Flex d'activité** exportée au
 
 - **Achats et ventes** d'instruments avec un ISIN, dans la devise de la transaction (`CurrencyPrimary` ;
   USD lorsque la colonne est vide).
-- **Commissions**, chacune comme des **Frais** [liés à leur opération](../form.md), sur le même
+- **Commissions**, chacune comme des **Frais** [liés à leur opération](../form.md#linked-charges), sur le même
   actif et à la même date, dans `IBCommissionCurrency` (ou la devise de la transaction lorsque cette colonne est vide). Frais déjà enregistrés sans lien : [Frais issus d'un import](../linked-charges/index.md#import).
 - **Non importés** : dividendes, intérêts, impôts, dépôts et retraits, conversions de devise
   (les opérations de change, qui n'ont pas d'ISIN, sont listées dans un avertissement ambre avec un lien pour ouvrir une

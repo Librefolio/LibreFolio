@@ -1,27 +1,31 @@
 # 🎉 3. Configurazione iniziale e tour rapido {: #welcome-setup }
 
-La prima volta che accedi, LibreFolio apre una pagina **Benvenuto** prima della dashboard:
-
-- 🌍 Controlla **Lingua** e **Valuta predefinita**: partono dai valori predefiniti del tuo amministratore.
-- 🖼️ Aggiungi un'**immagine del profilo** se vuoi — altrimenti vengono mostrate le tue iniziali.
-- ✅ Fai clic su **Continua** per salvare, o su **Salta definitivamente la configurazione** per mantenere le impostazioni attuali.
-- 🚪 Devi uscire? **Esci** è in alto a destra.
-- ⚖️ Sotto la scheda: le [note legali](../settings/about/index.md#legal-notice) della tua istanza.
+La prima volta che accedi, LibreFolio apre una pagina **Benvenuto** prima della dashboard.
 
 <div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
     <img class="gallery-img" data-category="onboarding" data-name="welcome-setup" alt="La pagina di benvenuto del primo avvio: il blocco dell'immagine del profilo con l'avatar con le iniziali e Scegli immagine, Lingua e Valuta predefinita precompilate, la nota che la preferenza del tema viene mantenuta invariata, e Salta definitivamente la configurazione e Continua" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-Segue una breve animazione di benvenuto, poi il **Tour rapido** parte da solo — fai clic su **Avvia tour**
-per iniziare subito, oppure su **✕** per saltarlo. Il tour mostra dove si trovano le cose: il pulsante del menu, poi
-**Dashboard**, **Transazioni**, **Broker**, **FX**, **Asset**, **Strumenti** e **Impostazioni**. Si
-limita a indicare: non apre mai un modulo e non crea dati.
+1. 🌍 Controlla **Lingua** e **Valuta predefinita**: partono dai valori predefiniti del tuo amministratore.
+2. 🖼️ Aggiungi un'**immagine del profilo** se vuoi; altrimenti vengono mostrate le tue iniziali.
+3. ✅ Fai clic su **Continua** per salvare, o su **Salta definitivamente la configurazione** per mantenere le impostazioni attuali.
+
+**Esci** è in alto a destra; sotto la scheda, le [note legali](../settings/about/index.md#legal-notice) della tua
+istanza.
+
+---
+
+## 🗺️ Il tour rapido {: #quick-tour }
+
+Segue una breve animazione di benvenuto, poi il **Tour rapido** parte da solo: **Avvia tour** inizia subito, **✕**
+lo salta. Mostra dove si trovano le cose: il pulsante del menu, poi **Dashboard**, **Transazioni**, **Broker**, **FX**, **Asset**,
+**Strumenti** e **Impostazioni**. Si limita a indicare: non apre mai un modulo e non crea dati.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="onboarding" data-name="core-tour-step" alt="Il Tour rapido sulla Dashboard al passaggio 5 di 8, tassi di cambio: una cornice e un cursore sulla voce Tassi di cambio della barra laterale, e il pannello dei messaggi con Indietro e Avanti" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-??? note "👋 Usi già LibreFolio? — account precedenti alle guide"
+??? info "Dati di una versione precedente"
 
     Se il tuo account esisteva prima dell'aggiunta delle guide, LibreFolio non te le fa seguire:
     la configurazione iniziale risulta **Completata**, il tour e le guide risultano **Saltati**. Puoi comunque
@@ -36,7 +40,7 @@ limita a indicare: non apre mai un modulo e non crea dati.
 
 ---
 
-## 🧭 Guide contestuali
+## 🧭 Guide contestuali {: #contextual-guides }
 
 Successivamente, brevi guide si avviano la prima volta che raggiungi un punto in cui sono utili:
 
@@ -62,3 +66,14 @@ Successivamente, brevi guide si avviano la prima volta che raggiungi un punto in
 
 Puoi ripetere qualsiasi guida da
 **[Impostazioni → Preferenze → Primo utilizzo e guide](../settings/preferences.md#onboarding-and-guides)**.
+
+---
+
+## 🔗 Correlati
+
+- 🧭 **[Primo utilizzo e guide](../settings/preferences.md#onboarding-and-guides)** — Ripeti la configurazione, il tour o una guida
+
+<nav class="lf-step-nav" markdown>
+[← 2. Accedi](sign-in.md){ .lf-step-nav__prev }
+[4. Importa il tuo primo estratto conto →](first-import.md){ .lf-step-nav__next }
+</nav>

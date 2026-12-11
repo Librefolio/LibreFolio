@@ -1,39 +1,53 @@
 # 🎛️ Preferenze utente
 
 <div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="settings" data-name="user-preferences" alt="Preferenze utente">
+    <img class="gallery-img" data-category="settings" data-name="user-preferences" alt="La scheda Preferenze: Visualizzazione, Valuta, Aspetto e Primo utilizzo a sinistra, poi Lingua, Valuta predefinita, Tema, Forma delle linee e la scheda Primo utilizzo e guide">
 </div>
 
 La scheda **Preferenze** controlla **l'aspetto e il comportamento dell'app per te** — le modifiche valgono solo per il tuo account. La tua identità (nome utente, email, avatar, password) si trova invece nella scheda **[Profilo](profile/index.md)**.
 
-| Impostazione | Categoria | Descrizione |
-|---------|----------|-------------|
-| **Lingua** | 🌍 Visualizzazione | Lingua dell'interfaccia — 🇬🇧 Inglese, 🇮🇹 Italiano, 🇫🇷 Francese, 🇪🇸 Spagnolo. Si applica non appena la salvi e determina anche il modo in cui vengono scritti numeri e date |
-| **Valuta predefinita** | 💰 Valuta | La tua valuta di base. La Dashboard, la pagina Broker, la pagina di ogni broker e la scheda **Correlazione** della pagina Asset si aprono in questa valuta, e anche l'AI Export di una coppia di valute la usa; una valuta scelta nella Dashboard resta per la sessione. Viene inoltre proposta quando crei qualcosa di nuovo — un asset, il primo saldo di cassa di un nuovo broker, un piano PAC. Questo menu elenca tutte le valute |
-| **Tema** | 🎨 Aspetto | ☀️ Chiaro / 🌙 Scuro / 🖥️ Auto (segue il tuo sistema operativo). Viene conservato con il tuo account, quindi ti segue su ogni browser e dispositivo. Finché non ne scegli uno, segue il valore predefinito dell'amministratore e accanto compare un badge **Globale**; il pulsante **↺** accanto a un tema scelto da te riporta a quel valore predefinito, come per qualsiasi modifica, una volta che la **salvi**. Il pulsante sole/luna nell'intestazione cambia comunque solo questo browser |
+## ⚙️ Le impostazioni {: #settings }
 
-<style>
-/* Keep the first two columns on one line (long setting names would wrap otherwise) */
-article table:first-of-type th:nth-child(-n + 2),
-article table:first-of-type td:nth-child(-n + 2) {
-    white-space: nowrap;
-    min-width: 11rem;
-}
-</style>
+Scegli una categoria nella barra laterale — sul telefono, nel menu **Categoria** — per mostrare solo le sue impostazioni;
+**Tutte le impostazioni** mostra tutto.
+
+Ogni impostazione parte da un valore predefinito scelto dal tuo amministratore per l'intera istanza; una modifica si applica una volta che la
+**salvi**.
+
+### 🌍 `Lingua` {: #language }
+
+La lingua dell'interfaccia: 🇬🇧 English, 🇮🇹 Italiano, 🇫🇷 Français o 🇪🇸 Español, nella categoria **Visualizzazione**. Si applica non appena la salvi e determina anche il modo in cui vengono scritti numeri e date.
+
+**Predefinito**: la lingua predefinita dell'istanza, l'inglese a meno che il tuo amministratore non l'abbia cambiata
+([Lingua predefinita](../../admin/settings/what_each_setting.md#setting-default-language)).
 
 !!! info "🌍 Numeri e date seguono la lingua dell'interfaccia"
 
     Gli importi, le percentuali e le date vengono scritti come li scrive la lingua dell'interfaccia: per esempio `14.788,01` e
-    `12 ott 2026` in italiano, `14 788,01` e `12 oct. 2026` in francese, `14.788,01` e `12 oct 2026` in spagnolo. Il tuo browser
-    aggiunge solo la sua regione, e solo quando usa la stessa lingua: in inglese, un browser impostato su inglese statunitense scrive
-    `14,788.01` e `Oct 12, 2026`, mentre un browser in un'altra lingua riceve il formato britannico, `14,788.01` e
-    `12 Oct 2026`.
+    `12 ott 2026` in italiano, `14 788,01` e `12 oct. 2026` in francese, `14.788,01` e `12 oct 2026` in spagnolo.
 
-!!! tip "Forma della linea dei grafici"
+    Il tuo browser aggiunge solo la sua regione, e solo quando usa la stessa lingua. In inglese, un browser impostato su inglese statunitense scrive `14,788.01` e `Oct 12, 2026`; un browser in un'altra lingua riceve il formato britannico, `14,788.01` e `12 Oct 2026`.
 
-    **Preferenze** contiene anche la **forma della linea** di ogni grafico — segmenti, gradini o una curva morbida. Viene conservata con il tuo account e si applica una volta che la **salvi**, come gli altri campi. Finché non ne scegli una, segue il valore predefinito dell'amministratore (accanto compare un badge **Globale**); **↺** riporta a quel valore predefinito una volta salvata. Per vedere l'aspetto delle forme: **[Grafici della Dashboard](../dashboard/charts/growth.md#line-shape)**.
+### 💰 `Valuta predefinita` {: #default-currency }
 
-Scegli una categoria nella barra laterale — sul telefono, nel menu **Categoria** — per mostrare solo le sue impostazioni; **Tutte le impostazioni** mostra tutto.
+La tua valuta di base, nella categoria **Valuta**. La Dashboard, la pagina Broker e la pagina di ogni broker, e la scheda **Correlazione** della pagina Asset si aprono in essa, e anche l'AI Export di una coppia di valute la usa; una valuta scelta nella Dashboard resta per la sessione. Viene inoltre proposta quando crei qualcosa di nuovo: un asset, il primo saldo di cassa di un nuovo broker, un piano PAC. Questo menu elenca tutte le valute.
+
+**Predefinito**: la valuta predefinita dell'istanza, EUR a meno che il tuo amministratore non l'abbia cambiata
+([Valuta predefinita](../../admin/settings/what_each_setting.md#setting-default-currency)).
+
+### 🎨 `Tema` {: #theme }
+
+☀️ Chiaro, 🌙 Scuro o 🖥️ Auto (segue il tuo sistema operativo), nella categoria **Aspetto**. Viene conservato con il tuo account, quindi ti segue su ogni browser e dispositivo. Il pulsante sole/luna nell'intestazione cambia comunque solo questo browser.
+
+**Predefinito**: il tema predefinito dell'istanza, Auto a meno che il tuo amministratore non l'abbia cambiato
+([Tema predefinito](../../admin/settings/what_each_setting.md#setting-default-theme)). Finché non ne scegli uno, accanto compare un badge **Globale**; il pulsante **↺** accanto a un tema scelto da te riporta a quel valore predefinito una volta che **salvi**.
+
+### 📈 `Forma delle linee` {: #line-shape }
+
+La forma di ogni linea dei grafici: segmenti, gradini o una curva morbida. Un singolo grafico può avere una forma propria nelle sue impostazioni del grafico. Come appaiono le forme: **[Grafici della Dashboard](../dashboard/charts/growth.md#line-shape)**.
+
+**Predefinito**: la forma predefinita delle linee dell'istanza, segmenti a meno che il tuo amministratore non l'abbia cambiata
+([Forma predefinita delle linee dei grafici](../../admin/settings/what_each_setting.md#setting-default-chart-line-shape)). Finché non ne scegli una, accanto compare un badge **Globale**; **↺** riporta a quel valore predefinito una volta salvata.
 
 !!! tip "Menu delle valute nella Dashboard e nelle pagine degli asset"
 
@@ -98,7 +112,9 @@ esce senza salvare).
 
     Una ripetizione viene conservata in questo browser, per il tuo account: una lasciata a metà sopravvive a un ricaricamento,
     alla chiusura del browser o alla disconnessione e riconnessione. Non è condivisa con altri account,
-    browser o dispositivi. Termina quando la completi o ne esci, quando la annulli qui, oppure quando un aggiornamento porta una
+    browser o dispositivi.
+
+    Termina quando la completi o ne esci, quando la annulli qui, oppure quando un aggiornamento porta una
     versione più recente della guida — e in tal caso si chiude anche nelle altre schede che hai aperto.
 
 Se non è possibile caricare l'elenco delle guide, questa sezione mostra un proprio pulsante **Riprova**.

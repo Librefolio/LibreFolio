@@ -9,8 +9,8 @@
 **Herramientas mostradas**
 
 - **Un mal día**, **Treinta malos días** — tu pérdida media en el peor 5 % de los días, o en el peor 5 % de los tramos de 30 días → [VaR condicional](../../../financial-theory/technical-analysis/risk-metrics/conditional-value-at-risk.md)
-- **Umbral VaR** — en *Distribución de rentabilidades diarias*: la pérdida diaria que solo el peor 5 % de los días llegó a superar; una línea discontinua lo marca en el gráfico, y al pasar el cursor sobre una barra se indica cuántos días cayeron en ella y si queda más allá del umbral; la rueda del ratón o dos dedos hacen zoom en el gráfico, y con muchas barras aparece un control deslizante debajo → [Valor en riesgo](../../../financial-theory/technical-analysis/risk-metrics/value-at-risk/index.md)
-- **Los mejores días** — en el mismo gráfico, la cola derecha en verde: la ganancia que solo el mejor 5 % de los días llegó a superar, el espejo del umbral VaR; la línea bajo el gráfico indica dónde empieza, y al pasar el cursor sobre una barra verde se indica que está entre los mejores días
+- **Umbral VaR** — la línea discontinua en *Distribución de rentabilidades diarias*: la pérdida diaria que solo el peor 5 % de los días llegó a superar → [Valor en riesgo](../../../financial-theory/technical-analysis/risk-metrics/value-at-risk/index.md)
+- **Los mejores días** — en el mismo gráfico, la cola derecha en verde: la ganancia que solo el mejor 5 % de los días llegó a superar, el espejo del umbral VaR. La línea bajo el gráfico indica dónde empieza
 - **El peor día** — bajo *Un mal día*: el peor día del periodo, y cuándo fue → [Peor realización](../../../financial-theory/technical-analysis/risk-metrics/worst-realization.md)
 - **Los peores 30 días** — bajo *Treinta malos días*: el peor tramo de 30 días por el que pasó realmente la cartera, y cuándo fue. *Treinta malos días* en sí es un promedio del peor 5 %, que ningún tramo concreto llegó a registrar
 - **La peor caída** — la caída más profunda desde un máximo hasta un mínimo posterior, cuándo empezó y terminó, y cuánto duró → [Caída máxima](../../../financial-theory/technical-analysis/risk-metrics/max-drawdown.md)
@@ -23,7 +23,7 @@
 
 - **Horizontes distintos**: las tarjetas van de un día a un mes hasta la peor caída, así que nunca las sumes.
 - **El importe** junto a cada porcentaje es esa pérdida aplicada a tu patrimonio neto.
-- **Todas las tarjetas tienen la misma estructura**: un título y un subtítulo, el porcentaje con su importe y, después, filas de detalle con el nombre a la izquierda y la cifra a la derecha. Una fecha se escribe tal como la escribe tu idioma.
+- **Pasa el cursor sobre una barra** de la distribución para ver cuántos días cayeron en ella y si queda más allá del umbral o entre los mejores días. La rueda del ratón o dos dedos hacen zoom; con muchas barras aparece un control deslizante debajo del gráfico.
 - **Por debajo del máximo, hoy** aparece solo mientras tu cartera esté por debajo de su último máximo.
 - **Los iconos ? y ⓘ** junto a una cifra abren su página de teoría.
 

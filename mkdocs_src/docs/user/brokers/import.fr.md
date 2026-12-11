@@ -49,6 +49,10 @@ Le même assistant s'ouvre depuis **Importer** sur la page [Transactions](../tra
 
 Le bouton **Rapports téléversés** ouvre la liste des fichiers de rapports stockés pour ce courtier :
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="brokers" data-name="import-modal" alt="La fenêtre Fichiers d'Importation d'un courtier : un rapport téléversé avec la personne qui l'a téléversé, son statut, sa taille et sa date de téléversement, et les boutons Recharger et Téléverser" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 - **Téléverser** des fichiers CSV ou Excel : ils sont affectés à ce courtier et listés à l'étape **Sélectionner des fichiers** de l'assistant. Les fichiers que vous téléversez ensemble forment un seul lot de rapports — c'est ainsi que l'on importe les banques qui répartissent un compte sur plusieurs exports, comme Danske Bank.
 - **Prévisualiser** ou **Supprimer** un fichier. La suppression d'un rapport ne supprime jamais les transactions qui en ont été importées.
 - Cochez plusieurs fichiers pour les **Télécharger** ou les **Supprimer** ensemble : la barre au-dessus du tableau affiche chaque action avec le

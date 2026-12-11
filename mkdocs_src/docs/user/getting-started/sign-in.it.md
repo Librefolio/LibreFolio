@@ -1,24 +1,28 @@
 # 🔐 2. Accedi
 
-Dopo la registrazione, torni alla pagina di accesso. Accedi con il tuo nome utente (o email) e la tua
-password. Digita il nome utente esattamente come l'hai scelto, maiuscole comprese. Se il tuo nome utente contiene
-una `@`, accedi invece con il tuo indirizzo email.
-Se LibreFolio ti ha chiesto di confermare il tuo indirizzo email, apri prima il link che ti ha inviato via email:
-vedi [Se LibreFolio ti chiede di confermare la tua email](register.md#verify-email).
+Dopo la registrazione, torni alla pagina di accesso.
 
 <div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="auth" data-name="01-login" alt="Pagina di accesso" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="auth" data-name="01-login"
+         alt="La scheda di accesso: il campo Nome utente o Email, il campo Password, Password dimenticata?, il pulsante Accedi e il link Registrati qui">
 </div>
 
-Sotto la scheda, come in ogni pagina di accesso, una riga contiene le [note legali](../settings/about/index.md#legal-notice)
-della tua istanza.
+1. Digita il tuo nome utente esattamente come l'hai scelto, maiuscole comprese, oppure il tuo indirizzo email.
+2. Digita la tua password e fai clic su **Accedi**.
+
+Se LibreFolio ti ha chiesto di confermare il tuo indirizzo email, apri prima il link che ti ha inviato via email:
+vedi [Se LibreFolio ti chiede di confermare la tua email](register.md#verify-email). Sotto la scheda, come in ogni pagina
+di accesso, una riga contiene le [note legali](../settings/about/index.md#legal-notice) della tua istanza.
 
 !!! note "Troppi tentativi di accesso"
 
-    Dopo 10 password errate in 15 minuti per lo stesso nome utente o indirizzo email da un indirizzo IP,
-    o 50 da quell'indirizzo IP, la pagina di accesso da lì dice *Troppi tentativi di accesso: attendi qualche minuto e riprova.*
-    Finché l'attesa non è terminata, anche la password corretta viene rifiutata: attendi fino a 15 minuti, poi
-    accedi. Il tuo amministratore può anche farti entrare subito, riavviando LibreFolio.
+    Dopo 10 password errate in 15 minuti per lo stesso nome utente o indirizzo email da un indirizzo IP, o 50 da quell'indirizzo IP, la pagina dice *Troppi tentativi di accesso: attendi qualche minuto e riprova.* Anche la password corretta viene allora rifiutata per un massimo di 15 minuti.
+
+    Il tuo amministratore può anche farti entrare subito, riavviando LibreFolio.
+
+??? info "Dati di una versione precedente"
+
+    Un account può avere un nome utente con una `@`, come `anna@example.com`. Accedi invece con il tuo indirizzo email.
 
 ---
 
@@ -58,3 +62,14 @@ email.
   è stato revocato, chiedine uno nuovo: ogni nuovo link revoca quelli inviati prima.
 - 🚪 Impostare la nuova password disconnette il tuo account da ogni dispositivo: accedi di nuovo con la nuova
   password su ciascuno di essi.
+
+---
+
+## 🔗 Voci correlate
+
+- 🔑 **[Cambia password](../settings/profile/password.md)** — Cambiala dal tuo Profilo una volta effettuato l'accesso
+
+<nav class="lf-step-nav" markdown>
+[← 1. Registra il tuo account](register.md){ .lf-step-nav__prev }
+[3. Configurazione iniziale e tour rapido →](welcome.md){ .lf-step-nav__next }
+</nav>

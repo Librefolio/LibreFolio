@@ -88,7 +88,7 @@ Vengono importati solo gli ordini **eseguiti**. Gli ordini in sospeso, annullati
 
 Un'**imposta restituita** — un'imposta negativa su una vendita, o una riga *Taxes* positiva — viene importata come **Interesse**, con la descrizione *Tax refund*: è denaro restituito dal guadagno del tuo investimento, quindi conta nei tuoi rendimenti. Una nota blu elenca queste righe durante l'importazione.
 
-**Commissioni e imposte** arrivano come **Commissione** e **Imposta** a sé, [collegate](../form.md) all'operazione della loro riga: la commissione dell'ordine e l'imposta di un'operazione a quell'**Acquisto** o **Vendita**, l'imposta trattenuta su un dividendo o su un interesse a quel **Dividendo** o **Interesse**, anche sul conto deposito. Una commissione o un'imposta che è una riga a sé nel file, come l'abbonamento PRIME+ o una riga *Taxes*, resta una **Commissione** o un'**Imposta** a sé. Addebiti già salvati senza collegamento: [Spese da un'importazione](../linked-charges/index.md#import).
+**Commissioni e imposte** arrivano come **Commissione** e **Imposta** a sé, [collegate](../form.md#linked-charges) all'operazione della loro riga: la commissione dell'ordine e l'imposta di un'operazione a quell'**Acquisto** o **Vendita**, l'imposta trattenuta su un dividendo o su un interesse a quel **Dividendo** o **Interesse**, anche sul conto deposito. Una commissione o un'imposta che è una riga a sé nel file, come l'abbonamento PRIME+ o una riga *Taxes*, resta una **Commissione** o un'**Imposta** a sé. Addebiti già salvati senza collegamento: [Spese da un'importazione](../linked-charges/index.md#import).
 
 ??? info "🚫 Righe che non vengono importate"
 

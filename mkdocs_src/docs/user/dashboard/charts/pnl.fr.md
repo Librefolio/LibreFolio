@@ -1,6 +1,6 @@
 # 💰 P&L — l'argent que vous avez gagné {: #pnl-mode }
 
-**P&L** trace votre **P&L total** (NAV moins capital versé) : combien d'argent le portefeuille a réellement gagné depuis l'origine. Zoomer ne remet pas le compte à zéro.
+La vue **P&L** du [graphique Croissance](growth.md) trace votre **P&L total** (NAV moins capital versé) : combien d'argent le portefeuille a réellement gagné depuis l'origine. Zoomer ne remet pas le compte à zéro.
 
 Une seconde bascule, en haut à gauche du tracé, choisit comment le dessiner (icônes seules sur un graphique étroit) :
 
@@ -12,8 +12,7 @@ Une seconde bascule, en haut à gauche du tracé, choisit comment le dessiner (i
 
 ## Ligne — P&L accumulé {: #pnl-line }
 
-- La ligne est **verte au-dessus de zéro et rouge en dessous**.
-- Une **ligne grise pointillée** marque le P&L du premier jour de la vue : l'écart avec elle correspond à ce que vous avez gagné ou perdu depuis le bord gauche.
+L'écart avec la ligne pointillée correspond à ce que vous avez gagné ou perdu depuis le bord gauche du graphique.
 
 <div class="lf-screenshot-carousel" style="margin: 1.5rem 0 2.5rem 0;">
   <div class="lf-screenshot-carousel-item is-active chart-crop-container" alt="Le graphique Croissance du portefeuille en mode P&L, vue Ligne : la ligne du P&L total en vert, la ligne grise pointillée au P&L du premier jour de la vue, et une ligne pointillée par courtier">
@@ -21,12 +20,13 @@ Une seconde bascule, en haut à gauche du tracé, choisit comment le dessiner (i
   </div>
 </div>
 
-**Lignes par courtier.** Avec deux courtiers ou plus dans le périmètre, chaque courtier reçoit une ligne pointillée et une ligne d'infobulle avec sa quote-part du total ; les quotes-parts s'additionnent au total chaque jour. La ligne d'un courtier est le P&L réalisé pendant que la valeur se trouvait chez ce courtier : déplacer de l'argent ou des titres entre deux de vos courtiers n'est ni un gain ni une perte, aucune ligne ne saute donc à l'arrivée d'un transfert.
+**Lignes par courtier.** Avec deux courtiers ou plus dans le périmètre, la ligne pointillée de chaque courtier est sa quote-part du total, et les quotes-parts s'additionnent au total chaque jour. La ligne d'un courtier est le P&L réalisé pendant que la valeur se trouvait chez ce courtier : déplacer de l'argent ou des titres entre deux de vos courtiers n'est ni un gain ni une perte, aucune ligne ne saute donc à l'arrivée d'un transfert.
 
 - **En transit** — jusqu'à l'arrivée du transfert, la valeur et ses variations de prix ou de taux de change restent chez le courtier qu'elle a quitté.
 - **Parts de propriété différentes** — quand les deux courtiers ont des [parts de propriété](../../brokers/sharing.md) différentes, la ligne du courtier receveur conserve une marche le jour de l'arrivée : la même marche que celle affichée par le total.
 - **Aucune valeur le jour de l'arrivée** — si un taux de change manque, ou si le titre n'a pas encore de prix et qu'aucun coût n'a été enregistré à son arrivée, le saut subsiste : rien n'est deviné. Un titre sans aucun prix est valorisé au coût que le courtier receveur enregistre pour lui, la valeur que LibreFolio lui attribue à cet endroit ; si une partie de ce que ce courtier a payé pour l'actif était déjà inconnue, sa propre ligne absorbe l'écart.
-- **Courtiers hors de la vue** — sur la page d'un courtier, ou avec le filtre de courtier activé, les titres envoyés à ou reçus d'un courtier hors de la vue comptent comme du capital à leur valeur de marché ce jour-là — à leur coût s'ils n'ont aucun prix — et non comme un gain ou une perte ; l'argent compte comme un dépôt ou un retrait. Quand l'autre courtier d'un transfert est supprimé, la moitié restante n'est plus un transfert : les titres deviennent un ajustement, compté comme du capital à leur coût plutôt qu'à leur valeur de marché, et l'argent un dépôt ou un retrait (voir [Modifier ou supprimer un courtier](../../brokers/index.md)). Seuls les titres envoyés dont le coût moyen nécessite un taux de change manquant restent un transfert, compté à la valeur de marché.
+- **Courtiers hors de la vue** — sur la page d'un courtier, ou avec le filtre de courtier activé, les titres envoyés à ou reçus d'un courtier hors de la vue comptent comme du capital à leur valeur de marché ce jour-là — à leur coût s'ils n'ont aucun prix — et non comme un gain ou une perte ; l'argent compte comme un dépôt ou un retrait.
+- **L'autre courtier supprimé** — la moitié restante n'est plus un transfert : les titres deviennent un ajustement, compté comme du capital à leur coût plutôt qu'à leur valeur de marché, et l'argent un dépôt ou un retrait (voir [Modifier ou supprimer un courtier](../../brokers/index.md)). Seuls les titres envoyés dont le coût moyen nécessite un taux de change manquant restent un transfert, compté à la valeur de marché.
 
 Avec un seul courtier, ou sur la page d'un courtier, seul le total est tracé.
 

@@ -127,6 +127,15 @@ La scheda **Posizioni** elenca ciò che detieni presso questo broker, nello stes
 
 ## 📑 In questa sezione
 
+<div class="lf-screenshot-carousel" data-carousel="broker-sections" data-carousel-interval="3000" data-show-titles="true">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="brokers" data-name="transactions-tab" data-title="Transazioni"
+         alt="La scheda Transazioni di un broker: Report caricati, Visualizza in Transazioni, Importa e Aggiungi transazione sopra l'elenco delle transazioni del broker">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="brokers" data-name="info-tab" data-title="Info"
+         alt="La scheda Info di un broker: la scheda Dettagli con le opzioni del conto e di trading, e la scheda Condividi Broker con l'indicatore delle quote di proprietà e i Proprietari, gli Editor e i Visualizzatori">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="brokers" data-name="sharing-modal" data-title="Condivisione"
+         alt="La finestra Condividi Broker: l'indicatore delle quote di proprietà, allocato 90 % e disponibile 10 %, poi i Proprietari, gli Editor e i Visualizzatori, e Abbandona il broker">
+</div>
+
 - 📥 **[Transazioni del broker](import.md)** — aggiungi transazioni a questo broker, importa estratti conto e gestisci i suoi report caricati.
 - ⚙️ **[Configurazione e info](info.md)** — dettagli del conto, opzioni di trading e pannello di condivisione.
 - 🧠 **[AI Export del broker](../ai-export/broker.md)** — cosa contiene un export del broker e quali analisi puoi chiedere a un'AI.

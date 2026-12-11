@@ -1,37 +1,95 @@
-# 🧠 Estrategia y cálculo
+# 🧠 4. Estrategia y cálculo
+
+Los últimos pasos indican cuánto puede gastar el plan para acercarse a los objetivos; también permiten revisar el borrador y ejecutar el cálculo.
 
 ## 🧠 Estrategia
 
-La estrategia es **Proporcional**: solo compras, no vende nada.
+La estrategia es **Proporcional**: compra para que el dinero que inviertes se reparta entre los activos lo más cerca posible
+de tus objetivos. Solo compra; nunca vende.
 
-Entre todos los planes de compra que respetan tus ajustes, elige el mejor con una cascada de criterios, y cada uno decide solo entre los planes que siguen empatados en los anteriores:
+Elige la **Fidelidad al objetivo**: cuánto puede gastar el plan para acercarse a los objetivos.
 
-1. **Cercanía a los objetivos (distancia L2)**: la menor distancia
+| Nivel | Qué hace el plan |
+|---|---|
+| **Atento a los costes** | Solo actúa ante desviaciones grandes |
+| **Equilibrado** (predeterminado) | Un término medio |
+| **Fiel al objetivo** | También actúa ante desviaciones pequeñas |
+| **El objetivo ante todo** | Paga cualquier coste con tal de acercarse |
+| **Personalizada** | Tú escribes cuánto aceptas gastar para la fila de referencia de la tabla de abajo |
+
+### 💰 Coste máximo aceptable
+
+La tabla convierte la fidelidad en dinero. Cada fila es una cantidad de dinero que está en el lugar equivocado; cada celda es lo máximo
+que el plan puede gastar para devolverla al lugar que marcan los objetivos. Si devolverla cuesta más, el plan deja la diferencia sin cubrir.
+
+- La fila de **referencia** es una cifra redonda, una potencia de diez de 10 a 10.000 (1.000 a 1.000.000 en una moneda sin
+  céntimos, como el yen): la más cercana al 5 % de la base de los objetivos. Con una base muy pequeña o muy grande, se
+  queda en la primera o en la última de ellas.
+- Las demás filas son un quinto, la mitad y el doble de la referencia.
+- Con **Personalizada**, la cifra que escribes es la celda de la fila de referencia. **El objetivo ante todo** no tiene columna: no tiene
+  máximo.
+
+!!! example "Una base de 47.000 €"
+
+    Las filas son 200, 500, 1.000 y 2.000 €. Con **Equilibrado**, devolver 1.000 € al objetivo vale como máximo
+    42,55 €; con **Atento a los costes**, 10,64 €; con **Fiel al objetivo**, 170,21 €.
+
+Así que la tabla no es un presupuesto que el plan gasta: es el precio por encima del cual el plan prefiere dejar la diferencia antes que pagar el coste.
+
+??? info "📐 La puntuación que minimiza el plan"
+
+    Entre todos los planes que respetan tu configuración, el cálculo elige el que tiene la puntuación más baja
 
     $$
-    D = \sum_i \big(V_i - w_i\,R\big)^2
+    J = \lambda\,\frac{D}{R} + C
     $$
 
-    donde $V_i$ es el valor del Activo $i$ después del plan, $w_i$ su objetivo, y $R$ la **Base de los objetivos**: el efectivo que elegiste que puede llegar a un bróker donde pueda comprar (en un PAC nada está ya invertido). Así, $w_i\,R$ es el valor ideal del Activo $i$. Los valores están en la divisa de valoración, al precio de cotización, sin comisiones ni margen sobre el precio. Elevar al cuadrado hace que las grandes diferencias pesen más, y $D$ se mide en dinero al cuadrado, por ejemplo EUR².
+    - $R$ es la **Base de los objetivos**: el efectivo que elegiste, que puede llegar a un bróker en el que pueda comprar.
+    - $D$ es la distancia a los objetivos, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, donde $V_i$ es el valor del activo $i$
+      después del plan, $w_i$ su objetivo y $N$ la parte de la base que no acaba en ningún activo. Los valores están a precio
+      de cotización, sin comisiones ni margen. $D/R$ es la **Distancia en dinero** del resultado.
+    - $C$ son los **Costes y comisiones**: comisiones, diferenciales de cambio, márgenes sobre el precio y redondeo.
+    - $\lambda$ es $1/4$ para **Atento a los costes**, $1$ para **Equilibrado**, $4$ para **Fiel al objetivo**; para
+      **Personalizada**, el valor calculado a partir de tu cifra.
 
-2. **Liquidez no invertida**: el menor dinero que queda fuera de los Activos, $R - \sum_i V_i$.
+    Mover $d$ desde donde hay demasiado hasta donde falta acorta $D$ en aproximadamente $2\,d^2$, así que una celda de la
+    tabla es $2\,\lambda\,d^2 / R$. **El objetivo ante todo** no tiene $\lambda$: primero hace que $D$ sea lo más pequeño posible y, después,
+    entre esos planes, $C$.
 
-3. **Prioridad de brókeres y fuentes**: la menor suma de los números de **Prioridad** de las órdenes y fuentes de efectivo que usa el plan.
+??? info "Empates: cuando dos planes obtienen la misma puntuación"
 
-4. **Costes explícitos (comisiones, spread, margen)**: el menor total de comisiones, spread de conversión y margen sobre el precio, en la divisa de valoración.
+    Entre los planes con la misma puntuación, el cálculo prefiere, por orden: el menor número de operaciones (órdenes, movimientos
+    de efectivo y cambios), la menor suma de los números de **Prioridad** utilizados y, después, un orden fijo de activos y brókeres.
 
-5. **Número de órdenes**: el menor número de órdenes.
-
-Un orden fijo de Activos y brókeres resuelve cualquier empate final, por lo que una búsqueda que se completa siempre da el mismo plan para los mismos datos; una búsqueda detenida por un límite de tiempo o de nodos puede dar un plan diferente en una máquina más lenta o más ocupada.
+    Varios planes pueden alcanzar exactamente la misma mejor puntuación: cada uno es óptimo, y el cálculo solo demuestra que
+    no se puede superar esa puntuación. Un plan procedente de una búsqueda detenida por un límite de tiempo o de nodos no está demostrado, y los mismos datos pueden
+    dar uno diferente.
 
 ## ✅ Revisión {: #review }
-Una última comprobación antes del cálculo. Enumera la copia completa que se enviará (el backend recibe esta copia, y solo esta), señala los campos que aún faltan por completar y ofrece **Calcular plan**.
+Una última comprobación antes del cálculo:
+
+1. Lee el resumen de cada paso. Un paso al que le falta algo aparece marcado, con un enlace a él.
+2. Despliega **Datos del cálculo** para ver la copia completa que se enviará: el cálculo recibe esto, y solo
+   esto.
+3. Haz clic en **Calcular plan**.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="tools" data-name="pac-step-review" alt="El paso Revisión: el resumen de cada paso, con el paso Objetivos señalado; el campo que aún falta completar antes de calcular, con un enlace a su paso; Datos del cálculo plegados; y Calcular plan, deshabilitado hasta que se complete ese campo">
+    <img class="gallery-img" data-category="tools" data-name="pac-step-review" alt="El paso Revisión: el resumen de cada paso, con el paso Objetivos marcado; el campo que aún falta por completar antes de calcular, con un enlace a su paso; Datos del cálculo plegados; y Calcular plan, deshabilitado hasta que se complete ese campo">
 </div>
 
-## ⏳ Mientras calcula {: #while-it-calculates }
-Mientras la solicitud está activa, el planificador muestra **Cálculo en curso** y la configuración queda bloqueada. **Dejar de esperar** detiene solo la espera: el servidor puede terminar de todos modos, y esa respuesta se descarta.
+## ⏳ Mientras se calcula {: #while-it-calculates }
+El planificador muestra **Cálculo en curso** y bloquea la configuración. **Dejar de esperar** detiene solo la espera: el
+servidor puede terminar de todos modos, y esa respuesta se descarta.
 
-Si cambias el borrador después de un resultado, aparece un aviso de **Resultado no actualizado**: los valores anteriores todavía se pueden consultar, pero ya no describen el borrador actual. Desde el aviso, **Volver a Revisión** regresa al último paso, y **Descartar el resultado anterior** elimina el resultado antiguo y también te lleva allí.
+Si cambias el borrador después de obtener un resultado, aparece un banner de **Resultado no actualizado**: las cifras anteriores siguen siendo legibles,
+pero ya no describen el borrador.
+
+- **Volver a Revisión** vuelve al último paso.
+- **Descartar el resultado anterior** elimina el resultado antiguo y también te lleva allí.
+
+---
+
+<nav class="lf-step-nav" markdown>
+[← 3. Cambio (solo cuando sea necesario)](fx.md){ .lf-step-nav__prev }
+[5. Lectura del resultado →](result.md){ .lf-step-nav__next }
+</nav>

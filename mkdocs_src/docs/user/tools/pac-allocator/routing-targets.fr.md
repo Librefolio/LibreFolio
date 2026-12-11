@@ -1,76 +1,90 @@
-# 🔀 Routes et cibles
+# 🔀 2. Routes et cibles
+
+Ces deux étapes indiquent quel courtier peut acheter quel actif, et comment répartir l’argent entre les actifs.
 
 ## 🔀 Routes {: #routing }
-Pour chaque courtier, choisissez les actifs qu'il peut acheter : **Tout autoriser**,
-**Tout exclure**, ou cliquez sur chacun.
+1. Pour chaque courtier, choisissez les actifs qu’il peut acheter : **Tout autoriser**, **Tout exclure**, ou cliquez sur chacun d’eux.
+2. Définissez des limites sur une route d’ordre uniquement là où vous en avez besoin. Elles sont mesurées comme les ordres de ce courtier, en unités ou en montant. Les champs vides ne restreignent rien.
 
-Ensuite, uniquement là où vous en avez besoin, définissez des limites sur chaque route. Elles sont mesurées
-comme les ordres de ce courtier, en unités ou en montant. Avec $q$ l'achat de
-l'actif sur ce courtier :
+| Paramètre | Ce que cela fait |
+|---|---|
+| **Achat minimum** $q_{\min}$ | Si le plan y achète, il achète au moins cette quantité : $q = 0$ ou $q \ge q_{\min}$ |
+| **Achat maximum** $q_{\max}$ | Le maximum que le plan peut y acheter : $q \le q_{\max}$ |
+| **Priorité** | Un simple départage ($0$ = prioritaire), entre des plans également bons et avec le même nombre d’opérations |
+| **Marge sur le prix** $m$ | Chaque achat est comptabilisé à $p\,(1 + m)$ au lieu du prix unitaire $p$, pour couvrir une hausse du prix avant l’ordre |
 
-- **Achat minimum** $q_{\min}$ : si le plan achète là-bas, il achète au moins
-  ce montant, donc $q = 0$ ou $q \ge q_{\min}$.
-- **Achat obligatoire** $q_{\text{req}}$ : acheté quoi qu'il arrive,
-  $q \ge q_{\text{req}}$. Si les ressources ne suffisent pas, le plan devient
-  impossible.
-- **Achat maximum** $q_{\max}$ : le maximum que le plan peut acheter là-bas,
-  $q \le q_{\max}$.
+Une route d’ordre ne force jamais un achat. Pour que le plan achète au moins une valeur donnée d’un actif, donnez à cet actif un minimum à l’étape **Cibles**.
 
-Deux autres réglages façonnent la façon dont le plan achète là-bas :
+La marge sur le prix est une réserve, non investie, et le plan la compte comme un coût : la partie **Coût de la marge** de **Frais et commissions**.
 
-- **Priorité** ($0$ = préféré) : elle ne départage que les plans également
-  proches de la cible.
-- **Marge sur le prix** $m$ : chaque achat est compté à $p\,(1 + m)$ au lieu
-  du prix $p$ d'une unité, pour couvrir une hausse du prix avant l'ordre. Une
-  marge de $0.5\%$ sur un prix de $100$ compte $100.50$. La différence est une
-  réserve, non investie. Par montant, un ordre de $A$ achète
-  $A / \big(p\,(1 + m)\big)$ unités.
+!!! example "Une marge sur le prix de 0,5 %"
 
-Les champs vides ne restreignent rien.
+    Un actif au prix de 100,00 est comptabilisé à 100,50. En montant, un ordre de 1 005,00 achète 10 unités, et 5,00 reste
+    de côté comme marge.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="tools" data-name="pac-step-routing" alt="L'étape Routes : pour chaque courtier, ses paramètres d'ordre, Autoriser tout, Exclure tout et combien d'actifs il peut acheter ; sur le premier courtier, des actifs exclus et un actif autorisé avec son Achat minimum, Achat obligatoire, Achat maximum, Marge sur le prix et Priorité">
+    <img class="gallery-img" data-category="tools" data-name="pac-step-routing" alt="L’étape Routes : pour chaque courtier, ses paramètres d’ordre, Tout autoriser, Tout exclure et combien d’actifs il peut acheter ; sur le premier courtier, les actifs exclus et un actif autorisé avec son Achat minimum, son Achat maximum, sa Marge sur le prix et sa Priorité">
 </div>
 
 ## ⚖️ Cibles
 
-Ici, vous répartissez l'argent que vous investissez maintenant entre les actifs : un poids cible $w_i$
-par actif, en pourcentage, décimales autorisées. Pour calculer, les cibles doivent totaliser
-exactement $100\%$ :
+Répartissez entre les actifs les liquidités que le plan peut investir, la **Base des cibles** : une cible $w_i$ par actif dans la colonne **Cible %** ; les décimales sont autorisées. Pour le calcul, les cibles doivent totaliser exactement 100 %.
 
-$$
-\sum_i w_i = 100\%
-$$
+Trois actions vous aident à y parvenir :
 
-Deux actions vous aident à y parvenir :
+- **Tout équilibrer** remet à l’échelle toutes les cibles et conserve leurs proportions. Si elles valent toutes 0, chaque actif reçoit une part égale.
+  L’arrondi maintient le total à exactement 100 %.
+- **Équilibrer à 100 %**, sur une ligne, donne à cet actif ce qui manque ou retire l’excédent. **Équilibrer les
+  lignes sélectionnées à 100 %** ne remet à l’échelle que les lignes que vous cochez.
+- **Copier la répartition actuelle** donne à chaque actif son poids actuel chez les courtiers que vous cochez, en comptant uniquement ces
+  actifs et pas les liquidités. Un actif saisi manuellement reçoit 0.
 
-- **Tout équilibrer** remet à l'échelle chaque cible, en conservant leurs ratios :
+!!! example "Tout équilibrer"
 
-    $$
-    w_i' = \frac{w_i}{\sum_j w_j} \cdot 100\%
-    $$
+    Des cibles de 30 %, 30 % et 20 % totalisent 80 %. **Tout équilibrer** les fait passer à 37,5 %, 37,5 % et 25 %.
 
-    Si elles sont toutes à $0$, chaque actif reçoit une part égale. L'arrondi maintient le
-    total à exactement $100\%$. Pour ne modifier que certaines lignes, **Équilibrer à 100 %** sur
-    une ligne donne à cet actif ce qui manque, ou retire l'excédent, et
-    **Équilibrer les lignes sélectionnées à 100 %** remet à l'échelle uniquement les lignes que vous cochez.
-    Elle n'apparaît pas quand le total est déjà de $100\%$, et elle est désactivée, avec son motif, quand un objectif n'est pas un nombre ou quand les lignes non cochées font déjà $100\%$ ou plus.
+**Copier la répartition actuelle** ne donne que des poids, une base à modifier et non un conseil. Une cible que vous avez modifiée n’est pas
+écrasée sans votre confirmation. Un actif sans aucun prix pèse ce qu’il vous a coûté.
 
-- **Copier la répartition actuelle** lit combien chacun de ces actifs pèse
-  aujourd'hui dans les courtiers que vous cochez, en comptant uniquement ces actifs et non
-  les liquidités. Avec $H_i$ la valeur de marché de l'actif $i$ détenu là-bas aujourd'hui — ce
-  qu'il vous a coûté, pour un actif sans aucun prix, dont la **Valorisation** indique
-  *valorisé au coût · aucun prix* :
+### 📏 Limites
 
-    $$
-    w_i = \frac{H_i}{\sum_j H_j} \cdot 100\%
-    $$
+La colonne **Limites** contient un **min** et un **max** de la valeur de chaque actif à la fin du plan :
 
-    Les poids cibles sont arrondis à $0.01$ point de pourcentage et totalisent toujours
-    exactement $100\%$, et un actif que vous avez saisi à la main obtient $0$. Ce ne sont
-    que des poids cibles, une base à modifier et non un conseil : vous les voyez avant de les utiliser,
-    et une cible que vous avez modifiée n'est pas écrasée sans votre confirmation.
+- un montant dans la devise de valorisation, par exemple `500` ;
+- ou un pourcentage des liquidités que le plan peut investir, par exemple `35%` ;
+- un champ vide ne fixe aucune limite.
+
+Contrairement à une cible, une limite est une contrainte stricte : le plan ne termine jamais en dessous d’un minimum ni au-dessus d’un maximum.
+
+**Ajouter des liquidités** transforme les liquidités d’un courtier dans une devise en une ligne avec des limites uniquement : combien doit y rester, au
+minimum ou au maximum. Elle n’a pas de cible et ne compte pas dans les 100 %.
+
+### 🔍 Vérifier les limites
+
+La ligne **Total** additionne les cibles, les minimums et les maximums. Sous le tableau, **Vérifiez les limites** liste
+les problèmes au fur et à mesure de la saisie.
+
+- Ces cas bloquent le calcul : une limite qui n’est ni un montant ni un pourcentage, un pourcentage supérieur à 100 %, un minimum
+  supérieur à son maximum, des minimums en pourcentage qui totalisent plus de 100 %.
+- Ces cas ne génèrent qu’un avertissement : un minimum, ou l’ensemble des minimums, supérieur aux liquidités que le plan peut investir.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="tools" data-name="pac-step-targets" alt="L'étape Cibles de l'allocateur PAC : un pourcentage cible par actif, avec sa barre de répartition, totalisant 100 % ; Équilibrer tout, désactivé car les cibles sont déjà équilibrées ; et Copier la répartition actuelle">
+    <img class="gallery-img" data-category="tools" data-name="pac-step-targets" alt="L’étape Cibles de l’allocateur PAC : la note sur ce qu’il faut écrire dans la colonne Limites ; pour chaque actif, sa barre de répartition, son pourcentage cible et ses champs min et max ; la ligne Total à 100 % ; Tout équilibrer, désactivé car les cibles sont déjà équilibrées, Copier la répartition actuelle et Ajouter des liquidités">
 </div>
+
+??? info "Arrondi et fourchette de liquidités étroite"
+
+    L’arrondi au centime peut entraîner un léger dépassement de limite pour une entrée de liquidités dont la fourchette est très étroite. Une note sur le résultat
+    indique alors de combien.
+
+??? info "Quand l’équilibrage n’est pas proposé"
+
+    **Équilibrer à 100 %** n’est pas proposé lorsque le total est déjà de 100 %. L’action est désactivée, avec sa raison, lorsqu’une cible n’est
+    pas un nombre ou lorsque les lignes que vous n’avez pas cochées totalisent déjà 100 % ou plus.
+
+---
+
+<nav class="lf-step-nav" markdown>
+[← 1. Scénario, liquidités, courtiers et actifs](scenario.md){ .lf-step-nav__prev }
+[3. Change (uniquement si nécessaire) →](fx.md){ .lf-step-nav__next }
+</nav>

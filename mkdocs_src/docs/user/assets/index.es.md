@@ -92,17 +92,33 @@ En la tabla, marca varias filas para **Editar** ([varias a la vez](create-edit/b
 
 Crea un activo, conéctalo a un proveedor de precios y mantén sus datos correctos.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="create-wizard-modal" alt="Crear activo desde el asistente" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 🧪 [Pestaña Correlación](correlation/index.md)
 
 Compara una selección de activos lado a lado: matriz de correlación, pérdidas, riesgo frente a rentabilidad y repetición histórica, solo en porcentajes.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="risk" data-name="lab-correlation" alt="La sección Correlación con cinco activos: la matriz triangular con su leyenda, los cinco botones de orden y las insignias de tipo, sector y región; Los más parecidos emparejan RE Loan Roma con RE Loan Milano en 0,94, casi idénticos, y la lista Los que se compensan está vacía" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### 📊 [Página de detalle del activo](detail/index.md)
 
 El gráfico de precios con sus señales, medidas y eventos, el editor de datos y la clasificación.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-chart" alt="Página de detalle del activo" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 🔌 [Proveedores](providers/index.md)
 
 Precios automáticos de Yahoo Finance, justETF, Borsa Italiana, CoinGecko, el CSS Scraper o el motor de Inversión programada.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="search-premium" alt="La ventana Agregar Activo: Buscar en Línea «sample world equity» con los chips de los proveedores que respondieron, dos resultados de Borsa Italiana entre las fuentes Premium, las fuentes no premium plegadas debajo, y después los detalles del activo y la Asignación de Proveedor" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 

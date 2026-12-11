@@ -22,6 +22,15 @@ Les prix, les historiques de prix et les taux de change sont partagés par tout 
 
 ## 🔒 Défini par le serveur {: #set-by-the-server }
 
-Un administrateur peut aussi fournir un paramètre propre à l’instance via la configuration du serveur, avec une variable d’environnement. Le paramètre affiche alors sa valeur en lecture seule, un secret uniquement comme *Défini*, avec :material-lock-outline: *Défini par le serveur* : personne ne peut le modifier ici, pas même un administrateur. Les administrateurs voient aussi le nom de la variable, affiché après *Défini par la variable serveur*.
+Un administrateur peut aussi fournir un paramètre propre à l’instance via la configuration du serveur, avec une variable d’environnement. Personne ne peut alors le modifier ici, pas même un administrateur.
+
+Le paramètre affiche sa valeur en lecture seule, un secret uniquement comme *Défini*, avec :material-lock-outline: *Défini par le serveur*. Les administrateurs voient aussi le nom de la variable, affiché après *Défini par la variable serveur*.
 
 Pour modifier un tel paramètre, un administrateur change la variable et redémarre LibreFolio : consultez [Une variable verrouille le paramètre](../../../admin/configuration_secrets/plugin_settings.md#plugin-variable-lock).
+
+---
+
+## 🔗 Voir aussi {: #related }
+
+- 🔐 **[Secrets](secrets.md)** — Ce qu’un utilisateur non administrateur voit d’un secret propre à l’instance
+- 🛠️ **[Paramètres des plugins pour les administrateurs](../../../admin/configuration_secrets/plugin_settings.md#plugin-settings)** — Les variables du serveur

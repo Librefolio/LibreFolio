@@ -29,7 +29,7 @@ LibreFolio legge le operazioni di una **Activity Flex Query** esportata come CSV
 
 - **Acquisti e vendite** di strumenti con un ISIN, nella valuta dell'operazione (`CurrencyPrimary`;
   USD quando la colonna è vuota).
-- **Commissioni**, ciascuna come **commissione** [collegata alla sua operazione](../form.md), sullo stesso
+- **Commissioni**, ciascuna come **commissione** [collegata alla sua operazione](../form.md#linked-charges), sullo stesso
   asset e alla stessa data, in `IBCommissionCurrency` (o nella valuta dell'operazione quando quella colonna è vuota). Spese già salvate senza collegamento: [Spese da un import](../linked-charges/index.md#import).
 - **Non importati**: dividendi, interessi, imposte, depositi e prelievi, conversioni di valuta
   (le operazioni in valuta, che non hanno un ISIN, sono elencate in un avviso ambra con un link per aprire una

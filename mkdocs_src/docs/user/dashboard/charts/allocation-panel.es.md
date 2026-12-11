@@ -1,6 +1,9 @@
 # 🥧 Panel de asignación {: #allocation-panel }
 
-El panel **Asignación de activos** muestra cómo se reparte tu cartera, hoy y a lo largo del tiempo. Elige una dimensión con los botones **Tipo**, **Sector**, **Área** y **Activo**, cada uno con su icono (los mismos que en la [pestaña de Asignación](../allocation.md#dimensions-and-views)): cuando la tarjeta es demasiado estrecha para los nombres, solo quedan los iconos, y pasar el cursor sobre uno, o una pulsación larga, muestra su nombre. Elige una vista con los dos botones de la esquina superior derecha: el gráfico circular para **Ahora** y el gráfico de áreas para **Historial**.
+¿De qué se compone la cartera y cómo ha cambiado? El panel **Asignación de activos** la reparte por **Tipo**,
+**Sector**, **Área** o **Activo**, el último día del rango (**Ahora**) o a lo largo del tiempo (**Historial**). En una tarjeta estrecha
+las cuatro pestañas conservan solo sus iconos, igual que en la [pestaña de Asignación](../allocation.md#dimensions-and-views): detente en
+una, o púlsala largo rato, para ver su nombre.
 
 <div class="lf-screenshot-carousel" data-carousel="carousel-alloc" data-carousel-interval="5000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
   <div class="lf-screenshot-carousel-item is-active alloc-crop-container" data-title="Tipo (Actual)" alt="Asignación por tipo — actual">
@@ -34,12 +37,16 @@ El panel **Asignación de activos** muestra cómo se reparte tu cartera, hoy y a
 
 ## 🕰️ Ahora e historial
 
-- **Ahora** — la asignación el último día del rango seleccionado: un donut para **Tipo**, **Sector** y **Activo**, un mapamundi para **Área**. Pasa el cursor sobre una porción o un país para ver su porcentaje e importe; en el caso del tipo, la información emergente también muestra el tipo de activo como insignia (Liquidez, tu efectivo, no tiene ninguna). Por tipo, el donut puede tener [dos anillos](#allocation-type-rings).
-- **Historial** — un gráfico de áreas apiladas al 100% de cómo cambió la asignación con el tiempo, útil para ver el rebalanceo. Por tipo, cada familia es un área; al pasar el cursor sobre una fecha se listan sus subtipos, como *ETF genérico* y *ETF de renta variable*.
+- **Ahora** es el reparto el último día del rango. Pasa el cursor sobre una porción o un país para ver su porcentaje
+  e importe; en el caso del tipo, la información emergente también muestra el tipo de activo como insignia (Liquidez, tu
+  efectivo, no tiene ninguna), y el donut puede tener [dos anillos](#allocation-type-rings).
+- **Historial** muestra cómo cambió el reparto, útil para ver el rebalanceo. Por tipo, cada familia es un área; al pasar el cursor
+  sobre una fecha se listan sus subtipos, como *ETF genérico* y *ETF de renta variable*.
 
 El panel recuerda la vista y la pestaña en este navegador, para cada usuario, y las comparte con las páginas de bróker.
 
-Para examinar solo una parte de tu cartera, con filtros, una tabla y una matriz de clase por dimensión, haz clic en la insignia **Analizar** a la derecha del panel: cierra la fila de pestañas cuando el panel es lo bastante ancho; si no, se sitúa antes de los botones de vista. Abre la [pestaña de Asignación](../allocation.md).
+Para examinar solo una parte de tu cartera, con filtros, una tabla y una matriz de clase por dimensión, haz clic en la insignia
+**Analizar**: abre la [pestaña de Asignación](../allocation.md).
 
 ## 🧩 Activo {: #allocation-by-asset }
 

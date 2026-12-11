@@ -10,7 +10,11 @@ Pour les importer sans compter deux fois la même chose, téléchargez **les deu
 
 ## 📤 Exporter depuis la banque
 
-Comment télécharger les mouvements du compte et les mouvements de titres, étape par étape : [Exporter depuis la banque](export-from-the-bank.md).
+Vous téléchargez deux listes depuis la banque en ligne, les mouvements du compte et les mouvements de titres, pour la même période.
+
+![Crédit Agricole — export des mouvements du compte avec avertissement sur la période](../../../../static/broker-guides/CreditAgricole/MovimentiContiTotali/03C_CA_ExportMovimentiContiConWarning.png){ style="max-height: 460px; width: auto; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.15);" }
+
+Pas à pas : **[Exporter depuis la banque](export-from-the-bank.md)**.
 
 ## 🧺 Téléverser l'ensemble {: #upload-the-set }
 
@@ -33,7 +37,7 @@ LibreFolio recherche le même type d'opération, le même montant (au centime pr
 
 La date de la transaction est toujours la **date de l'opération** (le jour où l'ordre a été donné ou le coupon a été comptabilisé), jamais la date de valeur ; les deux peuvent différer de plusieurs jours. Les liquidités sont celles de votre compte, donc aucun Dépôt ni Retrait automatique n'est ajouté.
 
-LibreFolio ne devine jamais : lorsque deux lignes pourraient correspondre à la même opération et qu'il n'y a aucun moyen de le déterminer, il les exclut et le signale.
+LibreFolio ne devine jamais : lorsque deux lignes pourraient correspondre à la même opération et qu'il n'y a aucun moyen de le déterminer, il exclut la ligne de titres et le signale ; la ligne du compte correspond à de véritables liquidités, elle est donc quand même importée seule.
 
 ## 🚫 Lignes exclues
 
@@ -42,7 +46,7 @@ Les lignes exclues sont listées dans les notifications de l'importateur avec le
 | Raison | Signification | Que faire |
 |:-------|:--------------|:-----------|
 | Aucune contrepartie | L'export du compte couvre ce jour, mais ne contient aucune ligne de même type, de même montant au centime et de même date de valeur | Comparez les deux lignes, ou saisissez l'opération manuellement |
-| Ambigu | Plusieurs lignes pourraient correspondre à la même opération | Saisissez les mouvements réels manuellement |
+| Ambigu | Plusieurs lignes pourraient correspondre à la même opération (seule la ligne de titres est exclue ; la ligne du compte est importée comme liquidités) | Saisissez les mouvements réels manuellement |
 | Pas encore réglé | Les liquidités arrivent après le dernier jour de l'export du compte | Rien : la ligne sera incluse dans votre prochain import |
 | Réglé avant le début du relevé du compte espèces | Aucun fichier de compte ne couvre le jour du mouvement de liquidités | Téléchargez la liste du compte pour cette période, ou saisissez l'opération manuellement |
 | Remplacée par un fichier plus récent | Un autre fichier couvrant les mêmes jours contient plus de lignes | Rien |
@@ -54,7 +58,7 @@ Une ligne de compte n'est jamais exclue faute de contrepartie : comme il s'agit 
 
 Imaginez que le fichier de compte se termine le 30 juin avec un solde de 1 000,00 et que le suivant commence le 1er août avec un solde initial de 900,00. Rien n'indique ce qui s'est passé en juillet : juillet est un **trou**.
 
-LibreFolio constate que les soldes diffèrent de −100,00 sur une période qu'aucun fichier ne couvre, vous le signale (**Aucun export de compte ne couvre le 01/07 – 31/07**) et, à l'étape **Aligner avec la banque**, propose une correction de liquidités de −100,00 au 31/07 (**Après l'écart**).
+LibreFolio constate que les soldes diffèrent de −100,00 sur une période qu'aucun fichier ne couvre, vous le signale (**Aucun export de compte ne couvre le 01/07 – 31/07**) et, à l'étape **[Aligner avec la banque](../how-to/align-with-the-bank.md)**, propose une correction de liquidités de −100,00 au 31/07 (**Après l'écart**).
 
 Que faire :
 
@@ -90,15 +94,27 @@ Un contrôle qui **ne concorde pas** n'est jamais corrigé automatiquement : si 
 | Un rachat de fonds payé par virement sans ligne de titres | Un **Dépôt** à compléter par vos soins : la banque indique le montant, pas les parts vendues |
 | Toute autre opération | **Dépôt** ou **Retrait** selon le signe, signalé dans un avis pour que vous puissiez le vérifier |
 
+**Frais liés à leur opération.** Trois frais désignent la ligne pour laquelle ils ont été payés et lui sont [liés](../../form.md#linked-charges) :
+
+- la retenue (`RITENUTA`) d'un coupon, à ce coupon ;
+- les frais de détachement de coupon (`SPESE STACCO CEDOLA DEL <date>`), au seul coupon de ce titre à cette date ;
+- l'impôt sur les plus-values (`ADDEBITO CAPITAL GAIN … DATA:<date>`), à la seule vente de cette date : lié, il reprend le titre de la vente et ne vous demande plus d'en affecter un.
+
+Quand aucune ligne ne correspond, ou que plusieurs pourraient correspondre (un encaissement de ce jour non encore résolu compte pour une), les frais restent des **Frais** ou un **Impôt** à part entière, comme les autres commissions et frais. Frais déjà enregistrés sans lien : [Frais issus d'un import](../../linked-charges/index.md#import).
+
 ## ⚠️ Bon à savoir
 
 - **Certaines lignes nécessitent votre intervention** à l'étape **Corrections** de l'assistant d'importation ([comment cela fonctionne](../how-to/extra-steps.md)) :
     - les transactions sans quantité et les rachats de fonds : choisissez le type, le titre et la quantité ;
-    - les transactions dont le montant peut inclure des intérêts courus et des commissions : ajoutez-les sous **Séparer le prix des frais ?**, d'après votre note d'information (*nota informativa*) ;
+    - les transactions dont le montant peut inclure des intérêts courus et des commissions : ajoutez-les sous **Séparer le prix des frais ?**, d'après votre note d'information (*nota informativa*). Chacun devient soit des **Frais**, soit un **Impôt** (les intérêts courus sont des **Frais**) [lié à la transaction](../../form.md#linked-charges), en attente sous elle dans l'éditeur, derrière la pastille **N frais** ;
     - les frais qui ne désignent aucun titre : affectez-les, ou conservez-les sur le compte.
 - **Les titres sont mis en correspondance par leur nom.** L'export des titres ne fournit pas d'ISIN. Une paire reprend l'ISIN de sa ligne de coupon dans la liste du compte, quand il y en a une ; associez les autres titres dans le panneau **Résoudre les actifs** de [Vérification](../how-to/review.md).
 - **Montants tels qu'écrits**, dans la devise de chaque ligne, sans conversion. Les dates sont celles des opérations.
 - **Messages en italien.** La plupart des notifications de l'importateur concernant ces fichiers sont en italien, comme le rapport.
+
+## 🚧 Limitations connues
+
+- **L'impôt sur les plus-values et sa vente.** Le lien entre l'impôt sur les plus-values et la vente de sa date n'a pas encore été vérifié sur des relevés réels : examinez-le dans l'aperçu de l'import et, s'il tombe sur la mauvaise vente, [ouvrez une issue](https://github.com/Librefolio/LibreFolio/issues).
 
 ## 🔗 Référence développeur
 

@@ -10,7 +10,11 @@ Para importarlos sin contar nada dos veces, descarga **ambas listas y súbelas j
 
 ## 📤 Exportar desde el banco
 
-Cómo descargar los movimientos de la cuenta y los movimientos de valores, paso a paso: [Exportar desde el banco](export-from-the-bank.md).
+Descargas dos listas de la banca en línea, los movimientos de la cuenta y los movimientos de valores, del mismo periodo.
+
+![Crédit Agricole — exportación de los movimientos de la cuenta con aviso del periodo](../../../../static/broker-guides/CreditAgricole/MovimentiContiTotali/03C_CA_ExportMovimentiContiConWarning.png){ style="max-height: 460px; width: auto; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.15);" }
+
+Paso a paso: **[Exportar desde el banco](export-from-the-bank.md)**.
 
 ## 🧺 Sube el conjunto {: #upload-the-set }
 
@@ -33,7 +37,7 @@ LibreFolio busca el mismo tipo de operación, el mismo importe (al céntimo) y l
 
 La fecha de la transacción es siempre la **fecha de operación** (el día en que se dio la orden o se contabilizó el cupón), nunca la fecha valor; las dos pueden diferir en días. El efectivo es el de tu cuenta, así que no se añade ningún depósito ni retiro automático.
 
-LibreFolio nunca adivina: cuando dos filas podrían ser la misma operación y no hay forma de saberlo, las deja fuera y lo indica.
+LibreFolio nunca adivina: cuando dos filas podrían ser la misma operación y no hay forma de saberlo, deja fuera la fila de valores y lo indica; la fila de la cuenta es efectivo real, así que se importa igualmente por sí sola.
 
 ## 🚫 Filas que se quedan fuera
 
@@ -42,7 +46,7 @@ Las filas excluidas se muestran en los avisos del importador con el detalle de l
 | Motivo | Qué significa | Qué hacer |
 |:-------|:--------------|:-----------|
 | Sin contrapartida | La exportación de la cuenta cubre ese día, pero no tiene ninguna fila con el mismo tipo, el mismo importe al céntimo y la misma fecha valor | Compara las dos filas o introduce la operación a mano |
-| Ambigua | Varias filas podrían ser la misma operación | Introduce los movimientos reales a mano |
+| Ambigua | Varias filas podrían ser la misma operación (solo se deja fuera la fila de valores; la fila de la cuenta se importa como efectivo) | Introduce los movimientos reales a mano |
 | Aún no liquidada | El efectivo llega después del último día de la exportación de la cuenta | Nada: la fila llegará con tu próxima importación |
 | Liquidada antes de que empiece el extracto de la cuenta de efectivo | Ningún archivo de la cuenta cubre el día en que se movió el efectivo | Descarga la lista de la cuenta de ese periodo o introdúcela a mano |
 | Reemplazada por un archivo más reciente | Otro archivo para los mismos días tiene más filas | Nada |
@@ -54,7 +58,7 @@ Una fila de la cuenta nunca se queda fuera por falta de pareja: es efectivo real
 
 Imagina que el archivo de la cuenta termina el 30 de junio con un saldo de 1,000.00 y el siguiente empieza el 1 de agosto con un saldo inicial de 900.00. Nada dice qué pasó en julio: julio es un **hueco**.
 
-LibreFolio ve que los saldos difieren en −100.00 a lo largo de un periodo que ningún archivo cubre, te lo dice (**Ninguna exportación de la cuenta cubre 01/07 – 31/07**) y, en el paso **Alinear con el banco**, propone una corrección de efectivo de −100.00 el 31/07 (**Después del hueco**).
+LibreFolio ve que los saldos difieren en −100.00 a lo largo de un periodo que ningún archivo cubre, te lo dice (**Ninguna exportación de la cuenta cubre 01/07 – 31/07**) y, en el paso **[Alinear con el banco](../how-to/align-with-the-bank.md)**, propone una corrección de efectivo de −100.00 el 31/07 (**Después del hueco**).
 
 Qué hacer:
 
@@ -90,15 +94,27 @@ Una comprobación que **no coincide** nunca se corrige automáticamente: si toda
 | Un reembolso de fondo pagado por transferencia bancaria sin fila de valores | Un **Depósito** para que lo completes: el banco indica el dinero, no las participaciones vendidas |
 | Cualquier otra operación | **Depósito** o **Retiro** según el signo, incluida en un aviso para que la compruebes |
 
+**Gastos enlazados a su operación.** Tres gastos nombran la fila por la que se pagaron y quedan [enlazados](../../form.md#linked-charges) a ella:
+
+- la retención (`RITENUTA`) de un cupón, a ese cupón;
+- los gastos de desprendimiento de cupón (`SPESE STACCO CEDOLA DEL <fecha>`), al único cupón de ese valor en esa fecha;
+- el impuesto sobre las plusvalías (`ADDEBITO CAPITAL GAIN … DATA:<fecha>`), a la única venta de esa fecha: enlazado, toma el valor de la venta y ya no te pide que asignes uno.
+
+Cuando ninguna fila coincide, o podría coincidir más de una (un cobro de ese día aún sin resolver cuenta como una), el gasto sigue siendo una **Comisión** o un **Impuesto** por sí solo, igual que las demás comisiones y cargos. Gastos ya guardados sin enlace: [Gastos de una importación](../../linked-charges/index.md#import).
+
 ## ⚠️ Conviene saber
 
 - **Algunas filas piden tu ayuda** en el paso **Correcciones** del asistente ([cómo funciona](../how-to/extra-steps.md)):
     - operaciones sin cantidad y reembolsos de fondos: elige el tipo, el valor y la cantidad;
-    - operaciones cuyo importe puede incluir intereses devengados y comisiones: añádelos en **¿Separar el precio de los gastos?**, a partir de tu nota de contrato (*nota informativa*);
+    - operaciones cuyo importe puede incluir intereses devengados y comisiones: añádelos en **¿Separar el precio de los gastos?**, a partir de tu nota de contrato (*nota informativa*). Cada uno se convierte en una **Comisión** o un **Impuesto** (los intereses devengados son una **Comisión**) [enlazado a la operación](../../form.md#linked-charges), que queda esperando debajo de ella en el editor, tras la ficha **N gastos**;
     - gastos que no nombran ningún valor: asígnalos o déjalos en la cuenta.
 - **Los valores se emparejan por nombre.** La exportación de valores no da ISIN. Una pareja toma el ISIN de su fila de cupón en la lista de la cuenta, cuando la hay; empareja los demás valores en el panel **Resolver activos** de [Revisión](../how-to/review.md).
 - **Importes tal como están escritos**, en la moneda de cada fila, sin conversión. Las fechas son las fechas de operación.
 - **Mensajes en italiano.** La mayoría de los avisos del importador sobre estos archivos están en italiano, igual que el informe.
+
+## 🚧 Limitaciones conocidas
+
+- **El impuesto sobre las plusvalías y su venta.** El enlace del impuesto sobre las plusvalías con la venta de su fecha aún no se ha comprobado con extractos reales: revísalo en la vista previa de la importación y, si cae en la venta equivocada, [abre una issue](https://github.com/Librefolio/LibreFolio/issues).
 
 ## 🔗 Referencia para desarrolladores
 

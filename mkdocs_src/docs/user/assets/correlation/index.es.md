@@ -1,16 +1,10 @@
 # 🧪 Pestaña Correlación
 
-La pestaña **Correlación** de la [página de Activos](../index.md) plantea las mismas preguntas sobre una **selección de activos** que hayas reunido —activos que posees, activos que solo sigues o las posiciones de un bróker. Ábrela desde **Activos** en la barra lateral y, después, desde la pestaña **Correlación** en la barra de herramientas. Una selección no tiene ponderaciones, así que la pestaña muestra porcentajes y ratios, nunca importes de dinero: para tu propio dinero, consulta la [pestaña Riesgo](../../dashboard/risk/index.md) del panel.
+La pestaña **Correlación** de la [página de Activos](../index.md) plantea las preguntas de la pestaña Riesgo sobre una **selección de activos** que hayas reunido —activos que posees, activos que solo sigues o las posiciones de un bróker.
 
-Cada bloque siguiente sigue el mismo patrón: qué pregunta responde, una captura de pantalla, sus herramientas y cómo leerlas.
+Ábrela desde **Activos** en la barra lateral y, después, desde la pestaña **Correlación** en la barra de herramientas. Una selección no tiene ponderaciones, así que la pestaña muestra porcentajes y ratios, nunca importes de dinero: para tu propio dinero, consulta la [pestaña Riesgo](../../dashboard/risk/index.md) del panel.
 
-- 🧺 **[Crear la selección](#building-the-selection)** — qué activos se comparan
-- 🕸️ **[Correlación](matrix.md){: #correlation }** — cuáles se mueven juntos
-- 📉 **[¿Cuánto dañó cada uno de estos?](hurt.md){: #how-much-did-each-hurt }** — las pérdidas de cada uno
-- 📈 **[¿Cómo se movió cada uno?](move.md){: #how-did-each-move }** — los mejores momentos de cada uno y cómo fueron sus días
-- ⚖️ **[¿Qué pagó cada uno de estos por su riesgo?](paid.md){: #what-did-each-pay }**<span id="choosing-the-benchmark"></span> — riesgo frente a rentabilidad
-- ⏮️ **[¿Y si…?](what-if.md){: #what-if }** — un episodio pasado, repetido
-- 🚩 **[Avisos y datos faltantes](#each-section-speaks-for-itself)** — qué le faltó a los datos
+Cada pregunta siguiente tiene su propia página, con sus herramientas y cómo leerlas.
 
 ---
 
@@ -36,6 +30,66 @@ La tarjeta superior responde a *¿qué activos se comparan?* Cada chip es un act
 
 ---
 
+## 🕸️ Correlación {: #correlation }
+
+Cuáles de los activos seleccionados se mueven juntos.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="risk" data-name="lab-correlation" alt="La sección Correlación con cinco activos: la matriz triangular con su leyenda, los cinco botones de orden y las insignias de tipo, sector y región; Los más parecidos emparejan RE Loan Roma con RE Loan Milano en 0,94, casi idénticos, y la lista Los que se compensan está vacía" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+La matriz, sus botones de orden y las dos listas de pares: [Correlación](matrix.md)
+
+---
+
+## 📉 ¿Cuánto dañó cada uno de estos? {: #how-much-did-each-hurt }
+
+Las pérdidas de cada activo, una junto a otra.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="risk" data-name="lab-hurt-table" alt="La tabla ¿Cuánto dañó cada uno de estos?: una fila por activo con Mal día, Mal mes, Peor caída y cuánto duró, Por debajo del máximo ahora y Subida hasta el máximo" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+Las columnas y cómo leerlas: [¿Cuánto dañó cada uno de estos?](hurt.md)
+
+---
+
+## 📈 ¿Cómo se movió cada uno? {: #how-did-each-move }
+
+Los mejores momentos de cada activo y cómo fueron sus días.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="risk" data-name="lab-move-table" alt="La tabla ¿Cómo se movió cada uno?: una fila por activo con Mejor día, Mejores 30 días y Mayor repunte con sus fechas, Ganancias / pérdidas, Días positivos y Semidesv." style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+Las columnas y cómo leerlas: [¿Cómo se movió cada uno?](move.md)
+
+---
+
+## ⚖️ ¿Qué pagó cada uno de estos por su riesgo? {: #what-did-each-pay }
+
+Riesgo frente a rentabilidad, activo por activo y frente a un índice de referencia.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="risk" data-name="lab-risk-return" alt="¿Qué pagó cada uno de estos por su riesgo? con el S&P 500 como índice de referencia: su fila coloreada que abre la tabla, la línea del periodo y el gráfico con los círculos de los activos, el rombo del índice de referencia y la línea discontinua" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+La tabla, el gráfico y la [elección del índice de referencia](paid.md#choosing-the-benchmark){: #choosing-the-benchmark }: [¿Qué pagó cada uno de estos por su riesgo?](paid.md)
+
+---
+
+## ⏮️ ¿Y si…? {: #what-if }
+
+Un episodio pasado, repetido sobre cada activo.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="risk" data-name="lab-replay" alt="¿Y si…? después de Ejecutar repetición: el cuadro de activos excluidos, agrupados por motivo, con el botón que repite el periodo más corto, encima de la tabla con Rentabilidad y Efecto" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+Elegir el episodio y leer el resultado: [¿Y si…?](what-if.md)
+
+---
+
 ## 🚩 Avisos y datos faltantes {: #each-section-speaks-for-itself }
 
 Cuando algo va mal con los datos, la pestaña lo indica una sola vez, justo debajo de la tarjeta de selección, y nombra los resultados afectados.
@@ -51,7 +105,7 @@ Cuando algo va mal con los datos, la pestaña lo indica una sola vez, justo deba
 **Cómo leerla**
 
 - **El banner de calidad de datos** enumera lo que hay que corregir, cada problema con su acción, como **Sincronizar precios** o **Sincronizar tipos**. Haz clic en él para abrir la lista.
-- **Un par de divisas sin ruta de tipo de cambio** recibe su propio botón en ese banner, uno por par (información emergente **Añadir par FX**): abre ahí mismo la ventana **Añadir nuevo par de divisas**, ya rellenada con ese par, y el análisis se recalcula solo una vez guardado el par y descargados sus tipos de cambio → [Añadir un par de divisas](../../fx/add-pair.md)
+- **Un par de divisas sin ruta de tipo de cambio** recibe su propio botón **Añadir par FX** en ese banner, como en la [pestaña Riesgo](../../dashboard/risk/index.md#notices); el análisis se recalcula solo una vez descargados los tipos del par.
 - **El aviso** que hay debajo nombra los resultados **parciales** y su causa. Un resultado parcial sigue mostrando sus cifras: léelas teniendo en cuenta esa causa.
 - **El banner ámbar propio de una sección** significa que un resultado no se obtuvo en absoluto, a menudo porque el periodo es demasiado corto: elige uno más largo o sincroniza los precios.
 - **¿Y si…?** informa de sus propios problemas dentro de su sección.
@@ -63,7 +117,7 @@ Cuando algo va mal con los datos, la pestaña lo indica una sola vez, justo deba
 - **Un periodo para todos los activos.** Cada cifra abarca los mismos días para cada activo seleccionado, de modo que las filas se pueden comparar. Un activo con menos historial acorta ese periodo para todos, y sus cifras cambian: es lo esperado → [Calidad de datos](../../../financial-theory/technical-analysis/risk-metrics/data-quality/alignment.md#alignment-what-missing-data-actually-costs)
 - **Una sola divisa.** Las rentabilidades se miden en tu **Divisa predeterminada**, configurada en [Preferencias](../../settings/preferences.md) (la predeterminada de la instancia si nunca elegiste una), incluidos los movimientos de los tipos de cambio.
 - **Un guion no es un cero.** La cifra no se pudo medir para ese activo en este periodo; pasa el cursor o tócala para leer el motivo.
-- **La tasa libre de riesgo**, junto a **Comparar con**, es lo que podrías ganar sin asumir riesgo: 0 % hasta que la establezcas; se aplica al pulsar Intro o al salir del campo. Los ratios de Sharpe y de Sortino cuentan la rentabilidad por encima de ella; **Ganancias / pérdidas** y la semidesviación cuentan a partir de ella, y sus frases nombran la tasa utilizada. Es un único valor para todas las páginas de riesgo. El ⓘ que hay al lado sugiere dónde consultar una: la última rentabilidad de una letra del Tesoro a corto plazo → [Ratio de Sharpe](../../../financial-theory/technical-analysis/risk-metrics/sharpe-ratio.md)
+- **La tasa libre de riesgo**, junto a **Comparar con**, es la misma que en todas las páginas de riesgo: qué es y qué cambia → [Tasa libre de riesgo](../../dashboard/risk/index.md#risk-free-rate)
 - **Otra página, otra cifra.** Otra página u otra selección miden en días distintos: compara cifras solo cuando abarquen el mismo periodo.
 
 ---
