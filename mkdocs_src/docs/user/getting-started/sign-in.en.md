@@ -68,5 +68,9 @@ email.
 
 ## 🔗 Related
 
-- 🎉 **[3. Welcome Setup & Quick Tour](welcome.md)** — The next step
 - 🔑 **[Change Password](../settings/profile/password.md)** — Change it from your Profile once signed in
+
+<nav class="lf-step-nav" markdown>
+[← 1. Register Your Account](register.md){ .lf-step-nav__prev }
+[3. Welcome Setup & Quick Tour →](welcome.md){ .lf-step-nav__next }
+</nav>

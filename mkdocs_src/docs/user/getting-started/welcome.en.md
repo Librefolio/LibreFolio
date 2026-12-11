@@ -70,5 +70,9 @@ You can replay any guide from
 
 ## 🔗 Related
 
-- 🏦 **[4. Import Your First Statement](first-import.md)** — The next step
 - 🧭 **[Onboarding and guides](../settings/preferences.md#onboarding-and-guides)** — Replay the setup, the tour or a guide
+
+<nav class="lf-step-nav" markdown>
+[← 2. Log In](sign-in.md){ .lf-step-nav__prev }
+[4. Import Your First Statement →](first-import.md){ .lf-step-nav__next }
+</nav>
