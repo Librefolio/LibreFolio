@@ -6,7 +6,7 @@ Con **Richiedi verifica email** attivo ([Impostazioni globali](../settings/index
 
 - 🏷️ la riga mostra **In attesa di verifica** invece di **Disattivato**, anche dopo la scadenza del link. Passa il mouse sull'icona di informazioni accanto al badge, o fai clic su di essa, per il suggerimento: *Il suo proprietario non ha ancora aperto il link di verifica: l'accesso propone di inviarne uno nuovo. Riattiva lascia entrare subito l'account, senza l'email*;
 - 📏 occupa un posto finché il suo link è attivo, cioè per 24 ore dall'invio dell'ultimo link;
-- ✅ **Riattiva** lo lascia entrare subito: può accedere e i link già inviati smettono di funzionare. Con il link ancora attivo, non serve un posto libero (il suo è già conteggiato): funziona anche su un'istanza piena, come fa `user activate` sulla [riga di comando](command_line.md), senza avviso di limite. Con il link scaduto, serve un posto libero, come per qualsiasi account disattivato;
+- ✅ **Riattiva** lo lascia entrare subito: può accedere e i link già inviati smettono di funzionare. Con il link ancora attivo, non serve un posto libero (il suo è già conteggiato): funziona anche su un'istanza piena, come fa `user activate` sulla [riga di comando](command_line/index.md), senza avviso di limite. Con il link scaduto, serve un posto libero, come per qualsiasi account disattivato;
 - 🗑️ **Elimina** lo rimuove, come qualsiasi account;
 - ⛔ la scheda non offre **Disattiva** per un account che non è attivo. Sul server, `user deactivate`, oppure l'API amministratore (`PATCH /api/v1/users/{id}` con `is_active: false`), lo mantiene ma termina l'attesa: i suoi link smettono di funzionare, il suo posto è libero, la riga mostra di nuovo **Disattivato** e può accedere solo dopo essere stato riattivato.
 
@@ -35,7 +35,7 @@ Il server rifiuta di attivarlo o di rimuoverne i privilegi di amministratore: `P
 pipenv run ./dev.py user setup-link
 ```
 
-Il comando stampa il link: «Un nuovo link di configurazione per l'amministratore iniziale» in [Strumenti da riga di comando](command_line.md). Una volta usato, l'account è attivo come qualsiasi altro.
+Il comando stampa il link: «Un nuovo link di configurazione per l'amministratore iniziale» in [Strumenti da riga di comando](command_line/index.md). Una volta usato, l'account è attivo come qualsiasi altro.
 
 **Configurarlo in altro modo, senza il suo link.** Anche così l'account smette di attendere:
 

@@ -49,7 +49,7 @@ Se la pagina di accesso non mostra **Registrati qui**, questo server accetta nuo
 
 ### 🔑 Ho dimenticato la password, cosa faccio?
 
-Nella pagina di accesso, fai clic su **Password dimenticata?**. Se la tua istanza può inviare e-mail, inserisci lì il tuo nome utente o il tuo indirizzo e-mail e ricevi un link di reimpostazione valido per 30 minuti ([come funziona](../user/getting-started.md#forgot-password)). Altrimenti chiedi all'amministratore della tua istanza. Può inviarti un link di reimpostazione della password, con cui scegli tu stesso la nuova password ([come funziona](../user/getting-started.md#password-reset-link)), oppure impostarti una nuova password dalla riga di comando ([Reimpostare una password](../admin/users/command_line.md#reset-a-password-or-lock-an-account)).
+Nella pagina di accesso, fai clic su **Password dimenticata?**. Se la tua istanza può inviare e-mail, inserisci lì il tuo nome utente o il tuo indirizzo e-mail e ricevi un link di reimpostazione valido per 30 minuti ([come funziona](../user/getting-started.md#forgot-password)). Altrimenti chiedi all'amministratore della tua istanza. Può inviarti un link di reimpostazione della password, con cui scegli tu stesso la nuova password ([come funziona](../user/getting-started.md#password-reset-link)), oppure impostarti una nuova password dalla riga di comando ([Reimpostare una password](../admin/users/command_line/reset_lock.md#reset-a-password-or-lock-an-account)).
 
 ## 🔧 Risoluzione dei problemi
 

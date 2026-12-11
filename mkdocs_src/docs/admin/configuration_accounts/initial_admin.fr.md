@@ -44,7 +44,7 @@ Une valeur vide équivaut à une variable non définie. Les espaces autour de l�
 | `The initial administrator's setup link has expired: run ./dev.py user setup-link…` | Le lien a expiré |
 | `The initial administrator's setup link was withdrawn (cancelled, or its address changed): run ./dev.py user setup-link…` | Le lien a été [annulé](../users/waiting.md#cancel-setup) ou l’adresse de l’administrateur a changé |
 
-Cette commande affiche un nouveau lien ([Un nouveau lien d’initialisation](../users/command_line.md#setup-link)). Une nouvelle valeur de `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` donne aussi un nouveau lien, au démarrage suivant.
+Cette commande affiche un nouveau lien ([Un nouveau lien d’initialisation](../users/command_line/setup_link.md#setup-link)). Une nouvelle valeur de `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` donne aussi un nouveau lien, au démarrage suivant.
 
 **Valeur inutilisable** : **empêche le serveur de démarrer**, sur toute instance, y compris une instance qui possède déjà des comptes :
 

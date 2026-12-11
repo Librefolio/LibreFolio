@@ -16,7 +16,7 @@
 
 !!! info "📚 Esta guía está repartida en varias páginas"
 
-    Además de esta página: [Herramientas de administración de la CLI: Copias de seguridad](../cli_backup/index.md), [Usuarios desde la línea de comandos](../users/command_line.md).
+    Además de esta página: [Herramientas de administración de la CLI: Copias de seguridad](../cli_backup/index.md), [Usuarios desde la línea de comandos](../users/command_line/index.md).
 
 ---
 

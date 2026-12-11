@@ -35,7 +35,7 @@ l'[amministratore iniziale](initial_admin.md#initial-admin) di una nuova istanza
     - la scheda [Utenti](../users/index.md) di Impostazioni › Amministrazione: le finestre di dialogo di invito e di reimpostazione della password compilano
       il loro campo **Indirizzo del server** con l'indirizzo indicato; senza, con l'indirizzo usato dal browser dell'amministratore.
       L'amministratore può cambiarlo, e il browser verifica poi che questo LibreFolio risponda lì;
-    - la [riga di comando](../users/command_line.md): lo antepone ai link di invito e di reimpostazione della password che
+    - la [riga di comando](../users/command_line/index.md): lo antepone ai link di invito e di reimpostazione della password che
       stampa; senza, stampa solo il percorso (`/invite#token=…`) e aggiungi tu l'indirizzo;
     - le email con un link, senza fallback all'indirizzo del browser: senza, nessuna email di invito,
       nessuna email con il link di reimpostazione della password e nessuna email per password dimenticata
@@ -54,7 +54,7 @@ l'[amministratore iniziale](initial_admin.md#initial-admin) di una nuova istanza
     | Valore errato | Cosa fa LibreFolio | `consequence` nel log |
     | --- | --- | --- |
     | `LIBREFOLIO_REGISTRATION` diversa dalle tre modalità | La registrazione è chiusa e l'impostazione globale resta bloccata | `registration stays closed until it is fixed` |
-    | `LIBREFOLIO_PUBLIC_URL` senza `http://` o `https://`, oppure con un nome utente o una password | Ignorata, come se non fosse impostata: la [riga di comando](../users/command_line.md) stampa solo il percorso e spiega perché sotto ciascun link; le finestre di dialogo della scheda [Utenti](../users/index.md) partono dall'indirizzo del browser; nessuna email con un link e, mentre l'email funziona, anche il log di avvio ha un [avviso](../configuration_security/startup_checks.md#startup-checks) ([Email](../email/index.md)) | `links show the bare path until it is fixed` |
+    | `LIBREFOLIO_PUBLIC_URL` senza `http://` o `https://`, oppure con un nome utente o una password | Ignorata, come se non fosse impostata: la [riga di comando](../users/command_line/index.md) stampa solo il percorso e spiega perché sotto ciascun link; le finestre di dialogo della scheda [Utenti](../users/index.md) partono dall'indirizzo del browser; nessuna email con un link e, mentre l'email funziona, anche il log di avvio ha un [avviso](../configuration_security/startup_checks.md#startup-checks) ([Email](../email/index.md)) | `links show the bare path until it is fixed` |
 
 - **Le altre cinque arrestano il server all'avvio** con un valore diverso da quelli consentiti nella tabella sopra
   (come fa un valore inutilizzabile dell'[amministratore iniziale](initial_admin.md#initial-admin)). L'errore è nell'output della console del server

@@ -16,7 +16,7 @@
 
 !!! info "📚 Ce guide est réparti sur plusieurs pages"
 
-    Outre cette page : [Outils d’administration en ligne de commande : sauvegardes](../cli_backup/index.md), [Utilisateurs en ligne de commande](../users/command_line.md).
+    Outre cette page : [Outils d’administration en ligne de commande : sauvegardes](../cli_backup/index.md), [Utilisateurs en ligne de commande](../users/command_line/index.md).
 
 ---
 

@@ -27,7 +27,7 @@ Quel que soit le résultat, sauf une adresse qui n'en est pas une, vous pouvez c
     LIBREFOLIO_PUBLIC_URL=https://librefolio.example.com
     ```
 
-    Le panneau part de là : [Comptes et inscriptions](../configuration_accounts/sign_ups.md#accounts). La [ligne de commande](command_line.md) la place également devant les liens qu'elle affiche.
+    Le panneau part de là : [Comptes et inscriptions](../configuration_accounts/sign_ups.md#accounts). La [ligne de commande](command_line/index.md) la place également devant les liens qu'elle affiche.
 
 ---
 

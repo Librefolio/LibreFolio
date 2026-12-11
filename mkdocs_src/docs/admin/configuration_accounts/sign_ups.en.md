@@ -38,7 +38,7 @@ made with a script and Docker Compose.
     - the [Users](../users/index.md) tab of Settings › Administration: the invitation and password-reset dialogs fill in
       their **Server address** field with it; without it, with the address the administrator's browser is
       using. The administrator can change it, and the browser then checks that this LibreFolio answers there;
-    - the [command line](../users/command_line.md): it puts it in front of the invitation and password-reset links it
+    - the [command line](../users/command_line/index.md): it puts it in front of the invitation and password-reset links it
       prints; without it, it prints the path only (`/invite#token=…`) and you add the address yourself;
     - the emails with a link, with no fallback to the browser's address: without it, no invitation email,
       no email with the password-reset link and no forgotten-password email
@@ -58,7 +58,7 @@ made with a script and Docker Compose.
     | Wrong value | What LibreFolio does | `consequence` in the log |
     | --- | --- | --- |
     | `LIBREFOLIO_REGISTRATION` other than the three modes | Registration is closed and the global setting stays locked | `registration stays closed until it is fixed` |
-    | `LIBREFOLIO_PUBLIC_URL` without `http://` or `https://`, or with a user name or a password | Ignored, as if it were not set (see who uses it, above). The [command line](../users/command_line.md) says why under each link; while email works, the start log has a [warning](../configuration_security/startup_checks.md#startup-checks) too | `links show the bare path until it is fixed` |
+    | `LIBREFOLIO_PUBLIC_URL` without `http://` or `https://`, or with a user name or a password | Ignored, as if it were not set (see who uses it, above). The [command line](../users/command_line/index.md) says why under each link; while email works, the start log has a [warning](../configuration_security/startup_checks.md#startup-checks) too | `links show the bare path until it is fixed` |
 
 - **The other five stop the server at startup** with a value the table does not allow, as an unusable value of the
   [initial administrator](initial_admin.md#initial-admin) does.

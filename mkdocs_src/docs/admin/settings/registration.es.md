@@ -5,7 +5,7 @@
 | Modo | Quién puede crear una cuenta |
 |---|---|
 | 🌐 **Abierto** | Cualquiera que llegue a la página de inicio de sesión, con **Regístrate aquí**. |
-| ✉️ **Por invitación** (predeterminado) | Solo las personas con un enlace de invitación. Crea un enlace por persona desde la pestaña [Usuarios](../users/invitations.md#invitations) o desde la [línea de comandos](../users/command_line.md#invite), y envíalo. La página de inicio de sesión no muestra **Regístrate aquí**. |
+| ✉️ **Por invitación** (predeterminado) | Solo las personas con un enlace de invitación. Crea un enlace por persona desde la pestaña [Usuarios](../users/invitations.md#invitations) o desde la [línea de comandos](../users/command_line/invite.md#invite), y envíalo. La página de inicio de sesión no muestra **Regístrate aquí**. |
 | 🔒 **Cerrado** | Nadie, ni siquiera con un enlace de invitación. La página de inicio de sesión no muestra **Regístrate aquí**. |
 
 - 👑 La primera cuenta de una instancia nueva siempre se puede crear, sea cual sea el modo: consulta la advertencia de más abajo.
