@@ -5,7 +5,8 @@
  * ## Why this exists
  *
  * The shots need rows no other shot may see: a Buy with its Fee and Tax would change the dashboard figures and the `list`
- * shot of the seeded users. So each test works on a disposable gallery account (`registerGalleryAccount`) and a broker of
+ * shot of the seeded users (which shows the seed's own linked charges, `MOCK_LINKED_CHARGES` in populate_mock_data.py, and
+ * none of these). So each test works on a disposable gallery account (`registerGalleryAccount`) and a broker of
  * its own named with the gallery's mark (`createGalleryBroker`, hidden from every other session by `hideGalleryTempData`);
  * the seeders here only write on that broker. The amounts are round and invented, as the guide's examples are: a Buy of
  * 10 units for 1,000 USD, a Fee of 2 USD, a Tax of 1 USD, funded by a Deposit of 2,000 USD.
