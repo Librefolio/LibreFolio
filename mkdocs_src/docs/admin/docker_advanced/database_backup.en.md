@@ -6,9 +6,11 @@ The database is in `LibreFolio-data/` next to `docker-compose.yml`: a bind mount
 
     SQLite runs in **WAL mode** (`PRAGMA journal_mode=WAL`): recent transactions are in `app.db-wal`, so a `cp` of `app.db` alone with the server up can give an inconsistent or stale backup. Use one of the procedures below.
 
+The recommended way is a backup archive, option C: one consistent copy of the database and the files, made while LibreFolio keeps running. Options A and B copy the database alone.
+
 **Where: on the host, folder of `docker-compose.yml`.**
 
-**Option A — Stop the container, then copy** (the simplest):
+**Option A — Stop the container, then copy** (LibreFolio stops for the copy):
 
 ```bash
 #!/bin/bash
@@ -26,7 +28,7 @@ sqlite3 ./LibreFolio-data/sqlite/app.db ".backup '/path/to/backups/app.db-$(date
 
 `.backup` uses SQLite's online backup API, safe with a live WAL database.
 
-**Option C — `backup create`**, without a stop or `sqlite3` on the host. Inside the container, from the folder of `docker-compose.yml`:
+**Option C — `backup create`** (recommended), without a stop or `sqlite3` on the host. Inside the container, from the folder of `docker-compose.yml`:
 
 ```bash
 docker compose exec librefolio python dev.py backup create
