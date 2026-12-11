@@ -8,6 +8,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import sqlite3
 import subprocess
 import sys
@@ -143,10 +144,47 @@ def _holds_no_data(part: Path) -> bool:
     schema without a row — the writer's data was lost inside the writer, where no combine can
     reach it. Only a finished name is judged: a transient one may still be filling up. The file
     is opened read-only, so a part that vanishes meanwhile is never re-created.
+
+    The one transient part judged is an abandoned one (``_abandoned_part``): 0 bytes, its writer gone.
     """
     if not _FINISHED_PART.search(part.name):
-        return False
+        return _abandoned_part(part)
     return _measured_files(part) == 0
+
+
+# coverage.py's transient name for a parallel data file: `….<host>.pid<N>.X<rand>x` (``sqldata.filename_suffix``, the host's
+# dots made underscores).
+_TRANSIENT_PART = re.compile(r"\.(?P<host>[^.]+)\.pid(?P<pid>\d+)\.X\w+x$")
+
+
+def _abandoned_part(part: Path) -> bool:
+    """True for a transient part of 0 bytes whose writer, named in it, no longer exists on this host.
+
+    SQLite creates the file when coverage first opens it and writes its first page only at the first
+    commit: a writer killed in between (a SIGKILL, which no handler sees) leaves 0 bytes under its
+    transient name, and no process will ever fill it. Coverage run of 11/12/2026: ``….pid350000.XsbaznYx``.
+    A 0-byte file holds nothing, so removing it loses nothing. Whatever is uncertain is kept, and fails
+    the combine as before: a writer still alive (it may be about to write), another host's part (its
+    pid means nothing here), a pid reused since (it looks alive).
+    """
+    match = _TRANSIENT_PART.search(part.name)
+    if match is None or match["host"] != socket.gethostname().replace(".", "_"):
+        return False
+    try:
+        if part.stat().st_size != 0:
+            return False
+    except OSError:
+        return False  # gone meanwhile: nothing to judge
+    pid = int(match["pid"])
+    if pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return True
+    except PermissionError:
+        return False  # alive, another user's
+    return False
 
 
 def _measured_files(database: Path) -> int | None:
@@ -165,7 +203,7 @@ def _measured_files(database: Path) -> int | None:
 
 
 def _drop_empty_parts(parts: list) -> list:
-    """Remove the finished parts that hold no data, name them, and return the others."""
+    """Remove the parts that hold no data (``_holds_no_data``), name them, and return the others."""
     empty = [p for p in parts if _holds_no_data(p)]
     if not empty:
         return parts
