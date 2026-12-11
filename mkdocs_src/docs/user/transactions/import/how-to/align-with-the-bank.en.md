@@ -26,9 +26,6 @@ difference and proposes nothing.
     40 shares of one fund. If LibreFolio holds nothing for the broker yet, it proposes a **Deposit** of 2,000 € and an
     **Adjustment** of 40 shares, both on 28 February.
 
-A check that does not match is not corrected: add by hand the movement the import left out (the set's detail in
-**Parse** says what it read).
-
 ## 🃏 Review the corrections {: #review-the-corrections }
 
 The proposed corrections are of two kinds:
@@ -47,9 +44,6 @@ The proposed corrections are of two kinds:
     <img class="gallery-img" data-category="brokers" data-name="import-wizard-gapfix-step" alt="Align with the bank, with the point cards above the gap_fix corrections" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-A security that did not move in your files and paid no dividends cannot be seen: check your positions on the bank's
-website and add the missing ones by hand.
-
 The step opens **only when there is something to show**, so usually not after a yearly import that overlaps the
 previous one. If the comparison fails, you can **Continue** without corrections.
 
@@ -58,19 +52,44 @@ previous one. If the comparison fails, you can **Continue** without corrections.
     LibreFolio records a trade on the day you made it, while the bank's balance changes only when the trade is paid.
     So each comparison counts the imported trades already made but not yet paid on that day.
 
+## 🏦 Where each point falls {: #per-bank }
+
+Each bank's files state different balances, so the points fall on different days:
+
+| | [Danske Bank](../danske-bank/index.md) | [Crédit Agricole](../credit_agricole/index.md) |
+|---|---|---|
+| **Starting point** | The day before the first day of the securities export, which covers at most one year | The beginning of the account export |
+| **After the gap** | A period no securities export covers while the cash statement shows trades in it | A [month with no account file](../credit_agricole/index.md#month-without-account-file) |
+| **End-of-period check** | The earlier of two days: the end of the last securities period, and the last day the cash statement covers | Every closing balance (`Saldo Finale`), and the cash in the header of the securities file |
+| **Shares proven by** | A dividend, a demerger's old line, or a sale of more shares than you bought | A transfer from another dossier, at the starting point |
+
+## ✅ End-of-period check {: #end-of-period-check }
+
+A check is **never corrected**: your next import brings the trades of the last days. If it does not match, add by
+hand the movement the import left out (the set's detail in **Parse** says what it read).
+
+## 🕳️ Gaps {: #gaps }
+
+A **gap** is a period your files do not cover, while the balances on either side show that something moved in it: you
+skipped more than a year, or left a hole between two exports. The set's card warns you about it.
+
+- If the bank still has that period, **export it and upload it with the others**: the balances then add up, and the
+  correction disappears.
+- If you cannot, keep the **After the gap** correction: your cash then matches the bank. Securities bought or sold in
+  the gap must be checked on the bank's website and fixed by hand.
+
 ## 🔁 Corrections imported before {: #earlier-corrections }
 
 If a new set covers the date of a `gap_fix` correction imported before, delete that correction after the import, as
 the set's card asks, or the cash counts twice.
 
-## 🏦 What each bank states {: #per-bank }
+## ⚠️ Limits {: #limits }
 
-Which balances a bank's files hold, and what they cannot prove, depends on the bank:
-
-- **[Danske Bank](../danske-bank/align-with-the-bank.md)**: the starting point of a one-year securities export, a cash
-  statement that starts later, gaps between exports, and the importer's limits.
-- **[Crédit Agricole](../credit_agricole/index.md#month-without-account-file)**: the opening balance of the account
-  file, and a month with no account file.
+- **Securities that never show up**: a security that did not move in your files and paid no dividends cannot be seen.
+  Check your positions on the bank's website and add the missing ones by hand.
+- **Invested capital**: a negative position correction removes shares without lowering your invested capital.
+- **No going back in time**: an export older than the history LibreFolio holds for the broker is not imported; the
+  set's card says so.
 
 <nav class="lf-step-nav" markdown>
 [← Step 4: Review](review.md){ .lf-step-nav__prev }

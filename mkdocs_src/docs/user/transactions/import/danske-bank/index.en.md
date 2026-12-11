@@ -89,7 +89,9 @@ Normally there is nothing to change: **Read as**, in the card's header, shows **
 ## 🗓️ Import at least once a year
 
 The securities export only goes back one year, so import **at least once a year**, each new securities export
-reaching back to where the previous one ended. Skipped more than a year? See [Gaps](align-with-the-bank.md#gaps).
+reaching back to where the previous one ended. Skipped more than a year? That period is a
+[gap](../how-to/align-with-the-bank.md#gaps): its deposits, withdrawals, taxes, fees and interest are still imported
+with their own date from the cash statement, while its trades are summed up in the **After the gap** correction.
 
 Overlaps are fine: what LibreFolio already holds is hidden in the **Review** (*N already in LibreFolio (hidden)*) or
 arrives deselected as a [duplicate](../index.md#duplicate-detection).
@@ -126,6 +128,8 @@ arrives deselected as a [duplicate](../index.md#duplicate-detection).
 - Each trade is recorded on the **day you made it** (`Kauppapäivä`), not the day the bank moves the money. Cash
   movements keep their date in the cash statement.
 - Amounts are in **euro**, as the bank wrote them.
+- A **Tax** linked to its withdrawal keeps that withdrawal from merging into a transfer in the bulk workspace: unlink
+  the tax first, then merge ([Linked charges in the workspace](../../bulk-workspace.md#bulk-linked-charges)).
 - The files give no ISIN or ticker: confirm each security in the wizard's [asset mapping](../index.md#asset-mapping).
 - Check the matched trades a notice flags because their names differ.
 
@@ -150,6 +154,9 @@ The files give **one total per trade**, commission included. LibreFolio compares
 - **Quantity × price does not explain the total** (the price is in another currency, or it is 0): the
   **Corrections** step asks about that trade.
 
+When the price is in a currency close to the euro, quantity × price can look like a euro amount, and the trade is
+split with a wrong fee: check the fee of such trades.
+
 !!! example "A purchase with its commission"
 
     10 shares at 50.00 € paid 509.00 € become a **Buy** of −500.00 and a **Fee** of −9.00. Together they are the
@@ -172,12 +179,23 @@ it.
 
 ---
 
-## 🏦 Align with the bank
+## 🏦 Align with the bank {: #align-with-the-bank }
 
 After the **Review**, the [Align with the bank](../how-to/align-with-the-bank.md) step compares the cash and shares
-LibreFolio will hold with what the bank states, and proposes the corrections. What is particular to a Danske Bank set
-(where its starting point falls, gaps between exports, the importer's limits):
-[Starting Point, Gaps and Limits](align-with-the-bank.md).
+LibreFolio will hold with what the bank states, and proposes the corrections. For a Danske Bank set the
+[starting point](../how-to/align-with-the-bank.md#per-bank) falls on the day before the securities export.
+
+### 📅 If your cash statement starts later {: #cash-statement-starts-later }
+
+When the cash statement starts after the securities export, the starting point still falls on the day before the
+securities export, and takes the balance your cash statement starts from.
+
+- A trade made before the cash statement starts, and paid inside it, is imported as usual, on the day you made it.
+- A trade already paid before the cash statement starts cannot be imported one by one: a notice lists it, and its
+  money is already in the starting balance. Its shares too, when your files prove the holding; otherwise check that
+  security on the bank's website.
+
+To have every trade imported on its own day, export the cash statement from the day before the securities export.
 
 ---
 

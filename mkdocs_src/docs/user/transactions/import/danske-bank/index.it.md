@@ -73,7 +73,7 @@ Normalmente non c'è nulla da cambiare: **Letto come**, nell'intestazione della 
 
 ## 🗓️ Importa almeno una volta all'anno
 
-L'export dei movimenti titoli risale solo a un anno indietro, quindi importa **almeno una volta all'anno**, con ogni nuovo export dei movimenti titoli che arriva fino a dove terminava il precedente. Le sovrapposizioni non sono un problema: ciò che LibreFolio già possiede è nascosto nella **Revisione** (*N già in LibreFolio (nascosti)*) o arriva deselezionato come [duplicato](../index.md#duplicate-detection). Hai saltato più di un anno? Vedi [Buchi](align-with-the-bank.md#gaps).
+L'export dei movimenti titoli risale solo a un anno indietro, quindi importa **almeno una volta all'anno**, con ogni nuovo export dei movimenti titoli che arriva fino a dove terminava il precedente. Le sovrapposizioni non sono un problema: ciò che LibreFolio già possiede è nascosto nella **Revisione** (*N già in LibreFolio (nascosti)*) o arriva deselezionato come [duplicato](../index.md#duplicate-detection). Hai saltato più di un anno? Vedi [Buchi](../how-to/align-with-the-bank.md#gaps).
 
 !!! warning "Set importati con LibreFolio 1.2"
 
@@ -119,7 +119,16 @@ Una scissione (`Jakautuminen`) arriva come **rettifiche senza cassa**: la riga v
 
 ## 🏦 Allinearsi con la banca
 
-Dopo la **Revisione**, LibreFolio confronta ciò che conterrà con ciò che dichiara la banca e propone le correzioni: [Allinearsi con la banca](align-with-the-bank.md).
+Dopo la **Revisione**, LibreFolio confronta ciò che conterrà con ciò che dichiara la banca e propone le correzioni: [Allinearsi con la banca](../how-to/align-with-the-bank.md).
+
+### 📅 Se il tuo estratto del conto inizia più tardi {: #cash-statement-starts-later }
+
+Se il tuo estratto del conto inizia **dopo** il primo giorno del tuo export dei movimenti titoli, il punto di partenza cade comunque il giorno precedente a quello dell'export dei movimenti titoli e prende il saldo da cui inizia il tuo estratto del conto.
+
+- Un'operazione effettuata prima dell'inizio dell'estratto del conto e pagata al suo interno viene importata come di consueto, nel giorno in cui l'hai effettuata.
+- Un'operazione già pagata prima dell'inizio dell'estratto del conto non è nell'estratto, quindi non può essere importata una per una: un avviso la elenca, e il dettaglio del set la conta come *regolata prima dell'inizio dell'estratto del conto*. Il suo denaro è già nel saldo da cui inizia l'estratto, quindi finisce nel punto di partenza, qualche giorno prima del giorno in cui l'hai effettuata. Anche le sue azioni, quando i tuoi file provano la posizione — un dividendo, per esempio; altrimenti verifica quel titolo sul sito della banca (vedi [Limiti](../how-to/align-with-the-bank.md#limits)).
+
+Per avere ogni operazione importata nel suo giorno, esporta l'estratto del conto dal giorno precedente all'export dei movimenti titoli, come dice [Cosa esportare](#what-to-export).
 
 ---
 
