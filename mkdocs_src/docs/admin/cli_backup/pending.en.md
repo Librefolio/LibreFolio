@@ -27,12 +27,6 @@ Result: `backup pending` changes nothing and exits with `0`, except when it cann
 | `✅ The last restore was applied on <date> UTC: backup made by LibreFolio <version> on <date> UTC` | Completed |
 | `⚠️ The last restore was rolled back on <date> UTC, the data is as it was before: <reason> (<code>)` | Undone, for the reason in the table below |
 
-| Option | Effect |
-| --- | --- |
-| `--cancel` | Drops the restore waiting, with its copy: [below](#backup-pending-unreadable) |
-| `--json` | The state as one JSON line, for scripts: [For Scripts](pending_scripts.md#backup-pending-json) |
-| `--recover CHOICE` | `previous`, `cancel` or `owner`, with fixed exit codes: [For Scripts](pending_scripts.md#backup-pending-json) |
-
 When a start found a restore waiting without applying it, one more line says why, and the restore keeps waiting:
 
 - `⚠️ At the last start a backup was running: the next start applies it (backup_running)`: a backup was running at the start, for example a `backup create` from the command line.
@@ -51,6 +45,30 @@ When a start found a restore waiting without applying it, one more line says why
 | `stage_missing` | `its checked copy was gone` | The copy in `.restore/stage/` was removed or changed: check the archive again |
 
 A rollback also removes the restored data and the copy: to try again, run `backup restore` again. If even going back to the former data fails (disk, permissions), LibreFolio does not start: the log holds `The data directory is half restored: the restore could not be undone, and LibreFolio does not start on it`, and every start tries again.
+
+---
+
+## ⚙️ Options {: #pending-options }
+
+### `--cancel` {: #pending-cancel }
+
+Drops the restore waiting, with its copy: [below](#backup-pending-unreadable).
+
+**Default**: off: the command only shows the state.
+
+### `--json` {: #pending-json }
+
+The state as one JSON line, for scripts: [For Scripts](pending_scripts.md#backup-pending-json).
+
+**Default**: off: lines for a person.
+
+### `--recover CHOICE` {: #pending-recover }
+
+`previous`, `cancel` or `owner`, with fixed exit codes: [For Scripts](pending_scripts.md#backup-pending-json).
+
+**Default**: none.
+
+---
 
 ## 🧩 An Unreadable Restore State {: #backup-pending-unreadable }
 

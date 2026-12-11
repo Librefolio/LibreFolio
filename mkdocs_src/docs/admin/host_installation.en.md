@@ -102,9 +102,9 @@ Result: the `.env` file with defaults that work as they are. The main variables:
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `PORT` | `6040` | Server bind port. |
-| `LIBREFOLIO_DATA_DIR` | `./backend/data/prod` | Directory of the database, uploaded files and logs (see [Filesystem Structure](filesystem.md)). |
-| `LOG_LEVEL` | `INFO` | Logging verbosity. |
+| [`PORT`](configuration/server.md#port) | `6040` | Server bind port. |
+| [`LIBREFOLIO_DATA_DIR`](configuration/server.md#librefolio-data-dir) | `./backend/data/prod` | Directory of the database, uploaded files and logs (see [Filesystem Structure](filesystem.md)). |
+| [`LOG_LEVEL`](configuration/server.md#log-level) | `INFO` | Logging verbosity. |
 
 The other variables: [Environment Variables Guide](configuration/index.md).
 
