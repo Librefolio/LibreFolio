@@ -53,10 +53,12 @@ All thirteen entries above are `pure` in the runner catalogue: no lane database,
 | `./dev.py test front-utility email-verification` | `frontend/e2e/auth-email-verification.spec.ts` (EVE-E-01…05) | Signed out on simulated answers: a sign-up that waits, `EMAIL_VERIFICATION_UNAVAILABLE`, the verification notice and «send the link again»; as an administrator, the Global Settings switch with and without `email.links` |
 
 jsdom pages are `http:`: the https case of the links' check is pinned in `emailLinks.test.ts`. The folder also holds
-`forgotCooldown.test.ts` and `publicUrlExample.test.ts`. The Vitest paths are under
-`frontend/src/lib/` unless they start with `routes/`. The Settings tab registry's own test (`settingsTabs.test.ts`) pins
-the Email tab: administrators only, no props, in the «Administration» group after Backup. The gallery has a
-`settings/email` shot, with the state answered `ready` by the test.
+`forgotCooldown.test.ts` and `publicUrlExample.test.ts`. The Vitest paths are under `frontend/src/lib/` unless they
+start with `routes/`.
+
+- **The Settings tab registry's own test** (`settingsTabs.test.ts`) pins the Email tab: administrators only, no
+  props, in the «Administration» group after Backup.
+- **The gallery** has a `settings/email` shot, with the state answered `ready` by the test.
 
 ---
 
@@ -87,8 +89,8 @@ the Email tab: administrators only, no props, in the «Administration» group af
   proves that the status never looks up the configured host.
 - **No waiting.** The delivery, flows and API tests replace `delivery.INSTANCE_BUDGET` with a limiter on a fake clock,
   clear the cache of `_report_invalid()` around each test, and lower `smtp.SMTP_TIMEOUT_SECONDS` to 5 s as a bound for
-  a hang; both are module attributes read at call time for that purpose. The only real wait is the timeout test,
-  0.2 s.
+  a hang.
+- **`INSTANCE_BUDGET` and `SMTP_TIMEOUT_SECONDS` are module attributes**, read at call time for that purpose. The only real wait is the timeout test, 0.2 s.
 - **«Forgot password» as the modules run it**: `test_email_flows.py` and `test_email_api.py` run the admission, the
   route and the work without a fixture to lift anything, and check that nothing holds the feature (EMF-053, EMA-049).
 - **TLS tests.** EMD-017 (STARTTLS against a certificate the client trusts) and EMD-018 (an untrusted certificate
