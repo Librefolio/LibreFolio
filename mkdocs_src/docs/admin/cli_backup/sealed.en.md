@@ -36,13 +36,31 @@ It is made for backups that run on their own, for example every night from cron.
 
     Result: `🔏 Sealed backup <path>: its password opened with <key file>`, then the command goes on as for a secure archive with its password.
 
-| Option | Effect |
-| --- | --- |
-| `--recipient age1…` | Seals for that key; twice for two keys, while a key is being changed |
-| `--sealed` | Seals for the keys of [`LIBREFOLIO_BACKUP_RECIPIENTS`](../configuration/backup_space.md#librefolio-backup-recipients); without `--recipient` |
-| `--identity-file FILE` | Opens a `.tar` for `inspect`, `restore` and `decrypt`: a key file as `age-keygen` writes it, read before any switch of user, like `--password-file`: a Docker secret works |
+---
 
-Good to know:
+## ⚙️ Options {: #sealed-options }
+
+### `--recipient age1…` {: #sealed-recipient }
+
+Seals for that key; twice for two keys, while a key is being changed.
+
+**Default**: none.
+
+### `--sealed` {: #sealed-sealed }
+
+Seals for the keys of [`LIBREFOLIO_BACKUP_RECIPIENTS`](../configuration/backup_space.md#librefolio-backup-recipients); without `--recipient`.
+
+**Default**: off.
+
+### `--identity-file FILE` {: #sealed-identity }
+
+Opens a `.tar` for `inspect`, `restore` and `decrypt`: a key file as `age-keygen` writes it, read before any switch of user, like `--password-file`: a Docker secret works.
+
+**Default**: none: a `.tar` without it stops with `sealed_backup_needs_key`.
+
+---
+
+## 💡 Good to Know {: #sealed-good-to-know }
 
 - 🔑 **No password to give**: `--sealed` and `--recipient` go without `--encrypt`, `--password-file` and `--password-stdin`, otherwise the command stops before anything is written. It needs no terminal: it runs from cron as it is.
 - 🗝️ **Never the instance key**, not even one LibreFolio generated: unlike a [secure archive](secure.md#backup-secure), a sealed archive leaves `secrets/instance.key` out.

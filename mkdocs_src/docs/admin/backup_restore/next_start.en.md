@@ -38,3 +38,10 @@ You start the restore: with the restart of the command line, or with **Restore a
 !!! warning "🔁 A policy that restarts only after a failure"
 
     **Restore and restart** stops LibreFolio cleanly: a policy such as `on-failure` does not start it after that stop.
+
+---
+
+<nav class="lf-step-nav" markdown>
+[← 2. Check a Backup](check.md){ .lf-step-nav__prev }
+[What Follows →](index.md#what-follows){ .lf-step-nav__next }
+</nav>

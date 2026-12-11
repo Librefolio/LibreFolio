@@ -303,3 +303,10 @@ Two nights look different to restic: plan the repository's space for the copies 
 
 - 📄 **[Backup, Restore and Moving Your Instance](backup_restore/index.md)** — What a Backup Holds, Make a Backup, Secure Backups, …
 - 📄 **[Backups: Moving and Troubleshooting](backup_moving.md)** — Bring Your LibreFolio Home, When Something Goes Wrong
+
+---
+
+<nav class="lf-step-nav" markdown>
+[← Overview](backup_restore/index.md){ .lf-step-nav__prev }
+[2. Check a Backup →](backup_restore/check.md){ .lf-step-nav__next }
+</nav>

@@ -27,15 +27,35 @@ The password is the only way from a `.lfbk` back to its zip: a lost password can
 
 Only that password opens it, and LibreFolio does not recover a lost password: the command ends like a normal backup, with the reminder `🔐 Encrypted with your password: only that password opens it, and LibreFolio cannot recover a lost one.` What it protects and what it does not: [Secure Backups](../backup_restore/secure.md#secure).
 
-**Where the password comes from**: never from the command line, which every user of the server reads (`ps`) and the shell keeps in its history. There is no `--password`, and the password options have no abbreviated form.
+---
 
-| Option | The password |
-| --- | --- |
-| `--encrypt` alone | Typed at the terminal, twice |
-| `--password-file FILE` | The text of the file, without the byte order mark at its start and the line breaks at its end, as for [Secrets in Files](../configuration_secrets/secrets.md#secret-files): a file with the password alone, such as a Docker secret. A relative path starts at the project root |
-| `--password-stdin` | One line of the standard input, without its line break, such as from a pipe. At the terminal it is asked as without the option, hidden, twice for `create`: typed there as a line it would show |
+## 🔑 Where the Password Comes From {: #secure-password }
+
+Never from the command line, which every user of the server reads (`ps`) and the shell keeps in its history. There is no `--password`, and the password options have no abbreviated form.
+
+### `--encrypt` {: #secure-encrypt }
+
+The password is typed at the terminal, twice.
+
+**Default**: off: without one of these three options, `backup create` writes a zip.
+
+### `--password-file FILE` {: #secure-password-file }
+
+The text of the file, without the byte order mark at its start and the line breaks at its end, as for [Secrets in Files](../configuration_secrets/secrets.md#secret-files): a file with the password alone, such as a Docker secret.
+
+**Default**: off. A relative path starts at the project root.
+
+### `--password-stdin` {: #secure-password-stdin }
+
+One line of the standard input, without its line break, such as from a pipe.
+
+**Default**: off. At the terminal it is asked as without the option, hidden, twice for `create`: typed there as a line it would show.
 
 `--password-file` and `--password-stdin` exclude each other, and either one makes the archive secure without `--encrypt`.
+
+---
+
+## 💡 Good to Know {: #secure-good-to-know }
 
 - 📄 **A file the command can trust.** The file of `--password-file`, like that of `--instance-key-file` ([The Instance Key of Another Installation](instance_key.md#backup-restore-instance-key)), must be a regular file.
     - A FIFO, a folder or a device is refused at once, without reading it: `❌ password file: <path> is not a regular file (password_unreadable)`.
@@ -71,12 +91,6 @@ pipenv run ./dev.py backup decrypt /mnt/nas/librefolio/librefolio-backup-2026101
 
 Result: the zip held in the [secure archive](#backup-secure), the one `backup create` writes without a password, with `secrets/instance.key` if the secure archive holds the key.
 
-| Option | Effect |
-| --- | --- |
-| `-o`, `--output FILE` | Required: the zip's file, which must not exist yet. An existing one is refused before the password, `❌ <path> already exists: choose another name`, nothing written. Relative path from the project root, as with `create` |
-| `--password-file FILE`, `--password-stdin` | The password, otherwise asked once at the terminal ([A Secure Archive](#backup-secure)) |
-| `--identity-file FILE` | The private key of a [sealed archive](sealed.md#backup-sealed) |
-
 - ✅ It ends with `✅ Decrypted: <path> (<size>)` and `🔒 It holds every user's data in clear: keep it private, and remove it once used.`; with the instance key, a last line: `🔑 It also holds the instance key: with it, every saved provider key can be read.`
 - ♻️ `inspect` and `restore` take that zip as any other, and its key still re-encrypts the saved secrets. To restore a secure archive it is not needed: `backup restore` takes the `.lfbk` as it is.
 - 🔒 The zip holds every user's data in clear, and only its owner reads it (`0600`): the user who ran the command, or the server's user when the command switched to it.
@@ -87,3 +101,21 @@ Result: the zip held in the [secure archive](#backup-secure), the one `backup cr
     - the file is not a secure archive: `❌ <path> is not a secure backup: a plain .zip needs no decrypting (not_an_envelope)`;
     - the password does not open it (`wrong_password`), it is damaged (`envelope_damaged`: nothing is left at `-o`) or it comes from a newer LibreFolio (`envelope_unsupported`);
     - it cannot write at `-o`: `❌ Cannot write <path>: <reason>`, once the password is given; nothing is left there.
+
+### `-o`, `--output FILE` {: #decrypt-output }
+
+The zip's file, which must not exist yet. An existing one is refused before the password, `❌ <path> already exists: choose another name`, nothing written.
+
+**Default**: none, the option is required. A relative path starts at the project root, as with `create`.
+
+### `--password-file FILE`, `--password-stdin` {: #decrypt-password }
+
+The password, from a file or from the standard input ([Where the Password Comes From](#secure-password)).
+
+**Default**: asked once at the terminal.
+
+### `--identity-file FILE` {: #decrypt-identity }
+
+The private key of a [sealed archive](sealed.md#backup-sealed).
+
+**Default**: none.
