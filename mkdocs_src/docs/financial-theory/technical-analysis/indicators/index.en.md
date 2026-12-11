@@ -27,6 +27,11 @@ Trend indicators smooth price or measure whether a directional move is establish
 | **ADX** | How strong is the trend? | High, Low, Close | [📖](adx.md) |
 | **Aroon** | How recently did new extremes occur? | High, Low | [📖](aroon.md) |
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-ema" alt="Asset chart with an EMA overlay"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ➡️ [Trend group overview](trend.md)
 
 ---
@@ -44,6 +49,11 @@ Momentum indicators measure speed, directional pressure, and acceleration.
 | **PPO** | What is moving-average momentum in percentage terms? | Close | [📖](ppo.md) |
 | **CCI** | How far is price from its recent statistical mean? | High, Low, Close | [📖](cci.md) |
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-macd" alt="Asset chart with the MACD, its signal line and histogram"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ➡️ [Momentum group overview](momentum.md)
 
 ---
@@ -59,6 +69,11 @@ Volatility indicators measure range, dispersion, and channel width rather than d
 | **NATR** | How large is volatility relative to price? | High, Low, Close | [📖](natr.md) |
 | **Donchian Channels** | What are the period's highest high and lowest low? | High, Low | [📖](donchian-channels.md) |
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-bollinger" alt="Asset chart with Bollinger Bands"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ➡️ [Volatility group overview](volatility.md)
 
 ---
@@ -71,6 +86,8 @@ Volume indicators combine price direction with trading activity.
 |---|---|---|---|
 | **OBV** | Is signed volume accumulating or distributing? | Close, Volume | [📖](obv.md) |
 | **MFI** | Is money flow buying or selling pressure? | High, Low, Close, Volume | [📖](mfi.md) |
+
+<!-- [Screenshot Placeholder: detail-signals-obv — asset chart with the OBV line in its own pane] -->
 
 ➡️ [Volume group overview](volume.md)
 
@@ -89,6 +106,11 @@ Risk indicators turn the price series itself into a rolling risk read-out. They 
 | **Rolling Semi-deviation** | How large are recent falls below a target? | Close | [📖](../risk-metrics/sortino-ratio.md#downside-deviation) |
 | **Rolling Gains / Losses (Omega)** | Did recent gains outweigh recent losses? | Close | [📖](../risk-metrics/omega-ratio.md#rolling-signal) |
 | **Rolling Beta** | How sensitive is the asset to a comparison asset? | Close + comparison asset | [📖](../risk-metrics/beta-active-return.md) |
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-drawdown" alt="Asset chart with the Underwater Drawdown line"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ➡️ [Risk metrics overview](../risk-metrics/index.md)
 

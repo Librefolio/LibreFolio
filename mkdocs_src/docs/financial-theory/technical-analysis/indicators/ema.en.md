@@ -8,6 +8,13 @@ The EMA tracks the **trend** by smoothing session-to-session price noise, giving
 
 Traders overlay EMAs of different periods on a price chart: when a short-period EMA crosses *above* a long-period EMA, it signals upward momentum (a "golden cross"); the opposite crossing signals a slowdown ("death cross").
 
+On the asset chart the EMA is drawn over the price, in the same pane:
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-ema" alt="Asset chart with an EMA overlay"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ---
 
 ## 🔢 Mathematical Formula
