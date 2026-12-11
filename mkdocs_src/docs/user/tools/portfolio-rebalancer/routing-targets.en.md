@@ -1,4 +1,4 @@
-# 🔀 Routing and targets
+# 🔀 2. Routing and targets
 
 Where each Asset can be bought, and the share of the whole portfolio it should reach.
 
@@ -59,6 +59,7 @@ value today leaves no possible plan.
 
 ---
 
-## 🔗 Next
-
-- 🧠 **[Strategy and calculation](strategy.md)**
+<nav class="lf-step-nav" markdown>
+[← 1. Scenario, cash, brokers and positions](scenario.md){ .lf-step-nav__prev }
+[3. Strategy and calculation →](strategy.md){ .lf-step-nav__next }
+</nav>

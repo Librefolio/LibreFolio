@@ -62,13 +62,13 @@ but are hidden until you switch the preview back to **Abs** or **%**.
 
 ## 🎨 Appearance
 
-| Setting | What it does |
-|---------|--------------|
-| **Baseline Colors** | Green above, red below the start of the period, with a dashed baseline. It applies to the cards in the lists, the detail pages and the preview |
-| **Area Fill** | Gradient under the line |
-| **Grid Lines** | Horizontal dashed grid |
-| **Stale Gradient** | Fades the days without a new value, which repeat an earlier one |
-| **Line shape** | How the chart joins its points: **Segments**, **Steps** or **Smooth curve**. This row is in the detail pages' inline appearance panel, for that chart only; the shape of every chart is a preference in your user settings |
+| Setting | What it does | Default |
+|---------|--------------|---------|
+| **Baseline Colors** | Green above, red below the start of the period, with a dashed baseline. It applies to the cards in the lists, the detail pages and the preview | On |
+| **Area Fill** | Gradient under the line | On |
+| **Grid Lines** | Horizontal dashed grid | On |
+| **Stale Gradient** | Fades the days without a new value, which repeat an earlier one | On |
+| **Line shape** | How the chart joins its points: **Segments**, **Steps** or **Smooth curve**. This row is in the detail pages' inline appearance panel, for that chart only; the shape of every chart is a preference in your user settings | **Segments** |
 
 ### 📏 Axis ranges
 
@@ -76,8 +76,8 @@ but are hidden until you switch the preview back to **Abs** or **%**.
 in % view) and one for each indicator scale, such as the **RSI axis**. Indicators that share a
 scale share a row.
 
-- **Auto** fits the data on that axis.
-- **Include 0** fits the data and also shows zero.
+- **Auto** fits the data on that axis. **Default** on the main axis in the **Abs** view.
+- **Include 0** fits the data and also shows zero. **Default** on the main axis in the **%** view.
 - **Custom** uses the **Min** and **Max** you type.
 
 The **Abs** and **%** views keep separate ranges: switch the preview to **%** to set the

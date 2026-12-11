@@ -3,13 +3,6 @@
 The **Positions** tab shows what you hold, what each position earned in the period and, one click away, the lots
 behind any position. Each broker's page has the same tab for that broker alone, with the same table settings.
 
-<div class="lf-screenshot-carousel" data-carousel="carousel-positions-views" data-carousel-interval="6000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
-  <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="positions-holdings-table" data-title="📋 Portfolio (Table)" alt="Portfolio Table View">
-  <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-holdings-map" data-title="🗺️ Portfolio (Map / Treemap)" alt="Portfolio Map View">
-  <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-performance-table" data-title="📈 Period (Table)" alt="Period Table View">
-  <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-performance-map" data-title="📊 Period (Map / Chart)" alt="Period Map View">
-</div>
-
 ---
 
 ## 🎛️ Choosing a view
@@ -58,17 +51,37 @@ A transfer between two brokers you see moves nothing out of the asset.
 
 ## 📋 Holdings — what you own {: #holdings }
 
-What you own on the end date, with the Yield on Cost: [Holdings](holdings.md). The return of each position against
+What you own on the end date, as a table or as a map.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-positions-holdings" data-carousel-interval="5000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
+  <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="positions-holdings-table" data-title="📋 Table" alt="The Positions tab on Portfolio, table view: one row per asset and broker with its value, weight, P&L and yield columns">
+  <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-holdings-map" data-title="🗺️ Map" alt="The Positions tab on Portfolio, map view">
+</div>
+
+The columns, the Yield on Cost and how to read them: [Holdings](holdings.md). The return of each position against
 the portfolio: [Return of the positions](return-chart.md).
 
 ## 📈 Period — what each position earned {: #performance }
 
-What each position earned in the period, and what belongs to no position: [Period](period.md).
+What each position earned in the period, as a table or as a chart.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-positions-period" data-carousel-interval="5000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
+  <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="positions-performance-table" data-title="📈 Table" alt="The Positions tab on Period, table view: one row per position of the period with its Period P&L split into unrealized change, sales, income and fees">
+  <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-performance-map" data-title="📊 Map" alt="The Positions tab on Period, map view">
+</div>
+
+The columns, and what belongs to no position: [Period](period.md).
 
 ## 🔬 Lots Analysis (FIFO / LIFO) {: #fifo-lots-analysis }
 
-The lots behind one position, in FIFO or LIFO: [Lots Analysis](lots.md), and its
-[five blocks](lot-blocks.md).
+The lots behind one position, in FIFO or LIFO.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="fifo-lots-panel" alt="The Lots Analysis panel of one asset: its warnings folded at the top, the Avg. Cost / Market Price chart with a bubble per lot, and the Lot life & custody bars below" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+How to open it and choose the method: [Lots Analysis](lots.md); what each of its
+[five blocks](lot-blocks.md) shows.
 
 ---
 

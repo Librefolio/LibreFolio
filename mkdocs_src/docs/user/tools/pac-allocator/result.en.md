@@ -1,4 +1,4 @@
-# 📊 Reading the result {: #reading-the-result }
+# 📊 5. Reading the result {: #reading-the-result }
 
 A calculated plan opens with a header: the scenario date, the valuation currency, the draft revision and the backend
 version, then a row of badges. Point at a badge, tap it or focus it to read what it means.
@@ -125,3 +125,7 @@ The same applies in the steps: the sums of the limits, **Check the limits**, **M
 
 - 🧮 **[PAC allocator](index.md)** — overview of the planner
 - 🧠 **[Strategy and calculation](strategy.md)** — the score and the target fidelity
+
+<nav class="lf-step-nav" markdown>
+[← 4. Strategy and calculation](strategy.md){ .lf-step-nav__prev }
+</nav>

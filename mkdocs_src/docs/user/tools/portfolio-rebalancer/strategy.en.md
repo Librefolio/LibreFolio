@@ -1,4 +1,4 @@
-# 🧠 Strategy and calculation
+# 🧠 3. Strategy and calculation
 
 How much the plan may spend to get closer to the targets, the last check before the calculation, and what the engine does with it.
 
@@ -101,6 +101,7 @@ searches run in turns, so the wait can be longer.
 
 ---
 
-## 🔗 Next
-
-- 📊 **[Reading the result](result.md)**
+<nav class="lf-step-nav" markdown>
+[← 2. Routing and targets](routing-targets.md){ .lf-step-nav__prev }
+[4. Reading the result →](result.md){ .lf-step-nav__next }
+</nav>

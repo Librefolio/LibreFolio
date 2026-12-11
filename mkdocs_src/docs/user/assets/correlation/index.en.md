@@ -4,15 +4,7 @@ The **Correlation** tab of the [Assets page](../index.md) asks the Risk tab's qu
 
 Open it from **Assets** in the sidebar, then the **Correlation** tab in the toolbar. A selection has no weights, so the tab shows percentages and ratios, never money: for your own money, see the Dashboard's [Risk tab](../../dashboard/risk/index.md).
 
-Each page below follows one pattern: what it answers, a screenshot, its tools and how to read them.
-
-- 🧺 **[Building the Selection](#building-the-selection)** — which assets are compared
-- 🕸️ **[Correlation](matrix.md){: #correlation }** — which of them move together
-- 📉 **[How Much Did Each of These Hurt?](hurt.md){: #how-much-did-each-hurt }** — the losses of each one
-- 📈 **[How Did Each One Move?](move.md){: #how-did-each-move }** — the best moments of each one, and what its days were like
-- ⚖️ **[What Did Each of These Pay for Its Risk?](paid.md){: #what-did-each-pay }** — risk against return, and [choosing the benchmark](paid.md#choosing-the-benchmark){: #choosing-the-benchmark }
-- ⏮️ **[What If…?](what-if.md){: #what-if }** — a past episode, replayed
-- 🚩 **[Notices and Missing Data](#each-section-speaks-for-itself)** — what the data lacked
+Each question below has its own page, with its tools and how to read them.
 
 ---
 
@@ -35,6 +27,66 @@ The card at the top answers *which assets are compared?* Each chip is one select
 - **The counter** — *3 in the analysis, of 42 that can be analysed* — counts the selected assets being analysed, out of all those that could be over the period set in the toolbar.
 - **A dashed chip** cannot be analysed in this period: it stays selected, but out of the results. **An amber chip** is analysed, with a warning. Hover or tap a chip to read why.
 - **If the period leaves some assets without prices**, an amber strip offers **Use the period in which all have prices**, which moves the page's dates to fit them all.
+
+---
+
+## 🕸️ Correlation {: #correlation }
+
+Which of the selected assets move together.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="risk" data-name="lab-correlation" alt="The Correlation section with five assets: the triangular matrix with its legend, the five order buttons and the type, sector and region badges; The most alike pairs RE Loan Roma with RE Loan Milano at 0.94, near-identical, and The ones that offset is empty" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+The matrix, its order buttons and the two lists of pairs: [Correlation](matrix.md)
+
+---
+
+## 📉 How Much Did Each of These Hurt? {: #how-much-did-each-hurt }
+
+The losses of each asset, side by side.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="risk" data-name="lab-hurt-table" alt="The How much did each of these hurt? table: one row per asset with Bad day, Bad month, Worst fall and how long it lasted, Below peak now and Rise to peak" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+The columns and how to read them: [How Much Did Each of These Hurt?](hurt.md)
+
+---
+
+## 📈 How Did Each One Move? {: #how-did-each-move }
+
+The best moments of each asset, and what its days were like.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="risk" data-name="lab-move-table" alt="The How did each one move? table: one row per asset with Best day, Best 30 days and Largest rally with their dates, Gains / losses, Positive days and Semi-dev." style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+The columns and how to read them: [How Did Each One Move?](move.md)
+
+---
+
+## ⚖️ What Did Each of These Pay for Its Risk? {: #what-did-each-pay }
+
+Risk against return, asset by asset, and against a benchmark.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="risk" data-name="lab-risk-return" alt="What did each of these pay for its risk? with S&P 500 as the benchmark: its tinted row opening the table, the period line, and the chart with the asset circles, the benchmark's diamond and the dashed line" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+The table, the chart and [choosing the benchmark](paid.md#choosing-the-benchmark){: #choosing-the-benchmark }: [What Did Each of These Pay for Its Risk?](paid.md)
+
+---
+
+## ⏮️ What If…? {: #what-if }
+
+A past episode, replayed on each asset.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="risk" data-name="lab-replay" alt="What if…? after Run replay: the box of assets left out, grouped by reason, with the button that replays the shorter period, above the table with Return and Effect" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+Choosing the episode and reading the result: [What If…?](what-if.md)
 
 ---
 
