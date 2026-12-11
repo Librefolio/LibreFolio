@@ -2,7 +2,7 @@
 
 El VaR condicional toma el relevo exactamente donde se detiene el valor en riesgo: mide la pérdida media en los casos en que el umbral de valor en riesgo se superó de hecho.
 
-[Valor en riesgo](value-at-risk.md) dice **dónde comienza la cola**. Esta cifra dice **cuán profunda es**. Esa es toda la diferencia, y por eso esta es la cifra con la que abre la sección.
+[Valor en riesgo](value-at-risk/index.md) dice **dónde comienza la cola**. Esta cifra dice **cuán profunda es**. Esa es toda la diferencia, y por eso esta es la cifra con la que abre la sección.
 
 ---
 
@@ -50,7 +50,7 @@ La magnitud de la antigua subestimación se midió en alrededor del **0,27%** en
 
     El cálculo actual es el estimador coherente de Acerbi y Tasche (Rockafellar y Uryasev): la suma de las $k = \lfloor m \rfloor$ peores pérdidas más la fracción $m - k$ de la siguiente, dividida por $m = (1 - \text{confianza}) \times T$.
 
-La cifra del umbral también se desplaza, aunque bajo una condición mucho más estrecha: el [valor en riesgo](value-at-risk.md) que se reporta junto a esta cifra cambia solo cuando el número de observaciones es divisible de la manera que exige el nivel de confianza, y cuando lo hace, salta una observación completa en lugar de desplazarse ligeramente. La regla, y cómo comprobar un caso concreto, se expone en [qué cambia la corrección](value-at-risk.md#what-the-correction-changes). Son dos cambios distintos que coinciden en el tiempo: este afecta a cómo se promedia la cola, no a dónde comienza.
+La cifra del umbral también se desplaza, aunque bajo una condición mucho más estrecha: el [valor en riesgo](value-at-risk/index.md) que se reporta junto a esta cifra cambia solo cuando el número de observaciones es divisible de la manera que exige el nivel de confianza, y cuando lo hace, salta una observación completa en lugar de desplazarse ligeramente. La regla, y cómo comprobar un caso concreto, se expone en [qué cambia la corrección](value-at-risk/order-statistic.md#what-the-correction-changes). Son dos cambios distintos que coinciden en el tiempo: este afecta a cómo se promedia la cola, no a dónde comienza.
 
 ---
 
@@ -72,7 +72,7 @@ Interprete esta cifra como *lo grave que resulta cuando las cosas van mal* — e
 
 !!! warning "Sigue acotada por la historia que se le proporcionó"
 
-    Promediar la cola no hace aparecer pérdidas que la cartera nunca experimentó. Si la ventana no contiene ningún episodio severo, la cola que promedia es leve: la medida informará con honestidad sobre una historia que simplemente no ha sido puesta a prueba. Una [Repetición histórica](historical-replay.md) o un [Choque hipotético](hypothetical-shock.md) es la forma en que un escenario fuera de la ventana entra en el análisis.
+    Promediar la cola no hace aparecer pérdidas que la cartera nunca experimentó. Si la ventana no contiene ningún episodio severo, la cola que promedia es leve: la medida informará con honestidad sobre una historia que simplemente no ha sido puesta a prueba. Una [Repetición histórica](historical-replay/index.md) o un [Choque hipotético](hypothetical-shock.md) es la forma en que un escenario fuera de la ventana entra en el análisis.
 
 !!! warning "Describe la severidad, no la probabilidad"
 
@@ -82,8 +82,8 @@ Interprete esta cifra como *lo grave que resulta cuando las cosas van mal* — e
 
 ## 🔗 Relacionados {: #related }
 
-- 📉 **[Valor en riesgo](value-at-risk.md)** — el umbral más allá del cual promedia esta cifra
+- 📉 **[Valor en riesgo](value-at-risk/index.md)** — el umbral más allá del cual promedia esta cifra
 - 📉 **[Caída máxima](max-drawdown.md)** — la peor caída acumulada a lo largo de la trayectoria
 - 📊 **[Volatilidad](volatility.md)** — dispersión en ambas direcciones, en lugar de solo la cola de pérdidas
 - ⚡ **[Choque hipotético](hypothetical-shock.md)** — un escenario que la historia observada nunca contuvo
-- 🧪 **[Calidad de datos](data-quality.md)** — la ventana de la que se extrajo la cola
+- 🧪 **[Calidad de datos](data-quality/index.md)** — la ventana de la que se extrajo la cola

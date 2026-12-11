@@ -279,6 +279,29 @@
    "security-tab",
    "server-caches",
    "what-each-setting-does"
+  ],
+  "configuration_accounts": [
+   "accounts",
+   "configuration-accounts-and-asset-search",
+   "enabled-providers",
+   "initial-admin",
+   "login-limit",
+   "login-limit-off",
+   "optional-web-search-for-new-assets",
+   "provider-order",
+   "related",
+   "untrusted-proxy-warning",
+   "user-limit",
+   "user-limit-over"
+  ],
+  "email_troubleshooting": [
+   "configuration-problems",
+   "email-when-it-does-not-work",
+   "logs",
+   "related",
+   "security",
+   "sending-errors",
+   "troubleshooting"
   ]
  }
 }

@@ -65,12 +65,12 @@ Nunca en el archivo:
 - 🔑 `secrets/`: una [copia de seguridad segura](secure.md#secure) solo incluye la clave que generó LibreFolio, `secrets/instance.key`, nunca una clave que hayas establecido tú con `LIBREFOLIO_INSTANCE_KEY` o `LIBREFOLIO_INSTANCE_KEY_FILE` («La clave de instancia» en [Variables de entorno](../configuration/index.md));
 - 📝 `logs/` y `scheduler_state.json` (la última ejecución de las sincronizaciones programadas);
 - 💾 `backups/`, donde LibreFolio [guarda las copias de seguridad que crea](kept.md#kept-backups), y `.restore/`, la carpeta de trabajo de una restauración;
-- ⚙️ la configuración: `.env` y las variables de entorno, incluidos los ajustes de [correo electrónico](../email.md), que solo existen en el entorno.
+- ⚙️ la configuración: `.env` y las variables de entorno, incluidos los ajustes de [correo electrónico](../email/index.md), que solo existen en el entorno.
 
 ### 🧭 Qué hay que tener en cuenta {: #what-follows }
 
 - 🔒 **Mantenla privada.** Un archivo sin cifrar contiene los datos de todos los usuarios, no cifrados: guárdalo, junto con todas sus copias, con la misma privacidad que el servidor. Uno [seguro](secure.md#secure) solo se abre con su contraseña: mantén la contraseña aparte del archivo.
-- ⚙️ **Lleva tu configuración contigo.** Guarda una copia de tu `.env` junto con los archivos: en otra instalación, vuelve a establecer las opciones que necesites, incluidas las de correo electrónico ([Dónde vive la configuración](../email.md#where-it-lives)).
+- ⚙️ **Lleva tu configuración contigo.** Guarda una copia de tu `.env` junto con los archivos: en otra instalación, vuelve a establecer las opciones que necesites, incluidas las de correo electrónico ([Dónde vive la configuración](../email/index.md#where-it-lives)).
 - 🏠 **Cualquier instalación puede aceptarla**, desde Configuración o desde la línea de comandos, si ejecuta la misma versión de LibreFolio o una más reciente, sea quien sea que haya creado el archivo.
 
 ---
@@ -111,7 +111,7 @@ En una instancia que alguien aloja para ti, la línea de comandos está en su se
 - 📂 **[Estructura del sistema de archivos](../filesystem.md)** — El directorio de datos, `secrets/` y una copia hecha a mano
 - 🐳 **[Instalación con Docker](../../user/installation.md)** — Instalar LibreFolio y actualizarlo
 - 👥 **[Usuarios e invitaciones](../users/index.md)** — Reactivar o eliminar cuentas y enviar nuevos enlaces
-- 📧 **[Correo electrónico](../email.md)** — Las variables de correo electrónico, que ningún archivo contiene
+- 📧 **[Correo electrónico](../email/index.md)** — Las variables de correo electrónico, que ningún archivo contiene
 - 📝 **[Variables de entorno](../configuration/index.md)** — «La clave de instancia» y todas las opciones de `.env`
 - 🧑‍💻 Para desarrolladores: **[Restaurar una copia de seguridad](../../developer/architecture/security/backup-restore.md#backup-restore)** — El intercambio, el diario, la reversión y el reinicio
 - 🧑‍💻 Para desarrolladores: **[Copias de seguridad seguras (`.lfbk`)](../../developer/architecture/security/secure-backups.md#secure-backups)** — El sobre, la contraseña y la clave de instancia que incluye una copia de seguridad segura

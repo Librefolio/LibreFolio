@@ -30,7 +30,7 @@ où :
 
 ## 🏦 Le taux sans risque {: #risk-free-rate }
 
-Depuis la version 1.4, le lecteur définit **un taux annuel fixe**, dans le champ de taux de chaque page d'analyse des risques : sous la ligne de période de l'onglet Risque d'un actif unique, à côté du sélecteur d'indice de référence sur les autres pages. Il vaut 0 % tant qu'il n'a pas été défini. La valeur est conservée dans le navigateur, par compte, et accompagne chaque requête : le backend ne stocke rien.
+Le lecteur définit **un taux annuel fixe**, dans le champ de taux de chaque page d'analyse des risques : sous la ligne de période de l'onglet Risque d'un actif unique, à côté du sélecteur d'indice de référence sur les autres pages. Il vaut 0 % tant qu'il n'a pas été défini. La valeur est conservée dans le navigateur, par compte, et accompagne chaque requête : le backend ne stocke rien.
 
 ### 🎯 Un seul seuil pour toutes les mesures de rendement excédentaire {: #one-threshold }
 

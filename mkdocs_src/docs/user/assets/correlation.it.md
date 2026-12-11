@@ -24,7 +24,7 @@ La scheda in alto risponde a *quali asset vengono confrontati?* Ogni chip è un 
 
 **Strumenti mostrati**
 
-- **Verifica di idoneità** — se un asset ha abbastanza prezzi nel periodo per essere analizzato → [Qualità dei dati](../../financial-theory/technical-analysis/risk-metrics/data-quality.md)
+- **Verifica di idoneità** — se un asset ha abbastanza prezzi nel periodo per essere analizzato → [Qualità dei dati](../../financial-theory/technical-analysis/risk-metrics/data-quality/index.md)
 
 **Come leggerlo**
 
@@ -168,7 +168,7 @@ Questa sezione risponde a *come ha attraversato ciascuno di questi un vero episo
 
 **Strumenti mostrati**
 
-- **Replay storico** — il rendimento reale di ogni asset su un periodo passato → [Replay storico](../../financial-theory/technical-analysis/risk-metrics/historical-replay.md)
+- **Replay storico** — il rendimento reale di ogni asset su un periodo passato → [Replay storico](../../financial-theory/technical-analysis/risk-metrics/historical-replay/index.md)
 
 **Come leggerlo**
 
@@ -188,7 +188,7 @@ Quando qualcosa non va nei dati, la scheda lo dice una volta sola, subito sotto 
 
 **Strumenti mostrati**
 
-- **Qualità dei dati** — prezzi e tassi di cambio mancanti o obsoleti, e i risultati che rendono parziali → [Qualità dei dati](../../financial-theory/technical-analysis/risk-metrics/data-quality.md)
+- **Qualità dei dati** — prezzi e tassi di cambio mancanti o obsoleti, e i risultati che rendono parziali → [Qualità dei dati](../../financial-theory/technical-analysis/risk-metrics/data-quality/index.md)
 
 **Come leggerlo**
 
@@ -202,7 +202,7 @@ Quando qualcosa non va nei dati, la scheda lo dice una volta sola, subito sotto 
 
 ## 🔎 Buono a sapersi {: #reading-the-numbers }
 
-- **Un unico periodo per tutti gli asset.** Ogni valore copre gli stessi giorni per ogni asset selezionato, così le righe sono confrontabili. Un asset con una storia più breve accorcia quel periodo per tutti e i loro valori cambiano: è previsto → [Qualità dei dati](../../financial-theory/technical-analysis/risk-metrics/data-quality.md#alignment-what-missing-data-actually-costs)
+- **Un unico periodo per tutti gli asset.** Ogni valore copre gli stessi giorni per ogni asset selezionato, così le righe sono confrontabili. Un asset con una storia più breve accorcia quel periodo per tutti e i loro valori cambiano: è previsto → [Qualità dei dati](../../financial-theory/technical-analysis/risk-metrics/data-quality/alignment.md#alignment-what-missing-data-actually-costs)
 - **Un'unica valuta.** I rendimenti sono misurati nella tua **Valuta predefinita**, impostata nelle [Preferenze](../settings/preferences.md) (quella predefinita dell'istanza se non ne hai mai scelta una), movimenti dei tassi di cambio inclusi.
 - **Un trattino non è uno zero.** Non è stato possibile misurare il valore per quell'asset in questo periodo; passaci sopra il mouse o toccalo per leggere il motivo.
 - **Il tasso privo di rischio**, accanto a **Confronta con**, è ciò che potresti guadagnare senza assumere rischio: 0% finché non lo imposti, applicato quando premi Invio o lasci il campo. Sharpe e Sortino contano il rendimento al di sopra di esso; **Guadagni / perdite** e la semi-deviazione contano a partire da esso, e le loro frasi indicano il tasso usato. È un unico valore per ogni pagina di rischio. La ⓘ accanto suggerisce dove leggerne uno: il rendimento più recente di un titolo di Stato a breve termine → [Indice di Sharpe](../../financial-theory/technical-analysis/risk-metrics/sharpe-ratio.md)

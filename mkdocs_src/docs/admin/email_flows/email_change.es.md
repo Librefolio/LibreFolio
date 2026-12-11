@@ -41,7 +41,7 @@ No se reserva mientras espera. Si otra cuenta la toma primero, el enlace deja de
 
 ### 🚦 Límites {: #change-limits }
 
-Por cuenta: 5 correos de confirmación por hora, y «Enviar de nuevo» no antes de 60 segundos desde el último. Por bandeja de entrada nueva: 3 por hora, se escriba como se escriba la dirección ([Contraseñas olvidadas](forgot_password.md#forgot-password)). Por bandeja de entrada antigua: 3 avisos «se solicitó un cambio» por hora, aparte de los avisos de un cambio completado. Y el [límite por hora](../email.md) de la instancia. Superado un límite, se rechaza la solicitud (`429`, con la espera) y no se escribe nada.
+Por cuenta: 5 correos de confirmación por hora, y «Enviar de nuevo» no antes de 60 segundos desde el último. Por bandeja de entrada nueva: 3 por hora, se escriba como se escriba la dirección ([Contraseñas olvidadas](forgot_password.md#forgot-password)). Por bandeja de entrada antigua: 3 avisos «se solicitó un cambio» por hora, aparte de los avisos de un cambio completado. Y el [límite por hora](../email/index.md) de la instancia. Superado un límite, se rechaza la solicitud (`429`, con la espera) y no se escribe nada.
 
 ### ⚠️ Cuando el correo no sale {: #change-email-fails }
 
@@ -79,7 +79,7 @@ flowchart TD
 | | El aviso y la confirmación |
 | --- | --- |
 | **Destinatarios** | El aviso a la dirección antigua, luego la confirmación a la nueva. Cada uno va por su cuenta: si uno no puede salir, el otro sí sale, y ninguno deshace el cambio. |
-| **Lo que no dicen** | El aviso no muestra nada de la dirección nueva, ni siquiera el dominio; la confirmación, nada de la antigua. Ninguno tiene el nombre de usuario: ambos abren con un simple «Hola:» ([Notas de seguridad](../email_troubleshooting.md#security)). |
+| **Lo que no dicen** | El aviso no muestra nada de la dirección nueva, ni siquiera el dominio; la confirmación, nada de la antigua. Ninguno tiene el nombre de usuario: ambos abren con un simple «Hola:» ([Notas de seguridad](../email_troubleshooting/security.md#security)). |
 | **Lo que dice el aviso** | Que la dirección cambió. Si el propietario no hizo el cambio, puede que alguien esté usando su cuenta: debe cambiar la contraseña de inmediato si aún puede, y avisarte. Sin enlace. |
 | **Lo que dice la confirmación** | Que esta dirección es ahora la de la cuenta: inicia sesión con ella y recibe allí sus correos. A quien no tiene cuenta en la instancia se le dice que alguien escribió la dirección por error, y que te avise. Sin enlace. |
 | **Nombre de la instancia** | El host de `LIBREFOLIO_PUBLIC_URL`, con su puerto si lo tiene, o «LibreFolio» cuando la variable no está configurada o no se puede usar: sin enlace, el aviso no lo necesita. |

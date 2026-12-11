@@ -90,7 +90,7 @@ Poiché è misurato rispetto al picco corrente, il valore ha una sua asimmetria 
 
 !!! warning "Eredita la serie su cui è stato calcolato"
 
-    La serie sotto il picco è costruita dagli stessi rendimenti del resto dell'analisi, sulla stessa finestra di osservazione. Una finestra più corta può contenere solo i picchi che ha visto: un portafoglio analizzato su una finestra recente può apparire vicino al suo massimo semplicemente perché il picco più alto si trova prima della data di inizio. Ogni risultato pubblica la finestra utilizzata, il suo numero di osservazioni e la base su cui sono stati calcolati i rendimenti. Vedi [Qualità dei dati](data-quality.md).
+    La serie sotto il picco è costruita dagli stessi rendimenti del resto dell'analisi, sulla stessa finestra di osservazione. Una finestra più corta può contenere solo i picchi che ha visto: un portafoglio analizzato su una finestra recente può apparire vicino al suo massimo semplicemente perché il picco più alto si trova prima della data di inizio. Ogni risultato pubblica la finestra utilizzata, il suo numero di osservazioni e la base su cui sono stati calcolati i rendimenti. Vedi [Qualità dei dati](data-quality/index.md).
 
 ---
 
@@ -99,4 +99,4 @@ Poiché è misurato rispetto al picco corrente, il valore ha una sua asimmetria 
 - 📉 **[Drawdown massimo](max-drawdown.md)** — la peggior caduta registrata, la sua durata e il suo stato di recupero
 - 🩹 **[Indice di Ulcer](ulcer-index.md)** — profondità e persistenza combinate in un'unica cifra
 - 📊 **[Volatilità](volatility.md)** — quanto oscilla il portafoglio, indipendentemente da qualsiasi picco
-- 🧪 **[Qualità dei dati](data-quality.md)** — la finestra e le osservazioni da cui è stato letto il drawdown
+- 🧪 **[Qualità dei dati](data-quality/index.md)** — la finestra e le osservazioni da cui è stato letto il drawdown

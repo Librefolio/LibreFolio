@@ -78,4 +78,4 @@ The template renders the feature group in this exact order:
 
 - ⚙️ **[Backend FIFO Lot Engine](../../../../backend/transactions/fifo_lot_engine/index.md)**
 - 🧮 **[Backend Lots Analysis Service](../../../../backend/transactions/lots_analysis_service/index.md)**
-- 📚 **[FIFO Lot Analysis Theory](../../../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md)**
+- 📚 **[FIFO Lot Analysis Theory](../../../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md)**

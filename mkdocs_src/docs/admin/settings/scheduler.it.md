@@ -20,7 +20,7 @@ Server spento o in sospensione all'ora della sincronizzazione: la sincronizzazio
 
 | Campo | Predefinito | Cosa imposta |
 |---|---|---|
-| **Fuso orario** | `UTC` | Il fuso orario degli orari e dei giorni seguenti; accanto, l'orologio UTC del server. Prima del primo salvataggio della pianificazione, `LIBREFOLIO_DEFAULT_TIMEZONE` **nel file `.env`** decide, se impostata; dal primo salvataggio, il tuo valore ha la precedenza, anche quando è di nuovo `UTC` ([Variabili d'ambiente](../configuration_accounts.md#accounts)). |
+| **Fuso orario** | `UTC` | Il fuso orario degli orari e dei giorni seguenti; accanto, l'orologio UTC del server. Prima del primo salvataggio della pianificazione, `LIBREFOLIO_DEFAULT_TIMEZONE` **nel file `.env`** decide, se impostata; dal primo salvataggio, il tuo valore ha la precedenza, anche quando è di nuovo `UTC` ([Variabili d'ambiente](../configuration_accounts/sign_ups.md#accounts)). |
 | **Aggiorna ogni** | 10 minuti | Ogni quanto vengono aggiornati i prezzi correnti, da 1 a 1440 minuti. |
 | **Orari di sincronizzazione** | `06:00`, `23:00` | Quando viene eseguita la sincronizzazione dello storico; **Aggiungi orario** aggiunge uno slot. |
 | **Giorni di sincronizzazione** | Da lun a sab | I giorni della sincronizzazione dello storico. |

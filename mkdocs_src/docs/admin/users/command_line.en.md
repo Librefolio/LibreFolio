@@ -1,7 +1,7 @@
 # 💻 Users from the Command Line {: #manage-users }
 
 The `user` commands of `dev.py` manage accounts and invitations on the server: for a server without a browser, or to
-go past the [user limit](../configuration_accounts.md#user-limit). In the app, the same work is in
+go past the [user limit](../configuration_accounts/user_limit.md#user-limit). In the app, the same work is in
 **Settings › Administration › Users** ([Users & Invitations](index.md)).
 
 **Where:** on the host, or in Docker with the server running: the first or the second form of
@@ -49,7 +49,7 @@ pipenv run ./dev.py user list
     - `A username must be 3 to 50 characters long`;
     - `Username already taken`;
     - `Email already registered`: another account has that address, or the address is another account's username ([`user set-email`](#set-email)), in any capitals.
-- 📏 At the [user limit](../configuration_accounts.md#user-limit), `user create` warns `The instance is at its limit (LIBREFOLIO_MAX_USERS: 5 of 5 places taken): the command line creates the account anyway`, then creates the account: the command line is how you go past the limit.
+- 📏 At the [user limit](../configuration_accounts/user_limit.md#user-limit), `user create` warns `The instance is at its limit (LIBREFOLIO_MAX_USERS: 5 of 5 places taken): the command line creates the account anyway`, then creates the account: the command line is how you go past the limit.
 
 ---
 
@@ -67,10 +67,10 @@ The command prints a link that works once, for 7 days: send it to the person, wh
 
 - 👑 `--admin`: the new account is an administrator; without it, a regular one.
 - ✉️ `--email`: only a note of whom the invitation is for; the person can sign up with another address.
-- 🌐 With [`LIBREFOLIO_PUBLIC_URL`](../configuration_accounts.md#accounts) set, the link is complete (`https://librefolio.example.com/invite#token=…`). Without it, the command prints the path only, `/invite#token=…`, and reminds you to put the address of the server in front of it (`http://192.168.1.10:6040`). If the variable is set but is not an `http://` or `https://` address, the reminder says `LIBREFOLIO_PUBLIC_URL is not valid (…)`, with the reason. This holds for every link on this page.
+- 🌐 With [`LIBREFOLIO_PUBLIC_URL`](../configuration_accounts/sign_ups.md#accounts) set, the link is complete (`https://librefolio.example.com/invite#token=…`). Without it, the command prints the path only, `/invite#token=…`, and reminds you to put the address of the server in front of it (`http://192.168.1.10:6040`). If the variable is set but is not an `http://` or `https://` address, the reminder says `LIBREFOLIO_PUBLIC_URL is not valid (…)`, with the reason. This holds for every link on this page.
 - 🔒 The secret part comes after `#`: browsers never send it to the server, so it does not end up in the server or proxy logs. Send the link whole.
 - 🚪 Invitations work with **Registration** **Open** or **By invitation**. With **Closed**, the command stops with `Registration is disabled: invitations cannot be created` and exits with `1`; the links already sent do not work either.
-- 📏 An invitation takes a place of the [user limit](../configuration_accounts.md#user-limit) until it is used, revoked or expired. At the limit, the command warns, then creates the invitation anyway.
+- 📏 An invitation takes a place of the [user limit](../configuration_accounts/user_limit.md#user-limit) until it is used, revoked or expired. At the limit, the command warns, then creates the invitation anyway.
 - ⏳ No command cancels an invitation: a link nobody used expires after 7 days. Sooner, **Revoke** in the [Users](account_links.md#account-links) tab, or through the API: `GET /api/v1/users/account-links` lists every account link with its state, `DELETE /api/v1/users/account-links/<id>` revokes an open one.
 
 ---
@@ -91,9 +91,9 @@ pipenv run ./dev.py user activate <username>
 - ⏱️ `reset` ends the open sessions: every device is signed out at its next request. To lock someone out for good, `deactivate`: activating the account again does not bring its old sessions back.
 - 🔗 `reset` also cancels any [reset link](#reset-link) still open for the account, whoever created it.
 - 👑 `deactivate` refuses the last active administrator: `User '<username>' is the last active administrator: promote or activate another administrator first`, exit `1`.
-- 📏 At the [user limit](../configuration_accounts.md#user-limit), `activate` of a deactivated account warns `… the command line reactivates the account anyway`, then reactivates it. No warning for an account that already holds its place: one waiting for its email with a live link, or the initial administrator waiting for its setup link.
-- 📬 With email verification on, `activate` lets an account waiting for its email in at once and `deactivate` ends the wait: either way its verification links stop working (*Email Verification* in [Email](../email.md)).
-- 🏁 On the [initial administrator](../configuration_accounts.md#initial-admin) still waiting for its setup link, `reset` and `activate` set it up without the link and end the wait for good. Its setup links are invalidated, the one of `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` included, and neither [`user setup-link`](#setup-link) nor a new `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` gives it another one.
+- 📏 At the [user limit](../configuration_accounts/user_limit.md#user-limit), `activate` of a deactivated account warns `… the command line reactivates the account anyway`, then reactivates it. No warning for an account that already holds its place: one waiting for its email with a live link, or the initial administrator waiting for its setup link.
+- 📬 With email verification on, `activate` lets an account waiting for its email in at once and `deactivate` ends the wait: either way its verification links stop working (*Email Verification* in [Email](../email/index.md)).
+- 🏁 On the [initial administrator](../configuration_accounts/initial_admin.md#initial-admin) still waiting for its setup link, `reset` and `activate` set it up without the link and end the wait for good. Its setup links are invalidated, the one of `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` included, and neither [`user setup-link`](#setup-link) nor a new `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` gives it another one.
     - `activate` alone leaves an active account whose password nobody knows, until `reset` or a [reset link](#reset-link) gives it one;
     - `reset` alone leaves it inactive, until you step in with `activate`.
 - 🚫 On that same waiting administrator, `deactivate` sets nothing up: it cancels the setup link, as [**Cancel setup link**](waiting.md#cancel-setup) does in the app. It prints `✅ User '<username>' deactivated`; every setup link of the account is invalidated, the one of `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` included.
@@ -125,7 +125,7 @@ The command prints a link: the person opens it and chooses the new password them
 pipenv run ./dev.py user setup-link
 ```
 
-The command prints a new setup link for the administrator created from `LIBREFOLIO_ADMIN_EMAIL` at the first start ([The Initial Administrator](../configuration_accounts.md#initial-admin)), as long as nobody has used theirs: they open it, choose the password and are signed in. Use it when the link has expired, got lost or was cancelled.
+The command prints a new setup link for the administrator created from `LIBREFOLIO_ADMIN_EMAIL` at the first start ([The Initial Administrator](../configuration_accounts/initial_admin.md#initial-admin)), as long as nobody has used theirs: they open it, choose the password and are signed in. Use it when the link has expired, got lost or was cancelled.
 
 - ⏱️ The link works once, for 72 hours. The earlier setup links are invalidated, the one of `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` included.
 - 🚫 After a cancellation — **Cancel setup link** in [Users & Invitations](waiting.md#cancel-setup), or `user deactivate` on the waiting administrator — the administrator still waits: this command gives it a new link.
@@ -186,7 +186,7 @@ pipenv run ./dev.py user demote <username>
 A demotion signs the account out of every device.
 
 - 👑 `demote` refuses the last active administrator: `User '<username>' is the last active administrator: promote another user first`, exit `1`.
-- 🏁 `demote` also refuses the [initial administrator](../configuration_accounts.md#initial-admin) still waiting for its setup link, which keeps its role until then: `User '<username>' is the initial administrator waiting for its setup: it keeps its role until then; deactivate it to cancel its setup link, or delete it from Settings › Administration › Users`, exit `1`, changing nothing.
+- 🏁 `demote` also refuses the [initial administrator](../configuration_accounts/initial_admin.md#initial-admin) still waiting for its setup link, which keeps its role until then: `User '<username>' is the initial administrator waiting for its setup: it keeps its role until then; deactivate it to cancel its setup link, or delete it from Settings › Administration › Users`, exit `1`, changing nothing.
     - To cancel its link: `user deactivate` ([above](#reset-a-password-or-lock-an-account)).
     - To remove the account: [delete it in the app](delete.md#delete), with no demotion first.
 

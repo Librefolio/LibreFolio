@@ -57,4 +57,4 @@ and the tie-breaks never fully removed the ambiguity. The final rule across FIFO
 |------|
 | `backend/app/services/financial_math/fifo/eligibility.py`, `backend/app/services/financial_math/fifo/engine.py` |
 | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/fifo-engine/v4-fee_tax_integration/hig-level-analysis-v5.md` §8-9 |
-| `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.en.md` §"Income Allocation Across Lots" |
+| `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/income-allocation.en.md` §"Income Allocation Across Lots" |

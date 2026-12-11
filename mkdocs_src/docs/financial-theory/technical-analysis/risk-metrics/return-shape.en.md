@@ -20,7 +20,12 @@ On the Risk tab the series is the scope's: the time-weighted return on a portfol
 
 !!! info "Two reference points"
 
-    The day-counting measures — the best day, the share of positive days, the average up and down day, the positive streak — count around **zero**: a gain is a return above $0$. Gains against losses (Omega) and the semi-deviation count around the reader's **risk-free rate**, the one threshold of every «excess» measure (see *The Risk-Free Rate* on the [Sharpe Ratio](sharpe-ratio.md) page). At the default rate of 0% the two reference points coincide.
+    - **Around zero**: the day-counting measures — the best day, the share of positive days, the average up and down
+      day, the positive streak. A gain is a return above $0$.
+    - **Around the reader's risk-free rate**: gains against losses (Omega) and the semi-deviation, like every «excess»
+      measure — see [The Risk-Free Rate](sharpe-ratio.md#risk-free-rate).
+
+    At the default rate of 0% the two reference points coincide.
 
 Throughout the page, $r_1, \dots, r_N$ are the period returns and $W_0 = 1,\ W_t = \prod_{s \le t}(1 + r_s)$ is the compounded growth index the [Max Drawdown](max-drawdown.md) walks.
 
@@ -44,11 +49,23 @@ $$
 R^{(n)}_{best} = \max_{k} \prod_{i=k}^{k+n-1} (1 + r_i) - 1
 $$
 
-The best compounded stretch of 30 calendar days the series actually went through, with the first and the last date of it. It is read from the windows of the 30-day [Value at Risk](value-at-risk.md) (`best_horizon`, the twin of its `worst_horizon`): the 30 days are converted into $n = \max(1, \operatorname{round}(30 f / 365))$ observations at the series' [observed annualization factor](observed-annualization.md) $f$ — 21 on a series quoted on trading days, 30 on one quoted every calendar day — and every run of $n$ consecutive returns is compounded. On equal windows the earliest is reported.
+The best compounded stretch of 30 calendar days the series actually went through, with the first and the last date of
+it. It is read from the windows of the 30-day [Value at Risk](value-at-risk/index.md) (`best_horizon`, the twin of its
+`worst_horizon`).
+
+The 30 days are converted into $n = \max(1, \operatorname{round}(30 f / 365))$ observations at the series'
+[observed annualization factor](observed-annualization.md) $f$ — 21 on a series quoted on trading days, 30 on one
+quoted every calendar day — and every run of $n$ consecutive returns is compounded. On equal windows the earliest is
+reported.
 
 It is **not floored**: in a period in which every 30-day stretch lost, the best one lost too, and the figure is negative. That is the truth of the period, not a missing value.
 
-**Blank** when the 30-day Value at Risk itself is unavailable — fewer than 20 compounded windows, that is $N < n + 19$ returns. There is no warning code of its own: the answer that would carry the window is the one reporting insufficient history. The windows overlap, so the caveat on the [Value at Risk page](value-at-risk.md#limitations) applies here as well.
+**Blank** when the 30-day Value at Risk itself is unavailable — fewer than 20 compounded windows, that is $N < n + 19$
+returns. There is no warning code of its own: the answer that would carry the window is the one reporting insufficient
+history.
+
+The windows overlap, so the caveat on the [Value at Risk page](value-at-risk/index.md#limitations) applies here as
+well.
 
 ---
 
@@ -58,7 +75,11 @@ $$
 \text{Rally} = \max_{t} \left( \frac{W_t}{\min_{s < t} W_s} - 1 \right)
 $$
 
-The largest rise from a low to a **later** high, measured on the same compounded index as the [Max Drawdown](max-drawdown.md) — the twin of the worst fall. The result carries the date of the low, the date of the high and the calendar days between them; on equal rallies the earliest is reported. The low can be the index's starting point, the day before the first return.
+The largest rise from a low to a **later** high, measured on the same compounded index as the
+[Max Drawdown](max-drawdown.md) — the twin of the worst fall.
+
+The result carries the date of the low, the date of the high and the calendar days between them; on equal rallies the
+earliest is reported. The low can be the index's starting point, the day before the first return.
 
 Because it is measured on returns, a deposit is not a rally: on a portfolio the index is the time-weighted return, which money moving in and out does not raise.
 
@@ -94,7 +115,11 @@ where $N_{+}$ and $N_{-}$ are the numbers of gaining and losing observations. Ea
 
 ## 🔁 The Longest Positive Streak {: #positive-streak }
 
-The longest run of **consecutive** observations with a gain, with its first and last date. A day at exactly zero breaks the run; on equal runs the earliest is reported. The length is counted in observations of the series — on a series quoted on trading days, the weekend between Friday and Monday does not break a streak, because it holds no observation.
+The longest run of **consecutive** observations with a gain, with its first and last date. A day at exactly zero breaks
+the run; on equal runs the earliest is reported.
+
+The length is counted in observations of the series: on a series quoted on trading days, the weekend between Friday and
+Monday does not break a streak, because it holds no observation.
 
 **Blank** with no gaining observation at all (warning `best_realization_undefined`).
 
@@ -108,7 +133,12 @@ ADD = \frac{1}{N} \sum_{t=1}^{N} DD_t,
 DD_t = \frac{W_t - \max_{\tau \le t} W_\tau}{\max_{\tau \le t} W_\tau}
 $$
 
-The average drawdown: the mean of the underwater curve, on the same compounded index as the [Max Drawdown](max-drawdown.md), the [Ulcer Index](ulcer-index.md) and the drawdown quantiles. Where the maximum reports the single deepest point, this averages **every** day — so it is the measure of a period spent under water, not of one bad fall. It is a non-positive number; the sum runs over the index's starting point too, where the drawdown is zero, but is divided by the number of returns $N$ — the same divisor the Ulcer Index uses.
+The average drawdown: the mean of the underwater curve, on the same compounded index as the
+[Max Drawdown](max-drawdown.md), the [Ulcer Index](ulcer-index.md) and the drawdown quantiles. Where the maximum reports
+the single deepest point, this averages **every** day — the measure of a period spent under water, not of one bad fall.
+
+It is a non-positive number. The sum runs over the index's starting point too, where the drawdown is zero, but is
+divided by the number of returns $N$ — the same divisor the Ulcer Index uses.
 
 **Never blank**: a series that never fell below a previous peak reports $0$.
 
@@ -144,7 +174,11 @@ $$
 
 $K$ is the **Pearson kurtosis** of the returns, from population moments — the value SciPy returns as `kurtosis(x, fisher=False)` with its default biased estimator, not the excess kurtosis $K - 3$. A normal distribution has $K = 3$, so the figure reads **1×** on a bell curve. `extreme_day_ratio()` computes it.
 
-The app reads the figure as *how much more often very large days, up or down, came than a bell curve would give*. That is the intuition, and the direction is right, but it is not a literal ratio of counts: kurtosis is the weight of the fourth power of the deviations relative to the squared variance, so it measures how much of the dispersion sits in the **tails** rather than near the mean.
+The app reads the figure as *how much more often very large days, up or down, came than a bell curve would give*.
+
+That is the intuition, and the direction is right, but it is not a literal ratio of counts: kurtosis is the weight of
+the fourth power of the deviations relative to the squared variance, so it measures how much of the dispersion sits in
+the **tails** rather than near the mean.
 
 - **1×** — tails like a normal distribution of the same volatility
 - **above 1×** — fatter tails: large moves, in either direction, carry more of the variance than a bell curve would allow; daily equity returns typically sit well above 1
@@ -189,4 +223,4 @@ On the Correlation tab's table each of these is one warning naming the assets it
 - 📊 **[Sortino Ratio](sortino-ratio.md)** — the semi-deviation and its convention
 - 📉 **[Max Drawdown](max-drawdown.md)** — the curve the rally and the average drawdown walk
 - 🔻 **[Worst Realization](worst-realization.md)** — the twin of the best day
-- 📉 **[Value at Risk](value-at-risk.md)** — the 30-day windows the best 30 days are read from
+- 📉 **[Value at Risk](value-at-risk/index.md)** — the 30-day windows the best 30 days are read from

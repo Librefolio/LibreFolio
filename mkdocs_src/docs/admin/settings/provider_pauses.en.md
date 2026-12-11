@@ -41,10 +41,17 @@ Restart LibreFolio. With Docker Compose, run `docker compose up -d`.
 | Where | During a pause |
 | --- | --- |
 | 🕐 [Market data scheduler](scheduler.md#market-data-scheduler) | The assets and FX pairs of a paused provider are **deferred**: neither updated nor failed, and their job is **Partial**. The job runs again when the first of those pauses ends, or at its regular time if that comes first. How **Scheduler Status** and the **Scheduler Execution Log** show it: [Read the scheduler log](scheduler.md#read-the-scheduler-log). |
-| 💰 Live prices, in the Assets list and on an asset's page | The last stored price stays, with no new message.<br>When every asset the page asks about has its provider paused, the page asks again by itself only once the first of those pauses is over; while one provider still answers, the refresh goes on and LibreFolio does not call the paused ones.<br>After a refresh that fails, the next one waits twice as long, and so on up to ten minutes, until one works again. |
+| 💰 Live prices, in the Assets list and on an asset's page | The last stored price stays, with no new message. How the page refreshes: below the table. |
 | 🔌 **Test Configuration**, in the asset dialog | ⚠️ *Paused for too many requests until …*, with the time the pause ends; the test still passes. See [Connect a price provider](../../user/assets/create-edit/index.md). |
 | 🔎 Asset search | A paused provider returns no result until its pause ends; the others answer as usual. |
 | 💱 Exchange rates | A paused provider counts as a route that failed: a pair with another route gets its rate there, as when a central bank does not answer ([Provider Configuration](../../user/fx/detail/provider.md)). Otherwise the scheduler defers the pair, as it does an asset. |
+
+How a page with live prices refreshes during a pause:
+
+- when every asset the page asks about has its provider paused, the page asks again by itself only once the first of
+  those pauses is over;
+- while one provider still answers, the refresh goes on, and LibreFolio does not call the paused ones;
+- after a refresh that fails, the next one waits twice as long, and so on up to ten minutes, until one works again.
 
 ---
 

@@ -27,7 +27,7 @@ Qualunque sia il risultato, tranne per un indirizzo che non è tale, puoi copiar
     LIBREFOLIO_PUBLIC_URL=https://librefolio.example.com
     ```
 
-    Il pannello parte da lì: «Account e registrazioni» in [Variabili d'ambiente](../configuration_accounts.md#accounts). Anche la [riga di comando](command_line.md) lo antepone ai link che stampa.
+    Il pannello parte da lì: «Account e registrazioni» in [Variabili d'ambiente](../configuration_accounts/sign_ups.md#accounts). Anche la [riga di comando](command_line.md) lo antepone ai link che stampa.
 
 ---
 
@@ -41,6 +41,6 @@ Condizione: email **Pronta** e `LIBREFOLIO_PUBLIC_URL` impostato su un indirizzo
 | **Lingua** | **Lingua dell'email**: la **Lingua predefinita** dell'istanza, a meno che tu non ne scelga un'altra | La lingua dell'account |
 
 - 🌐 **Il link nell'email inizia con `LIBREFOLIO_PUBLIC_URL`**, qualunque cosa mostri l'**Indirizzo del server** sopra: la finestra di dialogo lo dice.
-- 📨 **Il risultato** è nella finestra di dialogo: *Inviato a …* con l'indirizzo e la lingua dell'email, e un promemoria che il destinatario dovrebbe controllare anche la cartella spam se non arriva; oppure il motivo per cui l'email non è partita ([Errori di invio](../email_troubleshooting.md#sending-errors)).
+- 📨 **Il risultato** è nella finestra di dialogo: *Inviato a …* con l'indirizzo e la lingua dell'email, e un promemoria che il destinatario dovrebbe controllare anche la cartella spam se non arriva; oppure il motivo per cui l'email non è partita ([Errori di invio](../email_troubleshooting/sending.md#sending-errors)).
 
 Regole e limiti: [Link inviati da un amministratore](../email_flows/admin_links.md#admin-links).

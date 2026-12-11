@@ -26,9 +26,9 @@ Quanto denaro hanno prodotto i tuoi investimenti nel periodo selezionato? La sch
 
 **Metriche mostrate**
 
-- **P&L periodo** — il numero grande: $\text{NAV}_{\text{fine}} - \text{NAV}_{\text{inizio}} - \text{Flussi netti}$, dove i flussi netti sono il capitale che hai fatto entrare o uscire → [P&L periodo](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md)
+- **P&L periodo** — il numero grande: $\text{NAV}_{\text{fine}} - \text{NAV}_{\text{inizio}} - \text{Flussi netti}$, dove i flussi netti sono il capitale che hai fatto entrare o uscire → [P&L periodo](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md)
 - **La riga sottostante** — per esempio `-1.141 € (-1,95%)`: di quanto si è mosso il tuo P&L totale da ieri, e quella variazione in percentuale del valore del portafoglio di ieri (pannello sotto)
-- **Variazione non realizzata** — come si sono mosse nel periodo la plusvalenza o la minusvalenza non realizzate delle tue posizioni, effetto cambio incluso → [P&L periodo](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md)
+- **Variazione non realizzata** — come si sono mosse nel periodo la plusvalenza o la minusvalenza non realizzate delle tue posizioni, effetto cambio incluso → [P&L periodo](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md)
 - **Vendite** — la plusvalenza o minusvalenza realizzata delle vendite del periodo, rispetto al prezzo medio di carico delle unità vendute. Una rettifica che rimuove unità non ha valore: qui conta come una vendita senza ricavo, una perdita pari a quanto sono costate quelle unità (vedi [Rettifiche in uscita](../../financial-theory/instruments/transaction-types/adjustment.md#outgoing-adjustments)) → [Prezzo medio di carico (PMC)](../../financial-theory/technical-analysis/performance-metrics/weighted-average-cost.md)
 - **Proventi** — quanto ti hanno pagato i tuoi asset e la tua liquidità: dividendi, interessi (cedole e interessi P2P inclusi) e [Rewards](../../financial-theory/instruments/transaction-types/reward.md) al loro valore al momento dell'incasso; il suo tooltip riporta le tre cifre → [Dividendi e interessi](../../financial-theory/instruments/transaction-types/dividend-interest.md)
 - **Commissioni e imposte** — commissioni e imposte registrate come transazioni; passa il mouse sulla riga per la ripartizione → [Commissioni e imposte](../../financial-theory/instruments/transaction-types/fee.md)
@@ -36,7 +36,7 @@ Quanto denaro hanno prodotto i tuoi investimenti nel periodo selezionato? La sch
 **Come leggerla**
 
 - **Il verde è un guadagno, il rosso una perdita** — e un deposito o un prelievo non rientrano in nessuna delle due categorie.
-- **Le quattro righe spiegano il numero grande.** Ciò che non riescono a vedere finisce nella [Vista del periodo](positions/period.md): quello che i tassi di cambio hanno fatto alla liquidità che detieni in un'altra valuta appare lì come **Effetto cambio sulla liquidità**, una riga per ogni broker la cui liquidità è stata mossa dai cambi. Quando consideri solo alcuni dei tuoi broker, i titoli trasferiti da o verso un broker fuori dalla tua selezione contano al loro valore di mercato del giorno: il guadagno che hanno prodotto presso l'altro broker appare come **Trasferimenti a valore di mercato**, una riga per ogni broker coinvolto ([come funziona](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md#transfers-at-market-value)). Il resto — per esempio asset che si spostano tra due dei tuoi broker il primo o l'ultimo giorno — è l'**Altro / residuo di riconciliazione**.
+- **Le quattro righe spiegano il numero grande.** Ciò che non riescono a vedere finisce nella [Vista del periodo](positions/period.md): quello che i tassi di cambio hanno fatto alla liquidità che detieni in un'altra valuta appare lì come **Effetto cambio sulla liquidità**, una riga per ogni broker la cui liquidità è stata mossa dai cambi. Quando consideri solo alcuni dei tuoi broker, i titoli trasferiti da o verso un broker fuori dalla tua selezione contano al loro valore di mercato del giorno: il guadagno che hanno prodotto presso l'altro broker appare come **Trasferimenti a valore di mercato**, una riga per ogni broker coinvolto ([come funziona](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/other-effects.md#transfers-at-market-value)). Il resto — per esempio asset che si spostano tra due dei tuoi broker il primo o l'ultimo giorno — è l'**Altro / residuo di riconciliazione**.
 - **La barra più lunga** è la riga che ha influito di più sul tuo risultato.
 
 ??? info "📏 La riga sotto il numero grande — come si calcola"
@@ -70,7 +70,7 @@ C'è una riga 📈 per ogni valuta, euro compreso, e una riga 💱 per ogni valu
     - 💱 **Tasso di cambio USD → EUR**: 500 × 0,75 − 400 = **−25,00 €** — il dollaro ha perso valore rispetto all'euro;
     - insieme, la **variazione non realizzata**: 550 × 0,75 − 400 = **+12,50 €**.
 
-🔗 **Teoria**: [Variazione non realizzata per valuta](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md#unrealized-change-by-currency) — le formule dietro ogni riga
+🔗 **Teoria**: [Variazione non realizzata per valuta](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/by-currency.md#unrealized-change-by-currency) — le formule dietro ogni riga
 
 ---
 
@@ -112,8 +112,8 @@ Quanto vale il tuo portafoglio alla fine del periodo, e quanto ha guadagnato da 
 - **La riga sottostante** — per esempio `-1.141 € (-1,95%)`: il tuo P&L totale dall'inizio e, tra parentesi, il ROI, cioè il P&L totale in percentuale del capitale che hai conferito (pannello sotto)
 - **Valore di mercato** — quanto valgono ai prezzi di mercato gli asset che detieni → [NAV / Patrimonio netto](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)
 - **Valore di acquisto** — quanto ti sono costate le posizioni che detieni ancora, ogni acquisto al tasso di cambio della propria data → [Valore contabile](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/book-value.md)
-- **Liquidità** — la liquidità presso i tuoi broker; passaci sopra il mouse per separare il capitale versato dai rendimenti ottenuti → [Pool di liquidità](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md#three-pool-cash-model)
-- **Capitale versato (periodo)** — depositi meno prelievi nel periodo, verde a destra e rosso a sinistra; passaci sopra il mouse per i totali → [Capitale versato](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md)
+- **Liquidità** — la liquidità presso i tuoi broker; passaci sopra il mouse per separare il capitale versato dai rendimenti ottenuti → [Pool di liquidità](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/cash-pools.md#three-pool-cash-model)
+- **Capitale versato (periodo)** — depositi meno prelievi nel periodo, verde a destra e rosso a sinistra; passaci sopra il mouse per i totali → [Capitale versato](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)
 
 $$
 \text{P}\&\text{L totale} = \text{Patrimonio netto} - \text{Capitale conferito dall'inizio}

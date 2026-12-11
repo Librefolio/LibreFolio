@@ -81,7 +81,7 @@ Si legga la cifra come una profondità *tipica* piuttosto che come la peggiore �
 
 - **Zero significa non essere mai sotto un picco.** Un portafoglio che ha sempre e solo fatto nuovi massimi non ha alcuna serie di drawdown di cui parlare, e l'indice si riduce a $0$. Qualsiasi storia contenente un calo produce una cifra strettamente positiva.
 - **Più basso è meglio**, il che inverte l'abitudine di lettura del resto della famiglia dei drawdown. Qui un numero più grande è un'esperienza peggiore, senza alcun segno meno a segnalarlo.
-- **Legge la sequenza, non la distribuzione.** Rimescolare i rendimenti osservati lascia intatti il [Value at Risk](value-at-risk.md) e il [VaR condizionale](conditional-value-at-risk.md), ma ricostruisce da zero la serie dei drawdown e può spostare questa cifra di molto. Appartiene alla metà dipendente dal percorso della sezione, insieme al [Drawdown massimo](max-drawdown.md) e al [Drawdown attuale](current-drawdown.md).
+- **Legge la sequenza, non la distribuzione.** Rimescolare i rendimenti osservati lascia intatti il [Value at Risk](value-at-risk/index.md) e il [VaR condizionale](conditional-value-at-risk.md), ma ricostruisce da zero la serie dei drawdown e può spostare questa cifra di molto. Appartiene alla metà dipendente dal percorso della sezione, insieme al [Drawdown massimo](max-drawdown.md) e al [Drawdown attuale](current-drawdown.md).
 
 ---
 
@@ -108,4 +108,4 @@ Si legga la cifra come una profondità *tipica* piuttosto che come la peggiore �
 - 📉 **[Drawdown a rischio](drawdown-at-risk.md)** — un quantile della stessa serie di drawdown, invece della sua radice della media dei quadrati
 - 🌊 **[Drawdown a rischio condizionale](conditional-drawdown-at-risk.md)** — la severità della coda dei drawdown oltre quel quantile
 - 📊 **[Volatilità](volatility.md)** — dispersione dei rendimenti, che non ha memoria del picco
-- 🧪 **[Qualità dei dati](data-quality.md)** — la finestra e il numero di osservazioni su cui è stata costruita la serie
+- 🧪 **[Qualità dei dati](data-quality/index.md)** — la finestra e il numero di osservazioni su cui è stata costruita la serie

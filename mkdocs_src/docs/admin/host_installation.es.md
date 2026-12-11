@@ -122,7 +122,7 @@ Resultado: LibreFolio responde en `http://localhost:6040`. El primer inicio comp
 
 **Dónde:** navegador, `http://localhost:6040`, enlace **Regístrate aquí** debajo del formulario de inicio de sesión.
 
-Resultado: la primera cuenta registrada se convierte en administrador. Para gestionar usuarios desde la terminal, consulta [Herramientas de línea de comandos](cli_tools/index.md). Para que LibreFolio cree el administrador por sí mismo en su primer inicio, consulta [El administrador inicial](configuration_accounts.md#initial-admin).
+Resultado: la primera cuenta registrada se convierte en administrador. Para gestionar usuarios desde la terminal, consulta [Herramientas de línea de comandos](cli_tools/index.md). Para que LibreFolio cree el administrador por sí mismo en su primer inicio, consulta [El administrador inicial](configuration_accounts/initial_admin.md#initial-admin).
 
 ---
 

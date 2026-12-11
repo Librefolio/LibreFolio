@@ -2,7 +2,7 @@
 
 **Dove:** la categoria indicata nella scheda **Impostazioni globali**.
 
-**Nel file `.env`**, due variabili decidono, se impostate, solo finché non salvi l'impostazione per la prima volta: dal primo salvataggio, il tuo valore ha la precedenza, anche quando è di nuovo quello predefinito (`EUR`, `en`). Vedi [Variabili d'ambiente](../configuration_accounts.md#accounts).
+**Nel file `.env`**, due variabili decidono, se impostate, solo finché non salvi l'impostazione per la prima volta: dal primo salvataggio, il tuo valore ha la precedenza, anche quando è di nuovo quello predefinito (`EUR`, `en`). Vedi [Variabili d'ambiente](../configuration_accounts/sign_ups.md#accounts).
 
 ```env
 LIBREFOLIO_DEFAULT_CURRENCY=EUR

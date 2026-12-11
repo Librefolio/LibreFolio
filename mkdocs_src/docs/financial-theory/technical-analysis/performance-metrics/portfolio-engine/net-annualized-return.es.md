@@ -131,8 +131,8 @@ r_{\mathrm{ann}} =
 \operatorname{annualize}\left(\frac{\mathrm{PnL}_{period}}{\mathrm{CostOut}},\ t_{\mathrm{close}}-t_{\mathrm{start}}\right)
 $$
 
-- $C_s$ es el coste histórico, en $C^*$, de cada enajenación que cuenta el P&L realizado del periodo —una SELL, o un ADJUSTMENT saliente no vinculado a un desdoblamiento ([Motor de cartera — §8](index.md#8-realized-gain-loss)). Una enajenación excluida del P&L realizado no añade coste.
-- $C_m$ es el coste histórico que movió fuera cada traspaso a otro bróker del ámbito, cuando la fila contabiliza el tramo de ese traspaso: salió después de $t_{\mathrm{from}}$, llegó a más tardar en $t_{\mathrm{end}}$, y se conocen tanto su valor al llegar como el coste movido ([P&L período](period-pnl.md), decisión del desarrollador P22). El resultado de la fila recoge lo que hicieron esas unidades hasta su llegada (el ajuste de tramo), por lo que su coste pertenece a la base.
+- $C_s$ es el coste histórico, en $C^*$, de cada enajenación que cuenta el P&L realizado del periodo —una SELL, o un ADJUSTMENT saliente no vinculado a un desdoblamiento ([Motor de cartera — §8](period-contribution.md#8-realized-gain-loss)). Una enajenación excluida del P&L realizado no añade coste.
+- $C_m$ es el coste histórico que movió fuera cada traspaso a otro bróker del ámbito, cuando la fila contabiliza el tramo de ese traspaso: salió después de $t_{\mathrm{from}}$, llegó a más tardar en $t_{\mathrm{end}}$, y se conocen tanto su valor al llegar como el coste movido ([P&L período](period-pnl/index.md), decisión del desarrollador P22). El resultado de la fila recoge lo que hicieron esas unidades hasta su llegada (el ajuste de tramo), por lo que su coste pertenece a la base.
 - $V_a - C_a$ es, para cada uno de esos traspasos que la posición **recibió**, lo que sus unidades ganaron antes de llegar: su valor al llegar menos el coste histórico movido con ellas. El resultado de la fila hace que esas unidades partan de $V_a$ (el ajuste de tramo descuenta $V_a - C_a$), mientras que $C_s$ y $C_m$ llevan su coste histórico, de modo que la base suma la misma cantidad y también las cuenta por su valor al llegar (MF-A8). Así, $\mathrm{CostOut}$ no es solo coste histórico: para las unidades que recibió la posición, la base contiene su valor al llegar.
 - $t_{\mathrm{first\ opening}}$ es la primera adquisición de la posición en ese bróker: un traspaso la abre a su llegada allí, un desdoblamiento nunca lo hace. Es la primera de todas, no la del último lote, por lo que los días a cero entre dos cierres dentro del periodo permanecen en la ventana.
 - El numerador es el $\mathrm{PnL}_{period}$ completo de la fila: para una posición mantenida en $t_{\mathrm{from}}$, su $\Delta\mathrm{UGL}$ descuenta la ganancia/pérdida no realizada con la que empezó.
@@ -208,6 +208,6 @@ donde $t_{\mathrm{lot\ end}}$ es la fecha de cierre para lotes totalmente cerrad
 
 - 🧭 [Resolución de precios](price-resolution.md) — fuente de las valoraciones de mercado y de las originadas por operaciones
 - 📉 [ROI simple](roi.md) — contexto de rentabilidad principal y a nivel de posición
-- 📊 [P&L período](period-pnl.md) — descomposición del periodo
-- 🔬 [Análisis de lotes FIFO](../fifo-engine/fifo-lot-analysis.md) — métricas netas por lote
+- 📊 [P&L período](period-pnl/index.md) — descomposición del periodo
+- 🔬 [Análisis de lotes FIFO](../fifo-engine/fifo-lot-analysis/index.md) — métricas netas por lote
 - ⚙️ [Motor de cartera](index.md) — modelo matemático completo

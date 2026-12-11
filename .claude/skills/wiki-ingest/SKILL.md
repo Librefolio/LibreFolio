@@ -143,6 +143,15 @@ If `new_total > 0`, run the graphify `--update` pipeline from the repository roo
 
 This ensures newly ingested wiki pages become part of the graph's queryable knowledge.
 
+**Semantic extraction: model and pilot** (1.4 ingest, 10/12/2026):
+- Extraction sub-agents run on the default model (Opus), never Sonnet. On the same 22 wiki files Sonnet gave 33
+  nodes and 38 edges, Opus 81 and 312, at a similar token cost.
+- Run 1–2 pilot chunks first, and compare nodes and edges per source file with the old `graph.json`. Only then launch
+  the rest, at most one wave at a time on this machine.
+- A chunk in the semantic cache is never re-extracted by a later `--update`: a thin chunk stays thin until its cache
+  entries are removed.
+- AST, merge, clustering and viz run under `~/.cache/librefolio-test-tmp/heavy.sh`.
+
 ## Naming Conventions
 - Slugs: lowercase-kebab-case, `.md` extension
 - Decision pages: `{topic}-decision.md`
@@ -155,7 +164,9 @@ This ensures newly ingested wiki pages become part of the graph's queryable know
 - [ ] Source summary page created in `wiki/sources/`
 - [ ] Decisions, entities, concepts, problems captured
 - [ ] All new pages have YAML frontmatter (title, category, tags, related)
-- [ ] All new pages have `## Source files` table
+- [ ] All new pages have `## Source files` table, and `python3 LibreFolio_devWiki/check_source_paths.py` reports 0
+      missing paths (paths ignored by Git are listed apart and not counted)
+- [ ] The developer is «they/them» in every page, never he/his
 - [ ] `index.md` updated
 - [ ] `log.md` entry appended
 - [ ] No orphan pages (every new page linked from at least one other)

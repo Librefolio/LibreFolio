@@ -9,12 +9,12 @@ Les messages que LibreFolio envoie une fois l'e-mail opérationnel, flux par flu
 - la **confirmation** d'une nouvelle adresse demandée depuis le Profil ;
 - l'avis d'un **changement d'adresse**.
 
-L'e-mail doit d'abord fonctionner : les variables SMTP, l'onglet **E-mail** et l'e-mail de test se trouvent dans [E-mail](../email.md).
-Quand un message ne part pas : [E-mail : quand il ne fonctionne pas](../email_troubleshooting.md).
+L'e-mail doit d'abord fonctionner : les variables SMTP, l'onglet **E-mail** et l'e-mail de test se trouvent dans [E-mail](../email/index.md).
+Quand un message ne part pas : [E-mail : quand il ne fonctionne pas](../email_troubleshooting/index.md).
 
 ---
 
 ## 🔗 Associés {: #related }
 
-- 📄 **[E-mail](../email.md)** — Où vit la configuration, Les variables, Exemples, …
-- 📄 **[E-mail : quand il ne fonctionne pas](../email_troubleshooting.md)** — Quand il ne fonctionne pas, Notes de sécurité
+- 📄 **[E-mail](../email/index.md)** — Où vit la configuration, Les variables, Exemples, …
+- 📄 **[E-mail : quand il ne fonctionne pas](../email_troubleshooting/index.md)** — Quand il ne fonctionne pas, Notes de sécurité

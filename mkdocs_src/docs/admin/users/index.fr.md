@@ -35,7 +35,7 @@ L'onglet comporte trois parties : les **places** occupées, en haut ; les **Comp
 
 ## 🔗 Voir aussi {: #related }
 
-- 📝 **[Variables d'environnement](../configuration_accounts.md#accounts)** — « Comptes et inscriptions » : `LIBREFOLIO_MAX_USERS`, `LIBREFOLIO_REGISTRATION` et `LIBREFOLIO_PUBLIC_URL`
+- 📝 **[Variables d'environnement](../configuration_accounts/sign_ups.md#accounts)** — « Comptes et inscriptions » : `LIBREFOLIO_MAX_USERS`, `LIBREFOLIO_REGISTRATION` et `LIBREFOLIO_PUBLIC_URL`
 - ⚙️ **[Paramètres globaux](../settings/index.md)** — « Qui peut s'inscrire » : le paramètre **Inscription**
 - 🛠️ **[Outils en ligne de commande](../cli_tools/index.md)** — « Gérer les utilisateurs » : la plupart de ces tâches, sans navigateur
 - 👤 **[Profil](../../user/settings/profile/index.md)** — Votre propre compte et comment le supprimer
