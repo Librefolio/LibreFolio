@@ -75,6 +75,18 @@ Equality would require the portfolio to sit at its deepest point for the entire 
 
 ---
 
+## 🎛️ Signal Processing Equivalent — The RMS of the Underwater Curve {: #signal-processing-equivalent }
+
+The Ulcer Index is the **root-mean-square value** of the output of the
+[peak-hold detector](current-drawdown.md#signal-processing-equivalent): the drawdown series is squared, averaged over
+the $T$ observations and brought back to its units by the root.
+
+Where the [maximum drawdown](max-drawdown.md) reads
+the single deepest sample of that output, the RMS reads its energy: depth and duration together, with deep stretches
+weighing more than shallow ones because of the square.
+
+---
+
 ## 💡 Interpretation {: #interpretation }
 
 Read the figure as a *typical* depth rather than a worst one — duration-weighted, and expressed in the same units as the drawdowns it is built from.

@@ -16,6 +16,11 @@ Chart overlays that extract trend, momentum, volatility, volume, or risk informa
 - 📊 **[Volume](indicators/volume.md)** — OBV, MFI
 - ⚠️ **Risk** — Underwater Drawdown, Rolling Return, Rolling Volatility, Rolling Sharpe Ratio, Rolling Semi-deviation, Rolling Gains / Losses (Omega), Rolling Beta (Asset-only; concepts under [Risk Metrics](risk-metrics/index.md), the Rolling Return's under [Returns](../fundamentals/returns.md#rolling-return))
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-tree" alt="The indicator search of the asset chart, grouped by family"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 🎯 [Synthetic Benchmarks](synthetic-benchmarks/index.md)
 
 Mathematical reference curves overlaid on charts for comparison. Unlike indicators (computed *from* market data), benchmarks are generated purely from parameters:
@@ -23,6 +28,8 @@ Mathematical reference curves overlaid on charts for comparison. Unlike indicato
 - **[Linear Growth](synthetic-benchmarks/linear.md)** — Simple interest model
 - **[Compound Growth](synthetic-benchmarks/compound.md)** — Compound interest model
 - **[Sine Wave](synthetic-benchmarks/sine-wave.md)** — Cyclic reference for seasonality
+
+<!-- [Screenshot Placeholder: detail-chart-synthetic-benchmark — asset chart with a Compound Growth benchmark drawn over the price] -->
 
 ---
 

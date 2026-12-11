@@ -8,6 +8,13 @@ Bollinger Bands dynamically measure **volatility** and draw an adaptive "normali
 
 When the bands are wide, the market is volatile; when they squeeze together, a breakout is imminent. A price touching the upper band signals statistical exuberance; touching the lower band signals an abnormal dip.
 
+On the asset chart the bands are drawn over the price:
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-bollinger" alt="Asset chart with Bollinger Bands"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ---
 
 ## 🔢 Mathematical Formulas
