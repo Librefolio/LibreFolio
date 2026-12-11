@@ -22,7 +22,9 @@ At a new high-water mark the last wealth value *is* the running peak, so the rat
 
 !!! info "Underwater is decided with a tolerance"
 
-    A portfolio counts as underwater only when the current drawdown is negative **beyond a numerical tolerance**, not at every fraction of a cent below the peak. The tolerance exists to absorb floating-point noise, so that a value indistinguishable from the peak is treated as being at the peak. It is a guard against arithmetic artefacts, not a user-facing threshold below which a decline stops mattering.
+    A portfolio counts as underwater only when the current drawdown is negative **beyond a numerical tolerance**, not at every fraction of a cent below the peak.
+
+    The tolerance exists to absorb floating-point noise, so that a value indistinguishable from the peak is treated as being at the peak. It is a guard against arithmetic artefacts, not a user-facing threshold below which a decline stops mattering.
 
 On the asset chart the signal **Underwater Drawdown** draws this value for every date, on an axis of its own:
 
@@ -46,9 +48,13 @@ Four quantities describe the present position. Their behaviour when the portfoli
 
 Two of these deserve to be read carefully.
 
-**The duration is counted from the peak, not from the low point.** This is the same convention the maximum drawdown uses for its duration: the clock starts when the portfolio leaves its high-water mark, not when it stops falling. The decline is not a prelude to the loss — it is the loss happening — so the count covers the whole stretch spent below the peak. See [Recovery Time](max-drawdown.md#recovery-time) for the same reasoning applied to the worst episode.
+**The duration is counted from the peak, not from the low point.** This is the same convention the maximum drawdown uses for its duration: the clock starts when the portfolio leaves its high-water mark, not when it stops falling.
 
-**The current peak date is not the peak of the worst episode.** It is the most recent high-water mark, which the running peak moves forward every time the portfolio sets a new one. A portfolio at an all-time high therefore reports today's date and a zero-length drawdown; the peak that preceded the deepest historical fall belongs to [Max Drawdown](max-drawdown.md) and is published separately.
+The decline is not a prelude to the loss — it is the loss happening — so the count covers the whole stretch spent below the peak. See [Recovery Time](max-drawdown.md#recovery-time) for the same reasoning applied to the worst episode.
+
+**The current peak date is not the peak of the worst episode.** It is the most recent high-water mark, which the running peak moves forward every time the portfolio sets a new one.
+
+A portfolio at an all-time high therefore reports today's date and a zero-length drawdown; the peak that preceded the deepest historical fall belongs to [Max Drawdown](max-drawdown.md) and is published separately.
 
 ---
 
@@ -60,7 +66,11 @@ $$
 \text{Required gain} = \frac{1}{1 + DD} - 1 = \frac{-DD}{1 + DD}
 $$
 
-The two forms are the same expression — the second is the first with the fraction combined — and [Max Drawdown](max-drawdown.md) explains the asymmetry this creates, with the worked values. The second form is the one evaluated: on a small drawdown it keeps the gain precise, where the first loses digits by subtracting $1$ from a number very close to $1$. The remaining-to-peak figure and the [trough-to-peak gain](max-drawdown.md#recovery-time) of the maximum drawdown are computed by one shared function, so the two can never follow different formulas.
+The two forms are the same expression — the second is the first with the fraction combined — and [Max Drawdown](max-drawdown.md) explains the asymmetry this creates, with the worked values.
+
+The second form is the one evaluated: on a small drawdown it keeps the gain precise, where the first loses digits by subtracting $1$ from a number very close to $1$.
+
+The remaining-to-peak figure and the [trough-to-peak gain](max-drawdown.md#recovery-time) of the maximum drawdown are computed by one shared function, so the two can never follow different formulas.
 
 A total loss has no finite recovery gain: at $DD = -100\%$ the denominator $1 + DD$ is zero. The remaining-to-peak figure is then left without a number rather than given an infinite one, and the result carries a warning that says why.
 
@@ -79,7 +89,11 @@ A total loss has no finite recovery gain: at $DD = -100\%$ the denominator $1 + 
 
 The current drawdown answers *where am I, relative to my own best result?* — a question no return figure answers, because a return measures a journey between two chosen dates while this measures a distance from a peak the portfolio itself set.
 
-Read together, the four quantities describe a position rather than a score: **how far** below the peak, **since when**, and **how much** is still missing. The duration is often the more revealing of the two: a modest decline that has persisted for a long time is a different experience from a deeper one that opened last week, and the depth alone cannot tell them apart. That combination of depth and persistence is what the [Ulcer Index](ulcer-index.md) sets out to summarise in a single number.
+Read together, the four quantities describe a position rather than a score: **how far** below the peak, **since when**, and **how much** is still missing.
+
+The duration is often the more revealing of the two: a modest decline that has persisted for a long time is a different experience from a deeper one that opened last week, and the depth alone cannot tell them apart.
+
+That combination of depth and persistence is what the [Ulcer Index](ulcer-index.md) sets out to summarise in a single number.
 
 Because it is measured against the running peak, the figure has a built-in asymmetry of its own: it improves as the portfolio rises and resets to zero the moment a new peak is set, however slightly that peak is exceeded.
 
@@ -87,12 +101,12 @@ Because it is measured against the running peak, the figure has a built-in asymm
 
 ## 🎛️ Signal Processing Equivalent — A Peak-Hold Detector {: #signal-processing-equivalent }
 
-The running maximum $\max_{\tau \le t} V_\tau$ is a **peak-hold detector with infinite hold**: it follows the series
+The running maximum $\max_{\tau \le t} W_\tau$ is a **peak-hold detector with infinite hold**: it follows the series
 up, and when the series falls it holds the last peak without any decay. The chart signal **Underwater Drawdown**
 plots the series divided by that envelope, minus one:
 
 $$
-DD_t = \frac{V_t}{\max_{\tau \le t} V_\tau} - 1
+DD_t = \frac{W_t}{\max_{\tau \le t} W_\tau} - 1
 $$
 
 It is a causal, nonlinear filter with no window. The [Donchian channel](../indicators/donchian-channels.md) upper band
@@ -115,7 +129,9 @@ Its one option, **Full History** (on by default), looks for the peak in the whol
 
 !!! warning "It inherits the series it was computed on"
 
-    The underwater series is built from the same returns as the rest of the analysis, over the same observation window. A shorter window can only contain the peaks it saw: a portfolio analysed over a recent window may appear near its high simply because the higher peak lies before the start date. Each result publishes the window it used, its observation count, and the basis the returns were computed on. See [Data Quality](data-quality/index.md).
+    The underwater series is built from the same returns as the rest of the analysis, over the same observation window. A shorter window can only contain the peaks it saw: a portfolio analysed over a recent window may appear near its high simply because the higher peak lies before the start date.
+
+    Each result publishes the window it used, its observation count, and the basis the returns were computed on. See [Data Quality](data-quality/index.md).
 
 ---
 
