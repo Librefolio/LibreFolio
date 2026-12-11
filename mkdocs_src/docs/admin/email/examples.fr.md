@@ -121,7 +121,7 @@ Remplacez `smtp.example.com`, les adresses et le mot de passe par les vôtres, p
       refuse, l'e-mail de test et le journal signalent le refus ([Erreurs d'envoi](../email_troubleshooting/sending.md#sending-errors)).
     - La limite de LibreFolio est de 50 e-mails par heure par défaut : jusqu'à 1 200 par jour. Pour
       rester sous la limite personnelle, **dans `.env`**, ajoutez `LIBREFOLIO_SMTP_MAX_PER_HOUR=20`, soit 480 par
-      jour, et redémarrez. Le comptage est effectué par processus serveur : [Les variables](index.md#variables).
+      jour, et redémarrez. Le comptage est effectué par processus serveur : [Les variables](../configuration/email.md#variables).
     - Google révoque les mots de passe d'application lorsque vous changez le mot de passe de votre compte Google : créez-en un nouveau,
       écrivez-le à la place de l'ancien dans `.env` et redémarrez. Supprimer le mot de passe d'application, sur la page où
       vous l'avez créé, empêche également LibreFolio d'envoyer des e-mails.

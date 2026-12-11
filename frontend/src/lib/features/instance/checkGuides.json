@@ -63,11 +63,11 @@
     },
     "email.smtp": {
       "kind": "guide",
-      "path": "admin/email/#variables"
+      "path": "admin/configuration/email/#variables"
     },
     "email.smtp_encryption": {
       "kind": "guide",
-      "path": "admin/email/#encryption-modes"
+      "path": "admin/configuration/email/#encryption-modes"
     },
     "email.links": {
       "kind": "guide",
