@@ -35,7 +35,7 @@
  */
 import {existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-import {describe, expect, it, vi} from 'vitest';
+import {beforeAll, describe, expect, it, vi} from 'vitest';
 
 import {categoryColor} from '$lib/theme/chartCategories';
 import {familyShade, shadePoles} from '$lib/theme/chartShades';
@@ -409,12 +409,24 @@ describe('buildAllocationHierarchy — wired to the real colours (categoryColor,
     /**
      * `assetTypes.ts` reads the generated client at module load, so the import is dynamic, local to
      * this block, and follows a check that the file exists: a missing client is reported with the
-     * command that fixes it, never skipped.
+     * command that fixes it, never skipped (the block fails, its tests listed as skipped under it).
+     *
+     * The import is the block's setup, in `beforeAll` with a budget of its own, never in a test's 5 s:
+     * the module brings `generated.ts`, some 32 000 lines of schemas, and under the coverage build on a
+     * loaded machine its first import alone took more than 5 s.
      */
-    async function importTaxonomy() {
+    const IMPORT_BUDGET_MS = 60_000;
+    let taxonomy: {primaryAssetType: (type: string) => string; assetTypeFamily: (type: string) => string; ASSET_TYPES: string[]};
+
+    beforeAll(async () => {
         expect(existsSync(GENERATED_TS), "src/lib/api/generated.ts is absent, so assetTypes.ts cannot be imported and K's families cannot be built. Run `./dev.py api sync`.").toBe(true);
         const assetTypes = await import('$lib/utils/assetTypes');
-        return {primaryAssetType: assetTypes.primaryAssetType, assetTypeFamily: assetTypes.assetTypeFamily, ASSET_TYPES: [...assetTypes.ASSET_TYPES] as string[]};
+        taxonomy = {primaryAssetType: assetTypes.primaryAssetType, assetTypeFamily: assetTypes.assetTypeFamily, ASSET_TYPES: [...assetTypes.ASSET_TYPES] as string[]};
+    }, IMPORT_BUDGET_MS);
+
+    /** What the block's setup imported, a fresh copy of the enum for each test. */
+    async function importTaxonomy() {
+        return {...taxonomy, ASSET_TYPES: [...taxonomy.ASSET_TYPES]};
     }
 
     /** The members of `family` under `resolve`, read off the enum: its pure member first, then the others in enum order. */
