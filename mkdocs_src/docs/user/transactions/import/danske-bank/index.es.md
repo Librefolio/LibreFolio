@@ -73,7 +73,7 @@ Normalmente no hay nada que cambiar: **Leer como**, en el encabezado de la tarje
 
 ## 🗓️ Importa al menos una vez al año
 
-La exportación de valores solo se remonta un año, así que importa **al menos una vez al año**, y que cada nueva exportación de valores llegue hasta donde terminó la anterior. Los solapamientos no son problema: lo que LibreFolio ya tiene se oculta en la **Revisión** (*N ya en LibreFolio (ocultos)*) o llega desmarcado como [duplicado](../index.md#duplicate-detection). ¿Te has saltado más de un año? Consulta [Huecos](align-with-the-bank.md#gaps).
+La exportación de valores solo se remonta un año, así que importa **al menos una vez al año**, y que cada nueva exportación de valores llegue hasta donde terminó la anterior. Los solapamientos no son problema: lo que LibreFolio ya tiene se oculta en la **Revisión** (*N ya en LibreFolio (ocultos)*) o llega desmarcado como [duplicado](../index.md#duplicate-detection). ¿Te has saltado más de un año? Consulta [Huecos](../how-to/align-with-the-bank.md#gaps).
 
 !!! warning "Conjuntos importados con LibreFolio 1.2"
 
@@ -119,7 +119,16 @@ Una escisión (`Jakautuminen`) llega como **ajustes sin efectivo**: la línea an
 
 ## 🏦 Alinear con el banco
 
-Tras la **Revisión**, LibreFolio compara lo que tendrá con lo que declara el banco y propone las correcciones: [Alinear con el banco](align-with-the-bank.md).
+Tras la **Revisión**, LibreFolio compara lo que tendrá con lo que declara el banco y propone las correcciones: [Alinear con el banco](../how-to/align-with-the-bank.md).
+
+### 📅 Si tu extracto de la cuenta de efectivo empieza más tarde {: #cash-statement-starts-later }
+
+Si tu extracto de la cuenta de efectivo empieza **después** del primer día de tu exportación de valores, el punto de partida sigue cayendo en el día anterior a la exportación de valores y toma el saldo con el que empieza tu extracto de la cuenta de efectivo.
+
+- Una operación que hiciste antes de que empiece el extracto de la cuenta de efectivo y que se pagó dentro de él se importa como de costumbre, el día en que la hiciste.
+- Una operación ya pagada antes de que empiece el extracto de la cuenta de efectivo no está en el extracto de la cuenta de efectivo, así que no se puede importar una a una: un aviso la enumera y el detalle del conjunto la cuenta como *liquidada antes de que empiece el extracto de la cuenta de efectivo*. Su dinero ya está en el saldo con el que empieza el extracto de la cuenta de efectivo, por lo que acaba en el punto de partida, unos días antes del día en que la hiciste. Sus acciones también, cuando tus archivos demuestren la posición —un dividendo, por ejemplo—; de lo contrario, comprueba ese valor en la web del banco (consulta [Límites](../how-to/align-with-the-bank.md#limits)).
+
+Para que cada operación se importe en su propio día, exporta el extracto de la cuenta de efectivo desde el día anterior a la exportación de valores, como dice [Qué exportar](#what-to-export).
 
 ---
 
