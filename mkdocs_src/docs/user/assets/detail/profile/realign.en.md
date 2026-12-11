@@ -5,7 +5,10 @@ when you ask and saves what changed. Its tooltip says when they last read (*last
 it shows as an icon only, a circular arrow with a dot, so you do not mistake it for **Sync**. **Reload**, beside it,
 reads again what LibreFolio has stored, the profile included.
 
-<!-- [Screenshot Placeholder: assets/realign-window — the Realign window with its Enrichers section] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="realign-window" alt="The Realign window of an asset, with its Enrichers section"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 **Realign** opens a small window with the **Enrichers** section, the same as in the
 [**Sync All** window](#refresh-all), for this asset alone. It lists the asset's enrichers, marking one that is *not

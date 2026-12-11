@@ -2,7 +2,10 @@
 
 When someone has forgotten their password, send them a link to choose a new one by themselves. With email, they can also ask for one from the login page: [Forgotten Passwords](../email_flows/forgot_password.md#forgot-password).
 
-<!-- [Screenshot Placeholder: users-reset-link — the password-reset link dialog, with the link ready to copy] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="users-reset-link" alt="The password-reset link dialog, with the link ready to copy"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 

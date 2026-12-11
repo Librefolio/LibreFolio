@@ -29,7 +29,10 @@ Mathematical reference curves overlaid on charts for comparison. Unlike indicato
 - **[Compound Growth](synthetic-benchmarks/compound.md)** — Compound interest model
 - **[Sine Wave](synthetic-benchmarks/sine-wave.md)** — Cyclic reference for seasonality
 
-<!-- [Screenshot Placeholder: detail-chart-synthetic-benchmark — asset chart with a Compound Growth benchmark drawn over the price] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-chart-synthetic-benchmark" alt="An asset chart with a Compound Growth benchmark drawn over the price"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 

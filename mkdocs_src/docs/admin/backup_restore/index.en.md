@@ -52,7 +52,10 @@ Two commands check an archive and change nothing: `backup inspect` says whether 
 
 A restore replaces the data of the installation with the archive's: database and files, for every user. Both ways check the archive on a copy first and change nothing until you confirm; the next start of LibreFolio applies the restore.
 
-<!-- [Screenshot Placeholder: restore-card — the Restore an archive card of Settings › Administration › Backup, before an archive is chosen] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="restore-card" alt="The Restore an archive card of Settings › Administration › Backup, before an archive is chosen"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 | Where | Who | After confirming | Page |
 | --- | --- | --- | --- |
