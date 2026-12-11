@@ -587,6 +587,7 @@ plugins:
             "Per-Position Contribution": "Contributo per posizione"
             "Outgoing Adjustments": "Rettifiche in uscita"
             "Transfers in the Broker Lines": "Trasferimenti nelle linee dei broker"
+            "Filtered Views": "Viste filtrate"
             "Drawdown at Risk": "Drawdown a rischio"
             "Conditional Drawdown at Risk": "Drawdown a rischio condizionale"
             "Ulcer Index": "Indice di Ulcer"
@@ -1101,6 +1102,7 @@ plugins:
             "Per-Position Contribution": "Contribution par position"
             "Outgoing Adjustments": "Ajustements sortants"
             "Transfers in the Broker Lines": "Transferts dans les lignes des courtiers"
+            "Filtered Views": "Vues filtrées"
             "Drawdown at Risk": "Repli à risque"
             "Conditional Drawdown at Risk": "Repli à risque conditionnel"
             "Ulcer Index": "Indice d'Ulcer"
@@ -1615,6 +1617,7 @@ plugins:
             "Per-Position Contribution": "Contribución por posición"
             "Outgoing Adjustments": "Ajustes salientes"
             "Transfers in the Broker Lines": "Transferencias en las líneas de los brókers"
+            "Filtered Views": "Vistas filtradas"
             "Drawdown at Risk": "Caída en riesgo"
             "Conditional Drawdown at Risk": "Caída en riesgo condicional"
             "Ulcer Index": "Índice de Ulcer"
@@ -2116,6 +2119,7 @@ nav:
                       - Overview: financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md
                       - Outgoing Adjustments: financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/outgoing-adjustments.md
                       - Transfers in the Broker Lines: financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/broker-lines.md
+                      - Filtered Views: financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/filtered-views.md
                   - Timing Effect: financial-theory/technical-analysis/performance-metrics/portfolio-engine/timing-effect.md
                   - ROI: financial-theory/technical-analysis/performance-metrics/portfolio-engine/roi.md
                   - TWRR: financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md

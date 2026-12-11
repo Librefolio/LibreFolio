@@ -49,6 +49,10 @@ Events can be added manually via the **Data Editor** or **CSV Import**. Manual e
 
 ## 📈 Event Markers on the Chart
 
+<div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-events" alt="Asset detail chart with the event markers">
+</div>
+
 Events appear as **colored markers** on the interactive price chart. Each event type has a distinct color and shape: diamond for Interest, triangle for Dividend, rectangle for Price Adjustment, rounded rectangle for Maturity Settlement, arrow for Split. Hover over a marker to see full details (date, type, value, currency, notes).
 
 Double-clicking an event marker while the Data Editor is open will **scroll directly to that event's row** in the Events tab.

@@ -1,6 +1,8 @@
 # 📐 Period Contribution and Realized Gain/Loss
 
-## 📐 7. Period Contribution {: #7-period-contribution }
+## 📐 Period Contribution {: #7-period-contribution }
+
+*§7 of the [Portfolio Engine](index.md) model.*
 
 For period $[t_0, t_1]$, per-position $(a,b)$:
 
@@ -92,7 +94,9 @@ The rows are valued as the portfolio is, so the residual holds no valuation diff
 
 ---
 
-## 📐 8. Realized Gain/Loss {: #8-realized-gain-loss }
+## 📐 Realized Gain/Loss {: #8-realized-gain-loss }
+
+*§8 of the [Portfolio Engine](index.md) model.*
 
 On a disposal of $|q_s|$ units from position $(a,b)$ on date $t$ — a SELL, or an outgoing ADJUSTMENT not linked to a split:
 

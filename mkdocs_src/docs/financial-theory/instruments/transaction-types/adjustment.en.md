@@ -34,7 +34,9 @@ Imported examples: Intesa Sanpaolo `patrimonio` snapshots use positive `ADJUSTME
 
 !!! note "Promote to Transfer"
 
-    Two `ADJUSTMENT` rows with **opposite quantities**, **same asset**, and **different brokers** can be **promoted** to an Asset Transfer pair. This is useful when you initially recorded separate adjustments and later want to link them as a transfer. Neither row may be linked to an asset event, a split for instance: a transfer cannot carry that link, so LibreFolio neither suggests nor accepts such a promote.
+    Two `ADJUSTMENT` rows with **opposite quantities**, the **same asset** and **different brokers** can be **promoted** to an Asset Transfer pair: useful when you recorded two adjustments and later want to link them as a transfer.
+
+    Neither row may be linked to an asset event, such as a split: a transfer cannot carry that link, so LibreFolio neither suggests nor accepts the promote.
 
 ---
 
@@ -43,10 +45,15 @@ Imported examples: Intesa Sanpaolo `patrimonio` snapshots use positive `ADJUSTME
 Adjustments with positive quantity **increase** the lot count (FIFO). The cost basis
 for adjustment-created lots depends on whether a **Cost Basis Override** is provided:
 
-- **With override**: the specified value is used as the **per-unit acquisition cost** (WAC — Weighted Average Cost), in the cost basis's own currency, which is also the currency of the FIFO lot the adjustment opens (not the row's own currency, often empty since an adjustment moves no cash); an override of **zero** records a free acquisition, such as an airdrop
-- **Without override**: the FIFO lot opens at zero cost, but the average cost (WAC) treats the cost as **unknown**, not free: the units join the position without a cost, its WAC stays incomplete until the position is closed, the Dashboard shows its average cost and unrealized P&L as unavailable, and a data-quality warning names the asset (see [Cost Basis Override](../../technical-analysis/performance-metrics/weighted-average-cost.md#cost-basis-override))
+- **With override**: the value is the **per-unit acquisition cost** (WAC — Weighted Average Cost), in the cost basis's own currency. An override of **zero** records a free acquisition, such as an airdrop.
+    - The FIFO lot the adjustment opens takes that currency too, not the row's own, which is often empty since an adjustment moves no cash.
+- **Without override**: the FIFO lot opens at zero cost, but the average cost (WAC) treats the cost as **unknown**, not free ([Cost Basis Override](../../technical-analysis/performance-metrics/weighted-average-cost.md#cost-basis-override)):
+    - the units join the position without a cost, and its WAC stays incomplete until the position is closed;
+    - the Dashboard shows its average cost and unrealized P&L as unavailable, and a data-quality warning names the asset.
 
-A positive adjustment cannot be saved without a cost basis: enter one, or choose **Auto**, which stores the average cost of the position the units join. If that position holds no units on the date, or holds units none of which has a known cost, Auto refuses the row and saves nothing: enter the cost yourself. Two kinds of rows can still lack one: an adjustment linked to a **split**, which Auto saves without one because the split keeps the cost already held and spreads it over the new quantity, and rows saved before the cost basis became mandatory.
+A positive adjustment cannot be saved without a cost basis: enter one, or choose **Auto**, which stores the average cost of the position the units join. If that position holds no units on the date, or none with a known cost, Auto refuses the row: enter the cost yourself.
+
+An adjustment linked to a **split** is the one saved without a cost basis: the split keeps the cost already held and spreads it over the new quantity.
 
 !!! info "Per-unit value"
 
@@ -61,7 +68,8 @@ Adjustments with negative quantity **decrease** the position: units given away, 
 
 - **Capital and returns**: no capital leaves, so the adjustment is no flow for the [capital baseline](../../technical-analysis/performance-metrics/portfolio-engine/deposited-capital/outgoing-adjustments.md#outgoing-adjustments), TWRR or MWRR: the value of the units leaves the NAV, and the returns read it as a loss.
 - **Average cost**: the position gives up the average cost of those units, so the average cost (WAC) of what remains does not change.
-- **Realized**: the units leave at **zero**, so the adjustment realizes minus their cost, $-q \times \text{AverageCost}$ on the Dashboard. The lots consume the broker's open lots in the order of the [matching method](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md#fifo-or-lifo), as a sale does, and close them at zero: $q$ units taken from a lot realize $-q \times \text{LotUnitCost}$, with no proceeds.
+- **Realized**: the units leave at **zero**, so the adjustment realizes minus their cost, $-q \times \text{AverageCost}$ on the Dashboard.
+- **Lots**: the adjustment consumes the broker's open lots in the order of the [matching method](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md#fifo-or-lifo), as a sale does, and closes them at zero: $q$ units taken from a lot realize $-q \times \text{LotUnitCost}$, with no proceeds.
 
 To record units that left for money, use a **Sell**. The API refuses a cost basis on an outgoing adjustment (`costBasisNotAllowed`). An adjustment linked to a **split** is the exception: the split only spreads the cost already held over the new quantity, and realizes nothing.
 
@@ -76,11 +84,14 @@ To record units that left for money, use a **Sell**. The API refuses a cost basi
 
 ??? info "Data from an earlier version"
 
-    An outgoing adjustment saved by an earlier version may still hold a cost basis. It stays in the database and is ignored: the adjustment has no value.
+    - A positive adjustment saved by an earlier version may have no cost basis: its cost counts as unknown, as for any adjustment without an override.
+    - An outgoing adjustment saved by an earlier version may still hold a cost basis. It stays in the database and is ignored: the adjustment has no value.
 
 ### 🏦 Automatic Cost Basis on Transfers and Seeds
 
-When transferring assets between brokers, LibreFolio **automatically computes** the Cost Basis Override on the receiving side using the **Weighted Average Cost (WAC)** of the source broker's position. Broker-import seeds may set it directly from the source report instead. The value is always **per unit**, not the total position value; for a snapshot with total fiscal value \(C\) and quantity \(q\), plugins store:
+When you transfer assets between brokers, LibreFolio **automatically computes** the Cost Basis Override on the receiving side from the **Weighted Average Cost (WAC)** of the source broker's position. Broker-import seeds may set it from the source report instead.
+
+The value is always **per unit**, not the total position value; for a snapshot with total fiscal value \(C\) and quantity \(q\), plugins store:
 
 $$\text{Cost Basis Override} = \frac{C}{q}$$
 

@@ -37,7 +37,9 @@ Spending takes the returns first and the capital last; a withdrawal does the opp
 
 ---
 
-## 📐 6. Update Rules per Broker {: #6-three-pool-cash-model-per-broker-k_b-r_b-w }
+## 📐 Update Rules per Broker {: #6-three-pool-cash-model-per-broker-k_b-r_b-w }
+
+*§6 of the [Portfolio Engine](index.md) model.*
 
 $K$ and $R$ are maintained **per broker** $b$; $W$ is global, since what it holds has left the system entirely.
 
@@ -178,7 +180,7 @@ The CapitalBaseline stays €900 throughout: the exchange results are profit and
 
 ### 🔀 E — Cash From Outside the View {: #e-cash-from-outside-the-view }
 
-The view of broker $B$ alone; broker $A$ is outside it, so each cash transfer between them is an external flow of the view, as in [Filtered Views](deposited-capital/broker-lines.md#filtered-views).
+The view of broker $B$ alone; broker $A$ is outside it, so each cash transfer between them is an external flow of the view, as in [Filtered Views](deposited-capital/filtered-views.md#filtered-views).
 
 | Step | Tx at $B$ | $K$ | $R$ | $W$ | Cash |
 |------|-----------|-----|-----|-----|------|
