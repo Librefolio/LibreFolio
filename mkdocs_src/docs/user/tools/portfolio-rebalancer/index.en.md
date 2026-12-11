@@ -10,6 +10,8 @@ The **Portfolio rebalancer** answers one question:
 > Given what I already hold and the cash I bring in, which purchases bring my
 > whole portfolio as close as possible to its targets, and what do they cost?
 
+<!-- [Screenshot Placeholder: tools/rebalancer-result — the Portfolio rebalancer with a finished plan] -->
+
 Open **Tools** from the sidebar and click the Portfolio rebalancer card: it
 opens a guided planner. You describe a scenario step by step, press
 **Calculate plan**, and get a plan to evaluate. It is a simulation: nothing is

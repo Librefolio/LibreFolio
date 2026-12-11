@@ -5,6 +5,8 @@ when you ask and saves what changed. Its tooltip says when they last read (*last
 it shows as an icon only, a circular arrow with a dot, so you do not mistake it for **Sync**. **Reload**, beside it,
 reads again what LibreFolio has stored, the profile included.
 
+<!-- [Screenshot Placeholder: assets/realign-window — the Realign window with its Enrichers section] -->
+
 **Realign** opens a small window with the **Enrichers** section, the same as in the
 [**Sync All** window](#refresh-all), for this asset alone. It lists the asset's enrichers, marking one that is *not
 active on this instance* or still *to configure*, and has the **Timeout** field of the sync windows: how long your

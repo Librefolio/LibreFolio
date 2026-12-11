@@ -5,6 +5,8 @@ of reading a market price. Use it for savings accounts, term deposits, P2P or cr
 and bonds you follow by their accrued interest. In the **Provider** list it is called
 **Scheduled Investment Calculator**.
 
+<!-- [Screenshot Placeholder: assets/provider-scheduled-investment — Provider Assignment with the interest schedule of a term deposit] -->
+
 ## 🔍 What It Offers
 
 - ✅ **Current price** and **history**, calculated from your schedule: no website is queried, and

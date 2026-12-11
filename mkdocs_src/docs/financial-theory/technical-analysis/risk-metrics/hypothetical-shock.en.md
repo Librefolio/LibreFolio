@@ -76,7 +76,7 @@ asset class, check whether anything came back as unconfigured.
 A hypothetical shock is offered on the **Risk** tab of the Dashboard and of a broker's page, as the second tool of
 **What if…?**, and on the **Risk & Scenarios** tab of an asset's detail page, which mounts the same panel.
 
-The [Correlation tab](../../../user/assets/correlation.md#what-if) of the Assets page does not offer it: a selection has no
+The [Correlation tab](../../../user/assets/correlation/what-if.md) of the Assets page does not offer it: a selection has no
 weights to shock.
 
 A scenario is one click. Each named scenario — *Global risk-off*, *Equity crash*, *Banking crisis*, *European Union

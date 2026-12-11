@@ -29,7 +29,7 @@ Le sort d'une position écartée dépend de l'existence ou non de pondérations 
 
 Ce traitement mérite qu'on s'y arrête, car il n'est pas neutre. Écarter une position ne rend pas le portefeuille plus petit ; cela met cette fraction du portefeuille à plat. Dans un épisode où tout a chuté, une position de 10 % maintenue à plat constitue l'affirmation implicite qu'elle aurait été le meilleur actif que vous déteniez. Personne ne fait cette affirmation volontairement — le moteur l'applique de lui-même — c'est pourquoi le résultat nomme chaque position écartée, avec sa raison et sa part de la valeur.
 
-**Sur une sélection d'actifs sans pondérations** — l'[onglet Corrélation](../../../../user/assets/correlation.md) de la page Actifs — il n'y a pas de part de liquidités pour porter quoi que ce soit. L'actif est simplement omis : il n'obtient aucun rendement, et non un rendement nul, et les chiffres parlent pour les actifs rejoués. Une sélection n'a pas de composition à additionner, si bien que ces rendements par actif constituent la réponse entière.
+**Sur une sélection d'actifs sans pondérations** — l'[onglet Corrélation](../../../../user/assets/correlation/index.md) de la page Actifs — il n'y a pas de part de liquidités pour porter quoi que ce soit. L'actif est simplement omis : il n'obtient aucun rendement, et non un rendement nul, et les chiffres parlent pour les actifs rejoués. Une sélection n'a pas de composition à additionner, si bien que ces rendements par actif constituent la réponse entière.
 
 ---
 

@@ -51,7 +51,7 @@ L'asymétrie entre les dimensions mérite d'être connue plutôt que jugée : su
 
 ## 🖥️ Ce que montre le résultat {: #what-the-result-shows }
 
-Un choc hypothétique est proposé dans l'onglet **Risque** du Tableau de bord et de la page d'un courtier, comme deuxième outil de **Et si… ?**, ainsi que dans l'onglet **Risque et scénarios** de la page de détail d'un actif, qui affiche le même panneau. L'[onglet Corrélation](../../../user/assets/correlation.md#what-if) de la page Actifs ne le propose pas : une sélection n'a pas de poids à choquer.
+Un choc hypothétique est proposé dans l'onglet **Risque** du Tableau de bord et de la page d'un courtier, comme deuxième outil de **Et si… ?**, ainsi que dans l'onglet **Risque et scénarios** de la page de détail d'un actif, qui affiche le même panneau. L'[onglet Corrélation](../../../user/assets/correlation/what-if.md) de la page Actifs ne le propose pas : une sélection n'a pas de poids à choquer.
 
 Un scénario se lance en un clic. Chaque scénario nommé — *Aversion globale au risque*, *Krach actions*, *Crise bancaire*, *Choc Union européenne* — s'exécute dès qu'il est choisi, selon la dimension pour laquelle il est écrit. **Afficher le choc par catégorie** ouvre ses catégories, chacune avec son choc en pourcentage entier ; en modifier une écarte le scénario nommé, puisque ce qui est à l'écran n'est plus ce scénario, et **Exécuter le scénario** exécute celui qui a été modifié. Le résultat affiche :
 

@@ -7725,6 +7725,16 @@ test.describe('Gallery Screenshots', () => {
                 }
                 await expect(lossTable.getByTestId('risk-asset-set-l1-worstFall-days')).not.toHaveCount(0);
 
+                // How did each one move?: the twin of the loss table, one row per asset, the best day, the best 30 days and
+                // the largest rally measured for every one.
+                const move = panel.getByTestId('risk-asset-set-move-level');
+                const moveTable = move.getByTestId('risk-asset-set-move-table');
+                await expect(moveTable).toHaveAttribute('data-row-count', String(selection.length), {timeout: 30_000});
+                await expect(move.getByTestId('risk-asset-set-move-loading')).toHaveCount(0);
+                for (const column of ['bestDay', 'bestMonth', 'rally'] as const) {
+                    await expect(moveTable.locator(`[data-testid="risk-asset-set-move-${column}"][data-measured="true"]`), `${column} is not measured for every asset`).toHaveCount(selection.length);
+                }
+
                 // What did each of these pay for its risk?: the S&P 500 confirmed and its comparison back whole, the table
                 // opened by its tinted row, the period line, and the chart with its diamond and the line through it.
                 const paid = panel.getByTestId('risk-asset-set-paid');
@@ -7751,6 +7761,10 @@ test.describe('Gallery Screenshots', () => {
                 await frameFromTop(page, loss);
                 await settleShot(page, loss, 'the loss table');
                 await screenshot(page, viewport, lang, theme, 'risk', 'lab-hurt-table');
+
+                await frameFromTop(page, move);
+                await settleShot(page, move, 'the move table');
+                await screenshot(page, viewport, lang, theme, 'risk', 'lab-move-table');
 
                 // The section from its title when it fits on the screen, otherwise from the table's benchmark row.
                 await frameBlock(page, {first: paid, last: scatter, fallback: paidTable});
@@ -8235,6 +8249,44 @@ test.describe('Gallery Screenshots', () => {
                     'VaR threshold': histogram.getByTestId('risk-l1-histogram-cut'),
                 });
                 await screenshot(page, viewport, lang, theme, 'dashboard', 'risk-hurt');
+
+                await scrollBackToHeader(page);
+            });
+            expect(guard.syncs, 'a sync, a metadata refresh or a provider probe was started').toEqual([]);
+        });
+
+        test('dashboard risk how does it move - all languages and themes', async ({page}, testInfo) => {
+            // Eight combinations, each a fresh Dashboard load with the two base waves and the picker's verdicts. The block
+            // reads the same answer as How much can it hurt?, so it is in once the tab is idle. About 15 s a combination on a
+            // quiet lane. On the desktop each combination settles twice: to measure the block, then on its fitted screen.
+            test.setTimeout(360_000); // 6 minutes
+            const viewport = getViewport(testInfo);
+            const guard = await guardReadOnly(page);
+            // No benchmark: L3 asks no comparison, which this shot does not show.
+            await seedDashboardBenchmark(page, await currentUserId(page), null);
+            await navigateTo(page, '/dashboard');
+            await selectOneYearPreset(page);
+
+            await forEachLanguageAndTheme(page, async (lang, theme) => {
+                const levels = await openRiskTab(page);
+                const level = levels.getByTestId('risk-level-move');
+                await expect(level.getByTestId('risk-move-loading')).toHaveCount(0, {timeout: 30_000});
+                await expect(level.getByTestId('risk-move-empty'), 'How does it move? has no figures').toHaveCount(0);
+
+                // The four cards the page names — the best day, thirty good days, the largest rally and what the days were
+                // like — each with its figure, and the dates under the first three.
+                const cards = level.getByTestId('risk-move-cards');
+                for (const card of ['bestDay', 'bestMonth', 'rally', 'days']) await expect(cards.getByTestId(`risk-move-card-${card}-value`), `the ${card} card has no figure`).toHaveText(/\d/, {timeout: 20_000});
+                for (const line of ['risk-move-best-day-date', 'risk-move-best-month-period', 'risk-move-rally-period']) await expect(cards.getByTestId(line), `the line ${line} is not drawn`).toBeVisible();
+
+                // From the top of the block: its title and the first card in frame on every screen.
+                await frameFromTop(page, level, RISK_FRAME_MARGIN);
+                await settleRiskShot(page, level, 'How does it move?');
+                // DESKTOP — the simulation shot's rule (coordinator's decision, see its comment): a screen as tall as the whole block.
+                if (viewport === 'desktop') await fitScreenToRiskBlock(page, level, `desktop/${lang}/${theme}/dashboard/risk-move`, 'How does it move?');
+                for (const part of [level.getByTestId('risk-level-move-title'), cards.getByTestId('risk-move-card-bestDay')]) await expect(part, 'the top of the block falls outside the shot').toBeInViewport({ratio: 1});
+                await logFrame(page, `${viewport}/${lang}/${theme}/dashboard/risk-move`, {cards});
+                await screenshot(page, viewport, lang, theme, 'dashboard', 'risk-move');
 
                 await scrollBackToHeader(page);
             });

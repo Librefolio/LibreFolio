@@ -52,7 +52,7 @@ list only the holdings that were replayed: a zero among them would state a retur
     The engine applies it on its own, which is why the result names every holding it left out, with its reason and its
     share of the value.
 
-**On a selection of assets without weights** — the [Correlation tab](../../../../user/assets/correlation.md) of the
+**On a selection of assets without weights** — the [Correlation tab](../../../../user/assets/correlation/index.md) of the
 Assets page — there is no cash share to hold anything.
 
 The asset is simply omitted: it gets no return at all, not a return of zero. A selection has no composition to add up,

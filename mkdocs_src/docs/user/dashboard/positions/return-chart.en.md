@@ -7,6 +7,8 @@ chart. The **Map** view has no chart.
 Beside the chart sits the allocation by asset, today's pie and its history; its **Analyze** badge opens the
 [Allocation](../allocation.md) tab on the **Asset** dimension.
 
+<!-- [Screenshot Placeholder: dashboard/positions-return-chart — the Return of the positions chart with two ticked positions against the portfolio line] -->
+
 ---
 
 ## ☑️ Compare positions

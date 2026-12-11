@@ -21,7 +21,7 @@ imperfection, not how many imperfections are tolerable.
 </div>
 
 Seven calendar days is the project's single staleness threshold. The
-[correlation laboratory](../../../../user/assets/correlation.md) of the Assets page and the historical replay judge
+[correlation laboratory](../../../../user/assets/correlation/index.md) of the Assets page and the historical replay judge
 the age of a price by the same seven days, and the warnings that report stale prices or exchange rates quote it, as
 the notice above does for one asset.
 

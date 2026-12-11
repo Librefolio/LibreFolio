@@ -32,7 +32,7 @@ Le coefficient possède trois points de référence, et seulement trois qui ne n
 | $\rho = 0$ | Aucune relation **linéaire** entre les deux séries sur la fenêtre observée |
 | $\rho = -1$ | Opposition parfaite : une série est une fonction linéaire négative exacte de l'autre |
 
-Tout ce qui se situe entre ces pôles est une question de degré. Pour rendre la matrice lisible, LibreFolio interprète chaque coefficient selon l'une de quatre bandes, partout où une matrice de corrélation est affichée — dans l'onglet Risque du tableau de bord et dans celui de la page d'un courtier, et dans l'onglet [Corrélation](../../../user/assets/correlation.md#correlation) de la page Actifs —, dans l'infobulle de chaque cellule et dans les deux listes de paires à côté de la matrice :
+Tout ce qui se situe entre ces pôles est une question de degré. Pour rendre la matrice lisible, LibreFolio interprète chaque coefficient selon l'une de quatre bandes, partout où une matrice de corrélation est affichée — dans l'onglet Risque du tableau de bord et dans celui de la page d'un courtier, et dans l'onglet [Corrélation](../../../user/assets/correlation/matrix.md) de la page Actifs —, dans l'infobulle de chaque cellule et dans les deux listes de paires à côté de la matrice :
 
 | Bande | Plage | Lecture affichée |
 |---|---|---|

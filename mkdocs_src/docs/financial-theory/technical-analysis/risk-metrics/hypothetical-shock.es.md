@@ -51,7 +51,7 @@ La asimetría entre las dimensiones merece conocerse más que juzgarse: en secto
 
 ## 🖥️ Qué muestra el resultado {: #what-the-result-shows }
 
-Un choque hipotético se ofrece en la pestaña **Riesgo** del panel y de la página de un bróker, como segunda herramienta de **¿Y si…?**, y en la pestaña **Riesgo y escenarios** de la página de detalle de un activo, que monta el mismo panel. La [pestaña Correlación](../../../user/assets/correlation.md#what-if) de la página de Activos no lo ofrece: una selección no tiene pesos a los que aplicar un choque.
+Un choque hipotético se ofrece en la pestaña **Riesgo** del panel y de la página de un bróker, como segunda herramienta de **¿Y si…?**, y en la pestaña **Riesgo y escenarios** de la página de detalle de un activo, que monta el mismo panel. La [pestaña Correlación](../../../user/assets/correlation/what-if.md) de la página de Activos no lo ofrece: una selección no tiene pesos a los que aplicar un choque.
 
 Un escenario es un clic. Cada escenario con nombre —*Aversión global al riesgo*, *Crac bursátil*, *Crisis bancaria*, *Choque de la Unión Europea*— se ejecuta en cuanto se elige, a lo largo de la dimensión para la que está escrito. **Mostrar el choque por bucket** despliega sus buckets, cada uno con su choque en porcentaje entero; cambiar uno deja de lado el escenario con nombre, ya que lo que hay en pantalla ya no es ese escenario, y **Ejecutar escenario** ejecuta el editado. El resultado se lee así:
 

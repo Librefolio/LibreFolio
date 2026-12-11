@@ -171,7 +171,7 @@ Sharpe ratio.
 **A benchmark you hold** is drawn once, not as two dots: it is your holding's own dot, at its weight, in the benchmark's
 style, and the line runs through it.
 
-**On the Assets page.** Its [Correlation tab](../../../user/assets/correlation.md#what-did-each-pay) compares a
+**On the Assets page.** Its [Correlation tab](../../../user/assets/correlation/paid.md) compares a
 selection of assets you put together, and draws the same line when a benchmark is chosen and measured over the window:
 from the same risk-free rate field, through the benchmark's diamond.
 
