@@ -19,7 +19,7 @@ Two kinds:
          style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
-In the asset dialog, **Configure**, next to the chosen price provider, opens the same form for that provider alone. What the tab shows, setting by setting: [Plugin Settings](../../user/settings/plugins.md) in the user manual.
+In the asset dialog, **Configure**, next to the chosen price provider, opens the same form for that provider alone. What the tab shows, setting by setting: [Plugin Settings](../../user/settings/plugins/index.md) in the user manual.
 
 The plugins that have settings, with the keys of their settings, are listed by `GET /api/v1/settings/plugins` to any signed-in user.
 

@@ -25,7 +25,7 @@ Dove intervenire, nelle tabelle di questa pagina:
 | --- | --- | --- |
 | **`.env`** — il file `.env` di LibreFolio ([dove si trova](email.md#where-it-lives)) | Le variabili `LIBREFOLIO_SMTP_…` e `LIBREFOLIO_PUBLIC_URL` | Riavvia LibreFolio. Con Docker Compose, esegui `docker compose up -d`. |
 | **Server SMTP** — il server o il provider | Login, mittenti consentiti, certificato, relay | Prova di nuovo l'email di prova. |
-| **Interfaccia** — **Impostazioni › Amministrazione › Email**, [Profilo](../user/settings/profile.md), [Utenti e inviti](users/accounts.md#actions) | Stato, email di prova, il tuo indirizzo, gli account | Nessun riavvio. |
+| **Interfaccia** — **Impostazioni › Amministrazione › Email**, [Profilo](../user/settings/profile/index.md), [Utenti e inviti](users/accounts.md#actions) | Stato, email di prova, il tuo indirizzo, gli account | Nessun riavvio. |
 | **Log** | La risposta esatta del server e il codice | [Cosa dice il log](#logs): dove leggerlo. |
 
 ### ⚙️ Problemi di configurazione {: #configuration-problems }
@@ -57,12 +57,12 @@ La risposta esatta del server è nel log ([Cosa dice il log](#logs)).
 | La connessione sicura non è riuscita… | `TLS_FAILED` | Modalità e porta non vanno insieme; con `starttls` il server non offre la crittografia; certificato non valido o non rilasciato per il nome in `LIBREFOLIO_SMTP_HOST` (autofirmato, o un IP al posto del nome, fallisce) | **`.env`**: `starttls` con 587, `tls` con 465; in `LIBREFOLIO_SMTP_HOST` il nome del certificato. **Server SMTP**: un certificato valido. |
 | Il server SMTP ha rifiutato il login… | `AUTH_FAILED` | Utente o password errati. Un server senza login rifiuta il login | **`.env`**: utente e password; con un provider, una password per l'app. Server senza login: rimuovi entrambi. |
 | Il server SMTP ha rifiutato l'indirizzo del mittente… | `SENDER_REFUSED` | Il server accetta solo gli indirizzi con cui il tuo account può inviare. Senza un utente, può comunque richiedere un login | **`.env`**: in `LIBREFOLIO_SMTP_FROM` uno di quegli indirizzi, oppure aggiungi il login. |
-| Il server SMTP ha rifiutato il tuo indirizzo. | `RECIPIENT_REFUSED` | L'email del tuo account. Senza un login, un server può rifiutarsi di inoltrare verso altri domini: la risposta nel log lo dice | **Interfaccia**: il tuo indirizzo in [Profilo](../user/settings/profile.md). **Server SMTP**: il relay. |
+| Il server SMTP ha rifiutato il tuo indirizzo. | `RECIPIENT_REFUSED` | L'email del tuo account. Senza un login, un server può rifiutarsi di inoltrare verso altri domini: la risposta nel log lo dice | **Interfaccia**: il tuo indirizzo in [Profilo](../user/settings/profile/index.md). **Server SMTP**: il relay. |
 | Il server SMTP non ha risposto in tempo. | `TIMEOUT` | Oltre i 20 secondi che LibreFolio attende per ogni passaggio: un firewall che scarta la connessione senza rifiutarla, oppure `starttls` sulla porta 465 | **`.env`**: la coppia modalità/porta. **Rete**: il firewall. |
 | Il server SMTP non ha accettato il messaggio. | `SEND_FAILED` | Il server ha rifiutato il messaggio stesso. Le lettere non ASCII prima della `@`, come `zoë@example.com`, richiedono SMTPUTF8: senza, l'email non lascia mai LibreFolio e il log riporta `SMTPNotSupportedError` | **Log**: la risposta del server dice perché. **Server SMTP**: SMTPUTF8, o un indirizzo ASCII. |
 | Il limite orario di … email è raggiunto… (stato), oppure Il limite orario delle email è raggiunto: riprova tra … min. (prova) | `EMAIL_RATE_LIMITED` | Massimo dell'ora raggiunto | Attendi i minuti mostrati. Per aumentare il limite, **`.env`**: alza `LIBREFOLIO_SMTP_MAX_PER_HOUR` e riavvia. |
 | L'email è disattivata o non funzionante su questa istanza. | `EMAIL_UNAVAILABLE` | La configurazione è cambiata da quando hai caricato la scheda, per esempio dopo un riavvio | **Interfaccia**: la scheda ora mostra lo stato e il suo problema. |
-| L'indirizzo del tuo account non è un indirizzo email valido. | `EMAIL_RECIPIENT_INVALID` | L'email del tuo account | **Interfaccia**: correggilo in [Profilo](../user/settings/profile.md). |
+| L'indirizzo del tuo account non è un indirizzo email valido. | `EMAIL_RECIPIENT_INVALID` | L'email del tuo account | **Interfaccia**: correggilo in [Profilo](../user/settings/profile/index.md). |
 | Non è stato possibile inviare l'email di prova. | — | Nessuna risposta nota, per esempio un errore di rete | Ricarica la pagina e guarda il **log**. |
 | Email di prova inviata al tuo indirizzo…, ma non arriva nulla | — | Il server ha accettato: da lì in poi, la consegna è compito suo. Un mittente su un dominio che non autorizza quel server può essere respinto o finire nello spam lungo il percorso | Cartella spam, poi i **log del server o del provider**. |
 

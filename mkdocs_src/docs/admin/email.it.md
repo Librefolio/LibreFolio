@@ -343,7 +343,7 @@ controllo firmato dei dialoghi di invito e di reimpostazione ([L'indirizzo del s
 **In LibreFolio**, **Impostazioni › Amministrazione › Email**, con lo stato **Pronto**: **Invia un'email di prova**
 invia un'email a te stesso.
 
-- **Al tuo indirizzo**: l'email del tuo account, come in [Profilo](../user/settings/profile.md). Non c'è un campo
+- **Al tuo indirizzo**: l'email del tuo account, come in [Profilo](../user/settings/profile/index.md). Non c'è un campo
   per digitarne un altro.
 - **Nella tua lingua**: quella nelle tue [Preferenze](../user/settings/preferences.md), altrimenti la **Lingua
   predefinita** dell'istanza ([Impostazioni globali](settings/index.md)), altrimenti l'inglese.
@@ -376,6 +376,6 @@ risponde impiega un po' prima di fallire.
 - 🐳 **[Docker avanzato](docker_advanced.md)** — Il file Compose e l'utente che esegue LibreFolio
   nel container
 - 📂 **[Struttura del filesystem](filesystem.md)** — Dove viene conservato il log
-- 👤 **[Profilo](../user/settings/profile.md)** — L'indirizzo email del tuo account
+- 👤 **[Profilo](../user/settings/profile/index.md)** — L'indirizzo email del tuo account
 - 🧑‍💻 Per gli sviluppatori: **[Servizio email (SMTP)](../developer/backend/email/index.md)** — Come funziona
   il servizio al suo interno

@@ -80,7 +80,7 @@ you choose.
 
 It is a personal setting: it changes only your own searches, never a price or an asset you already
 have, and the **Language** of an asset you set up by hand stays yours to pick. See
-[Plugin Settings](../../settings/plugins.md#search-preferences).
+[Plugin Settings](../../settings/plugins/search-preferences.md#search-preferences).
 
 ## 🧾 Mutual Funds and NAV
 
@@ -103,5 +103,5 @@ the fund's page shows it.
 - 📋 **[Assets Overview](../index.md)** — Manage your asset library
 - 🏦 **[Asset Providers](./index.md)** — Other data sources
 - 📡 **[justETF](./justetf.md)** — Alternative source for ETF data
-- 🧩 **[Plugin Settings](../../settings/plugins.md)** — Your preferred language in search
+- 🧩 **[Plugin Settings](../../settings/plugins/index.md)** — Your preferred language in search
 - 🛠️ **For developers: [Borsa Italiana Provider](../../../developer/backend/assets/provider_borsa_italiana.md)** — Requests, page parsing and field mapping

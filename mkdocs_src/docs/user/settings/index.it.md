@@ -4,10 +4,10 @@ Il pannello Impostazioni di LibreFolio ti consente di personalizzare l'applicazi
 
 Tutti gli utenti hanno quattro schede; gli amministratori hanno anche il gruppo **Amministrazione**, che raccoglie le schede dell'istanza:
 
-- 👤 **[Profilo](profile.md)** — Nome utente, email, avatar, password ed eliminazione dell'account.
+- 👤 **[Profilo](profile/index.md)** — Nome utente, email, avatar, password ed eliminazione dell'account.
 - 🎛️ **[Preferenze](preferences.md)** — Lingua, valuta di base e tema.
-- 🧩 **[Plugin](plugins.md)** — Cosa richiedono le fonti dei prezzi e dei tassi di cambio: le tue preferenze di ricerca e le impostazioni dell'istanza, che solo gli amministratori modificano.
-- ℹ️ **[Informazioni](about.md)** — Informazioni sulla licenza, numeri di versione, plugin installati e changelog integrato nell'app.
+- 🧩 **[Plugin](plugins/index.md)** — Cosa richiedono le fonti dei prezzi e dei tassi di cambio: le tue preferenze di ricerca e le impostazioni dell'istanza, che solo gli amministratori modificano.
+- ℹ️ **[Informazioni](about/index.md)** — Informazioni sulla licenza, numeri di versione, plugin installati e changelog integrato nell'app.
 - 🗂️ **Amministrazione** — Le schede dell'istanza, solo per gli amministratori, sulla destra della barra, su schermi ampi:
     - ⚙️ **[Impostazioni globali](../../admin/settings/index.md)** — Configurazione a livello di istanza, che si applica a ogni utente.
     - 👥 **[Utenti](../../admin/users/index.md)** — Gli account dell'istanza, gli inviti e i link per reimpostare la password.

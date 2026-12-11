@@ -43,4 +43,4 @@ Lorsque certaines entrées du catalogue ou interfaces sont indisponibles, le hub
   vos chiffres : attendez un instant, puis réessayez.
 - **Un outil est manquant ou ne peut pas être ouvert ?** Consultez **Paramètres → À propos →
   Diagnostics du plugin** : son panneau **Outils** indique, outil par outil, s'il est
-  disponible et, sinon, pourquoi. Voir [À propos](../settings/about.md).
+  disponible et, sinon, pourquoi. Voir [À propos](../settings/about/index.md).

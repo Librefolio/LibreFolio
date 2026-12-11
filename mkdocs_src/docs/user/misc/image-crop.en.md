@@ -6,7 +6,7 @@ Frame, rotate and resize a picture before LibreFolio stores it.
 
 ## 🎯 When Does It Appear?
 
-- 👤 **Profile picture** — in **[Profile](../settings/profile.md)** or on the Welcome page: in the
+- 👤 **Profile picture** — in **[Profile](../settings/profile/index.md)** or on the Welcome page: in the
   image picker, choose **Upload** and pick an image.
 - 🏦 **Broker icon** and 📈 **asset icon** — the same picker, from the broker or the asset form.
 - 📂 **Files page** — add images to the upload list, then click the ✏️ **Edit** button of an image.

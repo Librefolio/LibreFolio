@@ -343,7 +343,7 @@ vérification signée que dans les boîtes de dialogue d'invitation et de réini
 **Dans LibreFolio**, **Paramètres › Administration › E-mail**, avec l'état **Prêt** : **Envoyer un e-mail de test**
 vous envoie un e-mail.
 
-- **À votre adresse** : l'e-mail de votre compte, comme dans [Profil](../user/settings/profile.md). Aucun champ
+- **À votre adresse** : l'e-mail de votre compte, comme dans [Profil](../user/settings/profile/index.md). Aucun champ
   ne permet d'en saisir une autre.
 - **Dans votre langue** : celle de vos [Préférences](../user/settings/preferences.md), sinon la
   **Langue par Défaut** de l'instance ([Paramètres globaux](settings/index.md)), sinon l'anglais.
@@ -376,6 +376,6 @@ répond pas met du temps à échouer.
 - 🐳 **[Docker avancé](docker_advanced.md)** — Le fichier Compose et l'utilisateur qui exécute LibreFolio
   dans le conteneur
 - 📂 **[Structure du système de fichiers](filesystem.md)** — Où est conservé le journal
-- 👤 **[Profil](../user/settings/profile.md)** — L'adresse e-mail de votre compte
+- 👤 **[Profil](../user/settings/profile/index.md)** — L'adresse e-mail de votre compte
 - 🧑‍💻 Pour les développeurs : **[Service d'e-mail (SMTP)](../developer/backend/email/index.md)** — Comment le service
   fonctionne à l'intérieur

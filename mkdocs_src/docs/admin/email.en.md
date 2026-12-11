@@ -343,7 +343,7 @@ signed check as the invitation and reset dialogs ([The Server Address of a Link]
 **In LibreFolio**, **Settings › Administration › Email**, with the state **Ready**: **Send a test email**
 sends an email to yourself.
 
-- **To your address**: the email of your account, as in [Profile](../user/settings/profile.md). There is no field
+- **To your address**: the email of your account, as in [Profile](../user/settings/profile/index.md). There is no field
   to type another one.
 - **In your language**: the one in your [Preferences](../user/settings/preferences.md), otherwise the instance's
   **Default Language** ([Global Settings](settings/index.md)), otherwise English.
@@ -376,6 +376,6 @@ answer takes a while to fail.
 - 🐳 **[Advanced Docker](docker_advanced.md)** — The Compose file and the user that runs LibreFolio
   in the container
 - 📂 **[Filesystem Structure](filesystem.md)** — Where the log is kept
-- 👤 **[Profile](../user/settings/profile.md)** — The email address of your account
+- 👤 **[Profile](../user/settings/profile/index.md)** — The email address of your account
 - 🧑‍💻 For developers: **[Email Service (SMTP)](../developer/backend/email/index.md)** — How the service
   works inside

@@ -4,10 +4,10 @@ LibreFolio's Settings panel lets you personalise the application and, if you are
 
 Everyone has four tabs; administrators also have the **Administration** group, which gathers the tabs of the instance:
 
-- 👤 **[Profile](profile.md)** — Username, email, avatar, password, and account deletion.
+- 👤 **[Profile](profile/index.md)** — Username, email, avatar, password, and account deletion.
 - 🎛️ **[Preferences](preferences.md)** — Language, base currency, and theme.
-- 🧩 **[Plugins](plugins.md)** — What the price and exchange-rate sources ask for: your own search preferences, and the instance's settings, which only administrators change.
-- ℹ️ **[About](about.md)** — License info, version numbers, installed plugins, and the in-app changelog.
+- 🧩 **[Plugins](plugins/index.md)** — What the price and exchange-rate sources ask for: your own search preferences, and the instance's settings, which only administrators change.
+- ℹ️ **[About](about/index.md)** — License info, version numbers, installed plugins, and the in-app changelog.
 - 🗂️ **Administration** — The tabs of the instance, for administrators only, on the right of the bar on a wide screen:
     - ⚙️ **[Global Settings](../../admin/settings/index.md)** — Instance-wide configuration, which applies to every user.
     - 👥 **[Users](../../admin/users/index.md)** — The accounts of the instance, invitations and password-reset links.

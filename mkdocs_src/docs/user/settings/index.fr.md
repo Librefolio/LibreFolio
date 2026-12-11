@@ -4,10 +4,10 @@ Le panneau Paramètres de LibreFolio vous permet de personnaliser l’applicatio
 
 Chaque utilisateur dispose de quatre onglets ; les administrateurs disposent en plus du groupe **Administration**, qui rassemble les onglets de l’instance :
 
-- 👤 **[Profil](profile.md)** — Nom d’utilisateur, adresse e-mail, avatar, mot de passe et suppression du compte.
+- 👤 **[Profil](profile/index.md)** — Nom d’utilisateur, adresse e-mail, avatar, mot de passe et suppression du compte.
 - 🎛️ **[Préférences](preferences.md)** — Langue, devise de base et thème.
-- 🧩 **[Plugins](plugins.md)** — Ce que demandent les sources de prix et de taux de change : vos propres préférences de recherche, et les paramètres de l’instance, que seuls les administrateurs modifient.
-- ℹ️ **[À propos](about.md)** — Informations de licence, numéros de version, plugins installés et journal des modifications intégré à l’application.
+- 🧩 **[Plugins](plugins/index.md)** — Ce que demandent les sources de prix et de taux de change : vos propres préférences de recherche, et les paramètres de l’instance, que seuls les administrateurs modifient.
+- ℹ️ **[À propos](about/index.md)** — Informations de licence, numéros de version, plugins installés et journal des modifications intégré à l’application.
 - 🗂️ **Administration** — Les onglets de l’instance, réservés aux administrateurs, à droite de la barre d’onglets sur un écran large :
     - ⚙️ **[Paramètres globaux](../../admin/settings/index.md)** — Configuration de l’instance, qui s’applique à tous les utilisateurs.
     - 👥 **[Utilisateurs](../../admin/users/index.md)** — Les comptes de l’instance, les invitations et les liens de réinitialisation de mot de passe.

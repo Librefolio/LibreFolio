@@ -106,7 +106,7 @@ chiusa.
 
 👉 **Cosa fare:** evita questo indirizzo. Se gestisci il server, assegna a LibreFolio un
 [indirizzo HTTPS](#https-address) e smetti di esporre HTTP in chiaro. Poi cambia la password:
-**Impostazioni** → [**Profilo**](settings/profile.md) → **Cambia password**. Questo disconnette anche ogni altro dispositivo
+**Impostazioni** → [**Profilo**](settings/profile/index.md) → **Cambia password**. Questo disconnette anche ogni altro dispositivo
 collegato al tuo account.
 
 ??? info "🔍 Quando una connessione è considerata non sicura"

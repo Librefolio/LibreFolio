@@ -343,7 +343,7 @@ comprobación firmada que la de los diálogos de invitación y restablecimiento 
 **En LibreFolio**, **Configuración › Administración › Correo**, con el estado **Listo**: **Enviar un correo de prueba**
 te envía un correo a ti mismo.
 
-- **A tu dirección**: el correo de tu cuenta, como en [Perfil](../user/settings/profile.md). No hay ningún campo
+- **A tu dirección**: el correo de tu cuenta, como en [Perfil](../user/settings/profile/index.md). No hay ningún campo
   para escribir otra.
 - **En tu idioma**: el de tus [Preferencias](../user/settings/preferences.md) o, en su defecto, el **Idioma Predeterminado** de la
   instancia ([Configuración Global](settings/index.md)) o, en último caso, el inglés.
@@ -376,6 +376,6 @@ responde tarda un poco en fallar.
 - 🐳 **[Docker avanzado](docker_advanced.md)** — El archivo Compose y el usuario que ejecuta LibreFolio
   en el contenedor
 - 📂 **[Estructura del sistema de archivos](filesystem.md)** — Dónde se guarda el registro
-- 👤 **[Perfil](../user/settings/profile.md)** — La dirección de correo de tu cuenta
+- 👤 **[Perfil](../user/settings/profile/index.md)** — La dirección de correo de tu cuenta
 - 🧑‍💻 Para desarrolladores: **[Servicio de correo electrónico (SMTP)](../developer/backend/email/index.md)** — Cómo funciona el servicio
   por dentro

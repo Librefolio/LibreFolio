@@ -38,7 +38,7 @@ pipenv run ./dev.py user invite
 pipenv run ./dev.py user invite --admin --email anna@example.com
 ```
 
-La commande affiche un lien qui fonctionne une seule fois, pendant 7 jours : envoyez-le à la personne, qui l’ouvre et crée son propre compte avec le nom d’utilisateur, l’adresse e-mail et le mot de passe de son choix ([ce qu’elle voit](../../user/getting-started.md#invitation-link)).
+La commande affiche un lien qui fonctionne une seule fois, pendant 7 jours : envoyez-le à la personne, qui l’ouvre et crée son propre compte avec le nom d’utilisateur, l’adresse e-mail et le mot de passe de son choix ([ce qu’elle voit](../../user/getting-started/register.md#invitation-link)).
 
 - 👑 `--admin` : le nouveau compte est un administrateur ; sans cette option, un compte ordinaire.
 - ✉️ `--email` : sert uniquement à indiquer à qui l’invitation est destinée ; la personne peut s’inscrire avec une autre adresse.
@@ -80,7 +80,7 @@ pipenv run ./dev.py user activate <username>
 pipenv run ./dev.py user reset-link <username>
 ```
 
-La commande affiche un lien : la personne l’ouvre et choisit elle-même le nouveau mot de passe, au lieu de recevoir celui que vous avez choisi avec `user reset` ([ce qu’elle voit](../../user/getting-started.md#password-reset-link)).
+La commande affiche un lien : la personne l’ouvre et choisit elle-même le nouveau mot de passe, au lieu de recevoir celui que vous avez choisi avec `user reset` ([ce qu’elle voit](../../user/getting-started/sign-in.md#password-reset-link)).
 
 - ⏱️ Le lien fonctionne une seule fois, pendant 30 minutes. Un nouveau lien pour le même compte annule les précédents ; un changement du mot de passe ou de l’adresse e-mail du compte — dans le profil de l’utilisateur, ou avec `user reset` ou `user set-email` — les annule tous.
 - 🚪 Une fois le nouveau mot de passe défini, chaque appareil connecté est déconnecté, comme avec `user reset`. La création du lien ne déconnecte personne.
@@ -112,7 +112,7 @@ La commande affiche un nouveau lien de configuration pour l’administrateur cr�
 pipenv run ./dev.py user set-email <username> <new_email>
 ```
 
-Le même changement que celui effectué en saisissant une nouvelle adresse e-mail dans le [Profil](../../user/settings/profile.md#email-change) de l’utilisateur, sans son mot de passe : pour une personne qui ne peut pas changer elle-même son adresse, ou pour séparer deux comptes qui en partagent une ([Deux comptes avec la même adresse e-mail](../cli_tools/email_case_conflict.md#email-case-conflict)).
+Le même changement que celui effectué en saisissant une nouvelle adresse e-mail dans le [Profil](../../user/settings/profile/email-change.md#email-change) de l’utilisateur, sans son mot de passe : pour une personne qui ne peut pas changer elle-même son adresse, ou pour séparer deux comptes qui en partagent une ([Deux comptes avec la même adresse e-mail](../cli_tools/email_case_conflict.md#email-case-conflict)).
 
 - 🔤 Une adresse n’appartient qu’à un seul compte, quelles que soient les majuscules : `Anna@example.com` et `anna@example.com` sont la même adresse. Seules les lettres A-Z sont comparées ainsi, pas les lettres accentuées : `Émile@example.com` et `émile@example.com` sont deux adresses différentes.
 - 🚪 Une nouvelle adresse déconnecte le compte de tous les appareils, annule tous les liens de réinitialisation de mot de passe et tous les liens de changement d’adresse e-mail en attente, et est enregistrée comme non vérifiée ; le compte peut toujours se connecter. Elle ne touche pas au mot de passe. La même adresse avec d’autres majuscules change seulement son écriture : personne n’est déconnecté et elle reste vérifiée.

@@ -226,7 +226,7 @@ Les migrations de base de données s'exécutent automatiquement au démarrage du
 
 - Avec le tag `latest`, vous obtenez toujours la version la plus récente, avec tous les changements qu'elle apporte.
 - Pour ne mettre à jour que lorsque vous le décidez, épinglez une version au lieu de `latest` : `ghcr.io/librefolio/librefolio:1.1.0` (variante complète) ou `ghcr.io/librefolio/librefolio:1.1.0-light` (variante légère). Voir [Variantes de l'image](#image-variants-full-and-light).
-- Après la mise à jour, chaque utilisateur voit une seule fois ce qui a changé depuis la dernière version qu'il a utilisée : voir [Nouveautés après une mise à jour](settings/about.md#whats-new).
+- Après la mise à jour, chaque utilisateur voit une seule fois ce qui a changé depuis la dernière version qu'il a utilisée : voir [Nouveautés après une mise à jour](settings/about/changelog.md#whats-new).
 
 ### 🛠️ 1. Mise à jour manuelle {: #manual-update }
 

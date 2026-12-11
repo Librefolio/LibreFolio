@@ -106,7 +106,7 @@ tu router. En un teléfono, un punto rojo en el botón de menú te avisa incluso
 
 👉 **Qué hacer:** evita esta dirección. Si eres quien ejecuta el servidor, dale a LibreFolio una
 [dirección HTTPS](#https-address) y deja de exponer HTTP sin cifrar. Después cambia tu contraseña:
-**Configuración** → [**Perfil**](settings/profile.md) → **Cambiar contraseña**. Esto además cierra la sesión en todos los demás dispositivos
+**Configuración** → [**Perfil**](settings/profile/index.md) → **Cambiar contraseña**. Esto además cierra la sesión en todos los demás dispositivos
 que hayan iniciado sesión en tu cuenta.
 
 ??? info "🔍 Cuándo una conexión cuenta como no segura"

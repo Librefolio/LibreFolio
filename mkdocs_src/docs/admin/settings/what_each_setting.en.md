@@ -9,7 +9,7 @@ LIBREFOLIO_DEFAULT_CURRENCY=EUR
 LIBREFOLIO_DEFAULT_LANGUAGE=en
 ```
 
-New users start from the three defaults: the [Welcome setup](../../user/getting-started.md#welcome-setup) shows language and currency already pre-filled. Changing a default later does not touch the [Preferences](../../user/settings/preferences.md) of existing users.
+New users start from the three defaults: the [Welcome setup](../../user/getting-started/welcome.md#welcome-setup) shows language and currency already pre-filled. Changing a default later does not touch the [Preferences](../../user/settings/preferences.md) of existing users.
 
 ## ⏳ Session Duration {: #setting-session-duration }
 

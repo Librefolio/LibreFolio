@@ -40,14 +40,14 @@ As an administrator:
 </div>
 
 The card's badge turns from **To configure** to **Configured**, and the key shows as **Set**. The key is a
-[secret](plugins.md#secrets): once saved, nobody can read it back, not even an administrator. To change it, paste a
+[secret](plugins/secrets.md#secrets): once saved, nobody can read it back, not even an administrator. To change it, paste a
 new one.
 
 !!! tip "On the server instead"
 
     Whoever runs the server can set the key in the environment, `LIBREFOLIO_PLUGIN_GROUP_COINGECKO_API_KEY` (and
     `LIBREFOLIO_PLUGIN_GROUP_COINGECKO_PLAN`, `demo` or `pro`). The field then cannot be changed from the page
-    ([Set by the Server](plugins.md#set-by-the-server)).
+    ([Set by the Server](plugins/personal-and-instance.md#set-by-the-server)).
 
 ## 4️⃣ Try It {: #try }
 
@@ -70,7 +70,7 @@ When you create the asset, LibreFolio loads its history: the last year on the De
   has used this month.
 - LibreFolio counts them too: the **Calls** block of the **CoinGecko** card under **Shared settings**, in **Settings ›
   Plugins**, shows this instance's calls this minute, hour, day, week and month, and an administrator can set a limit
-  on each (see **Calls and Their Limits** in [Plugin Settings](plugins.md)). CoinGecko's month may start again on another day than
+  on each (see [Calls and Their Limits](plugins/calls.md)). CoinGecko's month may start again on another day than
   LibreFolio's (the 1st, UTC): the two counts can differ, and CoinGecko's Dashboard has the account's own.
 - Running short? An administrator can set a longer **Price refresh** (60, 120 or 240 minutes) on the CoinGecko card
   under **Prices** in **Settings › Plugins**: the prices update less often, and the credits last longer.
@@ -90,4 +90,4 @@ When you create the asset, LibreFolio loads its history: the last year on the De
 ## 🔗 Related
 
 - 🦎 **[CoinGecko](../assets/providers/coingecko.md)** — What the provider offers, the year of history, the credits
-- 🧩 **[Plugin Settings](plugins.md)** — Secrets, settings set by the server, «to configure»
+- 🧩 **[Plugin Settings](plugins/index.md)** — Secrets, settings set by the server, «to configure»

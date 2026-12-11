@@ -38,5 +38,5 @@ L'onglet comporte trois parties : les **places** occupées, en haut ; les **Comp
 - 📝 **[Variables d'environnement](../configuration_accounts.md#accounts)** — « Comptes et inscriptions » : `LIBREFOLIO_MAX_USERS`, `LIBREFOLIO_REGISTRATION` et `LIBREFOLIO_PUBLIC_URL`
 - ⚙️ **[Paramètres globaux](../settings/index.md)** — « Qui peut s'inscrire » : le paramètre **Inscription**
 - 🛠️ **[Outils en ligne de commande](../cli_tools/index.md)** — « Gérer les utilisateurs » : la plupart de ces tâches, sans navigateur
-- 👤 **[Profil](../../user/settings/profile.md)** — Votre propre compte et comment le supprimer
+- 👤 **[Profil](../../user/settings/profile/index.md)** — Votre propre compte et comment le supprimer
 - 🧑‍💻 Pour les développeurs : **[API administrateur](../../developer/architecture/access_control/admin_api.md#admin-user-api)** et **[Composants des paramètres](../../developer/frontend/components/features/settings/users.md#userstab)**

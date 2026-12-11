@@ -38,7 +38,7 @@ pipenv run ./dev.py user invite
 pipenv run ./dev.py user invite --admin --email anna@example.com
 ```
 
-El comando imprime un enlace que funciona una sola vez, durante 7 días: envíalo a la persona, que lo abre y crea su propia cuenta con el nombre de usuario, el email y la contraseña que elija ([lo que ve](../../user/getting-started.md#invitation-link)).
+El comando imprime un enlace que funciona una sola vez, durante 7 días: envíalo a la persona, que lo abre y crea su propia cuenta con el nombre de usuario, el email y la contraseña que elija ([lo que ve](../../user/getting-started/register.md#invitation-link)).
 
 - 👑 `--admin`: la nueva cuenta es administradora; sin esta opción, es una cuenta normal.
 - ✉️ `--email`: solo una nota sobre a quién va dirigida la invitación; la persona puede registrarse con otra dirección.
@@ -80,7 +80,7 @@ pipenv run ./dev.py user activate <username>
 pipenv run ./dev.py user reset-link <username>
 ```
 
-El comando imprime un enlace: la persona lo abre y elige ella misma la nueva contraseña, en lugar de recibir la que elegiste con `user reset` ([lo que ve](../../user/getting-started.md#password-reset-link)).
+El comando imprime un enlace: la persona lo abre y elige ella misma la nueva contraseña, en lugar de recibir la que elegiste con `user reset` ([lo que ve](../../user/getting-started/sign-in.md#password-reset-link)).
 
 - ⏱️ El enlace funciona una sola vez, durante 30 minutos. Un enlace nuevo para la misma cuenta cancela los anteriores; un cambio de la contraseña o del email de la cuenta —en el Perfil del usuario, o con `user reset` o `user set-email`— los cancela todos.
 - 🚪 Una vez establecida la nueva contraseña, se cierra la sesión en todos los dispositivos conectados, como con `user reset`. Crear el enlace no desconecta a nadie.
@@ -112,7 +112,7 @@ El comando imprime un nuevo enlace de configuración para el administrador cread
 pipenv run ./dev.py user set-email <username> <new_email>
 ```
 
-El mismo cambio que un email nuevo en el [Perfil](../../user/settings/profile.md#email-change) del usuario, pero sin su contraseña: para alguien que no puede cambiar su dirección por sí mismo, o para separar dos cuentas que comparten una ([Dos cuentas con la misma dirección de email](../cli_tools/email_case_conflict.md#email-case-conflict)).
+El mismo cambio que un email nuevo en el [Perfil](../../user/settings/profile/email-change.md#email-change) del usuario, pero sin su contraseña: para alguien que no puede cambiar su dirección por sí mismo, o para separar dos cuentas que comparten una ([Dos cuentas con la misma dirección de email](../cli_tools/email_case_conflict.md#email-case-conflict)).
 
 - 🔤 Una dirección pertenece a una sola cuenta, sean cuales sean sus mayúsculas: `Anna@example.com` y `anna@example.com` son la misma dirección. Solo se comparan así las letras A-Z, no las acentuadas: `Émile@example.com` y `émile@example.com` son dos direcciones distintas.
 - 🚪 Una dirección nueva desconecta la cuenta de todos los dispositivos, cancela todos los enlaces de restablecimiento de contraseña y todos los enlaces de cambio de email pendientes, y se registra como no verificada; la cuenta puede seguir iniciando sesión. No toca la contraseña. La misma dirección con otras mayúsculas solo cambia cómo está escrita: no se desconecta a nadie y sigue verificada.

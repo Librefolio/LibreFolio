@@ -55,7 +55,7 @@ The search for the account and the sending come after the answer: nobody can use
 - **The account** is found as the login finds it: username or email address. The email goes to its address.
 - **The link** replaces the reset links that earlier requests sent the account. A link created by an administrator, instead, is never cancelled by a request.
 
-It is safe because changing an account's email address asks for the current password ([Profile](../../user/settings/profile.md)): see [Security Notes](../email_troubleshooting.md#security).
+It is safe because changing an account's email address asks for the current password ([Profile](../../user/settings/profile/index.md)): see [Security Notes](../email_troubleshooting.md#security).
 
 **The login page:**
 

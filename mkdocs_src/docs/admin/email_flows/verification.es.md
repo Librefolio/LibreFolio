@@ -132,7 +132,7 @@ flowchart TD
     class NEW ok
 ```
 
-Lo que ve la persona, paso a paso: *Si LibreFolio te pide que confirmes tu correo electrónico* en [Primeros pasos](../../user/getting-started.md).
+Lo que ve la persona, paso a paso: *Si LibreFolio te pide que confirmes tu correo electrónico* en [Primeros pasos](../../user/getting-started/index.md).
 
 ---
 

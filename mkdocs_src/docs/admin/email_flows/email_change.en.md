@@ -2,7 +2,7 @@
 
 ## 📬 Verified Email Changes {: #email-change-verified }
 
-With email working **and** a usable `LIBREFOLIO_PUBLIC_URL` ([Emails with a Link](public_url.md#public-url)) — the very condition that **Email** shows as «links ready» — a new address typed in [Profile](../../user/settings/profile.md#email-change-verified) does not change the account. The change waits for a link sent to the new address, and the account keeps its address and its sessions until it is clicked.
+With email working **and** a usable `LIBREFOLIO_PUBLIC_URL` ([Emails with a Link](public_url.md#public-url)) — the very condition that **Email** shows as «links ready» — a new address typed in [Profile](../../user/settings/profile/email-change.md#email-change-verified) does not change the account. The change waits for a link sent to the new address, and the account keeps its address and its sessions until it is clicked.
 
 ```mermaid
 flowchart TD
@@ -68,7 +68,7 @@ Unchanged: it cannot change its address from Profile, and the host's change is c
 
 ## 🔔 Email Address Changes {: #email-change-notice }
 
-When the email address of an account has changed, in [Profile](../../user/settings/profile.md), LibreFolio writes two short emails, in the account's language: a **notice** to the address the account had **before**, and a **confirmation** to the **new** address, which is now the account's. When the change waited for a [confirmation](#email-change-verified), these two go once it is clicked.
+When the email address of an account has changed, in [Profile](../../user/settings/profile/index.md), LibreFolio writes two short emails, in the account's language: a **notice** to the address the account had **before**, and a **confirmation** to the **new** address, which is now the account's. When the change waited for a [confirmation](#email-change-verified), these two go once it is clicked.
 
 ```mermaid
 ---

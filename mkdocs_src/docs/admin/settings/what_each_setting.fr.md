@@ -9,7 +9,7 @@ LIBREFOLIO_DEFAULT_CURRENCY=EUR
 LIBREFOLIO_DEFAULT_LANGUAGE=en
 ```
 
-Les nouveaux utilisateurs partent des trois valeurs par défaut : la [configuration d'accueil](../../user/getting-started.md#welcome-setup) affiche la langue et la devise déjà pré-remplies. Modifier une valeur par défaut plus tard ne touche pas les [Préférences](../../user/settings/preferences.md) des utilisateurs existants.
+Les nouveaux utilisateurs partent des trois valeurs par défaut : la [configuration d'accueil](../../user/getting-started/welcome.md#welcome-setup) affiche la langue et la devise déjà pré-remplies. Modifier une valeur par défaut plus tard ne touche pas les [Préférences](../../user/settings/preferences.md) des utilisateurs existants.
 
 ## ⏳ Durée de session {: #setting-session-duration }
 

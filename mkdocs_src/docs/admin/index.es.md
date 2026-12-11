@@ -47,7 +47,7 @@ Cuando un administrador inicia sesión, LibreFolio comprueba en GitHub si hay un
 
 - Una versión solo se anuncia cuando su imagen de Docker se puede descargar; la ventana espera hasta que no haya ninguna otra ventana o guía abierta.
 - Sin acceso a internet, la comprobación falla en silencio: sin error, sin banner.
-- Para comprobarlo de inmediato: **Buscar actualizaciones** en el [registro de cambios](../user/settings/about.md#changelog-modal). Informa de los errores, y también de las versiones omitidas.
+- Para comprobarlo de inmediato: **Buscar actualizaciones** en el [registro de cambios](../user/settings/about/changelog.md#changelog-modal). Informa de los errores, y también de las versiones omitidas.
 
 ??? note "👥 Otros usuarios — cuando comprueba alguien que no es administrador"
 

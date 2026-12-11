@@ -41,8 +41,8 @@ The bank's data service, ECOS, asks for a key, and it is free.
     - in the instance's plugin settings, for the FX provider **BOK**, the field **API key**;
     - or with the environment variable `LIBREFOLIO_PLUGIN_FX_BOK_API_KEY`, which then **locks** the field.
 
-   How plugin settings and variables work: [Plugin Settings](../../settings/plugins.md) (user manual) and [Plugin Settings](../../../admin/configuration_secrets/plugin_settings.md#plugin-settings) (administrator). The key is a [secret](../../settings/plugins.md#secrets).
+   How plugin settings and variables work: [Plugin Settings](../../settings/plugins/index.md) (user manual) and [Plugin Settings](../../../admin/configuration_secrets/plugin_settings.md#plugin-settings) (administrator). The key is a [secret](../../settings/plugins/secrets.md#secrets).
 
-Until the key is set, BOK is [to configure](../../settings/plugins.md#configured): in the route window of a pair
+Until the key is set, BOK is [to configure](../../settings/plugins/status.md#configured): in the route window of a pair
 (for example KRW → USD) its route is greyed out, and clicking it says that the Bank of Korea ECOS API key is missing;
 an administrator's **Configure** button there opens the same **API key** field. The sync does not call the bank.

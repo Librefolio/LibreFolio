@@ -47,7 +47,7 @@ Quando un amministratore accede, LibreFolio controlla su GitHub se esiste una ve
 
 - Un rilascio è annunciato solo quando la sua immagine Docker può essere scaricata; la finestra attende che non ci siano altre finestre o guide aperte.
 - Senza accesso a Internet il controllo fallisce in silenzio: nessun errore, nessun banner.
-- Per controllare subito: **Verifica aggiornamenti** nella [cronologia delle modifiche](../user/settings/about.md#changelog-modal). Segnala gli errori e anche le versioni saltate.
+- Per controllare subito: **Verifica aggiornamenti** nella [cronologia delle modifiche](../user/settings/about/changelog.md#changelog-modal). Segnala gli errori e anche le versioni saltate.
 
 ??? note "👥 Altri utenti — quando il controllo viene eseguito da chi non è amministratore"
 

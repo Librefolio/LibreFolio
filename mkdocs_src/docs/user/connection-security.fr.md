@@ -101,7 +101,7 @@ votre routeur. Sur un téléphone, un point rouge sur le bouton de menu vous ave
 
 👉 **Que faire :** évitez cette adresse. Si vous exploitez le serveur, donnez à LibreFolio une
 [adresse HTTPS](#https-address) et cessez d'exposer du HTTP en clair. Changez ensuite votre mot de passe :
-**Paramètres** → [**Profil**](settings/profile.md) → **Changer le mot de passe**. Cela déconnecte aussi tous les autres appareils
+**Paramètres** → [**Profil**](settings/profile/index.md) → **Changer le mot de passe**. Cela déconnecte aussi tous les autres appareils
 connectés à votre compte.
 
 ??? info "🔍 Quand une connexion est considérée comme non sécurisée"
