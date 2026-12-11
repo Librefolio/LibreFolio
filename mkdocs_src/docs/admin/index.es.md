@@ -10,9 +10,9 @@ Para las personas que instalan y ejecutan LibreFolio. Casi todo se hace en uno d
 - 📦 **[Instalación en el host](host_installation.md)**: Python, Node.js y Pipenv directamente en la máquina host.
 - 🐳 **[Docker avanzado](docker_advanced/index.md)**: Docker Compose, volúmenes y propiedad de los archivos mediante GID/UID.
 - 🌐 **[Exposición segura](service_exposure.md)**: tu instancia privada con Tailscale, sin abrir ningún puerto del router: una VPN para tus propios dispositivos o un enrutador de subred para toda tu red doméstica.
-    - 🌍 **[Exposición segura: acceso público con Funnel](service_exposure_funnel.md)**: una dirección HTTPS pública con Tailscale Funnel, una para LibreFolio o una para cada servicio con Docker.
+    - 🌍 **[Exposición segura: acceso público con Funnel](service_exposure_funnel/index.md)**: una dirección HTTPS pública con Tailscale Funnel, una para LibreFolio o una para cada servicio con Docker.
 - 🔍 **[Comprobación de la seguridad de la conexión](connection_checks.md)**: la lista de comprobación, el indicador, la vista del servidor y la cookie de sesión; qué hacer cuando falla una comprobación.
-    - 🧰 **[Comprobación de la seguridad de la conexión: detrás de un proxy inverso](connection_proxy.md)**: Nginx, Caddy, Traefik o Tailscale: las cabeceras que se deben enviar, el proxy de confianza y la dirección del visitante.
+    - 🧰 **[Comprobación de la seguridad de la conexión: detrás de un proxy inverso](connection_proxy/index.md)**: Nginx, Caddy, Traefik o Tailscale: las cabeceras que se deben enviar, el proxy de confianza y la dirección del visitante.
 
 ### ⚙️ Configuración del sistema
 - 📝 **[Variables de entorno](configuration/index.md)**: el archivo `.env` y las variables principales (`PORT`, `JWT_SECRET`, `LIBREFOLIO_DATA_DIR`, etc.), con la precedencia entre los valores.

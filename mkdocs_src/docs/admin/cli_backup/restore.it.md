@@ -52,7 +52,7 @@
 - 🔑 Tutti devono accedere di nuovo, su ogni dispositivo, con un account del backup e la password di allora. Il report del controllo indica i nomi degli amministratori del backup.
 - 🔗 Nessun collegamento inviato prima del ripristino funziona più (inviti, reimpostazioni della password, verifiche email), nemmeno quelli ancora nel backup: inviane di nuovi.
 - 📧 Un account che il backup conteneva in attesa della verifica email perde il suo collegamento e smette di attendere: la pagina di accesso non gliene invia un altro e risponde che l'account è disabilitato. Un amministratore lo attiva in [Utenti e inviti](../users/accounts.md#actions), con l'indirizzo che resta non verificato, oppure lo elimina ([Eliminare un account](../users/delete.md#delete)), così che il suo proprietario si registri di nuovo e riceva un nuovo collegamento. Un tale account non ha mai effettuato l'accesso: non contiene dati.
-- 🆘 Se nessuno ricorda la password di allora di un amministratore, chi gestisce il server crea un collegamento di reimpostazione con [`user reset-link`](../users/command_line.md#reset-link), oppure imposta una nuova password con `user reset`. Una volta entrato, un amministratore invia i collegamenti di reimpostazione agli altri da [Utenti e inviti](../users/reset_links.md#reset-links).
+- 🆘 Se nessuno ricorda la password di allora di un amministratore, chi gestisce il server crea un collegamento di reimpostazione con [`user reset-link`](../users/command_line/reset_link.md#reset-link), oppure imposta una nuova password con `user reset`. Una volta entrato, un amministratore invia i collegamenti di reimpostazione agli altri da [Utenti e inviti](../users/reset_links.md#reset-links).
 
 Da sapere:
 

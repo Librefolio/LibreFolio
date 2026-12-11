@@ -34,12 +34,12 @@ each change it reloads its lists: it always shows what the server holds.
 | 🌐 **[Share a Link](share_link.md)** | The server address of a link, and sending it by email |
 | 📋 **[Account Links](account_links.md)** | Every single-use link and where it stands; revoking one |
 | 🗑️ **[Delete an Account](delete.md)** | What a deletion takes with it |
-| 💻 **[From the Command Line](command_line.md)** | The same tasks on a server without a browser, and a few more |
+| 💻 **[From the Command Line](command_line/index.md)** | The same tasks on a server without a browser, and a few more |
 
 !!! tip "💻 On a server without a browser"
 
     The command line does most of these things, and also goes past the user limit. It cannot delete an account or
-    revoke an invitation: [From the Command Line](command_line.md).
+    revoke an invitation: [From the Command Line](command_line/index.md).
 
 ---
 

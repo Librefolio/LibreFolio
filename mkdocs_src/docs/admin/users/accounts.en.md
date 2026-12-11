@@ -63,7 +63,9 @@ LibreFolio turns off the actions the server would refuse and explains why under 
 
 ## 🔤 Usernames with an @ {: #usernames-with-at }
 
-A new username cannot contain `@`: at sign-in, LibreFolio reads anything with an `@` as an email address. Registration, a change of username in the Profile and `user create` on the [command line](command_line.md) refuse it; a `LIBREFOLIO_ADMIN_USERNAME` with an `@` stops the server at startup («The Initial Administrator» in [Environment Variables](../configuration_accounts/initial_admin.md#initial-admin)). Spaces, accented letters and signs such as `.`, `_`, `-` or `+` are fine.
+A new username cannot contain `@`: at sign-in, LibreFolio reads anything with an `@` as an email address. Registration, a change of username in the Profile and `user create` on the [command line](command_line/index.md) refuse it; a `LIBREFOLIO_ADMIN_USERNAME` with an `@` stops the server at startup ([The Initial Administrator](../configuration_accounts/initial_admin.md#initial-admin)).
+
+Spaces, accented letters and signs such as `.`, `_`, `-` or `+` are fine.
 
 ??? info "Data from an earlier version"
 

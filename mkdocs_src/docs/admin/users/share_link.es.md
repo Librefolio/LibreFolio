@@ -27,7 +27,7 @@ Sea cual sea el resultado, excepto si la dirección no es válida, puedes copiar
     LIBREFOLIO_PUBLIC_URL=https://librefolio.example.com
     ```
 
-    El panel parte de ahí: «Cuentas y registros» en [Variables de entorno](../configuration_accounts/sign_ups.md#accounts). La [línea de comandos](command_line.md) también la pone delante de los enlaces que imprime.
+    El panel parte de ahí: [Cuentas y registros](../configuration_accounts/sign_ups.md#accounts). La [línea de comandos](command_line/index.md) también la pone delante de los enlaces que imprime.
 
 ---
 

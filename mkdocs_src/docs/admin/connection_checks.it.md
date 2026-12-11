@@ -8,13 +8,13 @@ Questa pagina è per chi gestisce il server: come verificare che il tuo deployme
 
 L'obiettivo:
 
-- un indirizzo HTTPS, da Tailscale Serve o Funnel ([Esposizione sicura](service_exposure.md)) oppure da un reverse proxy con un certificato ([Dietro un reverse proxy](connection_proxy.md#reverse-proxy));
+- un indirizzo HTTPS, da Tailscale Serve o Funnel ([Esposizione sicura](service_exposure.md)) oppure da un reverse proxy con un certificato ([Dietro un reverse proxy](connection_proxy/index.md#reverse-proxy));
 - un cookie di sessione contrassegnato `Secure`.
 
 !!! info "📚 Questa guida è suddivisa in più pagine"
 
     Questa pagina è la lista di controllo: cosa mostra l'indicatore, come esaminare la vista del server e il cookie di sessione, cosa fare quando un controllo fallisce.
-    Se esegui LibreFolio dietro un reverse proxy, [Verifica della sicurezza della connessione: dietro un reverse proxy](connection_proxy.md) spiega gli header che deve inviare e come LibreFolio apprende l'indirizzo del visitatore.
+    Se esegui LibreFolio dietro un reverse proxy, [Verifica della sicurezza della connessione: dietro un reverse proxy](connection_proxy/index.md) spiega gli header che deve inviare e come LibreFolio apprende l'indirizzo del visitatore.
 
 ---
 
@@ -32,7 +32,7 @@ Ti servono un account amministratore e, per gli ultimi due controlli, un telefon
     - quel motivo e il link **Come connettersi in sicurezza**;
     - un link ai [controlli di sicurezza](settings/security_tab.md#security-tab) quando elencano errori o avvisi, ad esempio **2 avvisi di sicurezza**.
 
-    Una riga in più sul cookie di sessione significa che LibreFolio non sa dell'HTTPS: vedi [Dietro un reverse proxy](connection_proxy.md#reverse-proxy).
+    Una riga in più sul cookie di sessione significa che LibreFolio non sa dell'HTTPS: vedi [Dietro un reverse proxy](connection_proxy/index.md#reverse-proxy).
 
 3. **Chiedi al server.** In una nuova scheda, apri:
 
@@ -129,7 +129,7 @@ Da sapere:
 
 | Indirizzo | Valore atteso |
 | --- | --- |
-| HTTPS | `true`. `false` fa comparire la riga per l'amministratore sul cookie ([Dietro un reverse proxy](connection_proxy.md#reverse-proxy)) |
+| HTTPS | `true`. `false` fa comparire la riga per l'amministratore sul cookie ([Dietro un reverse proxy](connection_proxy/index.md#reverse-proxy)) |
 | HTTP semplice | `false` |
 
 **`client_class`**: da dove il server vede arrivare la richiesta.
@@ -209,11 +209,11 @@ La console non può mostrarlo: `document.cookie` omette i cookie `HttpOnly`.
 | Cosa vedi | Perché | Cosa fare |
 | --- | --- | --- |
 | L'indirizzo HTTPS non mostra **Connessione: sicura** | La pagina non è su HTTPS: la barra degli indirizzi mostra `http://` | Apri l'indirizzo `https://` e fai reindirizzare dal proxy `http://` verso di esso |
-| La riga sul cookie di sessione, oppure `"cookie_secure":false` sull'indirizzo HTTPS | Il proxy non invia `X-Forwarded-Proto: https`, oppure `SESSION_COOKIE_SECURE` è `never` | Correggi il proxy ([Dietro un reverse proxy](connection_proxy.md#reverse-proxy)) o riporta l'opzione a `auto`, poi ricarica |
+| La riga sul cookie di sessione, oppure `"cookie_secure":false` sull'indirizzo HTTPS | Il proxy non invia `X-Forwarded-Proto: https`, oppure `SESSION_COOKIE_SECURE` è `never` | Correggi il proxy ([Dietro un reverse proxy](connection_proxy/index.md#reverse-proxy)) o riporta l'opzione a `auto`, poi ricarica |
 | `"cookie_secure":true`, ma il cookie `session` non è `Secure` | Il cookie è stato impostato prima della correzione | Esci e accedi di nuovo |
 | `{"detail":"Not authenticated"}` | Nessuna sessione su questo indirizzo | Accedi su questo indirizzo, nello stesso browser |
 | Ogni accesso termina di nuovo sulla pagina di login | Il cookie è `Secure`, ma il browser usa HTTP semplice: `SESSION_COOKIE_SECURE=always`, oppure un proxy che invia `X-Forwarded-Proto: https` a un browser su HTTP semplice | Usa l'indirizzo HTTPS o correggi il proxy: [Configurazione](configuration/sessions.md#session-cookie-secure) |
-| Dall'esterno, l'indirizzo HTTPS non si carica | Un indirizzo Tailscale Serve è privato; un nuovo Funnel richiede approvazione e qualche minuto | Attiva Tailscale sul telefono, oppure usa Funnel; approva il Funnel e attendi ([Esposizione sicura: accesso pubblico con Funnel](service_exposure_funnel.md#step-2-approve-and-wait-for-propagation)) |
+| Dall'esterno, l'indirizzo HTTPS non si carica | Un indirizzo Tailscale Serve è privato; un nuovo Funnel richiede approvazione e qualche minuto | Attiva Tailscale sul telefono, oppure usa Funnel; approva il Funnel e attendi ([Esposizione sicura: accesso pubblico con Funnel](service_exposure_funnel/index.md#step-2-approve-and-wait-for-propagation)) |
 | Dall'esterno, `http://…:6040` in HTTP semplice si carica | La porta di LibreFolio è aperta a Internet: un port forwarding sul router, o un server con un indirizzo pubblico | Chiudila: rimuovi il port forwarding o blocca la porta nel firewall del server. Tailscale non richiede porte aperte, un reverse proxy solo la propria |
 | `client_class` mostra `lan` o `loopback` da una rete mobile, oppure HTTP semplice da Internet mostra **Connessione: rete locale**, *Non chiaro* | Il server non vede da dove provengono i visitatori | Vedi [Limiti](#limits); con Nginx, aggiungi la riga `X-Forwarded-For` |
 | Un indirizzo Tailscale mostra **Connessione: rete locale** | Un nome MagicDNS breve non contiene punti, quindi viene considerato locale | Usa l'IP Tailscale, il nome completo `.ts.net` o, meglio, l'indirizzo HTTPS |
@@ -233,7 +233,7 @@ Due limiti contano quando verifichi un deployment.
 - Docker Engine su Linux conserva l'indirizzo del visitatore su IPv4.
 - Su IPv6, a meno che il container abbia un proprio indirizzo IPv6, i visitatori IPv6 arrivano tramite il proxy di Docker, dal gateway della rete del container: condividono tutti quell'unico indirizzo locale, sia per l'indicatore sia per i limiti per indirizzo del visitatore, che pertanto li contano insieme.
 - Il proxy di Docker non aggiunge alcun header di inoltro, quindi LibreFolio non può accorgersene: il suo avviso su un proxy di cui non si fida richiede un header di questo tipo.
-- Lo evita un reverse proxy posto davanti che vede l'indirizzo di ogni visitatore, configurato come spiega [L'indirizzo del visitatore](connection_proxy.md#client-address).
+- Lo evita un reverse proxy posto davanti che vede l'indirizzo di ogni visitatore, configurato come spiega [L'indirizzo del visitatore](connection_proxy/visitor_address.md#client-address).
 
 **Non controlla i certificati.**
 
@@ -244,13 +244,13 @@ Né l'indicatore né il cookie di sessione richiedono un elenco di proxy attendi
 - un `X-Forwarded-For` falsificato inganna solo l'indicatore di chi lo ha inviato;
 - `X-Forwarded-Proto` può solo attivare `Secure`, quindi un `https` falsificato rompe solo l'accesso del mittente stesso.
 
-I limiti per indirizzo del visitatore sono un'altra questione: [L'indirizzo del visitatore](connection_proxy.md#client-address).
+I limiti per indirizzo del visitatore sono un'altra questione: [L'indirizzo del visitatore](connection_proxy/visitor_address.md#client-address).
 
 ---
 
 ## 🔗 Correlati
 
-- 📄 **[Verifica della sicurezza della connessione: dietro un reverse proxy](connection_proxy.md)** — Quali proxy LibreFolio considera attendibili, l'indirizzo del visitatore, Tailscale con Docker
+- 📄 **[Verifica della sicurezza della connessione: dietro un reverse proxy](connection_proxy/index.md)** — Quali proxy LibreFolio considera attendibili, l'indirizzo del visitatore, Tailscale con Docker
 - 🔐 **[Sicurezza della connessione](../user/connection-security.md)** — La guida utente: i tre livelli e cosa fare in ciascuno
 - 🌐 **[Esposizione sicura](service_exposure.md)** — Tailscale, da una VPN privata a un indirizzo HTTPS pubblico
 - 🐳 **[Docker avanzato](docker_advanced/index.md)** — File Compose, variabili d'ambiente, reverse proxy

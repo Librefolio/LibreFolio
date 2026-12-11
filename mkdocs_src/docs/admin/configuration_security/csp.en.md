@@ -1,7 +1,9 @@
 # 🛡️ The Content-Security-Policy {: #csp }
 
 It tells the browser what a page may run and what it may connect to. LibreFolio **always enforces** one, in every
-profile, with no setting to turn it off. In the usual case it asks nothing of you: it matters only when something between
+profile, with no setting to turn it off.
+
+In the usual case it asks nothing of you: it matters only when something between
 LibreFolio and the browser adds a script to the page ([A Script You Did Not Send](#csp-blocked-script)).
 
 | What | Policy | Effect |
@@ -27,7 +29,9 @@ need to restart it.
     copy cannot be reached, the preview shows your browser's own PDF viewer.
 
     The one thing the viewer downloads is Chinese, Japanese and Korean text, and it asks your instance for it
-    (`/api/v1/files/pdf-fonts/…`, for signed-in users only). The first time, **the server** downloads the font from
+    (`/api/v1/files/pdf-fonts/…`, for signed-in users only).
+
+    The first time, **the server** downloads the font from
     `cdn.jsdelivr.net` (fixed address and version), keeps it only if its checksum (sha256) matches the list shipped
     with LibreFolio, and stores it in `cache/pdf-fonts/` inside the [data directory](../filesystem.md).
 
@@ -84,6 +88,8 @@ Restart LibreFolio. With Docker Compose, run `docker compose up -d`.
 ## 📡 The Address Check of a Share Link {: #csp-address-check }
 
 The **Server address** field in the invitation and password-reset dialogs of the
-[Users](../users/share_link.md#server-address) tab does not ask the address for data: the policy would stop it. It loads a tiny
+[Users](../users/share_link.md#server-address) tab does not ask the address for data: the policy would stop it.
+
+It loads a tiny
 transparent image from the address you typed, `/api/v1/auth/address-probe.png`, which the policy allows, and reads its
 size: one size says that **this** instance answers there, another that something else does.

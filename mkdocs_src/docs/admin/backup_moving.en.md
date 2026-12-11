@@ -290,7 +290,7 @@ While making a backup, on the card **Back up the instance**:
 
 | What happens | What to do |
 | --- | --- |
-| Nobody remembers the password an administrator had in the backup | Whoever runs the server sets a new one with `user reset`, or creates a reset link with `user reset-link` ([Reset a Password or Lock an Account](users/command_line.md#reset-a-password-or-lock-an-account)) |
+| Nobody remembers the password an administrator had in the backup | Whoever runs the server sets a new one with `user reset`, or creates a reset link with `user reset-link` ([Reset a Password or Lock an Account](users/command_line/reset_lock.md#reset-a-password-or-lock-an-account)) |
 | The sign-in page answers that an account is disabled: it was waiting for its email verification | An administrator clicks **Reactivate** on its row ([What Each Action Does](users/accounts.md#actions)), or deletes it so that its owner signs up again ([Delete an Account](users/delete.md#delete)) |
 | A link sent before the restore no longer works | Send a new invitation or a new password-reset link ([Users & Invitations](users/index.md)) |
 | A secret plugin setting is reported as set but unreadable, as the report of the check announced (*… cannot be read with this instance's key: enter them again after the restore.*) | If you still have the old key, put it back in place before anyone enters a secret again. Otherwise each user enters the setting again in **Settings › Plugins** ([What Follows](backup_restore/index.md#what-follows)) |

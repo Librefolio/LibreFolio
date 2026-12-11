@@ -27,7 +27,7 @@ Qualunque sia il risultato, tranne per un indirizzo che non è tale, puoi copiar
     LIBREFOLIO_PUBLIC_URL=https://librefolio.example.com
     ```
 
-    Il pannello parte da lì: «Account e registrazioni» in [Variabili d'ambiente](../configuration_accounts/sign_ups.md#accounts). Anche la [riga di comando](command_line.md) lo antepone ai link che stampa.
+    Il pannello parte da lì: [Account e registrazioni](../configuration_accounts/sign_ups.md#accounts). Anche la [riga di comando](command_line/index.md) lo antepone ai link che stampa.
 
 ---
 

@@ -63,7 +63,7 @@ plaza de `LIBREFOLIO_MAX_USERS`. Un reinicio no emite nada nuevo ni vuelve a esc
 | `The initial administrator's setup link has expired: run ./dev.py user setup-link…` | El enlace ha caducado |
 | `The initial administrator's setup link was withdrawn (cancelled, or its address changed): run ./dev.py user setup-link…` | El enlace se [canceló](../users/waiting.md#cancel-setup) o cambió la dirección del administrador |
 
-Ese comando imprime un nuevo enlace ([Un nuevo enlace de configuración](../users/command_line.md#setup-link)). Un nuevo valor de
+Ese comando imprime un nuevo enlace ([Un nuevo enlace de configuración](../users/command_line/setup_link.md#setup-link)). Un nuevo valor de
 `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` también da un nuevo enlace, en el siguiente inicio.
 
 **Valor inutilizable**: **detiene el servidor al iniciar**, en cualquier instancia, incluida una que ya tiene cuentas:

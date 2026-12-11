@@ -56,9 +56,9 @@ L’image est **destinée uniquement à l’exécution** : l’application web (
 | **Tailscale** (recommandé, le plus simple) | HTTPS automatique, sans ports de routeur ni DNS public | [Guide d’exposition avec Tailscale](../service_exposure.md) |
 | **Proxy inverse classique** (Nginx, Traefik) | Vous avez déjà une infrastructure web, vos propres certificats SSL/TLS, plusieurs applications sur un serveur, des en-têtes de sécurité personnalisés ou une limitation de débit | Ci-dessous |
 
-Une fois exposé, [Vérifier la sécurité de la connexion](../connection_checks.md) montre comment contrôler que les utilisateurs se connectent de façon sécurisée et, [derrière un proxy inverse](../connection_proxy.md#reverse-proxy), que le cookie de session est `Secure`.
+Une fois exposé, [Vérifier la sécurité de la connexion](../connection_checks.md) montre comment contrôler que les utilisateurs se connectent de façon sécurisée et, [derrière un proxy inverse](../connection_proxy/index.md#reverse-proxy), que le cookie de session est `Secure`.
 
-Derrière un proxy inverse classique, **dans `.env`**, indiquez aussi quel proxy croire (`FORWARDED_ALLOW_IPS`) ou quel en-tête contient l’adresse du visiteur (`LIBREFOLIO_CLIENT_IP_HEADER`) : sinon, LibreFolio voit chaque visiteur avec l’adresse du proxy, et la consigne ainsi dans le journal et dans les vérifications de sécurité. Voir [L’adresse du visiteur](../connection_proxy.md#client-address).
+Derrière un proxy inverse classique, **dans `.env`**, indiquez aussi quel proxy croire (`FORWARDED_ALLOW_IPS`) ou quel en-tête contient l’adresse du visiteur (`LIBREFOLIO_CLIENT_IP_HEADER`) : sinon, LibreFolio voit chaque visiteur avec l’adresse du proxy, et la consigne ainsi dans le journal et dans les vérifications de sécurité. Voir [L’adresse du visiteur](../connection_proxy/visitor_address.md#client-address).
 
 Dans la configuration du proxy, ne compressez pas une seconde fois : LibreFolio compresse déjà en gzip (JSON de l’API, JavaScript et CSS, pages de la documentation) et envoie tel quel les images et le flux en direct de la recherche d’actifs.
 

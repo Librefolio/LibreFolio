@@ -1,6 +1,6 @@
 # ✉️ Inviti {: #invitations }
 
-**Dove:** **Utenti**, pulsante **Invita**. Sul server: `pipenv run ./dev.py user invite` ([riga di comando](command_line.md)).
+**Dove:** **Utenti**, pulsante **Invita**. Sul server: `pipenv run ./dev.py user invite` ([riga di comando](command_line/index.md)).
 
 1. Fai clic su **Invita**.
 

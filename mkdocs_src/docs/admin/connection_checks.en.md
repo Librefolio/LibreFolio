@@ -4,17 +4,22 @@ At the bottom of the sidebar, every user sees how safely the browser talks to th
 **Connection: secure**, **Connection: local network** or **Connection: not secure**.
 The three levels, explained to users: [Connection Security](../user/connection-security.md).
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="security" data-name="connection-indicator" alt="The connection security indicator at the bottom of the sidebar, open on Connection: local network, with its reason and the How to connect securely link"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 This page is for whoever runs the server: how to check that your deployment shows **Connection: secure**, and how to fix it when it does not.
 
 The goal:
 
-- an HTTPS address, from Tailscale Serve or Funnel ([Exposing Securely](service_exposure.md)) or from a reverse proxy with a certificate ([Behind a reverse proxy](connection_proxy.md#reverse-proxy));
+- an HTTPS address, from Tailscale Serve or Funnel ([Exposing Securely](service_exposure.md)) or from a reverse proxy with a certificate ([Behind a reverse proxy](connection_proxy/index.md#reverse-proxy));
 - a session cookie marked `Secure`.
 
 !!! info "📚 This guide is in several pages"
 
     This page is the checklist: what the indicator shows, how to look at the server's view and the session cookie, what to do when a check fails.
-    If you run LibreFolio behind a reverse proxy, [Checking Connection Security: Behind a Reverse Proxy](connection_proxy.md) explains the headers it must send and how LibreFolio learns the visitor's address.
+    If you run LibreFolio behind a reverse proxy, [Checking Connection Security: Behind a Reverse Proxy](connection_proxy/index.md) explains the headers it must send and how LibreFolio learns the visitor's address.
 
 ---
 
@@ -32,7 +37,7 @@ You need an administrator account and, for the last two checks, a phone with mob
     - that reason and the **How to connect securely** link;
     - a link to the [security checks](settings/security_tab.md#security-tab) when they list errors or warnings, for example **2 security warnings**.
 
-    One more line about the session cookie means that LibreFolio does not know about the HTTPS: see [Behind a reverse proxy](connection_proxy.md#reverse-proxy).
+    One more line about the session cookie means that LibreFolio does not know about the HTTPS: see [Behind a reverse proxy](connection_proxy/index.md#reverse-proxy).
 
 3. **Ask the server.** In a new tab, open:
 
@@ -129,7 +134,7 @@ Good to know:
 
 | Address | Expected value |
 | --- | --- |
-| HTTPS | `true`. `false` shows the administrator line about the cookie ([Behind a reverse proxy](connection_proxy.md#reverse-proxy)) |
+| HTTPS | `true`. `false` shows the administrator line about the cookie ([Behind a reverse proxy](connection_proxy/index.md#reverse-proxy)) |
 | Plain HTTP | `false` |
 
 **`client_class`**: where the server sees the request coming from.
@@ -209,11 +214,11 @@ The console cannot show it: `document.cookie` leaves out `HttpOnly` cookies.
 | What you see | Why | What to do |
 | --- | --- | --- |
 | The HTTPS address does not show **Connection: secure** | The page is not on HTTPS: the address bar shows `http://` | Open the `https://` address and have the proxy redirect `http://` to it |
-| The line about the session cookie, or `"cookie_secure":false` on the HTTPS address | The proxy does not send `X-Forwarded-Proto: https`, or `SESSION_COOKIE_SECURE` is `never` | Fix the proxy ([Behind a reverse proxy](connection_proxy.md#reverse-proxy)) or set the option back to `auto`, then reload |
+| The line about the session cookie, or `"cookie_secure":false` on the HTTPS address | The proxy does not send `X-Forwarded-Proto: https`, or `SESSION_COOKIE_SECURE` is `never` | Fix the proxy ([Behind a reverse proxy](connection_proxy/index.md#reverse-proxy)) or set the option back to `auto`, then reload |
 | `"cookie_secure":true`, but the `session` cookie is not `Secure` | The cookie was set before the fix | Sign out and sign in again |
 | `{"detail":"Not authenticated"}` | No session at this address | Sign in at this address, in the same browser |
 | Every sign-in ends on the login page again | The cookie is `Secure`, but the browser uses plain HTTP: `SESSION_COOKIE_SECURE=always`, or a proxy that sends `X-Forwarded-Proto: https` to a plain-HTTP browser | Use the HTTPS address or fix the proxy: [Configuration](configuration/sessions.md#session-cookie-secure) |
-| From outside, the HTTPS address does not load | A Tailscale Serve address is private; a new Funnel needs approval and a few minutes | Switch Tailscale on on the phone, or use Funnel; approve the Funnel and wait ([Exposing Securely: Public Access with Funnel](service_exposure_funnel.md#step-2-approve-and-wait-for-propagation)) |
+| From outside, the HTTPS address does not load | A Tailscale Serve address is private; a new Funnel needs approval and a few minutes | Switch Tailscale on on the phone, or use Funnel; approve the Funnel and wait ([Exposing Securely: Public Access with Funnel](service_exposure_funnel/index.md#step-2-approve-and-wait-for-propagation)) |
 | From outside, plain `http://…:6040` loads | LibreFolio's port is open to the internet: a port forward on the router, or a server with a public address | Close it: remove the port forward or block the port in the server's firewall. Tailscale needs no open port, a reverse proxy only its own |
 | `client_class` shows `lan` or `loopback` from mobile data, or plain HTTP from the internet shows **Connection: local network**, *Unclear* | The server cannot see where visitors come from | See [Limits](#limits); with Nginx, add the `X-Forwarded-For` line |
 | A Tailscale address shows **Connection: local network** | A short MagicDNS name has no dots, so it counts as local | Use the Tailscale IP, the full `.ts.net` name or, better, the HTTPS address |
@@ -233,7 +238,7 @@ Two limits matter when you check a deployment.
 - Docker Engine on Linux keeps the visitor's address over IPv4.
 - Over IPv6, unless the container has an IPv6 address of its own, IPv6 visitors arrive through Docker's proxy, from the gateway of the container's network: all of them share that one local address, for the indicator and for the limits per visitor's address, which therefore count them together.
 - Docker's proxy adds no forwarding header, so LibreFolio cannot notice it: its warning about a proxy it does not trust needs a header of that kind.
-- A reverse proxy in front that sees each visitor's address, set up as [The Visitor's Address](connection_proxy.md#client-address) explains, avoids it.
+- A reverse proxy in front that sees each visitor's address, set up as [The Visitor's Address](connection_proxy/visitor_address.md#client-address) explains, avoids it.
 
 **It does not check certificates.**
 
@@ -244,13 +249,13 @@ Neither the indicator nor the session cookie needs a list of trusted proxies:
 - a forged `X-Forwarded-For` misleads only the indicator of whoever sent it;
 - `X-Forwarded-Proto` can only turn `Secure` on, so a forged `https` breaks only the sender's own sign-in.
 
-The limits per visitor's address are another matter: [The Visitor's Address](connection_proxy.md#client-address).
+The limits per visitor's address are another matter: [The Visitor's Address](connection_proxy/visitor_address.md#client-address).
 
 ---
 
 ## 🔗 Related
 
-- 📄 **[Checking Connection Security: Behind a Reverse Proxy](connection_proxy.md)** — Which proxies LibreFolio trusts, the visitor's address, Tailscale with Docker
+- 📄 **[Checking Connection Security: Behind a Reverse Proxy](connection_proxy/index.md)** — Which proxies LibreFolio trusts, the visitor's address, Tailscale with Docker
 - 🔐 **[Connection Security](../user/connection-security.md)** — The user guide: the three levels and what to do at each
 - 🌐 **[Exposing Securely](service_exposure.md)** — Tailscale, from a private VPN to a public HTTPS address
 - 🐳 **[Advanced Docker](docker_advanced/index.md)** — Compose file, environment variables, reverse proxy

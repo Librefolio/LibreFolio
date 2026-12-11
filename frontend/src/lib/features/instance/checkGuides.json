@@ -18,7 +18,7 @@
     },
     "platform.client_address": {
       "kind": "guide",
-      "path": "admin/connection_proxy/#untrusted-proxy"
+      "path": "admin/connection_proxy/untrusted_proxy/#untrusted-proxy"
     },
     "platform.frame_protection": {
       "kind": "guide",
