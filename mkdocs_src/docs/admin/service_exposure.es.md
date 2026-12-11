@@ -9,7 +9,7 @@ Haz el **Paso 0** y luego solo el nivel que necesites. Los Niveles 1 y 2, **priv
 | 🏃 1. VPN privada | Solo para ti, con la configuración más rápida | Necesario | No | Solo el Paso 0 |
 | 🥉 2. Enrutador de subred | Todos los dispositivos de tu LAN doméstica, no solo LibreFolio | Necesario | No | Terminal del servidor + consola de Tailscale |
 | 🥈 [3. Funnel](service_exposure_funnel/index.md#level-3-public-https-address-with-tailscale-funnel) | Una dirección pública para LibreFolio, e instalarlo como aplicación | No necesario | Sí | Consola de Tailscale + terminal del servidor |
-| 🥇 [4. Multi-Funnel con Docker](service_exposure_funnel/multi_funnel.md#level-4-multi-funnel-with-docker-sidecars) | Una dirección pública por servicio, cada uno en su propio contenedor | No necesario | Sí | Consola de Tailscale + `docker-compose.yml` |
+| <span class="lf-recommended"></span>🥇 [4. Multi-Funnel con Docker](service_exposure_funnel/multi_funnel.md#level-4-multi-funnel-with-docker-sidecars) | Una dirección pública por servicio, cada uno en su propio contenedor | No necesario | Sí | Consola de Tailscale + `docker-compose.yml` |
 
 !!! tip "⭐ Nuestra recomendación: Nivel 4"
 

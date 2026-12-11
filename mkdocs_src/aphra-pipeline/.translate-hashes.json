@@ -1182,7 +1182,7 @@
     }
   },
   "admin/service_exposure.en.md": {
-    "md5": "a678cc50922ab39913ae67ebda178a99",
+    "md5": "de986d2517e630044fa4d486f87787ed",
     "langs_done": [
       "es",
       "fr",
@@ -1201,7 +1201,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 426.3,
-        "stamped_at": "2026-12-11T01:42:33.935152+00:00",
+        "stamped_at": "2026-12-11T09:38:05.157533+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -1214,7 +1214,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 892.7,
-        "stamped_at": "2026-12-11T01:42:33.935152+00:00",
+        "stamped_at": "2026-12-11T09:38:05.157533+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -1227,7 +1227,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1286.1,
-        "stamped_at": "2026-12-11T01:42:33.935152+00:00",
+        "stamped_at": "2026-12-11T09:38:05.157533+00:00",
         "stamped_by": "translate-stamp"
       }
     },
