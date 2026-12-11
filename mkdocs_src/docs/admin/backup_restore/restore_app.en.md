@@ -88,3 +88,10 @@ While a start applies the restore, the card says *A start of LibreFolio is apply
 - 🔑 **The password** of a secure backup goes to the server only with the request that starts the check, which tries it at once: never stored, written to the log or sent back. The field empties as soon as you send it.
 - ❌ **A refusal** of the upload, the check or the confirmation, or a server that does not answer, shows on the card with the reason. **Try again** reads the state of the restore again; to send an archive again, **Choose an archive…** ([The Check Refuses the Archive](../backup_moving.md#check-refused)).
 - 🖥️ **Nothing restarts LibreFolio**, such as a host installation started by hand: [start the server](../cli_tools/server.md#start-the-server) yourself once it has stopped; the page waits for it ([Who Starts LibreFolio Again](next_start.md#supervisors)).
+
+---
+
+<nav class="lf-step-nav" markdown>
+[← 2. Check a Backup](check.md){ .lf-step-nav__prev }
+[What Follows →](index.md#what-follows){ .lf-step-nav__next }
+</nav>

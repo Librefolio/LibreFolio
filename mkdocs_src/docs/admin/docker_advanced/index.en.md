@@ -67,7 +67,7 @@ Before you run LibreFolio for real: [customize the Compose file](compose.md#1-cu
 
 | Way | When | Guide |
 | --- | --- | --- |
-| **Tailscale** (recommended, the simplest) | Automatic HTTPS, without router ports or public DNS | [Tailscale Exposure Guide](../service_exposure.md) |
+| <span class="lf-recommended"></span>**Tailscale** (recommended, the simplest) | Automatic HTTPS, without router ports or public DNS | [Tailscale Exposure Guide](../service_exposure.md) |
 | **Classic reverse proxy** (Nginx, Traefik) | You already have a web infrastructure, SSL/TLS certificates of your own, several applications on one server, custom security headers or rate limiting | Below |
 
 Once exposed, [Checking Connection Security](../connection_checks.md) shows how to check that users connect securely and, [behind a reverse proxy](../connection_proxy/index.md#reverse-proxy), that the session cookie is `Secure`.

@@ -31,13 +31,39 @@
 
     Result: that start applies the restore before it reads any data (below).
 
-| Option | Effect |
-| --- | --- |
-| `--dry-run` | The check only: [Try a Restore on a Copy](dry_run.md#backup-restore-dry-run) |
-| `--yes`, `-y` | Confirms without asking. Without a terminal, for example in a script, it is required: otherwise `❌ No terminal to ask on: add --yes to confirm the restore. Nothing restored: the copy was removed.`, exit code `1` |
-| `--password-file FILE`, `--password-stdin` | The password of a [secure archive](secure.md#backup-secure), required without a terminal |
-| `--instance-key-file FILE` | The instance key of another installation: [Another Installation's Key](instance_key.md#backup-restore-instance-key) |
-| `--identity-file FILE` | The private key of a [sealed archive](sealed.md#backup-sealed) |
+---
+
+## ⚙️ Options {: #restore-options }
+
+### `--dry-run` {: #restore-dry-run }
+
+The check only, and the instance is left as it is: [Try a Restore on a Copy](dry_run.md#backup-restore-dry-run).
+
+**Default**: off, the restore itself.
+
+### `--yes`, `-y` {: #restore-yes }
+
+Confirms without asking. Without a terminal, for example in a script, it is required: otherwise `❌ No terminal to ask on: add --yes to confirm the restore. Nothing restored: the copy was removed.`, exit code `1`.
+
+**Default**: off: the command asks you to type `restore`.
+
+### `--password-file FILE`, `--password-stdin` {: #restore-password }
+
+The password of a [secure archive](secure.md#secure-password), required without a terminal.
+
+**Default**: asked at the terminal.
+
+### `--instance-key-file FILE` {: #restore-instance-key }
+
+The instance key of another installation: [Another Installation's Key](instance_key.md#backup-restore-instance-key).
+
+**Default**: none.
+
+### `--identity-file FILE` {: #restore-identity }
+
+The private key of a [sealed archive](sealed.md#backup-sealed).
+
+**Default**: none.
 
 ---
 

@@ -67,3 +67,10 @@ Without a terminal, give the password in one of two ways; either one makes the b
     ```bash
     docker compose exec librefolio python dev.py backup create --password-file /run/secrets/backup_password
     ```
+
+---
+
+<nav class="lf-step-nav" markdown>
+[← Overview](index.md){ .lf-step-nav__prev }
+[2. Check a Backup →](check.md){ .lf-step-nav__next }
+</nav>
