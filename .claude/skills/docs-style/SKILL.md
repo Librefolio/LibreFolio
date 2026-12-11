@@ -360,7 +360,7 @@ it, **where** it runs (host terminal, inside the container, `.env`).
 
 ### Show it: screenshots and charts carry the idea (rule 10)
 
-A page about something the user sees **shows it**. The gallery holds about 190 shots per language and theme
+A page about something the user sees **shows it**. The gallery holds about 220 shots per language and theme
 (`mkdocs_src/docs/gallery/<viewport>/<lang>/<theme>/<category>/`): before writing a page about a screen, a dialog or a chart, look for its shots
 (`ls mkdocs_src/docs/gallery/desktop/en/light/<category>/`) and put the main one under the first heading. A user or
 admin page about a screen with no image at all is a page to fix. Models: `user/fx/detail/` and
@@ -511,7 +511,8 @@ then the public site's. The loader picks the reader's language and theme.
 
 - **A wrong name passes every check.** The strict build and `check-links` do not read `data-name`, and the loader
   only falls back to other addresses: a misspelt shot is an empty frame. Every name must be in the gallery page
-  (`gallery/desktop.en.md`, which lists most shots) or in the spec that takes them; from `mkdocs_src/docs/`:
+  (`gallery/desktop.en.md` and `gallery/mobile.en.md` list every shot of the spec) or in the spec that takes them;
+  from `mkdocs_src/docs/`:
 
     ```bash
     for n in $(grep -ho 'data-name="[^"]*"' <your pages> | cut -d'"' -f2 | sort -u); do
@@ -526,7 +527,8 @@ then the public site's. The loader picks the reader's language and theme.
   prefer a gallery shot of the element itself.
 - **A shot that does not exist yet** is added to the gallery spec (`frontend/e2e/gallery.spec.ts`, fixtures
   `frontend/e2e/fixtures/gallery*.ts`) and generated with `./dev.py mkdocs gallery -f "<name>"`; until then, the
-  placeholder comment above.
+  placeholder comment above. A new shot of the spec also goes into the section of its screen in
+  `gallery/desktop.en.md` and `gallery/mobile.en.md`.
 
 ---
 
