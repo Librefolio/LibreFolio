@@ -1,52 +1,15 @@
-# 🏦 Align with the bank {: #align-with-the-bank }
+# 🏦 Danske Bank: Starting Point, Gaps and Limits {: #align-with-the-bank }
 
-Does LibreFolio hold the same cash and shares as the bank? After the **Review** of a Danske Bank set, **Import N
-transactions** may open **Align with the bank**. It compares what LibreFolio will hold with what the bank states, and
-proposes what closes the difference.
+What the [Align with the bank](../how-to/align-with-the-bank.md) step finds in a Danske Bank set: where its starting
+point falls, what a late cash statement or a gap between exports changes, and what the files cannot prove.
 
 ---
 
-## 🏁 The starting point
+## 🏁 The starting point {: #starting-point }
 
-Your securities export covers at most one year, so the set cannot rebuild what happened before it. LibreFolio sums
-it up in a **starting point** at the end of the day before the export's first day; from then on, every movement is
-imported one by one. The set's card tells you the date.
-
-If LibreFolio already holds that history, from an earlier import or entered by hand, the comparison finds no
-difference and proposes nothing.
-
-!!! example "A starting point"
-
-    Your securities export starts on 1 March. The cash statement says 2,000 € on the evening of 28 February, and your
-    files prove you held 40 shares of one fund. If LibreFolio holds nothing for the broker yet, it proposes a
-    **Deposit** of 2,000 € and an **Adjustment** of 40 shares, both on 28 February.
-
-## 🃏 Review the corrections
-
-The proposed corrections are of two kinds:
-
-- a **Deposit** or a **Withdrawal** that brings the cash to the balance of the cash statement;
-- an **Adjustment** for each position your files prove.
-
-1. Cards at the top show each point: the **Starting point**, an **After the gap** point per [gap](#gaps), the
-   [End-of-period check](#end-of-period-check). Click one to see its comparison and its corrections; click again to
-   see them all.
-2. The corrections, tagged `gap_fix`, are **selected by default**: untick those you don't want, then click
-   **Continue**.
-3. In the editor, enter the **cost per share** of each position marked *cost to enter*: the bank's website shows each
-   holding's average purchase price. **Save All** waits for it.
-
-<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="brokers" data-name="import-wizard-gapfix-step" alt="Align with the bank, with the point cards above the gap_fix corrections" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
-</div>
-
-The step opens **only when there is something to show**, so usually not after a yearly import that overlaps the
-previous one. If the comparison fails, you can **Continue** without corrections.
-
-??? info "Trades made but not yet paid"
-
-    LibreFolio records a trade on the day you made it, while the bank's balance changes only when the trade is paid.
-    So each comparison counts the imported trades already made but not yet paid on that day.
+Your securities export covers at most one year, so the set cannot rebuild what happened before it. The
+[starting point](../how-to/align-with-the-bank.md#points) falls at the end of the day before the export's first day;
+from then on, every movement is imported one by one. The set's card tells you the date.
 
 ## 📅 If your cash statement starts later {: #cash-statement-starts-later }
 
@@ -97,13 +60,14 @@ others.
   amount, and the trade is split with a wrong fee. Check the fee of such trades.
 - **A withdrawal with its tax does not merge into a transfer**: unlink the tax first, then merge
   ([Linked charges in the workspace](../../bulk-workspace.md#bulk-linked-charges)).
-- **Earlier corrections**: if a new set covers the date of a `gap_fix` correction imported before, delete that
-  correction after the import, as the card asks, or the cash counts twice.
+- **Earlier corrections**: a `gap_fix` correction imported before and covered by a new set must be deleted
+  ([Corrections imported before](../how-to/align-with-the-bank.md#earlier-corrections)).
 
 ---
 
 ## 🔗 Related
 
 - 📥 **[Danske Bank](index.md)** — what to export, how to upload the set, what is imported
+- ⚖️ **[Align with the bank](../how-to/align-with-the-bank.md)** — the step, for every bank that states its balances
 - 🛠️ **[Danske Bank Importer](../../../../developer/backend/brim/danske_bank/index.md)** — for developers: how the set is
   read and the starting point is built

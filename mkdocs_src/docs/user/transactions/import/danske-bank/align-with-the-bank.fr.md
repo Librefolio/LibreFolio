@@ -2,20 +2,6 @@
 
 Votre export sur titres couvre au plus un an, donc le lot ne peut pas reconstituer ce qui s'est passé avant. LibreFolio le résume dans un **point de départ** à la fin de la veille du premier jour de l'export ; ensuite, chaque mouvement est importé un par un. La carte du lot vous indique la date. Si LibreFolio détient déjà cet historique, issu d'un import précédent ou saisi à la main, la comparaison ne trouve aucun écart et ne propose rien.
 
-Après la **Vérification**, **Importer N transactions** peut ouvrir **S'aligner sur la banque** : il compare ce que LibreFolio détiendra avec ce que la banque déclare, et propose ce qui comble l'écart — un **Dépôt** ou un **Retrait** qui amène la trésorerie au solde du relevé du compte espèces, et un **Ajustement** pour chaque position que vos fichiers prouvent.
-
-LibreFolio enregistre une transaction au jour où vous l'avez réalisée, tandis que le solde de la banque ne change qu'au règlement de la transaction, quelques jours ouvrés plus tard. Chaque comparaison compte donc les transactions importées déjà réalisées mais pas encore réglées ce jour-là, et les deux côtés parlent de la même chose.
-
-1. Les cartes en haut montrent chaque point — le **Point de départ**, un point **Après la lacune** pour chaque [lacune](#gaps), la [Vérification de fin de période](#end-of-period-check). Cliquez sur l'une pour voir sa comparaison et seulement ses corrections ; cliquez à nouveau dessus pour les voir toutes.
-2. Les corrections, étiquetées `gap_fix`, sont **sélectionnées par défaut** : décochez celles que vous ne voulez pas (ou utilisez **Tout sélectionner**, **Sélectionner les visibles**, **Tout désélectionner**), puis cliquez sur **Continuer**.
-3. Dans l'éditeur, saisissez le **coût par action** de chaque position marquée *coût à saisir* — le site web de la banque indique le prix d'achat moyen de chaque position. **Tout enregistrer** l'attend.
-
-<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="brokers" data-name="import-wizard-gapfix-step" alt="S'aligner sur la banque : les cartes Point de départ, Après la lacune et Vérification de fin de période au-dessus des corrections proposées étiquetées gap_fix" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
-</div>
-
-L'étape ne s'ouvre **que s'il y a quelque chose à montrer** — généralement pas après un import annuel qui chevauche le précédent. L'historique saisi à la main compte : seule la différence est proposée. Si la comparaison avec la banque échoue, vous pouvez **Continuer** sans corrections.
-
 ## 📅 Si votre relevé du compte espèces commence plus tard {: #cash-statement-starts-later }
 
 Si votre relevé du compte espèces commence **après** le premier jour de votre export sur titres, le point de départ tombe tout de même la veille de l'export sur titres, et reprend le solde à partir duquel votre relevé du compte espèces commence.

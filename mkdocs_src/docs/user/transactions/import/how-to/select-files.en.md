@@ -26,6 +26,7 @@ read, and each file's **⋮** menu can take it out of the set (**Read alone with
 ticked (a dash in its checkbox): choose the plugin, use **Upload the missing file**, or tick or
 untick the whole set.
 
----
-
-Back to [How to Import Transactions](index.md)
+<nav class="lf-step-nav" markdown>
+[← Step 1: Upload](upload.md){ .lf-step-nav__prev }
+[Step 3: Parse →](parse.md){ .lf-step-nav__next }
+</nav>

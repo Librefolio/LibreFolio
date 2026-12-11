@@ -62,3 +62,8 @@ Operations older than the start of the account export cannot be imported with th
 Click **CERCA**, then **SCARICA EXCEL** or **SCARICA CSV**, and import the file as it is.
 
 ![Crédit Agricole — securities activity export area](../../../../static/broker-guides/CreditAgricole/MovimentiSoloTitoli/03_CA_ExportZone.jpeg){ style="max-height: 460px; width: auto; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.15);" }
+
+<nav class="lf-step-nav" markdown>
+[← Crédit Agricole](index.md){ .lf-step-nav__prev }
+[Upload the set →](index.md#upload-the-set){ .lf-step-nav__next }
+</nav>

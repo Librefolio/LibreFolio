@@ -46,6 +46,7 @@ none can — and offers only to keep or remove it.
 Brokers without a default import plugin are never questioned, and neither are the reports you
 reuse without uploading them again.
 
----
-
-Back to [How to Import Transactions](index.md)
+<nav class="lf-step-nav" markdown>
+[← How to Import Transactions](index.md){ .lf-step-nav__prev }
+[Step 2: Select Files →](select-files.md){ .lf-step-nav__next }
+</nav>
