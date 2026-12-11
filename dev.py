@@ -375,6 +375,11 @@ def cmd_server(args):
     # steps while the others work. 65 s is the usual browser/proxy figure and
     # outlives any gap inside a test.
     keepalive_args = ["--timeout-keep-alive", "65"] if test_mode else []
+    # uvicorn's supervisor SIGKILLs a worker that does not answer its healthcheck within 5 s. On a loaded box (a coverage
+    # run: instrumented build, coverage server and Playwright in one scope) a test server stalls longer than that, and the
+    # killed worker takes the requests it was serving with it — a page waits on an answer that never comes — and, under
+    # coverage, the data it measured (no .coverage.<pid> on SIGKILL). A test server waits a minute; production keeps 5 s.
+    keepalive_args += ["--timeout-worker-healthcheck", "60"] if test_mode and workers > 1 else []
 
     if coverage_mode:
         # Use 'coverage run --parallel-mode -m uvicorn' to track backend code
