@@ -122,7 +122,7 @@ Result: LibreFolio answers on `http://localhost:6040`. The first start builds th
 
 **Where:** browser, `http://localhost:6040`, link **Register here** below the login form.
 
-Result: the first account registered becomes the administrator. To manage users from the terminal, see [Command-Line Tools](cli_tools/index.md). To have LibreFolio create the administrator at its first start, see [The Initial Administrator](configuration_accounts.md#initial-admin).
+Result: the first account registered becomes the administrator. To manage users from the terminal, see [Command-Line Tools](cli_tools/index.md). To have LibreFolio create the administrator at its first start, see [The Initial Administrator](configuration_accounts/initial_admin.md#initial-admin).
 
 ---
 

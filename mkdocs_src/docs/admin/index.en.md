@@ -18,10 +18,10 @@ For the people who install and run LibreFolio. Almost everything is done in one 
 - 📝 **[Environment Variables](configuration/index.md)**: the `.env` file and the main variables (`PORT`, `JWT_SECRET`, `LIBREFOLIO_DATA_DIR`, etc.), with the precedence between the values.
     - 🔐 **[Configuration: Secrets and Plugin Settings](configuration_secrets/index.md)**: secrets read from files (such as Docker secrets), the instance key, the settings and API keys of the plugins.
     - 🛡️ **[Configuration: Checks and Protections](configuration_security/index.md)**: the checks at startup, the Content-Security-Policy, the frame protection and how the server stops.
-    - 👥 **[Configuration: Accounts and Asset Search](configuration_accounts.md)**: who can sign up, limits on accounts and failed sign-ins, the initial administrator, the order of the price providers.
-- 📧 **[Email](email.md)**: optional SMTP: the variables, examples for the most common servers, the **Email** tab of Settings › Administration and the test email.
+    - 👥 **[Configuration: Accounts and Asset Search](configuration_accounts/index.md)**: who can sign up, limits on accounts and failed sign-ins, the initial administrator, the order of the price providers.
+- 📧 **[Email](email/index.md)**: optional SMTP: the variables, examples for the most common servers, the **Email** tab of Settings › Administration and the test email.
     - 📬 **[Email: Links and Messages](email_flows/index.md)**: invitations and password resets, forgotten passwords and their limits, email verification, the notice of an email change.
-    - 🛠️ **[Email: When It Does Not Work](email_troubleshooting.md)**: the errors, what the log says, SMTP security notes.
+    - 🛠️ **[Email: When It Does Not Work](email_troubleshooting/index.md)**: the errors, what the log says, SMTP security notes.
 - ⚙️ **[Global Settings](settings/index.md)**: the runtime settings (session TTL, upload limits, market data sync intervals), the **Administration** tabs and the **Security** checks of the instance.
 - 👥 **[Users & Invitations](users/index.md)**: the app's **Users** tab: invitations, password-reset links, administrator rights, deactivation and deletion.
 

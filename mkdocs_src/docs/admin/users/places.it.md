@@ -10,7 +10,7 @@ L'intestazione conta i posti occupati: **3 / 10 account** con un limite utenti, 
 | Amministratore iniziale [in attesa del suo link di configurazione](waiting.md#pending-setup) | ✅ |
 | Account disattivato | ❌ |
 
-**Dove viene impostato il limite:** nel file `.env` di LibreFolio, con `LIBREFOLIO_MAX_USERS`: «Quando l'istanza è piena» in [Variabili d'ambiente](../configuration_accounts.md#user-limit).
+**Dove viene impostato il limite:** nel file `.env` di LibreFolio, con `LIBREFOLIO_MAX_USERS`: «Quando l'istanza è piena» in [Variabili d'ambiente](../configuration_accounts/user_limit.md#user-limit).
 
 Quando **Invita** è disattivato:
 

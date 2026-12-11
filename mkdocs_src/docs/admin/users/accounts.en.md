@@ -22,7 +22,7 @@ letter of the username. Your own row has no actions: it links to **Profile**, wh
 | **Admin** | An administrator: it manages the instance, its settings, its users and its invitations |
 | **Deactivated** | The account cannot sign in and takes no place |
 | **Protected** | The paying owner of a managed instance: nobody can deactivate, demote or delete it, reset its password or sign it out. Shown beside the other badges |
-| **Waiting for setup** | The [initial administrator](../configuration_accounts.md#initial-admin), not active yet: nobody has used its setup link, nor set it up another way. In the place of **Deactivated**: see [Waiting for Its Setup Link](waiting.md#pending-setup) |
+| **Waiting for setup** | The [initial administrator](../configuration_accounts/initial_admin.md#initial-admin), not active yet: nobody has used its setup link, nor set it up another way. In the place of **Deactivated**: see [Waiting for Its Setup Link](waiting.md#pending-setup) |
 | **Waiting for verification** | An account that has not yet opened the verification link sent to its address, even after the link has expired. It cannot sign in and takes a place while the link is live. In the place of **Deactivated**: see [Accounts Waiting for Their Email](waiting.md#waiting) |
 | **Email change pending** | The account asked for a new address from its [Profile](../../user/settings/profile.md#email-change-verified) and waits for the link sent to it: the email shown in the row is still the old one. Added beside the other badges, whatever the account's state. Its link is in [Account Links](account_links.md#account-links), where you can revoke it; you cannot confirm in the user's place |
 
@@ -63,7 +63,7 @@ LibreFolio turns off the actions the server would refuse and explains why under 
 
 ## 🔤 Usernames with an @ {: #usernames-with-at }
 
-A new username cannot contain `@`: at sign-in, LibreFolio reads anything with an `@` as an email address. Registration, a change of username in the Profile and `user create` on the [command line](command_line.md) refuse it; a `LIBREFOLIO_ADMIN_USERNAME` with an `@` stops the server at startup («The Initial Administrator» in [Environment Variables](../configuration_accounts.md#initial-admin)). Spaces, accented letters and signs such as `.`, `_`, `-` or `+` are fine.
+A new username cannot contain `@`: at sign-in, LibreFolio reads anything with an `@` as an email address. Registration, a change of username in the Profile and `user create` on the [command line](command_line.md) refuse it; a `LIBREFOLIO_ADMIN_USERNAME` with an `@` stops the server at startup («The Initial Administrator» in [Environment Variables](../configuration_accounts/initial_admin.md#initial-admin)). Spaces, accented letters and signs such as `.`, `_`, `-` or `+` are fine.
 
 ??? info "Data from an earlier version"
 

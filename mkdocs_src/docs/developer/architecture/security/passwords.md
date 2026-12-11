@@ -290,7 +290,7 @@ one a second, would refuse every sign-in through it, the right password included
   typed password ([ProfileTab](../../frontend/components/features/settings/profile.md#profiletab)).
 - While the limit is off, the «Security» tab of Settings › Administration lists the warning of `accounts.login_limit`
   and counts it in its badge. The administrator's side is
-  [Configuration](../../../admin/configuration_accounts.md#login-limit), section «Failed Sign-ins».
+  [Configuration](../../../admin/configuration_accounts/login_limit.md#login-limit), section «Failed Sign-ins».
 
 ### 🧪 Tests of the sign-in limit {: #login-limit-tests }
 

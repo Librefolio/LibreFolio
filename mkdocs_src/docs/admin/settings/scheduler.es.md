@@ -20,7 +20,7 @@ Si el servidor está apagado o suspendido a la hora de la sincronización, la si
 
 | Campo | Valor predeterminado | Qué establece |
 |---|---|---|
-| **Zona horaria** | `UTC` | La zona horaria de las horas y los días siguientes; junto a ella, el reloj UTC del servidor. Antes del primer guardado de la planificación, decide `LIBREFOLIO_DEFAULT_TIMEZONE` **en el archivo `.env`**, si está definida; desde el primer guardado, prevalece tu valor, incluso cuando vuelve a ser `UTC` ([Variables de entorno](../configuration_accounts.md#accounts)). |
+| **Zona horaria** | `UTC` | La zona horaria de las horas y los días siguientes; junto a ella, el reloj UTC del servidor. Antes del primer guardado de la planificación, decide `LIBREFOLIO_DEFAULT_TIMEZONE` **en el archivo `.env`**, si está definida; desde el primer guardado, prevalece tu valor, incluso cuando vuelve a ser `UTC` ([Variables de entorno](../configuration_accounts/sign_ups.md#accounts)). |
 | **Actualizar cada** | 10 minutos | Con qué frecuencia se actualizan los precios actuales, de 1 a 1440 minutos. |
 | **Horas de sincronización** | `06:00`, `23:00` | Cuándo se ejecuta la sincronización del historial; **Añadir hora** añade un horario. |
 | **Días de sincronización** | Lun a sáb | Los días de la sincronización del historial. |

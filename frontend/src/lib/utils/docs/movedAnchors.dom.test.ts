@@ -50,7 +50,7 @@ describe('the redirect of a moved anchor', () => {
 
     it.each([
         ['/mkdocs/admin/configuration/', '#secrets', '../configuration_secrets/secrets/#secrets'],
-        ['/mkdocs/admin/configuration/', '#login-limit', '../configuration_accounts/#login-limit'],
+        ['/mkdocs/admin/configuration/', '#login-limit', '../configuration_accounts/login_limit/#login-limit'],
         ['/mkdocs/admin/connection_checks/', '#untrusted-proxy', '../connection_proxy/#untrusted-proxy'],
         ['/mkdocs/admin/email/', '#forgot-password', '../email_flows/forgot_password/#forgot-password'],
         ['/mkdocs/admin/service_exposure/', '#3-startup-and-approval', '../service_exposure_funnel/#3-startup-and-approval'],
