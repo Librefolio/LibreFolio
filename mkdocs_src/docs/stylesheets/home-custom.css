@@ -1674,8 +1674,9 @@
     text-decoration: underline;
     text-underline-offset: 2px;
 }
-/* Downloads by version: one row per release, newest first; name and release day | bar | count. On a narrow screen
- * only the bar shrinks. The newest release has the full accent, the others a lighter mix of it. */
+/* Downloads by version: one row per release, newest first; name and release day | bar | count. On a phone the
+ * name, the day and the count share one line and the bar takes the whole line below it. The newest release has the
+ * full accent, the others a lighter mix of it. */
 .lf-dl-versions {
     grid-column: 1 / -1;
 }
@@ -1687,14 +1688,15 @@
     font-size: 0.72rem;
     color: var(--md-default-fg-color--light);
 }
-.lf-dl-versions ol {
+/* `.md-typeset` too: Material's list margins would indent the rows away from the title. */
+.md-typeset .lf-dl-versions ol {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
     gap: 0.35rem;
 }
-.lf-dl-versions li {
+.md-typeset .lf-dl-versions ol > li {
     display: grid;
     grid-template-columns: minmax(5.5rem, auto) 1fr auto;
     align-items: center;
@@ -1712,6 +1714,7 @@
 }
 .lf-dl-versions__name small {
     font-size: 0.65rem;
+    white-space: nowrap;
     color: var(--md-default-fg-color--lighter);
 }
 .lf-dl-versions__track {
@@ -1758,6 +1761,28 @@
         grid-column: 1 / -1;
         max-width: none;
         justify-self: stretch;
+    }
+    .md-typeset .lf-dl-versions ol {
+        gap: 0.65rem;
+    }
+    .md-typeset .lf-dl-versions ol > li {
+        grid-template-columns: 1fr auto;
+        grid-template-areas:
+            'name count'
+            'track track';
+        row-gap: 0.3rem;
+    }
+    .lf-dl-versions__name {
+        grid-area: name;
+        flex-direction: row;
+        align-items: baseline;
+        gap: 0.5rem;
+    }
+    .lf-dl-versions__track {
+        grid-area: track;
+    }
+    .lf-dl-versions__count {
+        grid-area: count;
     }
 }
 @media (prefers-reduced-motion: reduce) {
