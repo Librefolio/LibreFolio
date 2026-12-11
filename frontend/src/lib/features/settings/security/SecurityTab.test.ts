@@ -744,7 +744,7 @@ describe('SecurityTab — the guide of each check (SGUIDE-01…08, N69d)', () =>
         await answer(mounted, 0, MIXED);
         await waitForStatus('ready');
 
-        expect(await opened(guideOf(finding('email.smtp_encryption')))).toEqual(['/mkdocs/it/admin/email/#encryption-modes', '_blank', 'noopener']);
+        expect(await opened(guideOf(finding('email.smtp_encryption')))).toEqual(['/mkdocs/it/admin/configuration/email/#encryption-modes', '_blank', 'noopener']);
     });
 
     it('SGUIDE-03: a passed check has its guide too — the same page serves every state of a check', async () => {
