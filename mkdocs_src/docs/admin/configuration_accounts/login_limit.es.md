@@ -16,7 +16,7 @@ revela qué cuentas existen.
 
 - una contraseña incorrecta, o un nombre de usuario o una dirección de correo que ninguna cuenta tiene;
 - **una contraseña actual incorrecta** en **Cambiar contraseña**, o cuando un usuario cambia su propia dirección de correo en la
-  pestaña Perfil ([Perfil](../../user/settings/profile.md)): cuenta como un inicio de sesión fallido con el nombre de usuario de la cuenta,
+  pestaña Perfil ([Perfil](../../user/settings/profile/index.md)): cuenta como un inicio de sesión fallido con el nombre de usuario de la cuenta,
   desde la misma dirección. Así, 10 contraseñas actuales incorrectas también bloquean el inicio de sesión con ese nombre de usuario,
   y los inicios de sesión fallidos con el nombre de usuario bloquean esas dos comprobaciones: **Cambiar contraseña** y la pestaña Perfil entonces
   dicen *Demasiadas contraseñas incorrectas: espera unos minutos y vuelve a intentarlo.* Eliminar la propia cuenta no pide

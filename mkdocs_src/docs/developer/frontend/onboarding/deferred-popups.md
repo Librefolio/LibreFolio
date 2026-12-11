@@ -43,7 +43,7 @@ and a share button opens the share dialog above it.
 
 After an update, each user sees once the changelog chapters released since the last version they saw. Both profiles
 have it; on a managed instance, with no update check, it is how users hear of an update. The user's side:
-[Changelog Modal](../../../user/settings/about.md#changelog-modal).
+[Changelog Modal](../../../user/settings/about/changelog.md#changelog-modal).
 
 ### 🗄️ The backend says whether, and from which release
 

@@ -22,7 +22,7 @@ Cada plan mostrado se ha comprobado de nuevo en aritmética decimal exacta, inde
 
 Los tres últimos resultados significan que el cálculo no pudo comenzar con tus datos: no se calcula nada, y se enumeran los problemas encontrados, con un enlace al paso correspondiente cuando lo haya. **Detalles** añade el código de backend de cada problema.
 
-Los errores de plataforma, como un tiempo de espera agotado, una cola llena o un trabajador caído, no son conclusiones financieras sobre tu escenario: tu borrador permanece intacto, así que inténtalo de nuevo más tarde. Si la herramienta no está disponible, consulta [Configuración → Acerca de → Diagnóstico de plugins](../../settings/about.md).
+Los errores de plataforma, como un tiempo de espera agotado, una cola llena o un trabajador caído, no son conclusiones financieras sobre tu escenario: tu borrador permanece intacto, así que inténtalo de nuevo más tarde. Si la herramienta no está disponible, consulta [Configuración → Acerca de → Diagnóstico de plugins](../../settings/about/index.md).
 
 ## 🗂️ Cómo se estructura un plan
 

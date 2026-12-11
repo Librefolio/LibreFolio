@@ -122,6 +122,6 @@ variables peuvent rester : sans serveur, LibreFolio les ignore.
 - 🐳 **[Docker avancé](../docker_advanced.md)** — Le fichier Compose et l'utilisateur qui exécute LibreFolio
   dans le conteneur
 - 📂 **[Structure du système de fichiers](../filesystem.md)** — Où est conservé le journal
-- 👤 **[Profil](../../user/settings/profile.md)** — L'adresse e-mail de votre compte
+- 👤 **[Profil](../../user/settings/profile/index.md)** — L'adresse e-mail de votre compte
 - 🧑‍💻 Pour les développeurs : **[Service d'e-mail (SMTP)](../../developer/backend/email/index.md)** — Comment le service
   fonctionne à l'intérieur

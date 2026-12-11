@@ -136,6 +136,6 @@ The mode protects only the hop from LibreFolio to the SMTP server: from there, d
 - 🐳 **[Advanced Docker](../docker_advanced.md)** — The Compose file and the user that runs LibreFolio
   in the container
 - 📂 **[Filesystem Structure](../filesystem.md)** — Where the log is kept
-- 👤 **[Profile](../../user/settings/profile.md)** — The email address of your account
+- 👤 **[Profile](../../user/settings/profile/index.md)** — The email address of your account
 - 🧑‍💻 For developers: **[Email Service (SMTP)](../../developer/backend/email/index.md)** — How the service
   works inside

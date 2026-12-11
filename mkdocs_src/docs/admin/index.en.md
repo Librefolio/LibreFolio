@@ -47,7 +47,7 @@ When an administrator signs in, LibreFolio checks GitHub for a newer **stable** 
 
 - A release is announced only when its Docker image can be downloaded; the window waits until no other window or guide is open.
 - Without internet access the check fails silently: no error, no banner.
-- To check right away: **Check for updates** in the [changelog](../user/settings/about.md#changelog-modal). It reports errors, and skipped versions too.
+- To check right away: **Check for updates** in the [changelog](../user/settings/about/changelog.md#changelog-modal). It reports errors, and skipped versions too.
 
 ??? note "👥 Other users — when someone who is not an administrator checks"
 

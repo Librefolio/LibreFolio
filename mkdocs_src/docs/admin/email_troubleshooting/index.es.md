@@ -25,7 +25,7 @@ Dónde actúas, en las tablas de esta página:
 | --- | --- | --- |
 | **`.env`** — el archivo `.env` de LibreFolio ([dónde se encuentra](../email/index.md#where-it-lives)) | Las variables `LIBREFOLIO_SMTP_…` y `LIBREFOLIO_PUBLIC_URL` | Reinicia LibreFolio. Con Docker Compose, ejecuta `docker compose up -d`. |
 | **Servidor SMTP** — el servidor o el proveedor | Inicio de sesión, remitentes permitidos, certificado, servidor de retransmisión | Vuelve a enviar el correo de prueba. |
-| **Interfaz** — **Configuración › Administración › Correo electrónico**, [Perfil](../../user/settings/profile.md), [Usuarios e invitaciones](../users/accounts.md#actions) | Estado, correo de prueba, tu dirección, las cuentas | Sin reinicio. |
+| **Interfaz** — **Configuración › Administración › Correo electrónico**, [Perfil](../../user/settings/profile/index.md), [Usuarios e invitaciones](../users/accounts.md#actions) | Estado, correo de prueba, tu dirección, las cuentas | Sin reinicio. |
 | **Registro** | La respuesta exacta del servidor y el código | [Qué dice el registro](logs.md#logs): dónde leerlo. |
 
 ---

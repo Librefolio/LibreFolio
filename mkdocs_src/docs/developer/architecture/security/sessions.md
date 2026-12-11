@@ -291,7 +291,7 @@ Every refusal writes nothing.
    waits; a new `username` stays saved.
 
 The [Profile tab](../../frontend/components/features/settings/profile.md#profiletab) asks for the password in the email row;
-the user's side is [Profile](../../../user/settings/profile.md), section «Changing Your Email».
+the user's side is [Profile](../../../user/settings/profile/index.md), section «Changing Your Email».
 
 ### 🧪 Tests of the email change {: #email-change-tests }
 

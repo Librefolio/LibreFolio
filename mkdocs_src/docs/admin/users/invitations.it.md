@@ -16,7 +16,7 @@
 
 5. Fai clic su **Fatto**.
 
-    L'invito compare in [Link degli account](account_links.md#account-links). La persona apre il link e crea l'account con il nome utente, l'email e la password che sceglie: [Per iniziare](../../user/getting-started.md) mostra ciò che vede.
+    L'invito compare in [Link degli account](account_links.md#account-links). La persona apre il link e crea l'account con il nome utente, l'email e la password che sceglie: [Per iniziare](../../user/getting-started/index.md) mostra ciò che vede.
 
 - 🔗 Il link viene mostrato una sola volta, quando lo crei. Se viene perso, revoca l'invito e creane uno nuovo.
 - 📏 Un invito occupa un posto da quando lo crei fino a quando viene usato, revocato o scade; l'account che crea prende poi quel posto.

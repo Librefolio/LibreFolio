@@ -226,7 +226,7 @@ Le migrazioni del database vengono eseguite automaticamente all'avvio del contai
 
 - Con il tag `latest` ottieni sempre la release più recente, insieme a qualsiasi modifica che essa comporti.
 - Per aggiornare solo quando decidi tu, fissa una versione invece di `latest`: `ghcr.io/librefolio/librefolio:1.1.0` (variante full) o `ghcr.io/librefolio/librefolio:1.1.0-light` (variante light). Vedi [Varianti dell'immagine](#image-variants-full-and-light).
-- Dopo l'aggiornamento, ogni utente vede una sola volta ciò che è cambiato rispetto alla versione che aveva usato l'ultima volta: vedi [Cosa c'è di nuovo dopo un aggiornamento](settings/about.md#whats-new).
+- Dopo l'aggiornamento, ogni utente vede una sola volta ciò che è cambiato rispetto alla versione che aveva usato l'ultima volta: vedi [Cosa c'è di nuovo dopo un aggiornamento](settings/about/changelog.md#whats-new).
 
 ### 🛠️ 1. Aggiornamento manuale {: #manual-update }
 

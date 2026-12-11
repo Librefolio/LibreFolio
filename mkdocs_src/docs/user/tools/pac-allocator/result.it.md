@@ -43,7 +43,7 @@ problema.
 Gli errori di piattaforma, come un timeout, una coda piena o un worker in crash,
 non sono conclusioni finanziarie sul tuo scenario: la tua bozza resta intatta,
 quindi riprova più tardi. Se lo strumento non è disponibile, vedi
-[Impostazioni → Informazioni → Diagnostica plugin](../../settings/about.md).
+[Impostazioni → Informazioni → Diagnostica plugin](../../settings/about/index.md).
 
 ## 🗂️ Come è disposto un piano
 

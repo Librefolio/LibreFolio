@@ -32,7 +32,7 @@ A few rules keep entries quick:
 - **Type positive numbers** — the form adds the minus sign where money or units go out: a purchase's payment, a sale's units, a withdrawal, a fee, a tax. Only an **Adjustment** quantity takes a sign: positive adds units, negative removes them.
 - **Checks as you go** — once the required fields are filled, the form checks the entry against your ledger and the other workspace rows, and lists any problem at the top. A value it cannot read, or with the wrong sign, turns red and **Apply** waits: see [Validate now](#validate-now).
 - **Missing broker or asset?** — **Create new** in the broker list, or **New asset** in the asset list, creates it without leaving the form.
-- **Missing event?** — **+ New event** in the **Linked Event** field creates the asset's event and links it. If the asset already has an event of that type on that date, nothing is saved: the window shows that event, to use it, or to edit it if you entered it by hand, and never overwrites it ([New event from a transaction](../assets/detail/events.md#new-event)).
+- **Missing event?** — **+ New event** in the **Linked Event** field creates the asset's event and links it. If the asset already has an event of that type on that date, the window shows it instead, never overwritten: use it, or edit it if you entered it by hand ([New event from a transaction](../assets/detail/events.md#new-event)).
 
 ??? info "📅 Dates the form refuses or questions"
 
@@ -53,7 +53,16 @@ A few rules keep entries quick:
 
     An **Adjustment** that removes units asks for no cost: it has no value. The units only leave the quantity, and what they cost counts as a realized loss. To record a sale, use a **Sell**.
 
-    In **Auto**, the average is taken at the sending broker of a transfer, or at the adjustment's own broker. If that broker holds none of the asset on the day the units leave it or come in, or only units whose cost is unknown, there is nothing to average: **Auto** is refused and nothing is saved — choose **Manual** and type what those units cost you (0 for a gift). In **Manual**, the field cannot stay empty: LibreFolio flags the row and saves nothing until you fill it in or switch to **Auto**; a negative cost is refused the same way — type 0 or more. Editing a saved transaction is no exception: if you empty its cost in **Manual**, the save is refused, because the transaction needs a cost basis — choose **Auto** or type a value. Type 0 for the new shares of a stock split. For a gift, instead of 0, you can type what the donor paid for those units: that keeps the weighted average cost, and the gain you may be taxed on, closer to the real ones. Units entered at a cost of 0 count as free, not as unknown: a later **Auto** average at their broker counts them at 0. If an exchange rate is missing, the **Sync FX rates** link fetches it.
+    - **Auto** averages at the sending broker of a transfer, or at the adjustment's own broker. If that broker holds
+      none of the asset on that day, or only units whose cost is unknown, there is nothing to average: **Auto** is
+      refused and nothing is saved. Choose **Manual** instead.
+    - **Manual** cannot stay empty, and cannot be negative: the row is flagged and nothing is saved until you type 0
+      or more, or switch to **Auto**. This holds when you edit a saved transaction too: it needs a cost basis.
+    - **0** is the cost of the new shares of a stock split. Units at 0 count as free, not as unknown: a later **Auto**
+      average at their broker counts them at 0.
+    - **A gift**: type 0, or what the donor paid for those units. The donor's cost keeps the weighted average cost,
+      and the gain you may be taxed on, closer to the real ones.
+    - If an exchange rate is missing, the **Sync FX rates** link fetches it.
 
 ---
 
@@ -104,18 +113,21 @@ computer:
 </div>
 
 A **missing** value gets a red outline, a **badly written** one is red on the field, and the focus lands on the first
-one from the top. Until the counter clears, nothing is sent to the server, *valid* does not appear and **Apply** stays
-disabled; each mark goes as soon as you fix its field. Then the next press asks the server, which shows *valid* or the
-issues it finds in your ledger and in the other workspace rows.
+one from the top. Each mark goes as soon as you fix its field.
+
+Until the counter clears, nothing is sent to the server, *valid* does not appear and **Apply** stays disabled. Then
+the next press asks the server, which shows *valid* or the issues it finds in your ledger and in the other workspace
+rows.
 
 ---
 
 ## 📎 Linked charges {: #linked-charges }
 
 A **Fee** or a **Tax** can be linked to the transaction it was paid for. The form of a Buy, a Sell, a Dividend, an
-Interest, a Deposit or a Withdrawal lists its charges in **Linked charges**, with **+ Fee**, **+ Tax** and the
-**Total charged** or **Net received** line; the form of a Fee or a Tax shows **Linked to**. How to use both:
-[Linked charges in the form](linked-charges/form.md).
+Interest, a Deposit or a Withdrawal lists its charges in **Linked charges**, with **+ Fee** and **+ Tax**; the form of a
+Fee or a Tax shows **Linked to**.
+
+How to use both: [Linked charges in the form](linked-charges/form.md).
 
 ---
 

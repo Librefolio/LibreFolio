@@ -2,7 +2,7 @@
 
 ## 📬 Cambios de correo electrónico verificados {: #email-change-verified }
 
-Con el correo electrónico funcionando **y** una `LIBREFOLIO_PUBLIC_URL` utilizable ([Correos electrónicos con un enlace](public_url.md#public-url)) —la misma condición que **Correo electrónico** muestra como «enlaces listos»—, una dirección nueva escrita en [Perfil](../../user/settings/profile.md#email-change-verified) no cambia la cuenta. El cambio espera a un enlace enviado a la dirección nueva, y la cuenta conserva su dirección y sus sesiones hasta que se hace clic.
+Con el correo electrónico funcionando **y** una `LIBREFOLIO_PUBLIC_URL` utilizable ([Correos electrónicos con un enlace](public_url.md#public-url)) —la misma condición que **Correo electrónico** muestra como «enlaces listos»—, una dirección nueva escrita en [Perfil](../../user/settings/profile/email-change.md#email-change-verified) no cambia la cuenta. El cambio espera a un enlace enviado a la dirección nueva, y la cuenta conserva su dirección y sus sesiones hasta que se hace clic.
 
 ```mermaid
 flowchart TD
@@ -55,7 +55,7 @@ Sin cambios: no puede cambiar su dirección desde Perfil, y el cambio del host s
 
 ## 🔔 Cambios de dirección de correo electrónico {: #email-change-notice }
 
-Cuando la dirección de correo electrónico de una cuenta ha cambiado, en [Perfil](../../user/settings/profile.md), LibreFolio escribe dos correos breves, en el idioma de la cuenta: un **aviso** a la dirección que la cuenta tenía **antes**, y una **confirmación** a la **nueva** dirección, que ahora es la de la cuenta. Cuando el cambio esperó una [confirmación](#email-change-verified), estos dos salen una vez que se hace clic.
+Cuando la dirección de correo electrónico de una cuenta ha cambiado, en [Perfil](../../user/settings/profile/index.md), LibreFolio escribe dos correos breves, en el idioma de la cuenta: un **aviso** a la dirección que la cuenta tenía **antes**, y una **confirmación** a la **nueva** dirección, que ahora es la de la cuenta. Cuando el cambio esperó una [confirmación](#email-change-verified), estos dos salen una vez que se hace clic.
 
 ```mermaid
 ---

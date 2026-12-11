@@ -68,7 +68,7 @@ vérification signée que dans les boîtes de dialogue d'invitation et de réini
 **Dans LibreFolio**, **Paramètres › Administration › E-mail**, avec l'état **Prêt** : **Envoyer un e-mail de test**
 vous envoie un e-mail.
 
-- **À votre adresse** : l'e-mail de votre compte, comme dans [Profil](../../user/settings/profile.md). Aucun champ
+- **À votre adresse** : l'e-mail de votre compte, comme dans [Profil](../../user/settings/profile/index.md). Aucun champ
   ne permet d'en saisir une autre.
 - **Dans votre langue** : celle de vos [Préférences](../../user/settings/preferences.md), sinon la
   **Langue par Défaut** de l'instance ([Paramètres globaux](../settings/index.md)), sinon l'anglais.

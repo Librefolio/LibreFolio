@@ -25,7 +25,7 @@ Dove intervenire, nelle tabelle di questa pagina:
 | --- | --- | --- |
 | **`.env`** — il file `.env` di LibreFolio ([dove si trova](../email/index.md#where-it-lives)) | Le variabili `LIBREFOLIO_SMTP_…` e `LIBREFOLIO_PUBLIC_URL` | Riavvia LibreFolio. Con Docker Compose, esegui `docker compose up -d`. |
 | **Server SMTP** — il server o il provider | Login, mittenti consentiti, certificato, relay | Prova di nuovo l'email di prova. |
-| **Interfaccia** — **Impostazioni › Amministrazione › Email**, [Profilo](../../user/settings/profile.md), [Utenti e inviti](../users/accounts.md#actions) | Stato, email di prova, il tuo indirizzo, gli account | Nessun riavvio. |
+| **Interfaccia** — **Impostazioni › Amministrazione › Email**, [Profilo](../../user/settings/profile/index.md), [Utenti e inviti](../users/accounts.md#actions) | Stato, email di prova, il tuo indirizzo, gli account | Nessun riavvio. |
 | **Log** | La risposta esatta del server e il codice | [Cosa dice il log](logs.md#logs): dove leggerlo. |
 
 ---
