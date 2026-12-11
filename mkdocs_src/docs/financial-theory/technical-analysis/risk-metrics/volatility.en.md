@@ -96,6 +96,30 @@ This is useful for:
 
 ---
 
+## 🎛️ Signal Processing Equivalent — RMS Envelope of the Returns {: #signal-processing-equivalent }
+
+The chart signal **Rolling Volatility** is a **power detector**: the returns are squared, averaged by a rectangular
+FIR window of $w$ observations (30 by default), and the square root brings the result back to return units. Written
+with the [simple moving average](../indicators/sma.md) $\text{MA}_w$:
+
+$$
+\sigma_t^{(w)} = \sqrt{\frac{w}{w-1}\Big(\text{MA}_w\big(R^2\big)_t - \text{MA}_w(R)_t^{\,2}\Big)} \times \sqrt{f}
+$$
+
+Subtracting the squared mean removes the slow part of the returns (the trend), so what is measured is the energy of
+the fluctuations around it. The window is a boxcar: every return weighs the same while inside it, and nothing after.
+
+!!! example "A crash enters and leaves the window"
+
+    Thirty returns of −1% and +1% in turn, at 252 returns a year, read 16.1%. Put one day of −8% in place of the first: the line jumps
+    to 28.2% and stays there for 30 observations, then drops at once when the −8% leaves the window. That drop is not
+    calm returning — it is the boxcar forgetting.
+
+An [ATR](../indicators/atr.md) measures the same amplitude on price ranges, with an exponential window that forgets
+gradually instead of all at once.
+
+---
+
 ## 📐 Volatility and Portfolio Theory {: #volatility-and-portfolio-theory }
 
 Volatility plays a central role in [Modern Portfolio Theory](../index.md):
