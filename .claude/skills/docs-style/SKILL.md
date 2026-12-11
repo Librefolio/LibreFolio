@@ -527,8 +527,17 @@ then the public site's. The loader picks the reader's language and theme.
   prefer a gallery shot of the element itself.
 - **A shot that does not exist yet** is added to the gallery spec (`frontend/e2e/gallery.spec.ts`, fixtures
   `frontend/e2e/fixtures/gallery*.ts`) and generated with `./dev.py mkdocs gallery -f "<name>"`; until then, the
-  placeholder comment above. A new shot of the spec also goes into the section of its screen in
-  `gallery/desktop.en.md` and `gallery/mobile.en.md`.
+  placeholder comment above.
+- **The gallery pages list every shot (standard, developer decision 11/12/2026).** A shot added to the spec goes,
+  in the same change, into the section of its screen in `gallery/desktop.en.md` **and** `gallery/mobile.en.md`. The
+  reader browses the whole app there, and the pages are the list every `data-name` of the guide is checked against.
+  Check that no shot is missing, from `mkdocs_src/docs/`:
+
+    ```bash
+    for f in gallery/desktop/en/light/*/*.webp; do c=$(basename $(dirname $f)); n=$(basename $f .webp)
+      for g in desktop mobile; do grep -q "data-category=\"$c\" data-name=\"$n\"" gallery/$g.en.md || echo "$g: $c/$n"; done
+    done
+    ```
 
 ---
 
@@ -543,6 +552,7 @@ then the public site's. The loader picks the reader's language and theme.
       what it means, never what it shows; every `data-name` is known to the gallery (rule 10).
 - [ ] Each section opens with what the reader does (rule 5).
 - [ ] An overview shows each sub-page's shot before its link; a lone image is centred (rule 10).
+- [ ] A new gallery shot is listed in both `gallery/desktop.en.md` and `gallery/mobile.en.md`.
 - [ ] Steps of one path are grouped and numbered, each with its previous/next bar (rule 11).
 - [ ] Settings and variables: heading, what it does, default, link (rule 12); a recommended option highlighted (rule 14).
 - [ ] An indicator or signal page: financial meaning, formula, signal processing equivalent (rule 13).
