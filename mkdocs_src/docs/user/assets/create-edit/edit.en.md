@@ -4,6 +4,8 @@
 2. Change what you need in the **Edit Asset** form.
 3. Click **Save Changes**.
 
+<!-- [Screenshot Placeholder: assets/edit-modal — the Edit Asset form of an existing asset] -->
+
 The price provider has its own page: [Changing or removing the provider](provider.md#changing-or-removing-the-provider).
 
 ---

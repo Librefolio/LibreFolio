@@ -39,7 +39,7 @@ With the broker filter on, it counts only the cash of the selected brokers.
 ## 🛡️ Risk Tab {: #risk-tab }
 
 The **Portfolio risk** panel answers five questions: **How much can it hurt?**, **How does it move?**, **Am I as
-diversified as I think?**, **Am I being paid for this risk?** and **What if…?** See [Risk Tab](risk.md).
+diversified as I think?**, **Am I being paid for this risk?** and **What if…?** See [Risk Tab](risk/index.md).
 
 It follows the dashboard's date range and target currency, and covers every broker you own with a share above 0%, or
 only those the broker filter keeps: a subtitle then says the risk is the one of that subset.

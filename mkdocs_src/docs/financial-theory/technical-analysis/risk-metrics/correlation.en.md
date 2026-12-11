@@ -41,7 +41,7 @@ The coefficient has three reference points, and only three that require no conve
 
 Everything between those poles is a matter of degree. To make the matrix readable, LibreFolio reads each coefficient
 in one of four bands, wherever it draws a correlation matrix — on the Risk tab of the Dashboard and of a broker's page,
-and on the [Correlation tab](../../../user/assets/correlation.md#correlation) of the Assets page:
+and on the [Correlation tab](../../../user/assets/correlation/matrix.md) of the Assets page:
 
 | Band | Range | Reading shown |
 |---|---|---|

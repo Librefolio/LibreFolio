@@ -41,7 +41,7 @@ Quando applichi un filtro broker, i saldi di cassa si aggiornano automaticamente
 
 ## 🛡️ Scheda Rischio {: #risk-tab }
 
-La scheda Rischio contiene il pannello **Rischio di portafoglio**, che risponde a cinque domande sul rischio del tuo portafoglio: **Quanto può farmi male?**, **Come si muove?**, **Sono diversificato quanto penso?**, **Sono pagato per questo rischio?** e **E se…?** Copre ogni broker che possiedi con una quota superiore allo 0%, oppure solo i broker che il filtro broker mantiene, e segue l'intervallo di date e la valuta di destinazione della dashboard: quando un filtro è attivo, un sottotitolo indica che il rischio è quello di quel sottoinsieme di broker. Vedi [Scheda Rischio](risk.md) per i blocchi e gli strumenti che la scheda presenta.
+La scheda Rischio contiene il pannello **Rischio di portafoglio**, che risponde a cinque domande sul rischio del tuo portafoglio: **Quanto può farmi male?**, **Come si muove?**, **Sono diversificato quanto penso?**, **Sono pagato per questo rischio?** e **E se…?** Copre ogni broker che possiedi con una quota superiore allo 0%, oppure solo i broker che il filtro broker mantiene, e segue l'intervallo di date e la valuta di destinazione della dashboard: quando un filtro è attivo, un sottotitolo indica che il rischio è quello di quel sottoinsieme di broker. Vedi [Scheda Rischio](risk/index.md) per i blocchi e gli strumenti che la scheda presenta.
 
 ---
 
