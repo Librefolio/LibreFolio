@@ -52,7 +52,7 @@ courtiers et formats de fichiers pris en charge, voir **[Importer depuis un cour
 
 ---
 
-## 📈 5. Retour au tableau de bord
+## 📈 Retour au tableau de bord {: #5-back-to-the-dashboard }
 
 Revenez au **Tableau de bord** : la valeur de votre portefeuille, votre allocation (par type, secteur et zone géographique)
 et l'historique de votre performance sont désormais renseignés.
