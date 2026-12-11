@@ -8,18 +8,28 @@ applyTo: "mkdocs_src/**"
 
 ```text
 mkdocs_src/
-├── mkdocs.yml                  # Main config
+├── mkdocs.yml                  # Main config (nav, plugins, nav_translations)
 ├── docs/
-│   ├── user/                   # User manual (17 files × 4 languages)
-│   ├── admin/                  # Admin manual (6 files × 4 languages)
-│   ├── developer/              # Developer manual (EN-only, ~45 files)
-│   ├── financial-theory/       # Financial theory (7 files × 4 languages, LaTeX)
+│   ├── index.{en,it,fr,es}.md  # Home page
+│   ├── user/                   # User manual (~190 pages in EN, translated to IT/FR/ES)
+│   ├── admin/                  # Admin manual (~110 pages × 4 languages)
+│   ├── developer/              # Developer manual (EN-only, plain .md, ~480 pages)
+│   ├── financial-theory/       # Financial theory (~130 pages × 4 languages, LaTeX)
+│   ├── community/              # Contribute, FAQ, credits (3 pages × 4 languages)
 │   ├── gallery/                # UI screenshots (desktop + mobile)
 │   ├── static/                 # CSS, logo, favicon, icons
-│   └── javascripts/            # Custom JS (gallery loader, lang selector, app sync)
+│   ├── stylesheets/            # Page CSS (home, diagram zoom) + generated colour tokens and flag font
+│   ├── fonts/                  # Self-hosted emoji and flag fonts
+│   └── javascripts/            # Custom JS (gallery loader, lang selector, Mermaid, diagram zoom, app sync)
+├── hooks/                      # MkDocs build hooks
+├── overrides/                  # Material theme overrides
 ├── aphra-pipeline/             # LLM translation pipeline
 └── site/                       # Build output (gitignored)
 ```
+
+The counts age: read them live with `find mkdocs_src/docs/<area> -name '*.en.md' | wc -l` (`-name '*.md'` for
+`developer/`). A subject too big for one page becomes a folder: `foo/index.en.md` plus one page per sub-subject
+(`developer/` also uses `foo.md` as the index beside a `foo/` folder).
 
 ## Writing & Translation Rules
 
