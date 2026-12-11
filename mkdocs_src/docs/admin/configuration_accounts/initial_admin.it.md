@@ -63,7 +63,7 @@ posti di `LIBREFOLIO_MAX_USERS`. Un riavvio non emette nulla di nuovo e non scri
 | `The initial administrator's setup link has expired: run ./dev.py user setup-link…` | Il link è scaduto |
 | `The initial administrator's setup link was withdrawn (cancelled, or its address changed): run ./dev.py user setup-link…` | Il link è stato [annullato](../users/waiting.md#cancel-setup) o l'indirizzo dell'amministratore è cambiato |
 
-Quel comando stampa un nuovo link ([Un nuovo link di configurazione](../users/command_line.md#setup-link)). Un nuovo valore di
+Quel comando stampa un nuovo link ([Un nuovo link di configurazione](../users/command_line/setup_link.md#setup-link)). Un nuovo valore di
 `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` fornisce anch'esso un nuovo link, all'avvio successivo.
 
 **Valore inutilizzabile**: **arresta il server all'avvio**, su qualsiasi istanza, compresa quella che ha già account:

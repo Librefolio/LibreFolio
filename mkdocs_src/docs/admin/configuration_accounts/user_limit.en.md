@@ -6,7 +6,7 @@ When the active accounts, the pending invitations, the accounts waiting for thei
 - nobody can sign up without an invitation, whatever the [Registration](../settings/registration.md) mode;
 - an invitation link already sent still works: its place was counted when it was created;
 - administrators cannot create invitations or reactivate accounts, except from the
-  [command line](../users/command_line.md): `user create`, `user invite` and `user activate` print a warning,
+  [command line](../users/command_line/index.md): `user create`, `user invite` and `user activate` print a warning,
   then go ahead.
 
     `user activate` prints none for an account that already holds its place: one waiting for its email verification

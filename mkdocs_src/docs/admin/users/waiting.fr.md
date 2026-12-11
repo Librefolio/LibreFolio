@@ -6,7 +6,7 @@ Avec **Exiger la vérification de l'e-mail** activé ([Paramètres globaux](../s
 
 - 🏷️ la ligne affiche **En attente de vérification** au lieu de **Désactivé**, même après l'expiration du lien. Survolez l'icône d'information à côté du badge, ou cliquez dessus, pour l'indice : *Son propriétaire n'a pas encore ouvert le lien de vérification : la connexion propose d'en envoyer un nouveau. Réactiver laisse le compte entrer immédiatement, sans l'e-mail* ;
 - 📏 il prend une place tant que son lien est actif, soit pendant les 24 heures suivant l'envoi du dernier lien ;
-- ✅ **Réactiver** le laisse entrer immédiatement : il peut se connecter, et les liens déjà envoyés cessent de fonctionner. Tant que le lien est actif, aucune place libre n'est nécessaire (la sienne est déjà comptée) : cela fonctionne même sur une instance pleine, comme le fait `user activate` sur la [ligne de commande](command_line.md), sans avertissement de limite. Si le lien a expiré, une place libre est nécessaire, comme pour tout compte désactivé ;
+- ✅ **Réactiver** le laisse entrer immédiatement : il peut se connecter, et les liens déjà envoyés cessent de fonctionner. Tant que le lien est actif, aucune place libre n'est nécessaire (la sienne est déjà comptée) : cela fonctionne même sur une instance pleine, comme le fait `user activate` sur la [ligne de commande](command_line/index.md), sans avertissement de limite. Si le lien a expiré, une place libre est nécessaire, comme pour tout compte désactivé ;
 - 🗑️ **Supprimer** le supprime, comme tout compte ;
 - ⛔ l'onglet n'offre pas de **Désactiver** pour un compte qui n'est pas actif. Sur le serveur, `user deactivate`, ou l'API administrateur (`PATCH /api/v1/users/{id}` avec `is_active: false`), le conserve mais met fin à l'attente : ses liens cessent de fonctionner, sa place est libérée, la ligne affiche de nouveau **Désactivé**, et il ne peut se connecter qu'une fois réactivé.
 
@@ -35,7 +35,7 @@ Le serveur refuse de l'activer ou de le rétrograder : `PATCH /api/v1/users/{id}
 pipenv run ./dev.py user setup-link
 ```
 
-La commande affiche le lien : « Un nouveau lien de configuration pour l'administrateur initial » dans [Outils en ligne de commande](command_line.md). Une fois utilisé, le compte est actif comme tout autre.
+La commande affiche le lien : « Un nouveau lien de configuration pour l'administrateur initial » dans [Outils en ligne de commande](command_line/index.md). Une fois utilisé, le compte est actif comme tout autre.
 
 **Configurer d'une autre manière, sans son lien.** Le compte cesse également d'attendre de cette façon :
 

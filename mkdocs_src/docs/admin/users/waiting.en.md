@@ -14,7 +14,7 @@ With **Require Email Verification** on ([Global Settings](../settings/index.md))
 - 📏 it takes a place while its link is live: 24 hours after the last link was sent;
 - ✅ **Reactivate** lets it in at once: it can sign in, and the links already sent stop working.
 
-  With the link still live, no free place is needed (its own is already counted): it works even on a full instance, as `user activate` on the [command line](command_line.md) does, without a limit warning. With the link expired, a free place is needed, as for any deactivated account;
+  With the link still live, no free place is needed (its own is already counted): it works even on a full instance, as `user activate` on the [command line](command_line/index.md) does, without a limit warning. With the link expired, a free place is needed, as for any deactivated account;
 - 🗑️ **Delete** removes it, as any account;
 - ⛔ the tab offers no **Deactivate** for an account that is not active. On the server, `user deactivate` keeps it but ends the wait: its links stop working, its place is free, the row shows **Deactivated** again, and it can sign in only once reactivated.
 
@@ -58,7 +58,7 @@ The tab has no button to create one. **Where:** on the server, in LibreFolio's f
 pipenv run ./dev.py user setup-link
 ```
 
-The command prints the link: [A New Setup Link for the Initial Administrator](command_line.md#setup-link). Once used, the account is active like any other.
+The command prints the link: [A New Setup Link for the Initial Administrator](command_line/setup_link.md#setup-link). Once used, the account is active like any other.
 
 ### 🛠️ Set Up Another Way {: #setup-another-way }
 

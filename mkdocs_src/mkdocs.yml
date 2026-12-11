@@ -305,6 +305,16 @@ plugins:
             "Email Verification": "Verifica email"
             "Limits of the Verification Emails": "Limiti delle email di verifica"
             "Changing an Email Address": "Cambio dell'indirizzo email"
+            # 92 ADM-B: the pages of Users from the Command Line
+            "Create and List Users": "Creare ed elencare utenti"
+            "Invite Someone": "Invitare qualcuno"
+            "Reset a Password or Lock an Account": "Reimpostare una password o bloccare un account"
+            "Send a Password-Reset Link": "Inviare un link di reimpostazione"
+            "A New Setup Link": "Un nuovo link di configurazione"
+            "Change an Account's Email": "Cambiare l'email di un account"
+            "Give the Instance Back to Its Owner": "Restituire l'istanza al proprietario"
+            "Administrator Rights": "Diritti di amministratore"
+            "Restart a User's Guides": "Riavviare le guide di un utente"
             # 92 ADM-B: the pages of Exposure and Connection Security
             "Multi-Funnel with Docker Sidecars": "Multi-Funnel con sidecar Docker"
             "The Visitor's Address": "L'indirizzo del visitatore"
@@ -751,6 +761,16 @@ plugins:
             "Email Verification": "Vérification de l'e-mail"
             "Limits of the Verification Emails": "Limites des e-mails de vérification"
             "Changing an Email Address": "Changement d'adresse e-mail"
+            # 92 ADM-B: the pages of Users from the Command Line
+            "Create and List Users": "Créer et lister les utilisateurs"
+            "Invite Someone": "Inviter une personne"
+            "Reset a Password or Lock an Account": "Réinitialiser un mot de passe ou verrouiller un compte"
+            "Send a Password-Reset Link": "Envoyer un lien de réinitialisation"
+            "A New Setup Link": "Un nouveau lien de configuration"
+            "Change an Account's Email": "Changer l'e-mail d'un compte"
+            "Give the Instance Back to Its Owner": "Rendre l'instance à son propriétaire"
+            "Administrator Rights": "Droits d'administrateur"
+            "Restart a User's Guides": "Redémarrer les guides d'un utilisateur"
             # 92 ADM-B: the pages of Exposure and Connection Security
             "Multi-Funnel with Docker Sidecars": "Multi-Funnel avec sidecars Docker"
             "The Visitor's Address": "L'adresse du visiteur"
@@ -1197,6 +1217,16 @@ plugins:
             "Email Verification": "Verificación de correo electrónico"
             "Limits of the Verification Emails": "Límites de los correos de verificación"
             "Changing an Email Address": "Cambio de dirección de email"
+            # 92 ADM-B: the pages of Users from the Command Line
+            "Create and List Users": "Crear y listar usuarios"
+            "Invite Someone": "Invitar a alguien"
+            "Reset a Password or Lock an Account": "Restablecer una contraseña o bloquear una cuenta"
+            "Send a Password-Reset Link": "Enviar un enlace de restablecimiento"
+            "A New Setup Link": "Un nuevo enlace de configuración"
+            "Change an Account's Email": "Cambiar el email de una cuenta"
+            "Give the Instance Back to Its Owner": "Devolver la instancia a su propietario"
+            "Administrator Rights": "Derechos de administrador"
+            "Restart a User's Guides": "Reiniciar las guías de un usuario"
             # 92 ADM-B: the pages of Exposure and Connection Security
             "Multi-Funnel with Docker Sidecars": "Multi-Funnel con sidecars de Docker"
             "The Visitor's Address": "La dirección del visitante"
@@ -1729,7 +1759,17 @@ nav:
               - Share a Link: admin/users/share_link.md
               - Account Links: admin/users/account_links.md
               - Delete an Account: admin/users/delete.md
-              - From the Command Line: admin/users/command_line.md
+              - From the Command Line:
+                  - Overview: admin/users/command_line/index.md
+                  - Create and List Users: admin/users/command_line/create.md
+                  - Invite Someone: admin/users/command_line/invite.md
+                  - Reset a Password or Lock an Account: admin/users/command_line/reset_lock.md
+                  - Send a Password-Reset Link: admin/users/command_line/reset_link.md
+                  - A New Setup Link: admin/users/command_line/setup_link.md
+                  - Change an Account's Email: admin/users/command_line/set_email.md
+                  - Give the Instance Back to Its Owner: admin/users/command_line/reassign_owner.md
+                  - Administrator Rights: admin/users/command_line/admin_rights.md
+                  - Restart a User's Guides: admin/users/command_line/reset_onboarding.md
       - 🧹 Maintenance & Operations:
           - CLI Admin Tools:
               - Overview: admin/cli_tools/index.md

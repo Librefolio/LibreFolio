@@ -1,6 +1,6 @@
 # ✉️ Invitations {: #invitations }
 
-**Où :** **Utilisateurs**, bouton **Inviter**. Sur le serveur : `pipenv run ./dev.py user invite` ([ligne de commande](command_line.md)).
+**Où :** **Utilisateurs**, bouton **Inviter**. Sur le serveur : `pipenv run ./dev.py user invite` ([ligne de commande](command_line/index.md)).
 
 1. Cliquez sur **Inviter**.
 

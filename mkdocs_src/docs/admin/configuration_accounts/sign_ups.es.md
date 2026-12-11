@@ -34,7 +34,7 @@ variables más, para instalaciones hechas con un script y Docker Compose, crean 
 - **`LIBREFOLIO_PUBLIC_URL`** — quién la usa:
     - la pestaña [Usuarios](../users/index.md) de Configuración › Administración: los diálogos de invitación y de restablecimiento de contraseña rellenan
       su campo **Dirección del servidor** con ella; sin ella, con la dirección que está usando el navegador del administrador. El administrador puede cambiarla, y el navegador entonces comprueba que este LibreFolio responde allí;
-    - la [línea de comandos](../users/command_line.md): la antepone a los enlaces de invitación y de restablecimiento de contraseña que
+    - la [línea de comandos](../users/command_line/index.md): la antepone a los enlaces de invitación y de restablecimiento de contraseña que
       imprime; sin ella, imprime solo la ruta (`/invite#token=…`) y tú añades la dirección;
     - los correos con un enlace, sin fallback a la dirección del navegador: sin ella, ningún correo de invitación,
       ningún correo con el enlace de restablecimiento de contraseña y ningún correo de contraseña olvidada
@@ -53,7 +53,7 @@ variables más, para instalaciones hechas con un script y Docker Compose, crean 
     | Valor incorrecto | Qué hace LibreFolio | `consequence` en el registro |
     | --- | --- | --- |
     | `LIBREFOLIO_REGISTRATION` distinto de los tres modos | El registro está cerrado y el ajuste global permanece bloqueado | `registration stays closed until it is fixed` |
-    | `LIBREFOLIO_PUBLIC_URL` sin `http://` o `https://`, o con un nombre de usuario o una contraseña | Ignorada, como si no estuviera definida: la [línea de comandos](../users/command_line.md) imprime solo la ruta y explica por qué bajo cada enlace; los diálogos de la pestaña [Usuarios](../users/index.md) parten de la dirección del navegador; ningún correo con un enlace y, mientras el correo funciona, el registro de inicio tiene también una [advertencia](../configuration_security/startup_checks.md#startup-checks) ([Correo](../email/index.md)) | `links show the bare path until it is fixed` |
+    | `LIBREFOLIO_PUBLIC_URL` sin `http://` o `https://`, o con un nombre de usuario o una contraseña | Ignorada, como si no estuviera definida: la [línea de comandos](../users/command_line/index.md) imprime solo la ruta y explica por qué bajo cada enlace; los diálogos de la pestaña [Usuarios](../users/index.md) parten de la dirección del navegador; ningún correo con un enlace y, mientras el correo funciona, el registro de inicio tiene también una [advertencia](../configuration_security/startup_checks.md#startup-checks) ([Correo](../email/index.md)) | `links show the bare path until it is fixed` |
 
 - **Las otras cinco detienen el servidor al iniciar** con un valor distinto de los permitidos en la tabla de arriba
   (igual que lo hace un valor inutilizable del [administrador inicial](initial_admin.md#initial-admin)). El error está en la salida de consola del servidor

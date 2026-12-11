@@ -45,7 +45,7 @@ Whatever the result, except an address that is not one, you can copy the link: t
     LIBREFOLIO_PUBLIC_URL=https://librefolio.example.com
     ```
 
-    The panel starts from there: [Accounts and Sign-ups](../configuration_accounts/sign_ups.md#accounts). The [command line](command_line.md) puts it in front of the links it prints, too.
+    The panel starts from there: [Accounts and Sign-ups](../configuration_accounts/sign_ups.md#accounts). The [command line](command_line/index.md) puts it in front of the links it prints, too.
 
 ---
 

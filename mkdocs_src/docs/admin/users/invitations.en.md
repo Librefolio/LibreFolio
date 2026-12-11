@@ -12,7 +12,7 @@ choose. You create it, and you hand it over.
 
 ## ➕ Invite Someone {: #invite-someone }
 
-**Where:** **Users**, **Invite** button. On the server: `pipenv run ./dev.py user invite` ([command line](command_line.md)).
+**Where:** **Users**, **Invite** button. On the server: `pipenv run ./dev.py user invite` ([command line](command_line/index.md)).
 
 1. Click **Invite**.
 

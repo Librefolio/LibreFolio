@@ -5,7 +5,7 @@
 | Modalità | Chi può creare un account |
 |---|---|
 | 🌐 **Aperta** | Chiunque raggiunga la pagina di accesso, con **Registrati qui**. |
-| ✉️ **Su invito** (predefinita) | Solo le persone con un link di invito. Crea un link per persona dalla scheda [Utenti](../users/invitations.md#invitations) o dalla [riga di comando](../users/command_line.md#invite), e invialo. La pagina di accesso non mostra **Registrati qui**. |
+| ✉️ **Su invito** (predefinita) | Solo le persone con un link di invito. Crea un link per persona dalla scheda [Utenti](../users/invitations.md#invitations) o dalla [riga di comando](../users/command_line/invite.md#invite), e invialo. La pagina di accesso non mostra **Registrati qui**. |
 | 🔒 **Chiusa** | Nessuno, nemmeno con un link di invito. La pagina di accesso non mostra **Registrati qui**. |
 
 - 👑 Il primo account di una nuova istanza può sempre essere creato, qualunque sia la modalità: vedi l'avviso sotto.

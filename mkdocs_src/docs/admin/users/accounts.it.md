@@ -51,7 +51,7 @@ LibreFolio disattiva le azioni che il server rifiuterebbe e ne spiega il motivo 
 
 ## 🔤 Nomi utente con una @ {: #usernames-with-at }
 
-Un nuovo nome utente non può contenere `@`: all'accesso, LibreFolio interpreta qualsiasi cosa con una `@` come indirizzo email. La registrazione, un cambio di nome utente nel Profilo e `user create` sulla [riga di comando](command_line.md) lo rifiutano; un `LIBREFOLIO_ADMIN_USERNAME` con una `@` blocca il server all'avvio ([L'amministratore iniziale](../configuration_accounts/initial_admin.md#initial-admin)). Spazi, lettere accentate e segni come `.`, `_`, `-` o `+` vanno bene.
+Un nuovo nome utente non può contenere `@`: all'accesso, LibreFolio interpreta qualsiasi cosa con una `@` come indirizzo email. La registrazione, un cambio di nome utente nel Profilo e `user create` sulla [riga di comando](command_line/index.md) lo rifiutano; un `LIBREFOLIO_ADMIN_USERNAME` con una `@` blocca il server all'avvio ([L'amministratore iniziale](../configuration_accounts/initial_admin.md#initial-admin)). Spazi, lettere accentate e segni come `.`, `_`, `-` o `+` vanno bene.
 
 ??? info "Dati da una versione precedente"
 
