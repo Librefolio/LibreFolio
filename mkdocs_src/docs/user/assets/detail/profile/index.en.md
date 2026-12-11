@@ -74,6 +74,10 @@ Good to know:
 Each asset reads its profile from its own **enrichers**, sources such as justETF, Yahoo Finance or Borsa Italiana, in
 an order you choose. They read once a week, and whenever you ask.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="enrichers-window" alt="The Asset enrichers window of an asset with no enrichers: justETF and ESMA recognized and chosen, Yahoo Finance found only by its ticker and left out, and Search online open with three Yahoo Finance listings, each ready to add with +" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 - 🔌 **[Enrichers](enrichers.md){: #enrichers }** — which sources exist, how to [choose them](enrichers.md#choose-enrichers){: #choose-enrichers } and
   [when the profile is read](enrichers.md#when-read){: #when-read }
 - 🔄 **[Realign](realign.md){: #refresh }** — read again one asset, or [all of them](realign.md#refresh-all){: #refresh-all }; what to do when an

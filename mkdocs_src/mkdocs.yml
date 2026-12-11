@@ -107,13 +107,16 @@ plugins:
             "🧠 AI Export": "🧠 AI Export"
             "🧰 Tools": "🧰 Strumenti"
             PAC allocator: Allocatore PAC
-            Scenario, Cash, Brokers and Assets: Scenario, liquidità, broker e asset
-            Routing and Targets: Route e obiettivi
             FX: FX
-            Strategy and Calculation: Strategia e calcolo
-            Reading the Result: Leggere il risultato
             Portfolio rebalancer: Ribilanciatore
-            Scenario, Cash, Brokers and Positions: Scenario, liquidità, broker e posizioni
+            "1. Scenario, Cash, Brokers and Assets": "1. Scenario, liquidità, broker e asset"
+            "2. Routing and Targets": "2. Route e obiettivi"
+            "3. FX (Only When Needed)": "3. FX (solo se serve)"
+            "4. Strategy and Calculation": "4. Strategia e calcolo"
+            "5. Reading the Result": "5. Leggere il risultato"
+            "1. Scenario, Cash, Brokers and Positions": "1. Scenario, liquidità, broker e posizioni"
+            "3. Strategy and Calculation": "3. Strategia e calcolo"
+            "4. Reading the Result": "4. Leggere il risultato"
             "🏦 Brokers": "🏦 Broker"
             Broker Sharing: Condivisione Broker
             Broker Transactions: Transazioni del broker
@@ -621,13 +624,16 @@ plugins:
             "🧠 AI Export": "🧠 Export IA"
             "🧰 Tools": "🧰 Outils"
             PAC allocator: Allocateur PAC
-            Scenario, Cash, Brokers and Assets: Scénario, liquidités, courtiers et actifs
-            Routing and Targets: Routes et cibles
             FX: Change
-            Strategy and Calculation: Stratégie et calcul
-            Reading the Result: Lire le résultat
             Portfolio rebalancer: Rééquilibreur de portefeuille
-            Scenario, Cash, Brokers and Positions: Scénario, liquidités, courtiers et positions
+            "1. Scenario, Cash, Brokers and Assets": "1. Scénario, liquidités, courtiers et actifs"
+            "2. Routing and Targets": "2. Routes et cibles"
+            "3. FX (Only When Needed)": "3. Change (seulement si nécessaire)"
+            "4. Strategy and Calculation": "4. Stratégie et calcul"
+            "5. Reading the Result": "5. Lire le résultat"
+            "1. Scenario, Cash, Brokers and Positions": "1. Scénario, liquidités, courtiers et positions"
+            "3. Strategy and Calculation": "3. Stratégie et calcul"
+            "4. Reading the Result": "4. Lire le résultat"
             "🏦 Brokers": "🏦 Courtiers"
             Broker Sharing: Partage de Courtier
             Broker Transactions: Transactions du broker
@@ -1135,13 +1141,16 @@ plugins:
             "🧠 AI Export": "🧠 Exportación IA"
             "🧰 Tools": "🧰 Herramientas"
             PAC allocator: Asignador PAC
-            Scenario, Cash, Brokers and Assets: Escenario, liquidez, brókeres y activos
-            Routing and Targets: Rutas y objetivos
             FX: Cambio
-            Strategy and Calculation: Estrategia y cálculo
-            Reading the Result: Leer el resultado
             Portfolio rebalancer: Reequilibrador de cartera
-            Scenario, Cash, Brokers and Positions: Escenario, liquidez, brókeres y posiciones
+            "1. Scenario, Cash, Brokers and Assets": "1. Escenario, liquidez, brókeres y activos"
+            "2. Routing and Targets": "2. Rutas y objetivos"
+            "3. FX (Only When Needed)": "3. Cambio (solo si hace falta)"
+            "4. Strategy and Calculation": "4. Estrategia y cálculo"
+            "5. Reading the Result": "5. Leer el resultado"
+            "1. Scenario, Cash, Brokers and Positions": "1. Escenario, liquidez, brókeres y posiciones"
+            "3. Strategy and Calculation": "3. Estrategia y cálculo"
+            "4. Reading the Result": "4. Leer el resultado"
             "🏦 Brokers": "🏦 Brókeres"
             Broker Sharing: Compartir Broker
             Broker Transactions: Transacciones del bróker
@@ -1756,17 +1765,17 @@ nav:
           - Overview: user/tools/index.md
           - PAC allocator:
               - Overview: user/tools/pac-allocator/index.md
-              - Scenario, Cash, Brokers and Assets: user/tools/pac-allocator/scenario.md
-              - Routing and Targets: user/tools/pac-allocator/routing-targets.md
-              - FX: user/tools/pac-allocator/fx.md
-              - Strategy and Calculation: user/tools/pac-allocator/strategy.md
-              - Reading the Result: user/tools/pac-allocator/result.md
+              - "1. Scenario, Cash, Brokers and Assets": user/tools/pac-allocator/scenario.md
+              - "2. Routing and Targets": user/tools/pac-allocator/routing-targets.md
+              - "3. FX (Only When Needed)": user/tools/pac-allocator/fx.md
+              - "4. Strategy and Calculation": user/tools/pac-allocator/strategy.md
+              - "5. Reading the Result": user/tools/pac-allocator/result.md
           - Portfolio rebalancer:
               - Overview: user/tools/portfolio-rebalancer/index.md
-              - Scenario, Cash, Brokers and Positions: user/tools/portfolio-rebalancer/scenario.md
-              - Routing and Targets: user/tools/portfolio-rebalancer/routing-targets.md
-              - Strategy and Calculation: user/tools/portfolio-rebalancer/strategy.md
-              - Reading the Result: user/tools/portfolio-rebalancer/result.md
+              - "1. Scenario, Cash, Brokers and Positions": user/tools/portfolio-rebalancer/scenario.md
+              - "2. Routing and Targets": user/tools/portfolio-rebalancer/routing-targets.md
+              - "3. Strategy and Calculation": user/tools/portfolio-rebalancer/strategy.md
+              - "4. Reading the Result": user/tools/portfolio-rebalancer/result.md
       - 📈 Assets:
           - Overview: user/assets/index.md
           - Create & Edit:
