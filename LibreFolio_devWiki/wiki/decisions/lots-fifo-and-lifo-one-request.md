@@ -144,5 +144,5 @@ event dates, which are the same set.
 | Panel and banner actions | `frontend/src/lib/features/brokers/lots/LotsAnalysisPanel.svelte`, `frontend/src/lib/components/ui/feedback/DataQualityIssueActions.svelte` |
 | Engine tests (D10 included) | `backend/test_scripts/test_services/test_financial/test_lifo_lot_engine.py` |
 | Developer docs | `mkdocs_src/docs/developer/backend/transactions/fifo_lot_engine/matching.md`, `mkdocs_src/docs/developer/backend/transactions/lots_analysis_service/pipeline.md`, `mkdocs_src/docs/developer/backend/transactions/lots_analysis_service/api.md` |
-| Theory (the Italian rule) | `mkdocs_src/docs/financial-theory/fundamentals/taxation.en.md`, `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.en.md` |
+| Theory (the Italian rule) | `mkdocs_src/docs/financial-theory/fundamentals/taxation.en.md`, `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.en.md` |
 | Plan, questions, analysis | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/69_lotsLifo/plan-phase02LotsLifo.prompt.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/69_lotsLifo/domande-LIFO.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/69_lotsLifo/analisi-LIFO.md` |

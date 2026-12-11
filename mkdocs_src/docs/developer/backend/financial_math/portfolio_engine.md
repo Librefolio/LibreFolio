@@ -201,7 +201,7 @@ owner's share.
     A broker worth 10 000 € owned at 30 % is 3 000 € by default and 10 000 € with False; owned at 0 %, 0 € and
     10 000 €. TWRR, MWRR, simple ROI, weights and period percentages are the same either way: every flow and every
     value is multiplied by the same constant, so only the amounts change
-    ([Portfolio Aggregation](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/index.md#5-portfolio-aggregation)).
+    ([Portfolio Aggregation](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/portfolio-aggregation.md#5-portfolio-aggregation)).
 
 - With False every broker counts 1, so no pair links brokers owned at different shares and the run reports no
   `TRANSFER_SHARE_MISMATCH`.

@@ -58,7 +58,7 @@ El rango temporal, el filtro de brókeres y la divisa de destino se mantienen ta
 
 !!! tip "El ámbito importa"
 
-    Cuando filtras a un solo bróker, las transferencias de fondos *a otros brókeres* se convierten en flujos externos para ese ámbito. Esto afecta a los cálculos de [Capital depositado](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md) y [P&L](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md).
+    Cuando filtras a un solo bróker, las transferencias de fondos *a otros brókeres* se convierten en flujos externos para ese ámbito. Esto afecta a los cálculos de [Capital depositado](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md) y [P&L](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md).
 
 !!! note "El uso compartido afecta a estas cifras"
 
@@ -99,6 +99,6 @@ Cuando falta un precio o un tipo de cambio, o es antiguo, en la fecha final, un 
 
 - **[NAV / Patrimonio neto](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)**
 - **[Valor contable](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/book-value.md)**
-- **[P&L período](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md)**
-- **[Capital depositado y P&L total](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md)**
+- **[P&L período](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md)**
+- **[Capital depositado y P&L total](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)**
 - **[Descripción general de las métricas de rendimiento](../../financial-theory/technical-analysis/performance-metrics/index.md)**

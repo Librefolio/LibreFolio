@@ -58,7 +58,7 @@ $$
 - **L'« écart investisseur » :** la distance entre le rendement de la stratégie et le rendement réellement obtenu par l'investisseur, due au moment et à la taille des flux de trésorerie.
 
 ### 🚫 Ce qu'il ne capture pas
-- **Profit monétaire absolu :** Un effet timing positif de $+5$ pp peut exister même si le portefeuille est en perte nette (par exemple, le TWRR est de $-20\%$ et le MWRR de $-15\%$). Utilisez le [P&L période](period-pnl.md) pour évaluer les gains monétaires.
+- **Profit monétaire absolu :** Un effet timing positif de $+5$ pp peut exister même si le portefeuille est en perte nette (par exemple, le TWRR est de $-20\%$ et le MWRR de $-15\%$). Utilisez le [P&L période](period-pnl/index.md) pour évaluer les gains monétaires.
 - **Risque et volatilité :** Il n'indique pas le profil de risque ou la volatilité des actifs.
 - **Impact désagrégé des impôts et des coûts :** l'effet timing ne détaille pas les impôts et les coûts ; les éventuels coûts et impôts peuvent être présentés séparément dans le P&L période.
 - **Qualité intrinsèque des actifs :** Un effet timing élevé peut se produire sur un actif médiocre si vous achetez juste avant un rebond temporaire. Vérifiez toujours le [TWRR](twrr.md) pour juger de la qualité de l'actif.
@@ -85,5 +85,5 @@ LibreFolio affiche l'effet timing sur la carte **Rendements** du tableau de bord
 - **[ROI simple](roi.md) :** Mesure le gain ou la perte en pourcentage absolu par rapport au capital investi.
 - **[TWRR](twrr.md) :** Mesure le rendement de la stratégie ou des actifs sous-jacents, en ignorant le moment des flux de trésorerie de l'investisseur.
 - **[MWRR](mwrr.md) :** Mesure le rendement du capital de l'investisseur, en tenant compte à la fois de la performance des actifs et du moment des flux de trésorerie.
-- **[P&L période](period-pnl.md) :** Mesure le profit ou la perte en montant absolu en monnaie fiduciaire généré(e) par le portefeuille dans la fenêtre temporelle sélectionnée.
+- **[P&L période](period-pnl/index.md) :** Mesure le profit ou la perte en montant absolu en monnaie fiduciaire généré(e) par le portefeuille dans la fenêtre temporelle sélectionnée.
 - **[Vue d'ensemble des mesures de performance](../index.md) :** toutes les mesures de performance en un coup d'œil.

@@ -3,7 +3,7 @@
 ## 💡 De quoi s'agit-il ?
 Le TWRR mesure la **performance « pure »** de vos actifs et de votre stratégie choisis (le marché), en ignorant totalement le moment et le montant de vos dépôts ou retraits.
 
-LibreFolio détecte les ruptures externes de sous-période à partir des deltas de la base de capital. Cela inclut le capital valorisé des ajustements/transferts en nature, de sorte que les actifs injectés au départ sont traités comme du capital de l'investisseur entrant dans le portefeuille, et non comme un rendement de marché. Un ajustement sortant n'a aucune valeur et ne constitue pas un flux ([Capital versé — Ajustements sortants](deposited-capital.md#outgoing-adjustments)) : la valeur de ses unités quitte la NAV, et le rendement du jour l'interprète comme une perte.
+LibreFolio détecte les ruptures externes de sous-période à partir des deltas de la base de capital. Cela inclut le capital valorisé des ajustements/transferts en nature, de sorte que les actifs injectés au départ sont traités comme du capital de l'investisseur entrant dans le portefeuille, et non comme un rendement de marché. Un ajustement sortant n'a aucune valeur et ne constitue pas un flux ([Capital versé — Ajustements sortants](deposited-capital/outgoing-adjustments.md#outgoing-adjustments)) : la valeur de ses unités quitte la NAV, et le rendement du jour l'interprète comme une perte.
 
 C'est la mesure standard utilisée par les fonds communs de placement et les ETF, car les gestionnaires de fonds n'ont aucun contrôle sur le moment où les clients déposent ou retirent du capital ; ils doivent être évalués uniquement sur les rendements des investissements sous-jacents.
 

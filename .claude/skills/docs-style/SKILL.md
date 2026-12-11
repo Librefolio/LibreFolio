@@ -345,8 +345,8 @@ shows the shape. If the text and the picture say the same thing, cut the text.
 - **A block of a screen: question, image, reading.** `user/dashboard/risk.en.md` does it in every `##`: the question
   (*«How much could you lose, and how bad has it already been?»*), the shot `risk-hurt`, then **Tools shown** (each
   figure with its theory link) and **How to read it**.
-- **In a theory page, after the idea it shows.** `fifo-lot-analysis`
-  (`financial-theory/technical-analysis/performance-metrics/fifo-engine/`) gives the formula of a lot's total return, then
+- **In a theory page, after the idea it shows.** `lot-returns`
+  (`financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/`) gives the formula of a lot's total return, then
   the chart, then one sentence that ties the two: *«The Value / Return comparison chart, switched to Return mode, plots
   exactly this percentage.»* The image is where the reader meets the formula on screen.
 
@@ -386,7 +386,7 @@ paragraph. Measured on the pages the developer praised (10/12/2026): `user/fx/de
 #### What to write under a chart or a diagram
 
 The picture shows the shape; the text says what the shape **means**, which the picture cannot say. The models, all
-from `user/dashboard/charts/` and `fifo-lot-analysis`:
+from `user/dashboard/charts/` and `fifo-engine/fifo-lot-analysis/`:
 
 | The text says | Example |
 |---|---|
@@ -394,7 +394,7 @@ from `user/dashboard/charts/` and `fifo-lot-analysis`:
 | What the chart cannot show | `!!! warning "Highs and lows are hypothetical"`: a candle adds up highs that were never reached together |
 | How it ties to a number elsewhere | *«Dividend, Interest and Reward add up exactly to the Income row of the Period P&L card»* |
 | A trap in reading it | `!!! warning "The purchase bars are not the Purchase Cost KPI"`: a flow per period, not a level |
-| What a colour or a size encodes, when the chart has no legend for it | *«bubble color marks the broker where the lot was opened, bubble size scales with the lot's opening value»* |
+| What a colour or a size encodes, when the chart has no legend for it | *«its colour marks the broker where the lot was opened, its size the lot's opening value»* |
 
 Under a diagram the same: what the branch means for the reader. `admin/email_flows` names a branch and says what
 follows from it, which the diagram does not draw: *«The «no» branch of the diagram … the test email still works;
