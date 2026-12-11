@@ -349,6 +349,9 @@ plugins:
             "Restart a User's Guides": "Riavviare le guide di un utente"
             # 92 ADM-B: the pages of Exposure and Connection Security
             "Multi-Funnel with Docker Sidecars": "Multi-Funnel con sidecar Docker"
+            "1. Prepare the Folder and the Script": "1. Preparare la cartella e lo script"
+            "2. Configure Docker Compose": "2. Configurare Docker Compose"
+            "3. Start and Approve the Funnel": "3. Avviare e approvare il Funnel"
             "The Visitor's Address": "L'indirizzo del visitatore"
             "The Path, Setup by Setup": "Il percorso, configurazione per configurazione"
             "Your Proxy, Step by Step": "Il tuo proxy, passo per passo"
@@ -863,6 +866,9 @@ plugins:
             "Restart a User's Guides": "Redémarrer les guides d'un utilisateur"
             # 92 ADM-B: the pages of Exposure and Connection Security
             "Multi-Funnel with Docker Sidecars": "Multi-Funnel avec sidecars Docker"
+            "1. Prepare the Folder and the Script": "1. Préparer le dossier et le script"
+            "2. Configure Docker Compose": "2. Configurer Docker Compose"
+            "3. Start and Approve the Funnel": "3. Démarrer et approuver le Funnel"
             "The Visitor's Address": "L'adresse du visiteur"
             "The Path, Setup by Setup": "Le chemin, installation par installation"
             "Your Proxy, Step by Step": "Votre proxy, pas à pas"
@@ -1377,6 +1383,9 @@ plugins:
             "Restart a User's Guides": "Reiniciar las guías de un usuario"
             # 92 ADM-B: the pages of Exposure and Connection Security
             "Multi-Funnel with Docker Sidecars": "Multi-Funnel con sidecars de Docker"
+            "1. Prepare the Folder and the Script": "1. Preparar la carpeta y el script"
+            "2. Configure Docker Compose": "2. Configurar Docker Compose"
+            "3. Start and Approve the Funnel": "3. Iniciar y aprobar el Funnel"
             "The Visitor's Address": "La dirección del visitante"
             "The Path, Setup by Setup": "El camino, instalación por instalación"
             "Your Proxy, Step by Step": "Tu proxy, paso a paso"
@@ -1891,7 +1900,11 @@ nav:
               - Overview: admin/service_exposure.md
               - Public Access (Funnel):
                   - Overview: admin/service_exposure_funnel/index.md
-                  - Multi-Funnel with Docker Sidecars: admin/service_exposure_funnel/multi_funnel.md
+                  - Multi-Funnel with Docker Sidecars:
+                      - Overview: admin/service_exposure_funnel/multi_funnel/index.md
+                      - 1. Prepare the Folder and the Script: admin/service_exposure_funnel/multi_funnel/prepare.md
+                      - 2. Configure Docker Compose: admin/service_exposure_funnel/multi_funnel/compose.md
+                      - 3. Start and Approve the Funnel: admin/service_exposure_funnel/multi_funnel/start.md
           - Check Connection Security:
               - Overview: admin/connection_checks.md
               - Reverse Proxy:

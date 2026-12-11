@@ -4,7 +4,7 @@ LibreFolio sur internet avec Tailscale Funnel, à une adresse HTTPS publique, sa
 
 - la configuration unique de **Funnel et des ACL** dans la console Tailscale ;
 - le **niveau 3** : une adresse pour LibreFolio, avec une commande sur le serveur ;
-- le **[niveau 4](multi_funnel.md)** : une adresse par service, chacun avec son propre conteneur Docker.
+- le **[niveau 4](multi_funnel/index.md)** : une adresse par service, chacun avec son propre conteneur Docker.
 
 Tailscale doit déjà être installé sur le serveur : pourquoi Tailscale, l’**étape 0** (l’installation) et les niveaux privés 1 et 2 se trouvent dans [Exposer en toute sécurité](../service_exposure.md).
 `6040` est le port par défaut de LibreFolio : si vous définissez un autre `PORT` dans votre `.env`, utilisez ce nombre.

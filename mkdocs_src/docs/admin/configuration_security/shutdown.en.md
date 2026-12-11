@@ -5,12 +5,28 @@ counted from the signal (SIGTERM from `docker stop`, `docker compose down` or a 
 
 **Where:** in the **`.env` file**.
 
-| Variable | Default | What it does |
-| --- | --- | --- |
-| `LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS` | `8` | The shutdown budget, in seconds: a whole number from `2` to `600`, or `0` for no limit. A value that cannot be used does not stop the server, unlike the [main options](../configuration/index.md#main-options): the log says `Shutdown budget setting cannot be used: the default applies`, and the budget stays at 8 seconds. |
-| `UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN` | 3/8 of the budget | How many seconds uvicorn, the web server, waits for the requests in flight: `3` with the default budget. The Docker image and `./dev.py server` work it out from the budget. A value of your own wins: keep it below the budget, which still counts for the whole stop. |
+## `LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS` {: #librefolio-shutdown-timeout-seconds }
 
-The budget is spent in this order:
+The shutdown budget, in seconds. Raise it together with the container's own time (warning below).
+
+**Default**: `8`.
+
+A whole number from `2` to `600`, or `0` for no limit. A value that cannot be used does not stop the server, unlike
+the [main options](../configuration/index.md#main-options): the log says
+`Shutdown budget setting cannot be used: the default applies`, and the budget stays at 8 seconds.
+
+## `UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN` {: #uvicorn-timeout-graceful-shutdown }
+
+How many seconds uvicorn, the web server, waits for the requests in flight.
+
+**Default**: 3/8 of the budget: `3` with the default budget.
+
+The Docker image and `./dev.py server` work it out from the budget. A value of your own wins: keep it below the
+budget, which still counts for the whole stop.
+
+## ⏱️ How the Budget Is Spent {: #budget }
+
+In this order:
 
 1. **Requests in flight**: the web server accepts no new ones and gives those already running 3/8 of the budget, 3
    seconds by default. Then it cancels those still running, such as a long broker import: what they had not saved
