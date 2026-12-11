@@ -121,7 +121,7 @@ Sostituisci `smtp.example.com`, gli indirizzi e la password con i tuoi, poi riav
       rifiuta, l'email di prova e il log riportano il rifiuto ([Errori di invio](../email_troubleshooting/sending.md#sending-errors)).
     - Il limite di LibreFolio è di 50 email all'ora per impostazione predefinita: fino a 1.200 in un giorno. Per
       restare sotto il limite personale, **nel `.env`** aggiungi `LIBREFOLIO_SMTP_MAX_PER_HOUR=20`, cioè 480 al
-      giorno, e riavvia. Il conteggio è per processo del server: [Le variabili](index.md#variables).
+      giorno, e riavvia. Il conteggio è per processo del server: [Le variabili](../configuration/email.md#variables).
     - Google revoca le password per app quando cambi la password del tuo account Google: creane una nuova,
       scrivila al posto della vecchia nel `.env` e riavvia. Anche rimuovere la password per app, nella pagina in
       cui l'hai creata, impedisce a LibreFolio di inviare.

@@ -3,7 +3,7 @@
 Email reads the environment variables below through the accessors of `backend/app/config/email.py`. This page lists them,
 the three states they give email (off, usable, unusable), and the three configuration checks of
 `services/email/checks.py` that report a problem at startup and in the Email tab. The administrator's list, with each
-variable's default and the values it accepts: [Email › The Variables](../../../admin/email/index.md#variables).
+variable's default and the values it accepts: [Configuration › Email](../../../admin/configuration/email.md#email-variables).
 
 ---
 
