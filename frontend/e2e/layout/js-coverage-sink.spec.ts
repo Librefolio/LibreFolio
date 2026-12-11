@@ -29,6 +29,9 @@
  *   - JCS-10 a page that leaves its document (`collectBeforeLeaving`): the hits of the document it leaves reach the sink
  *     before it goes, the counters read are zeroed in the page so a document that stays is never counted twice, and the
  *     undo puts the page's own calls back.
+ *   - JCS-11 the read is the collection's time: a read that does not answer within its budget is left behind and the call
+ *     goes on, and the time waited is reported (`spent`); JCS-12, in a run under `--coverage js`, the fixture adds that
+ *     time to the test's timeout, so a test that signs in and then opens its page is not charged the worker's first read.
  *   - JCP-01 `scripts/js-coverage-probe.mjs timing` reads the stopwatch lines: per field n, mean, p50, p95, total, max.
  *   - JCP-02 `scripts/js-coverage-probe.mjs compare` says whether two directories of worker files hold the same coverage:
  *     files on one side only, files whose maps or counters differ, and those that differ only by istanbul's fold.
@@ -447,6 +450,38 @@ test.describe('JCS, the page side (step 3.8): counters alone for what the worker
             undo();
         }
         expect(Object.hasOwn(page, 'goto'), 'the undo puts the page’s own call back').toBe(ownGoto);
+    });
+
+    test('JCS-11 a read that does not answer within its budget is left behind: the call goes on, and the wait is reported', async ({page}) => {
+        const waits: number[] = [];
+        let reads = 0;
+        const undo = collectBeforeLeaving(
+            page,
+            () => {
+                reads += 1;
+                return new Promise<void>(() => {}); // a read that never answers: a page stuck in a navigation it was given
+            },
+            {budgetMs: 200, spent: (ms) => waits.push(ms)},
+        );
+        try {
+            // A data: URL has no response: the call answers null, and the document shows that it went on
+            await page.goto('data:text/html,<p>reached</p>');
+            expect(await page.evaluate(() => document.body.textContent), 'the call went on: the navigation happened').toBe('reached');
+        } finally {
+            undo();
+        }
+        expect(reads, 'the collection was asked once, before the call').toBe(1);
+        expect(waits, 'one wait reported').toHaveLength(1);
+        expect(waits[0], 'the wait is the budget, not the read: at least 200 ms, far from forever').toBeGreaterThanOrEqual(190);
+        expect(waits[0]).toBeLessThan(10_000);
+    });
+
+    test('JCS-12 under JS coverage the fixture adds the read before a navigation to the test’s timeout', async ({page}) => {
+        test.skip(process.env.COVERAGE_JS !== '1', 'The jsCoverage fixture reads before a navigation only in a run under --coverage js');
+        await blankWith(page, module('/fake/a.ts', 'ha', {s: [1, 0, 0], f: [1], b: [[1, 0]]}));
+        const before = test.info().timeout;
+        await page.goto('data:text/html,<p>next</p>');
+        expect(test.info().timeout, 'the read of the document left is the collection’s time: the timeout grew by it').toBeGreaterThan(before);
     });
 });
 
