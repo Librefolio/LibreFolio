@@ -13,7 +13,7 @@ The mechanics live on other pages, and these link to them instead of repeating t
 | The ordered rule table, the batch fields, the reads (`charges_count`, `parent_ids`, `without_parent`) | [Transaction Service, «Linked Charges»](../service/charges.md#linked-charges) |
 | The column and its foreign key | [Brokers & Transactions schema](../../../architecture/database/brokers_transactions.md) |
 | Where a linked charge's cost lands in the lots | [FIFO Lot Engine, «FEE / TAX»](../fifo_lot_engine/economic-allocation.md#fee-tax) |
-| The form's section, its pickers and what it hands the workspace (`_charges`, `_parent_unlink`, `_parent_delete`, `_sibling_unlink`) | [Transaction Form, «Linked charges»](../../../frontend/components/features/transaction-form.md#linked-charges) |
+| The form's section, its pickers and what it hands the workspace (`_charges`, `_parent_unlink`, `_parent_delete`, `_sibling_unlink`) | [Transaction Form, «Linked charges»](../../../frontend/components/features/transaction-form/linked-charges.md#linked-charges) |
 | The charges as operations of the bulk workspace (`chargeOf`, `parentUnlink`, `followsParent`) | [Transaction Staging State](../../../frontend/state/transaction-draft.md#workspace-intent) |
 | The import's review table | [Import Wizard, «linked charges»](../../../frontend/components/features/import-wizard.md#review-linked-charges) |
 | What the user sees | [User manual, Linked Charges](../../../../user/transactions/linked-charges/index.md) |
@@ -57,5 +57,5 @@ The mechanics live on other pages, and these link to them instead of repeating t
 - 🔁 **[Transaction Service](../service/index.md)** — the batch pipeline and the ordered rule table
 - 🧮 **[FIFO Lot Engine](../fifo_lot_engine/index.md)** — where a linked charge's cost lands
 - ✂️ **[Split & Promote](../split_promote.md)** — pairs, and why a row with charges is not promoted
-- 📝 **[Transaction Form](../../../frontend/components/features/transaction-form.md#linked-charges)** — the section, the pickers and what the form hands the workspace
+- 📝 **[Transaction Form](../../../frontend/components/features/transaction-form/linked-charges.md#linked-charges)** — the section, the pickers and what the form hands the workspace
 - 📦 **[Transaction Staging State](../../../frontend/state/transaction-draft.md)** — the charges as workspace operations
