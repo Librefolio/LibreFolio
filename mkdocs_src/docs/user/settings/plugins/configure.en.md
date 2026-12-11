@@ -3,7 +3,10 @@
 You do not have to leave an asset to change its provider's settings: **Configure** opens the same
 form as this tab, for that one price provider, over the dialog you are in.
 
-<!-- [Screenshot Placeholder: plugin-configure-from-asset — the plugin settings form opened with Configure over the asset dialog] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="plugin-configure-from-asset" alt="The plugin settings form opened with Configure over the asset dialog"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 

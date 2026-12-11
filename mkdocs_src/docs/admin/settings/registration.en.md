@@ -2,7 +2,10 @@
 
 **Where:** **Global Settings › Security › Registration**, or the [Users](../users/places.md#registration) tab, next to **Invite**: there the mode is saved at once, asking first only for **Open**.
 
-<!-- [Screenshot Placeholder: users-registration — the Users tab's top, with the Registration selector open on its three modes] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="users-registration" alt="The Users tab's top, with the Registration selector open on its three modes"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 | Mode | Who can create an account |
 |---|---|

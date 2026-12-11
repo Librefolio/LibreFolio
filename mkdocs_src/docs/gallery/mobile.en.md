@@ -166,6 +166,14 @@ Switch between Portfolio and Period, then compare data in table or map views —
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-fx-on-cash" data-title="💱 FX on cash" alt="Positions — FX on cash">
 </div>
 
+### 📈 Return of the Positions
+
+The return of the positions you tick, against the portfolio line.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="dashboard" data-name="positions-return-chart" alt="Return of the Positions">
+</div>
+
 ### 💸 Transactions Tab
 
 Recent transactions right on the dashboard, no need to navigate away.
@@ -292,6 +300,14 @@ Check the whole form before saving: the fields to fix turn red, and a counter sa
     <img class="gallery-img" data-category="transactions" data-name="form-validate-now" alt="Validate Now">
 </div>
 
+### 🎁 Reward
+
+The transaction form with the REWARD type: units received as a payment in kind, such as crypto staking, an airdrop or a free share.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="transactions" data-name="form-modal-reward" alt="Reward">
+</div>
+
 ### 🔗 Linked Charges
 
 A fee or a tax that belongs to a buy or a sell: in the list under its transaction, in the form with the total charged, and in the windows that link or delete them together.
@@ -411,6 +427,14 @@ The CoinGecko card under Shared settings: the account every CoinGecko plugin use
     <img class="gallery-img" data-category="settings" data-name="plugin-group-coingecko" alt="CoinGecko Key">
 </div>
 
+### ⚙️ Configure from an Asset
+
+A price provider's settings opened with Configure, over the asset dialog.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="plugin-configure-from-asset" alt="Configure from an Asset">
+</div>
+
 ### 🛡️ Global Settings (Admin)
 
 System-wide configuration on mobile.
@@ -425,6 +449,38 @@ The Users tab of the administrator: the places, the accounts and the account lin
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="users" alt="Users (Admin)">
+</div>
+
+### 🚪 Registration Mode (Admin)
+
+The Registration selector of the Users tab, open on its three modes.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="users-registration" alt="Registration Mode (Admin)">
+</div>
+
+### ⏳ Waiting Accounts (Admin)
+
+An account waiting for its email and the initial administrator waiting for its setup link, each with its badge.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="users-waiting" alt="Waiting Accounts (Admin)">
+</div>
+
+### 🔑 Password-Reset Link (Admin)
+
+A link to choose a new password, ready to copy and send.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="users-reset-link" alt="Password-Reset Link (Admin)">
+</div>
+
+### 🗑️ Delete a User (Admin)
+
+What would go with the account before you confirm, and Deactivate instead.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="users-delete-dialog" alt="Delete a User (Admin)">
 </div>
 
 ### 🔗 Invitation Link (Admin)
@@ -465,6 +521,22 @@ When the backup is made, the card offers its download.
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="settings" data-name="backup-ready" alt="Backup Ready (Admin)">
+</div>
+
+### 📦 Restore an Archive (Admin)
+
+The Restore card, before an archive is chosen.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="restore-card" alt="Restore an Archive (Admin)">
+</div>
+
+### 📋 Restore Report (Admin)
+
+What the restore would do, checked on a copy: the archive, the database, the ledger totals, the administrators of the backup and the word to type.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="restore-report" alt="Restore Report (Admin)">
 </div>
 
 ### ↩️ Restore Rolled Back (Admin)
@@ -933,6 +1005,14 @@ Every change to an asset's profile, where it came from, and how a value moved ov
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="detail-profile-history-map" data-title="🗺️ History of the Countries" alt="Profile Changes — History of the Countries">
 </div>
 
+### 🔄 Realign
+
+Read the profile again from the asset's enrichers, for this asset alone.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="assets" data-name="realign-window" alt="Realign">
+</div>
+
 ### ✏️ Data Editor
 
 Inline price data editor on mobile.
@@ -948,6 +1028,22 @@ Create a new asset on mobile — or launch from the Import Wizard with pre-fille
 <div class="lf-screenshot-carousel" data-carousel="carousel-mobile-7" data-carousel-interval="6000" data-show-titles="true" style="width: 100%; margin: 1rem 0 2rem 0;">
     <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="assets" data-name="create-modal" data-title="➕ Manual create" alt="Create Asset Modal">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="create-wizard-modal" data-title="🧙 From Import Wizard" alt="Create Asset from Import Wizard">
+</div>
+
+### 📝 Edit Asset
+
+The Edit Asset form of an existing asset.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="assets" data-name="edit-modal" alt="Edit Asset">
+</div>
+
+### ☑️ Edit Selected Assets
+
+One change for several assets at once, from the ticked rows of the Assets table.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="assets" data-name="bulk-edit-modal" alt="Edit Selected Assets">
 </div>
 
 ### ⭐ Search Online — Premium Sources
@@ -982,6 +1078,22 @@ The comparison between the asset and the provider's data after the ISIN choice: 
     <img class="gallery-img" data-category="assets" data-name="create-provider-compare" alt="🔍 Provider Data Comparison">
 </div>
 
+### 🇮🇹 Provider — Borsa Italiana
+
+The Provider section of the asset dialog with Borsa Italiana chosen.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="assets" data-name="provider-borsa-italiana" alt="Provider — Borsa Italiana">
+</div>
+
+### 🗓️ Provider — Scheduled Investment
+
+The Scheduled Investment Calculator with the interest schedule of a bond.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="assets" data-name="provider-scheduled-investment" alt="Provider — Scheduled Investment">
+</div>
+
 ### 🗺️ Sector & Geographic Distribution
 
 The Edit Asset modal at Classification on a phone: Sector Distribution and Geographic Distribution with their weight bars and the Total at 100.00%, the Import CSV, Add and Ask Provider links reduced to icons.
@@ -1005,6 +1117,22 @@ The drawdown signal computes against the full available history — the toggle i
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="assets" data-name="detail-signals-drawdown" alt="📉 Drawdown with Full History">
+</div>
+
+### 📊 OBV in Its Own Pane
+
+A volume indicator drawn in a pane of its own under the price.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-obv" alt="OBV in Its Own Pane">
+</div>
+
+### 📐 Synthetic Benchmark
+
+A Compound Growth benchmark drawn over the price, to compare the asset with a steady return.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="assets" data-name="detail-chart-synthetic-benchmark" alt="Synthetic Benchmark">
 </div>
 
 ### 🎨 Chart Settings with Live Preview

@@ -5,7 +5,10 @@ of reading a market price. Use it for savings accounts, term deposits, P2P or cr
 and bonds you follow by their accrued interest. In the **Provider** list it is called
 **Scheduled Investment Calculator**.
 
-<!-- [Screenshot Placeholder: assets/provider-scheduled-investment — Provider Assignment with the interest schedule of a term deposit] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="provider-scheduled-investment" alt="The Provider section of the asset dialog with the Scheduled Investment Calculator and the interest schedule of a bond"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ## 🔍 What It Offers
 

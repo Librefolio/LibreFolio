@@ -3,7 +3,10 @@
 **Borsa Italiana** is the Milan stock exchange, run by Euronext. This provider reads prices, price
 history and instrument details from its public website — no account or API key needed.
 
-<!-- [Screenshot Placeholder: assets/provider-borsa-italiana — Provider Assignment with Borsa Italiana chosen] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="provider-borsa-italiana" alt="The Provider section of the asset dialog with Borsa Italiana chosen"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ## 🔍 What It Offers
 
