@@ -51,7 +51,7 @@ Les lignes datées avant la date d’ouverture du courtier ne peuvent pas être 
 
 ??? info "⚖️ Aligner sur la banque — après Vérification, uniquement pour un lot de rapports tel que Danske Bank"
 
-    Pour un lot de rapports tel que [Danske Bank](../danske-bank/align-with-the-bank.md), LibreFolio compare ce qu’il contiendra avec les soldes et positions de la banque. Des cartes affichent chaque point — **Point de départ**, **Après l’écart**, **Contrôle de fin de période** — au-dessus des corrections proposées, toutes cochées. Décochez celles que vous ne voulez pas et cliquez sur **Continuer** ; si la comparaison a échoué, continuez sans elles.
+    Pour un lot de rapports tel que [Danske Bank](align-with-the-bank.md), LibreFolio compare ce qu’il contiendra avec les soldes et positions de la banque. Des cartes affichent chaque point — **Point de départ**, **Après l’écart**, **Contrôle de fin de période** — au-dessus des corrections proposées, toutes cochées. Décochez celles que vous ne voulez pas et cliquez sur **Continuer** ; si la comparaison a échoué, continuez sans elles.
 
     <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
         <img class="gallery-img" data-category="brokers" data-name="import-wizard-gapfix-step" alt="Aligner sur la banque : les cartes Point de départ, Après l’écart et Contrôle de fin de période au-dessus des corrections proposées étiquetées gap_fix" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">

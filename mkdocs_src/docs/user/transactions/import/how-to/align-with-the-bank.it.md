@@ -4,7 +4,7 @@ Dopo la **Revisione**, **Importa N transazioni** può aprire **Allinea con la ba
 
 LibreFolio registra un'operazione nel giorno in cui l'hai effettuata, mentre il saldo della banca cambia solo quando l'operazione viene pagata, qualche giorno lavorativo dopo. Perciò ogni confronto conta le operazioni importate già effettuate ma non ancora pagate in quel giorno, e entrambe le parti parlano della stessa cosa.
 
-1. Le schede in alto mostrano ogni punto — il **Punto di partenza**, un punto **Dopo il buco** per ogni [buco](../danske-bank/align-with-the-bank.md#gaps), la [Verifica di fine periodo](../danske-bank/align-with-the-bank.md#end-of-period-check). Fai clic su una per vedere il suo confronto e solo le sue correzioni; fai di nuovo clic per vederle tutte.
+1. Le schede in alto mostrano ogni punto — il **Punto di partenza**, un punto **Dopo il buco** per ogni [buco](#gaps), la [Verifica di fine periodo](#end-of-period-check). Fai clic su una per vedere il suo confronto e solo le sue correzioni; fai di nuovo clic per vederle tutte.
 2. Le correzioni, contrassegnate con `gap_fix`, sono **selezionate per impostazione predefinita**: togli la spunta a quelle che non vuoi (oppure usa **Seleziona tutto**, **Seleziona visibili**, **Deseleziona tutto**), poi fai clic su **Continua**.
 3. Nell'editor, inserisci il **costo per azione** di ogni posizione contrassegnata come *costo da inserire* — il sito della banca mostra il prezzo medio di acquisto di ogni posizione. **Salva tutto** attende.
 
@@ -13,3 +13,30 @@ LibreFolio registra un'operazione nel giorno in cui l'hai effettuata, mentre il 
 </div>
 
 Il passo si apre **solo quando c'è qualcosa da mostrare** — di solito non dopo un'importazione annuale che si sovrappone alla precedente. Anche la cronologia inserita a mano conta: viene proposta solo la differenza. Se il confronto con la banca fallisce, puoi **Continuare** senza correzioni.
+
+---
+
+## ✅ Verifica di fine periodo {: #end-of-period-check }
+
+L'ultima scheda confronta la tua cassa con il saldo dell'estratto del conto alla fine dell'ultimo periodo dei movimenti titoli — contando, come gli altri punti, le operazioni importate effettuate ma non ancora pagate in quel giorno: **Corrisponde** o **Non corrisponde**. Non viene **mai corretta**: la tua prossima importazione porta le operazioni degli ultimi giorni, mancanti dalla tua cassa fino ad allora. Se non corrisponde, aggiungi a mano il movimento che l'importazione ha escluso (vedi il dettaglio del set in **Analizza**).
+
+---
+
+## 🕳️ Buchi tra gli export dei movimenti titoli {: #gaps }
+
+Un **buco** è un periodo che nessun export dei movimenti titoli copre mentre l'estratto del conto vi mostra delle operazioni — hai saltato più di un anno, o hai lasciato un vuoto tra due export dei movimenti titoli. Senza le quantità, quelle operazioni non possono essere ricostruite:
+
+- i depositi, i prelievi, le imposte, le commissioni e gli interessi del buco sono importati con la loro data;
+- le sue operazioni sono riassunte nelle correzioni **Dopo il buco**;
+- i titoli comprati o venduti nel buco vanno verificati sul sito della banca e corretti a mano.
+
+La scheda del set ti avverte di un buco del genere: se la banca ha ancora quel periodo, esportalo e caricalo insieme agli altri.
+
+---
+
+## ⚠️ Limiti {: #limits }
+
+- **Titoli che non compaiono mai**: le posizioni sono provate solo da un dividendo, dalla riga vecchia di una scissione o da una vendita di più azioni di quante ne hai comprate (*almeno N*). Un titolo che non si è mosso e non ha pagato dividendi non può essere visto: verifica le tue posizioni sul sito della banca e aggiungi a mano quelle mancanti.
+- **Capitale investito**: una correzione negativa di posizione, o la riga vecchia di una scissione, rimuove azioni senza abbassare il tuo capitale investito.
+- **Niente passi indietro nel tempo**: un export dei movimenti titoli più vecchio della cronologia che LibreFolio possiede per il broker non viene importato; la scheda del set lo dice.
+- **Correzioni precedenti**: se un nuovo set copre la data di una correzione `gap_fix` importata in precedenza, elimina quella correzione dopo l'importazione, come chiede la scheda — altrimenti la cassa conta due volte.
