@@ -27,7 +27,7 @@
  * Scope: the whole `risk.assetSet` subtree, plus the ten `risk.analytics.assetSet*.{name,description}`
  * keys the backend plugins publish as `name_i18n_key` / `description_i18n_key`.
  */
-import {afterEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 import {getMessageFormatter} from 'svelte-i18n';
 
 import {SUPPORTED_LOCALES, type SupportedLocale} from '$lib/i18n';
@@ -265,9 +265,16 @@ describe('asset-set i18n — L3° describes the line exactly when it draws one',
         ];
     }
 
+    // The lab's builder is imported by the block's setup, with a budget of its own, never in a test's 5 s: its module
+    // brings the API client and `generated.ts` (some 32 000 lines of schemas), whose first import under the coverage
+    // build on a loaded machine can take longer than that.
+    let buildAssetSetChartPoints: typeof import('./assetSetLevels').buildAssetSetChartPoints;
+    beforeAll(async () => {
+        ({buildAssetSetChartPoints} = await import('./assetSetLevels'));
+    }, 60_000);
+
     /** The dots the lab draws for one state of its benchmark, built by the lab's own builder. */
     async function labDots(benchmark: LabBenchmark) {
-        const {buildAssetSetChartPoints} = await import('./assetSetLevels');
         if (benchmark === 'none') return buildAssetSetChartPoints(labRows(null), null);
         if (benchmark === 'unselected') return buildAssetSetChartPoints(labRows(null), {assetId: 90, name: 'c', volatility: 0.18, expectedReturn: 0.07, sharpe: null, sortino: null});
         return buildAssetSetChartPoints(labRows(2), {assetId: 2, name: 'b', volatility: 0.15, expectedReturn: 0.05, sharpe: null, sortino: null});
