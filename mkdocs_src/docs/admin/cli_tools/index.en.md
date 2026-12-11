@@ -20,7 +20,7 @@
     | --- | --- |
     | [Start the Server](server.md) | `server` and its options |
     | [Maintain the Database](database.md) | `db upgrade`, `db current`, `db check`, `db currencies`, `user init-settings`, `db create-clean` |
-    | [Users from the Command Line](../users/command_line.md) | `user …`: accounts, invitations, reset links |
+    | [Users from the Command Line](../users/command_line/index.md) | `user …`: accounts, invitations, reset links |
     | [CLI Admin Tools: Backups](../cli_backup/index.md) | `backup …` |
 
     What an upgrade can stop at: [Two Accounts with the Same Email Address](email_case_conflict.md),

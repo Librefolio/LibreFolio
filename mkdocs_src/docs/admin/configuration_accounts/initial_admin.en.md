@@ -77,7 +77,7 @@ place of `LIBREFOLIO_MAX_USERS`. A restart issues nothing new and does not write
 | `The initial administrator's setup link has expired: run ./dev.py user setup-link…` | The link has expired |
 | `The initial administrator's setup link was withdrawn (cancelled, or its address changed): run ./dev.py user setup-link…` | The link was [cancelled](../users/waiting.md#cancel-setup) or the administrator's address changed |
 
-That command prints a new link ([A New Setup Link](../users/command_line.md#setup-link)). A new value of
+That command prints a new link ([A New Setup Link](../users/command_line/setup_link.md#setup-link)). A new value of
 `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` also gives a new link, at the next start.
 
 **Unusable value**: **stops the server at startup**, on any instance, one that already has accounts included:

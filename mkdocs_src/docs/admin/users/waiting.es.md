@@ -6,7 +6,7 @@ Con **Requerir verificación de correo electrónico** activado ([Configuración 
 
 - 🏷️ la fila muestra **Esperando verificación** en lugar de **Desactivada**, incluso después de que el enlace haya caducado. Pasa el cursor sobre el icono de información junto a la insignia, o haz clic en él, para ver la pista: *Su propietario aún no ha abierto el enlace de verificación: al iniciar sesión se ofrece enviar uno nuevo. Reactivar deja entrar a la cuenta de inmediato, sin el correo*;
 - 📏 ocupa una plaza mientras su enlace está vigente: 24 horas después de que se envió el último enlace;
-- ✅ **Reactivar** la deja entrar de inmediato: puede iniciar sesión y los enlaces ya enviados dejan de funcionar. Con el enlace aún vigente, no hace falta una plaza libre (la suya ya está contada): funciona incluso en una instancia llena, como hace `user activate` en la [línea de comandos](command_line.md), sin aviso de límite. Con el enlace caducado, hace falta una plaza libre, como para cualquier cuenta desactivada;
+- ✅ **Reactivar** la deja entrar de inmediato: puede iniciar sesión y los enlaces ya enviados dejan de funcionar. Con el enlace aún vigente, no hace falta una plaza libre (la suya ya está contada): funciona incluso en una instancia llena, como hace `user activate` en la [línea de comandos](command_line/index.md), sin aviso de límite. Con el enlace caducado, hace falta una plaza libre, como para cualquier cuenta desactivada;
 - 🗑️ **Eliminar** la borra, como cualquier cuenta;
 - ⛔ la pestaña no ofrece **Desactivar** para una cuenta que no está activa. En el servidor, `user deactivate`, o la API de administración (`PATCH /api/v1/users/{id}` con `is_active: false`), la conserva pero termina la espera: sus enlaces dejan de funcionar, su plaza queda libre, la fila vuelve a mostrar **Desactivada** y solo puede iniciar sesión una vez reactivada.
 
@@ -35,7 +35,7 @@ El servidor se niega a activarla o a degradarla: `PATCH /api/v1/users/{id}` con 
 pipenv run ./dev.py user setup-link
 ```
 
-El comando imprime el enlace: «Un nuevo enlace de configuración para el administrador inicial» en [Herramientas de línea de comandos](command_line.md). Una vez usado, la cuenta queda activa como cualquier otra.
+El comando imprime el enlace: «Un nuevo enlace de configuración para el administrador inicial» en [Herramientas de línea de comandos](command_line/index.md). Una vez usado, la cuenta queda activa como cualquier otra.
 
 **Configurarla de otra forma, sin su enlace.** La cuenta también deja de esperar así:
 

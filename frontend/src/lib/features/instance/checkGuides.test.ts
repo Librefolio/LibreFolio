@@ -126,7 +126,7 @@ const EXPECTED_HELP: Readonly<Record<string, Help>> = {
     'platform.secrets_set_twice': {kind: 'guide', path: 'admin/configuration_secrets/secrets/#secret-files'},
     'platform.instance_key': {kind: 'guide', path: 'admin/configuration_secrets/instance_key/#instance-key'},
     'platform.session_cookie': {kind: 'guide', path: 'admin/connection_checks/#session-cookie'},
-    'platform.client_address': {kind: 'guide', path: 'admin/connection_proxy/#untrusted-proxy'},
+    'platform.client_address': {kind: 'guide', path: 'admin/connection_proxy/untrusted_proxy/#untrusted-proxy'},
     'platform.frame_protection': {kind: 'guide', path: 'admin/configuration_security/frame_protection/#frame-protection'},
     'platform.csp_report_only': {kind: 'guide', path: 'admin/configuration_security/report_only/#csp-report-only'},
     'platform.log_level': {kind: 'guide', path: 'admin/configuration_security/startup_checks/#startup-checks'},

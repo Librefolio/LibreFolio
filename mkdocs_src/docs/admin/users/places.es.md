@@ -10,7 +10,7 @@ El encabezado cuenta las plazas ocupadas: **3 / 10 cuentas** con límite de usua
 | Administrador inicial [esperando su enlace de configuración](waiting.md#pending-setup) | ✅ |
 | Cuenta desactivada | ❌ |
 
-**Dónde se establece el límite:** en el archivo `.env` de LibreFolio, con `LIBREFOLIO_MAX_USERS`: «Cuando la instancia está llena» en [Variables de entorno](../configuration_accounts/user_limit.md#user-limit).
+**Dónde se establece el límite:** en el archivo `.env` de LibreFolio, con `LIBREFOLIO_MAX_USERS`: [Cuando la instancia está llena](../configuration_accounts/user_limit.md#user-limit).
 
 Cuando **Invitar** está desactivado:
 

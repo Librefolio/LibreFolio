@@ -75,7 +75,7 @@ reveal which accounts exist.
 
 Tell LibreFolio
 about your proxy, by listing it in `FORWARDED_ALLOW_IPS` or by naming the header it sets in
-`LIBREFOLIO_CLIENT_IP_HEADER`: where and how, in [The Visitor's Address](../connection_proxy.md#client-address).
+`LIBREFOLIO_CLIENT_IP_HEADER`: where and how, in [The Visitor's Address](../connection_proxy/visitor_address.md#client-address).
 Until then, LibreFolio sees every visitor with the proxy's address, and what happens depends on where the
 proxy is:
 

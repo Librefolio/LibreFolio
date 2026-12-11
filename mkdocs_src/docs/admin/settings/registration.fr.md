@@ -5,7 +5,7 @@
 | Mode | Qui peut créer un compte |
 |---|---|
 | 🌐 **Ouverte** | Quiconque atteint la page de connexion, avec **S'inscrire ici**. |
-| ✉️ **Sur invitation** (par défaut) | Uniquement les personnes disposant d'un lien d'invitation. Créez un lien par personne depuis l'onglet [Utilisateurs](../users/invitations.md#invitations) ou depuis la [ligne de commande](../users/command_line.md#invite), et envoyez-le. La page de connexion n'affiche pas **S'inscrire ici**. |
+| ✉️ **Sur invitation** (par défaut) | Uniquement les personnes disposant d'un lien d'invitation. Créez un lien par personne depuis l'onglet [Utilisateurs](../users/invitations.md#invitations) ou depuis la [ligne de commande](../users/command_line/invite.md#invite), et envoyez-le. La page de connexion n'affiche pas **S'inscrire ici**. |
 | 🔒 **Fermée** | Personne, pas même avec un lien d'invitation. La page de connexion n'affiche pas **S'inscrire ici**. |
 
 - 👑 Le premier compte d'une nouvelle instance peut toujours être créé, quel que soit le mode : voir l'avertissement ci-dessous.

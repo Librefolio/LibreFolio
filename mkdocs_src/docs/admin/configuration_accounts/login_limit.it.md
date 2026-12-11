@@ -53,7 +53,7 @@ rivela quali account esistono.
 
 **Dietro un reverse proxy**, l'indirizzo che conta è quello del visitatore, come lo legge LibreFolio. Informa LibreFolio
 del tuo proxy, elencandolo in `FORWARDED_ALLOW_IPS` o indicando l'header che imposta in
-`LIBREFOLIO_CLIENT_IP_HEADER`: dove e come, in [L'indirizzo del visitatore](../connection_proxy.md#client-address).
+`LIBREFOLIO_CLIENT_IP_HEADER`: dove e come, in [L'indirizzo del visitatore](../connection_proxy/visitor_address.md#client-address).
 Fino ad allora, LibreFolio vede ogni visitatore con l'indirizzo del proxy, e ciò che accade dipende da dove si trova il
 proxy:
 

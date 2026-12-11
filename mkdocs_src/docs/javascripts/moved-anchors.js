@@ -83,21 +83,21 @@
         "backup-secure": "cli_backup/secure",
         "check-an-archive": "cli_backup/inspect",
         "create-an-archive": "cli_backup/create",
-        "create-and-list-users": "users/command_line",
+        "create-and-list-users": "users/command_line/create",
         "currency-codes": "cli_tools/currency_codes",
         "email-case-conflict": "cli_tools/email_case_conflict",
-        "grant-or-remove-administrator-rights": "users/command_line",
-        "invite": "users/command_line",
+        "grant-or-remove-administrator-rights": "users/command_line/admin_rights",
+        "invite": "users/command_line/invite",
         "maintain-the-database": "cli_tools/database",
         "manage-users": "users/command_line",
         "post-migration-fixes": "cli_tools/post_migration_fixes",
-        "reassign-owner": "users/command_line",
-        "reset-a-password-or-lock-an-account": "users/command_line",
-        "reset-link": "users/command_line",
-        "reset-onboarding": "users/command_line",
+        "reassign-owner": "users/command_line/reassign_owner",
+        "reset-a-password-or-lock-an-account": "users/command_line/reset_lock",
+        "reset-link": "users/command_line/reset_link",
+        "reset-onboarding": "users/command_line/reset_onboarding",
         "reset-the-database": "cli_tools/database",
-        "set-email": "users/command_line",
-        "setup-link": "users/command_line",
+        "set-email": "users/command_line/set_email",
+        "setup-link": "users/command_line/setup_link",
         "start-the-server": "cli_tools/server",
         "use-an-archive-on-another-installation": "cli_backup/other_installation",
         "what-the-archive-holds": "cli_backup/inspect"
@@ -161,10 +161,22 @@
         "startup-checks": "configuration_security/startup_checks"
     },
     "connection_checks": {
-        "client-address": "connection_proxy",
+        "client-address": "connection_proxy/visitor_address",
         "reverse-proxy": "connection_proxy",
-        "tailscale": "connection_proxy",
-        "untrusted-proxy": "connection_proxy"
+        "tailscale": "connection_proxy/tailscale_docker",
+        "untrusted-proxy": "connection_proxy/untrusted_proxy"
+    },
+    "connection_proxy": {
+        "address-path": "connection_proxy/visitor_address",
+        "client-address": "connection_proxy/visitor_address",
+        "path-docker-host": "connection_proxy/paths",
+        "path-docker-network": "connection_proxy/paths",
+        "path-host": "connection_proxy/paths",
+        "path-own-header": "connection_proxy/paths",
+        "paths": "connection_proxy/paths",
+        "per-proxy": "connection_proxy/per_proxy",
+        "tailscale": "connection_proxy/tailscale_docker",
+        "untrusted-proxy": "connection_proxy/untrusted_proxy"
     },
     "docker_advanced": {
         "1-customizing-docker-composeyml": "docker_advanced/compose",
@@ -222,14 +234,20 @@
         "sending-errors": "email_troubleshooting/sending"
     },
     "service_exposure": {
-        "3-startup-and-approval": "service_exposure_funnel",
+        "3-startup-and-approval": "service_exposure_funnel/multi_funnel",
         "enabling-funnel-and-acls-on-the-console": "service_exposure_funnel",
         "level-3-public-https-address-with-tailscale-funnel": "service_exposure_funnel",
-        "level-4-multi-funnel-with-docker-sidecars": "service_exposure_funnel",
-        "step-1-prepare-the-folder-and-the-script": "service_exposure_funnel",
+        "level-4-multi-funnel-with-docker-sidecars": "service_exposure_funnel/multi_funnel",
+        "step-1-prepare-the-folder-and-the-script": "service_exposure_funnel/multi_funnel",
         "step-1-start-the-funnel-on-the-server": "service_exposure_funnel",
         "step-2-approve-and-wait-for-propagation": "service_exposure_funnel",
-        "step-2-configure-docker-compose": "service_exposure_funnel"
+        "step-2-configure-docker-compose": "service_exposure_funnel/multi_funnel"
+    },
+    "service_exposure_funnel": {
+        "3-startup-and-approval": "service_exposure_funnel/multi_funnel",
+        "level-4-multi-funnel-with-docker-sidecars": "service_exposure_funnel/multi_funnel",
+        "step-1-prepare-the-folder-and-the-script": "service_exposure_funnel/multi_funnel",
+        "step-2-configure-docker-compose": "service_exposure_funnel/multi_funnel"
     },
     "settings": {
         "1-unlock-the-tab": "settings/change",
@@ -269,18 +287,33 @@
         "server-address": "users/share_link",
         "usernames-with-at": "users/accounts",
         "waiting": "users/waiting"
+    },
+    "users/command_line": {
+        "create-and-list-users": "users/command_line/create",
+        "grant-or-remove-administrator-rights": "users/command_line/admin_rights",
+        "invite": "users/command_line/invite",
+        "reassign-owner": "users/command_line/reassign_owner",
+        "reset-a-password-or-lock-an-account": "users/command_line/reset_lock",
+        "reset-link": "users/command_line/reset_link",
+        "reset-onboarding": "users/command_line/reset_onboarding",
+        "set-email": "users/command_line/set_email",
+        "setup-link": "users/command_line/setup_link"
     }
 };
 
-    /** `admin/<page>/` at the end of a path, with or without `index.html`: the page, or null. */
+    /**
+     * `admin/<page>/` at the end of a path, with or without `index.html`: the page, or null. A page may sit in a folder
+     * (`admin/users/command_line/` → `users/command_line`): the map says which ones lost anchors.
+     */
     function adminPage(pathname) {
-        var match = /\/admin\/([a-z0-9_]+)\/(?:index\.html)?$/.exec(String(pathname));
+        var match = /\/admin\/([a-z0-9_]+(?:\/[a-z0-9_]+)*)\/(?:index\.html)?$/.exec(String(pathname));
         return match ? match[1] : null;
     }
 
     /**
      * Where an address with an anchor of a page that lost it goes: `../<new page>/#<anchor>`, relative to the old page's folder, so
-     * the language prefix and the site's base stay as they were. Null when nothing moved, or the page still has the anchor.
+     * the language prefix and the site's base stay as they were; one `../` per folder of the old page
+     * (`users/command_line` → `../../users/command_line/invite/#invite`). Null when nothing moved, or the page still has the anchor.
      */
     function movedTarget(pathname, hash, map, hasAnchor) {
         var page = adminPage(pathname);
@@ -294,7 +327,7 @@
         var moved = Object.prototype.hasOwnProperty.call(map, page) ? map[page] : null;
         if (moved === null || !Object.prototype.hasOwnProperty.call(moved, anchor)) return null;
         if (typeof hasAnchor === 'function' && hasAnchor(anchor)) return null;
-        return '../' + moved[anchor] + '/' + hash;
+        return page.replace(/[^/]+/g, '..') + '/' + moved[anchor] + '/' + hash;
     }
 
     var api = {MOVED_ANCHORS: MOVED_ANCHORS, adminPage: adminPage, movedTarget: movedTarget};

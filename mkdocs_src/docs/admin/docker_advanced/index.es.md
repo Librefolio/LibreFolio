@@ -56,9 +56,9 @@ Etapas de compilación, contenido y arranque: [Resumen de la arquitectura → Im
 | **Tailscale** (recomendada, la más sencilla) | HTTPS automático, sin puertos del router ni DNS público | [Guía de exposición con Tailscale](../service_exposure.md) |
 | **Proxy inverso clásico** (Nginx, Traefik) | Ya tienes una infraestructura web, certificados SSL/TLS propios, varias aplicaciones en un servidor, cabeceras de seguridad personalizadas o limitación de peticiones | Más abajo |
 
-Una vez expuesto, [Comprobar la seguridad de la conexión](../connection_checks.md) muestra cómo verificar que los usuarios se conectan de forma segura y, [detrás de un proxy inverso](../connection_proxy.md#reverse-proxy), que la cookie de sesión es `Secure`.
+Una vez expuesto, [Comprobar la seguridad de la conexión](../connection_checks.md) muestra cómo verificar que los usuarios se conectan de forma segura y, [detrás de un proxy inverso](../connection_proxy/index.md#reverse-proxy), que la cookie de sesión es `Secure`.
 
-Detrás de un proxy inverso clásico, **en `.env`** indica también en qué proxy confiar (`FORWARDED_ALLOW_IPS`) o qué cabecera contiene la dirección del visitante (`LIBREFOLIO_CLIENT_IP_HEADER`): de lo contrario LibreFolio ve a todos los visitantes con la dirección del proxy, y la registra así en el registro y en las comprobaciones de seguridad. Consulta [La dirección del visitante](../connection_proxy.md#client-address).
+Detrás de un proxy inverso clásico, **en `.env`** indica también en qué proxy confiar (`FORWARDED_ALLOW_IPS`) o qué cabecera contiene la dirección del visitante (`LIBREFOLIO_CLIENT_IP_HEADER`): de lo contrario LibreFolio ve a todos los visitantes con la dirección del proxy, y la registra así en el registro y en las comprobaciones de seguridad. Consulta [La dirección del visitante](../connection_proxy/visitor_address.md#client-address).
 
 En la configuración del proxy, no vuelvas a comprimir: LibreFolio ya comprime con gzip (JSON de la API, JavaScript y CSS, páginas de la documentación) y envía tal cual las imágenes y el flujo en directo de la búsqueda de activos.
 

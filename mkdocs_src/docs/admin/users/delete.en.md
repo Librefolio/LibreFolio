@@ -19,7 +19,9 @@ The deletion follows the same rule as deleting one's own account ([Profile](../.
 
     - **Deleted, with all their transactions and files**: the brokers the account is the only owner of, each with its number of transactions. They are deleted for the users it shared them with too. If there are none: *No broker is deleted*;
     - **Shared brokers that stay (only the access goes)**: the other brokers the account can open, with its role on each;
-    - a warning when transactions on other brokers are halves of transfers with the deleted brokers: they stay, without the other half. A received transfer becomes an adjustment at its cost; a transfer sent to one of those brokers an adjustment that takes the assets out of the broker that sent them, without a value: their cost counts as a realized loss on that broker ([Edit or delete a broker](../../user/brokers/index.md)).
+    - a warning when transactions on other brokers are halves of transfers with the deleted brokers: they stay, without the other half.
+
+      A received transfer becomes an adjustment at its cost; a transfer sent to one of those brokers an adjustment that takes the assets out of the broker that sent them, without a value: their cost counts as a realized loss on that broker ([Edit or delete a broker](../../user/brokers/index.md)).
 
 3. Type the account's username, then click **Delete Permanently**.
 

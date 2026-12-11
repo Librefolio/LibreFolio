@@ -6,7 +6,7 @@ Quando gli account attivi, gli inviti in sospeso, gli account in attesa della ve
 - nessuno può registrarsi senza un invito, qualunque sia la modalità [Registrazione](../settings/registration.md);
 - un link di invito già inviato funziona ancora: il suo posto è stato contato quando è stato creato;
 - gli amministratori non possono creare inviti o riattivare account, tranne dalla
-  [riga di comando](../users/command_line.md): `user create`, `user invite` e `user activate` stampano un avviso,
+  [riga di comando](../users/command_line/index.md): `user create`, `user invite` e `user activate` stampano un avviso,
   poi procedono. `user activate` non ne stampa nessuno per un account che ha già il suo posto: uno
   in attesa della verifica email finché il suo link è valido, o l'amministratore iniziale in attesa
   della sua configurazione.

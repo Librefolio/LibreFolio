@@ -4,7 +4,7 @@ Lorsque les comptes actifs, les invitations en attente, les comptes en attente d
 
 - personne ne peut s’inscrire sans invitation, quel que soit le mode d’[Inscription](../settings/registration.md) ;
 - un lien d’invitation déjà envoyé fonctionne toujours : sa place a été comptée lors de sa création ;
-- les administrateurs ne peuvent pas créer d’invitations ni réactiver de comptes, sauf depuis la [ligne de commande](../users/command_line.md) : `user create`, `user invite` et `user activate` affichent un avertissement, puis continuent. `user activate` n’en affiche aucun pour un compte qui occupe déjà sa place : un compte en attente de la vérification de son e-mail tant que son lien est valide, ou l’administrateur initial en attente de son initialisation.
+- les administrateurs ne peuvent pas créer d’invitations ni réactiver de comptes, sauf depuis la [ligne de commande](../users/command_line/index.md) : `user create`, `user invite` et `user activate` affichent un avertissement, puis continuent. `user activate` n’en affiche aucun pour un compte qui occupe déjà sa place : un compte en attente de la vérification de son e-mail tant que son lien est valide, ou l’administrateur initial en attente de son initialisation.
 
 Une place se libère lorsqu’un compte est désactivé ou supprimé, lorsqu’une invitation est révoquée ou expire, ou lorsque le lien d’un compte en attente de la vérification de son e-mail expire ([Vérification de l’e-mail](../email_flows/verification.md#verification)). Le premier compte d’une nouvelle instance peut toujours être créé.
 

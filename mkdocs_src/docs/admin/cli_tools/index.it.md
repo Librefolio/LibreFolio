@@ -16,7 +16,7 @@
 
 !!! info "📚 Questa guida è su più pagine"
 
-    Oltre a questa pagina: [Strumenti di amministrazione CLI: backup](../cli_backup/index.md), [Utenti dalla riga di comando](../users/command_line.md).
+    Oltre a questa pagina: [Strumenti di amministrazione CLI: backup](../cli_backup/index.md), [Utenti dalla riga di comando](../users/command_line/index.md).
 
 ---
 

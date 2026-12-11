@@ -61,7 +61,7 @@ La ricerca dell'account e l'invio avvengono dopo la risposta: nessuno può usarl
 
 | Stato dell'istanza | Cosa mostra la pagina |
 | --- | --- |
-| Email **Pronta** e un `LIBREFOLIO_PUBLIC_URL` utilizzabile | **Password dimenticata?** apre il modulo per farlo, senza i comandi del server (restano in [Strumenti a riga di comando](../users/command_line.md#reset-a-password-or-lock-an-account)). Dopo una richiesta il modulo dice *Email inviata: controlla anche la cartella spam.*, lo stesso per tutti, e il suo pulsante fa il conto alla rovescia di 5 minuti, l'intervallo per un account, prima della richiesta successiva; ricaricare la pagina mantiene il conto alla rovescia. Su un'istanza gestita, sotto il modulo compare anche il consiglio dell'ultima riga. |
+| Email **Pronta** e un `LIBREFOLIO_PUBLIC_URL` utilizzabile | **Password dimenticata?** apre il modulo per farlo, senza i comandi del server (restano in [Strumenti a riga di comando](../users/command_line/reset_lock.md#reset-a-password-or-lock-an-account)). Dopo una richiesta il modulo dice *Email inviata: controlla anche la cartella spam.*, lo stesso per tutti, e il suo pulsante fa il conto alla rovescia di 5 minuti, l'intervallo per un account, prima della richiesta successiva; ricaricare la pagina mantiene il conto alla rovescia. Su un'istanza gestita, sotto il modulo compare anche il consiglio dell'ultima riga. |
 | Altrimenti, sulla tua installazione | Quel comando, aperto, sotto l'avviso: *Il recupero via email non è disponibile su questa istanza. Reimposta la password dal terminale del server, o chiedi al tuo amministratore un link di reimpostazione della password.* |
 | Altrimenti, su un'istanza gestita, o quando la pagina non riesce a leggere la configurazione dell'istanza dal server | Solo il consiglio: *Chiedi al tuo amministratore un link di reimpostazione della password: può crearne uno per il tuo account.* |
 
@@ -95,7 +95,7 @@ Dove risiedono i conteggi:
 - Ogni email viene comunque inviata all'indirizzo esattamente come è registrato nell'account.
 - Una casella che accetta posta sotto qualsiasi nome, come un dominio catch-all o `anything@user.fastmail.com` di Fastmail, conta ogni nome separatamente: solo il limite orario dell'istanza li trattiene.
 
-**Dietro un reverse proxy**, l'indirizzo che conta è quello del visitatore, come lo legge LibreFolio ([L'indirizzo del visitatore](../connection_proxy.md#client-address)):
+**Dietro un reverse proxy**, l'indirizzo che conta è quello del visitatore, come lo legge LibreFolio ([L'indirizzo del visitatore](../connection_proxy/visitor_address.md#client-address)):
 
 ```mermaid
 ---
@@ -127,5 +127,5 @@ flowchart TD
 
     Mai `*`: uvicorn prenderebbe il primo indirizzo dell'header, che il visitatore può scrivere.
 
-- **Un proxy non fidato su un indirizzo locale**, come un container proxy davanti all'immagine Docker, la configurazione abituale: un visitatore non può esaurire per tutti il conteggio di **Password dimenticata?**, di **Invia di nuovo il link** e delle registrazioni. I limiti per nome utente o indirizzo email, per account e per casella, e il limite orario dell'istanza, contano comunque. Il log avverte una volta per processo del server, e i controlli di sicurezza lo segnalano come un avviso di `platform.client_address` ([L'indirizzo del visitatore](../connection_proxy.md#client-address)).
+- **Un proxy non fidato su un indirizzo locale**, come un container proxy davanti all'immagine Docker, la configurazione abituale: un visitatore non può esaurire per tutti il conteggio di **Password dimenticata?**, di **Invia di nuovo il link** e delle registrazioni. I limiti per nome utente o indirizzo email, per account e per casella, e il limite orario dell'istanza, contano comunque. Il log avverte una volta per processo del server, e i controlli di sicurezza lo segnalano come un avviso di `platform.client_address` ([L'indirizzo del visitatore](../connection_proxy/visitor_address.md#client-address)).
 - **Un proxy non fidato su un indirizzo pubblico**, come un CDN: le prime `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` richieste di chiunque esauriscono il conteggio attraverso il proxy per tutti, fino a un'ora. Segnala il proxy a LibreFolio.

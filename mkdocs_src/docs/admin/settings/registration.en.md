@@ -5,7 +5,7 @@
 | Mode | Who can create an account |
 |---|---|
 | 🌐 **Open** | Anyone who reaches the login page, with **Register here**. |
-| ✉️ **By invitation** (default) | Only people with an invitation link. Create one link per person from the [Users](../users/invitations.md#invitations) tab or from the [command line](../users/command_line.md#invite), and send it. The login page shows no **Register here**. |
+| ✉️ **By invitation** (default) | Only people with an invitation link. Create one link per person from the [Users](../users/invitations.md#invitations) tab or from the [command line](../users/command_line/invite.md#invite), and send it. The login page shows no **Register here**. |
 | 🔒 **Closed** | Nobody, not even with an invitation link. The login page shows no **Register here**. |
 
 - 👑 The first account of a new instance can always be created, whatever the mode: see the warning below.

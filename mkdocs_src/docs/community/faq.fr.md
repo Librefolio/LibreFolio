@@ -49,7 +49,7 @@ Si la page de connexion n'affiche pas **Inscrivez-vous ici**, ce serveur n'accep
 
 ### 🔑 J'ai oublié mon mot de passe, que faire ?
 
-Sur la page de connexion, cliquez sur **Mot de passe oublié ?**. Si votre instance peut envoyer des e-mails, saisissez-y votre nom d'utilisateur ou votre adresse e-mail et vous recevez un lien de réinitialisation valable 30 minutes ([comment ça marche](../user/getting-started/sign-in.md#forgot-password)). Sinon, demandez à l'administrateur de votre instance. Il peut vous envoyer un lien de réinitialisation du mot de passe, avec lequel vous choisissez vous-même le nouveau mot de passe ([comment ça marche](../user/getting-started/sign-in.md#password-reset-link)), ou définir un nouveau mot de passe pour vous depuis la ligne de commande ([Réinitialiser un mot de passe](../admin/users/command_line.md#reset-a-password-or-lock-an-account)).
+Sur la page de connexion, cliquez sur **Mot de passe oublié ?**. Si votre instance peut envoyer des e-mails, saisissez-y votre nom d'utilisateur ou votre adresse e-mail et vous recevez un lien de réinitialisation valable 30 minutes ([comment ça marche](../user/getting-started/sign-in.md#forgot-password)). Sinon, demandez à l'administrateur de votre instance. Il peut vous envoyer un lien de réinitialisation du mot de passe, avec lequel vous choisissez vous-même le nouveau mot de passe ([comment ça marche](../user/getting-started/sign-in.md#password-reset-link)), ou définir un nouveau mot de passe pour vous depuis la ligne de commande ([Réinitialiser un mot de passe](../admin/users/command_line/reset_lock.md#reset-a-password-or-lock-an-account)).
 
 ## 🔧 Dépannage
 

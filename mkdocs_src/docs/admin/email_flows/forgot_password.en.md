@@ -61,7 +61,7 @@ It is safe because changing an account's email address asks for the current pass
 
 | State of the instance | What the page shows |
 | --- | --- |
-| Email **Ready** and a usable `LIBREFOLIO_PUBLIC_URL` | **Forgot Password?** opens the form for it, without the server commands (they stay in [Users from the Command Line](../users/command_line.md#reset-a-password-or-lock-an-account)). What the form says: below the table. |
+| Email **Ready** and a usable `LIBREFOLIO_PUBLIC_URL` | **Forgot Password?** opens the form for it, without the server commands (they stay in [Users from the Command Line](../users/command_line/reset_lock.md#reset-a-password-or-lock-an-account)). What the form says: below the table. |
 | Otherwise, on your own installation | That command, open, under the warning: *Email recovery is not available on this instance. Reset your password from the server terminal, or ask your administrator for a password-reset link.* |
 | Otherwise, on a managed instance, or when the page cannot read the instance's configuration from the server | Only the advice: *Ask your administrator for a password-reset link: they can create one for your account.* |
 
@@ -102,7 +102,7 @@ Where the counts live:
 - Each email still goes to the address exactly as the account has it.
 - A mailbox that takes mail under any name, such as a catch-all domain or Fastmail's `anything@user.fastmail.com`, counts each name apart: only the hourly limit of the instance holds those back.
 
-**Behind a reverse proxy**, the address that counts is the visitor's, as LibreFolio reads it ([The Visitor's Address](../connection_proxy.md#client-address)):
+**Behind a reverse proxy**, the address that counts is the visitor's, as LibreFolio reads it ([The Visitor's Address](../connection_proxy/visitor_address.md#client-address)):
 
 ```mermaid
 ---
@@ -138,5 +138,5 @@ flowchart TD
 
     The limits per username or email address, per account and per mailbox, and the hourly limit of the instance, still count.
 
-    The log warns once per server process, and the security checks report it as a warning of `platform.client_address` ([The Visitor's Address](../connection_proxy.md#client-address)).
+    The log warns once per server process, and the security checks report it as a warning of `platform.client_address` ([The Visitor's Address](../connection_proxy/visitor_address.md#client-address)).
 - **An untrusted proxy on a public address**, such as a CDN: the first `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` requests of anyone use up the count through the proxy for everyone, for up to an hour. Tell LibreFolio about the proxy.

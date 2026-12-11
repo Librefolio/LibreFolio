@@ -6,7 +6,7 @@ Cuando las cuentas activas, las invitaciones pendientes, las cuentas a la espera
 - nadie puede registrarse sin una invitación, sea cual sea el modo de [Registro](../settings/registration.md);
 - un enlace de invitación ya enviado sigue funcionando: su plaza se contó cuando se creó;
 - los administradores no pueden crear invitaciones ni reactivar cuentas, salvo desde la
-  [línea de comandos](../users/command_line.md): `user create`, `user invite` y `user activate` imprimen una advertencia
+  [línea de comandos](../users/command_line/index.md): `user create`, `user invite` y `user activate` imprimen una advertencia
   y después continúan. `user activate` no imprime ninguna para una cuenta que ya ocupa su plaza: una
   a la espera de la verificación de su correo mientras su enlace está vigente, o el administrador inicial a la espera
   de su configuración.

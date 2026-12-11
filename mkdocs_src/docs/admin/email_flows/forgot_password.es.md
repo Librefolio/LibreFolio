@@ -61,7 +61,7 @@ Es seguro porque cambiar la dirección de correo de una cuenta pide la contrase�
 
 | Estado de la instancia | Qué muestra la página |
 | --- | --- |
-| Correo electrónico **Listo** y una `LIBREFOLIO_PUBLIC_URL` utilizable | **¿Olvidaste tu contraseña?** abre el formulario para ello, sin los comandos del servidor (se quedan en [Herramientas de línea de comandos](../users/command_line.md#reset-a-password-or-lock-an-account)). Tras una solicitud, el formulario dice *Correo enviado: revisa también la carpeta de spam.*, lo mismo para todos, y su botón hace una cuenta atrás de 5 minutos, el intervalo por cuenta, antes de la siguiente solicitud; recargar la página mantiene la cuenta atrás. En una instancia gestionada, el consejo de la última fila aparece también bajo el formulario. |
+| Correo electrónico **Listo** y una `LIBREFOLIO_PUBLIC_URL` utilizable | **¿Olvidaste tu contraseña?** abre el formulario para ello, sin los comandos del servidor (se quedan en [Herramientas de línea de comandos](../users/command_line/reset_lock.md#reset-a-password-or-lock-an-account)). Tras una solicitud, el formulario dice *Correo enviado: revisa también la carpeta de spam.*, lo mismo para todos, y su botón hace una cuenta atrás de 5 minutos, el intervalo por cuenta, antes de la siguiente solicitud; recargar la página mantiene la cuenta atrás. En una instancia gestionada, el consejo de la última fila aparece también bajo el formulario. |
 | En caso contrario, en tu propia instalación | Ese comando, abierto, bajo la advertencia: *La recuperación por correo electrónico no está disponible en esta instancia. Restablece tu contraseña desde la terminal del servidor o pide a tu administrador un enlace de restablecimiento de contraseña.* |
 | En caso contrario, en una instancia gestionada, o cuando la página no puede leer la configuración de la instancia desde el servidor | Solo el consejo: *Pide a tu administrador un enlace de restablecimiento de contraseña: puede crear uno para tu cuenta.* |
 
@@ -95,7 +95,7 @@ Dónde viven los recuentos:
 - Cada correo sigue yendo a la dirección exactamente como la tiene la cuenta.
 - Una bandeja de entrada que recibe correo bajo cualquier nombre, como un dominio catch-all o `anything@user.fastmail.com` de Fastmail, cuenta cada nombre por separado: solo el límite por hora de la instancia los frena.
 
-**Detrás de un proxy inverso**, la dirección que cuenta es la del visitante, tal como la lee LibreFolio ([La dirección del visitante](../connection_proxy.md#client-address)):
+**Detrás de un proxy inverso**, la dirección que cuenta es la del visitante, tal como la lee LibreFolio ([La dirección del visitante](../connection_proxy/visitor_address.md#client-address)):
 
 ```mermaid
 ---
@@ -127,5 +127,5 @@ flowchart TD
 
     Nunca `*`: uvicorn tomaría la primera dirección de la cabecera, que el visitante puede escribir.
 
-- **Un proxy no confiable en una dirección local**, como un contenedor de proxy delante de la imagen de Docker, la configuración habitual: un visitante no puede agotar el recuento de **¿Olvidaste tu contraseña?**, **Enviar el enlace de nuevo** y los registros para todos. Los límites por nombre de usuario o dirección de correo electrónico, por cuenta y por bandeja de entrada, y el límite por hora de la instancia, siguen contando. El registro advierte una vez por proceso del servidor, y las comprobaciones de seguridad lo notifican como una advertencia de `platform.client_address` ([La dirección del visitante](../connection_proxy.md#client-address)).
+- **Un proxy no confiable en una dirección local**, como un contenedor de proxy delante de la imagen de Docker, la configuración habitual: un visitante no puede agotar el recuento de **¿Olvidaste tu contraseña?**, **Enviar el enlace de nuevo** y los registros para todos. Los límites por nombre de usuario o dirección de correo electrónico, por cuenta y por bandeja de entrada, y el límite por hora de la instancia, siguen contando. El registro advierte una vez por proceso del servidor, y las comprobaciones de seguridad lo notifican como una advertencia de `platform.client_address` ([La dirección del visitante](../connection_proxy/visitor_address.md#client-address)).
 - **Un proxy no confiable en una dirección pública**, como una CDN: las primeras `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` solicitudes de cualquiera agotan el recuento a través del proxy para todos, durante hasta una hora. Informa a LibreFolio sobre el proxy.
