@@ -480,7 +480,7 @@
             "infeasible": "Inviable con estas restricciones",
             "noIncumbent": "Ningún plan dentro de los límites",
             "noOperation": "Ninguna operación",
-            "notProven": "Optimalidad no demostrada",
+            "notProven": "Óptimo local",
             "optimalProven": "Óptimo demostrado",
             "planAvailable": "Plan disponible",
             "help": {
