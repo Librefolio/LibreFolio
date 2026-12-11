@@ -48,6 +48,11 @@ def require_frontend_tools() -> bool:
 # paid exactly once per category — which is what the hand-written lists did.
 _SETUP_DONE: set[str] = set()
 
+#: The kinds of build (instrumented or not) that already failed in this process. Unlike ``_SETUP_DONE`` it survives
+#: ``reset_setup_scope()``: the sources do not change during a run, so a build that failed fails again, and every
+#: category retrying it cost the coverage run of 11/12/2026 sixteen builds of about four minutes each, all out of memory.
+_BUILD_FAILED: set[bool] = set()
+
 
 #: The mode the shared test server builds in: ``dev.py server --test`` always serves a debug build (the Designer Lab is only
 #: in it). The runner builds the same, so the server that follows finds a build of its own mode and rebuilds nothing:
@@ -92,6 +97,9 @@ def _ensure_frontend_build() -> bool:
     # branches, and makes the unit and E2E measurements describe the same
     # positions instead of two different compilations of one file.
     want_instrumented = bool(_common._COVERAGE_JS)
+    if want_instrumented in _BUILD_FAILED:
+        print_error("Frontend build failed earlier in this run (its error is above): not retried")
+        return False
     marker = Path("frontend/build/.coverage-instrumented")
     have_instrumented = marker.exists()
     force = want_instrumented != have_instrumented
@@ -106,6 +114,9 @@ def _ensure_frontend_build() -> bool:
         # failure. Unlike the coverage *accumulation* inside a Playwright worker
         # — where raising the limit only postponed a leak — this is a genuine
         # one-shot working set, so more headroom is the fix rather than a delay.
+        # The headroom alone stopped being enough as `src` grew: what keeps the
+        # build inside it is the coverage data written as JSON
+        # (`frontend/scripts/coverage/coverage-data-as-json.mjs`).
         os.environ["NODE_OPTIONS"] = f"{node_backup + ' ' if node_backup else ''}--max-old-space-size={NODE_HEAP_MB}"
         print_info("Building the frontend instrumented for coverage (slower; not shippable)")
     else:
@@ -128,27 +139,35 @@ def _ensure_frontend_build() -> bool:
             os.environ["NODE_OPTIONS"] = node_backup
 
     if result is None or result == 0:
-        marker.parent.mkdir(parents=True, exist_ok=True)
-        if want_instrumented:
-            # Verified, not declared. Announcing an instrumented build and
-            # shipping an ordinary one produces a run that measures nothing and
-            # still reports success — which is exactly what happened while
-            # `forceBuildInstrument` was missing from the plugin options: the
-            # plugin's `apply()` excludes it from `vite build` unless forced, so
-            # the log said "instrumented" and the bundle was plain.
-            if not _bundle_is_instrumented():
-                print_error("The frontend build is not instrumented despite COVERAGE_INSTRUMENT=1. " "JS coverage would come back empty without failing, so the run stops here. " "Check the vite-plugin-istanbul options in frontend/vite.config.ts.")
-                marker.unlink(missing_ok=True)
-                return False
-            marker.write_text("this build is istanbul-instrumented; do not ship it\n")
-        elif marker.exists():
-            marker.unlink()
-    if result is None or result == 0:
+        if not _record_build_kind(want_instrumented, marker):
+            _BUILD_FAILED.add(want_instrumented)
+            return False
         _SETUP_DONE.add("build")
         return True
     else:
+        _BUILD_FAILED.add(want_instrumented)
         print_error("Frontend build failed!")
         return False
+
+
+def _record_build_kind(want_instrumented: bool, marker: Path) -> bool:
+    """Write or remove the instrumented marker after a successful build; False when an instrumented build carries no counters."""
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    if want_instrumented:
+        # Verified, not declared. Announcing an instrumented build and
+        # shipping an ordinary one produces a run that measures nothing and
+        # still reports success — which is exactly what happened while
+        # `forceBuildInstrument` was missing from the plugin options: the
+        # plugin's `apply()` excludes it from `vite build` unless forced, so
+        # the log said "instrumented" and the bundle was plain.
+        if not _bundle_is_instrumented():
+            print_error("The frontend build is not instrumented despite COVERAGE_INSTRUMENT=1. " "JS coverage would come back empty without failing, so the run stops here. " "Check the vite-plugin-istanbul options in frontend/vite.config.ts.")
+            marker.unlink(missing_ok=True)
+            return False
+        marker.write_text("this build is istanbul-instrumented; do not ship it\n")
+    elif marker.exists():
+        marker.unlink()
+    return True
 
 
 def _bundle_is_instrumented() -> bool:

@@ -2815,6 +2815,7 @@ class TestRunnerBuildsTheFrontendLikeTheTestServer:
         monkeypatch.setattr(_frontend_common, "auto_build_frontend", fake_auto_build)
         monkeypatch.setattr(dev, "cmd_fe_build", fake_cmd_fe_build)
         monkeypatch.setattr(_frontend_common, "_SETUP_DONE", set())
+        monkeypatch.setattr(_frontend_common, "_BUILD_FAILED", set())
         monkeypatch.chdir(tmp_path)  # the build kind marker is written below the working directory
         return asked
 
@@ -2823,6 +2824,37 @@ class TestRunnerBuildsTheFrontendLikeTheTestServer:
 
         assert [call["debug"] for call in asked_builds["auto"]] == [True]
         assert asked_builds["built"] == [True]
+
+    def test_a_failed_build_is_not_retried_by_the_next_category(self, asked_builds, monkeypatch):
+        """11/12/2026: the instrumented build ran out of memory, and every E2E category built it again, sixteen times;
+        each category opens a new setup scope, but the sources are the same, so the build fails the same way."""
+        monkeypatch.setattr(dev, "cmd_fe_build", lambda args: asked_builds["built"].append(args.debug) or 1)
+
+        assert _frontend_common._ensure_frontend_build() is False
+        _frontend_common.reset_setup_scope()
+        assert _frontend_common._ensure_frontend_build() is False
+
+        assert len(asked_builds["built"]) == 1
+
+    def test_a_verified_instrumented_build_gets_its_marker(self, asked_builds, monkeypatch, tmp_path):
+        monkeypatch.setattr(_common, "_COVERAGE_JS", True)
+        monkeypatch.setattr(_frontend_common, "_bundle_is_instrumented", lambda: True)
+
+        assert _frontend_common._ensure_frontend_build() is True
+
+        assert (tmp_path / "frontend" / "build" / ".coverage-instrumented").exists()
+
+    def test_an_instrumented_build_without_counters_fails_once(self, asked_builds, monkeypatch, tmp_path):
+        """A build that announces instrumentation and carries no counters stops the run, and is not built again."""
+        monkeypatch.setattr(_common, "_COVERAGE_JS", True)
+        monkeypatch.setattr(_frontend_common, "_bundle_is_instrumented", lambda: False)
+
+        assert _frontend_common._ensure_frontend_build() is False
+        _frontend_common.reset_setup_scope()
+        assert _frontend_common._ensure_frontend_build() is False
+
+        assert len(asked_builds["built"]) == 1
+        assert not (tmp_path / "frontend" / "build" / ".coverage-instrumented").exists()
 
     def test_the_server_that_follows_finds_the_build_of_its_own_mode(self, monkeypatch):
         """The server's ``auto_build_frontend(debug=True)`` rebuilds on a mode mismatch only: after the runner's build the marker says debug."""
