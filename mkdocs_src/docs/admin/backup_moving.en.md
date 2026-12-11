@@ -12,7 +12,7 @@ An archive moves your LibreFolio from one installation to another. Two ways:
 
 | Way | When | Where |
 | --- | --- | --- |
-| **Restore** | The restore checks the archive on a copy before anything changes; with Docker it takes a secure backup (`.lfbk`) as it is, and it is the simplest way | Settings › Administration › Backup, or `backup restore` ([Restore on This Installation](backup_restore/index.md#restore)) |
+| <span class="lf-recommended"></span>**Restore** (recommended) | The restore checks the archive on a copy before anything changes; with Docker it takes a secure backup (`.lfbk`) as it is | Settings › Administration › Backup, or `backup restore` ([Restore on This Installation](backup_restore/index.md#restore)) |
 | **By hand** | The data folder of the destination is empty, or does not exist yet: unzip the zip there before the first start | Terminal of the destination server, [below](#by-hand) |
 
 In both cases the destination runs the same version of LibreFolio or a newer one ([Never Backwards](#never-backwards)).
