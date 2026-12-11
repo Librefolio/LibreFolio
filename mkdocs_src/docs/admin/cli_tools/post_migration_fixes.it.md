@@ -24,7 +24,7 @@ Le correzioni:
 
 ??? tip "⌨️ Eseguire le correzioni a mano — per visualizzarle in anteprima o ritentare una fallita"
 
-    **Sull'host**, nel terminale del server, cartella di LibreFolio, **con il server fermo** (lo script non lo controlla). In Docker: [Correzioni post-migrazione con il server fermo](../docker_advanced.md#post-migration-fixes).
+    **Sull'host**, nel terminale del server, cartella di LibreFolio, **con il server fermo** (lo script non lo controlla). In Docker: [Correzioni post-migrazione con il server fermo](../docker_advanced/post_migration.md#post-migration-fixes).
 
     ```bash
     # Anteprima: segnala cosa verrebbe corretto, non cambia nulla

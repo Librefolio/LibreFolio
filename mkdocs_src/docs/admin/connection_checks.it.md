@@ -253,5 +253,5 @@ I limiti per indirizzo del visitatore sono un'altra questione: [L'indirizzo del 
 - 📄 **[Verifica della sicurezza della connessione: dietro un reverse proxy](connection_proxy.md)** — Quali proxy LibreFolio considera attendibili, l'indirizzo del visitatore, Tailscale con Docker
 - 🔐 **[Sicurezza della connessione](../user/connection-security.md)** — La guida utente: i tre livelli e cosa fare in ciascuno
 - 🌐 **[Esposizione sicura](service_exposure.md)** — Tailscale, da una VPN privata a un indirizzo HTTPS pubblico
-- 🐳 **[Docker avanzato](docker_advanced.md)** — File Compose, variabili d'ambiente, reverse proxy
+- 🐳 **[Docker avanzato](docker_advanced/index.md)** — File Compose, variabili d'ambiente, reverse proxy
 - 📝 **[Configurazione](configuration/index.md)** — `SESSION_COOKIE_SECURE` e ogni altra opzione di `.env`

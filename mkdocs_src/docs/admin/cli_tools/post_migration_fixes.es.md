@@ -24,7 +24,7 @@ Las correcciones:
 
 ??? tip "⌨️ Ejecutar las correcciones a mano — para previsualizarlas o reintentar una que falló"
 
-    **En el host**, en la terminal del servidor, en la carpeta de LibreFolio, **con el servidor detenido** (el script no lo comprueba). En Docker: [Correcciones posteriores a las migraciones con el servidor detenido](../docker_advanced.md#post-migration-fixes).
+    **En el host**, en la terminal del servidor, en la carpeta de LibreFolio, **con el servidor detenido** (el script no lo comprueba). En Docker: [Correcciones posteriores a las migraciones con el servidor detenido](../docker_advanced/post_migration.md#post-migration-fixes).
 
     ```bash
     # Preview: report what would be fixed, change nothing

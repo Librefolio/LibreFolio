@@ -125,7 +125,7 @@ Sustituye `smtp.example.com`, las direcciones y la contraseña por los tuyos y, 
         ```
 
         Una imagen que hayas creado tú mismo puede usar otros id: ponlos en el comando `chown`
-        ([Docker avanzado](docker_advanced.md)).
+        ([Docker avanzado](docker_advanced/index.md)).
 
     3. **En `docker-compose.yml`**: añade las líneas marcadas y deja el resto del servicio tal como está. Si el
        archivo ya tiene listas `secrets:`, como el ejemplo de `JWT_SECRET_FILE` de [Secretos](configuration_secrets/secrets.md#secrets),
@@ -373,7 +373,7 @@ responde tarda un poco en fallar.
 - 👥 **[Usuarios e invitaciones](users/index.md)** — Cuentas en espera y cómo dejar entrar a una
 - 🛠️ **[Herramientas de línea de comandos](cli_tools/index.md)** — Enlaces de invitación y de restablecimiento de contraseña desde la línea
   de comandos
-- 🐳 **[Docker avanzado](docker_advanced.md)** — El archivo Compose y el usuario que ejecuta LibreFolio
+- 🐳 **[Docker avanzado](docker_advanced/index.md)** — El archivo Compose y el usuario que ejecuta LibreFolio
   en el contenedor
 - 📂 **[Estructura del sistema de archivos](filesystem.md)** — Dónde se guarda el registro
 - 👤 **[Perfil](../user/settings/profile.md)** — La dirección de correo de tu cuenta

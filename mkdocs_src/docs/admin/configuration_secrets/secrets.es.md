@@ -44,7 +44,7 @@ Si el archivo no proporciona el secreto:
 
         Obtienes `jwt_secret.txt` junto a `docker-compose.yml`.
 
-    2. **Desde un terminal**, haz que el usuario de la imagen pueda leer el archivo, `1000:1000` para la oficial ([Docker avanzado](../docker_advanced.md)):
+    2. **Desde un terminal**, haz que el usuario de la imagen pueda leer el archivo, `1000:1000` para la oficial ([Docker avanzado](../docker_advanced/index.md)):
 
         ```bash
         sudo chown 1000:1000 jwt_secret.txt

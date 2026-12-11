@@ -51,7 +51,7 @@ Dalla priorità più alta alla più bassa:
 3. Il file `.env`.
 4. I valori predefiniti elencati in questa pagina.
 
-Con Docker Compose, il blocco `environment:` di `docker-compose.yml` prevale su `.env`: fissa `HOST`, `LIBREFOLIO_DATA_DIR` e, all'interno del container, `PORT=6040` (il tuo `PORT` continua a impostare la porta sull'host). Vedi [Docker avanzato](../docker_advanced.md#resolution-priority).
+Con Docker Compose, il blocco `environment:` di `docker-compose.yml` prevale su `.env`: fissa `HOST`, `LIBREFOLIO_DATA_DIR` e, all'interno del container, `PORT=6040` (il tuo `PORT` continua a impostare la porta sull'host). Vedi [Docker avanzato](../docker_advanced/compose.md#resolution-priority).
 
 Per un'[impostazione di un plugin](../configuration_secrets/plugin_settings.md#plugin-settings), dalla priorità più alta alla più bassa:
 
@@ -78,7 +78,7 @@ Una variabile con un valore errato prevale comunque e lascia il plugin non confi
 - 📄 **[Configurazione: Controlli e protezioni](../configuration_security/index.md)** — Controlli all'avvio, Protezioni del browser, Arresto del server
 - 📄 **[Configurazione: Account e ricerca degli asset](../configuration_accounts.md)** — Account e registrazioni, L'ordine dei provider di prezzi nella ricerca, Opzionale: ricerca web per nuovi asset
 - ⚙️ **[Impostazioni globali](../settings/index.md)** — Opzioni modificate dall'interno dell'app
-- 🐳 **[Docker avanzato](../docker_advanced.md)** — File Compose, volumi, ID utente e gruppo
+- 🐳 **[Docker avanzato](../docker_advanced/index.md)** — File Compose, volumi, ID utente e gruppo
 - 🧑‍💻 Per gli sviluppatori: **[Sistema delle impostazioni](../../developer/architecture/settings/index.md)** — Come vengono caricati questi valori
 - 🔒 Per gli sviluppatori: **[Architettura della sicurezza](../../developer/architecture/security/index.md)** — Segreti, la chiave dell'istanza, i controlli all'avvio e il limite sugli accessi non riusciti
 - 🧩 Per gli sviluppatori: **[Impostazioni dei plugin](../../developer/architecture/patterns/plugin_settings/index.md)** — Come i plugin dichiarano le impostazioni e come vengono protetti i segreti
