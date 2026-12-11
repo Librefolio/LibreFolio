@@ -53,6 +53,11 @@ round, three rounds at most.
     the schema without a row, left when a SIGTERM stopped its writer while coverage.py was already saving. A part
     with a transient name is never judged empty: it may still be filling up.
 
+    One exception: a transient part of **0 bytes** whose writer, named in it (`.pid<N>.`, on this host), no longer
+    exists. SQLite had created the file and the writer was killed before the first page was written: nothing will
+    ever fill it, and it holds nothing. It is removed and named too. A live writer, or another host's part, is kept,
+    and the combine fails as before.
+
 `--cov-clean-backend` empties `parts/` of coverage data: loose `.coverage*` files, `run-*` directories and the parts
 in `server/`. It keeps the JUnit reports.
 

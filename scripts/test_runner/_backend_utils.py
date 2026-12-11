@@ -515,10 +515,10 @@ def utils_dev_designer_lab_banner(verbose: bool = False, test_names: list = None
 
 
 def utils_coverage_combine(verbose: bool = False, test_names: list = None) -> bool:
-    """Test that coverage parts renamed or landing late are still combined, that run directories never pile up, that an empty finished part is dropped, and that a failed combine is a red pass."""
+    """Test that coverage parts renamed or landing late are still combined, that run directories never pile up, that an empty finished part and an abandoned 0-byte part are dropped, and that a failed combine is a red pass."""
     print_section("Utils: Coverage Combine")
     print_info("Testing: scripts/test_runner/_coverage.py (combine_coverage_dir, _finalize_coverage), _executor.py (combine_coverage), _cli.py (parallel pass verdict), _suites.py (_clean_coverage_dirs)")
-    print_info("Tests: part renamed while coverage starts, part landing after coverage's listing, shared-backend parts in the cwd, failed combine turns the pass red, run directories, --cov-clean-backend on parts/, empty finished parts")
+    print_info("Tests: part renamed while coverage starts, part landing after coverage's listing, shared-backend parts in the cwd, failed combine turns the pass red, run directories, --cov-clean-backend on parts/, empty finished parts, abandoned 0-byte parts")
     cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_coverage_combine.py", test_names)
     return run_command(cmd, "Coverage combine tests", verbose=verbose)
 
