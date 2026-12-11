@@ -1,17 +1,45 @@
 # 🔑 Cambia password
 
+Il pulsante **Cambia password** della scheda [Profilo](index.md) è sempre disponibile, senza bisogno di sblocco.
+
 <div class="screenshot-container" style="max-width: 500px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="settings" data-name="password-modal" alt="Cambia password">
+    <img class="gallery-img" data-category="settings" data-name="password-modal"
+         alt="La finestra di dialogo Cambia password sovrapposta alla scheda Profilo: i campi Password attuale, Nuova password e Conferma nuova password, e i pulsanti Annulla e Salva">
 </div>
 
-Il pulsante **Cambia password** (sempre disponibile, non serve sbloccare) apre una modale che richiede:
+1. Digita la tua **password attuale**.
+2. Digita una **nuova password** che rispetti ogni regola dell'elenco di controllo sotto il campo: almeno 8 caratteri, una
+   lettera maiuscola, una lettera minuscola, un numero e un carattere speciale. Deve essere diversa da quella attuale.
+3. Digitala di nuovo in **Conferma nuova password** e fai clic su **Salva**.
 
-1. La tua **password attuale** (per la verifica)
-2. Una **nuova password** che rispetti ogni regola dell'elenco sotto il campo: almeno 8 caratteri, una lettera maiuscola, una lettera minuscola, un numero e un carattere speciale — e deve essere diversa da quella attuale
-3. La **conferma** della nuova password
+Qui la sessione resta attiva. Tutti gli altri dispositivi su cui hai eseguito l'accesso al tuo account vengono disconnessi e qualsiasi link
+di reimpostazione della password ricevuto prima della modifica smette di funzionare.
 
-L'elenco segue ciò che digiti, e il server applica esattamente le stesse regole. Contano lettere e cifre di qualsiasi alfabeto: `É` è una lettera maiuscola, `é` una minuscola. Un carattere speciale è qualsiasi cosa che non sia una lettera, un numero o uno spazio, come `!`, `_` o `€`. Se il server rifiuta comunque la nuova password, la modale dice *La password non soddisfa i requisiti di sicurezza*, e l'elenco mostra quali regole mancano.
+---
 
-Le password attuali errate e gli accessi falliti con il tuo nome utente dallo stesso indirizzo si contano insieme, come per [l'email](email-change.md#email-change): dopo 10 tentativi in 15 minuti, il cambio viene rifiutato anche con la password attuale giusta, e anche l'accesso con il tuo nome utente da quell'indirizzo viene rifiutato, per un massimo di 15 minuti. La modale dice allora *Troppe password errate: attendi qualche minuto e riprova.*, e conserva ciò che hai digitato nei suoi tre campi: riprova quando l'attesa è terminata.
+## ✅ L'elenco di controllo {: #checklist }
 
-Dopo la conferma, la tua sessione resta attiva — non devi accedere di nuovo. Ogni altro dispositivo connesso al tuo account viene disconnesso. Qualsiasi link di reimpostazione password inviatoti prima del cambio smette di funzionare.
+L'elenco di controllo segue ciò che digiti, e il server applica esattamente le stesse regole.
+
+- Valgono le lettere di qualsiasi alfabeto: `É` è una lettera maiuscola, `é` una minuscola.
+- Un carattere speciale è qualsiasi carattere che non sia una lettera, un numero o uno spazio, come `!`, `_` o `€`.
+- Se il server rifiuta comunque la nuova password, la finestra di dialogo mostra *La password non soddisfa i requisiti
+  di sicurezza* e l'elenco di controllo indica quali regole non sono rispettate.
+
+---
+
+## ⏳ Troppe password errate {: #too-many }
+
+I tentativi con password attuale errata e gli accessi falliti con il tuo nome utente dallo stesso indirizzo si contano insieme, come
+per [l'email](email-change.md#type-password). Dopo 10 tentativi in 15 minuti, sia la modifica sia l'accesso con il tuo
+nome utente da quell'indirizzo vengono rifiutati per un massimo di 15 minuti, anche con la password corretta.
+
+La finestra di dialogo mostra quindi *Troppe password sbagliate: aspetta qualche minuto e riprova.* Mantiene quanto hai
+digitato nei tre campi: riprova al termine dell'attesa.
+
+---
+
+## 🔗 Correlati
+
+- 📧 **[Cambiare la tua email](email-change.md)** — L'indirizzo a cui arriva il link di reimpostazione della password
+- 📧 **[Se hai dimenticato la password](../../getting-started/sign-in.md#forgot-password)** — Reimpostala dalla pagina di accesso

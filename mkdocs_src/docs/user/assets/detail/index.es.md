@@ -18,29 +18,57 @@ De arriba a abajo:
 
 Dibuja cualquiera de los **24 indicadores técnicos**, otro activo o par de divisas, o una curva de referencia sobre el gráfico.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals" alt="Panel de señales del activo" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 📈 [Gráfico interactivo](chart.md)
 
 El historial de precios o el **[Rendimiento móvil](chart.md#rolling-return)** sobre una ventana que elijas (1S, 1M, 3M, 1A o una duración personalizada). Amplía, desplaza y conviértelo a otra divisa.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-chart-rolling-return" alt="Gráfico del activo en modo Rentabilidad móvil con la ventana 1Y y un activo de comparación" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### ✏️ [Editor de datos](data-editor.md)
 
 Añade, corrige o elimina precios y eventos, uno a uno o desde un archivo CSV.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-editor" alt="Editor de datos del activo" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 📐 [Medidas](measures.md)
 
 Haz clic en dos puntos del gráfico para leer la variación entre ellos.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-measures" alt="Panel de medidas del activo" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### 🗂️ [Clasificación](classification.md)
 
 El desglose por sector y país, en la parte superior de la pestaña **Perfil**, con la descripción del activo, las cifras clave y los detalles.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-classification" alt="Panel de clasificación del activo" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 👤 [Perfil](profile/index.md)
 
 La pestaña **Perfil** en conjunto: qué es el activo, los enriquecedores que lo leen una vez a la semana, **Realinear**, **Editar datos**, los últimos cambios y el historial de cada elemento.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-profile-changes" alt="El panel Últimos cambios: el coste anual leído por justETF, corregido a mano y leído de nuevo" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 📅 [Eventos](events.md)
 
 Dividendos, desdoblamientos, intereses y otros eventos del activo, dibujados como marcadores en el gráfico.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-events" alt="Gráfico del activo con el cursor sobre un marcador de evento" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 
@@ -52,7 +80,7 @@ Una radiografía de este único activo, dibujada con los mismos bloques que la [
 - 📈 **[¿Cómo se mueve?](../../dashboard/risk/move.md)** — los gemelos verdes: el mejor día, treinta buenos días, el mayor repunte y cómo han sido sus días.
 - 🔮 **[¿Y si…?](../../dashboard/risk/what-if.md)** — una crisis pasada reproducida sobre el activo, resumida en una frase; un choque por sector o región; en un bono, subidas o bajadas de tipos; una simulación.
 
-La **tasa libre de riesgo** bajo la línea del periodo (en las demás páginas de riesgo aparece junto a **Comparar con**) es la del panel y la de todas las páginas de riesgo: cambiarla aquí la cambia allí → [pestaña Riesgo](../../dashboard/risk/index.md#good-to-know).
+La **tasa libre de riesgo** bajo la línea del periodo (en las demás páginas de riesgo aparece junto a **Comparar con**) es la del panel y la de todas las páginas de riesgo: cambiarla aquí la cambia allí → [pestaña Riesgo](../../dashboard/risk/index.md#risk-free-rate).
 
 En qué se diferencia del panel:
 

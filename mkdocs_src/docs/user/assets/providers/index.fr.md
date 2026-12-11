@@ -5,6 +5,10 @@ des détails comme le type ou le secteur. Chaque actif a au plus un fournisseur 
 résultat de **Rechercher en ligne** pour le connecter, ou configurez-le vous-même dans l’**Affectation du fournisseur** — voir
 [Créer et modifier](../create-edit/index.md).
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="search-premium" alt="La fenêtre Ajouter un Actif : Rechercher en Ligne « sample world equity » avec les puces des fournisseurs qui ont répondu, deux résultats de Borsa Italiana parmi les sources Premium, les sources non premium repliées en dessous, puis les détails de l'actif et l'Attribution du Fournisseur" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 <div class="grid cards" style="margin-top: 1.5rem; margin-bottom: 2rem;">
     <a href="yahoo-finance/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
         <div style="display: flex; align-items: center; gap: 0.75rem;">

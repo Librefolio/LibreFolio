@@ -1,79 +1,83 @@
-# 💱 FX (solo quando serve)
+# 💱 3. FX (solo quando necessario)
 
-Questo passo appare solo quando lo scenario necessita di tassi di cambio.
-Contiene un tasso di cambio $x$ per ogni coppia di valute in gioco, ciascuno
-**Auto** o **Manuale**:
+Questo passaggio compare solo quando lo scenario necessita di tassi di cambio: quando una parte della liquidità o un prezzo è in una valuta diversa
+da quella di valutazione.
 
-- **Auto**: l'ultimo tasso valido memorizzato in LibreFolio, letto quando il passo si
-  apre e di nuovo appena prima del calcolo. Nessun provider di dati viene
-  chiamato. Un tasso memorizzato che il pianificatore non può usare (0 o infinito,
-  che una versione precedente poteva salvare) si salta per il precedente valido,
-  con un avviso che nomina la coppia, il giorno saltato e quello usato: quel giorno
-  va corretto in **Modifica tassi** della coppia; fino ad allora i risultati
-  potrebbero essere lievemente approssimati.
-- **Manuale**: un tuo tasso di cambio.
+## 💱 Tassi e spread
 
-Contiene anche uno **Spread di conversione** $s$: una percentuale di ogni
-importo convertito, mantenuta come margine per una variazione del tasso
-ufficiale o per le commissioni del broker. Convertire un importo $D$ al tasso
-$x$ (unità ricevute per ogni unità convertita) dà
+Il passaggio contiene un tasso $x$ per ogni coppia FX in gioco, ciascuno **Auto** o **Manuale**:
 
-$$
-D \cdot x\,(1 - s)
-$$
+- **Auto**: l'ultimo tasso valido memorizzato in LibreFolio, letto all'apertura del passaggio e di nuovo subito prima del
+  calcolo. Nessun provider di dati viene chiamato.
+- **Manuale**: il tuo tasso.
 
-invece di $D \cdot x$. La valutazione, che confronta e somma importi nella
-valuta di valutazione, usa il tasso ufficiale $x$ senza spread; le conversioni
-usano il tasso con lo spread, $x\,(1 - s)$.
+Contiene inoltre uno **spread di conversione** $s$: una percentuale di ogni importo convertito, trattenuta come margine per una variazione
+del tasso o per le commissioni del broker. Convertire un importo $D$ al tasso $x$ dà $D \cdot x\,(1 - s)$.
 
-I tassi devono anche essere coerenti tra loro, affinché nessuna conversione
-crei valore: con liquidità in CHF, un asset in USD e valutazione in EUR, per
-esempio, un CHF convertito in USD dopo lo spread non può valere più in EUR di
-un CHF,
+La valutazione, che confronta e somma gli importi nella valuta di valutazione, usa il tasso $x$ senza lo spread.
+
+!!! example "Una conversione con uno spread dello 0,5 %"
+
+    Converti 1.000,00 EUR in USD a un tasso di 1,10. Senza spread otterresti 1.100,00 USD; con
+    $s = 0.5\%$ il piano conta 1.094,50 USD.
+
+Quando LibreFolio non ha un tasso per una coppia, il passaggio propone **Aggiungi la coppia** o **Scarica i tassi**. Ciascuna di esse apre la
+finestra corrispondente della pagina FX; nulla viene aggiunto o scaricato finché non confermi in quella finestra.
+
+??? info "Un tasso memorizzato che il pianificatore non può usare"
+
+    Un tasso memorizzato pari a 0, o infinito, viene ignorato a favore del tasso valido precedente. Un avviso indica la coppia, il giorno
+    saltato e il giorno usato. Correggi quel giorno in **Modifica tassi** della coppia: fino ad allora i risultati possono essere leggermente
+    approssimativi.
+
+## ⚖️ Tassi coerenti tra loro
+
+Nessuna conversione può creare valore. Con liquidità in CHF, un asset in USD e la valutazione in EUR, un CHF convertito in USD,
+dopo lo spread, non può valere in EUR più di un CHF:
 
 $$
 x_{\text{CHF} \to \text{USD}}\,(1 - s)\,x_{\text{USD} \to \text{EUR}}
 \le x_{\text{CHF} \to \text{EUR}}
 $$
 
-e lo stesso vale per ogni conversione che il piano può richiedere tra due
-valute diverse dalla valuta di valutazione. Altrimenti il calcolo non parte e
-l'esito è **Input non valido** (vedi
-[Leggere il risultato](result.md)): la causa può essere un tasso
-**Manuale** o tassi **Auto** da giorni o fonti diversi, quindi allinea i tassi
-o imposta uno **Spread di conversione** che copra la differenza. È tollerato
-solo uno scarto abbastanza piccolo da derivare dalla memorizzazione dei tassi
-con dieci decimali: la conversione usa allora il tasso attraverso la valuta di
-valutazione quando questo è inferiore,
+Lo stesso vale per ogni conversione tra due valute diverse da quella di valutazione. Altrimenti il risultato
+è **Input non valido** ([Leggere il risultato](result.md)).
 
-$$
-\min\left(x_{\text{CHF} \to \text{USD}}\,(1 - s),\;
-\frac{x_{\text{CHF} \to \text{EUR}}}{x_{\text{USD} \to \text{EUR}}}\right)
-$$
+- La causa può essere un tasso **Manuale**, oppure tassi **Auto** provenienti da giorni o fonti differenti.
+- Per risolverlo, allinea i tassi oppure imposta uno **spread di conversione** che copra la differenza.
 
-così non crea comunque valore. Quando i tassi concordano, questo tasso è il
-solito $x\,(1 - s)$. I tuoi tassi non vengono modificati: ogni conversione del
-piano mostra il tasso da cui parte come *spot* e il tasso che usa come
-*effettivo*.
+??? info "Una piccola differenza è tollerata"
 
-Ogni importo che il piano registra viene arrotondato una volta, sul suo valore
-finale esatto, all'unità minima della valuta (il centesimo per EUR o USD), e
-sempre a sfavore del piano: gli importi che riceve (ciò che una conversione
-eroga) sono arrotondati per difetto, gli importi che paga (il costo di un
-ordine e la sua commissione) sono arrotondati per eccesso. Così
-l'arrotondamento non migliora mai un piano, suddividere una conversione in
-conversioni più piccole non guadagna nulla, e la parte di arrotondamento di
-**Non investito** non è mai negativa. La colonna **Arrotondamento** di
-**Saldi per broker e valuta** mostra quanto di ogni riga deriva
-dall'arrotondamento: ≈ contrassegna una cifra mostrata arrotondata, come quando
-la differenza esatta non ha una forma decimale finita (per esempio dopo aver
-convertito USD → EUR a $1/1.085$), e una differenza inferiore all'unità minima
-mantiene le cifre necessarie, come ≈ −0,0022 anziché ≈ −0,00.
+    Una differenza abbastanza piccola da derivare dalla memorizzazione dei tassi con dieci decimali è tollerata. La conversione usa allora,
+    quando è più basso, il tasso ottenuto passando per la valuta di valutazione:
 
-Quando LibreFolio non ha un tasso per una coppia, il passo offre **Aggiungi la
-coppia** o **Scarica i tassi**: ciascuno apre la finestra corrispondente della
-pagina FX, e nulla viene aggiunto o scaricato finché non confermi lì.
+    $$
+    \min\left(x_{\text{CHF} \to \text{USD}}\,(1 - s),\;
+    \frac{x_{\text{CHF} \to \text{EUR}}}{x_{\text{USD} \to \text{EUR}}}\right)
+    $$
 
-Non ancora supportato: un tasso di cambio o uno spread diverso per broker, un
-margine di sicurezza sul tasso, una commissione di conversione oltre lo spread,
-e conversioni in più di un passo (per esempio EUR → USD → CHF).
+    I tuoi tassi non vengono modificati: ogni conversione del piano mostra il tasso da cui parte come *spot* e il tasso che
+    usa come *effettivo*.
+
+## 🪙 L'arrotondamento è sempre a sfavore del piano
+
+Ogni importo che il piano registra viene arrotondato una sola volta, all'unità minima della valuta (il centesimo per EUR o USD):
+
+- gli importi che riceve, come quello che una conversione eroga, sono arrotondati **per difetto**;
+- gli importi che paga, come un ordine e la sua commissione, sono arrotondati **per eccesso**.
+
+Così l'arrotondamento non migliora mai un piano, e suddividere una conversione in conversioni più piccole non produce alcun guadagno. La colonna
+**Arrotondamento** di **Saldi per broker e valuta** mostra quanto di ogni riga deriva dall'arrotondamento; ≈ contrassegna una cifra visualizzata
+arrotondata.
+
+??? info "Non supportato"
+
+    Un tasso o uno spread diverso per broker, un margine di sicurezza sul tasso, una commissione di conversione in aggiunta allo spread e
+    conversioni in più di un passaggio (per esempio EUR → USD → CHF).
+
+---
+
+<nav class="lf-step-nav" markdown>
+[← 2. Route e obiettivi](routing-targets.md){ .lf-step-nav__prev }
+[4. Strategia e calcolo →](strategy.md){ .lf-step-nav__next }
+</nav>

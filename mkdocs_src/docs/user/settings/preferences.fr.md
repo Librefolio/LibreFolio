@@ -1,39 +1,53 @@
 # 🎛️ Préférences utilisateur
 
 <div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="settings" data-name="user-preferences" alt="Préférences utilisateur">
+    <img class="gallery-img" data-category="settings" data-name="user-preferences" alt="L'onglet Préférences : Affichage, Devise, Apparence et Prise en main à gauche, puis Langue, Devise par défaut, Thème, Forme des lignes et la carte Prise en main et guides">
 </div>
 
 L'onglet **Préférences** contrôle **l'apparence et le comportement de l'application pour vous** — les modifications ne s'appliquent qu'à votre compte. Votre identité (nom d'utilisateur, e-mail, avatar, mot de passe) se trouve dans l'onglet **[Profil](profile/index.md)**.
 
-| Paramètre | Catégorie | Description |
-|---------|----------|-------------|
-| **Langue** | 🌍 Affichage | Langue de l'interface — 🇬🇧 English, 🇮🇹 Italiano, 🇫🇷 Français, 🇪🇸 Español. S'applique dès que vous l'enregistrez, et détermine aussi la façon dont les nombres et les dates sont écrits |
-| **Devise par défaut** | 💰 Devise | Votre propre devise de référence. Le Tableau de bord, la page Courtiers et la page de chaque courtier, ainsi que l'onglet **Corrélation** de la page Actifs s'ouvrent dans cette devise, et l'export IA d'une paire de devises l'utilise aussi ; une devise que vous choisissez sur le Tableau de bord reste active pour la session. Elle est également proposée lorsque vous créez un nouvel élément — un actif, le premier solde de trésorerie d'un nouveau courtier, un plan PAC. Ce menu liste toutes les devises |
-| **Thème** | 🎨 Apparence | ☀️ Clair / 🌙 Sombre / 🖥️ Auto (suit votre système d'exploitation). Conservé avec votre compte, il vous suit donc dans chaque navigateur et sur chaque appareil. Jusqu'à ce que vous en choisissiez un, il suit la valeur par défaut de l'administrateur et un badge **Global** s'affiche à côté ; le bouton **↺** à côté d'un thème que vous avez choisi revient à cette valeur par défaut, comme toute modification une fois que vous l'avez **enregistrée**. Le bouton soleil/lune de l'en-tête ne change toujours que ce navigateur |
+## ⚙️ Les paramètres {: #settings }
 
-<style>
-/* Keep the first two columns on one line (long setting names would wrap otherwise) */
-article table:first-of-type th:nth-child(-n + 2),
-article table:first-of-type td:nth-child(-n + 2) {
-    white-space: nowrap;
-    min-width: 11rem;
-}
-</style>
+Choisissez une catégorie dans la barre latérale — sur un téléphone, dans le menu **Catégorie** — pour n'afficher que ses paramètres ;
+**Tous les paramètres** affiche tout.
+
+Chaque paramètre part d'une valeur par défaut que votre administrateur choisit pour toute l'instance ; une modification s'applique dès que vous
+l'**enregistrez**.
+
+### 🌍 `Langue` {: #language }
+
+La langue de l'interface : 🇬🇧 English, 🇮🇹 Italiano, 🇫🇷 Français ou 🇪🇸 Español, dans la catégorie **Affichage**. Elle s'applique dès que vous l'enregistrez, et détermine aussi la façon dont les nombres et les dates sont écrits.
+
+**Par défaut**: la langue par défaut de l'instance, l'anglais sauf si votre administrateur l'a modifiée
+([Langue par défaut](../../admin/settings/what_each_setting.md#setting-default-language)).
 
 !!! info "🌍 Les nombres et les dates suivent la langue de l'interface"
 
     Les montants, les pourcentages et les dates s'écrivent comme les écrit la langue de l'interface : par exemple `14.788,01` et
-    `12 ott 2026` en italien, `14 788,01` et `12 oct. 2026` en français, `14.788,01` et `12 oct 2026` en espagnol. Votre navigateur
-    n'ajoute que sa région, et uniquement lorsqu'il utilise la même langue : en anglais, un navigateur réglé sur l'anglais américain écrit
-    `14,788.01` et `Oct 12, 2026`, et un navigateur dans une autre langue obtient le format britannique, `14,788.01` et
-    `12 Oct 2026`.
+    `12 ott 2026` en italien, `14 788,01` et `12 oct. 2026` en français, `14.788,01` et `12 oct 2026` en espagnol.
 
-!!! tip "Forme des lignes des graphiques"
+    Votre navigateur n'ajoute que sa région, et uniquement lorsqu'il utilise la même langue. En anglais, un navigateur réglé sur l'anglais américain écrit `14,788.01` et `Oct 12, 2026` ; un navigateur dans une autre langue obtient le format britannique, `14,788.01` et `12 Oct 2026`.
 
-    **Préférences** contient aussi la **forme des lignes** de chaque graphique — segments, escaliers ou courbe lissée. Elle est conservée avec votre compte et s'applique dès que vous l'**enregistrez**, comme les autres champs. Tant que vous n'en choisissez pas une, elle suit la valeur par défaut de l'administrateur (un badge **Global** s'affiche à côté) ; **↺** revient à cette valeur par défaut une fois enregistrée. À quoi ressemblent les formes : **[Graphiques du tableau de bord](../dashboard/charts/growth.md#line-shape)**.
+### 💰 `Devise par défaut` {: #default-currency }
 
-Choisissez une catégorie dans la barre latérale — sur un téléphone, dans le menu **Catégorie** — pour n'afficher que ses paramètres ; **Tous les paramètres** affiche tout.
+Votre propre devise de référence, dans la catégorie **Devise**. Le Tableau de bord, la page Courtiers et la page de chaque courtier, ainsi que l'onglet **Corrélation** de la page Actifs s'ouvrent dans cette devise, et l'export IA d'une paire de devises l'utilise aussi ; une devise que vous choisissez sur le Tableau de bord reste active pour la session. Elle est également proposée lorsque vous créez un nouvel élément : un actif, le premier solde de trésorerie d'un nouveau courtier, un plan PAC. Ce menu liste toutes les devises.
+
+**Par défaut**: la devise par défaut de l'instance, EUR sauf si votre administrateur l'a modifiée
+([Devise par défaut](../../admin/settings/what_each_setting.md#setting-default-currency)).
+
+### 🎨 `Thème` {: #theme }
+
+☀️ Clair, 🌙 Sombre ou 🖥️ Auto (suit votre système d'exploitation), dans la catégorie **Apparence**. Il est conservé avec votre compte, il vous suit donc dans chaque navigateur et sur chaque appareil. Le bouton soleil/lune de l'en-tête ne change toujours que ce navigateur.
+
+**Par défaut**: le thème par défaut de l'instance, Auto sauf si votre administrateur l'a modifié
+([Thème par défaut](../../admin/settings/what_each_setting.md#setting-default-theme)). Tant que vous n'en choisissez pas un, un badge **Global** s'affiche à côté ; le bouton **↺** à côté d'un thème que vous avez choisi revient à cette valeur par défaut une fois que vous **enregistrez**.
+
+### 📈 `Forme des lignes` {: #line-shape }
+
+La forme de chaque ligne de graphique : segments, escaliers ou courbe lissée. Un graphique peut avoir sa propre forme dans ses paramètres de graphique. À quoi ressemblent les formes : **[Graphiques du tableau de bord](../dashboard/charts/growth.md#line-shape)**.
+
+**Par défaut**: la forme de ligne par défaut de l'instance, segments sauf si votre administrateur l'a modifiée
+([Forme de ligne des graphiques par défaut](../../admin/settings/what_each_setting.md#setting-default-chart-line-shape)). Tant que vous n'en choisissez pas une, un badge **Global** s'affiche à côté ; **↺** revient à cette valeur par défaut une fois enregistrée.
 
 !!! tip "Menus de devises sur le Tableau de bord et les pages d'actif"
 
@@ -98,7 +112,9 @@ sort sans enregistrer).
 
     Une relance est conservée dans ce navigateur, pour votre compte : une relance à moitié terminée survit à un rechargement,
     à la fermeture du navigateur, ou à une déconnexion suivie d'une reconnexion. Elle n'est pas partagée avec d'autres comptes,
-    navigateurs ou appareils. Elle prend fin lorsque vous la terminez ou la quittez, que vous l'annulez ici, ou qu'une mise à jour apporte une
+    navigateurs ou appareils.
+
+    Elle prend fin lorsque vous la terminez ou la quittez, que vous l'annulez ici, ou qu'une mise à jour apporte une
     version plus récente du guide — et elle se ferme alors aussi dans vos autres onglets ouverts.
 
 Si la liste des guides ne peut pas être chargée, cette section affiche son propre bouton **Réessayer**.

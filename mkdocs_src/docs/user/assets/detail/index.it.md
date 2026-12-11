@@ -18,29 +18,57 @@ Dall'alto verso il basso:
 
 Disegna sul grafico uno qualsiasi dei **24 indicatori tecnici**, oppure un altro asset, una coppia di valute o una curva di riferimento.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals" alt="Pannello dei segnali dell'asset" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 📈 [Grafico interattivo](chart.md)
 
 Lo storico dei prezzi, oppure il **[Rendimento rolling](chart.md#rolling-return)** su una finestra a tua scelta (1W, 1M, 3M, 1Y o una durata personalizzata). Fai zoom, sposta il grafico e convertilo in un'altra valuta.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-chart-rolling-return" alt="Grafico dell'asset in modalità Rendimento mobile con la finestra 1Y e un asset di confronto" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### ✏️ [Editor dati](data-editor.md)
 
 Aggiungi, correggi o elimina prezzi ed eventi, uno alla volta o da un file CSV.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-editor" alt="Editor dati dell'asset" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 📐 [Misure](measures.md)
 
 Clicca su due punti del grafico per leggere la variazione tra i due.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-measures" alt="Pannello delle misure dell'asset" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### 🗂️ [Classificazione](classification.md)
 
 La ripartizione per settore e paese, in cima alla scheda **Profilo**, con la descrizione dell'asset, le cifre chiave e i dettagli.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-classification" alt="Pannello di classificazione dell'asset" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 👤 [Profilo](profile/index.md)
 
-La scheda **Profilo** nel suo insieme: cos'è l'asset, gli enricher che lo leggono una volta a settimana, **Riallinea**, **Modifica dati**, le ultime modifiche e la cronologia di ogni voce.
+La scheda **Profilo** nel suo insieme: cos'è l'asset, gli arricchitori che lo leggono una volta a settimana, **Riallinea**, **Modifica dati**, le ultime modifiche e la cronologia di ogni voce.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-profile-changes" alt="Il pannello Ultime variazioni: il costo annuo letto da justETF, corretto a mano, poi letto di nuovo" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### 📅 [Eventi](events.md)
 
 Dividendi, split, interessi e altri eventi dell'asset, disegnati come marcatori sul grafico.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-events" alt="Grafico dell'asset con un marcatore di evento sotto il puntatore" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 
@@ -52,7 +80,7 @@ Una radiografia di questo singolo asset, disegnata con gli stessi blocchi della 
 - 📈 **[Come si muove?](../../dashboard/risk/move.md)** — i gemelli verdi: la giornata migliore, trenta buone giornate, il rialzo più ampio e com'erano le sue giornate.
 - 🔮 **[E se…?](../../dashboard/risk/what-if.md)** — una crisi passata riprodotta sull'asset, detta in una frase; uno shock per settore o area geografica; su un'obbligazione, tassi in salita o in discesa; una simulazione.
 
-Il **tasso privo di rischio** sotto la riga del periodo (nelle altre pagine di rischio si trova accanto a **Confronta con**) è quello della dashboard e di ogni pagina di rischio: cambiarlo qui lo cambia anche lì → [scheda Rischio](../../dashboard/risk/index.md#good-to-know).
+Il **tasso privo di rischio** sotto la riga del periodo (nelle altre pagine di rischio si trova accanto a **Confronta con**) è quello della dashboard e di ogni pagina di rischio: cambiarlo qui lo cambia anche lì → [scheda Rischio](../../dashboard/risk/index.md#risk-free-rate).
 
 Cosa cambia rispetto alla dashboard:
 

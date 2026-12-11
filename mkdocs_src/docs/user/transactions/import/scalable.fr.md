@@ -88,7 +88,7 @@ Seuls les ordres **exécutés** sont importés. Les ordres en attente, annulés,
 
 Un **impôt restitué** — un impôt négatif sur une vente, ou une ligne *Taxes* positive — est importé comme **Intérêts**, avec la description *Tax refund* : c'est de l'argent rendu sur le gain de votre placement, il compte donc dans vos rendements. Une note bleue liste ces lignes pendant l'import.
 
-**Les frais et les impôts** arrivent comme des **Frais** et un **Impôt** à part entière, [liés](../form.md) à l'opération de leur ligne : les frais d'ordre et l'impôt d'une transaction à cet **Achat** ou cette **Vente**, l'impôt retenu sur un dividende ou sur des intérêts à ce **Dividende** ou ces **Intérêts**, y compris sur le compte rémunéré. Des frais ou un impôt qui forment une ligne à part entière dans le fichier, comme l'abonnement PRIME+ ou une ligne *Taxes*, restent des **Frais** ou un **Impôt** à part entière. Charges déjà enregistrées sans lien : [Frais issus d'un import](../linked-charges/index.md#import).
+**Les frais et les impôts** arrivent comme des **Frais** et un **Impôt** à part entière, [liés](../form.md#linked-charges) à l'opération de leur ligne : les frais d'ordre et l'impôt d'une transaction à cet **Achat** ou cette **Vente**, l'impôt retenu sur un dividende ou sur des intérêts à ce **Dividende** ou ces **Intérêts**, y compris sur le compte rémunéré. Des frais ou un impôt qui forment une ligne à part entière dans le fichier, comme l'abonnement PRIME+ ou une ligne *Taxes*, restent des **Frais** ou un **Impôt** à part entière. Charges déjà enregistrées sans lien : [Frais issus d'un import](../linked-charges/index.md#import).
 
 ??? info "🚫 Lignes qui ne sont pas importées"
 

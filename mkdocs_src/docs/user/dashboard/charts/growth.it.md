@@ -1,21 +1,20 @@
 # 📈 Grafico della crescita del portafoglio {: #portfolio-growth-chart }
 
-Il grafico della crescita mostra come è evoluto il tuo portafoglio nel periodo selezionato: l'interruttore **Abs / % / P&L** nell'angolo in alto a destra commuta tra valori assoluti, tassi di rendimento e il denaro effettivamente guadagnato.
-
-Su un periodo lungo il grafico raggruppa i giorni per restare leggibile: in settimane, poi mesi e, per una storia di molti decenni, anni. Un badge **Settimanale**, **Mensile** o **Annuale** in alto a sinistra nel grafico indica quale. Quando non c'è alcun raggruppamento, non c'è alcun badge.
-
-Il grafico ricorda la tua ultima vista, inclusa la sotto-vista P&L, in questo browser e per ciascun utente, e la condivide con le pagine dei broker. Parte da **Abs**. Senza dati sui tassi di rendimento, **%** è disattivato in grigio e il grafico mostra **Abs**, ma conserva la tua scelta: **%** ritorna non appena ci sono dati da disegnare — dopo che cambi il periodo o il broker, o la prossima volta che apri il grafico — a meno che nel frattempo tu scelga un'altra vista.
+Come è cresciuto il portafoglio? L'interruttore **Abs / % / P&L** risponde in denaro, come tasso di rendimento o come denaro effettivamente guadagnato ([vista P&L](pnl.md)).
 
 <div class="lf-screenshot-carousel" data-carousel="carousel-growth" data-carousel-interval="5000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
   <div class="lf-screenshot-carousel-item is-active chart-crop-container" data-title="📈 Modalità assoluta" alt="Grafico della crescita — Modalità assoluta">
-     <img class="gallery-img" data-category="dashboard" data-name="main" alt="Grafico della crescita — Modalità assoluta">
+     <img class="gallery-img" data-category="dashboard" data-name="main" alt="Grafico della crescita — Modalità assoluta: le aree Valore di acquisto, Rendimenti e Capitale, la linea del Valore netto e la linea tratteggiata del Capitale versato">
   </div>
   <div class="lf-screenshot-carousel-item chart-crop-container" data-title="📈 Modalità percentuale" alt="Grafico della crescita — Modalità percentuale">
-     <img class="gallery-img" data-category="dashboard" data-name="main-pct" alt="Grafico della crescita — Modalità percentuale">
+     <img class="gallery-img" data-category="dashboard" data-name="main-pct" alt="Grafico della crescita — Modalità percentuale: le linee MWRR, TWRR e ROI da 0 % all'inizio del periodo">
   </div>
 </div>
 
-**Nascondi importi** (il pulsante a forma di occhio nella barra superiore) trasforma ogni importo sull'asse e nei tooltip in `•••`; segni, valute, linee e colori restano. Vedi [Modalità privacy](../../settings/preferences.md#privacy-mode).
+- **La tua vista viene ricordata** — con la sotto-vista P&L, in questo browser e per ciascun utente, e le pagine dei broker la condividono. Il grafico parte da **Abs**.
+- **Nessun dato sui tassi di rendimento** — **%** è disattivato in grigio e il grafico mostra **Abs**, ma conserva la tua scelta: **%** ritorna non appena ci sono dati da disegnare (un altro periodo o broker, oppure la prossima volta che apri il grafico), a meno che nel frattempo tu scelga un'altra vista.
+- **Un periodo lungo** viene raggruppato in settimane, poi mesi e, per una storia di molti decenni, anni; un badge **Settimanale**, **Mensile** o **Annuale** indica quale.
+- **Nascondi importi** (il pulsante a forma di occhio nella barra superiore) trasforma ogni importo sull'asse e nei tooltip in `•••`; segni, valute, linee e colori restano. Vedi [Modalità privacy](../../settings/preferences.md#privacy-mode).
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="dashboard" data-name="privacy-masked" alt="La dashboard con Nascondi importi attivo: il pulsante a forma di occhio barrato nell'intestazione, gli importi delle schede KPI e dei Saldi di cassa mostrati come ••• con il loro segno e la valuta, le percentuali ancora leggibili e l'asse di Crescita del portafoglio mascherato" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
@@ -25,21 +24,23 @@ Il grafico ricorda la tua ultima vista, inclusa la sotto-vista P&L, in questo br
 
 ## 💶 Abs — valori assoluti
 
-| Elemento | Colore | Significato |
-|---------|-------|---------|
-| Area — **Valore di acquisto** | Blu | Quanto ti costano le posizioni che detieni (costo medio × quantità) |
-| Area — **Rendimenti** | Smeraldo | Rendimenti detenuti come liquidità (dividendi, interessi, plusvalenze realizzate non ancora reinvestite, guadagni di cambio sulla liquidità che detieni in un'altra valuta) |
-| Area — **Capitale** | Grigio-verde | Depositi non ancora investiti, detenuti come liquidità |
-| Linea — **[Valore netto](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)** | Verde scuro pieno | Valore totale del portafoglio ai prezzi di mercato correnti |
-| Linea — **[Capitale versato](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)** | Grigio tratteggiato | Capitale esterno netto conferito nel tempo |
+| Serie | Significato |
+|--------|---------|
+| **Valore di acquisto** (area) | Quanto ti costano le posizioni che detieni (costo medio × quantità) |
+| **Rendimenti** (area) | Rendimenti detenuti come liquidità (dividendi, interessi, plusvalenze realizzate non ancora reinvestite, guadagni di cambio sulla liquidità che detieni in un'altra valuta) |
+| **Capitale** (area) | Depositi non ancora investiti, detenuti come liquidità |
+| **[Valore netto](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)** (linea) | Valore totale del portafoglio ai prezzi di mercato correnti |
+| **[Capitale versato](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)** (linea tratteggiata) | Capitale esterno netto conferito nel tempo |
 
-**Il divario tra le due linee è il tuo P&L totale**: ogni guadagno mai ottenuto (plusvalenze non realizzate, realizzate, interessi, dividendi e guadagni o perdite di cambio sulla liquidità detenuta in un'altra valuta) meno commissioni e imposte. Il tooltip mostra entrambe le linee, il P&L totale in verde o rosso e la scomposizione: **Asset al costo** (l'area blu, inclusi gli asset che si spostano tra i tuoi broker), **Rendimenti** e **Capitale**.
+**Il divario tra le due linee è il tuo P&L totale**: ogni guadagno mai ottenuto (plusvalenze non realizzate, realizzate, interessi, dividendi e guadagni o perdite di cambio sulla liquidità detenuta in un'altra valuta) meno commissioni e imposte. Il tooltip lo mostra in verde o rosso, con le tre aree come **Asset al costo** (inclusi gli asset che si spostano tra i tuoi broker), **Rendimenti** e **Capitale**.
 
-**Gli asset valorizzati al loro prezzo di acquisto**, come i prestiti P2P senza un prezzo di mercato in tempo reale, mantengono il NAV vicino al Valore di acquisto, quindi il divario può essere sottile: leggi il **P&L totale** nel tooltip.
-
-**Denaro da un broker fuori dalla vista.** Nella pagina di un broker, o con il filtro broker attivo, il denaro ricevuto da un broker fuori dalla vista è **Capitale**, come lo sarebbe un deposito — oppure di nuovo **Rendimenti**, se riporta indietro rendimenti che avevi prelevato in precedenza. Il denaro inviato a un broker fuori dalla vista lascia prima **Capitale**, poi **Rendimenti**, come fa un prelievo. Lo stesso vale per la metà di un trasferimento la cui altra metà è stata eliminata o scollegata, in ogni vista.
+- **Gli asset valorizzati al loro prezzo di acquisto**, come i prestiti P2P senza un prezzo di mercato in tempo reale, mantengono il NAV vicino al Valore di acquisto, quindi il divario può essere sottile: leggi il **P&L totale** nel tooltip.
+- **Denaro da un broker fuori dalla vista** (la pagina di un broker, o il filtro broker attivo) è **Capitale**, come lo sarebbe un deposito — oppure di nuovo **Rendimenti**, se riporta indietro rendimenti che avevi prelevato in precedenza.
+- **Denaro inviato a un broker fuori dalla vista** lascia prima **Capitale**, poi **Rendimenti**, come fa un prelievo. Lo stesso vale, in ogni vista, per la metà di un trasferimento la cui altra metà è stata eliminata o scollegata.
 
 🔗 **Teoria**: [Capitale versato e P&L totale](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md) · [Scomposizione della liquidità](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/cash-pools.md#three-pool-cash-model)
+
+---
 
 ## 📉 % — tasso di rendimento
 
@@ -51,13 +52,27 @@ Ogni linea è il rendimento accumulato dall'inizio del periodo selezionato:
 | **[TWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md)** | Rendimento puro della strategia degli asset, ignorando quando hai depositato |
 | **[ROI](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/roi.md)** | Rendimento grezzo sul capitale netto investito |
 
-La differenza tra MWRR e TWRR è l'[effetto timing](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/timing-effect.md). La linea MWRR presenta un'interruzione nei giorni senza MWRR — un valore pari a zero o inferiore, oppure prelievi netti che non lasciano capitale investito — secondo la stessa regola delle schede MWRR ([MWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)). La linea TWRR presenta un'interruzione nei giorni in cui il tuo portafoglio vale zero o meno, per esempio dopo che hai venduto tutto e prelevato la liquidità, secondo la stessa regola della scheda TWRR; dopo nuovi depositi riparte da dove si trovava. Un periodo senza depositi né prelievi non ha TWRR in nessun giorno, quindi la linea è vuota ([Quando non viene mostrato alcun TWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr)). La linea ROI non presenta interruzioni. Quando l'ultimo giorno del periodo non ha MWRR, il [banner di qualità dei dati](../index.md#data-quality-banner) dice *Impossibile calcolare l'MWRR per questo periodo*.
+La differenza tra MWRR e TWRR è l'[effetto timing](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/timing-effect.md): ciò che il momento dei tuoi depositi ha aggiunto o tolto.
+
+??? info "📉 Giorni senza linea"
+
+    - **MWRR** presenta un'interruzione nei giorni senza MWRR — un valore pari a zero o inferiore, oppure prelievi netti che non lasciano capitale investito — secondo la stessa regola delle schede MWRR ([MWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)). Quando l'ultimo giorno del periodo non ne ha, il [banner di qualità dei dati](../index.md#data-quality-banner) dice *Impossibile calcolare l'MWRR per questo periodo*.
+    - **TWRR** presenta un'interruzione nei giorni in cui il tuo portafoglio vale zero o meno, per esempio dopo che hai venduto tutto e prelevato la liquidità, secondo la stessa regola della scheda TWRR; dopo nuovi depositi riparte da dove si trovava. Un periodo senza depositi né prelievi non ha TWRR in nessun giorno, quindi la linea è vuota ([Quando non viene mostrato alcun TWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr)).
+    - **ROI** non presenta interruzioni.
 
 ---
 
 ## 〰️ Come vengono disegnate le linee {: #line-shape }
 
-Ogni grafico unisce i suoi punti secondo una di tre forme: **Segmenti** (l'impostazione predefinita, una linea retta tra due punti), **Gradini** (ogni valore resta fino al successivo) o **Curva morbida** (una linea morbida che non supera mai in alto o in basso i due punti vicini, quindi non disegna valori mai esistiti). Scegli la forma nella prima pagina del tour di benvenuto e successivamente in **Impostazioni → Preferenze**; viene mantenuta con il tuo account e si applica a ogni grafico, in ogni browser da cui accedi, finché non assegni a un singolo grafico una forma propria. Finché non ne scegli una, segue l'impostazione predefinita dell'amministratore. Nelle pagine di dettaglio degli asset e del FX, le impostazioni grafico hanno anche una riga **Forma della linea**, per dare a quel singolo grafico una forma propria. La forma cambia solo il modo in cui i punti vengono uniti: il valore di un giorno nel tooltip è sempre quello che il report contiene per quel giorno. Dove un grafico mostra settimane o mesi, i punti non sono gradini, quindi **Gradini** lì disegna segmenti.
+Ogni grafico unisce i suoi punti secondo una di tre forme:
+
+- **Segmenti** (l'impostazione predefinita) — una linea retta tra due punti;
+- **Gradini** — ogni valore resta fino al successivo;
+- **Curva morbida** — una linea morbida che non supera mai in alto o in basso i due punti vicini, quindi non disegna valori mai esistiti.
+
+Scegli la forma nella prima pagina del tour di benvenuto e successivamente in **Impostazioni → Preferenze**. Viene mantenuta con il tuo account e si applica a ogni grafico, in ogni browser da cui accedi; finché non ne scegli una, segue l'impostazione predefinita dell'amministratore. Nelle pagine di dettaglio degli asset e del FX, la riga **Forma della linea** delle impostazioni del grafico dà a quel singolo grafico una forma propria.
+
+La forma cambia solo il modo in cui i punti vengono uniti: il valore di un giorno nel tooltip è sempre quello che il report contiene per quel giorno. Dove un grafico mostra settimane o mesi, i punti non sono gradini, quindi **Gradini** lì disegna segmenti.
 
 ---
 

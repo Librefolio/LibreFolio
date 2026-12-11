@@ -1,6 +1,6 @@
 # ✏️ Editor dati e importazione CSV
 
-L'editor dati permette di aggiungere, modificare ed eliminare una alla volta le quotazioni memorizzate di una coppia, oppure di caricarne molte in una sola volta da un file CSV. Nulla viene salvato finché non fai clic su **Salva**.
+L'editor dati permette di aggiungere, modificare ed eliminare una alla volta le quotazioni memorizzate di una coppia, oppure di caricarne molte in una sola volta da un file CSV, ed esportarle. Nulla viene salvato finché non fai clic su **Salva**.
 
 ---
 
@@ -37,11 +37,20 @@ Fai clic su 🗑️ su una riga, oppure seleziona le righe e fai clic sul cestin
 
 Le tue modifiche compaiono sul grafico come linea viola **Anteprima**. **Salva (N)** le scrive tutte; **Annulla** le scarta. Una quotazione deve essere maggiore di zero: una quotazione zero, negativa o vuota viene ignorata. Una quotazione che il database non può memorizzare — più di 14 cifre prima del separatore decimale, o inferiore a 0.0000000001 — viene rifiutata al salvataggio e non viene memorizzata. Il limite si applica alla quotazione così come è memorizzata: LibreFolio memorizza ogni coppia con le valute in ordine alfabetico, quindi nella pagina USD/EUR si applica a 1 ÷ la quotazione che digiti.
 
-Se il server rifiuta alcune delle tue quotazioni, ad esempio una quotazione troppo grande o troppo piccola per essere memorizzata, salva le altre. Un avviso elenca quindi fino a cinque date rifiutate, ciascuna con il proprio motivo, e conta le restanti; rimane per 20 secondi, così puoi annotarle e reinserirle. Se rifiuta l'intero salvataggio, ad esempio perché una data è successiva a domani, o perché nessuna delle quotazioni può essere memorizzata, nulla viene salvato: il messaggio spiega il motivo e l'editor resta aperto con le tue modifiche.
+Se il server rifiuta alcune delle tue quotazioni, ad esempio una quotazione troppo grande o troppo piccola per essere memorizzata, salva le altre. Un avviso elenca quindi fino a cinque date rifiutate, ciascuna con il proprio motivo, e conta le restanti; rimane per 20 secondi, così puoi annotarle e reinserirle. Se rifiuta l'intero salvataggio, ad esempio perché una data è successiva a domani, perché nessuna delle quotazioni può essere memorizzata, o perché ne contiene più di 10.000 tra nuove e modificate, nulla viene salvato: il messaggio spiega il motivo e l'editor resta aperto con le tue modifiche. Dividi un CSV più grande in più file, ciascuno importato e salvato a sé.
 
 !!! warning "I dati sincronizzati sovrascrivono le modifiche manuali"
 
     Una successiva sincronizzazione delle stesse date sostituisce i tuoi valori con quelli del provider. Per avere il pieno controllo manuale, usa una coppia senza provider — vedi [Configurazione provider](provider.md).
+
+---
+
+## 📤 Esporta le quotazioni
+
+1. Nell'editor, fai clic su **Esporta**.
+2. In **Esporta i tassi**, scegli **CSV** o **JSON**, poi fai clic su **Esporta**.
+
+Il file contiene tutte le quotazioni memorizzate della coppia, qualunque sia il periodo, con data, valute, quotazione, fonte e ora del download. Le valute sono in ordine alfabetico, come LibreFolio memorizza la coppia.
 
 ---
 

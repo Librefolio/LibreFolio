@@ -20,6 +20,7 @@ Los recuadros debajo de la tabla cuentan lo que se importará realmente; **Ver t
 - **Advertencias y notas**: **Continuar** lista primero las advertencias y luego las notas; léelas y después haz clic en **Continuar de todos modos**. Una advertencia sobre filas que el importador dejó fuera, porque no las conoce o no puede leerlas, incluye un enlace para abrir una incidencia en GitHub.
 - **Un archivo ha fallado**: un aviso indica por qué. Corrige su plugin en **Seleccionar archivos** y vuelve a procesar. **Volver a procesar todo** aparece en el análisis solo una vez que se ha leído al menos un archivo; si no se ha leído ninguno, vuelve a **Seleccionar archivos** y haz clic en **Procesar (N)**.
 
----
-
-Volver a [Cómo importar transacciones](index.md)
+<nav class="lf-step-nav" markdown>
+[← Paso 2: Seleccionar archivos](select-files.md){ .lf-step-nav__prev }
+[Pasos que solo aparecen cuando hacen falta →](extra-steps.md){ .lf-step-nav__next }
+</nav>

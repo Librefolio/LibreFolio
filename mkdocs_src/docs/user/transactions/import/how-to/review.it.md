@@ -1,7 +1,6 @@
 # 📦 Passaggio 4: Revisione {: #review }
 
-Ogni riga da importare in un'unica griglia — stato, data, tipo, titolo, broker, quantità, liquidità e tag,
-più il file quando ne importi diversi.
+L'ultimo controllo prima che qualcosa venga salvato: abbina ogni titolo, poi leggi i badge di stato. Con più file, la griglia mostra anche da quale file proviene ogni riga.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="brokers" data-name="import-bulk-staging" alt="Griglia Rivedi e importa" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
@@ -45,7 +44,7 @@ Fai clic su un badge di duplicato per confrontare la riga con la sua gemella; un
 conversione di valuta è un'unica riga, importata per intero.
 
 Una commissione o un'imposta che il report lega a un'operazione, a un dividendo o a un interesse è una
-[spesa collegata](../../form.md), mostrata come nella tabella Transazioni: **↳** prima del tipo e il chip
+[spesa collegata](../../form.md#linked-charges), mostrata come nella tabella Transazioni: **↳** prima del tipo e il chip
 **N spese** dopo il tipo della riga a cui appartiene. Punta il tipo di una spesa, oppure toccalo, per vedere a quale riga
 appartiene. Ogni spesa sta subito sotto la sua riga finché non ordini una colonna. I segni mostrano ciò che l'importazione
 terrà: deseleziona una riga e le sue spese perdono il **↳**, perché arriveranno come righe a sé.
@@ -63,17 +62,7 @@ titolo abbinato. Prima viene eseguito un ultimo controllo dei duplicati: i dupli
 **Duplicati**, e una selezione modificata ti mantiene qui con un messaggio — controlla le selezioni e fai clic
 di nuovo.
 
-??? info "⚖️ Allinea con la banca — dopo la Revisione, solo per un set di report come Danske Bank"
-
-    Per un set di report come [Danske Bank](align-with-the-bank.md), LibreFolio
-    confronta ciò che conterrà con i saldi e le posizioni della banca. Le schede mostrano ciascun punto —
-    **Punto di partenza**, **Dopo la lacuna**, **Controllo di fine periodo** — sopra le correzioni proposte,
-    tutte selezionate. Deseleziona quelle che non vuoi e fai clic su **Continua**; se il confronto non è riuscito, continua
-    senza di esse.
-
-    <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-        <img class="gallery-img" data-category="brokers" data-name="import-wizard-gapfix-step" alt="Allinea con la banca: le schede Punto di partenza, Dopo la lacuna e Controllo di fine periodo sopra le correzioni proposte contrassegnate gap_fix" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
-    </div>
+Per una banca i cui file riportano i saldi, come un set di Danske Bank o Crédit Agricole, le righe possono passare prima da **[Allinea con la banca](align-with-the-bank.md)**, che propone le correzioni che fanno coincidere LibreFolio con la banca.
 
 ## 💾 Salva nel workspace bulk {: #save }
 
@@ -91,7 +80,7 @@ al [costo medio](../../form.md#cost-basis) delle unità già possedute, a meno c
 costo, 0 per un regalo.
 
 Fanno eccezione le righe il cui costo mancante è segnalato dall'importatore: una posizione aggiunta da
-**Allinea con la banca**, una nuova riga di una [scissione](../danske-bank/index.md#demergers) di Danske Bank, una
+**[Allinea con la banca](align-with-the-bank.md)**, una nuova riga di una [scissione](../danske-bank/index.md#demergers) di Danske Bank, una
 riga `ADJUSTMENT` di un file [CSV generico](../generic-csv.md) che aggiunge unità senza un costo. Sono elencate in rosso,
 e il loro modulo si apre in **Manuale** con il costo vuoto: digitalo a mano, anche se è 0 — scegliere
 **Auto** non le rimuove dall'elenco.
@@ -108,6 +97,7 @@ pagina della prima riga il cui [costo **Auto** è stato rifiutato](../../form.md
 la più vecchia per data, poiché correggerla può far passare le righe successive dello stesso asset presso quel broker.
 Il controllo automatico eseguito durante la modifica non fa questo.
 
----
-
-Torna a [Come importare le transazioni](index.md)
+<nav class="lf-step-nav" markdown>
+[← Passaggi che compaiono solo quando servono](extra-steps.md){ .lf-step-nav__prev }
+[Allinea con la banca →](align-with-the-bank.md){ .lf-step-nav__next }
+</nav>

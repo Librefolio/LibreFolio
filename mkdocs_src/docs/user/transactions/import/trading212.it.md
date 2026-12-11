@@ -29,7 +29,7 @@ Per esportare l'estratto conto delle transazioni da Trading212:
 - Supporta acquisti e vendite di azioni/ETF, dividendi, interessi sulla liquidità, depositi e prelievi.
 - Sono supportati i conti multi-valuta.
 - I trasferimenti tra i tuoi stessi conti vengono omessi silenziosamente, poiché non cambiano nulla.
-- La ritenuta di una riga, tipicamente quella di un dividendo, è un'**Imposta** [collegata](../form.md) all'operazione di quella riga.
+- La ritenuta di una riga, tipicamente quella di un dividendo, è un'**Imposta** [collegata](../form.md#linked-charges) all'operazione di quella riga.
 
 ## 🔀 Split azionari
 

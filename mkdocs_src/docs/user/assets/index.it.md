@@ -92,17 +92,33 @@ Nella tabella, seleziona più righe per eseguire **Modifica** ([più asset conte
 
 Crea un asset, collegalo a un provider di prezzi e mantieni corretti i suoi dettagli.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="create-wizard-modal" alt="Crea asset dalla procedura guidata" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 🧪 [Scheda Correlazione](correlation/index.md)
 
 Confronta una selezione di asset fianco a fianco — matrice di correlazione, perdite, rischio rispetto al rendimento e replay storico, solo in percentuale.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="risk" data-name="lab-correlation" alt="La sezione Correlazione con cinque asset: la matrice triangolare con la sua legenda, i cinque pulsanti di ordinamento e i badge di tipo, settore e regione; La lista Le più simili accosta RE Loan Roma a RE Loan Milano a 0,94, quasi identici, e la lista Quelle che compensano è vuota" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### 📊 [Pagina di dettaglio dell'asset](detail/index.md)
 
 Il grafico dei prezzi con i suoi segnali, misure ed eventi, l'editor dati e la classificazione.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-chart" alt="Pagina di dettaglio dell'asset" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 🔌 [Provider](providers/index.md)
 
 Prezzi automatici da Yahoo Finance, justETF, Borsa Italiana, CoinGecko, CSS Scraper o dal motore di investimento programmato.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="search-premium" alt="La finestra Aggiungi Asset: Cerca Online per «sample world equity» con i chip dei provider che hanno risposto, due risultati di Borsa Italiana tra le fonti Premium, le fonti non premium ripiegate sotto, poi i dettagli dell'asset e l'Assegnazione Provider" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 

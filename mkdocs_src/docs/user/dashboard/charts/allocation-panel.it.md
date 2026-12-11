@@ -1,6 +1,9 @@
 # 🥧 Pannello di allocazione {: #allocation-panel }
 
-Il pannello **Allocazione degli asset** mostra come è suddiviso il tuo portafoglio, oggi e nel tempo. Scegli una dimensione con i pulsanti **Tipo**, **Settore**, **Area** e **Asset**, ciascuno con la sua icona (la stessa della [scheda Allocazione](../allocation.md#dimensions-and-views)): quando la scheda è troppo stretta per i nomi, restano solo le icone, e posandosi su una di esse, o con una pressione prolungata, ne appare il nome. Scegli una vista con i due pulsanti nell'angolo in alto a destra: la torta per **Ora**, il grafico ad area per **Storico**.
+Com'è composto il portafoglio, e come è cambiato? Il pannello **Allocazione degli asset** lo suddivide per **Tipo**,
+**Settore**, **Area** o **Asset**, nell'ultimo giorno dell'intervallo (**Ora**) o nel tempo (**Storico**). Su una scheda stretta
+le quattro schede mantengono solo le icone, come nella [scheda Allocazione](../allocation.md#dimensions-and-views): posati su
+una, o premila a lungo, per leggerne il nome.
 
 <div class="lf-screenshot-carousel" data-carousel="carousel-alloc" data-carousel-interval="5000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
   <div class="lf-screenshot-carousel-item is-active alloc-crop-container" data-title="Tipo (Attuale)" alt="Allocazione per Tipo — Attuale">
@@ -34,12 +37,16 @@ Il pannello **Allocazione degli asset** mostra come è suddiviso il tuo portafog
 
 ## 🕰️ Ora e Storico
 
-- **Ora** — l'allocazione nell'ultimo giorno dell'intervallo selezionato: un donut per **Tipo**, **Settore** e **Asset**, una mappa mondiale per **Area**. Passa il mouse su una fetta o un paese per vederne percentuale e importo; per tipo, il tooltip mostra anche il tipo di asset come badge (Liquidità, la tua liquidità, non ne ha). Per tipo, il donut può avere [due anelli](#allocation-type-rings).
-- **Storico** — un grafico ad area in pila al 100% di come l'allocazione è cambiata nel tempo, utile per vedere il ribilanciamento. Per tipo, ogni famiglia è un'area; passando il mouse su una data vengono elencati i suoi sottotipi, come *ETF generico* e *ETF azionario*.
+- **Ora** è la suddivisione nell'ultimo giorno dell'intervallo. Passa il mouse su una fetta o un paese per vederne
+  percentuale e importo; per tipo, il tooltip mostra anche il tipo di asset come badge (Liquidità, la tua liquidità, non
+  ne ha), e il donut può avere [due anelli](#allocation-type-rings).
+- **Storico** mostra come è cambiata la suddivisione, utile per vedere il ribilanciamento. Per tipo, ogni famiglia è un'area;
+  passando il mouse su una data vengono elencati i suoi sottotipi, come *ETF generico* e *ETF azionario*.
 
 Il pannello ricorda la vista e la scheda in questo browser, per ciascun utente, e le condivide con le pagine dei broker.
 
-Per esaminare solo una parte del tuo portafoglio, con filtri, una tabella e una matrice classi per dimensione, fai clic sul badge **Analizza** a destra del pannello: chiude la riga delle schede quando il pannello è abbastanza largo, altrimenti si trova prima dei pulsanti della vista. Apre la [scheda Allocazione](../allocation.md).
+Per esaminare solo una parte del tuo portafoglio, con filtri, una tabella e una matrice classi per dimensione, fai clic sul
+badge **Analizza**: apre la [scheda Allocazione](../allocation.md).
 
 ## 🧩 Asset {: #allocation-by-asset }
 

@@ -2,6 +2,11 @@
 
 **Borsa Italiana** es la bolsa de Milán, gestionada por Euronext. Este proveedor lee los precios, el historial de precios y los detalles de los instrumentos desde su sitio web público — no se necesita cuenta ni clave de API.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="provider-borsa-italiana" alt="La sección Proveedor de la ventana del activo con Borsa Italiana elegido"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ## 🔍 Qué ofrece
 
 - **Precio actual**: el último precio de mercado. Para un fondo de inversión, su NAV — solo cuando su fecha es hoy.

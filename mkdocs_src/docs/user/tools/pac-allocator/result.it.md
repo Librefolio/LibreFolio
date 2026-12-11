@@ -1,115 +1,128 @@
-# 📊 Leggere il risultato {: #reading-the-result }
+# 📊 5. Leggere il risultato {: #reading-the-result }
 
-Un piano calcolato si apre con un'intestazione: la data dello scenario, la
-valuta di valutazione e la revisione della bozza, poi una riga di badge. Ogni
-badge si spiega quando lo indichi, lo tocchi o lo metti a fuoco. Un piano mostra
-anche la sua **distanza L2** dagli obiettivi (la $D$ del passo **Strategia**),
-quanto è **Non investito** e quante note ha lasciato il calcolo; le note sono
-elencate subito sotto, in **Note sul calcolo**. **Modifica configurazione** ti
-riporta al passo **Riepilogo**, e **Calcola nuovo piano** esegue di nuovo il
-calcolo.
+Un piano calcolato si apre con un'intestazione: la data dello scenario, la valuta di valutazione, la revisione della bozza e la versione del backend, poi una riga di badge. Passa il puntatore su un badge, toccalo o portagli il focus per leggere cosa significa.
+
+- Il **Punteggio** è il $J$ del piano ([Strategia](strategy.md)); la sua spiegazione riporta il $\lambda$, la
+  **Distanza in denaro** e i **Costi e commissioni**.
+- Un badge conta le note lasciate dal calcolo; sono elencate sotto **Note sul calcolo**.
+- **Modifica configurazione** ti riporta a **Riepilogo**; **Calcola nuovo piano** esegue di nuovo il calcolo.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="tools" data-name="pac-result" alt="Un piano calcolato: l'intestazione con i suoi badge di esito, la distanza L2, Non investito e le note, Modifica configurazione e Calcola nuovo piano; i Valori principali, ciascuno con le sue parti, accanto al riquadro Calcolo; e la tabella Allocazione per Asset, con la quota obiettivo di ogni asset accanto alla sua quota dopo il piano, il suo valore dopo il piano e il suo valore ideale, e i totali">
+    <img class="gallery-img" data-category="tools" data-name="pac-result" alt="Un piano calcolato: l'intestazione con i suoi badge di esito, il Punteggio e le note, Modifica configurazione e Calcola nuovo piano; le Cifre chiave, con le parti della maggior parte di esse e, sotto Rimasto in cassa, la liquidità all'inizio e alla fine valuta per valuta, accanto al riquadro Calcolo; e la tabella Allocazione per voce, con la quota obiettivo di ogni Asset accanto alla sua quota finale, il suo valore ideale e il suo valore finale, poi le righe Cassa libera e Costi della base, ciascuna spiegata sotto la tabella">
 </div>
 
-Un calcolo termina con uno di questi esiti:
+---
+
+## 🏁 L'esito
 
 | Esito | Cosa significa |
 |---|---|
-| **Piano disponibile** | Un piano che rispetta ogni vincolo. Un secondo badge dice quanto vale. **Ottimo dimostrato**: il solver ha dimostrato, entro il suo piccolo margine di calcolo (che cresce con gli importi), che non esiste un piano migliore, obiettivo per obiettivo nell'ordine del passo **Strategia**, e la verifica esatta del piano corrisponde ai suoi numeri. **Ottimalità non dimostrata**: il solver ha raggiunto il suo limite di tempo o di nodi, oppure i suoi stessi numeri non corrispondono alla verifica esatta del piano; è quindi il miglior piano trovato, ma non è dimostrato che sia il migliore. |
-| **Nessuna operazione** | Con la liquidità che hai scelto, nessun acquisto soddisfa i vincoli: il piano è non fare nulla. Nessun ordine, nessun cambio di valuta e nessun finanziamento. |
-| **Infattibile con questi vincoli** | Contrassegnato **Infattibilità dimostrata**: nessuna combinazione soddisfa insieme tutti i vincoli rigidi. I vincoli coinvolti sono elencati (ogni **Acquisto obbligatorio**, e la liquidità che può raggiungere i broker), ciascuno con un link al passo dove puoi modificarlo. Il pianificatore non sceglie quale allentare, e nessun piano parziale viene mostrato come valido. |
-| **Nessun piano entro i limiti** | Il solver non ha trovato alcun piano prima di raggiungere il suo limite. Questa non è una prova che non ne esista nessuno. Una ricerca più leggera aiuta: meno asset o route, un **Acquisto massimo** più basso, o un **Incremento** maggiore. |
-| **Servono altri dati** | Manca qualcosa. La tua bozza è intatta, e nessun asset viene rimosso silenziosamente: aggiungi il dato mancante o rimuovi tu l'asset. |
-| **Input non valido** | Alcuni dati non sono validi. |
-| **Scenario non supportato** | Non è un errore nei tuoi dati: lo strumento non gestisce ancora questo caso. |
+| **Piano disponibile** | Un piano che rispetta ogni vincolo. Un secondo badge dice quanto è buono: vedi sotto |
+| **Nessuna operazione** | Con la liquidità scelta, nessun acquisto soddisfa i vincoli: il piano è non fare nulla |
+| **Infattibile con questi vincoli** | Nessuna combinazione soddisfa insieme ogni vincolo rigido (**Infattibilità dimostrata**). Non viene mostrato alcun piano parziale |
+| **Nessun piano entro i limiti** | La ricerca non ha trovato alcun piano prima del suo limite (**Ottimalità non dimostrata**). Non è una prova che non ne esista nessuno |
+| **Servono altri dati** | Manca qualcosa. La tua bozza è intatta: aggiungi il dato mancante o rimuovi l'Asset |
+| **Input non valido** | Alcuni dati non sono validi |
+| **Scenario non supportato** | Non è un errore nei tuoi dati: lo strumento non gestisce questo caso |
 
-Ogni piano mostrato è stato verificato di nuovo in aritmetica decimale esatta,
-indipendentemente dal solver: questo è il badge **Verificato in Decimal**. Un
-ultimo badge dice come è terminata la ricerca: **Completato** (il solver ha
-terminato la sua ricerca da solo), **Limite di tempo** o **Limite di nodi**.
-Quando è stato trovato un piano ma la ricerca si è fermata a un limite, un
-avviso aggiunge che potrebbe esistere un piano migliore; il risultato resta
-completo e può essere consultato. Se l'arrotondamento all'unità minima della
-valuta lascia un broker leggermente scoperto, un avviso dice quanta liquidità in
-più serve a quel broker per eseguire il piano.
+Per gli ultimi tre esiti non viene calcolato nulla. I problemi sono elencati con un link al loro passaggio; **Dettagli**
+aggiunge il codice di ogni problema.
 
-Gli ultimi tre esiti significano che il calcolo non è potuto partire sui tuoi
-dati: nulla viene calcolato, e i problemi trovati sono elencati, con un link al
-passo interessato quando esiste. **Dettagli** aggiunge il codice backend di ogni
-problema.
+### 🏅 Dimostrato o no
 
-Gli errori di piattaforma, come un timeout, una coda piena o un worker in crash,
-non sono conclusioni finanziarie sul tuo scenario: la tua bozza resta intatta,
-quindi riprova più tardi. Se lo strumento non è disponibile, vedi
-[Impostazioni → Informazioni → Diagnostica plugin](../../settings/about/index.md).
+Un **Piano disponibile** porta uno di due badge:
 
-## 🗂️ Come è disposto un piano
+- **Ottimo dimostrato**: nessun piano ha un punteggio migliore e la verifica esatta del piano coincide con i suoi numeri.
+- **Ottimo locale**: il miglior piano trovato, ma non dimostrato come il migliore. La ricerca si è fermata a un limite di tempo o di nodi, i suoi numeri non corrispondevano alla verifica esatta, oppure una seconda ricerca non l'ha confermato. **Ottimo locale (entro …)** indica al massimo di quanto il piano migliore potrebbe superare quello trovato:
+  una stima, non una dimostrazione.
 
-Sotto l'esito, un piano è disposto in questo ordine:
+Ogni piano mostrato è stato ricontrollato in aritmetica decimale esatta, a parte il solver: **Verificato in Decimal**.
+L'ultimo badge dice come è terminata la ricerca: **Completato**, **Limite di tempo** o **Limite di nodi**.
 
-1. **Valori principali**: il piano in pochi numeri, **Base degli obiettivi**,
-   **Investito dopo**, **Non investito**, **Liquidità scelta**, **Costi** e
-   **Ordini**, ciascuno con un **?** che lo spiega e, sotto il valore, le parti
-   che lo compongono. Accanto, il riquadro **Calcolo** mostra per quanto tempo
-   ha lavorato l'ottimizzatore, il tempo consentito per ogni obiettivo e quanti
-   obiettivi ha chiuso.
-2. **Allocazione per Asset**: per ogni asset, la sua quota obiettivo accanto
-   alla sua quota dopo il piano, con il suo valore ideale $w_i\,R$, il suo
-   valore dopo il piano $V_i$, lo scarto dall'ideale $V_i - w_i\,R$, e il
-   valore acquistato.
-3. **Piano operativo**: i passi da seguire, in ordine. Prima la liquidità
-   (**Liquidità disponibile**, **Giroconto**, **Deposito**), poi i cambi di
-   valuta che fai tu stesso, poi una tabella di ordini per broker, con
-   l'**Istruzione** da inserire presso il broker, il **Prezzo**, l'**Importo
-   ordine** e la **Commissione**. Una conversione che il broker fa da solo
-   quando acquisti non ha numero: appare sopra gli ordini di quel broker come
-   una **Conversione automatica**. Questa sezione è mostrata solo quando il
-   piano ha qualcosa da fare.
-4. **Esposizioni – ideale vs effettivo**: mappe e barre per paese, tipo e
-   settore, costruite dalle composizioni degli asset. I grafici non cambiano il
-   piano.
-5. **Saldi per broker e valuta**: come si muove ogni saldo di cassa, e cosa
-   resta.
-6. **Prova e solver**: come è stato stabilito l'esito. I badge di esito,
-   dimostrazione e arresto, il valore esatto di ogni obiettivo, le fasi del
-   solver e le tempistiche backend.
+??? info "Avvisi su un piano"
 
-**Allocazione per Asset** e **Piano operativo** sono già aperti; le altre
-sezioni si aprono su richiesta, e **Espandi tutto** / **Comprimi tutto** le apre
-o le chiude insieme. Senza un piano (**Infattibile con questi vincoli** o
-**Nessun piano entro i limiti**), **Prova e solver** è l'unica sezione,
-e i valori principali mostrano solo il riquadro **Calcolo**.
+    - Quando la ricerca si è fermata a un limite, o per un errore numerico all'interno del solver, un avviso dice che potrebbe
+      esistere un piano migliore. Quando l'arresto ha riguardato solo uno spareggio, l'avviso dice che potrebbe esistere un piano ugualmente buono.
+    - Se l'arrotondamento lascia un Broker leggermente a corto, un avviso dice quanta liquidità in più serve a quel Broker.
+    - Con importi pari a circa dieci miliardi di unità di una valuta o più, il solver può perdere precisione: lo strumento può fermarsi
+      con un errore, oppure contrassegnare il piano come **Ottimo locale**.
 
-<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="tools" data-name="pac-result-plan" alt="Il Piano operativo: passi numerati, prima i giroconti e il deposito che portano la liquidità a un broker, poi un cambio valuta con il suo tasso, ciascuno con il suo importo; poi gli ordini di quel broker, con Istruzione, Prezzo, Importo ordine e Commissione; e gli ordini del broker successivo">
-</div>
+### 🚧 Quando nulla quadra
 
-Fai clic su un ordine, o sul suo pulsante **Dettaglio**, per aprire il suo
-dettaglio: l'istruzione, la quantità economica, i prezzi usati (prezzo sorgente,
-prezzo medio e prezzo applicato con il margine sul prezzo), l'addebito di
-liquidità e la commissione, le conversioni che lo pagano, e la priorità, il
-limite e i minimi della sua route. **Mostra provenienza** elenca da dove
-proviene ogni valore, **Copiato** o **Manuale**, con la data e l'ora della copia
-o del tuo inserimento.
+- **Infattibile con questi vincoli** con limiti sugli obiettivi recita **Nessuna soluzione con questi limiti**. Elenca
+  ogni voce con un limite, ciascuna con un link al passaggio **Obiettivi**. Altrimenti elenca la liquidità che può raggiungere i
+  Broker, con un link al passaggio **Cassa**. Il pianificatore non sceglie cosa allentare.
+- **Nessun piano entro i limiti**: prova una ricerca più leggera, con meno Asset o route, un **Acquisto massimo** più basso o un
+  **Incremento** più grande.
+- Un timeout, una coda piena o un worker in crash sono errori di piattaforma, non una conclusione sul tuo scenario. La tua bozza
+  resta intatta: riprova più tardi e, se lo strumento non è disponibile, vedi
+  [Impostazioni → Informazioni → Diagnostica plugin](../../settings/about/index.md).
 
-**Prova e tempi**, in alto nel risultato, apre **Prova e
-solver** e scorre fino a essa.
+---
+
+## 🗂️ Come è strutturato un piano
+
+**Allocazione per voce** e **Piano operativo** sono aperti all'inizio; le altre sezioni si aprono su richiesta. **Espandi tutto** e
+**Comprimi tutto** agiscono su di esse insieme.
+
+1. **Cifre chiave**: **Base degli obiettivi**, **Investito dopo**, **Rimasto in cassa**, **Cassa scelta**, **Costi e commissioni**
+   e **Ordini**, ciascuna con un **?** che la spiega. Sotto la maggior parte di esse, le parti che le compongono. Accanto,
+   il riquadro **Calcolo**: quanto ha lavorato l'ottimizzatore, con i suoi limiti.
+2. **Allocazione per voce**: per ogni Asset, la sua **Quota obiettivo** accanto alla sua **Quota finale**, il suo **Valore ideale**,
+   il suo **Valore finale** e il suo **Scarto dall'ideale**. Due ultime righe, **Cassa libera** e **Costi della base**, chiudono
+   il 100 % della base. Quando una voce ha un limite, compaiono le colonne **Minimo** e **Massimo**.
+3. **Piano operativo**: i passaggi da seguire, in ordine: la liquidità (**Liquidità disponibile**, **Trasferimento**, **Deposito**),
+   i cambi valuta che fai tu stesso, poi una tabella di ordini per Broker. Una conversione che il Broker effettua quando acquisti
+   compare sopra i suoi ordini come **Conversione automatica**.
+4. **Esposizioni – ideale vs reale**: mappe e barre per paese, tipo e settore, dalle composizioni degli Asset.
+   Non cambiano il piano.
+5. **Saldi per Broker e valuta**: come si muove ogni saldo di cassa e cosa resta.
+6. **Prova e solver**: i badge Esito, Prova e Arresto, il valore esatto del punteggio, i criteri di spareggio nel loro
+   ordine, le fasi del solver e i tempi. **Prova e tempi**, in cima al risultato, la apre.
+
+!!! example "Leggere una riga di Allocazione per voce"
+
+    La base degli obiettivi è 1.000,00 EUR e un ETF ha un obiettivo del 60 %. Il suo **Valore ideale** è 600,00; il piano
+    acquista 11 unità a 52,00, quindi il suo **Valore finale** è 572,00 e il suo **Scarto dall'ideale** −28,00.
+
+Senza un piano (**Infattibile con questi vincoli** o **Nessun piano entro i limiti**), **Prova e solver** è
+l'unica sezione, e le cifre chiave mostrano solo il riquadro **Calcolo**.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="tools" data-name="pac-result-proof" alt="La sezione Dimostrazione e solver: i badge Esito, Dimostrazione e Arresto; il valore esatto di ogni obiettivo, in ordine, con lo spareggio finale; la tabella Fasi del solver; le Tempistiche backend; e Dove è andato il tempo, una barra delle fasi del calcolo">
+    <img class="gallery-img" data-category="tools" data-name="pac-result-plan" alt="Il Piano operativo: passaggi numerati, prima i giroconti e il deposito che portano la liquidità a un Broker, poi un cambio valuta con il suo tasso, ciascuno con il suo importo; poi gli ordini di quel Broker, con Istruzione, Prezzo, Importo dell'ordine e Commissione; e gli ordini del Broker successivo">
 </div>
 
-Ogni cifra proviene dalla contabilità del backend; l'interfaccia non somma
-nulla. Con la modalità privacy attiva (vedi
-[Preferenze utente](../../settings/preferences.md)), il risultato nasconde ciò
-che direbbe quanto possiedi: ogni importo (valori principali, valori, saldi,
-importi degli ordini, commissioni e costi, e i valori di obiettivo e solver
-misurati in denaro, **distanza L2** inclusa), ogni quantità, e i limiti di
-acquisto di una route (**Acquisto minimo**, **Acquisto obbligatorio**, **Acquisto
-massimo**). Sono nascosti anche gli importi nei problemi elencati quando un
-calcolo non è potuto partire. Prezzi di mercato, tassi di cambio, percentuali
-(obiettivi, quote, pesi di esposizione, spread e margini), incrementi,
-priorità, conteggi e date restano visibili, perché non dicono nulla su quanto
-possiedi.
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="tools" data-name="pac-result-proof" alt="La sezione Prova e solver: i badge Esito, Prova e Arresto; il valore esatto del Punteggio, con il suo λ, la Distanza in denaro e i Costi e commissioni; i criteri di spareggio in ordine, Meno operazioni, Priorità di Broker e fonti e un ordine fisso di Asset e Broker; la tabella Stadi del solver; i Tempi del backend; e Come si distribuisce il tempo, una barra delle fasi del calcolo">
+</div>
+
+### 🔎 Un ordine nel dettaglio
+
+Clicca un ordine, o il suo pulsante **Dettaglio**. Il dettaglio mostra l'istruzione, la quantità, i prezzi usati (fonte,
+mid e con il margine sul prezzo), l'addebito di liquidità e la commissione, le conversioni che lo pagano e la priorità, il limite
+e i minimi della sua route d'ordine. **Mostra provenienza** elenca da dove viene ogni valore, **Copiato** o **Manuale**, con data e ora.
+
+---
+
+## 🙈 Modalità privacy
+
+Ogni cifra viene dal backend; la pagina non somma nulla. Con la modalità privacy attiva
+([Preferenze utente](../../settings/preferences.md)), il risultato nasconde ciò che rivelerebbe quanto possiedi:
+
+- **nascosti**: ogni importo, compresi il **Punteggio** e la **Distanza in denaro**, ogni quantità, e l'**Acquisto minimo** e
+  l'**Acquisto massimo** di una route;
+- **visibili**: prezzi di mercato, tassi di cambio, percentuali, il $\lambda$, incrementi, priorità, conteggi e date.
+
+Lo stesso vale nei passaggi: le somme dei limiti, **Controlla i limiti**, il **Costo massimo accettabile** e il
+valore **Personalizzata** sono nascosti.
+
+---
+
+## 🔗 Correlati
+
+- 🧮 **[Allocatore PAC](index.md)** — panoramica del pianificatore
+- 🧠 **[Strategia e calcolo](strategy.md)** — il punteggio e la fedeltà agli obiettivi
+
+<nav class="lf-step-nav" markdown>
+[← 4. Strategia e calcolo](strategy.md){ .lf-step-nav__prev }
+</nav>

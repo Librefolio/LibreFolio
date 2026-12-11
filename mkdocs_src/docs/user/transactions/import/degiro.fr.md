@@ -37,7 +37,7 @@ LibreFolio importe le **Relevé de compte** de DEGIRO : le CSV qui enregistre ch
 
 Les montants sont importés tels que DEGIRO les rapporte, chacun dans la devise de sa propre ligne.
 
-**Frais liés à leur opération.** Chaque coût d'un ordre (ses frais et impôts, qui partagent l'`Order Id` de l'ordre) est [lié](../form.md) à l'achat ou à la vente de cet ordre, jamais à la conversion de devise de l'ordre. Un impôt sur dividende est lié au dividende du même jour et du même produit ; lorsque ce jour en compte plusieurs, à celui enregistré à la même heure. Un ordre exécuté en plusieurs fois, un impôt sans dividende précis, les frais de connexion aux places boursières et les intérêts qui vous sont facturés restent des **Frais** ou un **Impôt** à part. Frais déjà enregistrés sans lien : [Frais issus d'un import](../linked-charges/index.md#import).
+**Frais liés à leur opération.** Chaque coût d'un ordre (ses frais et impôts, qui partagent l'`Order Id` de l'ordre) est [lié](../form.md#linked-charges) à l'achat ou à la vente de cet ordre, jamais à la conversion de devise de l'ordre. Un impôt sur dividende est lié au dividende du même jour et du même produit ; lorsque ce jour en compte plusieurs, à celui enregistré à la même heure. Un ordre exécuté en plusieurs fois, un impôt sans dividende précis, les frais de connexion aux places boursières et les intérêts qui vous sont facturés restent des **Frais** ou un **Impôt** à part. Frais déjà enregistrés sans lien : [Frais issus d'un import](../linked-charges/index.md#import).
 
 ### 💱 Conversions de devise
 

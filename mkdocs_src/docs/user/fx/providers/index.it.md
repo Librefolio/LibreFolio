@@ -218,6 +218,10 @@ Ogni banca centrale quota le altre valute rispetto alla propria, la **valuta di 
 3. 🔄 **Fallback**: con più percorsi, una sincronizzazione li prova in ordine di priorità e usa il primo che funziona.
 4. ✍️ **Manuale**: nessun percorso per la tua coppia? Salvala senza un provider e inserisci i tassi manualmente nell'[editor dati](../detail/data-editor.md).
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="add-pair-chain" alt="La finestra Aggiungi nuova coppia di valute per NOK → CHF: il percorso scelto NOK → EUR → CHF al primo posto, poi i percorsi disponibili, diretti e a catena, ciascuno con i suoi provider, e la nota che una catena richiede che ogni passaggio riesca" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 Scegli i percorsi quando [aggiungi una coppia](../add-pair.md) e li modifichi in seguito con il pulsante [Provider](../detail/provider.md) della coppia.
 
 !!! warning "SNB: un tasso al mese"

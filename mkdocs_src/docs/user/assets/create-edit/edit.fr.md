@@ -1,43 +1,50 @@
 # 🛠️ Modifier un actif {: #editing-an-asset }
 
-Sur la [page de détail](../detail/index.md) de l'actif, cliquez sur **Modifier** (✏️), changez ce qu'il faut dans le
-formulaire **Modifier l'actif**, puis cliquez sur **Enregistrer les modifications**.
+1. Sur la [page de détail](../detail/index.md) de l'actif, cliquez sur **Modifier** (✏️).
+2. Changez ce qu'il faut dans le formulaire **Modifier l'actif**.
+3. Cliquez sur **Enregistrer les modifications**.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="edit-modal" alt="Le formulaire Modifier l'Actif d'un actif existant"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+Le fournisseur de prix a sa propre page : [Changer ou retirer le fournisseur](provider.md#changing-or-removing-the-provider).
+
+---
 
 ## 💱 Changer la devise {: #changing-the-currency }
 
-Une nouvelle **Devise** est toujours autorisée, mais les prix et les événements sont stockés dans la devise dans
-laquelle ils ont été cotés, de sorte que les anciens ne peuvent pas rester à côté des nouveaux. Changer la devise
-supprime une partie de ce qui est stocké pour l'actif, et conserve le reste :
+Une nouvelle **Devise** est toujours autorisée. Mais les prix et les événements sont stockés dans la devise dans
+laquelle ils ont été cotés, de sorte que les anciens ne peuvent pas rester à côté des nouveaux : changer la devise
+supprime une partie de ce qui est stocké pour l'actif.
 
 | Stocké pour l'actif | Après le changement |
 |----------------------|------------------|
 | Son **historique de prix** | Supprimé |
-| Ses **dividendes, intérêts et autres événements**, ceux que vous avez saisis et ceux générés par le fournisseur | Supprimés |
+| Ses **dividendes, intérêts et autres événements**, saisis par vous ou par le fournisseur | Supprimés |
 | Vos **transactions** | Toujours **conservées**. Celles liées à un événement supprimé restent, mais perdent ce lien |
-| Ses **divisions** | **Conservées**, ainsi que les transactions qui y sont liées : les ajustements d'une division gardent leur lien et leur coût |
+| Ses **divisions** | **Conservées**, avec les transactions qui y sont liées : une division est un ratio, identique dans toute devise |
 
-Une division est un ratio, et non une somme d'argent ; elle a donc la même signification dans toute devise.
+1. Changez la **Devise** et cliquez sur **Enregistrer les modifications**. Le formulaire demande au serveur ce qui serait supprimé.
+2. Si quelque chose le serait, la fenêtre **Changer la devise de l'actif** le liste : les points de prix avec leur
+   période, les événements manuels et ceux du fournisseur, les transactions qui perdent leur lien, les divisions qui restent.
+3. Téléchargez une **sauvegarde** des prix et des événements (CSV ou JSON), si vous le souhaitez.
+4. Cliquez sur **Supprimer et changer la devise**, ou sur **Annuler** pour laisser l'actif tel qu'il était.
 
-Avant tout enregistrement, le formulaire demande au serveur ce qui serait supprimé. Si la réponse ne peut pas être lue, le
-formulaire affiche l'erreur et n'enregistre rien. Si rien ne serait supprimé (l'actif n'a encore ni prix, ni événements,
-ni transactions liées), le changement est simplement enregistré. Si quelque chose le serait, une fenêtre **Changer la
-devise de l'actif** le liste :
+Si rien ne serait supprimé, le changement est simplement enregistré. Si la réponse du serveur ne peut pas être lue, le
+formulaire affiche l'erreur et n'enregistre rien.
 
-- les **points de prix** qui seront supprimés, avec la période qu'ils couvrent ;
-- les **événements manuels** et les **événements générés par le fournisseur** qui seront supprimés ;
-- les transactions qui **perdent leur lien avec un événement supprimé** (les transactions elles-mêmes sont conservées) ;
-- les **événements de division** qui restent, avec les transactions qui y sont liées.
+!!! example "De GBP à EUR"
 
-Rien n'est supprimé avant que vous cliquiez sur **Supprimer et changer la devise** ; **Annuler** laisse l'actif tel
-qu'il était. La fenêtre vous permet aussi de télécharger d'abord une **sauvegarde** des prix et des événements (CSV ou
-JSON), lorsqu'il y en a.
+    Un actif en GBP a 800 prix et 4 dividendes ; vous avez enregistré 4 transactions de dividende dessus. Après le
+    passage à l'EUR, les prix et les 4 événements sont supprimés. Les 4 transactions restent, sans événement lié.
 
-Après le changement, si l'actif a un fournisseur et qu'il avait des prix, ceux-ci sont téléchargés à nouveau depuis le
-fournisseur, à partir de la date la plus ancienne que vous aviez, dans la nouvelle devise. Sans fournisseur, vous
-importez vous-même les prix à nouveau. Les transactions qui ont perdu le lien avec un événement peuvent être reliées à
-nouveau en une seule fois : voir [Relier à nouveau les événements](../../transactions/relink-events.md).
+Après le changement, un actif qui a un fournisseur télécharge à nouveau ses prix, à partir de la date la plus ancienne
+que vous aviez, dans la nouvelle devise. Sans fournisseur, vous importez vous-même les prix à nouveau. Reliez les
+transactions en une seule fois avec [Relier les événements](../../transactions/relink-events.md).
 
-Changer ou retirer le fournisseur obéit à ses propres règles, ci-dessous.
+---
 
 ## 🏷️ Modifier les identifiants {: #one-instrument-several-codes }
 
@@ -45,7 +52,7 @@ Un même titre peut avoir plusieurs codes. LibreFolio conserve **un seul actif**
 **Plus d'informations** dans le formulaire de l'actif :
 
 - **Identifiants** : les codes principaux, un par type (ISIN, ticker…). **Ajouter un identifiant** ajoute une ligne et
-  **Interroger le fournisseur** les récupère. Cochez plusieurs lignes et **Supprimer**, avec leur nombre, apparaît à côté
+  **Interroger le fournisseur** les récupère. Cochez plusieurs lignes et **Supprimer** apparaît à côté
   du titre de la section ; ce bouton demande confirmation avant de les retirer.
 - **Autres identifiants** : tout code supplémentaire ou libellé de courtier. Saisissez-en un et appuyez sur Entrée,
   virgule, point-virgule ou Tabulation. Ces codes sont recherchables et aident à reconnaître l'actif lors d'imports
@@ -65,8 +72,7 @@ Ces obligations sont souscrites sous un ISIN et négociées sous un autre :
 | Souscription à l'émission | l'ISIN « CUM » | Ouvre droit à la **prime de fidélité** si vous conservez jusqu'à l'échéance. **Non négociable**, donc aucun fournisseur ne le cote |
 | Marché secondaire | un ISIN différent | Négocié librement et **coté** : c'est celui qui a un prix |
 
-Pour vendre avant l'échéance, l'obligation est convertie vers le code de marché. Conservez les deux codes sur un seul
-actif :
+Conservez les deux codes sur un seul actif :
 
 1. Placez l'**ISIN de marché** dans **ISIN**.
 2. Placez l'**ISIN CUM** dans **Autres identifiants**.
@@ -76,21 +82,30 @@ actif :
 Lorsqu'un import apporte le code CUM pour un actif qui porte celui du marché, LibreFolio demande quel code doit
 être principal et conserve l'autre sous **Autres identifiants**.
 
-## 🧲 Fusionner des actifs en double
+---
+
+## 🧲 Fusionner des actifs en double {: #merge-duplicate-assets }
 
 Si le même instrument a fini par donner deux actifs, chacun détient une partie de son historique. Pour en replier un
 dans l'autre :
 
 1. Sur la page **Actifs**, utilisez **Fusionner avec…** sur l'actif qui doit disparaître : le bouton de
    sa carte, ou le menu contextuel dans le tableau.
-2. Choisissez l'actif à conserver (y compris les actifs inactifs) et cliquez sur **Continuer**. Pour un jour où les deux ont un prix,
-   c'est le prix de l'actif conservé qui l'emporte ; de même pour son fournisseur de prix, s'il en a un.
+2. Choisissez l'actif à conserver (y compris les actifs inactifs) et cliquez sur **Continuer**.
 3. Lisez **Ce qui est transféré** : les décomptes exacts de transactions, de prix et d'événements. Lorsque les deux actifs
    ont un code différent du même type, choisissez celui qui prévaut.
-4. Cliquez sur **Fusionner et supprimer**. L'actif à fusionner est supprimé ; cette action est irréversible.
+4. Cliquez sur **Fusionner et supprimer**. Le premier actif est supprimé ; cette action est irréversible.
 
-Aucun identifiant n'est perdu : chaque code de l'actif supprimé remplit un champ vide de l'actif conservé ou rejoint
-ses **Autres identifiants**. Les événements identiques sont fusionnés.
+Pour un jour où les deux ont un prix, c'est le prix de l'actif conservé qui l'emporte ; de même pour son fournisseur de
+prix, s'il en a un. Aucun identifiant n'est perdu : chaque code de l'actif supprimé remplit un champ vide de l'actif
+conservé ou rejoint ses **Autres identifiants**. Les événements identiques sont fusionnés.
 
-Pendant un import, lorsque deux de vos actifs portent l'ISIN d'un titre, la carte **Résoudre les actifs** de l'assistant d'importation indique *Deux
+Pendant un import, lorsque deux de vos actifs portent l'ISIN d'un titre, la carte **Résoudre les actifs** indique *Deux
 actifs enregistrés correspondent à ce titre* et propose **Fusionner**. La seule correspondance des noms ne déclenche jamais cette proposition de fusion.
+
+---
+
+## 🔗 Voir aussi
+
+- 🔌 **[Fournisseur de prix](provider.md)** — le connecter, le vérifier, le changer ou le retirer
+- 🔁 **[Relier les événements](../../transactions/relink-events.md)** — relier à nouveau les transactions à leurs événements

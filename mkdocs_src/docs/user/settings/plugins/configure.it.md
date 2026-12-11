@@ -1,15 +1,36 @@
-# 🛠️ Configurare, da un asset {: #configure }
+# 🛠️ Configura da un asset {: #configure }
 
 Non devi uscire da un asset per modificare le impostazioni del suo provider: **Configura** apre lo stesso
-modulo di questa scheda, per quel solo provider di prezzi, sopra la finestra di dialogo in cui ti trovi.
+modulo di questa scheda, per quel singolo provider di prezzi, sopra la finestra di dialogo in cui ti trovi.
 
-- **Nella finestra di dialogo dell'asset** (**+ Aggiungi asset**, o **Modifica** su un asset), sotto **Assegnazione del provider**:
-  quando il provider scelto ha impostazioni, **Configura** si trova accanto al suo
-  link di aiuto :material-help-circle-outline: — su un telefono, la sua sola icona :material-tune:. Quando il
-  provider non può ancora funzionare, un triangolo di avvertimento giallo sostituisce l'icona dei cursori su **Configura**,
-  con un tooltip che dice che deve essere configurato (su un pannello in sola lettura, il solo triangolo, senza
-  **Configura**). Dopo un salvataggio il triangolo si aggiorna, e l'asset che stai modificando resta com'era.
-- **In Cerca online**: quando un provider deve essere configurato prima di poter cercare, l'elenco dei
-  risultati inizia con una riga *… deve essere configurato prima di poter cercare*, che nomina il provider, e
-  il suo pulsante **Configura**. Una volta salvato, la ricerca viene eseguita di nuovo. Così un provider che non ha potuto
-  cercare non viene mai scambiato per uno che non ha trovato nulla.
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="plugin-configure-from-asset" alt="Il modulo delle impostazioni del plugin aperto con Configura sopra la finestra di dialogo dell'asset"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+---
+
+## 🧾 Nella finestra di dialogo dell'asset {: #asset-dialog }
+
+1. Apri **+ Aggiungi asset**, oppure **Modifica** su un asset, ed espandi **Assegnazione provider**.
+2. Scegli il provider. Quando dispone di impostazioni, **Configura** si trova accanto al suo :material-help-circle-outline: link di aiuto; su un telefono, solo l'icona :material-tune:.
+3. Fai clic su **Configura**, modifica le impostazioni e **Salva**.
+
+Quando il provider non può ancora funzionare, un triangolo di avviso giallo sostituisce l'icona degli slider sul pulsante **Configura**, con un
+tooltip che avverte che è necessario configurarlo. Su un pannello di sola lettura il triangolo compare da solo, senza **Configura**. Dopo un
+salvataggio il triangolo si aggiorna di conseguenza, e l'asset che stai modificando rimane com'era.
+
+---
+
+## 🔍 Nella ricerca online {: #search-online }
+
+Quando un provider deve essere configurato prima di poter cercare, i risultati iniziano con una riga *… deve essere configurato prima
+di poter cercare* che riporta il nome del provider, affiancata dal pulsante **Configura** del provider. Una volta salvate le impostazioni, la ricerca viene eseguita di nuovo: un
+provider che non ha potuto cercare non viene mai confuso con uno che non ha trovato nulla.
+
+---
+
+## 🔗 Correlati {: #related }
+
+- 🚦 **[Configurato o da configurare](status.md)** — Quando un plugin può funzionare
+- 📡 **[Provider di prezzi](../../assets/providers/index.md)** — Quale provider fornisce quali prezzi

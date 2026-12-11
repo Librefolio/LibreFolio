@@ -10,7 +10,11 @@ Per importarli senza contare nulla due volte, scarica **entrambi gli elenchi e c
 
 ## 📤 Esportare dalla banca
 
-Come scaricare i movimenti del conto e i movimenti dei titoli, passo per passo: [Esportare dalla banca](export-from-the-bank.md).
+Scarichi due elenchi dall'home banking, i movimenti del conto e i movimenti dei titoli, per lo stesso periodo.
+
+![Crédit Agricole — esportazione dei movimenti del conto con avviso sul periodo](../../../../static/broker-guides/CreditAgricole/MovimentiContiTotali/03C_CA_ExportMovimentiContiConWarning.png){ style="max-height: 460px; width: auto; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.15);" }
+
+Passo per passo: **[Esportare dalla banca](export-from-the-bank.md)**.
 
 ## 🧺 Carica il set {: #upload-the-set }
 
@@ -33,7 +37,7 @@ LibreFolio cerca lo stesso tipo di operazione, lo stesso importo (al centesimo) 
 
 La data della transazione è sempre la **data operazione** (il giorno in cui è stato impartito l'ordine o è stata registrata la cedola), mai la data valuta; le due possono differire di giorni. La liquidità è quella del tuo conto, quindi non viene aggiunto alcun Deposito o Prelievo automatico.
 
-LibreFolio non tira mai a indovinare: quando due righe potrebbero essere la stessa operazione e non c'è modo di distinguerle, le lascia fuori e lo segnala.
+LibreFolio non tira mai a indovinare: quando due righe potrebbero essere la stessa operazione e non c'è modo di distinguerle, lascia fuori la riga titoli e lo segnala; la riga del conto è liquidità reale, quindi viene comunque importata da sola.
 
 ## 🚫 Righe escluse
 
@@ -42,7 +46,7 @@ Le righe escluse sono elencate negli avvisi dell'importatore con il dettaglio de
 | Motivo | Cosa significa | Cosa fare |
 |:-------|:--------------|:-----------|
 | Nessuna contropartita | L'esportazione del conto copre quel giorno, ma non ha una riga con lo stesso tipo, lo stesso importo al centesimo e la stessa data valuta | Confronta le due righe, oppure inserisci l'operazione manualmente |
-| Ambigua | Più righe potrebbero essere la stessa operazione | Inserisci manualmente i movimenti reali |
+| Ambigua | Più righe potrebbero essere la stessa operazione (viene esclusa solo la riga titoli; la riga del conto è importata come liquidità) | Inserisci manualmente i movimenti reali |
 | Non ancora regolata | La liquidità arriva dopo l'ultimo giorno dell'esportazione del conto | Nulla: la riga arriverà con la prossima importazione |
 | Regolata prima dell'inizio dell'estratto del conto | Nessun file del conto copre il giorno in cui si è mossa la liquidità | Scarica l'elenco del conto per quel periodo, oppure inserisci l'operazione manualmente |
 | Sostituita da un file più recente | Un altro file per gli stessi giorni ha più righe | Nulla |
@@ -54,7 +58,7 @@ Una riga del conto non viene mai esclusa per mancanza di una controparte: è liq
 
 Immagina che il file del conto termini il 30 giugno con un saldo di 1.000,00 e che il successivo inizi il 1° agosto con un saldo iniziale di 900,00. Nulla dice cosa è successo in luglio: luglio è un **buco**.
 
-LibreFolio nota che i saldi differiscono di −100,00 su un periodo che nessun file copre, te lo segnala (**Nessuna esportazione del conto copre 01/07 – 31/07**) e, nel passaggio **Allinea con la banca**, propone una correzione di liquidità di −100,00 al 31/07 (**Dopo il buco**).
+LibreFolio nota che i saldi differiscono di −100,00 su un periodo che nessun file copre, te lo segnala (**Nessuna esportazione del conto copre 01/07 – 31/07**) e, nel passaggio **[Allinea con la banca](../how-to/align-with-the-bank.md)**, propone una correzione di liquidità di −100,00 al 31/07 (**Dopo il buco**).
 
 Cosa fare:
 
@@ -90,15 +94,27 @@ Una verifica che **non corrisponde** non viene mai corretta automaticamente: se 
 | Un rimborso di fondo pagato tramite bonifico senza una riga titoli | Un **Deposito** da completare: la banca indica il denaro, non le quote vendute |
 | Qualsiasi altra operazione | **Deposito** o **Prelievo** in base al segno, elencata in un avviso così puoi verificarla |
 
+**Addebiti collegati alla loro operazione.** Tre addebiti indicano la riga per cui sono stati pagati e sono [collegati](../../form.md#linked-charges) ad essa:
+
+- la ritenuta (`RITENUTA`) di una cedola, a quella cedola;
+- la spesa di stacco cedola (`SPESE STACCO CEDOLA DEL <data>`), all'unica cedola di quel titolo in quella data;
+- l'imposta sulle plusvalenze (`ADDEBITO CAPITAL GAIN … DATA:<data>`), all'unica vendita di quella data: collegata, prende il titolo della vendita e non ti chiede più di assegnarne uno.
+
+Quando nessuna riga corrisponde, o più di una potrebbe (un incasso di quel giorno non ancora risolto ne conta come una), l'addebito resta una **Commissione** o un'**Imposta** a sé, come le altre commissioni e oneri. Addebiti già salvati senza collegamento: [Spese da un'importazione](../../linked-charges/index.md#import).
+
 ## ⚠️ Da sapere
 
 - **Alcune righe richiedono il tuo aiuto** nel passaggio **Correzioni** della procedura guidata ([come funziona](../how-to/extra-steps.md)):
     - operazioni senza quantità e rimborsi di fondi: scegli il tipo, il titolo e la quantità;
-    - operazioni il cui importo può includere interessi maturati e commissioni: aggiungili sotto **Separare il prezzo dagli oneri?**, dalla tua nota di contratto (*nota informativa*);
+    - operazioni il cui importo può includere interessi maturati e commissioni: aggiungili sotto **Separare il prezzo dagli oneri?**, dalla tua nota di contratto (*nota informativa*). Ognuno diventa una **Commissione** o un'**Imposta** (gli interessi maturati sono una **Commissione**) [collegata all'operazione](../../form.md#linked-charges), che resta in attesa sotto di essa nell'editor, dietro il chip **N spese**;
     - oneri che non indicano alcun titolo: assegnali a un titolo, oppure lasciali sul conto.
 - **I titoli vengono abbinati per nome.** L'esportazione dei titoli non fornisce l'ISIN. Una coppia prende l'ISIN della sua riga cedola nell'elenco del conto, quando c'è; abbina gli altri titoli nel pannello **Risolvi asset** di [Revisione](../how-to/review.md).
 - **Importi così come scritti**, nella valuta di ciascuna riga, senza conversione. Le date sono le date operazione.
 - **Messaggi in italiano.** La maggior parte degli avvisi dell'importatore relativi a questi file è in italiano, come il report.
+
+## 🚧 Limitazioni note
+
+- **L'imposta sulle plusvalenze e la sua vendita.** Il collegamento dell'imposta sulle plusvalenze alla vendita della sua data non è ancora stato verificato su estratti reali: controllalo nell'anteprima dell'importazione e, se finisce sulla vendita sbagliata, [apri una issue](https://github.com/Librefolio/LibreFolio/issues).
 
 ## 🔗 Riferimento per sviluppatori
 

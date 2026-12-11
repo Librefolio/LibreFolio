@@ -79,7 +79,7 @@ Deux exemples, avec des chiffres fictifs :
 Les lignes sans commission, les dividendes (déjà nets d'impôt, tels que Fineco les imprime) et les autres
 opérations ne changent pas. Il en va de même pour les rapports sans les colonnes de commission.
 
-**Chaque commission est [liée](../form.md) à l'opération de sa propre ligne** : les
+**Chaque commission est [liée](../form.md#linked-charges) à l'opération de sa propre ligne** : les
 **Frais** d'un achat se placent sous cet **Achat**, ceux d'une vente sous cette **Vente**, et de même
 pour un *Rimborso*, un dividende ou un coupon. Seule la commission d'un *Aumento capitale* reste des
 **Frais** à part, car un **Ajustement** ne peut pas avoir de frais.

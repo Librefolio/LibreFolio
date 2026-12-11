@@ -2,6 +2,11 @@
 
 Il provider Investimento programmato calcola il valore di un asset dal suo piano interessi invece di leggere un prezzo di mercato. Usalo per conti di risparmio, depositi vincolati, prestiti P2P o di crowdfunding e obbligazioni che segui tramite gli interessi maturati. Nell'elenco **Provider** è chiamato **Calcolatore investimento programmato**.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="provider-scheduled-investment" alt="La sezione Provider della finestra dell'asset con il Calcolatore investimento programmato e il piano degli interessi di un'obbligazione"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ## 🔍 Cosa offre
 
 - ✅ **Prezzo attuale** e **storico**, calcolati dal tuo piano interessi: non viene interrogato alcun sito web e lo stesso piano interessi restituisce sempre gli stessi valori.

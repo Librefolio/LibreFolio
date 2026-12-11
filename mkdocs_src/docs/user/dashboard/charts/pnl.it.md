@@ -1,6 +1,6 @@
 # 💰 P&L — il denaro che hai guadagnato {: #pnl-mode }
 
-**P&L** traccia il tuo **P&L totale** (NAV meno capitale versato): quanto denaro ha effettivamente guadagnato il portafoglio dall'inizio. Lo zoom non riavvia il conteggio da zero.
+La vista **P&L** del [grafico Crescita](growth.md) traccia il tuo **P&L totale** (NAV meno capitale versato): quanto denaro ha effettivamente guadagnato il portafoglio dall'inizio. Lo zoom non riavvia il conteggio da zero.
 
 Un secondo interruttore, in alto a sinistra nel grafico, sceglie come disegnarlo (solo icone su un grafico stretto):
 
@@ -12,8 +12,7 @@ Un secondo interruttore, in alto a sinistra nel grafico, sceglie come disegnarlo
 
 ## Linea — P&L accumulato {: #pnl-line }
 
-- La linea è **verde sopra zero e rossa sotto**.
-- Una **linea grigia tratteggiata** segna il P&L del primo giorno visibile: il divario rispetto a essa è quanto hai guadagnato o perso dal bordo sinistro.
+Il divario rispetto alla linea tratteggiata è quanto hai guadagnato o perso dal bordo sinistro del grafico.
 
 <div class="lf-screenshot-carousel" style="margin: 1.5rem 0 2.5rem 0;">
   <div class="lf-screenshot-carousel-item is-active chart-crop-container" alt="Il grafico Crescita del portafoglio in modalità P&L, vista Linea: la linea del P&L totale in verde, la linea grigia tratteggiata al P&L del primo giorno visibile e una linea tratteggiata per ciascun broker">
@@ -21,12 +20,13 @@ Un secondo interruttore, in alto a sinistra nel grafico, sceglie come disegnarlo
   </div>
 </div>
 
-**Linee dei broker.** Con due o più broker nell'ambito, ogni broker riceve una linea tratteggiata e una riga nel tooltip con la sua quota del totale; le quote si sommano al totale ogni giorno. La linea di un broker è il P&L prodotto mentre il valore era presso quel broker: spostare denaro o titoli tra due tuoi broker non è né un guadagno né una perdita, quindi nessuna linea salta quando arriva un trasferimento.
+**Linee dei broker.** Con due o più broker nell'ambito, la linea tratteggiata di ogni broker è la sua quota del totale, e le quote si sommano al totale ogni giorno. La linea di un broker è il P&L prodotto mentre il valore era presso quel broker: spostare denaro o titoli tra due tuoi broker non è né un guadagno né una perdita, quindi nessuna linea salta quando arriva un trasferimento.
 
 - **In transito** — finché il trasferimento non arriva, il valore e le sue variazioni di prezzo o di cambio restano con il broker da cui è partito.
 - **Quote di proprietà diverse** — quando i due broker hanno [quote di proprietà](../../brokers/sharing.md) diverse, la linea ricevente mantiene un gradino il giorno di arrivo: lo stesso gradino mostrato dal totale.
 - **Nessun valore il giorno di arrivo** — se manca un tasso di cambio, oppure il titolo non ha ancora un prezzo e nessun costo è stato registrato al suo arrivo, il salto resta: non si ipotizza nulla. Un titolo senza alcun prezzo si sposta al costo che il broker ricevente registra per esso, il valore che LibreFolio gli attribuisce lì; se parte di ciò che quel broker ha pagato per l'asset era già sconosciuta, è la sua linea a farsi carico del divario.
-- **Broker fuori dalla vista** — nella pagina di un broker, o con il filtro broker attivo, i titoli inviati a o ricevuti da un broker fuori dalla vista contano come capitale al loro valore di mercato in quel giorno — al loro costo se non hanno alcun prezzo — non come guadagno o perdita; il denaro conta come deposito o prelievo. Quando l'altro broker di un trasferimento viene eliminato, la metà rimasta non è più un trasferimento: i titoli diventano una rettifica, conteggiata come capitale al loro costo anziché al loro valore di mercato, e il denaro un deposito o un prelievo (vedi [Modifica o elimina un broker](../../brokers/index.md)). Solo i titoli inviati il cui costo medio richiede un tasso di cambio mancante restano un trasferimento, conteggiato al valore di mercato.
+- **Broker fuori dalla vista** — nella pagina di un broker, o con il filtro broker attivo, i titoli inviati a o ricevuti da un broker fuori dalla vista contano come capitale al loro valore di mercato in quel giorno — al loro costo se non hanno alcun prezzo — non come guadagno o perdita; il denaro conta come deposito o prelievo.
+- **L'altro broker eliminato** — la metà rimasta non è più un trasferimento: i titoli diventano una rettifica, conteggiata come capitale al loro costo anziché al loro valore di mercato, e il denaro un deposito o un prelievo (vedi [Modifica o elimina un broker](../../brokers/index.md)). Solo i titoli inviati il cui costo medio richiede un tasso di cambio mancante restano un trasferimento, conteggiato al valore di mercato.
 
 Con un solo broker, o nella pagina di un broker, viene disegnato solo il totale.
 

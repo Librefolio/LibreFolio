@@ -1,36 +1,96 @@
 # 📧 Cambiar tu correo electrónico {: #email-change }
 
-En cuanto el correo del campo sea una dirección distinta de la actual, aparece un campo **Contraseña actual** justo debajo del campo de correo, con un recordatorio: *Para cambiar tu correo electrónico, introduce tu contraseña actual. Se cerrará la sesión en tus otros dispositivos.* El botón de guardar del correo, y **guardar todo**, permanecen desactivados hasta que la escribas.
+Tu correo electrónico es la vía para recuperar tu cuenta, por lo que una nueva dirección exige tu contraseña actual. Cuando tu instancia
+puede enviar correos con enlaces, también espera a que la confirmes desde la nueva dirección.
 
-- **Contraseña incorrecta**: la pestaña indica *La contraseña actual es incorrecta*. Tu nuevo correo permanece en su campo y solo se vacía la contraseña: vuelve a escribirla y guarda.
-- **Contraseñas incorrectas, una y otra vez**: las contraseñas incorrectas introducidas aquí y los inicios de sesión fallidos con tu nombre de usuario desde la misma dirección se cuentan juntos. Cuando se acumulan 10 intentos fallidos en 15 minutos, el cambio se rechaza incluso con la contraseña correcta, y tampoco se permite iniciar sesión con tu nombre de usuario desde esa dirección, durante un máximo de 15 minutos. La pestaña indica entonces *Demasiadas contraseñas incorrectas: espera unos minutos e inténtalo de nuevo.*, y conserva tanto tu nuevo correo como la contraseña que escribiste: vuelve a guardar cuando termine la espera.
-- **Correo rechazado por otro motivo**, por ejemplo porque otra cuenta ya lo usa, como su correo o como su nombre de usuario, incluso con otras mayúsculas: la pestaña muestra el motivo y vuelve a aparecer tu correo actual.
-- **Correo guardado** (en una instancia que no puede enviar correos con enlaces; cuando puede, consulta [Confirmar la nueva dirección](#email-change-verified) más abajo, donde la dirección espera tu confirmación): sigues con la sesión iniciada en este dispositivo. Se cierra la sesión en todos los demás dispositivos conectados a tu cuenta, que tendrán que iniciarla de nuevo. Cualquier enlace de restablecimiento de contraseña que se te haya enviado antes del cambio deja de funcionar, incluso uno que siga esperando en tu buzón antiguo.
-- **Un correo a cada dirección**: cuando tu instancia puede enviar correos, LibreFolio escribe a la dirección que tenías antes para informarte del cambio, y a tu nueva dirección para confirmar que ahora es la de tu cuenta. El primero no muestra nada de la nueva dirección e indica qué hacer si no has hecho el cambio; el segundo no muestra nada de la antigua. Si alguno no llega, revisa también la carpeta de spam.
-- **Solo han cambiado las mayúsculas**, como `Anna@example.com` en lugar de `anna@example.com`: sigue siendo tu dirección, así que la pestaña no pide contraseña, la guardas de inmediato, no se cierra la sesión en ningún dispositivo y sigue verificada. Solo se comparan así las letras de la A a la Z; las letras acentuadas no: `Émile@example.com` y `émile@example.com` son dos direcciones diferentes.
+---
+
+## 🔑 Introduce la nueva dirección y tu contraseña {: #type-password }
+
+1. Desbloquea la pestaña [Perfil](index.md) y escribe la nueva dirección en **Correo electrónico**.
+2. Aparece debajo un campo **Contraseña actual**: *Para cambiar el correo electrónico, introduce tu contraseña actual. Se cerrará la sesión en tus otros
+   dispositivos.* Escribe tu contraseña; hasta entonces, el botón de guardado del correo y **guardar todo** permanecen
+   deshabilitados.
+3. Guarda.
+
+| La pestaña dice | Qué hacer |
+|---|---|
+| *La contraseña actual es incorrecta* | Tu nuevo correo permanece en su campo y la contraseña se vacía: vuelve a escribirla y guarda |
+| *Demasiadas contraseñas incorrectas: espera unos minutos e inténtalo de nuevo.* | Las contraseñas incorrectas introducidas aquí y los inicios de sesión fallidos con tu nombre de usuario desde la misma dirección cuentan para el mismo límite: tras 10 intentos en 15 minutos, ambos se rechazan durante un máximo de 15 minutos. Ambos campos conservan lo que escribiste: vuelve a guardar cuando termine la espera |
+| Otro motivo, como una dirección que ya usa otra cuenta (como su correo electrónico o su nombre de usuario, sin importar las mayúsculas) | Tu correo actual vuelve a aparecer |
+
+??? info "Solo han cambiado las mayúsculas"
+
+    `Anna@example.com` en lugar de `anna@example.com` sigue siendo tu dirección: no se pide contraseña, el cambio se guarda al instante, no se
+    cierra la sesión en ningún dispositivo y la dirección sigue verificada. Solo las letras de la A a la Z coinciden de esta forma: `Émile@example.com`
+    y `émile@example.com` son dos direcciones diferentes.
+
+---
 
 ## ✅ Confirmar la nueva dirección {: #email-change-verified }
 
-Cuando tu instancia puede enviar correos con enlaces, una nueva dirección **no se usa hasta que la confirmes**: quienquiera que escriba una dirección, esta debe ser accesible, y debes ser tú quien la abra. (Sin el correo configurado, la dirección cambia de inmediato, como se describe arriba.)
+Cuando tu instancia puede enviar correos con enlaces, una nueva dirección **no se usa hasta que la confirmes**: debe poder recibir correo y debes ser tú quien la abra.
 
-1. Guarda la nueva dirección con tu contraseña actual, como se describe arriba. Tu cuenta conserva su correo actual y sigues con la sesión iniciada en todos los dispositivos. Aparece un cuadro azul bajo la fila **Correo electrónico** con la dirección pendiente, **escrita por completo** (para que se vea cualquier error tipográfico), la fecha de caducidad de su enlace y dos botones: **Enviar de nuevo** y **Cancelar la solicitud**. Una notificación emergente indica a dónde se envió el enlace.
-2. LibreFolio envía por correo un enlace, válido durante **24 horas**, a la **nueva** dirección, y un aviso a la dirección que tienes ahora de que se ha solicitado un cambio. El aviso no dice nada de la nueva dirección e indica que cambies tu contraseña si no has sido tú.
-3. Abre el enlace y pulsa **Confirmar la nueva dirección**. La dirección pasa a ser aquella a la que se envió el enlace, ya verificada. **Sigues con la sesión iniciada en el navegador donde has confirmado**: LibreFolio abre tu Perfil con un mensaje de que la dirección ha cambiado. Se cierra la sesión en todos los demás dispositivos conectados a tu cuenta, que deberán iniciarla de nuevo con la nueva dirección.
+1. Guarda la nueva dirección con tu contraseña actual. Tu cuenta conserva su correo actual y la sesión sigue iniciada
+   en todas partes. Un cuadro azul bajo **Correo electrónico** muestra la dirección pendiente, **escrita por completo** para que se vea cualquier error tipográfico, cuándo caduca su
+   enlace, **Enviar de nuevo** y **Cancelar la solicitud**.
+2. LibreFolio envía un enlace por correo electrónico, válido durante **24 horas**, a la **nueva** dirección. La dirección que tienes ahora recibe un aviso de que
+   se solicitó un cambio, sin ningún dato de la nueva dirección, y la recomendación de cambiar tu contraseña si no fuiste tú.
+3. Abre el enlace y pulsa **Confirmar la nueva dirección**. LibreFolio abre tu Perfil con la nueva dirección, ya
+   verificada. La sesión permanece iniciada en ese navegador; se cierra la sesión en todos los demás dispositivos.
 
-**El enlace solo confirma desde dentro de tu cuenta.** En cuanto se abre, antes de cualquier clic, la página comprueba el enlace sin usarlo y muestra qué puede hacer ese navegador con él:
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="profile-email-pending"
+         alt="La pestaña Perfil con un cambio de dirección pendiente: bajo Correo electrónico, la dirección actual, y un cuadro azul Pendiente de confirmación con la nueva dirección completa, la hora a la que caduca su enlace y los botones Enviar de nuevo y Cancelar la solicitud">
+</div>
 
-- **Sesión iniciada con la cuenta que solicitó el cambio**: aparece el botón **Confirmar la nueva dirección**, y basta con un clic.
-- **Sin sesión iniciada** (una ventana privada, otro navegador): la página te pide que inicies sesión con la cuenta que solicitó el cambio, y su botón abre el inicio de sesión. Una vez iniciada la sesión, vuelves a la página, donde un clic confirma.
-- **Otra cuenta con la sesión iniciada en ese navegador**: la página indica que el enlace pertenece a otra cuenta, sin decir nunca cuál, y que nada ha cambiado. Su botón cierra la sesión de esa cuenta y abre el inicio de sesión, para que la cuenta correcta pueda iniciar sesión y volver.
-- **Un enlace que ya no funciona** (la solicitud se canceló o se sustituyó, el enlace ya se usó o ha caducado, o está incompleto): la página lo indica de inmediato, sin botón **Confirmar la nueva dirección** y con un enlace para volver al inicio de sesión. Nada ha cambiado: solicita el cambio de nuevo desde tu Perfil.
+### 🔗 Qué muestra la página del enlace {: #link-page }
 
-Alguien que reciba el enlace por error no puede hacer nada con él: sin tu cuenta no confirma nada, y el enlace sigue siendo válido para ti. Un programa de correo que abra por sí solo los enlaces de un mensaje tampoco confirma nada: solo lo hace el clic en **Confirmar la nueva dirección**.
+La confirmación mediante el enlace solo funciona desde dentro de tu cuenta. En cuanto se abre, antes de cualquier clic, la página comprueba el enlace
+sin usarlo:
 
-- **Enviar de nuevo**: un nuevo enlace a la misma dirección, con una nueva caducidad; el enlace anterior deja de funcionar una vez enviado el nuevo correo. Con al menos 60 segundos de diferencia, y como máximo 5 correos de confirmación por hora.
-- **Cancelar la solicitud**: el enlace deja de funcionar y tu dirección se mantiene como está. La solicitud también se cancela al cambiar o restablecer tu contraseña, al desactivar la cuenta, al solicitar otra dirección y cuando un administrador revoca el enlace desde la pestaña Usuarios.
-- **Si no se envía**: la pestaña lo indica (*No se pudo enviar el correo*, o que la instancia no puede enviar correos ahora, o que se solicitaron demasiados) y tu dirección no cambia, sin nada pendiente. LibreFolio nunca recurre a cambiar la dirección sin la confirmación.
-- **Si la dirección se ocupó mientras tanto**: el enlace deja de funcionar, y *Este enlace ya no funciona* aparece cuando pulsas **Confirmar la nueva dirección**.
+| En ese navegador | La página muestra |
+|---|---|
+| La cuenta que solicitó el cambio tiene la sesión iniciada | **Confirmar la nueva dirección**: basta con un clic |
+| Nadie tiene la sesión iniciada (una ventana privada, otro navegador) | Un botón para iniciar sesión con esa cuenta; vuelves a la página, donde un clic confirma |
+| Otra cuenta tiene la sesión iniciada | Que el enlace pertenece a otra cuenta, pero nunca indica cuál. Su botón cierra la sesión de esa cuenta y abre el inicio de sesión |
+| El enlace ya no funciona: cancelado, reemplazado, usado, caducado o incompleto | Que no funciona, con la opción de volver al inicio de sesión. Nada ha cambiado: solicítalo de nuevo desde tu Perfil |
 
-!!! info "Por qué se pide tu contraseña"
+Así, quien reciba el enlace por error no puede hacer nada con él, y el enlace sigue siendo válido para ti. Un programa de correo que
+abre enlaces por sí solo tampoco confirma nada: solo lo hace el clic en **Confirmar la nueva dirección**.
 
-    Tu dirección de correo electrónico es la vía de recuperación de tu cuenta: un enlace de restablecimiento de contraseña enviado allí permite a quien lo lea elegir una nueva contraseña. Sin esta comprobación, alguien con un momento dentro de tu sesión abierta (un ordenador desbloqueado, una cookie de sesión robada) podría poner su propia dirección en tu cuenta y quedarse con ella para siempre. Sin tu contraseña, no puede cambiar la dirección.
+### ⏳ Mientras la dirección espera {: #while-waiting }
+
+- **Enviar de nuevo**: un nuevo enlace, con una nueva caducidad; el anterior deja de funcionar en cuanto se envía el nuevo correo. Deben pasar al menos
+  60 segundos entre envíos; como máximo, 5 correos de confirmación por hora.
+- **Cancelar la solicitud**: el enlace deja de funcionar y tu dirección se mantiene.
+- La solicitud también se cancela cuando cambias o restableces tu contraseña, desactivas la cuenta o solicitas otra
+  dirección, y cuando un administrador revoca el enlace desde la pestaña Usuarios.
+- **Si el correo no se envía**: la pestaña indica por qué (*No se pudo enviar el correo*, el servicio de correo no está disponible en este momento, se solicitaron demasiados correos).
+  Tu dirección no cambia y no queda nada pendiente: LibreFolio nunca la cambia sin la confirmación.
+- **Si la dirección se ocupa mientras tanto**: aparece *Este enlace ya no funciona* cuando pulsas **Confirmar la nueva dirección**.
+
+---
+
+## 📬 Una vez cambiada la dirección {: #changed }
+
+Sin enlaces por correo, la dirección cambia en cuanto guardas; con ellos, cuando confirmas. Después:
+
+- la sesión permanece iniciada en el dispositivo donde lo hiciste; se cierra la sesión en todos los demás dispositivos;
+- cualquier enlace de restablecimiento de contraseña enviado antes del cambio deja de funcionar, incluso uno que siga esperando en tu buzón antiguo;
+- cuando tu instancia puede enviar correos, la dirección antigua recibe un aviso del cambio, sin ningún dato de la nueva, y
+  qué hacer si no fuiste tú; la nueva dirección recibe una confirmación de que ya pertenece a tu cuenta, sin ningún dato de la antigua. Si no llega alguno de los dos,
+  revisa también la carpeta de spam.
+
+!!! info "Por qué tu contraseña"
+
+    Un enlace de restablecimiento de contraseña enviado a tu dirección permite a quien lo lea elegir una nueva contraseña. Sin esta comprobación,
+    alguien que tenga acceso momentáneo a tu sesión abierta (un ordenador desbloqueado, una cookie de sesión robada) podría poner su
+    propia dirección en tu cuenta y conservarla para siempre.
+
+---
+
+## 🔗 Relacionados
+
+- 🔑 **[Cambiar contraseña](password.md)** — El mismo límite para contraseñas incorrectas
+- 📬 **[Si LibreFolio te pide que confirmes tu correo electrónico](../../getting-started/register.md#verify-email)** — Confirmar una dirección al registrarte

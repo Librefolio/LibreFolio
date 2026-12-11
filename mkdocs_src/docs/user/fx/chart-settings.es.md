@@ -40,20 +40,20 @@ En **Rentabilidad móvil**, la vista previa dibuja la rentabilidad móvil del ti
 
 ## 🎨 Apariencia
 
-| Ajuste | Qué hace |
-|---------|--------------|
-| **Colores de línea base** | Verde por encima y rojo por debajo del inicio del periodo, con una línea base discontinua. Se aplica a las tarjetas de las listas, a las páginas de detalle y a la vista previa |
-| **Relleno de área** | Degradado bajo la línea |
-| **Líneas de cuadrícula** | Cuadrícula horizontal discontinua |
-| **Degradado de datos obsoletos** | Atenúa los días sin un valor nuevo, que repiten uno anterior |
-| **Forma de la línea** | Cómo une el gráfico sus puntos: **Segmentos**, **Escalones** o **Curva suave**. Esta fila está en el panel de apariencia integrado de las páginas de detalle, solo para ese gráfico; la forma de cada gráfico es una preferencia de tu configuración de usuario |
+| Ajuste | Qué hace | Predeterminado |
+|---------|--------------|---------|
+| **Colores de línea base** | Verde por encima y rojo por debajo del inicio del periodo, con una línea base discontinua. Se aplica a las tarjetas de las listas, a las páginas de detalle y a la vista previa | Activado |
+| **Relleno de área** | Degradado bajo la línea | Activado |
+| **Líneas de cuadrícula** | Cuadrícula horizontal discontinua | Activado |
+| **Degradado de datos obsoletos** | Atenúa los días sin un valor nuevo, que repiten uno anterior | Activado |
+| **Forma de la línea** | Cómo une el gráfico sus puntos: **Segmentos**, **Escalones** o **Curva suave**. Esta fila está en el panel de apariencia integrado de las páginas de detalle, solo para ese gráfico; la forma de cada gráfico es una preferencia de tu configuración de usuario | **Segmentos** |
 
 ### 📏 Rangos de ejes
 
 **Escala del eje Y** tiene una fila por cada eje del gráfico: el eje principal (el tipo de cambio, o el porcentaje en la vista %) y uno por cada escala de indicador, como el **eje RSI**. Los indicadores que comparten una escala comparten una fila.
 
-- **Automático** ajusta los datos de ese eje.
-- **Incluir 0** ajusta los datos y también muestra el cero.
+- **Automático** ajusta los datos de ese eje. **Predeterminado** en el eje principal en la vista **Abs**.
+- **Incluir 0** ajusta los datos y también muestra el cero. **Predeterminado** en el eje principal en la vista **%**.
 - **Personalizado** usa los valores **Min** y **Max** que introduzcas.
 
 Las vistas **Abs** y **%** mantienen rangos separados: cambia la vista previa a **%** para establecer el del porcentaje.
