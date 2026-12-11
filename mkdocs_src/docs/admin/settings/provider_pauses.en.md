@@ -11,10 +11,8 @@ LIBREFOLIO_PROVIDER_COOLDOWN_BASE_SECONDS=60
 LIBREFOLIO_PROVIDER_COOLDOWN_MAX_SECONDS=3600
 ```
 
-| Variable | Default | What it does |
-| --- | --- | --- |
-| `LIBREFOLIO_PROVIDER_COOLDOWN_BASE_SECONDS` | `60` | The first pause, in seconds, doubled at each refusal in a row: a whole number from `0` to `86400` (one day). `0` turns the pauses off. |
-| `LIBREFOLIO_PROVIDER_COOLDOWN_MAX_SECONDS` | `3600` | The longest pause the doubling reaches, in seconds: a whole number from `1` to `86400`, not below the first pause while the pauses are on. A provider's `Retry-After` may still ask for more, up to one day. |
+What each one accepts: [`LIBREFOLIO_PROVIDER_COOLDOWN_BASE_SECONDS`](../configuration/providers.md#librefolio-provider-cooldown-base-seconds)
+and [`LIBREFOLIO_PROVIDER_COOLDOWN_MAX_SECONDS`](../configuration/providers.md#librefolio-provider-cooldown-max-seconds).
 
 Restart LibreFolio. With Docker Compose, run `docker compose up -d`.
 

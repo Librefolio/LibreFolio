@@ -10,7 +10,7 @@ The first pause of a price provider that answers «too many requests» (HTTP 429
 
 ## `LIBREFOLIO_PROVIDER_COOLDOWN_MAX_SECONDS` {: #librefolio-provider-cooldown-max-seconds }
 
-The longest pause the doubling reaches: a whole number of seconds from `1` to `86400`, not below the first pause while the pauses are on.
+The longest pause the doubling reaches: a whole number of seconds from `1` to `86400`, not below the first pause while the pauses are on. A provider's `Retry-After` may still ask for more, up to one day. See [How Long a Pause Lasts](../settings/provider_pauses.md#provider-pauses-length).
 
 **Default**: `3600`.
 

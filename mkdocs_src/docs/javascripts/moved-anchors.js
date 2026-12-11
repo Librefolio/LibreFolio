@@ -234,20 +234,25 @@
         "sending-errors": "email_troubleshooting/sending"
     },
     "service_exposure": {
-        "3-startup-and-approval": "service_exposure_funnel/multi_funnel",
+        "3-startup-and-approval": "service_exposure_funnel/multi_funnel/start",
         "enabling-funnel-and-acls-on-the-console": "service_exposure_funnel",
         "level-3-public-https-address-with-tailscale-funnel": "service_exposure_funnel",
         "level-4-multi-funnel-with-docker-sidecars": "service_exposure_funnel/multi_funnel",
-        "step-1-prepare-the-folder-and-the-script": "service_exposure_funnel/multi_funnel",
+        "step-1-prepare-the-folder-and-the-script": "service_exposure_funnel/multi_funnel/prepare",
         "step-1-start-the-funnel-on-the-server": "service_exposure_funnel",
         "step-2-approve-and-wait-for-propagation": "service_exposure_funnel",
-        "step-2-configure-docker-compose": "service_exposure_funnel/multi_funnel"
+        "step-2-configure-docker-compose": "service_exposure_funnel/multi_funnel/compose"
     },
     "service_exposure_funnel": {
-        "3-startup-and-approval": "service_exposure_funnel/multi_funnel",
+        "3-startup-and-approval": "service_exposure_funnel/multi_funnel/start",
         "level-4-multi-funnel-with-docker-sidecars": "service_exposure_funnel/multi_funnel",
-        "step-1-prepare-the-folder-and-the-script": "service_exposure_funnel/multi_funnel",
-        "step-2-configure-docker-compose": "service_exposure_funnel/multi_funnel"
+        "step-1-prepare-the-folder-and-the-script": "service_exposure_funnel/multi_funnel/prepare",
+        "step-2-configure-docker-compose": "service_exposure_funnel/multi_funnel/compose"
+    },
+    "service_exposure_funnel/multi_funnel": {
+        "3-startup-and-approval": "service_exposure_funnel/multi_funnel/start",
+        "step-1-prepare-the-folder-and-the-script": "service_exposure_funnel/multi_funnel/prepare",
+        "step-2-configure-docker-compose": "service_exposure_funnel/multi_funnel/compose"
     },
     "settings": {
         "1-unlock-the-tab": "settings/change",

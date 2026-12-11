@@ -7,14 +7,34 @@ It is meant for installs made with a script or Docker
 Compose. Without these variables nothing changes, and the first account registered becomes the administrator
 ([Who Can Sign Up](../settings/registration.md)).
 
-| Variable | Default | What it does |
-| --- | --- | --- |
-| `LIBREFOLIO_ADMIN_EMAIL` | _not set_ | The email address of the administrator. Setting it turns the initial administrator on. |
-| `LIBREFOLIO_ADMIN_USERNAME` | `admin` | The administrator's username: 3 to 50 characters, without `@`, as at registration. |
-| `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` | _not set_ | Optional: the token of the setup link, for a script that delivers the link itself. 32 to 200 characters, only letters, digits and `-` `.` `_` `~`, such as the output of `openssl rand -hex 32`.<br>`LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` reads it from a file instead ([Secrets](../configuration_secrets/secrets.md#secrets)). Not set: LibreFolio generates it. |
+## 🔧 The Variables {: #variables }
+
+### `LIBREFOLIO_ADMIN_EMAIL` {: #librefolio-admin-email }
+
+The email address of the administrator. Setting it turns the initial administrator on.
+
+**Default**: not set.
+
+### `LIBREFOLIO_ADMIN_USERNAME` {: #librefolio-admin-username }
+
+The administrator's username: 3 to 50 characters, without `@`, as at registration.
+
+**Default**: `admin`.
+
+### `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` {: #librefolio-admin-bootstrap-token }
+
+Optional: the token of the setup link, for a script that delivers the link itself. See
+[Secrets](../configuration_secrets/secrets.md#secrets).
+
+**Default**: not set: LibreFolio generates it.
+
+32 to 200 characters, only letters, digits and `-` `.` `_` `~`, such as the output of `openssl rand -hex 32`.
+`LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` reads it from a file instead.
 
 An empty value counts as not set. Spaces around the email and the username do not matter; the token is used
 exactly as written, so a space in it, even at the end, makes it unusable.
+
+## ▶️ Set It Up {: #set-up }
 
 **Where**: in LibreFolio's `.env`, before the instance's first start.
 
