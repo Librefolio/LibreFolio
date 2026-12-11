@@ -63,23 +63,6 @@ Par exemple, $A$ reçoit un dépôt de 1,000 USD au jour 0 à 0.90 EUR par USD (
 - **Paires sur un même courtier.** Deux jambes chez le même courtier, comme une conversion de devise au sein d'un même compte, n'ont besoin d'aucun flux : la valeur ne quitte jamais la ligne.
 - **Paires d'ADJUSTMENT.** Ce ne sont pas des paires internes : chaque jambe suit sa propre règle (voir le tableau ci-dessus). Le capital du destinataire augmente du coût que sa jambe ajoute ; la jambe de l'expéditeur n'a pas de valeur, donc son capital ne bouge pas et elle réalise une perte égale à son PRU ([Ajustements sortants](outgoing-adjustments.md#outgoing-adjustments)). Avec la configuration de l'exemple ci-dessous et les deux jambes au jour 2, la jambe reçue à un coût de 10 : la ligne de $A$ chute à $-100$ et celle de $B$ affiche $+20$, donc le TotalPnL passe de $+20$ à $-80$. Pour déplacer des unités entre deux courtiers sans cette perte, liez les deux ajustements en une paire TRANSFER.
 
-## 🔍 Vues filtrées
-
-Dans une vue ne contenant que certains courtiers, une jambe TRANSFER dont l'autre jambe est hors de $S$ — ou manquante, ou jamais liée — ne peut pas former de paire interne. Elle constitue du capital en nature à la valeur de marché à sa propre date : $+\mathrm{MV}$ pour les titres reçus, $-\mathrm{MV}$ pour les titres envoyés, à la quote-part de ce courtier — au coût pour un titre sans aucun prix, comme ci-dessus — et rien si le titre ne peut pas être valorisé ce jour-là. Contrairement à un flux interne, elle déplace la CapitalBaseline de la vue, donc le TotalPnL, le ROI, le TWRR et le MWRR de la vue la traitent comme du capital, à l'image d'un ADJUSTMENT en nature. Une jambe CASH\_TRANSFER ou FX\_CONVERSION dans la même position est de la trésorerie externe à hauteur de son montant, comme un dépôt ou un retrait, et elle déplace les [poches de trésorerie](../cash-pools.md#three-pool-cash-model) comme le ferait ce dépôt ou ce retrait : la répartition de la trésorerie de la vue entre capital apporté et rendements générés, ainsi que le financement de ses achats ultérieurs, la suivent.
-
-Lorsque le courtier détenant l'autre jambe est supprimé, la jambe restante devient ce qui reste après la séparation de la paire, et les jambes laissées par les anciennes versions sont converties de la même manière au démarrage : les titres deviennent un ADJUSTMENT — une jambe reçue en capital en nature au coût lorsqu'elle porte un coût de base (tableau ci-dessus), et non plus à la valeur de marché ; une jambe envoyée devient un ADJUSTMENT sortant sans valeur, qui réalise une perte égale au coût de ses unités ([Ajustements sortants](outgoing-adjustments.md#outgoing-adjustments)) — et les liquidités deviennent un DEPOSIT ou un WITHDRAWAL. Les lignes converties suivent les mêmes règles dans toutes les vues, y compris la vue complète.
-
-Comparaison entre la vue propre d'un courtier et la vue combinée :
-
-- **Le destinataire seul correspond à sa ligne combinée.** Dans la vue propre de $B$, les titres reçus constituent du capital à leur valeur de marché à $t_{arr}$, qui est le $X$ de la vue combinée. Cela vaut avec des quote-parts égales et un prix que les deux vues peuvent voir : un prix qui provient uniquement de transactions chez $A$ n'est pas visible dans la vue propre de $B$.
-- **L'expéditeur seul perd les variations en transit.** Dans la vue propre de $A$, son capital baisse le jour du départ de $s_A \cdot V(t_{dep})$, tandis que dans la vue combinée, la valeur reste chez $A$ jusqu'à son arrivée.
-
-En notant $\mathrm{PnL}_A^{(S)}$ la ligne de $A$ dans la vue de périmètre $S$, à partir du jour de départ :
-
-$$
-\mathrm{PnL}_A^{(A)}(t) = \mathrm{PnL}_A^{(A,B)}(t) - s_A\bigl[V(\min(t, t_{arr})) - V(t_{dep})\bigr]
-$$
-
 ## 📦 Exemple — Titres en transit
 
 Tous les montants sont en EUR, quote-parts 100 %. $A$ reçoit un dépôt de 100 et achète 10 unités à 10 au jour 0. Le prix est de 10, 11, 12, 13, 14, 15 aux jours 0 à 5. $A$ envoie les 10 unités au jour 1, et $B$ les reçoit au jour 3.
@@ -123,4 +106,3 @@ $A$ reçoit un dépôt de 5,000. Plus tard, $A$ envoie 1,000 à $B$, les deux ja
 | Sans le flux | 4,000 | 5,000 | −1,000 | 1,000 | 0 | +1,000 | 0 |
 
 La dernière ligne correspond au même transfert lu sans le flux interne : le mouvement apparaît comme une perte pour $A$ et un gain pour $B$. Avec $B$ détenu à 50 %, l'écart de −500 est le résidu $(s_B - s_A)\,V = (0.5 - 1) \times 1{,}000$, et le TotalPnL le présente aussi.
-

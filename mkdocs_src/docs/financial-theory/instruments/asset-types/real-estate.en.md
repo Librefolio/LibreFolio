@@ -38,14 +38,14 @@ family's residual — is the safe choice; the price is that, in the
 
 ## 📊 How It Works
 
-### 🏗️ Real Estate Crowdfunding — `CROWDFUND_REAL_ESTATE`
+### ![](../../../static/icons/asset-types/crowdfunding-real-estate.png){: width="24" style="vertical-align: middle;" } Real Estate Crowdfunding — `CROWDFUND_REAL_ESTATE`
 
 1. A platform lists a real estate project needing funding
 2. Multiple investors contribute small amounts (€500–€10,000 typical)
 3. The project pays interest on the invested capital
 4. At maturity, the principal is returned (if the project succeeds)
 
-### 💸 P2P Lending — `CROWDFUND`
+### ![](../../../static/icons/asset-types/crowdfunding.png){: width="24" style="vertical-align: middle;" } P2P Lending — `CROWDFUND`
 
 1. Borrowers — consumers or businesses — request loans through a platform
 2. Investors fund portions of loans

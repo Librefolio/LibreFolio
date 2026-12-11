@@ -50,7 +50,7 @@ the icon of the base type the subtype contains; the money market ETF, which cont
 borrows the liquidity icon. Wherever LibreFolio draws the type icon, a subtype shows its composite —
 an asset with a custom icon keeps its own.
 
-### 📦 ETF Family {: #etf-family }
+### ![](../../../static/icons/asset-types/etf.png){: width="24" style="vertical-align: middle;" } ETF Family {: #etf-family }
 
 | | Type | Code | Contains | Rolls up to |
 |:---:|:---|:---|:---|:---|
@@ -64,7 +64,7 @@ an asset with a custom icon keeps its own.
 
 The instrument itself is described on the [ETFs](etfs.md) page.
 
-### 🤝 Crowdfunding Family {: #crowdfunding-family }
+### ![](../../../static/icons/asset-types/crowdfunding.png){: width="24" style="vertical-align: middle;" } Crowdfunding Family {: #crowdfunding-family }
 
 | | Type | Code | Contains | Rolls up to |
 |:---:|:---|:---|:---|:---|

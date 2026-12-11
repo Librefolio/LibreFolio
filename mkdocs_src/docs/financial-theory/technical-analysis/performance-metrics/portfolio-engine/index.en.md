@@ -22,15 +22,19 @@ The replay is the only pass over time: every state it returns is read off the sa
 
 | Section | Page |
 |---|---|
+| §1 | [Notation and Sets](#1-notation-and-sets), below |
 | §2–§4 | [Valuation and Position State](position-state.md) |
 | §5 | [Portfolio Aggregation](portfolio-aggregation.md) |
 | §6 | [Three-Pool Cash Model](cash-pools.md) |
 | §7–§8 | [Period Contribution and Realized Gain/Loss](period-contribution.md) |
 | §9 | [One Daily Replay](daily-replay.md) |
+| §10 | [Performance Metrics (Layer 2)](#10-performance-metrics-layer-2), below |
 
 ---
 
-## 📐 1. Notation and Sets {: #1-notation-and-sets }
+## 📐 Notation and Sets {: #1-notation-and-sets }
+
+*§1 of the model.*
 
 | Symbol | Meaning |
 |--------|---------|
@@ -45,7 +49,9 @@ The replay is the only pass over time: every state it returns is read off the sa
 
 ---
 
-## 📐 10. Performance Metrics (Layer 2) {: #10-performance-metrics-layer-2 }
+## 📐 Performance Metrics (Layer 2) {: #10-performance-metrics-layer-2 }
+
+*§10 of the model.*
 
 Computed **after** daily states, as a separate pass:
 

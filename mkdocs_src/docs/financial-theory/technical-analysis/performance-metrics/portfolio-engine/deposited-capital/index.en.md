@@ -58,6 +58,7 @@ These rows move value without cash: they are capital, not profit or loss. An out
 
 - 📤 [Outgoing Adjustments](outgoing-adjustments.md) — units that leave with no value
 - 🔀 [Transfers in the Broker Lines](broker-lines.md) — one capital and one PnL per broker
+- 🔍 [Filtered Views](filtered-views.md) — a transfer leg whose other leg is outside the selected brokers
 - 📊 [Three-Pool Cash Model](../cash-pools.md) — how much of the cash is capital, how much returns
 - 💼 [NAV](../nav.md) — the other term in Total PnL
 - 📊 [Period PnL](../period-pnl/index.md) — windowed version
