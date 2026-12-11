@@ -39,7 +39,9 @@ When a start found a restore waiting without applying it, one more line says why
 - `⚠️ It was confirmed for another data directory (<path>): this one does not apply it (other_data_directory)`: the server found its data directory under a different path than the one of the confirmation, for example a copy of the data directory. Drop it with `--cancel`, then run `backup restore` where the server runs.
 - `⚠️ At the last start another server process was serving the data directory: restart the whole server to apply it (server_running)`: a worker restarted while the others were serving (`--workers`), or another server on the same data directory. Restart the whole server.
 - `⚠️ The hosting provider blocked this instance: the restore waits until it is unblocked (instance_blocked)`: the instance is blocked by its hosting provider. The line also shows when the block is found by the command itself, not only at the last start.
-- On a managed instance, the owner's account of the restore has its own line: `✉️ The owner's account is set: a link to choose its password went to the owner's address`, `🔑 The owner's account kept its password and its open sessions (restore from the hosting panel)`, or, when it failed, `❌ The owner's account could not be set (<cause>)`: `backup pending --recover owner` tries again. With no account to take, `⚠️ No owner was assigned at the restore` says to name one with `./dev.py user reassign-owner <username>`.
+- On a managed instance, the owner's account of the restore has its own line: `✉️ The owner's account is set: a link to choose its password went to the owner's address`, or `🔑 The owner's account kept its password and its open sessions (restore from the hosting panel)`.
+    - When it failed, `❌ The owner's account could not be set (<cause>)`: `backup pending --recover owner` tries again.
+    - With no account to take, `⚠️ No owner was assigned at the restore` says to name one with `./dev.py user reassign-owner <username>`.
 
 | Code | `<reason>` | What to do |
 | --- | --- | --- |
@@ -52,6 +54,18 @@ A rollback also removes the restored data and the copy: to try again, run `backu
 
 ## 🧩 An Unreadable Restore State {: #backup-pending-unreadable }
 
+```mermaid
+flowchart LR
+    U["State unreadable"] --> Q{"reason"}
+    Q -- io --> P["Give .restore/ back<br/>to LibreFolio's user"]
+    P --> A["backup pending<br/>again"]
+    Q -- not_a_file<br/>invalid --> S["Stop LibreFolio"]
+    S --> R["--recover previous"]
+    R --> N["Start LibreFolio,<br/>or restore again"]
+```
+
+A permission problem is often fixed in place; anything else means LibreFolio cannot trust what it wrote, so it goes back to the data it kept.
+
 The state of the restore, `.restore/restore.json`, can become unreadable: owner or permissions changed, a disk error, a link or a folder in its place, content LibreFolio did not write. A restore may have stopped half way, and LibreFolio does not know which data it holds. `backup pending` says so and exits with `1`:
 
 ```text
@@ -61,16 +75,25 @@ The state of the restore, `.restore/restore.json`, can become unreadable: owner 
 👉 Stop LibreFolio, then run ./dev.py backup pending --recover previous: it puts the data of before back.
 ```
 
-`<reason>` is `io` (the file system refuses it: give `.restore/` and its files back to the user that runs LibreFolio, then run `backup pending` again, which may be enough), `not_a_file` or `invalid`. While the state cannot be read, no checked copy is removed, neither by the server's clean-up nor by Settings › Administration › Backup, and no restore can be confirmed.
+`<reason>` is `io` (the file system refuses it: give `.restore/` and its files back to the user that runs LibreFolio, then run `backup pending` again, which may be enough), `not_a_file` or `invalid`.
 
-**`--recover previous`**, with LibreFolio stopped, puts the data of before back from the folders: each folder kept in `.restore/previous/` returns to its place, and the one it replaces goes to `.restore/failed/`. A completed restore kept no former data: its data stays. The unreadable state is kept as `.restore/restore.json.unreadable-<date>` for a look, and never read again. Then start LibreFolio on the data of before, or restore a backup again with `backup restore`. With LibreFolio running it stops with `(restore_in_use)`, exit code `5`; with no restore state, `(restore_nothing_to_recover)`, exit code `3`; with a readable state, `(choice_not_valid)`, exit code `4` ([For Scripts](pending_scripts.md#backup-pending-json)). Run twice, the second run changes nothing.
+While the state cannot be read, no checked copy is removed, neither by the server's clean-up nor by Settings › Administration › Backup, and no restore can be confirmed.
+
+**`--recover previous`**, with LibreFolio stopped, puts the data of before back from the folders: each folder kept in `.restore/previous/` returns to its place, and the one it replaces goes to `.restore/failed/`. A completed restore kept no former data: its data stays.
+
+- 🔍 The unreadable state is kept as `.restore/restore.json.unreadable-<date>` for a look, and never read again.
+- ▶️ Then start LibreFolio on the data of before, or restore a backup again with `backup restore`.
+- ⛔ With LibreFolio running it stops with `(restore_in_use)`, exit code `5`; with no restore state, `(restore_nothing_to_recover)`, exit code `3`; with a readable state, `(choice_not_valid)`, exit code `4` ([For Scripts](pending_scripts.md#backup-pending-json)).
+- 🔁 Run twice, the second run changes nothing.
 
 **`--cancel`**, the same as `--recover cancel` but with the exit codes below, drops the restore waiting with its checked copy, whoever confirmed it:
 
 | Outcome | It prints | Exit |
 | --- | --- | --- |
 | Dropped | `✅ The restore waiting for the next start was dropped, with its copy: the data stays as it is` | `0` |
-| Dropped, copy not removed (permissions, disk) | `✅ The restore waiting for the next start was dropped: the data stays as it is` and `⚠️ Its checked copy could not be removed: it goes when its check expires`. With an error, the log above holds `The copy of a cancelled restore could not be removed: it goes when its check expires`; a copy left without an error, such as one with a read-only folder, has none. LibreFolio tries again at its first start once the check is 24 hours old | `0` |
+| Dropped, copy not removed (permissions, disk) | `✅ The restore waiting for the next start was dropped: the data stays as it is` and `⚠️ Its checked copy could not be removed: it goes when its check expires` | `0` |
 | Not droppable, for a file-system error before (the lock, or removing the state) | `❌ The restore could not be cancelled: <reason>. It still waits for the next start (restore_cancel_failed)` | `1` |
 | Unreadable state | The `restore_state_unreadable` line of `backup pending` | `1` |
 | No restore waiting, or one already being applied | `❌ No restore waits for the next start: nothing to cancel (restore_not_pending)` | `1` |
+
+When the copy is not removed, LibreFolio tries again at its first start once the check is 24 hours old. With an error, the log above holds `The copy of a cancelled restore could not be removed: it goes when its check expires`; a copy left without an error, such as one with a read-only folder, has none.

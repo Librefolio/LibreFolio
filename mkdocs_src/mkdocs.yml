@@ -297,6 +297,13 @@ plugins:
             Filesystem Structure: Struttura Filesystem
             Backup, Restore & Moving: Backup, ripristino e trasloco
             Advanced Docker: Docker Avanzato
+            # 92 ADM-A: the pages of Advanced Docker
+            "The Compose File": "Il file Compose"
+            "User and Permissions": "Utente e permessi"
+            "Docker Commands": "Comandi Docker"
+            "Monitoring": "Monitoraggio"
+            "Database Backup": "Backup del database"
+            "Verify the Image": "Verificare l'immagine"
             Host Installation: Installazione su Host
             Expose Securely: Esporre in Sicurezza
             Check Connection Security: Verificare la Sicurezza della Connessione
@@ -788,6 +795,13 @@ plugins:
             Filesystem Structure: Structure du Système de Fichiers
             Backup, Restore & Moving: Sauvegarde, restauration et déménagement
             Advanced Docker: Docker Avancé
+            # 92 ADM-A: the pages of Advanced Docker
+            "The Compose File": "Le fichier Compose"
+            "User and Permissions": "Utilisateur et permissions"
+            "Docker Commands": "Commandes Docker"
+            "Monitoring": "Supervision"
+            "Database Backup": "Sauvegarde de la base de données"
+            "Verify the Image": "Vérifier l'image"
             Host Installation: Installation sur l'Hôte
             Expose Securely: Exposer en Sécurité
             Check Connection Security: Vérifier la Sécurité de la Connexion
@@ -1279,6 +1293,13 @@ plugins:
             Filesystem Structure: Estructura del Sistema de Archivos
             Backup, Restore & Moving: Copia de seguridad, restauración y traslado
             Advanced Docker: Docker Avanzado
+            # 92 ADM-A: the pages of Advanced Docker
+            "The Compose File": "El archivo Compose"
+            "User and Permissions": "Usuario y permisos"
+            "Docker Commands": "Comandos Docker"
+            "Monitoring": "Monitorización"
+            "Database Backup": "Copia de seguridad de la base de datos"
+            "Verify the Image": "Verificar la imagen"
             Host Installation: Instalación en Host
             Expose Securely: Exponer en Seguridad
             Check Connection Security: Comprobar la Seguridad de la Conexión
@@ -1809,7 +1830,15 @@ nav:
       - Overview: admin/index.md
       - 🐳 Deployment & Exposure:
           - Host Installation: admin/host_installation.md
-          - Advanced Docker: admin/docker_advanced.md
+          - Advanced Docker:
+              - Overview: admin/docker_advanced/index.md
+              - The Compose File: admin/docker_advanced/compose.md
+              - User and Permissions: admin/docker_advanced/permissions.md
+              - Docker Commands: admin/docker_advanced/commands.md
+              - Monitoring: admin/docker_advanced/monitoring.md
+              - Post-Migration Fixes: admin/docker_advanced/post_migration.md
+              - Database Backup: admin/docker_advanced/database_backup.md
+              - Verify the Image: admin/docker_advanced/verify_image.md
           - Expose Securely:
               - Overview: admin/service_exposure.md
               - Public Access (Funnel): admin/service_exposure_funnel.md

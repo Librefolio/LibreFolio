@@ -24,7 +24,7 @@ Les corrections :
 
 ??? tip "⌨️ Exécuter les corrections à la main — pour les prévisualiser ou réessayer une correction échouée"
 
-    **Sur l’hôte**, dans le terminal du serveur, dossier LibreFolio, **avec le serveur arrêté** (le script ne le vérifie pas). Dans Docker : [Corrections post-migration avec le serveur arrêté](../docker_advanced.md#post-migration-fixes).
+    **Sur l’hôte**, dans le terminal du serveur, dossier LibreFolio, **avec le serveur arrêté** (le script ne le vérifie pas). Dans Docker : [Corrections post-migration avec le serveur arrêté](../docker_advanced/post_migration.md#post-migration-fixes).
 
     ```bash
     # Prévisualisation : signaler ce qui serait corrigé, ne rien changer

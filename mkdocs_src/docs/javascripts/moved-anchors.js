@@ -166,6 +166,22 @@
         "tailscale": "connection_proxy",
         "untrusted-proxy": "connection_proxy"
     },
+    "docker_advanced": {
+        "1-customizing-docker-composeyml": "docker_advanced/compose",
+        "3-database-backup": "docker_advanced/database_backup",
+        "4-environment-variables": "docker_advanced/compose",
+        "cli-commands": "docker_advanced/commands",
+        "data-directory-librefolio-data": "docker_advanced/compose",
+        "docker-composeyml": "docker_advanced/compose",
+        "docker-exec": "docker_advanced/commands",
+        "post-migration-fixes": "docker_advanced/post_migration",
+        "resolution-priority": "docker_advanced/compose",
+        "running-the-fixes-with-the-server-stopped": "docker_advanced/post_migration",
+        "service-librefolio": "docker_advanced/compose",
+        "test-mode": "docker_advanced/commands",
+        "user-and-permissions": "docker_advanced/permissions",
+        "verify-image": "docker_advanced/verify_image"
+    },
     "email": {
         "activation-limits": "email_flows/activation_limits",
         "admin-links": "email_flows/admin_links",

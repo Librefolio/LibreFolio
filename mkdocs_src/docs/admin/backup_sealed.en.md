@@ -161,7 +161,13 @@ The rules:
 | ✅ Set, usable | *The hosting panel's backups are sealed for 1 key: only the private key opens their password.* (or *2 keys*) | `backup create --sealed` works |
 | ✅ Not set, your own installation | *No recipients are set for the hosting panel's backups: the panel gets plain zip archives.* | `backup create --sealed` stops with `❌ LIBREFOLIO_BACKUP_RECIPIENTS is not set: …` |
 | ❌ Not set, an instance run by a hosting provider | *LIBREFOLIO_BACKUP_RECIPIENTS is not set: a managed instance never hands a plain backup to its hosting panel, whose backups answer 503 until it is set.* | The server starts anyway. `backup create --sealed` stops as in the row above |
-| ❌ Set, not usable | *LIBREFOLIO_BACKUP_RECIPIENTS cannot be used (…): one or two age1… recipients, comma-separated. The hosting panel's backups answer 503 until it is fixed.* In the parentheses: `BACKUP_RECIPIENTS_INVALID` (not an `age1…` key, or an empty item between two commas), `BACKUP_RECIPIENTS_TOO_MANY` (more than two) or `BACKUP_RECIPIENTS_DUPLICATE` (the same key twice) | The server starts anyway. `backup create --sealed` stops with the same reason |
+| ❌ Set, not usable | *LIBREFOLIO_BACKUP_RECIPIENTS cannot be used (…): one or two age1… recipients, comma-separated. The hosting panel's backups answer 503 until it is fixed.* The code in the parentheses is below the table | The server starts anyway. `backup create --sealed` stops with the same reason |
+
+The code in the parentheses of an unusable value:
+
+- `BACKUP_RECIPIENTS_INVALID`: not an `age1…` key, or an empty item between two commas;
+- `BACKUP_RECIPIENTS_TOO_MANY`: more than two keys;
+- `BACKUP_RECIPIENTS_DUPLICATE`: the same key twice.
 
 The messages never quote the value: a private key pasted by mistake does not land in a log.
 
@@ -227,10 +233,13 @@ Each command prints `🔏 Sealed backup <path>: its password opened with <key fi
 
 - 🔎 A sealed backup is recognised by its content, whatever its name.
 - 💽 `backup.lfbk` is first copied into a private folder of the system's temporary folder, removed at the end: it needs room for about the size of the `.tar`.
-- 🐳 With Docker, the key file is read before the command switches to the server's user, like a password file: a Docker secret works. A restore on the server does put the private key there for a moment, though: remove it once the restore is confirmed, or open the backup by hand on your computer and send only `backup.lfbk` and its password.
+- 🐳 With Docker, the key file is read before the command switches to the server's user, like a password file: a Docker secret works.
+- 🧹 A restore on the server does put the private key there for a moment, though: remove it once the restore is confirmed, or open the backup by hand on your computer and send only `backup.lfbk` and its password.
 - ❌ Without `--identity-file`, a `.tar` is refused with `sealed_backup_needs_key`; with `--identity-file`, any other archive is refused. The other refusals: [Opening a Sealed Backup](backup_moving.md#sealed-problems).
 
-**In Settings › Administration › Backup.** The restore card takes a `.lfbk` and its password, not the `.tar` (refused with `sealed_backup_needs_key`). Unpack the `.tar` and open the password on your computer (steps 1 and 2 of [Open One by Hand](#sealed-by-hand)), then choose `backup.lfbk` in **Restore an archive** and paste the password when the card asks for it ([Restore from Settings › Administration › Backup](backup_restore/restore_app.md#restore-settings)).
+**In Settings › Administration › Backup.** The restore card takes a `.lfbk` and its password, not the `.tar` (refused with `sealed_backup_needs_key`).
+
+Unpack the `.tar` and open the password on your computer (steps 1 and 2 of [Open One by Hand](#sealed-by-hand)), then choose `backup.lfbk` in **Restore an archive** and paste the password when the card asks for it ([Restore from Settings › Administration › Backup](backup_restore/restore_app.md#restore-settings)).
 
 #### 🧰 Open One by Hand {: #sealed-by-hand }
 
@@ -282,7 +291,11 @@ The command ends with `🔏 Sealed for 1 key: only the matching private key open
 - ❌ `--sealed` does not go with `--encrypt`, `--password-file`, `--password-stdin` or `--recipient`: the command stops before writing anything. A variable not set or not usable stops it too, with the reason.
 - 🧪 Now and then, open a recent backup with the private key ([Open a Sealed Backup](#sealed-open)): a seal nobody has opened is a seal nobody has tested.
 
-**With restic or Backrest.** It fixes the weak point of [Backups with restic or Backrest](backup_restore/off_server.md#restic): restic has its password on the server, but a repository of sealed `.tar` files gives it nothing to open. Use the recipe of that section with `backup create --sealed --output /var/backups/librefolio/` in place of `backup create --output …`; restic's encryption stays as a second layer. Two nights look different to restic: plan the repository's space for the copies you keep. To restore, `restic restore latest --target /tmp/librefolio-check`, then [open the `.tar`](#sealed-open) where the private key is.
+**With restic or Backrest.** It fixes the weak point of [Backups with restic or Backrest](backup_restore/off_server.md#restic): restic has its password on the server, but a repository of sealed `.tar` files gives it nothing to open.
+
+Use the recipe of that section with `backup create --sealed --output /var/backups/librefolio/` in place of `backup create --output …`; restic's encryption stays as a second layer.
+
+Two nights look different to restic: plan the repository's space for the copies you keep. To restore, `restic restore latest --target /tmp/librefolio-check`, then [open the `.tar`](#sealed-open) where the private key is.
 
 ---
 
