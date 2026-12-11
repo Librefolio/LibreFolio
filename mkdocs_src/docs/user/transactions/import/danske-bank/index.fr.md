@@ -73,7 +73,7 @@ Normalement, il n'y a rien à modifier : **Lire comme**, dans l'en-tête de la c
 
 ## 🗓️ Importez au moins une fois par an
 
-L'export sur titres ne remonte qu'à un an ; importez donc **au moins une fois par an**, chaque nouvel export sur titres remontant jusqu'où le précédent s'arrêtait. Les chevauchements ne posent pas de problème : ce que LibreFolio détient déjà est masqué dans la **Vérification** (*N déjà dans LibreFolio (masqués)*) ou arrive décoché comme [doublon](../index.md#duplicate-detection). Vous avez sauté plus d'un an ? Voir [Lacunes](align-with-the-bank.md#gaps).
+L'export sur titres ne remonte qu'à un an ; importez donc **au moins une fois par an**, chaque nouvel export sur titres remontant jusqu'où le précédent s'arrêtait. Les chevauchements ne posent pas de problème : ce que LibreFolio détient déjà est masqué dans la **Vérification** (*N déjà dans LibreFolio (masqués)*) ou arrive décoché comme [doublon](../index.md#duplicate-detection). Vous avez sauté plus d'un an ? Voir [Lacunes](../how-to/align-with-the-bank.md#gaps).
 
 !!! warning "Lots importés avec LibreFolio 1.2"
 
@@ -119,7 +119,16 @@ Une scission (`Jakautuminen`) arrive sous forme d'**ajustements sans espèces** 
 
 ## 🏦 S'aligner sur la banque
 
-Après la **Revue**, LibreFolio compare ce qu'il contiendra avec ce que déclare la banque et propose les corrections : [S'aligner sur la banque](align-with-the-bank.md).
+Après la **Revue**, LibreFolio compare ce qu'il contiendra avec ce que déclare la banque et propose les corrections : [S'aligner sur la banque](../how-to/align-with-the-bank.md).
+
+### 📅 Si votre relevé du compte espèces commence plus tard {: #cash-statement-starts-later }
+
+Si votre relevé du compte espèces commence **après** le premier jour de votre export sur titres, le point de départ tombe tout de même la veille de l'export sur titres, et reprend le solde à partir duquel votre relevé du compte espèces commence.
+
+- Une transaction réalisée avant le début du relevé du compte espèces et réglée à l'intérieur de celui-ci est importée comme d'habitude, au jour où vous l'avez réalisée.
+- Une transaction déjà réglée avant le début du relevé du compte espèces ne figure pas dans le relevé et ne peut donc pas être importée individuellement : un avis la liste, et le détail du lot la compte comme *réglée avant le début du relevé du compte espèces*. Son argent est déjà dans le solde à partir duquel le relevé commence ; elle aboutit donc dans le point de départ, quelques jours avant le jour où vous l'avez réalisée. Ses actions aussi, lorsque vos fichiers prouvent la position — un dividende, par exemple ; sinon, vérifiez ce titre sur le site web de la banque (voir [Limites](../how-to/align-with-the-bank.md#limits)).
+
+Pour que chaque transaction soit importée à son propre jour, exportez le relevé du compte espèces à partir de la veille de l'export sur titres, comme l'indique [Ce qu'il faut exporter](#what-to-export).
 
 ---
 

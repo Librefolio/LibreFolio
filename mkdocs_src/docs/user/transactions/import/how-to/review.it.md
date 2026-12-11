@@ -65,7 +65,7 @@ di nuovo.
 
 ??? info "⚖️ Allinea con la banca — dopo la Revisione, solo per un set di report come Danske Bank"
 
-    Per un set di report come [Danske Bank](../danske-bank/align-with-the-bank.md), LibreFolio
+    Per un set di report come [Danske Bank](align-with-the-bank.md), LibreFolio
     confronta ciò che conterrà con i saldi e le posizioni della banca. Le schede mostrano ciascun punto —
     **Punto di partenza**, **Dopo la lacuna**, **Controllo di fine periodo** — sopra le correzioni proposte,
     tutte selezionate. Deseleziona quelle che non vuoi e fai clic su **Continua**; se il confronto non è riuscito, continua

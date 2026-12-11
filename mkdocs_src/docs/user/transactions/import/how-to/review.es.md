@@ -51,7 +51,7 @@ Las filas con fecha anterior a la fecha de apertura del bróker no se pueden imp
 
 ??? info "⚖️ Alinear con el banco — después de Revisar, solo para un conjunto de informes como Danske Bank"
 
-    Para un conjunto de informes como [Danske Bank](../danske-bank/align-with-the-bank.md), LibreFolio compara lo que tendrá con los saldos y posiciones del banco. Las tarjetas muestran cada punto — **Punto de partida**, **Después de la brecha**, **Comprobación de fin de periodo** — encima de las correcciones propuestas, todas marcadas. Desmarca las que no quieras y haz clic en **Continuar**; si la comparación ha fallado, continúa sin ellas.
+    Para un conjunto de informes como [Danske Bank](align-with-the-bank.md), LibreFolio compara lo que tendrá con los saldos y posiciones del banco. Las tarjetas muestran cada punto — **Punto de partida**, **Después de la brecha**, **Comprobación de fin de periodo** — encima de las correcciones propuestas, todas marcadas. Desmarca las que no quieras y haz clic en **Continuar**; si la comparación ha fallado, continúa sin ellas.
 
     <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
         <img class="gallery-img" data-category="brokers" data-name="import-wizard-gapfix-step" alt="Alinear con el banco: las tarjetas Punto de partida, Después de la brecha y Comprobación de fin de periodo encima de las correcciones propuestas etiquetadas gap_fix" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">

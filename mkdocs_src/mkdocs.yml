@@ -95,7 +95,6 @@ plugins:
             "📘 User Manual": "📘 Manuale Utente"
             Overview: Panoramica
             Align with the bank: Allinearsi con la banca
-            Starting Point, Gaps and Limits: Punto di partenza, buchi e limiti
             Export from the bank: Esportare dalla banca
             Getting Started: Per Iniziare
             "1. Register Your Account": "1. Registra il tuo account"
@@ -231,7 +230,7 @@ plugins:
             "Step 2: Select Files": "Passaggio 2: Seleziona file"
             "Step 3: Parse": "Passaggio 3: Analizza"
             "Steps Only When Needed": "Passaggi solo quando servono"
-            "Step 4: Review and Save": "Passaggio 4: Revisione e salvataggio"
+            "Step 4: Review": "Passaggio 4: Revisione"
             Interactive Brokers (IBKR): Interactive Brokers (IBKR)
             Degiro: Degiro
             eToro: eToro
@@ -619,7 +618,6 @@ plugins:
             "📘 User Manual": "📘 Manuel Utilisateur"
             Overview: "Vue d'ensemble"
             Align with the bank: "S'aligner sur la banque"
-            Starting Point, Gaps and Limits: Point de départ, lacunes et limites
             Export from the bank: Exporter depuis la banque
             Getting Started: Premiers Pas
             "1. Register Your Account": "1. Créez votre compte"
@@ -754,7 +752,7 @@ plugins:
             "Step 2: Select Files": "Étape 2 : Sélectionner les fichiers"
             "Step 3: Parse": "Étape 3 : Analyser"
             "Steps Only When Needed": "Étapes au besoin"
-            "Step 4: Review and Save": "Étape 4 : Vérifier et enregistrer"
+            "Step 4: Review": "Étape 4 : Vérification"
             Interactive Brokers (IBKR): Interactive Brokers (IBKR)
             Degiro: Degiro
             eToro: eToro
@@ -1143,7 +1141,6 @@ plugins:
             "📘 User Manual": "📘 Manual de Usuario"
             Overview: Resumen
             Align with the bank: Alinear con el banco
-            Starting Point, Gaps and Limits: Punto de partida, huecos y límites
             Export from the bank: Exportar desde el banco
             Getting Started: Primeros Pasos
             "1. Register Your Account": "1. Registra tu cuenta"
@@ -1278,7 +1275,7 @@ plugins:
             "Step 2: Select Files": "Paso 2: Seleccionar archivos"
             "Step 3: Parse": "Paso 3: Procesar"
             "Steps Only When Needed": "Pasos solo cuando se necesitan"
-            "Step 4: Review and Save": "Paso 4: Revisar y guardar"
+            "Step 4: Review": "Paso 4: Revisar"
             Interactive Brokers (IBKR): Interactive Brokers (IBKR)
             Degiro: Degiro
             eToro: eToro
@@ -1742,7 +1739,7 @@ nav:
                   - "Step 2: Select Files": user/transactions/import/how-to/select-files.md
                   - "Step 3: Parse": user/transactions/import/how-to/parse.md
                   - Steps Only When Needed: user/transactions/import/how-to/extra-steps.md
-                  - "Step 4: Review and Save": user/transactions/import/how-to/review.md
+                  - "Step 4: Review": user/transactions/import/how-to/review.md
                   - Align with the bank: user/transactions/import/how-to/align-with-the-bank.md
               - 📈 Stocks & ETFs:
                   - Interactive Brokers (IBKR): user/transactions/import/ibkr.md
@@ -1768,9 +1765,7 @@ nav:
                   - Crédit Agricole:
                       - Overview: user/transactions/import/credit_agricole/index.md
                       - Export from the bank: user/transactions/import/credit_agricole/export-from-the-bank.md
-                  - Danske Bank:
-                      - Overview: user/transactions/import/danske-bank/index.md
-                      - Starting Point, Gaps and Limits: user/transactions/import/danske-bank/align-with-the-bank.md
+                  - Danske Bank: user/transactions/import/danske-bank/index.md
                   - BUX: user/transactions/import/bux.md
                   - Rabobank: user/transactions/import/rabobank.md
               - 🪙 Crypto:
