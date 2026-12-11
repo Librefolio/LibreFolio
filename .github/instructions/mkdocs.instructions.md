@@ -12,7 +12,7 @@ mkdocs_src/
 ├── docs/
 │   ├── index.{en,it,fr,es}.md  # Home page
 │   ├── user/                   # User manual (~190 pages in EN, translated to IT/FR/ES)
-│   ├── admin/                  # Admin manual (~110 pages × 4 languages)
+│   ├── admin/                  # Admin manual (~125 pages × 4 languages)
 │   ├── developer/              # Developer manual (EN-only, plain .md, ~480 pages)
 │   ├── financial-theory/       # Financial theory (~130 pages × 4 languages, LaTeX)
 │   ├── community/              # Contribute, FAQ, credits (3 pages × 4 languages)

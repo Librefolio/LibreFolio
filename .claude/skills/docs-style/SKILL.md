@@ -24,8 +24,8 @@ hold **for every edit**, not only for new pages: before adding a line, check the
 | Page | What to copy |
 |---|---|
 | `user/installation.en.md` | Prerequisites in one tab per OS, then numbered step headings («1. Create a project folder»), each command block with a comment per line |
-| `admin/service_exposure.en.md`, `admin/service_exposure_funnel.en.md` | Levels from the simplest to the most complete («Level 1 … Level 4»), each with its own numbered steps; blocks of 20–26 words |
-| `admin/connection_proxy.en.md` | The common part first, then one tab per proxy; each step says in bold **where** you write it |
+| `admin/service_exposure.en.md`, `admin/service_exposure_funnel/` | Levels from the simplest to the most complete («Level 1 … Level 4»; Level 4 in `multi_funnel`), each with its own numbered steps; blocks of 20–26 words |
+| `admin/connection_proxy/` | The common part first (`index`), then one tab per proxy (`per_proxy`); each step says in bold **where** you write it |
 | `user/connection-security.en.md`, `user/transactions/import/scalable.en.md` | Reviewed by the developer (12/10/2026): short lists, a folded panel for the rare cases |
 | `user/fx/detail/chart.en.md` | One subject per sub-page, a worked example with numbers |
 
@@ -88,9 +88,9 @@ search is the number of subjects it holds, not its size:
   Example: `admin/backup_restore` → one sub-page per subject: backup from the app, from the command line, restore
   from each, the instance key, the copies kept on the server, the space they take.
 - **A command line and a screen are two subjects**: a page that mixes what the admin clicks and what they type
-  (`admin/users`) becomes a GUI page with screenshots and a CLI page with commands.
-- **A reference of commands** (`admin/cli_backup`, `admin/cli_tools`): one sub-page per command or per family of
-  commands, never one page that condenses them all.
+  (`admin/users`) becomes GUI pages with screenshots and a CLI part with commands (`admin/users/command_line/`).
+- **A reference of commands** (`admin/cli_backup`, `admin/cli_tools`, `admin/users/command_line/`): one sub-page per
+  command or per family of commands, never one page that condenses them all.
 - **A page of flows** (`admin/email_flows`): one sub-page per macro flow, each with its diagram.
 - **Every subject has a heading.** Options listed as bold lines or table rows without a `##`/`###` are invisible to
   the search index: a reader cannot land on them. If a list of settings needs one heading each, it is a sub-page.
