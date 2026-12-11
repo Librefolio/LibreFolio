@@ -103,6 +103,10 @@ global in the chunks under `frontend/build/_app/immutable/`, and stops the run w
 failed is not tried again by the next category of the same run: the sources have not changed, so it would fail the
 same way.
 
+The run makes this build once, at its start, like every run with a server
+([the run's build](../runner_architecture/shared-backend.md)). The categories after it build nothing, and a
+build that fails ends the run before any test.
+
 !!! note "The coverage data is written as one JSON string"
 
     The plugin puts each file's coverage data — one location per statement, function and branch arm, plus the
