@@ -1,6 +1,6 @@
 # ✏️ Editor dati
 
-L'**editor dati** ti permette di correggere e completare a mano i dati di un asset: i suoi prezzi giornalieri e i suoi eventi, come i dividendi. Usalo per correggere un prezzo errato fornito da un provider, aggiungere la cronologia di un asset che ne è privo, colmare una lacuna o registrare un evento che il provider ha omesso.
+L'editor dati ti permette di correggere e completare a mano i dati di un asset: i suoi prezzi giornalieri e i suoi eventi, come i dividendi. Usalo per correggere un prezzo errato fornito da un provider, aggiungere la cronologia di un asset che ne è privo, colmare una lacuna o registrare un evento che il provider ha omesso.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="assets" data-name="detail-editor" alt="Editor dati dell'asset" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
@@ -37,7 +37,7 @@ Finché non salvi, i prezzi nuovi e modificati compaiono sul grafico come una li
 Ogni riga ha un **Tipo** (Dividendo, Interesse, Split, Rettifica prezzo o Scadenza), un **Importo** nella valuta dell'asset (per azione nel caso di un dividendo, il rapporto nel caso di uno split) e **Note** facoltative. Vedi [Eventi dell'asset](events.md) per sapere cosa fa ciascun tipo.
 
 - **Gli eventi provenienti da un provider sono di sola lettura**: una modifica verrebbe sovrascritta alla sua sincronizzazione successiva. Puoi eliminarne uno, ma il provider lo riaggiunge alla sua sincronizzazione successiva; per rimuoverlo definitivamente, cambia le impostazioni del provider dell'asset.
-- **Modificare uno dei tuoi eventi cambia quell'evento**, incluso il suo **Tipo**: non viene aggiunto un secondo evento. Una transazione collegata resta collegata e viene letta secondo il nuovo tipo: una **Rettifica** collegata a uno split, per esempio, non conta più come split una volta che l'evento è una **Rettifica prezzo**.
+- **Modificare uno dei tuoi eventi cambia quell'evento**, incluso il suo **Tipo**: non viene aggiunto un secondo evento. Una transazione collegata resta collegata e viene letta secondo il nuovo tipo: una **Rettifica** collegata a uno split, per esempio, non conta più come split una volta che l'evento è una Rettifica prezzo.
 - **Le modifiche ai tuoi eventi vengono salvate tutte insieme, o per niente.** Eliminazioni, modifiche e nuove righe vanno in un unico passaggio, prima le eliminazioni. Se qualcosa viene rifiutato, nessuna modifica agli eventi viene memorizzata, eliminazioni comprese: *Salvataggio non riuscito: …* ti spiega il motivo, nella tua lingua, e le tue modifiche restano nell'editor perché tu possa correggerle. Le modifiche ai prezzi dello stesso salvataggio vengono comunque memorizzate, poiché i prezzi vengono salvati per primi.
 
 Un salvataggio viene rifiutato, con un messaggio che indica l'evento responsabile, quando:

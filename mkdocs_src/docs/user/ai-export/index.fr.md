@@ -116,7 +116,7 @@ La plupart des analyses demandent une réponse courte : les six analyses du tabl
 - vous poser jusqu'à trois questions, uniquement celles dont la réponse changerait la conclusion (**Plan d'investissement récurrent** et **Stratégies de compensation des moins-values** peuvent en poser jusqu'à cinq) ;
 - terminer par trois à cinq questions de suivi que vous pouvez poser ensuite, une ligne chacune, choisies parmi ce qu'elle a omis ; après une conclusion sur une décision, une ligne précise qu'il s'agit d'une IA, non d'un conseiller financier, et que la décision vous appartient.
 
-Pour aller plus loin, posez l'une de ces questions de suivi dans le même chat. **Revue du courtier** et les analyses **Actif** et **FX** conservent une réponse plus longue en sections fixes.
+Pour aller plus loin, posez l'une de ces questions de suivi dans le même chat. **Revue du courtier** et les analyses Actif et FX conservent une réponse plus longue en sections fixes.
 
 ### 📌 Bon à savoir
 

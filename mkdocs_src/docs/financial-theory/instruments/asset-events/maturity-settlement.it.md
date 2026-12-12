@@ -100,7 +100,7 @@ $$
 \end{cases}
 $$
 
-Senza tale liquidazione (ultimo periodo con l'opzione **Genera interessi** disattivata, oppure interessi tardivi attivi senza la relativa opzione **Genera interessi**), la formula non si applica e non esiste alcun evento di liquidazione.
+Senza tale liquidazione (ultimo periodo con l'opzione Genera interessi disattivata, oppure interessi tardivi attivi senza la relativa opzione Genera interessi), la formula non si applica e non esiste alcun evento di liquidazione.
 
 ---
 
