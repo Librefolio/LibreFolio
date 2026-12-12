@@ -7,7 +7,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 ---
 
-## [Unreleased]
+## [1.4.0] - 2026-12-14
 
 ### ✨ Añadido
 
