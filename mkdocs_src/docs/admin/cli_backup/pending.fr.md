@@ -95,7 +95,7 @@ L’état de la restauration, `.restore/restore.json`, peut devenir illisible : 
 
 `<reason>` vaut `io` (le système de fichiers le refuse : rendez `.restore/` et ses fichiers à l’utilisateur qui exécute LibreFolio, puis relancez `backup pending`, ce qui peut suffire), `not_a_file` ou `invalid`.
 
-Tant que l’état ne peut pas être lu, aucune copie vérifiée n’est supprimée, ni par le nettoyage du serveur ni par **Paramètres › Administration › Sauvegarde**, et aucune restauration ne peut être confirmée.
+Tant que l’état ne peut pas être lu, aucune copie vérifiée n’est supprimée, ni par le nettoyage du serveur ni par Paramètres › Administration › Sauvegarde, et aucune restauration ne peut être confirmée.
 
 **`--recover previous`**, avec LibreFolio arrêté, remet les données d’avant en place à partir des dossiers : chaque dossier conservé dans `.restore/previous/` retourne à sa place, et celui qu’il remplace va dans `.restore/failed/`. Une restauration terminée n’a conservé aucune ancienne donnée : ses données restent.
 

@@ -80,7 +80,7 @@ LibreFolio riproduce ogni transazione di un asset **in ordine cronologico**, cla
 
 ## ⛏️ Abbinamento FIFO
 
-Quando un evento di chiusura (una vendita, o la gamba di direzione opposta di una rettifica) deve consumare una quantità $Q$, LibreFolio effettua l'abbinamento sui lotti aperti presso lo stesso broker, nell'ordine del **metodo di abbinamento** scelto per la riproduzione: **FIFO** (predefinito) prende per primo il lotto aperto più vecchio, **LIFO** prende per primo il **più recente**. L'analisi dei lotti può riprodurre la stessa cronologia con l'uno o l'altro metodo, o con entrambi. Per FIFO:
+Quando un evento di chiusura (una vendita, o la gamba di direzione opposta di una rettifica) deve consumare una quantità $Q$, LibreFolio effettua l'abbinamento sui lotti aperti presso lo stesso broker, nell'ordine del **metodo di abbinamento** scelto per la riproduzione: **FIFO** (predefinito) prende per primo il **lotto aperto più vecchio**, **LIFO** prende per primo il **più recente**. L'analisi dei lotti può riprodurre la stessa cronologia con l'uno o l'altro metodo, o con entrambi. Per FIFO:
 
 $$
 \text{MatchOrder} = \text{sort by } (\text{OpeningDate}, \text{LotId})

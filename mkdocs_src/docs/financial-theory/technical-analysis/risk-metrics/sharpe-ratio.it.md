@@ -56,7 +56,7 @@ Le analisi che richiedono il tasso — `historical_kpi`, `asset_set_kpi`, `compa
 
 ### 📏 Perché un tasso a breve, non un'obbligazione a lungo termine {: #why-a-short-rate }
 
-Il tasso di cui l'indice necessita è il rendimento di un investimento senza alcun rischio nel periodo di misurazione. L'osservabile più vicino è il rendimento di un titolo di Stato **a breve termine** — per esempio il rendimento più recente di un Buono del Tesoro a 12 mesi, o il titolo equivalente nella valuta in cui è misurata l'analisi.
+Il tasso di cui l'indice necessita è il rendimento di un investimento senza **alcun** rischio nel periodo di misurazione. L'osservabile più vicino è il rendimento di un titolo di Stato **a breve termine** — per esempio il rendimento più recente di un Buono del Tesoro a 12 mesi, o il titolo equivalente nella valuta in cui è misurata l'analisi.
 
 Il rendimento di un'obbligazione governativa a 10 anni non è un sostituto:
 

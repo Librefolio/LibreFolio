@@ -82,7 +82,8 @@ full price for pages whose debt is a couple of lines. The standard flow:
    (with a per-file reason), so the pipeline run is reviewed with the full picture.
 
 Only after this triage does the user launch `./dev.py mkdocs translate …`, and
-afterwards you run `translate-validate` + `translate-diff --issues-only` again to fix
+afterwards you run the closing checks of the release pipeline (skill `devpy-mkdocs`, «Closing checks»:
+`translate-diff`, `translate-validate`, the CHANGELOG as if tagged, `check-links`, `build`) again to fix
 residual structural discrepancies and stamp what's clean.
 
 **Then always run the build and READ THE LOG**: `./dev.py mkdocs build` (strict) catches

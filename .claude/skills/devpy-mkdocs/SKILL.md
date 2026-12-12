@@ -159,6 +159,32 @@ paths, code that differs by more than comments, nested admonitions and `{: #id }
 French and Spanish equal to English make the four languages equivalent. Then
 `translate-stamp` the `.en.md`: the translations are real, not debt.
 
+### Closing checks: the same as the release pipeline (developer decision, 12/12/2026)
+
+Any work that touches a translation (a pipeline run, a hand edit in IT/FR/ES, a CHANGELOG line, a page moved or
+split) ends with **every** docs check of `.github/workflows/release.yml`, not only the ones the task seems to need.
+On `dev` these steps only soft-fail (the nightly stays green and lists them in «Soft-failed steps»); on the release
+tag they stop it. Each must pass:
+
+```bash
+./dev.py mkdocs translate-diff --issues-only                  # rc 0: bold markers, math, headings… counted per page
+./dev.py mkdocs translate-validate --hide-localized           # 0 errors (warnings: no new ones)
+V=$(grep -m1 -oE '^## \[[0-9][^]]*' CHANGELOG.md | sed 's/^## \[//')     # newest numbered chapter, if any
+GITHUB_REF=refs/tags/v$V ./dev.py mkdocs translate-validate --file CHANGELOG.md --hide-localized   # 0 errors
+GITHUB_REF=refs/tags/v$V ./dev.py mkdocs translate-diff --issues-only    # rc 0 as if tagged
+./dev.py mkdocs check-links                                   # rc 0
+./dev.py mkdocs build                                         # strict, rc 0, no new WARNING lines
+```
+
+- `translate-diff` and `translate-validate` catch different things: on 12/12/2026 validate was clean and diff found
+  18 pages with one `**` or one formula more or less than English. Run both.
+- **As if tagged**: without a tag the newest CHANGELOG chapter is «open» and its anomalies are information only
+  (`ℹ️ … open chapter`); the tag turns them into errors. The nightly checks only `translate-validate` that way, so the
+  `translate-diff` line above is the one that finds them before the release (1.4.0: one extra bold in Italian).
+- Fix a structural difference in the translation, never in the English page, and keep the translated wording. A
+  difference the English page needs is a new English edit, with its own translation and stamp.
+- Long commands go under `~/.cache/librefolio-test-tmp/docs.sh` (the docs lock).
+
 ### Translation Architecture
 - Strategy: `mkdocs-static-i18n` with suffix (`index.en.md`, `index.it.md`)
 - LLM: Aphra workflow (Analyze → Translate → Critique → Refine)
