@@ -11,6 +11,13 @@ El resultado se comprime en un rango de 0 a 100:
 - **RSI > 70** → Sobrecompra — el muelle está estirado, un retroceso es estadísticamente probable.
 - **RSI < 30** → Sobreventa — el muelle está comprimido, un rebote es probable.
 
+En el gráfico del activo, el RSI se dibuja en un eje propio, con la línea continua en las zonas de sobrecompra y sobreventa y discontinua entre ambas:
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-rsi" alt="Gráfico del activo con la línea del RSI"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ---
 
 ## 🔢 Fórmulas Matemáticas

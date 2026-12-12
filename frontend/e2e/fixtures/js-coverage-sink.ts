@@ -67,6 +67,23 @@
  * already holds come back as counters alone, the others in full. `LF_COV_COMPARE=1` runs a second, full sink beside it
  * (`coverage-js/e2e-raw-full/`, outside every report) fed from the same reads, for `js-coverage-probe compare`.
  *
+ * ### A page that leaves its document
+ *
+ * `window.__coverage__` lives in the document: a navigation, a reload or a `close` throws away every hit the
+ * document counted (a `setContent` may keep the window, and so the counters). A test that ends on its page is read at teardown; one that leaves it first — a `page.goto` to the
+ * next screen, a fixture that unmounts the app with `page.goto('about:blank')` before it deletes its rows — would lose
+ * everything it ran before. So the fixture reads a page before each of those calls (`collectBeforeLeaving`), in the light
+ * form, and zeroes the counters it has just read (`reset`): if the call turns out to keep the document (a `goto` to the
+ * same URL with another hash, a `setContent`), the teardown read adds only what came after, never the same hits twice. A navigation the
+ * app makes on its own (`location.href = …`) is not one of these calls, and what that document counted is still lost.
+ *
+ * Such a read runs inside the test, where the teardown's ran in the collection's own budget: the first read of a worker
+ * sends every file in full and takes tens of seconds on a loaded machine. So the read is the collection's time, not the
+ * test's: the fixture adds what each one took to the test's timeout (`spent`), and a read that has not answered within
+ * `budgetMs` is left to finish on its own while the call goes on — a navigation is never held by its collection. Without
+ * the first, a 30 s test that signs in and then opens its page spent most of its time reading; and since Playwright
+ * replaces the worker after a failed test, the next test met an empty sink and paid the full read again.
+ *
  * ### The stopwatches
  *
  * Under `LF_COV_TIMING=1` the fixture writes, per test, one line into `coverage-js/timing/worker-<i>-<pid>.jsonl` (`TimingLog`):
@@ -198,6 +215,53 @@ const copyHit = (hit: Hit): Hit => (Array.isArray(hit) ? [...hit] : hit);
 /** What one page hands back after a test (`readCoverageInPage`): its slice in the light form, and in compare mode a full copy. */
 export type PageRead = {light: CoveragePayload; full?: CoveragePayload};
 
+/** The page calls that throw the document away, with its `window.__coverage__`: what `collectBeforeLeaving` reads before. */
+export const LEAVING_CALLS = ['goto', 'reload', 'goBack', 'goForward', 'setContent', 'close'] as const;
+
+/** How long a call that leaves waits for its collection, and who is told what the wait cost. */
+export type LeavingOptions = {
+    /** The longest wait, in milliseconds: past it the call goes on and the collection finishes on its own. */
+    budgetMs?: number;
+    /** Told, after each wait, how many milliseconds it took: the fixture adds them to the test's timeout. */
+    spent?: (ms: number) => void;
+};
+
+/**
+ * Run `collect(page)` before each call of `page` that leaves its document (`LEAVING_CALLS`), then the call itself, with
+ * its own arguments and result. The call waits for the collection at most `budgetMs`; `spent` hears how long it waited.
+ * Returns the undo, which puts back what each name was before. A failed collection is the caller's to report, never the
+ * test's: a rejection is swallowed here.
+ */
+export function collectBeforeLeaving<P extends object>(page: P, collect: (page: P) => Promise<void>, {budgetMs = Infinity, spent}: LeavingOptions = {}): () => void {
+    const target = page as unknown as Record<string, unknown>;
+    const undo: Array<() => void> = [];
+    const waitFor = async (): Promise<void> => {
+        const start = performance.now();
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const budget = Number.isFinite(budgetMs) ? new Promise<void>((resolve) => (timer = setTimeout(resolve, budgetMs))) : new Promise<void>(() => {});
+        try {
+            await Promise.race([collect(page).catch(() => undefined), budget]);
+        } finally {
+            clearTimeout(timer);
+            spent?.(performance.now() - start);
+        }
+    };
+    for (const name of LEAVING_CALLS) {
+        const original = target[name];
+        if (typeof original !== 'function') continue;
+        const own = Object.prototype.hasOwnProperty.call(target, name);
+        target[name] = async (...args: unknown[]) => {
+            await waitFor();
+            return (original as (...a: unknown[]) => unknown).apply(page, args);
+        };
+        undo.push(() => {
+            if (own) target[name] = original;
+            else delete target[name];
+        });
+    }
+    return () => undo.reverse().forEach((step) => step());
+}
+
 /**
  * Read one page's coverage after a test, inside the page (`page.evaluate(readCoverageInPage, {known, compare})`): for every
  * file whose `hash` is the one the worker's sink already holds (`known`, from `knownHashes()`), its counters alone as
@@ -211,20 +275,26 @@ export type PageRead = {light: CoveragePayload; full?: CoveragePayload};
  * With `compare`, a full copy is returned too, taken in the same synchronous run: no timer of the page can count between the
  * two forms, so the light sum and the full sum can be compared hit for hit (`LF_COV_COMPARE=1`, `js-coverage-probe compare`).
  *
+ * With `reset`, the counters of the page are set to zero once read, in the same synchronous run: the read before a page
+ * leaves its document (`collectBeforeLeaving`), so that a later read of a document that stayed adds only new hits.
+ *
  * Self-contained on purpose: Playwright sends its source to the page, where nothing of this module exists.
  */
-export function readCoverageInPage(arg: {known: Record<string, string>; compare: boolean}): PageRead | null {
+export function readCoverageInPage(arg: {known: Record<string, string>; compare: boolean; reset?: boolean}): PageRead | null {
     const live = (window as unknown as {__coverage__?: Record<string, Record<string, unknown>>}).__coverage__;
     if (!live) return null;
     // In compare mode both forms are built from one copy, taken at once: the light one too, so that not even the full
     // objects it hands back by reference can tick between the two.
     const coverage = arg.compare ? (JSON.parse(JSON.stringify(live)) as Record<string, Record<string, unknown>>) : live;
+    // A reset copies what it hands back in full, and that only: an object handed back by reference is serialised after
+    // this function returns, when its counters are already zero. The files sent as counters are copies already.
+    const detach = arg.reset && !arg.compare;
     const values = <T>(counter: Record<string, T>): T[] => Object.keys(counter).map((key) => counter[key]);
     const light: Record<string, unknown> = {};
     for (const key of Object.keys(coverage)) {
         const file = coverage[key];
         if (arg.known[key] === undefined || file.hash !== arg.known[key]) {
-            light[key] = file;
+            light[key] = detach ? JSON.parse(JSON.stringify(file)) : file;
             continue;
         }
         const s = values(file.s as Record<string, number>);
@@ -234,6 +304,18 @@ export function readCoverageInPage(arg: {known: Record<string, string>; compare:
         const entry: Record<string, unknown> = {hash: file.hash, s, f, b};
         if (file.bT) entry.bT = values(file.bT as Record<string, number[]>).map((hits) => hits.slice());
         light[key] = entry;
+    }
+    if (arg.reset) {
+        for (const file of Object.values(live)) {
+            for (const name of ['s', 'f']) {
+                const counter = file[name] as Record<string, number> | undefined;
+                if (counter) for (const key of Object.keys(counter)) counter[key] = 0;
+            }
+            for (const name of ['b', 'bT']) {
+                const counter = file[name] as Record<string, number[]> | undefined;
+                if (counter) for (const key of Object.keys(counter)) counter[key].fill(0);
+            }
+        }
     }
     return arg.compare ? {light, full: coverage} : {light};
 }

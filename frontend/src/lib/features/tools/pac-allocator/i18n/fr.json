@@ -480,7 +480,7 @@
             "infeasible": "Infaisable avec ces contraintes",
             "noIncumbent": "Aucun plan dans les limites",
             "noOperation": "Aucune opération",
-            "notProven": "Optimalité non prouvée",
+            "notProven": "Optimum local",
             "optimalProven": "Optimum prouvé",
             "planAvailable": "Plan disponible",
             "help": {

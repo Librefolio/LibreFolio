@@ -31,6 +31,15 @@ flowchart LR
 
 ## ▶️ Start
 
+**The run's build comes first.** Before its setups and its server, `_run_passes()` makes the run's one frontend build
+(`ensure_run_build()`), of the kind the run needs:
+
+- instrumented, when the run collects JS coverage ([JS coverage collection](../coverage-model/js-collection.md));
+- debug, otherwise.
+
+A build of the other kind, left by an earlier run, is replaced there. The build-only step below then finds it up to
+date, and so does every category after it. A build that fails ends the run with exit code 1, before any test.
+
 1. **The port.** `start()` refuses a port that another process holds: it never reuses or kills a server that may
    belong to another lane.
 2. **The builds.** `build_server_prerequisites()` runs `dev.py server --test --build-only` in the foreground, its
@@ -53,6 +62,19 @@ not measured.
 - **No scheduler.** `populate_mock_data` makes every scheduled job due at once: a test server with the scheduler
   would start refreshing prices against live providers a few seconds in, moving coverage and pulling the network
   into the suite.
+
+### A slow worker is waited for, not killed
+
+With several workers, uvicorn's supervisor kills a worker that does not answer its healthcheck in time: 5 s by
+default. A loaded box stalls a test server longer than that, and the killed worker takes its requests with it: a page
+waits for an answer that never comes, and under coverage the worker's data is lost. So `dev.py server --test` with
+several workers passes `--timeout-worker-healthcheck 60`; a production server keeps uvicorn's 5 s.
+
+??? info "The signature: a page busy for 20 s, and «Child process … died» in `shared-backend.log`"
+
+    A killed worker leaves «Waiting for child process», «Child process … died» and a new «Started server process» in
+    the log, after a gap of 10–30 s with no line of the app. A test that was loading a page then waits on a busy flag
+    that never clears, such as the FX detail page's `data-busy`, and fails at its timeout.
 
 `playwright.config.ts` passes the same two flags when Playwright starts its own backend (with `--no-shared-server`,
 for the gallery, or with `npx playwright test` by hand).

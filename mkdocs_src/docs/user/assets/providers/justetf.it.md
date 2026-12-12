@@ -41,7 +41,7 @@ ricerche mostreranno quindi ogni ETF una sola volta, in quella valuta, con 👑 
 L'opzione **Tutte le valute**, quella predefinita, le mostra tutte e quattro.
 
 È un'impostazione personale: cambia solo le tue ricerche, mai un prezzo o un asset che già
-possiedi. Vedi [Impostazioni plugin](../../settings/plugins.md#search-preferences).
+possiedi. Vedi [Impostazioni plugin](../../settings/plugins/search-preferences.md#search-preferences).
 
 ## ⚠️ Limiti
 
@@ -53,5 +53,5 @@ possiedi. Vedi [Impostazioni plugin](../../settings/plugins.md#search-preference
 ## 🔗 Correlati
 
 - 🔌 **[Provider asset](index.md)** — Confronta i provider
-- 🧩 **[Impostazioni plugin](../../settings/plugins.md)** — La tua valuta preferita nella ricerca
+- 🧩 **[Impostazioni plugin](../../settings/plugins/index.md)** — La tua valuta preferita nella ricerca
 - 🛠️ **Per gli sviluppatori: [JustETF Provider](../../../developer/backend/assets/provider_justetf.md)** — Quotazioni live, grafici e caching

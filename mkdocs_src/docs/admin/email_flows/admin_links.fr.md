@@ -61,8 +61,8 @@ Pour définir la **langue par défaut** avant qu'un administrateur ne l'ait enre
 LIBREFOLIO_DEFAULT_LANGUAGE=it
 ```
 
-Voir [Variables d'environnement](../configuration_accounts.md#accounts).
+Voir [Variables d'environnement](../configuration_accounts/sign_ups.md#accounts).
 
 - **Le lien dans l'e-mail commence par `LIBREFOLIO_PUBLIC_URL`**, quelle que soit l'**Adresse du serveur** affichée dans la boîte de dialogue : seule la partie secrète du lien transite depuis la boîte de dialogue. La boîte de dialogue l'indique au-dessus du bouton.
-- Pourquoi un e-mail n'est pas parti : [Erreurs d'envoi](../email_troubleshooting.md#sending-errors).
+- Pourquoi un e-mail n'est pas parti : [Erreurs d'envoi](../email_troubleshooting/sending.md#sending-errors).
 - Chaque e-mail compte dans la limite horaire.

@@ -195,6 +195,10 @@ Un ingreso negativo no es una entrada incorrecta, pero no deja ningún rendimien
 
 YOC aparece en la tabla compartida **Posiciones**, utilizada tanto por la pestaña Posiciones del panel como por la pestaña Posiciones de cada bróker:
 
+<div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="positions-yoc" alt="Posiciones — Rendimiento sobre coste">
+</div>
+
 - visible por defecto justo al lado de **Anualizado**;
 - los valores disponibles, incluido el cero exacto, se fijan en dos decimales;
 - los valores positivos no llevan `+` inicial;

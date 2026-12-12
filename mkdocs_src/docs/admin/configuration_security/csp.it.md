@@ -1,7 +1,9 @@
 # 🛡️ La Content-Security-Policy {: #csp }
 
 Dice al browser cosa può eseguire una pagina e a cosa può connettersi. LibreFolio ne **applica sempre** una, in ogni
-profilo, senza impostazione per disattivarla. Nel caso usuale non ti chiede nulla: conta solo quando qualcosa tra
+profilo, senza impostazione per disattivarla.
+
+Nel caso usuale non ti chiede nulla: conta solo quando qualcosa tra
 LibreFolio e il browser aggiunge uno script alla pagina ([Uno script che non hai inviato](#csp-blocked-script)).
 
 | Cosa | Policy | Effetto |
@@ -11,7 +13,7 @@ LibreFolio e il browser aggiunge uno script alla pagina ([Uno script che non hai
 | Le pagine della web app | `worker-src 'self' blob:` | I worker del visualizzatore PDF. |
 | Le pagine proprie dell'API a `/api/v1/docs` e `/api/v1/redoc`, solo dove `LIBREFOLIO_API_DOCS` è attivo | `script-src 'self' https://cdn.jsdelivr.net`, `worker-src 'self' blob:`, `connect-src 'self'` | Pagine proprie di LibreFolio, non di FastAPI: Swagger UI e ReDoc da `cdn.jsdelivr.net` a una versione fissa, con checksum verificato dal browser (Subresource Integrity). Script di avvio dalla tua istanza: nessuno script inline, nessun Google Fonts. Il worker è la ricerca di ReDoc. Con le pagine disattivate, nulla di tutto questo esiste. |
 | Gli script della build della web app, i file sotto `/_app/` | `script-src 'self'`, lo stesso `connect-src` delle pagine, `worker-src 'self' blob:`, `object-src 'none'`, `base-uri 'self'` | Vale solo se un browser esegue uno di questi file come **worker**: carica gli script di LibreFolio e nient'altro, si connette solo dove possono le pagine. Oggi l'unico worker avviato da un file è quello che elabora i prezzi; quello del visualizzatore PDF parte da un `blob:` e mantiene la policy della pagina. |
-| Le pagine della web app | `connect-src 'self'`, l'origine di [`LIBREFOLIO_PUBLIC_URL`](../configuration_accounts.md#accounts) quando è impostata, e `https://api.github.com` solo su un'installazione self-hosted | Dove la pagina può inviare richieste. GitHub serve alla verifica di una nuova release, che il tuo browser effettua quando un amministratore accede (mai nel profilo `managed`). |
+| Le pagine della web app | `connect-src 'self'`, l'origine di [`LIBREFOLIO_PUBLIC_URL`](../configuration_accounts/sign_ups.md#accounts) quando è impostata, e `https://api.github.com` solo su un'installazione self-hosted | Dove la pagina può inviare richieste. GitHub serve alla verifica di una nuova release, che il tuo browser effettua quando un amministratore accede (mai nel profilo `managed`). |
 | Ogni risposta, con la [Protezione dei frame](frame_protection.md#frame-protection) attiva | `frame-ancestors 'self'` | Solo le pagine di LibreFolio stesso possono mostrarla in un frame. |
 
 **Non** applica `default-src`, `style-src`, `img-src`, `font-src` e `frame-src`: immagini (le icone di asset e broker
@@ -27,7 +29,9 @@ devi riavviarlo.
     LibreFolio stesso. Se quella copia non è raggiungibile, l'anteprima mostra il visualizzatore PDF del tuo browser.
 
     L'unica cosa che il visualizzatore scarica è il testo cinese, giapponese e coreano, e la chiede alla tua istanza
-    (`/api/v1/files/pdf-fonts/…`, solo per utenti autenticati). La prima volta, **il server** scarica il font da
+    (`/api/v1/files/pdf-fonts/…`, solo per utenti autenticati).
+
+    La prima volta, **il server** scarica il font da
     `cdn.jsdelivr.net` (indirizzo e versione fissi), lo conserva solo se il suo checksum (sha256) corrisponde all'elenco
     fornito con LibreFolio, e lo memorizza in `cache/pdf-fonts/` nella [cartella dei dati](../filesystem.md).
 
@@ -77,12 +81,14 @@ scheda del browser.
 `connect-src`. Un valore che non può essere usato (senza `http://` o `https://`, o con nome utente o password) non
 aggiunge nulla: il server si avvia e serve come al solito, e il log ha l'avviso *LIBREFOLIO_PUBLIC_URL cannot be used*.
 
-Correggi il valore in **`.env`** ([Account e registrazioni](../configuration_accounts.md#accounts)).
+Correggi il valore in **`.env`** ([Account e registrazioni](../configuration_accounts/sign_ups.md#accounts)).
 Riavvia LibreFolio. Con Docker Compose, esegui `docker compose up -d`.
 
 ## 📡 Il controllo dell'indirizzo di un link di condivisione {: #csp-address-check }
 
 Il campo **Indirizzo del server** nei dialoghi di invito e reimpostazione della password della scheda
-[Utenti](../users/share_link.md#server-address) non chiede dati all'indirizzo: la policy lo impedirebbe. Carica una piccola immagine
+[Utenti](../users/share_link.md#server-address) non chiede dati all'indirizzo: la policy lo impedirebbe.
+
+Carica una piccola immagine
 trasparente dall'indirizzo digitato, `/api/v1/auth/address-probe.png`, consentita dalla policy, e ne legge la
 dimensione: una dimensione dice che **questa** istanza risponde lì, un'altra che risponde qualcos'altro.

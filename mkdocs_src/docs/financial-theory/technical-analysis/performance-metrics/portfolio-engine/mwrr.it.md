@@ -85,7 +85,7 @@ $$
 * È ideale per confronti di lungo periodo (ad esempio, confrontare la tua performance con un tasso di interesse bancario annuo o con il CAGR).
 * **Avviso sulla volatilità:** Su periodi brevi (ad esempio, pochi giorni o settimane), il rendimento annualizzato può essere molto volatile e mostrare percentuali estreme, perché il calcolo estrapola il rendimento di una finestra breve a un anno intero di 365 giorni.
 
-LibreFolio costruisce i flussi di cassa del MWRR a partire dalle variazioni rispetto alla base del capitale, non dalle sole righe di deposito. Il capitale di tipo Rettifica/Trasferimento valorizzato in natura è quindi trattato come capitale conferito, anziché come un'improvvisa performance di investimento. Una rettifica in uscita non ha valore: non restituisce nulla all'investitore e non è un flusso di cassa ([Capitale versato — Rettifiche in uscita](deposited-capital.md#outgoing-adjustments)).
+LibreFolio costruisce i flussi di cassa del MWRR a partire dalle variazioni rispetto alla base del capitale, non dalle sole righe di deposito. Il capitale di tipo Rettifica/Trasferimento valorizzato in natura è quindi trattato come capitale conferito, anziché come un'improvvisa performance di investimento. Una rettifica in uscita non ha valore: non restituisce nulla all'investitore e non è un flusso di cassa ([Capitale versato — Rettifiche in uscita](deposited-capital/outgoing-adjustments.md#outgoing-adjustments)).
 
 ### 📊 MWRR cumulato {: #cumulative-mwrr }
 Il MWRR cumulato rappresenta il rendimento totale equivalente nel periodo selezionato, ottenuto capitalizzando il tasso annualizzato per la durata effettiva di quella finestra.
@@ -99,7 +99,7 @@ $$
 **Formula con tasso giornaliero (con radice):**
 
 $$
-\text{MWRR}_{\text{cumulato}} = (1 + r_d)^{\text{giorni}} - 1 \quad \text{dove} \quad r_d = \sqrt{1 + r} - 1
+\text{MWRR}_{\text{cumulato}} = (1 + r_d)^{\text{giorni}} - 1 \quad \text{dove} \quad r_d = \sqrt[365]{1 + r} - 1
 $$
 
 Entrambe le formule sono matematicamente equivalenti. Tuttavia, dal punto di vista computazionale, una volta trovato il tasso annualizzato $r$, si preferisce la formula diretta che usa $r$ (senza radici), poiché l'elevamento a potenza diretto è più semplice ed efficiente da calcolare per il software.
@@ -155,11 +155,16 @@ $$
 LibreFolio mostra queste metriche di performance in tutta la dashboard:
 
 ### 📊 Grafico percentuale (`%`)
-Le serie tracciate usano **MWRR cumulato**, **TWRR cumulato** e **ROI semplice**. Ciò consente un confronto visivo diretto e affiancato, poiché tutte e tre le serie partono da 0% e rappresentano il progresso totale nell'intervallo di tempo selezionato.
+
+<div class="screenshot-container chart-crop-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="main-pct" alt="Grafico della crescita — Modalità percentuale: le linee MWRR, TWRR e ROI da 0 % all'inizio del periodo">
+</div>
+
+Le serie tracciate usano **MWRR cumulato**, **TWRR cumulato** e **ROI semplice**. Tutte e tre partono da 0% e mostrano il progresso totale nell'intervallo di tempo selezionato, così si confrontano fianco a fianco.
 
 ### 📐 La linea del MWRR è composta da punti reali {: #mwrr-line }
 
-A differenza del TWRR e del ROI, il MWRR cambia anche in un giorno in cui non succede nulla: il tempo passa e, con più flussi, non esiste una forma chiusa che lo estenda da un giorno all'altro. Nel report del portafoglio, pertanto, non viene memorizzato nei [passaggi giornalieri](index.md#daily-states-as-steps) dello storico, ma in una serie propria, `mwrr_line`, i cui punti sono **valori reali**: ciascuno è il MWRR del periodo che termina in quel giorno, risolto in quel giorno, annualizzato e cumulato, secondo la stessa regola delle schede (vedi sotto). La linea ha un punto all'inizio e alla fine di ogni passaggio dello storico, più uno alla fine di ogni mese di calendario all'interno dei passaggi più lunghi di 62 giorni (al massimo 24 per passaggio); il suo primo punto è 0. Nulla tra due punti viene stimato o memorizzato: il grafico li unisce.
+A differenza del TWRR e del ROI, il MWRR cambia anche in un giorno in cui non succede nulla: il tempo passa e, con più flussi, non esiste una forma chiusa che lo estenda da un giorno all'altro. Nel report del portafoglio, pertanto, non viene memorizzato nei [passaggi giornalieri](daily-replay.md#daily-states-as-steps) dello storico, ma in una serie propria, `mwrr_line`, i cui punti sono **valori reali**: ciascuno è il MWRR del periodo che termina in quel giorno, risolto in quel giorno, annualizzato e cumulato, secondo la stessa regola delle schede (vedi sotto). La linea ha un punto all'inizio e alla fine di ogni passaggio dello storico, più uno alla fine di ogni mese di calendario all'interno dei passaggi più lunghi di 62 giorni (al massimo 24 per passaggio); il suo primo punto è 0. Nulla tra due punti viene stimato o memorizzato: il grafico li unisce.
 
 ### 🧾 Schede KPI
 * **ROI semplice** (Metrica principale per il rendimento assoluto).

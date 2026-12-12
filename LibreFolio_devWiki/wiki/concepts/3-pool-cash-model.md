@@ -224,7 +224,7 @@ The new K/R/W model supersedes the earlier informal 2-pool description ("deposit
 | Linked transfers keep their returns (J2) | `backend/test_scripts/test_services/test_financial/test_portfolio_engine/test_transfer_keeps_returns.py` |
 | Exchange-result scenarios (k2) | `backend/test_scripts/test_services/test_financial/test_portfolio_engine/test_foreign_cash_revaluation.py` |
 | Theory — exchange result on foreign cash, reconciliation | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/index.en.md` |
-| Theory — the pools by broker, example D | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.en.md` |
+| Theory — the pools by broker, example D | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/cash-pools.en.md` |
 | Sold cost C (average-cost step, since 2026-10-07) | `backend/app/services/financial_math/average_cost.py` |
 | KPI realized P&L from `realized_sales` (since 2026-10-07) | `backend/app/services/portfolio/portfolio_service.py` |
 | Math spec §11 | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/portfolio_engine_architecture_v2.md` |

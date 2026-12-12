@@ -110,6 +110,26 @@ LibreFolio utiliza la **convención del umbral con el divisor $N$** — la fórm
 
 ---
 
+## 🎛️ Equivalente en procesamiento de señales — Un detector RMS de media onda {: #signal-processing-equivalent }
+
+La señal del gráfico **Semidesviación móvil** conserva solo la parte de cada rentabilidad situada por debajo del objetivo, la eleva al cuadrado, la
+promedia sobre una ventana rectangular de $w$ observaciones (30 por defecto) y toma la raíz:
+
+$$
+d_t^{(w)} = \sqrt{\frac{1}{w}\sum_{i=t-w+1}^{t} \min(R_i - R_f,\ 0)^2}\ \times \sqrt{f}
+$$
+
+El $\min(\cdot, 0)$ es un **rectificador de media onda**: la mitad superior de la onda se corta antes de medir la potencia, de modo que una
+subida no añade nada y una caída añade su cuadrado. El divisor es la ventana entera $w$, no el número de caídas — la
+convención de [Dos convenciones de desviación a la baja](#two-downside-conventions) — así que una ventana sin una sola caída lee
+cero, un valor definido.
+
+Frente a la [volatilidad móvil](volatility.md#signal-processing-equivalent), que mide la energía de ambas mitades
+alrededor de su media, la diferencia entre las dos líneas lee la asimetría de la ventana. Para rentabilidades repartidas por igual alrededor
+del objetivo, la semidesviación vale aproximadamente $\sigma/\sqrt{2}$; muy por debajo de eso, la energía estaba en las subidas.
+
+---
+
 ## ⚠️ Limitaciones {: #limitations }
 
 !!! warning "Sesgo de muestras pequeñas"

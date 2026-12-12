@@ -26,7 +26,7 @@ There is no confidence level to choose, no distribution to assume, no averaging.
 
 ## 🆚 Against Value at Risk {: #against-value-at-risk }
 
-The natural companion is [Value at Risk](value-at-risk.md), and the pair works by **contrast** rather than repetition:
+The natural companion is [Value at Risk](value-at-risk/index.md), and the pair works by **contrast** rather than repetition:
 
 | | Says | Nature |
 |---|---|---|
@@ -59,7 +59,7 @@ Reading a distributional figure as if it described the worst experience availabl
 
 Use it as a reality check on the estimated figures. A Value at Risk far milder than the worst realization is not a contradiction — the quantile is meant to be exceeded sometimes, and this is what exceeding it looked like at its most extreme.
 
-The date matters as much as the value. A worst realization from a well-known market event reads differently from one on an unremarkable day, which often points at something specific to the portfolio: a single holding, a corporate action, or a pricing artefact worth checking in [Data Quality](data-quality.md).
+The date matters as much as the value. A worst realization from a well-known market event reads differently from one on an unremarkable day, which often points at something specific to the portfolio: a single holding, a corporate action, or a pricing artefact worth checking in [Data Quality](data-quality/index.md).
 
 ---
 
@@ -81,8 +81,8 @@ The date matters as much as the value. A worst realization from a well-known mar
 
 ## 🔗 Related {: #related }
 
-- 📉 **[Value at Risk](value-at-risk.md)** — where the tail begins, as a rate rather than a fact
+- 📉 **[Value at Risk](value-at-risk/index.md)** — where the tail begins, as a rate rather than a fact
 - 🌊 **[Conditional Value at Risk](conditional-value-at-risk.md)** — the average depth of the tail this figure sits at the end of
 - 📉 **[Max Drawdown](max-drawdown.md)** — the worst cumulative fall, which reads the path instead of the distribution
 - 📊 **[Volatility](volatility.md)** — typical dispersion, against which an extreme can be judged
-- 🧪 **[Data Quality](data-quality.md)** — the window and the series the minimum was taken over
+- 🧪 **[Data Quality](data-quality/index.md)** — the window and the series the minimum was taken over

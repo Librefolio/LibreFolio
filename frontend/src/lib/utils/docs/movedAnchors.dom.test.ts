@@ -50,10 +50,13 @@ describe('the redirect of a moved anchor', () => {
 
     it.each([
         ['/mkdocs/admin/configuration/', '#secrets', '../configuration_secrets/secrets/#secrets'],
-        ['/mkdocs/admin/configuration/', '#login-limit', '../configuration_accounts/#login-limit'],
-        ['/mkdocs/admin/connection_checks/', '#untrusted-proxy', '../connection_proxy/#untrusted-proxy'],
+        ['/mkdocs/admin/configuration/', '#login-limit', '../configuration_accounts/login_limit/#login-limit'],
+        ['/mkdocs/admin/connection_checks/', '#untrusted-proxy', '../connection_proxy/untrusted_proxy/#untrusted-proxy'],
         ['/mkdocs/admin/email/', '#forgot-password', '../email_flows/forgot_password/#forgot-password'],
-        ['/mkdocs/admin/service_exposure/', '#3-startup-and-approval', '../service_exposure_funnel/#3-startup-and-approval'],
+        ['/mkdocs/it/admin/email/', '#librefolio-smtp-tls', '../configuration/email/#librefolio-smtp-tls'],
+        ['/mkdocs/admin/service_exposure/', '#3-startup-and-approval', '../service_exposure_funnel/multi_funnel/start/#3-startup-and-approval'],
+        ['/mkdocs/admin/users/command_line/', '#invite', '../../users/command_line/invite/#invite'],
+        ['/mkdocs/es/admin/users/command_line/index.html', '#reset-link', '../../users/command_line/reset_link/#reset-link'],
     ])('%s%s → %s', (pathname, hash, target) => {
         openPage(pathname, hash);
         expect(replace).toHaveBeenCalledTimes(1);

@@ -24,8 +24,8 @@ hold **for every edit**, not only for new pages: before adding a line, check the
 | Page | What to copy |
 |---|---|
 | `user/installation.en.md` | Prerequisites in one tab per OS, then numbered step headings («1. Create a project folder»), each command block with a comment per line |
-| `admin/service_exposure.en.md`, `admin/service_exposure_funnel.en.md` | Levels from the simplest to the most complete («Level 1 … Level 4»), each with its own numbered steps; blocks of 20–26 words |
-| `admin/connection_proxy.en.md` | The common part first, then one tab per proxy; each step says in bold **where** you write it |
+| `admin/service_exposure.en.md`, `admin/service_exposure_funnel/` | Levels from the simplest to the most complete («Level 1 … Level 4»; Level 4 in `multi_funnel`), each with its own numbered steps; blocks of 20–26 words |
+| `admin/connection_proxy/` | The common part first (`index`), then one tab per proxy (`per_proxy`); each step says in bold **where** you write it |
 | `user/connection-security.en.md`, `user/transactions/import/scalable.en.md` | Reviewed by the developer (12/10/2026): short lists, a folded panel for the rare cases |
 | `user/fx/detail/chart.en.md` | One subject per sub-page, a worked example with numbers |
 
@@ -85,11 +85,12 @@ search is the number of subjects it holds, not its size:
   what each means: one subject, well located.
 - A page with **many subjects** (many `##` that a reader looks for on their own) is split, even when each chapter
   reads well: one sub-page per subject gives each its own address in the search and a link that lands on it.
-  Example: `admin/backup_restore` (from the app, from the command line, the instance key) → three sub-pages.
+  Example: `admin/backup_restore` → one sub-page per subject: backup from the app, from the command line, restore
+  from each, the instance key, the copies kept on the server, the space they take.
 - **A command line and a screen are two subjects**: a page that mixes what the admin clicks and what they type
-  (`admin/users`) becomes a GUI page with screenshots and a CLI page with commands.
-- **A reference of commands** (`admin/cli_backup`, `admin/cli_tools`): one sub-page per command or per family of
-  commands, never one page that condenses them all.
+  (`admin/users`) becomes GUI pages with screenshots and a CLI part with commands (`admin/users/command_line/`).
+- **A reference of commands** (`admin/cli_backup`, `admin/cli_tools`, `admin/users/command_line/`): one sub-page per
+  command or per family of commands, never one page that condenses them all.
 - **A page of flows** (`admin/email_flows`): one sub-page per macro flow, each with its diagram.
 - **Every subject has a heading.** Options listed as bold lines or table rows without a `##`/`###` are invisible to
   the search index: a reader cannot land on them. If a list of settings needs one heading each, it is a sub-page.
@@ -186,6 +187,48 @@ the main content of a section in an admonition.
 
 ---
 
+### 11. A sequence of steps reads as one path
+
+Steps the reader follows in order (the first start, how to import, a broker's export, a setup) are one path:
+
+- **One section of the menu per path**, named for what the path achieves (*First start*, *How to Import*), with the
+  steps inside it, numbered in the title and in the menu (*1. Register Your Account*). What is not a step (the
+  installation pages beside the first start, an overview) goes in its own section or before the steps.
+- **Each step page ends with a previous/next bar** to the step before and the step after. The first step's
+  *previous* is the path's overview (or nothing); the last step's *next* is what the reader does after the path.
+
+```markdown
+<nav class="lf-step-nav" markdown>
+[← 1. Register Your Account](register.md){ .lf-step-nav__prev }
+[3. Welcome Setup & Quick Tour →](welcome.md){ .lf-step-nav__next }
+</nav>
+```
+
+The bar is styled by `static/extra.css`; the link texts are the target pages' titles, translated with the page.
+
+### 12. A setting or a variable: name, what it does, default, where it is explained
+
+A page that lists environment variables or settings gives each one its own heading (the name, in code), one or two
+sentences on what it does and when to change it, `**Default**: …`, then the link to the page that explains it in
+depth. The detail (valid values, side effects) follows, short. Model: `admin/configuration/protections`. The reader
+scans the headings, reads the default, and only follows the link when the option matters to them.
+
+### 13. A theory page shows the idea from every angle it has
+
+An indicator or a signal is explained from three angles, each in its own section: **💡 Financial Meaning** (what it
+says about the price and how a trader reads it), **🔢 Mathematical Formula** (the formula and its parameters), and
+**🎛️ Signal Processing Equivalent** (the same computation as a filter: what it passes, what it cuts, its lag).
+Seeing one computation from three sides is what makes it click. Model: `financial-theory/technical-analysis/
+indicators/ema`. A new indicator or signal page has all three; when one angle really has nothing to add, leave it
+out rather than invent one.
+
+### 14. The option we recommend stands out
+
+A table that compares options, one of which we recommend, highlights that row: put
+`<span class="lf-recommended"></span>` at the start of one of its cells and the row takes the accent tint
+(`static/extra.css`). Model: the level table of `admin/service_exposure`. One recommended row per table, and the
+text says why.
+
 ## Shape of a user page
 
 ```markdown
@@ -261,9 +304,10 @@ mkdocs_src/
 
 ### Headings
 
-- H1–H3 carry **one** emoji at the start. A page whose title shows a transaction type icon
-  (`static/icons/transactions/*.png`) has the icon **instead** of the emoji, never both. `extra.css` draws that icon
-  in a rounded box on the panel colour, as the app's transaction form does.
+- H1–H3 carry **one** emoji at the start. A page whose title shows a transaction or asset type icon
+  (`static/icons/transactions/*.png`, `static/icons/asset-types/*.png`) has the icon **instead** of the emoji, never
+  both. `extra.css` draws those icons in a rounded box on the panel colour, as the app's transaction form does, so
+  they read on both themes.
 - Go no deeper than H3 in a user page; a fourth level means the page should be split.
 
 ### Admonitions — the empty line is mandatory
@@ -316,7 +360,7 @@ it, **where** it runs (host terminal, inside the container, `.env`).
 
 ### Show it: screenshots and charts carry the idea (rule 10)
 
-A page about something the user sees **shows it**. The gallery holds about 190 shots per language and theme
+A page about something the user sees **shows it**. The gallery holds about 235 shots per language and theme
 (`mkdocs_src/docs/gallery/<viewport>/<lang>/<theme>/<category>/`): before writing a page about a screen, a dialog or a chart, look for its shots
 (`ls mkdocs_src/docs/gallery/desktop/en/light/<category>/`) and put the main one under the first heading. A user or
 admin page about a screen with no image at all is a page to fix. Models: `user/fx/detail/` and
@@ -342,19 +386,33 @@ shows the shape. If the text and the picture say the same thing, cut the text.
 - **Under the first heading, after one sentence on what the screen is for.** The reader sees the screen before any
   detail. `user/fx/detail/chart.en.md`: *«The heart of the pair detail page: the pair's rate history over the selected
   period.»*, then the chart, then the sections.
-- **A block of a screen: question, image, reading.** `user/dashboard/risk.en.md` does it in every `##`: the question
-  (*«How much could you lose, and how bad has it already been?»*), the shot `risk-hurt`, then **Tools shown** (each
-  figure with its theory link) and **How to read it**.
-- **In a theory page, after the idea it shows.** `fifo-lot-analysis`
-  (`financial-theory/technical-analysis/performance-metrics/fifo-engine/`) gives the formula of a lot's total return, then
+- **A block of a screen: question, image, reading.** Each sub-page of `user/dashboard/risk/` is one block of the tab
+  and does it: `hurt` opens with the question (*«How much could you lose, and how bad has it already been?»*), the
+  shot `risk-hurt`, then **Tools shown** (each figure with its theory link) and **How to read it**.
+- **In a theory page, after the idea it shows.** `lot-returns`
+  (`financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/`) gives the formula of a lot's total return, then
   the chart, then one sentence that ties the two: *«The Value / Return comparison chart, switched to Return mode, plots
   exactly this percentage.»* The image is where the reader meets the formula on screen.
+
+- **Show it where the reader chooses.** A page that introduces its sub-pages (an index, an overview) gives each
+  sub-page's section its shot, or a carousel of its states, and then the link. The sub-page may show it again: here
+  the image tells the reader at once what the sub-page is about, and whether it is what they are looking for. ❌
+  `user/dashboard/charts/` named its three charts and only linked them. ✅ Each chart's section: one sentence, the
+  carousel of its modes, the link.
+- **A shot that exists is used.** Before leaving a section about something on screen without an image, look in the
+  gallery: if the shot is there, put it in. If it is not, decide whether one would show the idea; if it would, add it
+  to the gallery spec or leave the placeholder (see «Gallery images») and say so in your report. Never leave a
+  section bare because nobody looked.
+- **A single image stands centred.** An image that is neither beside another nor in a carousel is centred on the
+  page: a screenshot alone in its paragraph is centred by `static/extra.css`, and a `screenshot-container` carries
+  `margin: 1rem auto`. Never float a lone image to the left.
 
 #### How many
 
 One image per subject the reader sees: a screen, a dialog, a block of a screen, a mode of a chart. Not one per
 paragraph. Measured on the pages the developer praised (10/12/2026): `user/fx/detail/` has one shot per sub-page
-(380–800 words each); `user/dashboard/risk` one per `##` (5 in 2700 words); `user/dashboard/kpi-cards` one per card.
+(380–800 words each); `user/dashboard/risk/` one per block, each block a sub-page of 300–570 words (`what-if` adds
+one for its Simulation box); `user/dashboard/kpi-cards` one per card.
 
 - **Never the same shot twice on a page.** ❌ `user/transactions/import/how-to`, before its split, opened with a
   carousel of seven wizard steps, then showed five of them again in their own sections: the carousel added
@@ -386,7 +444,7 @@ paragraph. Measured on the pages the developer praised (10/12/2026): `user/fx/de
 #### What to write under a chart or a diagram
 
 The picture shows the shape; the text says what the shape **means**, which the picture cannot say. The models, all
-from `user/dashboard/charts/` and `fifo-lot-analysis`:
+from `user/dashboard/charts/` and `fifo-engine/fifo-lot-analysis/`:
 
 | The text says | Example |
 |---|---|
@@ -394,14 +452,15 @@ from `user/dashboard/charts/` and `fifo-lot-analysis`:
 | What the chart cannot show | `!!! warning "Highs and lows are hypothetical"`: a candle adds up highs that were never reached together |
 | How it ties to a number elsewhere | *«Dividend, Interest and Reward add up exactly to the Income row of the Period P&L card»* |
 | A trap in reading it | `!!! warning "The purchase bars are not the Purchase Cost KPI"`: a flow per period, not a level |
-| What a colour or a size encodes, when the chart has no legend for it | *«bubble color marks the broker where the lot was opened, bubble size scales with the lot's opening value»* |
+| What a colour or a size encodes, when the chart has no legend for it | *«its colour marks the broker where the lot was opened, its size the lot's opening value»* |
 
 Under a diagram the same: what the branch means for the reader. `admin/email_flows` names a branch and says what
 follows from it, which the diagram does not draw: *«The «no» branch of the diagram … the test email still works;
 Require Email Verification cannot be turned on»*, and a `!!! info "🛡️ Why"` for the reason of the shape.
 
 The text never says: the colour of a series the legend already names, which button sits in which corner, the columns
-of a table on screen, the list of what a screen holds.
+of a table on screen, the list of what a screen holds. Each ❌ below is what a page said before its rewrite, the ✅
+the shape of the fix:
 
 - ❌ `user/dashboard/charts/pnl`, **Line**: *«The line is green above zero and red below. A dashed grey line marks the
   P&L of the first day in view: the gap to it is what you gained or lost since the left edge.»*
@@ -410,10 +469,10 @@ of a table on screen, the list of what a screen holds.
   History»*, and further down *«a donut for Type, Sector and Asset, a world map for Area»*.
 - ✅ *«**Now** is the split on the last day of the range; **History** shows how it shifted, handy to see
   rebalancing.»*
-- ❌ `user/settings/about`, under the shot of the tab: *«The About tab shows: Current LibreFolio version; License
+- ❌ `user/settings/about/`, under the shot of the tab: *«The About tab shows: Current LibreFolio version; License
   (AGPL-3.0); Links to the GitHub repository and documentation; A Support LibreFolio card…»*
 - ✅ *«Which version runs here, under which license, and where to get help.»* + the shot; then only what the shot does
-  not show, such as the system information below it and its copy-for-issue button.
+  not show: the **System Information** grid with its **Copy for Issue** button, and the installed plugins.
 - ❌ `user/transactions/import/how-to/review`: *«Every row to import in one grid — status, date, type, security,
   broker, quantity, cash and tags»*, right above the grid.
 - ✅ *«The last check before anything is saved: match each security, then read the status badges.»*
@@ -452,7 +511,8 @@ then the public site's. The loader picks the reader's language and theme.
 
 - **A wrong name passes every check.** The strict build and `check-links` do not read `data-name`, and the loader
   only falls back to other addresses: a misspelt shot is an empty frame. Every name must be in the gallery page
-  (`gallery/desktop.en.md`, which lists most shots) or in the spec that takes them; from `mkdocs_src/docs/`:
+  (`gallery/desktop.en.md` and `gallery/mobile.en.md` list every shot of the spec) or in the spec that takes them;
+  from `mkdocs_src/docs/`:
 
     ```bash
     for n in $(grep -ho 'data-name="[^"]*"' <your pages> | cut -d'"' -f2 | sort -u); do
@@ -468,6 +528,16 @@ then the public site's. The loader picks the reader's language and theme.
 - **A shot that does not exist yet** is added to the gallery spec (`frontend/e2e/gallery.spec.ts`, fixtures
   `frontend/e2e/fixtures/gallery*.ts`) and generated with `./dev.py mkdocs gallery -f "<name>"`; until then, the
   placeholder comment above.
+- **The gallery pages list every shot (standard, developer decision 11/12/2026).** A shot added to the spec goes,
+  in the same change, into the section of its screen in `gallery/desktop.en.md` **and** `gallery/mobile.en.md`. The
+  reader browses the whole app there, and the pages are the list every `data-name` of the guide is checked against.
+  Check that no shot is missing, from `mkdocs_src/docs/`:
+
+    ```bash
+    for f in gallery/desktop/en/light/*/*.webp; do c=$(basename $(dirname $f)); n=$(basename $f .webp)
+      for g in desktop mobile; do grep -q "data-category=\"$c\" data-name=\"$n\"" gallery/$g.en.md || echo "$g: $c/$n"; done
+    done
+    ```
 
 ---
 
@@ -481,6 +551,11 @@ then the public site's. The loader picks the reader's language and theme.
 - [ ] A page about a screen shows it, one shot per subject and none twice; text under an image or diagram tells
       what it means, never what it shows; every `data-name` is known to the gallery (rule 10).
 - [ ] Each section opens with what the reader does (rule 5).
+- [ ] An overview shows each sub-page's shot before its link; a lone image is centred (rule 10).
+- [ ] A new gallery shot is listed in both `gallery/desktop.en.md` and `gallery/mobile.en.md`.
+- [ ] Steps of one path are grouped and numbered, each with its previous/next bar (rule 11).
+- [ ] Settings and variables: heading, what it does, default, link (rule 12); a recommended option highlighted (rule 14).
+- [ ] An indicator or signal page: financial meaning, formula, signal processing equivalent (rule 13).
 - [ ] Nothing the reader never notices (rule 6); each fact once (rule 7).
 - [ ] An example with invented numbers for each non-obvious idea (rule 8).
 - [ ] `./dev.py mkdocs build` (strict) and `./dev.py mkdocs check-links` green; nav in four languages if a page was

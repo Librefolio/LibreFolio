@@ -62,3 +62,8 @@ Le operazioni precedenti all'inizio dell'esportazione del conto non possono esse
 Fai clic su **CERCA**, poi su **SCARICA EXCEL** o **SCARICA CSV**, e importa il file così com'è.
 
 ![Crédit Agricole — area di esportazione dei movimenti titoli](../../../../static/broker-guides/CreditAgricole/MovimentiSoloTitoli/03_CA_ExportZone.jpeg){ style="max-height: 460px; width: auto; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.15);" }
+
+<nav class="lf-step-nav" markdown>
+[← Crédit Agricole](index.md){ .lf-step-nav__prev }
+[Carica il set →](index.md#upload-the-set){ .lf-step-nav__next }
+</nav>

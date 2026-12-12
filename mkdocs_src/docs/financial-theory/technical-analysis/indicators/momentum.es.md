@@ -8,6 +8,8 @@ Los indicadores de momento miden la **velocidad y persistencia** de los movimien
 
 Matemáticamente, la mayoría de los indicadores de momento son derivadas discretas o derivadas reescaladas del precio (o de otro oscilador, como en el Stochastic RSI). Oscilan dentro de un rango acotado o aproximadamente acotado, lo que los convierte en candidatos naturales para la interpretación de **sobrecompra/sobreventa** y el análisis de **divergencias** (el precio alcanza un nuevo máximo mientras el momento no lo hace).
 
+**Como filtros**, la mayoría parte de una diferencia, un filtro paso alto que elimina el nivel lento del precio. Suavizada a su vez, como en el [MACD](macd.md) y el [PPO](ppo.md), se convierte en un filtro paso banda; los demás la reescalan a un rango acotado, como hace el [RSI](rsi.md) con su ciclo de trabajo de ganancias y pérdidas.
+
 ---
 
 ## 📋 Indicadores en Esta Categoría

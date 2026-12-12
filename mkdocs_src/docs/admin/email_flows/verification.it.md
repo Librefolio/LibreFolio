@@ -76,6 +76,7 @@ Il suo link inizia con `LIBREFOLIO_PUBLIC_URL` ([Email con un link](public_url.m
 
     I filtri mail che scansionano i link, come Microsoft Defender Safe Links, aprono i link di un messaggio in un
     browser che esegue script: se bastasse aprire, il filtro attiverebbe l'account al posto del suo proprietario.
+
     Una tale apertura non spende nulla; il link resta valido per il suo proprietario.
     Chi apre un link senza essersi registrato deve solo chiudere la pagina.
 
@@ -132,7 +133,7 @@ flowchart TD
     class NEW ok
 ```
 
-Cosa vede la persona, passo per passo: *Se LibreFolio ti chiede di confermare la tua email* in [Per iniziare](../../user/getting-started.md).
+Cosa vede la persona, passo per passo: *Se LibreFolio ti chiede di confermare la tua email* in [Per iniziare](../../user/getting-started/index.md).
 
 ---
 
@@ -151,7 +152,7 @@ flowchart TD
     BROKEN -->|"disattiva"| OFF
 ```
 
-«Un'email con un link può partire» = email **Pronta** ([Impostazioni › Amministrazione › Email](../email.md#email-tab)) e un `LIBREFOLIO_PUBLIC_URL` utilizzabile ([Email con un link](public_url.md#public-url)).
+«Un'email con un link può partire» = email **Pronta** ([Impostazioni › Amministrazione › Email](../email/email_tab.md#email-tab)) e un `LIBREFOLIO_PUBLIC_URL` utilizzabile ([Email con un link](public_url.md#public-url)).
 
 | Passo | Cosa dice LibreFolio |
 | --- | --- |
@@ -159,4 +160,11 @@ flowchart TD
 | Se la situazione cambia tra l'apertura della scheda e il salvataggio | Il salvataggio viene rifiutato e nulla di esso viene memorizzato: *La verifica email richiede che un'email con un link possa partire, e nessuna può partire ora: controlla Impostazioni › Amministrazione › Email.* |
 | Attivo: salvare le altre impostazioni | Funziona sempre, anche se nel frattempo l'email ha smesso di funzionare. |
 | Disattivare | Gli account già in attesa continuano ad attendere: i loro link funzionano ancora, e così **Invia di nuovo il link**. Per farne entrare uno subito, attivalo ([Account in attesa](verification_waiting.md#verification-waiting)). |
-| L'email smette di funzionare mentre è attivo (il server o una variabile si guasta) | Nessuno può più registrarsi, nemmeno con un invito, che resta valido; nessun account viene creato. La pagina di registrazione dice: *La registrazione non è possibile al momento: questa istanza non può inviare l'email di verifica. Riprova più tardi, o chiedi al suo amministratore.* Solo il primo account di una nuova istanza viene lasciato passare. **Invia di nuovo il link** fallisce allo stesso modo. Sistema l'email ([Quando non funziona](../email_troubleshooting.md#troubleshooting)) o disattiva l'interruttore. |
+| L'email smette di funzionare mentre è attivo (il server o una variabile si guasta) | Nessuno può più registrarsi, nemmeno con un invito, che resta valido; nessun account viene creato. Altro sotto la tabella. |
+
+Quando l'email smette di funzionare mentre l'interruttore è attivo:
+
+- la pagina di registrazione dice: *La registrazione non è possibile al momento: questa istanza non può inviare l'email di verifica.
+  Riprova più tardi, o chiedi al suo amministratore.* Solo il primo account di una nuova istanza viene lasciato passare;
+- **Invia di nuovo il link** fallisce allo stesso modo;
+- sistema l'email ([Quando non funziona](../email_troubleshooting/index.md#troubleshooting)) o disattiva l'interruttore.

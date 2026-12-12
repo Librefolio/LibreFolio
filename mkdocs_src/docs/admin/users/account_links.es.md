@@ -4,6 +4,15 @@ Todos los enlaces de un solo uso de la instancia y su estado: invitaciones, enla
 
 **Dónde:** **Usuarios**, sección **Enlaces de cuenta**, debajo de las cuentas.
 
+<div class="screenshot-container" style="max-width: 800px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="users" alt="La sección Enlaces de cuenta, debajo de las cuentas"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+---
+
+## 📖 Leer la tabla {: #read-account-links }
+
 | Columna | Qué muestra |
 |---|---|
 | **Tipo** | *Invitación*, *Restablecimiento de contraseña*, *Verificación de correo electrónico*, *Configuración del administrador* o *Cambio de correo electrónico* |
@@ -12,6 +21,20 @@ Todos los enlaces de un solo uso de la instancia y su estado: invitaciones, enla
 | **Creado**, **Caduca** | Fecha y hora |
 | **Estado** | *Abierto*; *Usado*, con cuándo y por quién; *Caducado*; *Revocado*, con cuándo |
 
-Los enlaces abiertos están en la primera tabla. Los cerrados —usados, caducados o revocados— están en **Enlaces cerrados**, plegados: haz clic para abrirlos. Cada tabla ordena por una columna (haz clic en su encabezado), filtra por una columna (el embudo de su encabezado), oculta o muestra columnas (el ojo) y pagina las listas largas.
+Los enlaces abiertos están en la primera tabla. Los cerrados —usados, caducados o revocados— están en **Enlaces cerrados**, plegados: haz clic para abrirlos. Cada tabla ordena, filtra, oculta columnas y pagina las listas largas, como todas las tablas de la aplicación.
 
-**Revocar**, en el menú (⋮) de un enlace abierto, lo retira tras una confirmación: el enlace deja de funcionar de inmediato y una invitación libera su plaza. Las invitaciones, los enlaces para restablecer contraseña, las verificaciones de correo electrónico y los cambios de dirección que un usuario solicitó desde su Perfil se pueden revocar aquí: revocar el último enlace de ese tipo cancela la solicitud y la cuenta conserva su dirección. El enlace de configuración del administrador en espera se cancela desde su cuenta ([Cancelar su enlace de configuración](waiting.md#cancel-setup)); el cambio de correo electrónico del propietario sigue la dirección que estableció el host y no se revoca aquí.
+---
+
+## 🚫 Revocar un enlace {: #revoke-link }
+
+1. Abre el menú (⋮) de un enlace abierto y elige **Revocar**.
+2. Confirma.
+
+El enlace deja de funcionar de inmediato y una invitación libera su plaza.
+
+- ✅ Revocables aquí: invitaciones, enlaces para restablecer contraseña, verificaciones de correo electrónico y
+  los cambios de dirección que un usuario solicitó desde su Perfil. Revocar el último de un cambio de dirección
+  cancela la solicitud: la cuenta conserva su dirección.
+- 👑 El enlace de configuración del administrador en espera se cancela desde su cuenta:
+  [Cancelar su enlace de configuración](waiting.md#cancel-setup).
+- 🗝️ El cambio de correo electrónico del propietario de una instancia gestionada sigue la dirección que estableció el host: no se revoca aquí.

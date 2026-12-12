@@ -1,5 +1,7 @@
 # ⏳ Comptes en attente {: #verification-waiting }
 
+Un compte créé depuis la page d'inscription alors que **Exiger la vérification de l'e-mail** est activé attend que son propriétaire ouvre le lien qui lui a été envoyé : d'ici là, il ne peut pas se connecter ([qui attend](verification.md#verification)). Comment il devient actif, ou comment l'écarter :
+
 **Vers Actif :**
 
 ```mermaid

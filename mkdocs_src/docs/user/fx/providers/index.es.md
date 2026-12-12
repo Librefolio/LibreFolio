@@ -222,6 +222,10 @@ Cada banco central cotiza otras divisas frente a la suya, la **moneda base**.
 4. ✍️ **Manual**: ¿no hay ruta para tu par? Guárdalo sin proveedor e introduce tú mismo los tipos en el
    [Editor de datos](../detail/data-editor.md).
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="add-pair-chain" alt="La ventana Añadir nuevo par de divisas para NOK → CHF: la ruta elegida NOK → EUR → CHF en primer lugar, luego las rutas disponibles, directas y en cadena, cada una con sus proveedores, y la nota de que una cadena necesita que cada paso tenga éxito" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 Eliges las rutas cuando [añades un par](../add-pair.md) y las cambias más tarde con el botón
 [Proveedores](../detail/provider.md) del par.
 

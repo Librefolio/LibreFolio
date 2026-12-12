@@ -38,9 +38,19 @@ Cualquier cartera **por debajo** de la frontera es suboptimal: se podría obtene
 
 El fundamento matemático de "no poner todos los huevos en la misma cesta". Cómo la combinación de activos con una correlación imperfecta reduce la varianza de la cartera — y los límites de la diversificación frente al riesgo sistemático.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-diversification" alt="El bloque «¿Estoy tan diversificado como creo?» de la pestaña Riesgo del panel"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### ⚖️ [Asignación de Activos](asset-allocation.md)
 
 Asignación estratégica frente a táctica, rutas de deslizamiento, estrategias de fecha objetivo y el arte del rebalanceo. Cómo decidir *cuánto* poseer de cada clase de activo.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="allocation-tab" alt="La pestaña Asignación del panel"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### 📊 [Métricas de Riesgo](../technical-analysis/risk-metrics/index.md)
 
@@ -50,6 +60,11 @@ Medidas cuantitativas del riesgo de la cartera. Desde la desviación estándar h
 - **[Ratio de Sortino](../technical-analysis/risk-metrics/sortino-ratio.md)** — Rendimiento ajustado al riesgo (solo riesgo de caída)
 - **[Caída máxima](../technical-analysis/risk-metrics/max-drawdown.md)** — La mayor caída desde el punto máximo al punto más bajo
 - **[Volatilidad](../technical-analysis/risk-metrics/volatility.md)** — Desviación estándar de los rendimientos
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-hurt" alt="El bloque «¿Cuánto puede doler?» de la pestaña Riesgo del panel"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 

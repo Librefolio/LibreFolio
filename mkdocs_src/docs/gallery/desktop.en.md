@@ -36,6 +36,14 @@ Real-time password strength feedback helps users create secure passwords.
 </div>
 
 
+### ✉️ Login — Verify Your Email
+
+A sign-in with an address not verified yet: the notice to open the activation link, or to ask for a new one.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="auth" data-name="login-verify-email" alt="Login — Verify Your Email">
+</div>
+
 ### ⬆️ Update Available
 
 The post-login modal announcing a newer release, with current vs latest version and links to the updating guide.
@@ -131,6 +139,16 @@ Breakdown by type, sector, and geography — current snapshot or historical evol
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-geo-history" data-title="📊 By Geography (Historical)" alt="Allocation by Geography — Historical">
 </div>
 
+### 🥧 Allocation Tab
+
+The Allocation tab: the base of the 100% and what stays outside it, the donut with its table of slices, the filters that choose what counts, and the class-by-sector matrix.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-desktop-allocation-tab" data-carousel-interval="6000" data-show-titles="true" style="margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="allocation-tab" data-title="🥧 Allocation Tab" alt="Allocation Tab">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-filters" data-title="🎚️ Filters" alt="Allocation Tab — Filters">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-matrix" data-title="🔲 Class by Sector" alt="Allocation Tab — Class by Sector Matrix">
+</div>
+
 ### 📋 Positions
 
 Switch between Portfolio and Period, then compare data in table or map views — aggregated across your whole portfolio.
@@ -142,6 +160,14 @@ Switch between Portfolio and Period, then compare data in table or map views —
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-performance-map" data-title="📊 Period / Map" alt="Positions — Period Map">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-yoc" data-title="💰 Yield on Cost" alt="Positions — Yield on Cost">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-fx-on-cash" data-title="💱 FX on cash" alt="Positions — FX on cash">
+</div>
+
+### 📈 Return of the Positions
+
+The return of the positions you tick, against the portfolio line.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="positions-return-chart" alt="Return of the Positions">
 </div>
 
 ### 💸 Transactions Tab
@@ -207,6 +233,14 @@ Choose what to export for your AI assistant: the category, the dataset, the deta
     <img class="gallery-img" data-category="ai-export" data-name="dialog-dataset" alt="AI Export">
 </div>
 
+### 📜 AI Export — Acceptance Notice
+
+The warning you accept before an analysis that asks the AI for financial suggestions: LibreFolio is not a financial adviser and cannot check what the AI suggests.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="ai-export" data-name="acceptance-notice" alt="AI Export — Acceptance Notice">
+</div>
+
 ---
 
 ## 📒 Transactions
@@ -236,6 +270,41 @@ Record any operation — buy, sell, dividend, deposit, transfer, FX conversion �
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="transactions" data-name="form-modal-interest" data-title="🪙 Interest" alt="Transaction Form — INTEREST">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="transactions" data-name="form-modal-fee" data-title="💳 Fee" alt="Transaction Form — FEE">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="transactions" data-name="form-modal-tax" data-title="🧾 Tax" alt="Transaction Form — TAX">
+</div>
+
+### 🧮 Unit Price
+
+Type the price of one share and the form works out the amount, shown under the field.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="transactions" data-name="form-unit-price" alt="Unit Price">
+</div>
+
+### ⚡ Validate Now
+
+Check the whole form before saving: the fields to fix turn red, and a counter says how many are left.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="transactions" data-name="form-validate-now" alt="Validate Now">
+</div>
+
+### 🎁 Reward
+
+The transaction form with the REWARD type: units received as a payment in kind, such as crypto staking, an airdrop or a free share.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="transactions" data-name="form-modal-reward" alt="Reward">
+</div>
+
+### 🔗 Linked Charges
+
+A fee or a tax that belongs to a buy or a sell: in the list under its transaction, in the form with the total charged, and in the windows that link or delete them together.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-desktop-linked-charges" data-carousel-interval="6000" data-show-titles="true" style="margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="transactions" data-name="list-charges-open" data-title="📋 In the List" alt="Linked Charges — In the List">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="transactions" data-name="form-modal-charges" data-title="📝 In the Form" alt="Linked Charges — In the Form">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="transactions" data-name="charges-link-modal" data-title="🔗 Link" alt="Linked Charges — Link">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="transactions" data-name="charges-delete-modal" data-title="🗑️ Delete" alt="Linked Charges — Delete">
 </div>
 
 ### 🔗 Transaction Picker
@@ -268,6 +337,14 @@ Deleting a transaction that is part of a linked pair (FX trade, transfer) opens 
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="transactions" data-name="bulk-delete-pair-modal" alt="Bulk delete workspace with a linked pair marked for deletion">
+</div>
+
+### 🔁 Relink Events
+
+Link dividends, interest payments and adjustments to the asset event they belong to, in three groups: one event found, none, or several.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="transactions" data-name="relink-events-modal" alt="Relink Events">
 </div>
 
 ### 📥 Import
@@ -330,12 +407,76 @@ The Plugins tab: the settings the price and exchange-rate sources ask for, each 
     <img class="gallery-img" data-category="settings" data-name="plugins" alt="🧩 Plugin Settings">
 </div>
 
+### 🦎 CoinGecko Key
+
+The CoinGecko card under Shared settings: the account every CoinGecko plugin uses, with its key and plan.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="plugin-group-coingecko" alt="CoinGecko Key">
+</div>
+
+### ⚙️ Configure from an Asset
+
+A price provider's settings opened with Configure, over the asset dialog.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="plugin-configure-from-asset" alt="Configure from an Asset">
+</div>
+
 ### 🛡️ Global Settings (Admin)
 
 Administrators can configure system-wide settings.
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="settings" data-name="global-settings" alt="Global Settings">
+</div>
+
+### 👥 Users (Admin)
+
+The Users tab of the administrator: the places, the accounts and the account links.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="users" alt="Users (Admin)">
+</div>
+
+### 🚪 Registration Mode (Admin)
+
+The Registration selector of the Users tab, open on its three modes.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="users-registration" alt="Registration Mode (Admin)">
+</div>
+
+### ⏳ Waiting Accounts (Admin)
+
+An account waiting for its email and the initial administrator waiting for its setup link, each with its badge.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="users-waiting" alt="Waiting Accounts (Admin)">
+</div>
+
+### 🔑 Password-Reset Link (Admin)
+
+A link to choose a new password, ready to copy and send.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="users-reset-link" alt="Password-Reset Link (Admin)">
+</div>
+
+### 🗑️ Delete a User (Admin)
+
+What would go with the account before you confirm, and Deactivate instead.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="users-delete-dialog" alt="Delete a User (Admin)">
+</div>
+
+### 🔗 Invitation Link (Admin)
+
+An invitation link just created, ready to copy and send.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="users-invite-link" alt="Invitation Link (Admin)">
 </div>
 
 ### 📧 Email (Admin)
@@ -368,6 +509,22 @@ When the backup is made, the card offers its download.
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="settings" data-name="backup-ready" alt="Backup Ready (Admin)">
+</div>
+
+### 📦 Restore an Archive (Admin)
+
+The Restore card, before an archive is chosen.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="restore-card" alt="Restore an Archive (Admin)">
+</div>
+
+### 📋 Restore Report (Admin)
+
+What the restore would do, checked on a copy: the archive, the database, the ledger totals, the administrators of the backup and the word to type.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="restore-report" alt="Restore Report (Admin)">
 </div>
 
 ### ↩️ Restore Rolled Back (Admin)
@@ -427,6 +584,22 @@ Manage your profile information, avatar, and account settings.
 </div>
 
 
+
+### ✉️ Email Change Waiting
+
+A new address waiting for its confirmation link, with the time it expires and the buttons to send it again or cancel.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="profile-email-pending" alt="Email Change Waiting">
+</div>
+
+### 🗑️ Delete Account
+
+What deleting your account removes, and what stays with the people you share brokers with, before you confirm.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="delete-account-modal" alt="Delete Account">
+</div>
 
 ### 🧠 Server Caches (Memory)
 
@@ -802,6 +975,32 @@ Sector distribution pie chart and geographic allocation world map for assets wit
     <img class="gallery-img" data-category="assets" data-name="detail-classification" alt="Asset Detail Classification">
 </div>
 
+### 🧪 Asset Enrichers
+
+The sources that fill in an asset's profile: the ones recognized, the ones chosen, and a search for more.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="assets" data-name="enrichers-window" alt="Asset Enrichers">
+</div>
+
+### 🕘 Profile Changes
+
+Every change to an asset's profile, where it came from, and how a value moved over time.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-desktop-profile-changes" data-carousel-interval="6000" data-show-titles="true" style="margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="assets" data-name="detail-profile-changes" data-title="🕘 Latest Changes" alt="Profile Changes — Latest">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="detail-profile-history" data-title="📈 History of a Value" alt="Profile Changes — History of a Value">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="detail-profile-history-map" data-title="🗺️ History of the Countries" alt="Profile Changes — History of the Countries">
+</div>
+
+### 🔄 Realign
+
+Read the profile again from the asset's enrichers, for this asset alone.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="assets" data-name="realign-window" alt="Realign">
+</div>
+
 ### ✏️ Data Editor
 
 Inline data editor for viewing and modifying individual price data points.
@@ -819,12 +1018,36 @@ Create a new asset with name, type, currency, identifiers, provider, and classif
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="create-wizard-modal" data-title="🧙 From Import Wizard (pre-filled)" alt="Create Asset from Import Wizard">
 </div>
 
+### 📝 Edit Asset
+
+The Edit Asset form of an existing asset.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="assets" data-name="edit-modal" alt="Edit Asset">
+</div>
+
+### ☑️ Edit Selected Assets
+
+One change for several assets at once, from the ticked rows of the Assets table.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="assets" data-name="bulk-edit-modal" alt="Edit Selected Assets">
+</div>
+
 ### ⭐ Search Online — Premium Sources
 
 Results from premium sources come first, in a section of their own.
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="assets" data-name="search-premium" alt="Search Online — Premium Sources">
+</div>
+
+### 🦎 Search Online — CoinGecko
+
+Search a coin online and pick the CoinGecko result: the name, the type, the currency and the ticker are filled in for you.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="assets" data-name="coingecko-search" alt="Search Online — CoinGecko">
 </div>
 
 ### 🧬 Asset Type Picker
@@ -841,6 +1064,22 @@ The comparison between the asset and the provider's data after the ISIN choice.
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="assets" data-name="create-provider-compare" alt="🔍 Provider Data Comparison">
+</div>
+
+### 🇮🇹 Provider — Borsa Italiana
+
+The Provider section of the asset dialog with Borsa Italiana chosen.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="assets" data-name="provider-borsa-italiana" alt="Provider — Borsa Italiana">
+</div>
+
+### 🗓️ Provider — Scheduled Investment
+
+The Scheduled Investment Calculator with the interest schedule of a bond.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="assets" data-name="provider-scheduled-investment" alt="Provider — Scheduled Investment">
 </div>
 
 ### 🗺️ Sector & Geographic Distribution
@@ -866,6 +1105,22 @@ The drawdown signal computes against the full available history — the toggle i
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="assets" data-name="detail-signals-drawdown" alt="📉 Drawdown with Full History">
+</div>
+
+### 📊 OBV in Its Own Pane
+
+A volume indicator drawn in a pane of its own under the price.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-obv" alt="OBV in Its Own Pane">
+</div>
+
+### 📐 Synthetic Benchmark
+
+A Compound Growth benchmark drawn over the price, to compare the asset with a steady return.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="assets" data-name="detail-chart-synthetic-benchmark" alt="Synthetic Benchmark">
 </div>
 
 ### 🎨 Chart Settings with Live Preview
@@ -894,6 +1149,14 @@ The Risk tab of the Dashboard — what your portfolio really went through: the A
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="dashboard" data-name="risk-hurt" alt="📉 How Much Can It Hurt?">
+</div>
+
+### 📈 How Does It Move?
+
+The best moments of the period, and what the days were like.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-move" alt="How Does It Move?">
 </div>
 
 ### 🧩 Am I as Diversified as I Think?
@@ -950,6 +1213,14 @@ The loss comparison table of the selected assets.
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="risk" data-name="lab-hurt-table" alt="📉 How Much Did Each of These Hurt?">
+</div>
+
+### 📈 How Did Each One Move?
+
+The best day, the best 30 days and the largest rally of each asset you compare.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="risk" data-name="lab-move-table" alt="How Did Each One Move?">
 </div>
 
 ### 🎯 Paid for Its Risk?
@@ -1206,6 +1477,14 @@ The numbered cash and currency exchange steps, then the orders of a broker with 
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="tools" data-name="pac-result-plan" alt="🧾 PAC — Operational Plan">
+</div>
+
+### 🌍 PAC — Exposures
+
+The exposures the plan aims at against those it reaches: by asset type, by sector and by country.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="pac-result-exposures" alt="PAC — Exposures">
 </div>
 
 ### 🔬 PAC — Proof and Solver

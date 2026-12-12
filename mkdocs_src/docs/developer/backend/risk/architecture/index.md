@@ -68,10 +68,10 @@ without `broker_ids` the backend would add the editor and viewer brokers too.
 ## 🔗 Related {: #related }
 
 - 📊 [Risk Metrics](../../../../financial-theory/technical-analysis/risk-metrics/index.md) — the theory behind every analytic
-- 🎲 [Simulation Modes](../../../../financial-theory/technical-analysis/risk-metrics/simulation-modes.md) · 🧪 [Data Quality](../../../../financial-theory/technical-analysis/risk-metrics/data-quality.md) · ⏮️ [Historical Replay](../../../../financial-theory/technical-analysis/risk-metrics/historical-replay.md) · ⚡ [Hypothetical Shock](../../../../financial-theory/technical-analysis/risk-metrics/hypothetical-shock.md)
+- 🎲 [Simulation Modes](../../../../financial-theory/technical-analysis/risk-metrics/simulation-modes/index.md) · 🧪 [Data Quality](../../../../financial-theory/technical-analysis/risk-metrics/data-quality/index.md) · ⏮️ [Historical Replay](../../../../financial-theory/technical-analysis/risk-metrics/historical-replay/index.md) · ⚡ [Hypothetical Shock](../../../../financial-theory/technical-analysis/risk-metrics/hypothetical-shock.md)
 - 🔌 [Registry Pattern](../../../architecture/patterns/registry_pattern.md) — the shared plugin discovery
 - 🧹 [Cache Registry & Admin](../../../architecture/settings_cache.md) — the `risk_simulation` and `risk_optimization` caches
 - 🗃️ [Domain State](../../../frontend/state/domain-state.md) — `riskStore` among the frontend caches
 - 🛡️ [Data Quality Banner](../../../frontend/data-quality-banner/index.md) — the banner the lab feeds
 - 🖥️ [Risk UI](../../../frontend/components/features/risk-lab/index.md) — the frontend of the Correlation tab and of the Dashboard's Risk tab
-- 📘 User manual: [Dashboard Risk tab](../../../../user/dashboard/risk.md) · [Correlation tab](../../../../user/assets/correlation.md) · [Asset detail](../../../../user/assets/detail/index.md)
+- 📘 User manual: [Dashboard Risk tab](../../../../user/dashboard/risk/index.md) · [Correlation tab](../../../../user/assets/correlation/index.md) · [Asset detail](../../../../user/assets/detail/index.md)

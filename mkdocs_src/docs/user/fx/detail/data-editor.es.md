@@ -1,6 +1,6 @@
 # ✏️ Editor de datos e importación CSV
 
-El editor de datos te permite añadir, cambiar y eliminar los tipos de cambio almacenados de un par uno a uno, o cargar muchos de ellos a la vez desde un archivo CSV. No se guarda nada hasta que hagas clic en **Guardar**.
+El editor de datos te permite añadir, cambiar y eliminar los tipos de cambio almacenados de un par uno a uno, o cargar muchos de ellos a la vez desde un archivo CSV, y exportarlos. No se guarda nada hasta que hagas clic en **Guardar**.
 
 ---
 
@@ -37,11 +37,20 @@ Haz clic en 🗑️ de una fila, o selecciona filas y haz clic en la papelera de
 
 Tus cambios se muestran en el gráfico como una línea **Vista previa** de color morado. **Guardar (N)** los guarda todos; **Cancelar** los descarta. Un tipo de cambio debe ser mayor que cero: se omite un tipo de cambio cero, negativo o vacío. Un tipo de cambio que la base de datos no puede conservar —más de 14 dígitos antes del separador decimal, o por debajo de 0.0000000001— se rechaza al guardar y no se almacena. El límite se aplica al tipo de cambio tal como se almacena: LibreFolio ordena alfabéticamente las divisas de cada par, por lo que en la página USD/EUR se aplica a 1 ÷ el tipo de cambio que escribes.
 
-Si el servidor rechaza algunos de tus tipos de cambio, como uno demasiado grande o demasiado pequeño para almacenarlo, guarda los demás. A continuación, un aviso enumera hasta cinco fechas rechazadas, cada una con su motivo, y cuenta el resto; permanece 20 segundos, para que puedas anotarlas y volver a introducirlas. Si rechaza el guardado completo, por ejemplo, porque una fecha es posterior a mañana, o porque no se puede almacenar ninguno de los tipos de cambio, no se guarda nada: el mensaje explica el motivo y el editor permanece abierto con tus cambios.
+Si el servidor rechaza algunos de tus tipos de cambio, como uno demasiado grande o demasiado pequeño para almacenarlo, guarda los demás. A continuación, un aviso enumera hasta cinco fechas rechazadas, cada una con su motivo, y cuenta el resto; permanece 20 segundos, para que puedas anotarlas y volver a introducirlas. Si rechaza el guardado completo, por ejemplo, porque una fecha es posterior a mañana, porque no se puede almacenar ninguno de los tipos de cambio, o porque contiene más de 10.000 tipos nuevos y editados, no se guarda nada: el mensaje explica el motivo y el editor permanece abierto con tus cambios. Divide un CSV más grande en varios archivos, cada uno importado y guardado por separado.
 
 !!! warning "Los datos sincronizados sobrescriben las ediciones manuales"
 
     Una sincronización posterior de las mismas fechas sustituye tus valores por los del proveedor. Para tener un control manual completo, usa un par sin proveedor — consulta [Configuración del proveedor](provider.md).
+
+---
+
+## 📤 Exportar los tipos de cambio
+
+1. En el editor, haz clic en **Exportar**.
+2. En **Exportar las tasas**, elige **CSV** o **JSON** y haz clic en **Exportar**.
+
+El archivo contiene todos los tipos de cambio almacenados del par, sea cual sea el periodo, con su fecha, divisas, tipo, fuente y hora de descarga. Las divisas van en orden alfabético, tal como LibreFolio almacena el par.
 
 ---
 

@@ -12,7 +12,7 @@ choose. You create it, and you hand it over.
 
 ## ➕ Invite Someone {: #invite-someone }
 
-**Where:** **Users**, **Invite** button. On the server: `pipenv run ./dev.py user invite` ([command line](command_line.md)).
+**Where:** **Users**, **Invite** button. On the server: `pipenv run ./dev.py user invite` ([command line](command_line/index.md)).
 
 1. Click **Invite**.
 
@@ -28,7 +28,7 @@ choose. You create it, and you hand it over.
 
 5. Click **Done**.
 
-    The invitation appears in [Account links](account_links.md#account-links). The person opens the link and creates the account with the username, email and password they choose: [Getting Started](../../user/getting-started.md) shows what they see.
+    The invitation appears in [Account links](account_links.md#account-links). The person opens the link and creates the account with the username, email and password they choose: [Getting Started](../../user/getting-started/index.md) shows what they see.
 
 ---
 

@@ -399,7 +399,7 @@ RUNNER_TOOLS = ("vitest", "playwright")
 class RunPassesProbe:
     """``_run_passes`` with every seam after its tool check replaced by a recording: what it reached, in order."""
 
-    def __init__(self, monkeypatch) -> None:
+    def __init__(self, monkeypatch, *, real_build: bool = False, build_code: int = 0) -> None:
         self.reached: list[str] = []
         probe = self
 
@@ -410,10 +410,23 @@ class RunPassesProbe:
             def __exit__(self_inner, *_exc):
                 return False
 
+        if real_build:
+            # The run's build itself, down to its fake cmd_fe_build: what it built goes into ``reached`` too.
+            monkeypatch.setattr(dev, "cmd_fe_build", lambda args: probe.reached.append(f"build COVERAGE_INSTRUMENT={os.environ.get('COVERAGE_INSTRUMENT')}") or build_code)
+        else:
+            monkeypatch.setattr(test_runner_frontend_common, "ensure_run_build", lambda: probe.reached.append("frontend build") or True)
         monkeypatch.setattr(test_runner_cli, "_run_exclusive_setups", lambda _args: probe.reached.append("exclusive setups") or True)
         monkeypatch.setattr(test_runner_cli, "shared_backend_for", lambda _category, _args: SharedBackend())
         monkeypatch.setattr(test_runner_cli, "_apply_parallel", lambda _args, _verbose: probe.reached.append("pre-passes") or (True, True))
-        monkeypatch.setattr(test_runner_cli, "dispatch_to_category", lambda category, _names, _verbose, _args: probe.reached.append(f"dispatch {category}") or 0)
+        monkeypatch.setattr(test_runner_cli, "dispatch_to_category", lambda category, _names, _verbose, _args: probe.reached.append(f"dispatch {category}") or (probe.categories() if real_build else 0))
+
+    def categories(self) -> int:
+        """What the dispatch does about the build: each category opens its setup scope and asks for the build, twice."""
+        for _ in range(2):
+            test_runner_frontend_common.reset_setup_scope()
+            if not test_runner_frontend_common._ensure_frontend_build():
+                return 1
+        return 0
 
     def run(self, category: str, **flags) -> tuple:
         return test_runner_cli._run_passes(SimpleNamespace(category=category, **flags), None, False)
@@ -471,7 +484,7 @@ class TestTheRunnerChecksTheFrontendToolsFirst:
         result = probe.run(category, list_tests=False)
 
         assert result == (0, True, True)
-        assert probe.reached == ["exclusive setups", "shared backend", "pre-passes", f"dispatch {category}"]
+        assert probe.reached == ["frontend build", "exclusive setups", "shared backend", "pre-passes", f"dispatch {category}"]
 
     @pytest.mark.parametrize("category", ["services", "api", "db", "utils"])
     def test_a_backend_run_is_not_asked_for_the_frontend_tools(self, monkeypatch, tmp_path, category):
@@ -493,6 +506,88 @@ class TestTheRunnerChecksTheFrontendToolsFirst:
 
         assert probe.run("front-user", list_tests=True) == (0, True, True)
         assert probe.reached == ["dispatch front-user"]
+
+
+@pytest.fixture
+def run_builds(monkeypatch, tmp_path):
+    """Fake frontend builds for a whole run. ``auto_build_frontend`` rebuilds only when nothing is built yet or the kind
+    changed (``force``): the sources do not change during a run. ``state["built"]`` says whether a build is there; the
+    kind marker is written below ``tmp_path``. The tools are installed and every instrumented bundle has its counters."""
+    state = {"built": False}
+
+    def fake_auto_build(debug=False, force=False, build_func=None):
+        if state["built"] and not force:
+            return None  # up to date
+        result = build_func(debug=debug)
+        state["built"] = result == 0
+        return result
+
+    monkeypatch.setattr(test_runner_frontend_common, "auto_build_frontend", fake_auto_build)
+    monkeypatch.setattr(test_runner_frontend_common, "_SETUP_DONE", set())
+    monkeypatch.setattr(test_runner_frontend_common, "_BUILD_FAILED", set())
+    monkeypatch.setattr(test_runner_frontend_common, "_bundle_is_instrumented", lambda: True)
+    monkeypatch.setattr(test_runner_frontend_common, "require_frontend_tools", lambda: True)
+    monkeypatch.delenv("COVERAGE_INSTRUMENT", raising=False)
+    monkeypatch.chdir(tmp_path)
+    return state
+
+
+#: The two kinds of run: (``_COVERAGE_JS``, the ``COVERAGE_INSTRUMENT`` its one build sees).
+RUN_KINDS = [pytest.param(True, "1", id="js-coverage-instrumented"), pytest.param(False, None, id="no-js-coverage-debug")]
+
+
+class TestEveryRunBuildsTheFrontendOnceAtItsStart:
+    """The developer, 11/12/2026: one build per run, of the right kind, and a run whose build fails stops at once.
+
+    The instrumented build was made at the first E2E category, after about two hours of backend categories, and a build
+    that ran out of memory showed only then; a run without coverage could rebuild in a category too, after a build of
+    the other kind left by an earlier run. ``_run_passes`` now makes the run's build first, before the exclusive setups,
+    the shared backend and any test; each category after it (a new setup scope, ``reset_setup_scope``) finds it ready.
+    """
+
+    @pytest.mark.parametrize(("coverage_js", "instrument"), RUN_KINDS)
+    def test_one_build_of_the_right_kind_comes_first_and_the_categories_build_nothing(self, monkeypatch, run_builds, coverage_js, instrument):
+        monkeypatch.setattr(test_runner_common, "_COVERAGE_JS", coverage_js)
+        probe = RunPassesProbe(monkeypatch, real_build=True)
+
+        assert probe.run("front-fx", action="fx-list", list_tests=False) == (0, True, True)
+
+        assert probe.reached == [f"build COVERAGE_INSTRUMENT={instrument}", "exclusive setups", "shared backend", "pre-passes", "dispatch front-fx"]
+
+    @pytest.mark.parametrize(("coverage_js", "instrument"), RUN_KINDS)
+    def test_a_build_of_the_other_kind_left_behind_is_replaced_once_at_the_start(self, monkeypatch, tmp_path, run_builds, coverage_js, instrument):
+        monkeypatch.setattr(test_runner_common, "_COVERAGE_JS", coverage_js)
+        run_builds["built"] = True  # an earlier run's build, up to date with the sources
+        marker = tmp_path / "frontend" / "build" / ".coverage-instrumented"
+        if not coverage_js:  # left by a coverage run; under coverage, no marker means a debug build was left
+            marker.parent.mkdir(parents=True)
+            marker.write_text("this build is istanbul-instrumented; do not ship it\n")
+        probe = RunPassesProbe(monkeypatch, real_build=True)
+
+        assert probe.run("front-fx", action="fx-list", list_tests=False) == (0, True, True)
+
+        assert probe.reached == [f"build COVERAGE_INSTRUMENT={instrument}", "exclusive setups", "shared backend", "pre-passes", "dispatch front-fx"]
+        assert marker.exists() is coverage_js
+
+    @pytest.mark.parametrize(("coverage_js", "instrument"), RUN_KINDS)
+    def test_a_failed_build_ends_the_run_before_anything_starts(self, monkeypatch, run_builds, coverage_js, instrument):
+        monkeypatch.setattr(test_runner_common, "_COVERAGE_JS", coverage_js)
+        probe = RunPassesProbe(monkeypatch, real_build=True, build_code=1)
+        errors = record_errors(monkeypatch, test_runner_frontend_common)
+
+        assert probe.run("front-fx", action="fx-list", list_tests=False) == (1, False, False)
+
+        assert probe.reached == [f"build COVERAGE_INSTRUMENT={instrument}"], "no setup, no backend, no pass, no test"
+        assert any("before any test" in message for message in errors), errors
+
+    @pytest.mark.parametrize("category", ["services", "db", "utils"])
+    def test_a_run_without_a_server_builds_no_frontend(self, monkeypatch, category):
+        # Guard: these categories start no server, so nothing serves a frontend build.
+        probe = RunPassesProbe(monkeypatch)
+
+        assert probe.run(category, list_tests=False) == (0, True, True)
+
+        assert "frontend build" not in probe.reached
 
 
 class TestTheDeadCodeCheckNeedsKnip:

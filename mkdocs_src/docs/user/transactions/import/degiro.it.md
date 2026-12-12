@@ -37,7 +37,7 @@ LibreFolio importa l'**Estratto conto** di DEGIRO: il CSV che registra ogni movi
 
 Gli importi vengono importati così come DEGIRO li riporta, ciascuno nella valuta della propria riga.
 
-**Spese collegate alla loro operazione.** Ogni costo di un ordine (le sue commissioni e imposte, che condividono l'`Order Id` dell'ordine) è [collegato](../form.md) all'acquisto o alla vendita di quell'ordine, mai alla conversione di valuta dell'ordine. Un'imposta su dividendo è collegata al dividendo dello stesso giorno e prodotto; quando quel giorno ce n'è più di uno, a quello registrato alla stessa ora. Un ordine eseguito in più parti, un'imposta senza un dividendo preciso, le commissioni di connessione alla borsa e gli interessi a tuo carico restano una **Commissione** o un'**Imposta** a sé. Spese già salvate senza collegamento: [Spese da un import](../linked-charges/index.md#import).
+**Spese collegate alla loro operazione.** Ogni costo di un ordine (le sue commissioni e imposte, che condividono l'`Order Id` dell'ordine) è [collegato](../form.md#linked-charges) all'acquisto o alla vendita di quell'ordine, mai alla conversione di valuta dell'ordine. Un'imposta su dividendo è collegata al dividendo dello stesso giorno e prodotto; quando quel giorno ce n'è più di uno, a quello registrato alla stessa ora. Un ordine eseguito in più parti, un'imposta senza un dividendo preciso, le commissioni di connessione alla borsa e gli interessi a tuo carico restano una **Commissione** o un'**Imposta** a sé. Spese già salvate senza collegamento: [Spese da un import](../linked-charges/index.md#import).
 
 ### 💱 Conversioni di valuta
 

@@ -28,7 +28,7 @@ What to remember now:
 
 ---
 
-## ⬇️ Make a Backup {: #create }
+## ⬇️ 1. Make a Backup {: #create }
 
 Two ways give the same archive. LibreFolio keeps working during the backup; one backup runs at a time, whoever started it.
 
@@ -39,15 +39,23 @@ Two ways give the same archive. LibreFolio keeps working during the backup; one 
 
 - 🔐 From both, a backup can be [secure](secure.md#secure): the same zip, encrypted with a password you choose.
 - 🔏 Only from the command line can it be [sealed](../backup_sealed.md#sealed): only a private key of yours opens it, for backups made without anyone at the keyboard.
-- 🗃️ The copies the server keeps, and the clean-up that removes the old ones: [Backups on the Server](kept.md#kept-backups).
-- 📊 How much room they take, and the limit you can set: [Space Used](space.md#space-used).
-- 🗄️ Copies on another disk, a NAS or off-site, also with restic: [Copies off the Server](off_server.md#keep-copies).
 
 ---
 
-## ♻️ Restore on This Installation {: #restore }
+## 🔎 2. Check a Backup {: #check-step }
+
+Two commands check an archive and change nothing: `backup inspect` says whether it is whole, `backup restore --dry-run` whether this installation can restore it. Check the copies you keep now and then, and an archive before a move: [Check a Backup](check.md#check).
+
+---
+
+## ♻️ 3. Restore on This Installation {: #restore }
 
 A restore replaces the data of the installation with the archive's: database and files, for every user. Both ways check the archive on a copy first and change nothing until you confirm; the next start of LibreFolio applies the restore.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="restore-card" alt="The Restore an archive card of Settings › Administration › Backup, before an archive is chosen"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 | Where | Who | After confirming | Page |
 | --- | --- | --- | --- |
@@ -56,16 +64,31 @@ A restore replaces the data of the installation with the archive's: database and
 
 On an instance someone hosts for you, the command line is on their server: use Settings › Administration › Backup, or ask them.
 
-- 🔎 Check an archive without restoring it: [Check a Backup](check.md#check).
 - 📏 Archives larger than the installation accepts: [Restore Size Limits](restore_limits.md#restore-upload-limit).
 - 🔄 What the start after the confirmation does, and who starts LibreFolio again: [The Start After a Restore](next_start.md#next-start).
 - 🏠 Moving to another installation, and what each refusal means: [Moving and Troubleshooting](../backup_moving.md).
 
 ---
 
+## 🗃️ Keep Backups {: #keep }
+
+The backups made from the app or the command line stay on the server, listed in **Files › Backups**, until you delete them or the clean-up removes them.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="files" data-name="backups" alt="Files, Backups tab: the backups kept on the server with their date, origin, type and size, and the Download and Delete buttons" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+- 🗃️ The copies the server keeps, and the clean-up that removes the old ones: [Backups on the Server](kept.md#kept-backups).
+- 📊 How much room they take, and the limit you can set: [Space Used](space.md#space-used).
+- 🗄️ Copies on another disk, a NAS or off-site, also with restic: [Copies off the Server](off_server.md#keep-copies).
+
+---
+
 ## 📦 What a Backup Holds {: #contents }
 
-The archive is a zip with the layout of the [data directory](../filesystem.md): unpacked into an empty data directory, it is your instance again. A [secure backup](secure.md#secure) is the same zip, encrypted with a password, in an `.lfbk` file. A [sealed backup](../backup_sealed.md#sealed) is a secure backup whose password opens only with a private key of yours, in a `.tar`.
+The archive is a zip with the layout of the [data directory](../filesystem.md): unpacked into an empty data directory, it is your instance again.
+
+A [secure backup](secure.md#secure) is the same zip, encrypted with a password, in an `.lfbk` file. A [sealed backup](../backup_sealed.md#sealed) is a secure backup whose password opens only with a private key of yours, in a `.tar`.
 
 | In the archive | What it is |
 | --- | --- |
@@ -81,12 +104,12 @@ Never in the archive:
 - 🔑 `secrets/`, apart from the generated key of a secure backup: never a key you set yourself with `LIBREFOLIO_INSTANCE_KEY` or `LIBREFOLIO_INSTANCE_KEY_FILE`;
 - 📝 `logs/` and `scheduler_state.json` (the last run of the scheduled syncs);
 - 💾 `backups/`, where LibreFolio [keeps the backups it makes](kept.md#kept-backups), and `.restore/`, the work folder of a restore;
-- ⚙️ the configuration: `.env` and the environment variables, the [email](../email.md) settings included.
+- ⚙️ the configuration: `.env` and the environment variables, the [email](../email/index.md) settings included.
 
 ### 🧭 What Follows {: #what-follows }
 
 - 🔒 **Keep it private.** A clear archive holds every user's data, not encrypted: keep it, with every copy, as private as the server. A [secure](secure.md#secure) one opens only with its password: keep the password apart from the archive.
-- ⚙️ **Bring your configuration with you.** Keep a copy of your `.env` with the archives: on another installation, set again the options you need, the email ones included ([Where the Configuration Lives](../email.md#where-it-lives)).
+- ⚙️ **Bring your configuration with you.** Keep a copy of your `.env` with the archives: on another installation, set again the options you need, the email ones included ([Where the Configuration Lives](../email/index.md#where-it-lives)).
 - 🏠 **Any installation can take it**, from Settings or from the command line, if it runs the same version of LibreFolio or a newer one, whoever made the archive.
 - 🗝️ **Saved secrets need the instance key.** The API keys of the data providers saved in the app open only with the key that encrypted them: [The Instance Key](instance_key.md#instance-key).
 

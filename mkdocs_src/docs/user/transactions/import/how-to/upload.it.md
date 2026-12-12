@@ -28,6 +28,7 @@ Un messaggio per file, uno alla volta (*File 1 di 3*); chiudendolo il file viene
 
 I broker senza un plugin di importazione predefinito non vengono mai interrogati, e nemmeno i report che riutilizzi senza caricarli di nuovo.
 
----
-
-Torna a [Come importare le transazioni](index.md)
+<nav class="lf-step-nav" markdown>
+[← Come importare le transazioni](index.md){ .lf-step-nav__prev }
+[Passaggio 2: Seleziona file →](select-files.md){ .lf-step-nav__next }
+</nav>

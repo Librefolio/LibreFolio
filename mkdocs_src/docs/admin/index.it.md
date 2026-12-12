@@ -8,20 +8,20 @@ Per chi installa e gestisce LibreFolio. Quasi tutto si fa in uno di tre posti: d
 
 ### 🐳 Distribuzione ed esposizione
 - 📦 **[Installazione sull'host](host_installation.md)**: Python, Node.js e Pipenv direttamente sulla macchina host.
-- 🐳 **[Docker avanzato](docker_advanced.md)**: Docker Compose, volumi e proprietà dei file tramite GID/UID.
+- 🐳 **[Docker avanzato](docker_advanced/index.md)**: Docker Compose, volumi e proprietà dei file tramite GID/UID.
 - 🌐 **[Esposizione sicura](service_exposure.md)**: la tua istanza privata con Tailscale, senza aprire porte sul router: VPN per i tuoi dispositivi o router di sottorete per l'intera rete domestica.
-    - 🌍 **[Esposizione sicura: accesso pubblico con Funnel](service_exposure_funnel.md)**: un indirizzo HTTPS pubblico con Tailscale Funnel, uno per LibreFolio o uno per ciascun servizio con Docker.
+    - 🌍 **[Esposizione sicura: accesso pubblico con Funnel](service_exposure_funnel/index.md)**: un indirizzo HTTPS pubblico con Tailscale Funnel, uno per LibreFolio o uno per ciascun servizio con Docker.
 - 🔍 **[Verifica della sicurezza della connessione](connection_checks.md)**: la lista di controllo, l'indicatore, la vista del server e il cookie di sessione; cosa fare quando un controllo fallisce.
-    - 🧰 **[Verifica della sicurezza della connessione: dietro un proxy inverso](connection_proxy.md)**: Nginx, Caddy, Traefik o Tailscale: le intestazioni da inviare, il proxy di fiducia e l'indirizzo del visitatore.
+    - 🧰 **[Verifica della sicurezza della connessione: dietro un proxy inverso](connection_proxy/index.md)**: Nginx, Caddy, Traefik o Tailscale: le intestazioni da inviare, il proxy di fiducia e l'indirizzo del visitatore.
 
 ### ⚙️ Configurazione di sistema
 - 📝 **[Variabili d'ambiente](configuration/index.md)**: il file `.env` e le variabili principali (`PORT`, `JWT_SECRET`, `LIBREFOLIO_DATA_DIR`, ecc.), con la precedenza tra i valori.
     - 🔐 **[Configurazione: segreti e impostazioni dei plugin](configuration_secrets/index.md)**: segreti letti da file (come i segreti Docker), chiave dell'istanza, impostazioni e chiavi API dei plugin.
     - 🛡️ **[Configurazione: controlli e protezioni](configuration_security/index.md)**: i controlli all'avvio, la Content-Security-Policy, la protezione dai frame e l'arresto del server.
-    - 👥 **[Configurazione: account e ricerca degli asset](configuration_accounts.md)**: chi può registrarsi, limiti su account e accessi non riusciti, amministratore iniziale, ordine dei provider di prezzi.
-- 📧 **[Email](email.md)**: SMTP opzionale: le variabili, esempi per i server più comuni, la scheda **Email** di Impostazioni › Amministrazione e l'email di prova.
+    - 👥 **[Configurazione: account e ricerca degli asset](configuration_accounts/index.md)**: chi può registrarsi, limiti su account e accessi non riusciti, amministratore iniziale, ordine dei provider di prezzi.
+- 📧 **[Email](email/index.md)**: SMTP opzionale: le variabili, esempi per i server più comuni, la scheda **Email** di Impostazioni › Amministrazione e l'email di prova.
     - 📬 **[Email: link e messaggi](email_flows/index.md)**: inviti e reimpostazioni della password, password dimenticate e relativi limiti, verifica dell'email, avviso di modifica dell'email.
-    - 🛠️ **[Email: quando non funziona](email_troubleshooting.md)**: gli errori, cosa dice il log, note di sicurezza SMTP.
+    - 🛠️ **[Email: quando non funziona](email_troubleshooting/index.md)**: gli errori, cosa dice il log, note di sicurezza SMTP.
 - ⚙️ **[Impostazioni globali](settings/index.md)**: le impostazioni di runtime (TTL della sessione, limiti di caricamento, intervalli di sincronizzazione dei dati di mercato), le schede **Amministrazione** e i controlli **Sicurezza** dell'istanza.
 - 👥 **[Utenti e inviti](users/index.md)**: la scheda **Utenti** dell'app: inviti, link di reimpostazione della password, diritti di amministratore, disattivazione ed eliminazione.
 
@@ -47,7 +47,7 @@ Quando un amministratore accede, LibreFolio controlla su GitHub se esiste una ve
 
 - Un rilascio è annunciato solo quando la sua immagine Docker può essere scaricata; la finestra attende che non ci siano altre finestre o guide aperte.
 - Senza accesso a Internet il controllo fallisce in silenzio: nessun errore, nessun banner.
-- Per controllare subito: **Verifica aggiornamenti** nella [cronologia delle modifiche](../user/settings/about.md#changelog-modal). Segnala gli errori e anche le versioni saltate.
+- Per controllare subito: **Verifica aggiornamenti** nella [cronologia delle modifiche](../user/settings/about/changelog.md#changelog-modal). Segnala gli errori e anche le versioni saltate.
 
 ??? note "👥 Altri utenti — quando il controllo viene eseguito da chi non è amministratore"
 

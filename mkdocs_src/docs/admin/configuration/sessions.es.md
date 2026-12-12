@@ -43,7 +43,7 @@ Para comprobar en tu navegador si la cookie de sesión es `Secure`: [Comprobar l
 
 ## `LIBREFOLIO_CLIENT_IP_HEADER` {: #librefolio-client-ip-header }
 
-Detrás de un proxy inverso, el encabezado en el que transmite la dirección del visitante, como `Fly-Client-IP` en Fly.io. Consulta [La dirección del visitante](../connection_proxy.md#client-address).
+Detrás de un proxy inverso, el encabezado en el que transmite la dirección del visitante, como `Fly-Client-IP` en Fly.io. Consulta [La dirección del visitante](../connection_proxy/visitor_address.md#client-address).
 
 **Valor predeterminado**: _sin establecer_.
 

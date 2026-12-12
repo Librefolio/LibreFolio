@@ -49,6 +49,10 @@ La stessa procedura guidata si apre da **Importa** nella pagina [Transazioni](..
 
 **Report caricati** apre i file dei report archiviati per questo broker:
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="brokers" data-name="import-modal" alt="La finestra File di Importazione di un broker: un report caricato con chi lo ha caricato, stato, dimensione e data di caricamento, e i pulsanti Ricarica e Carica" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 - **Carica** file CSV o Excel: vengono assegnati a questo broker ed elencati nel passaggio **Seleziona file** della procedura guidata. I file caricati insieme formano un unico set — è così che vengono importate le banche che suddividono un conto su più esportazioni, come Danske Bank.
 - **Anteprima** o **Elimina** un file. L'eliminazione di un report non elimina mai le transazioni importate da esso.
 - Seleziona più file per **Scarica** o **Elimina** insieme: la barra sopra la tabella mostra ciascuna azione con il

@@ -52,3 +52,10 @@ docker compose exec librefolio python dev.py backup inspect /app/backend/data/pr
 ??? info "⚡ After an abrupt interruption"
 
     After a power cut or a `kill -9`, the next start of LibreFolio removes what was left in clear: the archive of `--dry-run` at once, the folder of `inspect` after an hour, which the next `inspect` also removes.
+
+---
+
+<nav class="lf-step-nav" markdown>
+[← 1. Make a Backup](create_app.md){ .lf-step-nav__prev }
+[3. Restore →](restore_app.md){ .lf-step-nav__next }
+</nav>

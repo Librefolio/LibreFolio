@@ -49,6 +49,10 @@ El mismo asistente se abre desde **Importar** en la página [Transacciones](../t
 
 **Informes subidos** abre los archivos de informes almacenados para este bróker:
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="brokers" data-name="import-modal" alt="La ventana Archivos de Importación de un bróker: un informe subido con quien lo subió, su estado, su tamaño y su fecha de subida, y los botones Recargar y Subir" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 - **Subir** archivos CSV o Excel: se asignan a este bróker y aparecen en el paso **Seleccionar archivos** del asistente. Los archivos que subas juntos forman un conjunto — así es como se importan los bancos que reparten una cuenta entre varias exportaciones, como Danske Bank.
 - **Previsualizar** o **Eliminar** un archivo. Eliminar un informe nunca elimina las transacciones importadas de él.
 - Marca varios archivos para **Descargar** o **Eliminar** de forma conjunta: la barra situada encima de la tabla muestra cada acción con el

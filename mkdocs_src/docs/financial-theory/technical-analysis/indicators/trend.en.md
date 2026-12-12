@@ -8,6 +8,11 @@ Trend indicators answer the most basic question in technical analysis: *"which w
 
 A trend indicator estimates the **local mean** of the price process (or, for ADX/Aroon, the *strength* and *timing* of directional moves). None of them predict the future; they describe the recent past in a way that is less noisy than the raw close price, which makes crossovers and slope changes easier to act on.
 
+**As filters**, the three moving averages are low-pass filters — a rectangular FIR for the [SMA](sma.md), a first-order
+IIR for the [EMA](ema.md), an adaptive IIR for the [KAMA](kama.md): they keep the slow part of the price and pay in lag.
+
+[ADX](adx.md) and [Aroon](aroon.md) are detectors: of a move's strength and of its age.
+
 ---
 
 ## 📋 Indicators in This Category

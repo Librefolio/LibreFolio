@@ -3,13 +3,17 @@
 Which positions made or lost money in the period, and how? **Period** lists every position of the period, open or
 closed since, the biggest movers first. LibreFolio computes it the first time you open it, so it can take a moment.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="positions-performance-table" alt="The Positions tab on Period, table view: one row per position of the period with its Period P&L split into unrealized change, sales, income and fees" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ---
 
 ## 📊 Columns
 
 - **Period P&L**, split as on the [Period P&L card](../kpi-cards.md#card-1-period-pl) into **Unrealized change**,
   **Sales**, **Income** and **Costs** →
-  [Period P&L](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md)
+  [Period P&L](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md)
 - **Annualized**: the period result as a yearly rate, over the time the position was held in the period →
   [Net Annualized Return](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/net-annualized-return.md)
 - **Δ1** / **Δ1%** for open positions and, hidden at first, **Start Value**, **End Value**, **Oldest open lot** and
@@ -44,11 +48,15 @@ closed since, the biggest movers first. LibreFolio computes it the first time yo
 
 What belongs to no position gets rows of its own:
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="positions-fx-on-cash" alt="The Other period effects table under the Period list: Unallocated costs and FX on cash for one broker, each with its category, Period P&L and broker" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 | Row | What it holds |
 |---|---|
 | **Unallocated income** / **Unallocated costs** | Income and costs recorded without an asset |
 | **FX on cash** | What the exchange rates did to cash you hold in another currency, one row per broker whose cash they moved |
-| **Transfers at market value** | When you look at only some brokers: the gain of securities moved to or from a broker outside your selection, made before they crossed ([Transfers at market value](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md#transfers-at-market-value)) |
+| **Transfers at market value** | When you look at only some brokers: the gain of securities moved to or from a broker outside your selection, made before they crossed ([Transfers at market value](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/other-effects.md#transfers-at-market-value)) |
 | **Other / reconciliation residual** | What is left (below) |
 
 ??? info "What goes in the reconciliation residual"
@@ -59,7 +67,7 @@ What belongs to no position gets rows of its own:
     - A sale left out of **Sales** because a rate or a purchase cost is missing.
     - The purchase cost of a tiny leftover, 0.00001 units or fewer, which a sale of almost every unit can leave.
 
-    → [FX on cash](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md#fx-on-cash)
+    → [FX on cash](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/other-effects.md#fx-on-cash)
 
 ??? tip "🙈 Hide amounts — what the chart still shows"
 

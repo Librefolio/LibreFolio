@@ -218,6 +218,10 @@ Chaque banque centrale cote les autres devises contre la sienne, la **devise de 
 3. 🔄 **Fallback** : avec plusieurs routes, une synchronisation les essaie par ordre de priorité et utilise la première qui fonctionne.
 4. ✍️ **Manuel** : aucune route pour votre paire ? Enregistrez-la sans fournisseur et saisissez vous-même les taux dans l'[éditeur de données](../detail/data-editor.md).
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="add-pair-chain" alt="La fenêtre Ajouter une nouvelle paire de devises pour NOK → CHF : la route choisie NOK → EUR → CHF en première place, puis les routes disponibles, directes et en chaîne, chacune avec ses fournisseurs, et la note indiquant qu’une chaîne exige que chaque étape réussisse" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 Vous choisissez les routes lorsque vous [ajoutez une paire](../add-pair.md), et les modifiez plus tard avec le bouton [Fournisseurs](../detail/provider.md) de la paire.
 
 !!! warning "SNB : un taux par mois"

@@ -42,4 +42,4 @@ Quando alcune voci del catalogo o alcune interfacce non sono disponibili, l'hub 
   tuoi dati: attendi un momento, poi riprova.
 - **Uno strumento manca o non può essere aperto?** Controlla in **Impostazioni → Informazioni → Diagnostica plugin**:
   il suo pannello **Strumenti** dice, strumento per strumento, se è disponibile e, in caso contrario, perché. Vedi
-  [Informazioni](../settings/about.md).
+  [Informazioni](../settings/about/index.md).

@@ -43,3 +43,10 @@ The browser saves `librefolio-backup-20261015-121500.zip` (date and time of star
     | Started from the command line | Not followed: its archive goes elsewhere |
 
     The card never says which backup is running: the browser's console does (id and origin).
+
+---
+
+<nav class="lf-step-nav" markdown>
+[← Overview](index.md){ .lf-step-nav__prev }
+[2. Check a Backup →](check.md){ .lf-step-nav__next }
+</nav>

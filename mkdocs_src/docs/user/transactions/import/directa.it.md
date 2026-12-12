@@ -22,7 +22,7 @@ Salva il file e importalo in LibreFolio. Se scegli il CSV, non aprirlo né risal
 
 - Supporta operazioni su azioni, obbligazioni ed ETF, dividendi, imposte (ritenute fiscali) e commissioni di transazione.
 - Importa anche le cedole obbligazionarie (*Cedola*) come **Interesse**, le righe *Coupon* come **Dividendo**, i versamenti (*Conferimento*, *Bonifico*) come **Deposito** e i prelievi (*Prelievo*) come **Prelievo**.
-- **Addebiti collegati alla loro operazione.** Ogni addebito è [collegato](../form.md) all'unica riga per cui è stato pagato:
+- **Addebiti collegati alla loro operazione.** Ogni addebito è [collegato](../form.md#linked-charges) all'unica riga per cui è stato pagato:
     - una commissione (*Commissioni*) o una Tobin tax, all'acquisto o alla vendita con lo stesso riferimento ordine (*Riferimento ordine*);
     - una ritenuta con etichetta «Rit.…» e un riferimento ordine, come «Rit. etf», alla vendita di quell'ordine;
     - una ritenuta con etichetta «Rit.…» senza riferimento ordine, come «Rit.cedola obb.» o «Rit.provento etf», al dividendo o alla cedola della stessa data e dello stesso titolo.

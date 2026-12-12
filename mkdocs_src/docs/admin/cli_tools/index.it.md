@@ -11,12 +11,20 @@
     | **Docker, server fermo** | Stesso terminale | `docker compose stop librefolio`, poi `docker compose run --rm librefolio python dev.py <command>` (contenitore usa e getta), poi `docker compose start librefolio` |
 
     - Nel contenitore `pipenv run` non esiste: l'immagine installa le dipendenze a livello globale.
-    - `docker compose exec` esegue il comando come root. Da un checkout dei sorgenti, `./dev.py docker exec <command>` lo esegue invece come l'utente del server ([dettagli](../docker_advanced.md#docker-exec)).
+    - `docker compose exec` esegue il comando come root. Da un checkout dei sorgenti, `./dev.py docker exec <command>` lo esegue invece come l'utente del server ([dettagli](../docker_advanced/commands.md#docker-exec)).
     - I comandi `user`, `db current`, `db check`, `db currencies`, `backup create`, `backup inspect`, `backup restore`, `backup decrypt` e `backup pending` funzionano nell'immagine ([Backup con Docker](../cli_backup/docker.md#backup-docker)). `db upgrade` e `db downgrade` richiedono che il server sia fermo, quindi serve la terza forma ([Applicare le migrazioni](database.md#apply-migrations)). I comandi di sviluppo come `test` non fanno parte dell'immagine.
 
 !!! info "📚 Questa guida è su più pagine"
 
-    Oltre a questa pagina: [Strumenti di amministrazione CLI: backup](../cli_backup/index.md), [Utenti dalla riga di comando](../users/command_line.md).
+    | Pagina | Comandi |
+    | --- | --- |
+    | [Avviare il server](server.md) | `server` e le sue opzioni |
+    | [Mantenere il database](database.md) | `db upgrade`, `db current`, `db check`, `db currencies`, `user init-settings`, `db create-clean` |
+    | [Utenti dalla riga di comando](../users/command_line/index.md) | `user …`: account, inviti, link di reimpostazione |
+    | [Strumenti di amministrazione CLI: backup](../cli_backup/index.md) | `backup …` |
+
+    Ciò su cui un aggiornamento può fermarsi: [Due account con lo stesso indirizzo email](email_case_conflict.md),
+    [Correzioni post-migrazione](post_migration_fixes.md), [Codici valuta che non sono codici ISO](currency_codes.md).
 
 ---
 

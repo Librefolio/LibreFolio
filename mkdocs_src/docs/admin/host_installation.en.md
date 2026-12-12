@@ -2,7 +2,7 @@
 
 Install LibreFolio on your machine without Docker, with Python, Node.js and Pipenv: handy with few resources, and the first step towards a development environment.
 
-For Docker, see the [User Manual Installation](../user/installation.md) or the [Advanced Docker Guide](docker_advanced.md).
+For Docker, see the [User Manual Installation](../user/installation.md) or the [Advanced Docker Guide](docker_advanced/index.md).
 
 ---
 
@@ -102,9 +102,9 @@ Result: the `.env` file with defaults that work as they are. The main variables:
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `PORT` | `6040` | Server bind port. |
-| `LIBREFOLIO_DATA_DIR` | `./backend/data/prod` | Directory of the database, uploaded files and logs (see [Filesystem Structure](filesystem.md)). |
-| `LOG_LEVEL` | `INFO` | Logging verbosity. |
+| [`PORT`](configuration/server.md#port) | `6040` | Server bind port. |
+| [`LIBREFOLIO_DATA_DIR`](configuration/server.md#librefolio-data-dir) | `./backend/data/prod` | Directory of the database, uploaded files and logs (see [Filesystem Structure](filesystem.md)). |
+| [`LOG_LEVEL`](configuration/server.md#log-level) | `INFO` | Logging verbosity. |
 
 The other variables: [Environment Variables Guide](configuration/index.md).
 
@@ -122,7 +122,7 @@ Result: LibreFolio answers on `http://localhost:6040`. The first start builds th
 
 **Where:** browser, `http://localhost:6040`, link **Register here** below the login form.
 
-Result: the first account registered becomes the administrator. To manage users from the terminal, see [Command-Line Tools](cli_tools/index.md). To have LibreFolio create the administrator at its first start, see [The Initial Administrator](configuration_accounts.md#initial-admin).
+Result: the first account registered becomes the administrator. To manage users from the terminal, see [Command-Line Tools](cli_tools/index.md). To have LibreFolio create the administrator at its first start, see [The Initial Administrator](configuration_accounts/initial_admin.md#initial-admin).
 
 ---
 

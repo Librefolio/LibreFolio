@@ -1,4 +1,4 @@
-# 🔀 Routing and targets
+# 🔀 2. Routing and targets
 
 These two steps say which Broker may buy which Asset, and how the money should split among the Assets.
 
@@ -88,7 +88,7 @@ the problems as you type.
 
 ---
 
-## 🔗 Next
-
-- 💱 **[FX](fx.md)** — exchange rates, when the scenario needs them
-- 🧠 **[Strategy and calculation](strategy.md)** — how much the plan may spend to get closer to the targets
+<nav class="lf-step-nav" markdown>
+[← 1. Scenario, cash, brokers and assets](scenario.md){ .lf-step-nav__prev }
+[3. FX (only when needed) →](fx.md){ .lf-step-nav__next }
+</nav>

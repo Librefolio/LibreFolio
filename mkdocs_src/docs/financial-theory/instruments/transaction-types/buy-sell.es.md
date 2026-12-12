@@ -45,7 +45,7 @@ Las **comisiones** no forman parte de la compra ni del lote. Una comisión es un
 Cuando vendes, LibreFolio empareja la venta con los lotes existentes usando **FIFO** (First In, First Out) para determinar:
 
 $$
-\text{P\&L realizado} = Q_{matched} \times (P_{sell} - P_{buy})
+\text{P}\&\text{L realizado} = Q_{matched} \times (P_{sell} - P_{buy})
 $$
 
 Las comisiones **no** se restan en esta cifra: se asignan a los lotes y se informan por separado. Para una posición corta, el signo se invierte, y cuando las divisas de compra y venta difieren, el P&L realizado no se calcula (está vacío).
@@ -61,6 +61,6 @@ Las comisiones **no** se restan en esta cifra: se asignan a los lotes y se infor
 ## 🔗 Relacionados
 
 - 📊 **[Precio medio de compra (PMC)](../../technical-analysis/performance-metrics/weighted-average-cost.md)** — Precio medio por unidad en varias compras
-- 🔬 **[Análisis de lotes FIFO](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md)** — Desglose por lote del emparejamiento FIFO presentado anteriormente
+- 🔬 **[Análisis de lotes FIFO](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md)** — Desglose por lote del emparejamiento FIFO presentado anteriormente
 - 💰 **[Fiscalidad](../../fundamentals/taxation.md)** — Plusvalías, métodos de emparejamiento, arrastre de pérdidas
 - 📈 **[Rentabilidad](../../fundamentals/returns.md)** — Medición del rendimiento de la inversión

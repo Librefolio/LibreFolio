@@ -8,7 +8,7 @@ Un **courtier** est l'un de vos comptes — dans une société de courtage, une 
 
 La page **Courtiers** affiche une carte par courtier, avec sa valeur (**NAV**) dans la devise choisie dans **Devise** en haut de la page. Cliquez sur une carte pour ouvrir le courtier.
 
-Le **Gain/Perte** correspond à la NAV moins le capital investi dans le courtier : vos dépôts moins les retraits, plus le coût des titres que vous y avez apportés sans liquidités, plus ce que vous y avez transféré depuis vos autres courtiers, moins ce que vous avez retiré de ce courtier, chaque mouvement étant valorisé au jour de son arrivée. Ainsi, déplacer de l'argent ou des titres entre deux de vos courtiers ne produit pas un gain sur une carte et une perte sur l'autre, et tant qu'un transfert est en cours, sa valeur reste sur la carte du courtier émetteur. Les liquidités détenues dans une autre devise sont valorisées au dernier taux de change : l'effet du taux sur ces liquidités est donc compté dans le Gain/Perte, et non dans le capital. Le pourcentage entre parenthèses est le gain rapporté à ce capital : il affiche 0,00 % lorsque ce capital est nul ou négatif, par exemple lorsque le courtier a envoyé plus qu'il n'a reçu. → [Virements internes](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md#internal-transfers-broker-lines)
+Le **Gain/Perte** correspond à la NAV moins le capital investi dans le courtier : vos dépôts moins les retraits, plus le coût des titres que vous y avez apportés sans liquidités, plus ce que vous y avez transféré depuis vos autres courtiers, moins ce que vous avez retiré de ce courtier, chaque mouvement étant valorisé au jour de son arrivée. Ainsi, déplacer de l'argent ou des titres entre deux de vos courtiers ne produit pas un gain sur une carte et une perte sur l'autre, et tant qu'un transfert est en cours, sa valeur reste sur la carte du courtier émetteur. Les liquidités détenues dans une autre devise sont valorisées au dernier taux de change : l'effet du taux sur ces liquidités est donc compté dans le Gain/Perte, et non dans le capital. Le pourcentage entre parenthèses est le gain rapporté à ce capital : il affiche 0,00 % lorsque ce capital est nul ou négatif, par exemple lorsque le courtier a envoyé plus qu'il n'a reçu. → [Virements internes](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/broker-lines.md#internal-transfers-broker-lines)
 
 !!! note "Les courtiers partagés affichent votre part sur la carte"
 
@@ -126,6 +126,15 @@ L'onglet **Positions** liste ce que vous détenez chez ce courtier, dans le mêm
 ---
 
 ## 📑 Dans cette section
+
+<div class="lf-screenshot-carousel" data-carousel="broker-sections" data-carousel-interval="3000" data-show-titles="true">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="brokers" data-name="transactions-tab" data-title="Transactions"
+         alt="L'onglet Transactions d'un courtier : Rapports téléversés, Voir dans Transactions, Importer et Ajouter une transaction au-dessus de la liste des transactions du courtier">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="brokers" data-name="info-tab" data-title="Infos"
+         alt="L'onglet Infos d'un courtier : la carte Détails avec les options du compte et de négociation, et la carte Partager le Courtier avec la jauge de propriété et les Propriétaires, les Éditeurs et les Lecteurs">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="brokers" data-name="sharing-modal" data-title="Partage"
+         alt="La fenêtre Partager le Courtier : la jauge de propriété, alloué 90 % et disponible 10 %, puis les Propriétaires, les Éditeurs et les Lecteurs, et Quitter le courtier">
+</div>
 
 - 📥 **[Transactions du courtier](import.md)** — ajoutez des transactions à ce courtier, importez des relevés et gérez ses rapports téléversés.
 - ⚙️ **[Configuration et infos](info.md)** — détails du compte, options de négociation et panneau de partage.

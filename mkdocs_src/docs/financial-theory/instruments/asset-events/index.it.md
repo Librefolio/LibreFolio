@@ -49,6 +49,10 @@ Gli eventi possono essere aggiunti manualmente tramite l'**editor dati** o l'**I
 
 ## 📈 Indicatori degli eventi sul grafico
 
+<div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-events" alt="Grafico di dettaglio dell'asset con gli indicatori degli eventi">
+</div>
+
 Gli eventi appaiono come **indicatori colorati** sul grafico interattivo dei prezzi. Ogni tipo di evento ha un colore e una forma distinti: rombo per l'Interesse, triangolo per il Dividendo, rettangolo per la rettifica prezzo, rettangolo arrotondato per la Liquidazione a scadenza, freccia per lo Split. Passa il mouse su un indicatore per vedere tutti i dettagli (data, tipo, valore, valuta, note).
 
 Facendo doppio clic su un indicatore di evento mentre l'editor dati è aperto, **si scorre direttamente fino alla riga di quell'evento** nella scheda Eventi.

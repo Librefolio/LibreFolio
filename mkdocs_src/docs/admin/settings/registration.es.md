@@ -2,18 +2,23 @@
 
 **Dónde:** **Configuración global › Seguridad › Registro**, o la pestaña [Usuarios](../users/places.md#registration), junto a **Invitar**: allí el modo se guarda de inmediato, y solo se pregunta antes para **Abierto**.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="users-registration" alt="La parte superior de la pestaña Usuarios, con el selector Registro abierto en sus tres modos"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 | Modo | Quién puede crear una cuenta |
 |---|---|
 | 🌐 **Abierto** | Cualquiera que llegue a la página de inicio de sesión, con **Regístrate aquí**. |
-| ✉️ **Por invitación** (predeterminado) | Solo las personas con un enlace de invitación. Crea un enlace por persona desde la pestaña [Usuarios](../users/invitations.md#invitations) o desde la [línea de comandos](../users/command_line.md#invite), y envíalo. La página de inicio de sesión no muestra **Regístrate aquí**. |
+| ✉️ **Por invitación** (predeterminado) | Solo las personas con un enlace de invitación. Crea un enlace por persona desde la pestaña [Usuarios](../users/invitations.md#invitations) o desde la [línea de comandos](../users/command_line/invite.md#invite), y envíalo. La página de inicio de sesión no muestra **Regístrate aquí**. |
 | 🔒 **Cerrado** | Nadie, ni siquiera con un enlace de invitación. La página de inicio de sesión no muestra **Regístrate aquí**. |
 
 - 👑 La primera cuenta de una instancia nueva siempre se puede crear, sea cual sea el modo: consulta la advertencia de más abajo.
 - 🆕 Una instancia nueva empieza en **Por invitación**.
 - ✉️ Un enlace de invitación funciona una vez, durante 7 días, y puede hacer que la nueva cuenta sea administradora. Con **Abierto**, nadie necesita uno, pero un enlace sigue otorgando su rol.
 - 💻 Sea cual sea el modo, la [línea de comandos](../cli_tools/index.md) puede crear cuentas con `user create`.
-- 📏 Con un límite de usuarios, nadie puede registrarse sin una invitación una vez que la instancia está llena: [Cuando la instancia está llena](../configuration_accounts.md#user-limit).
-- 🔒 **En el archivo `.env`**, `LIBREFOLIO_REGISTRATION` fija el modo: el campo lo muestra en ambos lugares, no se puede cambiar y dice *Establecido en el servidor por LIBREFOLIO_REGISTRATION: cámbialo allí*. **Restablecer todo a los valores predeterminados** no lo toca. Consulta [Cuentas y registros](../configuration_accounts.md#accounts).
+- 📏 Con un límite de usuarios, nadie puede registrarse sin una invitación una vez que la instancia está llena: [Cuando la instancia está llena](../configuration_accounts/user_limit.md#user-limit).
+- 🔒 **En el archivo `.env`**, `LIBREFOLIO_REGISTRATION` fija el modo: el campo lo muestra en ambos lugares, no se puede cambiar y dice *Establecido en el servidor por LIBREFOLIO_REGISTRATION: cámbialo allí*. **Restablecer todo a los valores predeterminados** no lo toca. Consulta [Cuentas y registros](../configuration_accounts/sign_ups.md#accounts).
 
 ??? info "Datos de una versión anterior"
 
@@ -21,7 +26,9 @@
 
 !!! warning "🆕 Una instancia nueva: crea tu cuenta primero"
 
-    Hasta que exista la primera cuenta, cualquiera que llegue a la página de inicio de sesión puede crearla con **Regístrate aquí**, sea cual sea el modo, incluido `LIBREFOLIO_REGISTRATION`, y esa cuenta pasa a ser la administradora. Regístrate en cuanto el servidor esté en marcha, antes de hacerlo accesible desde internet. A partir de la segunda cuenta, se aplica el modo: con **Por invitación**, el valor predeterminado, la página de inicio de sesión ya no muestra **Regístrate aquí**.
+    Hasta que exista la primera cuenta, cualquiera que llegue a la página de inicio de sesión puede crearla con **Regístrate aquí**, sea cual sea el modo, incluido `LIBREFOLIO_REGISTRATION`, y esa cuenta pasa a ser la administradora.
+
+    Regístrate en cuanto el servidor esté en marcha, antes de hacerlo accesible desde internet. A partir de la segunda cuenta, se aplica el modo: con **Por invitación**, el valor predeterminado, la página de inicio de sesión ya no muestra **Regístrate aquí**.
 
     O crea el primer administrador **en la terminal del servidor**, sin navegador ([línea de comandos](../cli_tools/index.md)):
 
@@ -31,7 +38,7 @@
 
     Con Docker: `docker compose exec librefolio python dev.py user create <username> <email> <password>`.
 
-    O define `LIBREFOLIO_ADMIN_EMAIL` **en el archivo `.env`** antes del primer inicio: LibreFolio crea el administrador por sí mismo, con un enlace de configuración para ti, y nadie puede registrarse en su lugar ([El administrador inicial](../configuration_accounts.md#initial-admin)).
+    O define `LIBREFOLIO_ADMIN_EMAIL` **en el archivo `.env`** antes del primer inicio: LibreFolio crea el administrador por sí mismo, con un enlace de configuración para ti, y nadie puede registrarse en su lugar ([El administrador inicial](../configuration_accounts/initial_admin.md#initial-admin)).
 
 ---
 
@@ -41,7 +48,7 @@ Mientras **Registro** está en **Abierto**, un administrador que abra LibreFolio
 
 *El registro está abierto y se puede acceder a esta instancia desde fuera de tu red local: cualquiera que la encuentre puede crear una cuenta.*
 
-Su enlace, **Cambiar quién puede registrarse**, abre **Configuración › Administración › Configuración global**. Cuando `LIBREFOLIO_REGISTRATION` fija el modo, la advertencia nombra esa variable en su lugar y no tiene enlace: solo la configuración del servidor (archivo `.env`) puede cambiarlo ([Cuentas y registros](../configuration_accounts.md#accounts)).
+Su enlace, **Cambiar quién puede registrarse**, abre **Configuración › Administración › Configuración global**. Cuando `LIBREFOLIO_REGISTRATION` fija el modo, la advertencia nombra esa variable en su lugar y no tiene enlace: solo la configuración del servidor (archivo `.env`) puede cambiarlo ([Cuentas y registros](../configuration_accounts/sign_ups.md#accounts)).
 
 - 👑 Solo los administradores la ven.
 - 🌐 Tu navegador decide, a partir del nombre o la dirección IP de la barra de direcciones (el puerto no importa). No se envía nada al servidor ni se comprueba si realmente se puede acceder a la instancia desde internet. Estas cuentan como locales, sin advertencia:

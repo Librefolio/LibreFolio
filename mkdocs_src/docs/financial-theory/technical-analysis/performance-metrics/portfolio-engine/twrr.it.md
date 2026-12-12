@@ -3,7 +3,7 @@
 ## 💡 Che cos'è?
 Il TWRR misura la performance **"pura"** degli asset e della strategia che hai scelto (il Mercato), ignorando completamente il momento e l'entità dei tuoi depositi o prelievi.
 
-LibreFolio rileva le interruzioni dei sottoperiodi dovute a flussi esterni a partire dalle variazioni della base patrimoniale. Ciò include il capitale in natura valorizzato derivante da RETTIFICA/TRASFERIMENTO ASSET, per cui gli asset conferiti inizialmente sono trattati come capitale dell'investitore che entra nel portafoglio, non come rendimento di mercato. Una rettifica in uscita non ha valore e non costituisce un flusso ([Capitale versato — Rettifiche in uscita](deposited-capital.md#outgoing-adjustments)): il valore delle sue quote esce dal NAV, e il rendimento del giorno la interpreta come una perdita.
+LibreFolio rileva le interruzioni dei sottoperiodi dovute a flussi esterni a partire dalle variazioni della base patrimoniale. Ciò include il capitale in natura valorizzato derivante da RETTIFICA/TRASFERIMENTO ASSET, per cui gli asset conferiti inizialmente sono trattati come capitale dell'investitore che entra nel portafoglio, non come rendimento di mercato. Una rettifica in uscita non ha valore e non costituisce un flusso ([Capitale versato — Rettifiche in uscita](deposited-capital/outgoing-adjustments.md#outgoing-adjustments)): il valore delle sue quote esce dal NAV, e il rendimento del giorno la interpreta come una perdita.
 
 È la metrica standard utilizzata dai fondi comuni e dagli ETF, perché i gestori dei fondi non hanno alcun controllo su quando i clienti depositano o prelevano capitale; devono essere valutati esclusivamente in base ai rendimenti degli investimenti sottostanti.
 

@@ -23,7 +23,7 @@
       "resultHint": "Scegliendo un risultato, tipo e identificativo si riempiono. Si possono anche scrivere a mano.",
       "identifierType": "Tipo identificativo",
       "identifier": "Identificativo",
-      "test": "Testa Configurazione",
+      "test": "Prova il collegamento",
       "testing": "Sto provando…",
       "testFound": "Trovato: {name}.",
       "testFills": "Riempirebbe: {topics}.",

@@ -3,6 +3,10 @@
 Un provider mantiene aggiornati per te i prezzi di un asset: il prezzo di oggi, la sua cronologia e, per alcuni, dettagli come il tipo o il settore. Ogni asset ha al massimo un provider: scegli un risultato di **Ricerca online** per collegarlo, oppure impostalo tu stesso in **Assegnazione provider** — vedi
 [Crea e modifica](../create-edit/index.md).
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="search-premium" alt="La finestra Aggiungi Asset: Cerca Online per «sample world equity» con i chip dei provider che hanno risposto, due risultati di Borsa Italiana tra le fonti Premium, le fonti non premium ripiegate sotto, poi i dettagli dell'asset e l'Assegnazione Provider" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 <div class="grid cards" style="margin-top: 1.5rem; margin-bottom: 2rem;">
     <a href="yahoo-finance/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
         <div style="display: flex; align-items: center; gap: 0.75rem;">

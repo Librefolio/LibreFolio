@@ -30,7 +30,7 @@ The fixes:
 
 ??? tip "⌨️ Run the fixes by hand — to preview them or retry a failed one"
 
-    **On the host**, in the server's terminal, LibreFolio folder, **with the server stopped** (the script does not check it). In Docker: [Post-migration fixes with the server stopped](../docker_advanced.md#post-migration-fixes).
+    **On the host**, in the server's terminal, LibreFolio folder, **with the server stopped** (the script does not check it). In Docker: [Post-migration fixes with the server stopped](../docker_advanced/post_migration.md#post-migration-fixes).
 
     ```bash
     # Preview: report what would be fixed, change nothing

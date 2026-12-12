@@ -35,6 +35,14 @@ Le retour en temps réel sur la robustesse du mot de passe aide les utilisateurs
     <img class="gallery-img" data-category="auth" data-name="03-register-filled" alt="Inscription avec indicateur de robustesse du mot de passe">
 </div>
 
+### ✉️ Connexion — Vérifiez votre e-mail
+
+Une connexion avec une adresse pas encore vérifiée : l'avis pour ouvrir le lien d'activation ou en demander un nouveau.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="auth" data-name="login-verify-email" alt="Connexion — Vérifiez votre e-mail">
+</div>
+
 ### ⬆️ Mise à jour disponible
 
 La modale affichée après la connexion annonçant une version plus récente, avec la version actuelle et la dernière version, ainsi que des liens vers le guide de mise à jour.
@@ -53,6 +61,14 @@ L'indicateur de sécurité de la connexion en bas de la barre latérale, ouvert 
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="security" data-name="connection-indicator" alt="🚦 Indicateur de sécurité de la connexion">
+</div>
+
+### 🚦 Indicateur de sécurité de la connexion avec avertissements de sécurité
+
+La même ligne pour un administrateur dont l'instance présente des alertes de sécurité : un point rouge sur le bouclier et, dans les détails, le lien avec le nombre d'erreurs et d'avertissements.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="security" data-name="connection-indicator-attention" alt="🚦 Indicateur de sécurité de la connexion avec avertissements de sécurité">
 </div>
 
 ---
@@ -122,6 +138,16 @@ Répartition par type, secteur et zone géographique — instantané actuel ou �
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-geo-history" data-title="📊 Par zone géographique (historique)" alt="Allocation par zone géographique — Historique">
 </div>
 
+### 🥧 Onglet Allocation
+
+L'onglet Allocation : la base des 100 % et ce qui reste en dehors, l'anneau avec son tableau de parts, les filtres qui choisissent ce qui compte et la matrice classe par secteur.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-desktop-allocation-tab" data-carousel-interval="6000" data-show-titles="true" style="margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="allocation-tab" data-title="🥧 Onglet Allocation" alt="Onglet Allocation">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-filters" data-title="🎚️ Filtres" alt="Onglet Allocation — Filtres">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-matrix" data-title="🔲 Classe par secteur" alt="Onglet Allocation — Matrice classe par secteur">
+</div>
+
 ### 📋 Positions
 
 Basculez entre Portefeuille et Période, puis comparez les données en vue tableau ou carte — agrégées sur l'ensemble de votre portefeuille.
@@ -133,6 +159,14 @@ Basculez entre Portefeuille et Période, puis comparez les données en vue table
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-performance-map" data-title="📊 Période / Carte" alt="Positions — Carte de la période">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-yoc" data-title="💰 Rendement sur coût" alt="Positions — Rendement sur coût">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-fx-on-cash" data-title="💱 Effet de change sur les liquidités" alt="Positions — Effet de change sur les liquidités">
+</div>
+
+### 📈 Rendement des positions
+
+Le rendement des positions que vous cochez, face à la ligne du portefeuille.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="positions-return-chart" alt="Rendement des positions">
 </div>
 
 ### 💸 Onglet Transactions
@@ -197,6 +231,14 @@ Choisissez ce que vous exportez pour votre assistant IA : la catégorie, le jeu 
     <img class="gallery-img" data-category="ai-export" data-name="dialog-dataset" alt="Export IA">
 </div>
 
+### 📜 Export IA — Avis d'acceptation
+
+L'avertissement que vous acceptez avant une analyse qui demande à l'IA des suggestions financières : LibreFolio n'est pas un conseiller financier et ne peut pas vérifier ce que l'IA suggère.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="ai-export" data-name="acceptance-notice" alt="Export IA — Avis d'acceptation">
+</div>
+
 ---
 
 ## 📒 Transactions
@@ -226,6 +268,41 @@ Enregistrez n'importe quelle opération — achat, vente, dividende, dépôt, tr
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="transactions" data-name="form-modal-interest" data-title="🪙 Intérêt" alt="Formulaire de transaction — INTÉRÊT">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="transactions" data-name="form-modal-fee" data-title="💳 Frais" alt="Formulaire de transaction — FRAIS">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="transactions" data-name="form-modal-tax" data-title="🧾 Impôt" alt="Formulaire de transaction — IMPÔT">
+</div>
+
+### 🧮 Prix unitaire
+
+Saisissez le prix d'une part et le formulaire calcule le montant, affiché sous le champ.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="transactions" data-name="form-unit-price" alt="Prix unitaire">
+</div>
+
+### ⚡ Valider maintenant
+
+Vérifiez tout le formulaire avant d'enregistrer : les champs à corriger deviennent rouges et un compteur indique combien il en reste.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="transactions" data-name="form-validate-now" alt="Valider maintenant">
+</div>
+
+### 🎁 Récompense
+
+Le formulaire de transaction avec le type RÉCOMPENSE : des unités reçues comme paiement en nature, par exemple le staking de cryptos, un airdrop ou une action gratuite.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="transactions" data-name="form-modal-reward" alt="Récompense">
+</div>
+
+### 🔗 Frais liés
+
+Des frais ou un impôt qui appartiennent à un achat ou à une vente : dans la liste sous leur transaction, dans le formulaire avec le total prélevé et dans les fenêtres qui les lient ou les suppriment ensemble.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-desktop-linked-charges" data-carousel-interval="6000" data-show-titles="true" style="margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="transactions" data-name="list-charges-open" data-title="📋 Dans la liste" alt="Frais liés — Dans la liste">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="transactions" data-name="form-modal-charges" data-title="📝 Dans le formulaire" alt="Frais liés — Dans le formulaire">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="transactions" data-name="charges-link-modal" data-title="🔗 Lier" alt="Frais liés — Lier">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="transactions" data-name="charges-delete-modal" data-title="🗑️ Supprimer" alt="Frais liés — Supprimer">
 </div>
 
 ### 🔗 Sélecteur de transactions
@@ -258,6 +335,14 @@ La suppression d'une transaction faisant partie d'une paire liée (transaction F
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="transactions" data-name="bulk-delete-pair-modal" alt="Espace de travail groupé de suppression avec une paire liée marquée pour suppression">
+</div>
+
+### 🔁 Relier les événements
+
+Reliez les dividendes, les paiements d'intérêts et les ajustements à l'événement de l'actif auquel ils appartiennent, en trois groupes : un événement trouvé, aucun ou plusieurs.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="transactions" data-name="relink-events-modal" alt="Relier les événements">
 </div>
 
 ### 📥 Importer
@@ -319,12 +404,76 @@ L'onglet Plugins : les paramètres que demandent les sources de prix et de taux 
     <img class="gallery-img" data-category="settings" data-name="plugins" alt="🧩 Paramètres des plugins">
 </div>
 
+### 🦎 Clé CoinGecko
+
+La carte CoinGecko sous Paramètres partagés : le compte que chaque plugin CoinGecko utilise, avec sa clé et son offre.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="plugin-group-coingecko" alt="Clé CoinGecko">
+</div>
+
+### ⚙️ Configurer depuis un actif
+
+Les paramètres d'un fournisseur de prix ouverts avec Configurer, par-dessus la fenêtre de l'actif.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="plugin-configure-from-asset" alt="Configurer depuis un actif">
+</div>
+
 ### 🛡️ Paramètres globaux (administrateur)
 
 Les administrateurs peuvent configurer les paramètres à l'échelle du système.
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="settings" data-name="global-settings" alt="Paramètres globaux">
+</div>
+
+### 👥 Utilisateurs (Admin)
+
+L'onglet Utilisateurs de l'administrateur : les places, les comptes et les liens de compte.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="users" alt="Utilisateurs (Admin)">
+</div>
+
+### 🚪 Mode d'inscription (Admin)
+
+Le sélecteur Inscription de l'onglet Utilisateurs, ouvert sur ses trois modes.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="users-registration" alt="Mode d'inscription (Admin)">
+</div>
+
+### ⏳ Comptes en attente (Admin)
+
+Un compte en attente de son e-mail et l'administrateur initial en attente de son lien de configuration, chacun avec son badge.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="users-waiting" alt="Comptes en attente (Admin)">
+</div>
+
+### 🔑 Lien de réinitialisation du mot de passe (Admin)
+
+Un lien pour choisir un nouveau mot de passe, prêt à être copié et envoyé.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="users-reset-link" alt="Lien de réinitialisation du mot de passe (Admin)">
+</div>
+
+### 🗑️ Supprimer un utilisateur (Admin)
+
+Ce qui partirait avec le compte avant de confirmer, et Désactiver à la place.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="users-delete-dialog" alt="Supprimer un utilisateur (Admin)">
+</div>
+
+### 🔗 Lien d'invitation (Admin)
+
+Un lien d'invitation tout juste créé, prêt à être copié et envoyé.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="users-invite-link" alt="Lien d'invitation (Admin)">
 </div>
 
 ### 📧 E-mail (administrateur)
@@ -341,6 +490,38 @@ Les administrateurs voient ce qui demande leur attention et comment agir ; les c
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="settings" data-name="security" alt="Contrôles de sécurité (administrateur)">
+</div>
+
+### 💾 Sauvegarde : en créer une (Admin)
+
+L'onglet Sauvegarde d'un administrateur : choisissez En clair ou Sécurisée, puis Créer une sauvegarde.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="backup-create" alt="Sauvegarde : en créer une (Admin)">
+</div>
+
+### ✅ Sauvegarde prête (Admin)
+
+Quand la sauvegarde est faite, la carte propose son téléchargement.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="backup-ready" alt="Sauvegarde prête (Admin)">
+</div>
+
+### 📦 Restaurer une archive (Admin)
+
+La carte Restaurer, avant le choix d'une archive.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="restore-card" alt="Restaurer une archive (Admin)">
+</div>
+
+### 📋 Rapport de restauration (Admin)
+
+Ce que ferait la restauration, vérifié sur une copie : l'archive, la base de données, les totaux du registre, les administrateurs de la sauvegarde et le mot à saisir.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="restore-report" alt="Rapport de restauration (Admin)">
 </div>
 
 ### ↩️ Restauration annulée (administrateur)
@@ -397,6 +578,22 @@ Gérez les informations de votre profil, votre avatar et les paramètres de votr
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="settings" data-name="profile" alt="Onglet Profil">
+</div>
+
+### ✉️ Changement d'e-mail en attente
+
+Une nouvelle adresse en attente de son lien de confirmation, avec l'heure d'expiration et les boutons pour le renvoyer ou annuler.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="profile-email-pending" alt="Changement d'e-mail en attente">
+</div>
+
+### 🗑️ Supprimer le compte
+
+Ce que supprime la suppression de votre compte, et ce qui reste aux personnes avec qui vous partagez des courtiers, avant de confirmer.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="delete-account-modal" alt="Supprimer le compte">
 </div>
 
 ### 🧠 Caches serveur (mémoire)
@@ -772,6 +969,32 @@ Diagramme circulaire de répartition sectorielle et carte mondiale d'allocation 
     <img class="gallery-img" data-category="assets" data-name="detail-classification" alt="Classification détaillée de l'actif">
 </div>
 
+### 🧪 Enrichisseurs d'actif
+
+Les sources qui renseignent le profil d'un actif : celles reconnues, celles choisies et une recherche pour en trouver d'autres.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="assets" data-name="enrichers-window" alt="Enrichisseurs d'actif">
+</div>
+
+### 🕘 Modifications du profil
+
+Chaque modification du profil d'un actif, d'où elle vient et comment une valeur a évolué dans le temps.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-desktop-profile-changes" data-carousel-interval="6000" data-show-titles="true" style="margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="assets" data-name="detail-profile-changes" data-title="🕘 Dernières modifications" alt="Modifications du profil — Dernières">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="detail-profile-history" data-title="📈 Historique d'une valeur" alt="Modifications du profil — Historique d'une valeur">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="detail-profile-history-map" data-title="🗺️ Historique des pays" alt="Modifications du profil — Historique des pays">
+</div>
+
+### 🔄 Réaligner
+
+Relisez le profil depuis les enrichisseurs de l'actif, pour cet actif seulement.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="assets" data-name="realign-window" alt="Réaligner">
+</div>
+
 ### ✏️ Éditeur de données
 
 Éditeur de données intégré pour consulter et modifier des points de données de prix individuels.
@@ -789,12 +1012,36 @@ Créez un nouvel actif avec son nom, son type, sa devise, ses identifiants, son 
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="create-wizard-modal" data-title="🧙 Depuis l'assistant d'importation (pré-rempli)" alt="Créer un actif depuis l'assistant d'importation">
 </div>
 
+### 📝 Modifier l'actif
+
+Le formulaire Modifier l'actif d'un actif existant.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="assets" data-name="edit-modal" alt="Modifier l'actif">
+</div>
+
+### ☑️ Modifier les actifs sélectionnés
+
+Une modification pour plusieurs actifs à la fois, à partir des lignes cochées du tableau Actifs.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="assets" data-name="bulk-edit-modal" alt="Modifier les actifs sélectionnés">
+</div>
+
 ### ⭐ Rechercher en Ligne — Sources premium
 
 Les résultats des sources premium apparaissent en premier, dans une section à part.
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="assets" data-name="search-premium" alt="Rechercher en Ligne — Sources premium">
+</div>
+
+### 🦎 Recherche en ligne — CoinGecko
+
+Recherchez une crypto en ligne et choisissez le résultat CoinGecko : le nom, le type, la devise et le ticker sont remplis pour vous.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="assets" data-name="coingecko-search" alt="Recherche en ligne — CoinGecko">
 </div>
 
 ### 🧬 Sélecteur de type d'actif
@@ -811,6 +1058,22 @@ La comparaison entre l'actif et les données du fournisseur après le choix de l
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="assets" data-name="create-provider-compare" alt="🔍 Comparaison des données du fournisseur">
+</div>
+
+### 🇮🇹 Fournisseur — Borsa Italiana
+
+La section Fournisseur de la fenêtre de l'actif avec Borsa Italiana choisi.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="assets" data-name="provider-borsa-italiana" alt="Fournisseur — Borsa Italiana">
+</div>
+
+### 🗓️ Fournisseur — Investissement programmé
+
+Le calculateur d'investissement programmé avec le calendrier d'intérêts d'une obligation.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="assets" data-name="provider-scheduled-investment" alt="Fournisseur — Investissement programmé">
 </div>
 
 ### 🗺️ Distribution sectorielle et géographique
@@ -836,6 +1099,22 @@ Le signal de repli est calculé sur l'historique complet disponible — l'interr
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="assets" data-name="detail-signals-drawdown" alt="📉 Repli avec historique complet">
+</div>
+
+### 📊 OBV dans son propre panneau
+
+Un indicateur de volume tracé dans un panneau à part sous le prix.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-obv" alt="OBV dans son propre panneau">
+</div>
+
+### 📐 Benchmark synthétique
+
+Un benchmark à croissance composée tracé sur le prix, pour comparer l'actif à un rendement constant.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="assets" data-name="detail-chart-synthetic-benchmark" alt="Benchmark synthétique">
 </div>
 
 ### 🎨 Paramètres du graphique avec aperçu en direct
@@ -864,6 +1143,14 @@ L'onglet Risque du tableau de bord — ce que votre portefeuille a réellement t
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="dashboard" data-name="risk-hurt" alt="📉 Combien cela peut-il faire mal ?">
+</div>
+
+### 📈 Comment bouge-t-il ?
+
+Les meilleurs moments de la période et à quoi ressemblaient les journées.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-move" alt="Comment bouge-t-il ?">
 </div>
 
 ### 🧩 Suis-je aussi diversifié que je le pense ?
@@ -920,6 +1207,14 @@ Le tableau de comparaison des pertes des actifs sélectionnés.
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="risk" data-name="lab-hurt-table" alt="📉 Combien chacune d'elles a-t-elle fait mal ?">
+</div>
+
+### 📈 Comment chacun a-t-il bougé ?
+
+Le meilleur jour, les 30 meilleurs jours et la plus forte hausse de chaque actif que vous comparez.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="risk" data-name="lab-move-table" alt="Comment chacun a-t-il bougé ?">
 </div>
 
 ### 🎯 Rémunéré pour son risque ?
@@ -1176,6 +1471,14 @@ Les étapes numérotées de trésorerie et de change, puis les ordres d'un court
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="tools" data-name="pac-result-plan" alt="🧾 PAC — Plan opérationnel">
+</div>
+
+### 🌍 PAC — Expositions
+
+Les expositions visées par le plan face à celles qu'il atteint : par type d'actif, par secteur et par pays.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="tools" data-name="pac-result-exposures" alt="PAC — Expositions">
 </div>
 
 ### 🔬 PAC — Preuve et solveur

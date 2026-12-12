@@ -11,6 +11,13 @@ Le résultat est compressé dans une plage de 0 à 100 :
 - **RSI > 70** → Suracheté — le ressort est tendu, un repli est statistiquement probable.
 - **RSI < 30** → Survendu — le ressort est compressé, un rebond est probable.
 
+Sur le graphique de l’actif, le RSI est tracé sur un axe distinct, sa ligne étant continue dans les zones de surachat et de survente, et en pointillés entre elles :
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-rsi" alt="Graphique de l’actif avec la ligne du RSI"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ---
 
 ## 🔢 Formules Mathématiques

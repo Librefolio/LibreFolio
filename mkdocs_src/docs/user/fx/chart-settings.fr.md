@@ -42,20 +42,20 @@ Sur **Rendement glissant**, l'aperçu dessine le rendement glissant du taux ou d
 
 ## 🎨 Apparence
 
-| Paramètre | Effet |
-|---------|--------------|
-| **Couleurs de la ligne de base** | Vert au-dessus, rouge en dessous du début de la période, avec une ligne de base en pointillés. S'applique aux cartes des listes, aux pages de détail et à l'aperçu |
-| **Remplissage de l'aire** | Dégradé sous la courbe |
-| **Lignes de grille** | Grille horizontale en pointillés |
-| **Dégradé des valeurs obsolètes** | Estompe les jours sans nouvelle valeur, qui répètent une valeur antérieure |
-| **Forme de la ligne** | Comment le graphique relie ses points : **Segments**, **Marches** ou **Courbe lissée**. Cette ligne se trouve dans le panneau d'apparence intégré des pages de détail, pour ce graphique uniquement ; la forme de chaque graphique est une préférence de vos paramètres utilisateur |
+| Paramètre | Effet | Par défaut |
+|---------|--------------|---------|
+| **Couleurs de la ligne de base** | Vert au-dessus, rouge en dessous du début de la période, avec une ligne de base en pointillés. S'applique aux cartes des listes, aux pages de détail et à l'aperçu | Activé |
+| **Remplissage de l'aire** | Dégradé sous la courbe | Activé |
+| **Lignes de grille** | Grille horizontale en pointillés | Activé |
+| **Dégradé des valeurs obsolètes** | Estompe les jours sans nouvelle valeur, qui répètent une valeur antérieure | Activé |
+| **Forme de la ligne** | Comment le graphique relie ses points : **Segments**, **Marches** ou **Courbe lissée**. Cette ligne se trouve dans le panneau d'apparence intégré des pages de détail, pour ce graphique uniquement ; la forme de chaque graphique est une préférence de vos paramètres utilisateur | **Segments** |
 
 ### 📏 Plages des axes
 
 **Échelle de l'axe Y** comporte une ligne pour chaque axe du graphique : l'axe principal (le taux, ou le pourcentage en vue %) et une ligne pour chaque échelle d'indicateur, comme l'**axe RSI**. Les indicateurs qui partagent une échelle partagent une ligne.
 
-- **Auto** ajuste les données sur cet axe.
-- **Inclure 0** ajuste les données et affiche aussi zéro.
+- **Auto** ajuste les données sur cet axe. **Par défaut** sur l'axe principal dans la vue **Abs**.
+- **Inclure 0** ajuste les données et affiche aussi zéro. **Par défaut** sur l'axe principal dans la vue **%**.
 - **Personnalisé** utilise les valeurs **Min** et **Max** que vous saisissez.
 
 Les vues **Abs** et **%** conservent des plages distinctes : basculez l'aperçu en **%** pour définir celle du pourcentage.

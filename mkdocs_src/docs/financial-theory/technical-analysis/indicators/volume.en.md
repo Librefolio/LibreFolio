@@ -8,6 +8,10 @@ Volume indicators fold **trading activity** into the analysis. Price tells you *
 
 A price move on high volume reflects broad participation and is more likely to persist; the same move on thin volume is fragile. Volume indicators combine price direction with traded quantity to build a running measure of buying or selling pressure that price alone cannot reveal.
 
+**As filters**, [OBV](obv.md) is an integrator of volume signed by the direction of the close, and [MFI](mfi.md) a
+duty cycle of the money flowing in against the money flowing out: both weigh the direction of the price by how much
+traded.
+
 ---
 
 ## 📋 Indicators in This Category

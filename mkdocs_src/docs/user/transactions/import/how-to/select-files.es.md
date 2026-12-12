@@ -20,6 +20,7 @@ Los **conjuntos de informes** son una tarjeta, marcada en conjunto. **Leer como*
 
 **¿Procesar está deshabilitado?** Un archivo marcado no tiene plugin, o un conjunto marcado está incompleto o solo parcialmente marcado (un guion en su casilla): elige el plugin, usa **Subir el archivo que falta**, o marca o desmarca el conjunto entero.
 
----
-
-Volver a [Cómo importar transacciones](index.md)
+<nav class="lf-step-nav" markdown>
+[← Paso 1: Subir](upload.md){ .lf-step-nav__prev }
+[Paso 3: Procesar →](parse.md){ .lf-step-nav__next }
+</nav>

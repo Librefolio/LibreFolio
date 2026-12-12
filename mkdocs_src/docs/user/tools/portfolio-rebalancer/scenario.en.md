@@ -1,4 +1,4 @@
-# 🎬 Scenario, cash, brokers and positions
+# 🎬 1. Scenario, cash, brokers and positions
 
 The first four steps of the [Portfolio rebalancer](index.md): what you plan, with which cash, on which Brokers, starting from which positions.
 
@@ -88,6 +88,7 @@ calculation asking for it.
 
 ---
 
-## 🔗 Next
-
-- 🔀 **[Routing and targets](routing-targets.md)**
+<nav class="lf-step-nav" markdown>
+[← Portfolio rebalancer](index.md){ .lf-step-nav__prev }
+[2. Routing and targets →](routing-targets.md){ .lf-step-nav__next }
+</nav>

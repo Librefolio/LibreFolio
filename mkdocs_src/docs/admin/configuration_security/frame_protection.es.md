@@ -9,9 +9,11 @@ LibreFolio desde `http://homeassistant.local:6040`.
 | `false`, el valor predeterminado en una instalación propia | Cualquier página puede mostrar LibreFolio en un marco. |
 | `true` | Solo las páginas propias de LibreFolio pueden mostrarlo en un marco; en cualquier otro sitio, el navegador se niega a mostrarlo. |
 
-**Cuándo activarla:** en una instalación propia, déjala desactivada si alguna página tuya muestra LibreFolio en un
-marco, como un panel de Home Assistant: con el interruptor activado, el navegador se negaría a mostrarlo ahí. Si
-ninguna página tuya lo hace, actívala: ningún otro sitio podrá mostrar LibreFolio dentro de sus propias páginas.
+**Cuándo activarla:**
+
+- **Una página tuya muestra LibreFolio en un marco**, como un panel de Home Assistant: déjala desactivada. Con el interruptor activado,
+  el navegador se negaría a mostrarlo ahí.
+- **Ninguna página tuya lo hace**: actívala. Ningún otro sitio podrá mostrar LibreFolio dentro de sus propias páginas.
 
 1. **En el archivo `.env`**, añade:
 

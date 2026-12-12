@@ -8,6 +8,8 @@ Les indicateurs de momentum mesurent la **vitesse et la persistance** des mouvem
 
 Mathématiquement, la plupart des indicateurs de momentum sont des dérivées discrètes ou des dérivées remises à l'échelle du prix (ou d'un autre oscillateur, comme dans le Stochastic RSI). Ils oscillent dans une plage bornée ou approximativement bornée, ce qui en fait des candidats naturels pour l'interprétation **surachat/survente** et l'analyse de **divergence** (le prix fait un nouveau sommet alors que le momentum non).
 
+**En tant que filtres**, la plupart partent d’une différence, un filtre passe-haut qui supprime le niveau lent du prix. Lissée à son tour, comme dans le [MACD](macd.md) et le [PPO](ppo.md), elle devient un filtre passe-bande ; les autres la remettent à l’échelle dans un intervalle borné, comme le fait le [RSI](rsi.md) avec son rapport cyclique de gains et de pertes.
+
 ---
 
 ## 📋 Indicateurs dans cette catégorie

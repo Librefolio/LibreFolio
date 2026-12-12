@@ -33,8 +33,8 @@ flowchart LR
 
 ## 🔗 Related {: #related }
 
-- 📘 **[Correlation Tab](../../../../../user/assets/correlation.md)** — the user page
-- 📗 **[Risk Tab](../../../../../user/dashboard/risk.md)** — the Dashboard's user page
+- 📘 **[Correlation Tab](../../../../../user/assets/correlation/index.md)** — the user page
+- 📗 **[Risk Tab](../../../../../user/dashboard/risk/index.md)** — the Dashboard's user page
 - 📉 **[Risk Engine](../../../../backend/risk/architecture/index.md)** — request flow, analytics, eligibility, controller and benchmark store
 - 🧺 **[AssetPickerPanel](../../core-ui/select/asset-picker-panel.md#assetpickerpanel)** — the panel behind the lab's **+**
 - 🛡️ **[DataQualityBanner](../../../data-quality-banner/index.md)** — the banner above the sections

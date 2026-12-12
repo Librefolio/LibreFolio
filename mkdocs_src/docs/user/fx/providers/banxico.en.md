@@ -39,9 +39,9 @@ The bank's data service asks for a token, and it is free.
     - in the instance's plugin settings, for the FX provider **BANXICO**, the field **API token**;
     - or with the environment variable `LIBREFOLIO_PLUGIN_FX_BANXICO_TOKEN`, which then **locks** the field.
 
-   How plugin settings and variables work: [Plugin Settings](../../settings/plugins.md) (user manual) and [Plugin Settings](../../../admin/configuration_secrets/plugin_settings.md#plugin-settings) (administrator). The token is a [secret](../../settings/plugins.md#secrets).
+   How plugin settings and variables work: [Plugin Settings](../../settings/plugins/index.md) (user manual) and [Plugin Settings](../../../admin/configuration_secrets/plugin_settings.md#plugin-settings) (administrator). The token is a [secret](../../settings/plugins/secrets.md#secrets).
 
-Until the token is set, BANXICO is [to configure](../../settings/plugins.md#configured): in the route window of a pair
+Until the token is set, BANXICO is [to configure](../../settings/plugins/status.md#configured): in the route window of a pair
 (for example MXN → USD) its route is greyed out, and clicking it says that the Banxico API token is missing; an
 administrator's **Configure** button there opens the same **API token** field. The sync does not call the bank.
 

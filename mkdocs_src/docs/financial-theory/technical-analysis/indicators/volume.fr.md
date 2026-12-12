@@ -8,6 +8,8 @@ Les indicateurs de volume intègrent **l'activité de trading** dans l'analyse. 
 
 Un mouvement de prix sur un volume élevé reflète une participation étendue et a plus de chances de persister ; le même mouvement sur un volume faible est fragile. Les indicateurs de volume combinent la direction du prix avec la quantité échangée pour construire une mesure continue de la pression d'achat ou de vente que le seul prix ne peut révéler.
 
+**En tant que filtres**, l’[OBV](obv.md) est un intégrateur du volume signé par la direction de la clôture, et le [MFI](mfi.md) un rapport cyclique de l’argent qui entre par rapport à celui qui sort : tous deux pondèrent la direction du prix par la quantité échangée.
+
 ---
 
 ## 📋 Indicateurs de cette catégorie

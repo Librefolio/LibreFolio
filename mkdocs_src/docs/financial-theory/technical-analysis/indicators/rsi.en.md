@@ -11,6 +11,14 @@ The result is squeezed into a 0–100 range:
 - **RSI > 70** → Overbought — the spring is stretched, a pullback is statistically likely.
 - **RSI < 30** → Oversold — the spring is compressed, a bounce is likely.
 
+On the asset chart the RSI is drawn on an axis of its own, its line solid in the overbought and oversold zones and dashed
+between them:
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-rsi" alt="Asset chart with the RSI line"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ---
 
 ## 🔢 Mathematical Formulas

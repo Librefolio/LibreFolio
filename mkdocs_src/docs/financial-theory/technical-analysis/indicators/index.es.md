@@ -2,7 +2,7 @@
 
 LibreFolio expone **24 indicadores técnicos calculados en el backend**, agrupados por la propiedad de mercado que miden. Los mismos contratos matemáticos alimentan los gráficos de activos, los gráficos FX compatibles, las anotaciones y los consumidores analíticos como la exportación IA.
 
-Los indicadores cuentan **sesiones**, no días naturales: una sesión es un día en el que la serie tiene una cotización propia — un precio para un activo, un tipo de cambio publicado para un par FX. Un día que la serie rellena con el último valor conocido — un fin de semana, un festivo de mercado, cualquier día sin cotización — no es una sesión, y tampoco lo es un precio almacenado con fecha de fin de semana o festivo de mercado que solo repite el cierre anterior (un [arrastre almacenado](../risk-metrics/data-quality.md#stored-carries)). Los periodos, el periodo de calentamiento y el historial mínimo cuentan sesiones, por lo que la SMA 200 promedia las últimas 200 sesiones, unos 290 días naturales. El gráfico conserva sus fechas de calendario: un indicador tiene valores solo en sesiones, y su línea salva los días cerrados intermedios. La familia Riesgo cuenta sus ventanas de otra forma. Volatilidad móvil, ratio de Sharpe móvil, semidesviación móvil, ganancias / pérdidas móviles y beta móvil cuentan **observaciones de retorno** de la serie preparada de retornos del activo: un retorno por sesión, medido desde la sesión anterior — para beta móvil, por fecha del [calendario conjunto](../risk-metrics/data-quality.md#alignment-what-missing-data-actually-costs) de los dos activos —, de modo que una ventana de $w$ toma $w$ retornos a partir de $w + 1$ precios. **Retorno móvil** cuenta **días naturales**: compara cada fecha con el cierre resuelto exactamente $N$ días naturales antes ([Retorno móvil](../../fundamentals/returns.md#rolling-return-calendar)), el mismo cálculo que el [modo Retorno móvil](../../../user/assets/detail/chart.md#primary-modes) del gráfico.
+Los indicadores cuentan **sesiones**, no días naturales: una sesión es un día en el que la serie tiene una cotización propia — un precio para un activo, un tipo de cambio publicado para un par FX. Un día que la serie rellena con el último valor conocido — un fin de semana, un festivo de mercado, cualquier día sin cotización — no es una sesión, y tampoco lo es un precio almacenado con fecha de fin de semana o festivo de mercado que solo repite el cierre anterior (un [arrastre almacenado](../risk-metrics/data-quality/freshness.md#stored-carries)). Los periodos, el periodo de calentamiento y el historial mínimo cuentan sesiones, por lo que la SMA 200 promedia las últimas 200 sesiones, unos 290 días naturales. El gráfico conserva sus fechas de calendario: un indicador tiene valores solo en sesiones, y su línea salva los días cerrados intermedios. La familia Riesgo cuenta sus ventanas de otra forma. Volatilidad móvil, ratio de Sharpe móvil, semidesviación móvil, ganancias / pérdidas móviles y beta móvil cuentan **observaciones de retorno** de la serie preparada de retornos del activo: un retorno por sesión, medido desde la sesión anterior — para beta móvil, por fecha del [calendario conjunto](../risk-metrics/data-quality/alignment.md#alignment-what-missing-data-actually-costs) de los dos activos —, de modo que una ventana de $w$ toma $w$ retornos a partir de $w + 1$ precios. **Retorno móvil** cuenta **días naturales**: compara cada fecha con el cierre resuelto exactamente $N$ días naturales antes ([Retorno móvil](../../fundamentals/returns.md#rolling-return-calendar)), el mismo cálculo que el [modo Retorno móvil](../../../user/assets/detail/chart.md#primary-modes) del gráfico.
 
 !!! info "Los campos de precio importan"
 
@@ -27,6 +27,11 @@ Los indicadores de tendencia suavizan el precio o miden si se ha establecido un 
 | **ADX** | ¿Qué tan fuerte es la tendencia? | Máximo, Mínimo, Cierre | [📖](adx.md) |
 | **Aroon** | ¿Hace cuánto se produjeron nuevos extremos? | Máximo, Mínimo | [📖](aroon.md) |
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-ema" alt="Gráfico del activo con una superposición de EMA"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ➡️ [Resumen del grupo de tendencia](trend.md)
 
 ---
@@ -44,6 +49,11 @@ Los indicadores de momentum miden la velocidad, la presión direccional y la ace
 | **PPO** | ¿Cuál es el momentum de la media móvil en términos porcentuales? | Cierre | [📖](ppo.md) |
 | **CCI** | ¿Qué tan lejos está el precio de su media estadística reciente? | Máximo, Mínimo, Cierre | [📖](cci.md) |
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-macd" alt="Gráfico del activo con el MACD, su línea de señal y su histograma"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ➡️ [Resumen del grupo Momentum](momentum.md)
 
 ---
@@ -59,6 +69,11 @@ Los indicadores de volatilidad miden el rango, la dispersión y la amplitud del 
 | **NATR** | ¿Qué tan grande es la volatilidad en relación con el precio? | Máximo, Mínimo, Cierre | [📖](natr.md) |
 | **Canales de Donchian** | ¿Cuáles son el máximo más alto y el mínimo más bajo del periodo? | Máximo, Mínimo | [📖](donchian-channels.md) |
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-bollinger" alt="Gráfico del activo con las Bandas de Bollinger"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ➡️ [Resumen del grupo de volatilidad](volatility.md)
 
 ---
@@ -71,6 +86,11 @@ Los indicadores de volumen combinan la dirección del precio con la actividad de
 |---|---|---|---|
 | **OBV** | ¿El volumen con signo se está acumulando o distribuyendo? | Cierre, Volumen | [📖](obv.md) |
 | **MFI** | ¿El flujo de dinero es presión de compra o de venta? | Máximo, Mínimo, Cierre, Volumen | [📖](mfi.md) |
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-obv" alt="Un gráfico de activo con la línea OBV en su propio panel"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ➡️ [Resumen del grupo de volumen](volume.md)
 
@@ -89,6 +109,11 @@ Los indicadores de riesgo convierten la propia serie de precios en una lectura d
 | **Semidesviación móvil** | ¿Qué tan grandes son las caídas recientes por debajo de un objetivo? | Cierre | [📖](../risk-metrics/sortino-ratio.md#downside-deviation) |
 | **Ganancias / Pérdidas móviles (Omega)** | ¿Las ganancias recientes superaron a las pérdidas recientes? | Cierre | [📖](../risk-metrics/omega-ratio.md#rolling-signal) |
 | **Beta móvil** | ¿Qué tan sensible es el activo a un activo de comparación? | Cierre + activo de comparación | [📖](../risk-metrics/beta-active-return.md) |
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-drawdown" alt="Gráfico del activo con la línea de caída bajo el pico"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ➡️ [Resumen de métricas de riesgo](../risk-metrics/index.md)
 

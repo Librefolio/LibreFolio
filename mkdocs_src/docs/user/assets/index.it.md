@@ -64,7 +64,7 @@ Nella vista tabella ogni pannello è una tabella con le proprie pagine; ridimens
 
 ## 🔄 Tieni aggiornati i prezzi
 
-- **Sincronizza tutto** apre una finestra in cui **Avvia** scarica i prezzi più recenti di ogni asset che ha un provider e, nello stesso momento, legge gli [arricchitori](detail/profile/realign.md#refresh-all) di ogni asset che ne ha; **Ricarica tutto** ricarica l'elenco da ciò che LibreFolio ha memorizzato. Passa il mouse sopra **Impostazioni**, **Sincronizza tutto** o **Ricarica tutto** per mezzo secondo per leggere cosa fa il pulsante. Quando il periodo contiene già prezzi memorizzati per alcuni degli asset, la finestra lo segnala prima che tu inizi: la sincronizzazione li sostituisce con i valori del provider, comprese le tue modifiche manuali. Nella scheda **[Correlazione](correlation.md)** diventano **Sincronizza selezione**, che scarica anche i tassi di cambio usati per convertire gli asset selezionati, e **Ricarica tutto**, che ricalcola ogni analisi.
+- **Sincronizza tutto** apre una finestra in cui **Avvia** scarica i prezzi più recenti di ogni asset che ha un provider e, nello stesso momento, legge gli [arricchitori](detail/profile/realign.md#refresh-all) di ogni asset che ne ha; **Ricarica tutto** ricarica l'elenco da ciò che LibreFolio ha memorizzato. Passa il mouse sopra **Impostazioni**, **Sincronizza tutto** o **Ricarica tutto** per mezzo secondo per leggere cosa fa il pulsante. Quando il periodo contiene già prezzi memorizzati per alcuni degli asset, la finestra lo segnala prima che tu inizi: la sincronizzazione li sostituisce con i valori del provider, comprese le tue modifiche manuali. Nella scheda **[Correlazione](correlation/index.md)** diventano **Sincronizza selezione**, che scarica anche i tassi di cambio usati per convertire gli asset selezionati, e **Ricarica tutto**, che ricalcola ogni analisi.
 - **Prezzi live** — finché l'intervallo di date termina oggi, i prezzi si aggiornano da soli: ogni minuto in questa pagina, ogni 30 secondi nella pagina di un asset. Un prezzo diventa verde quando è salito rispetto all'aggiornamento precedente, rosso quando è sceso; quando il mercato è chiuso vedi l'ultima chiusura, senza colore. Per non sovraccaricare il server e i provider di prezzi, l'aggiornamento si mette in pausa mentre la scheda del browser è in background e dopo due minuti di inutilizzo della pagina: allora in cima alla pagina compare una piccola etichetta **Aggiornamenti in pausa**. Non c'è nulla su cui fare clic: appena torni alla scheda, muovi il mouse o premi un tasto, i prezzi si aggiornano di nuovo da soli.
 - **In background**, il server aggiorna i prezzi secondo la pianificazione impostata dal tuo amministratore ([Scheduler dei dati di mercato](../../admin/settings/scheduler.md#market-data-scheduler)). La Dashboard mostra i prezzi memorizzati.
 
@@ -92,17 +92,33 @@ Nella tabella, seleziona più righe per eseguire **Modifica** ([più asset conte
 
 Crea un asset, collegalo a un provider di prezzi e mantieni corretti i suoi dettagli.
 
-### 🧪 [Scheda Correlazione](correlation.md)
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="create-wizard-modal" alt="Crea asset dalla procedura guidata" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+### 🧪 [Scheda Correlazione](correlation/index.md)
 
 Confronta una selezione di asset fianco a fianco — matrice di correlazione, perdite, rischio rispetto al rendimento e replay storico, solo in percentuale.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="risk" data-name="lab-correlation" alt="La sezione Correlazione con cinque asset: la matrice triangolare con la sua legenda, i cinque pulsanti di ordinamento e i badge di tipo, settore e regione; La lista Le più simili accosta RE Loan Roma a RE Loan Milano a 0,94, quasi identici, e la lista Quelle che compensano è vuota" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### 📊 [Pagina di dettaglio dell'asset](detail/index.md)
 
 Il grafico dei prezzi con i suoi segnali, misure ed eventi, l'editor dati e la classificazione.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-chart" alt="Pagina di dettaglio dell'asset" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 🔌 [Provider](providers/index.md)
 
 Prezzi automatici da Yahoo Finance, justETF, Borsa Italiana, CoinGecko, CSS Scraper o dal motore di investimento programmato.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="search-premium" alt="La finestra Aggiungi Asset: Cerca Online per «sample world equity» con i chip dei provider che hanno risposto, due risultati di Borsa Italiana tra le fonti Premium, le fonti non premium ripiegate sotto, poi i dettagli dell'asset e l'Assegnazione Provider" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 

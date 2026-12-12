@@ -32,7 +32,7 @@ Un subtipo responde a una sola pregunta: **¿qué tipo base contiene este instru
 
 El icono de un subtipo es el icono de su familia con un pequeño disco en la esquina —una **pastilla**— que muestra su contenido: el contenedor dice qué *es* el instrumento y la pastilla, qué *contiene* el instrumento. La pastilla es el icono del tipo base que el subtipo contiene; el ETF de mercado monetario, que no contiene ningún tipo base, toma prestado el icono de liquidez. Allí donde LibreFolio dibuja el icono de tipo, un subtipo muestra su icono compuesto; un activo con un icono personalizado conserva el suyo.
 
-### 📦 Familia ETF {: #etf-family }
+### ![](../../../static/icons/asset-types/etf.png){: width="24" style="vertical-align: middle;" } Familia ETF {: #etf-family }
 
 | | Tipo | Código | Contiene | Consolida en |
 |:---:|:---|:---|:---|:---|
@@ -46,7 +46,7 @@ El icono de un subtipo es el icono de su familia con un pequeño disco en la esq
 
 El instrumento en sí se describe en la página [ETFs](etfs.md).
 
-### 🤝 Familia Crowdfunding {: #crowdfunding-family }
+### ![](../../../static/icons/asset-types/crowdfunding.png){: width="24" style="vertical-align: middle;" } Familia Crowdfunding {: #crowdfunding-family }
 
 | | Tipo | Código | Contiene | Consolida en |
 |:---:|:---|:---|:---|:---|

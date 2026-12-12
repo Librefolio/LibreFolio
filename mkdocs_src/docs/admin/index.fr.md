@@ -8,20 +8,20 @@ Pour les personnes qui installent et exploitent LibreFolio. Presque tout se fait
 
 ### 🐳 Déploiement et exposition
 - 📦 **[Installation sur l'hôte](host_installation.md)** : Python, Node.js et Pipenv directement sur la machine hôte.
-- 🐳 **[Docker avancé](docker_advanced.md)** : Docker Compose, volumes et propriété des fichiers via GID/UID.
+- 🐳 **[Docker avancé](docker_advanced/index.md)** : Docker Compose, volumes et propriété des fichiers via GID/UID.
 - 🌐 **[Exposer en toute sécurité](service_exposure.md)** : votre instance privée avec Tailscale, sans ouvrir de port sur le routeur : un VPN pour vos propres appareils ou un routeur de sous-réseau pour tout votre réseau domestique.
-    - 🌍 **[Exposer en toute sécurité : accès public avec Funnel](service_exposure_funnel.md)** : une adresse HTTPS publique avec Tailscale Funnel, une pour LibreFolio ou une pour chaque service avec Docker.
+    - 🌍 **[Exposer en toute sécurité : accès public avec Funnel](service_exposure_funnel/index.md)** : une adresse HTTPS publique avec Tailscale Funnel, une pour LibreFolio ou une pour chaque service avec Docker.
 - 🔍 **[Vérifier la sécurité de la connexion](connection_checks.md)** : la liste de contrôle, l'indicateur, la vue du serveur et le cookie de session ; que faire lorsqu'une vérification échoue.
-    - 🧰 **[Vérifier la sécurité de la connexion : derrière un proxy inverse](connection_proxy.md)** : Nginx, Caddy, Traefik ou Tailscale : les en-têtes à envoyer, le proxy de confiance et l'adresse du visiteur.
+    - 🧰 **[Vérifier la sécurité de la connexion : derrière un proxy inverse](connection_proxy/index.md)** : Nginx, Caddy, Traefik ou Tailscale : les en-têtes à envoyer, le proxy de confiance et l'adresse du visiteur.
 
 ### ⚙️ Configuration du système
 - 📝 **[Variables d'environnement](configuration/index.md)** : le fichier `.env` et les principales variables (`PORT`, `JWT_SECRET`, `LIBREFOLIO_DATA_DIR`, etc.), avec la priorité entre les valeurs.
     - 🔐 **[Configuration : secrets et paramètres des plugins](configuration_secrets/index.md)** : les secrets lus depuis des fichiers (comme les secrets Docker), la clé de l'instance, les paramètres et les clés d'API des plugins.
     - 🛡️ **[Configuration : vérifications et protections](configuration_security/index.md)** : les vérifications au démarrage, la Content-Security-Policy, la protection contre l'encadrement et la façon dont le serveur s'arrête.
-    - 👥 **[Configuration : comptes et recherche d'actifs](configuration_accounts.md)** : qui peut s'inscrire, les limites de comptes et de connexions échouées, l'administrateur initial, l'ordre des fournisseurs de prix.
-- 📧 **[E-mail](email.md)** : SMTP facultatif : les variables, des exemples pour les serveurs les plus courants, l'onglet **E-mail** de Paramètres › Administration et l'e-mail de test.
+    - 👥 **[Configuration : comptes et recherche d'actifs](configuration_accounts/index.md)** : qui peut s'inscrire, les limites de comptes et de connexions échouées, l'administrateur initial, l'ordre des fournisseurs de prix.
+- 📧 **[E-mail](email/index.md)** : SMTP facultatif : les variables, des exemples pour les serveurs les plus courants, l'onglet **E-mail** de Paramètres › Administration et l'e-mail de test.
     - 📬 **[E-mail : liens et messages](email_flows/index.md)** : invitations et réinitialisations de mot de passe, mots de passe oubliés et leurs limites, vérification de l'adresse e-mail, avis de changement d'adresse e-mail.
-    - 🛠️ **[E-mail : quand cela ne fonctionne pas](email_troubleshooting.md)** : les erreurs, ce que dit le journal, notes de sécurité SMTP.
+    - 🛠️ **[E-mail : quand cela ne fonctionne pas](email_troubleshooting/index.md)** : les erreurs, ce que dit le journal, notes de sécurité SMTP.
 - ⚙️ **[Paramètres globaux](settings/index.md)** : les paramètres d'exécution (TTL de session, limites de téléversement, intervalles de synchronisation des données de marché), les onglets **Administration** et les vérifications de **Sécurité** de l'instance.
 - 👥 **[Utilisateurs et invitations](users/index.md)** : l'onglet **Utilisateurs** de l'application : invitations, liens de réinitialisation du mot de passe, droits d'administrateur, désactivation et suppression.
 
@@ -47,7 +47,7 @@ Lorsqu'un administrateur se connecte, LibreFolio vérifie sur GitHub s'il existe
 
 - Une version n'est annoncée qu'une fois son image Docker téléchargeable ; la fenêtre attend qu'aucune autre fenêtre ni aucun guide ne soit ouvert.
 - Sans accès à Internet, la vérification échoue silencieusement : aucune erreur, aucune bannière.
-- Pour vérifier tout de suite : **Vérifier les mises à jour** dans le [journal des modifications](../user/settings/about.md#changelog-modal). Il signale les erreurs, et aussi les versions ignorées.
+- Pour vérifier tout de suite : **Vérifier les mises à jour** dans le [journal des modifications](../user/settings/about/changelog.md#changelog-modal). Il signale les erreurs, et aussi les versions ignorées.
 
 ??? note "👥 Autres utilisateurs — lorsqu'une personne qui n'est pas administrateur effectue une vérification"
 

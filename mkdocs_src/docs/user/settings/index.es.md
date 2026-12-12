@@ -2,17 +2,30 @@
 
 El panel de Configuración de LibreFolio te permite personalizar la aplicación y, si eres administrador, gestionar la configuración global.
 
+<div class="lf-screenshot-carousel" data-carousel="settings-tabs" data-carousel-interval="3000" data-show-titles="true">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="settings" data-name="profile" data-title="Perfil"
+         alt="La pestaña Perfil, bloqueada: el avatar, los campos Nombre de usuario y Correo electrónico, la fecha de creación de la cuenta y el bloque Seguridad con Cambiar contraseña y Eliminar cuenta">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="settings" data-name="user-preferences" data-title="Preferencias"
+         alt="La pestaña Preferencias: Visualización, Moneda, Apariencia e Introducción a la izquierda, luego Idioma, Moneda predeterminada, Tema, Forma de la línea y la tarjeta Introducción y guías">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="settings" data-name="plugins" data-title="Plugins"
+         alt="La pestaña Plugins: el menú de familias a la izquierda, el campo de búsqueda y las fuentes de cada familia">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="settings" data-name="about" data-title="Acerca de"
+         alt="La pestaña Acerca de: el logo y la versión de LibreFolio, la descripción del proyecto y las tarjetas Sitio web oficial, Repositorio de GitHub y Licencia">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="settings" data-name="global-settings" data-title="Administración"
+         alt="Ajustes globales, la primera pestaña de Administración: las categorías a la izquierda, cada ajuste con su valor">
+</div>
+
 Todos los usuarios disponen de cuatro pestañas; los administradores también tienen el grupo **Administración**, que reúne las pestañas de la instancia:
 
-- 👤 **[Perfil](profile.md)** — Nombre de usuario, correo electrónico, avatar, contraseña y eliminación de la cuenta.
+- 👤 **[Perfil](profile/index.md)** — Nombre de usuario, correo electrónico, avatar, contraseña y eliminación de la cuenta.
 - 🎛️ **[Preferencias](preferences.md)** — Idioma, divisa base y tema.
-- 🧩 **[Plugins](plugins.md)** — Lo que solicitan las fuentes de precios y de tipos de cambio: tus propias preferencias de búsqueda y la configuración de la instancia, que solo los administradores pueden cambiar.
-- ℹ️ **[Acerca de](about.md)** — Información de licencia, números de versión, plugins instalados y el registro de cambios dentro de la aplicación.
+- 🧩 **[Plugins](plugins/index.md)** — Lo que solicitan las fuentes de precios y de tipos de cambio: tus propias preferencias de búsqueda y la configuración de la instancia, que solo los administradores pueden cambiar.
+- ℹ️ **[Acerca de](about/index.md)** — Información de licencia, números de versión, plugins instalados y el registro de cambios dentro de la aplicación.
 - 🗂️ **Administración** — Las pestañas de la instancia, solo para administradores, a la derecha de la barra en una pantalla ancha:
     - ⚙️ **[Configuración global](../../admin/settings/index.md)** — Configuración de toda la instancia, que se aplica a todos los usuarios.
     - 👥 **[Usuarios](../../admin/users/index.md)** — Las cuentas de la instancia, las invitaciones y los enlaces de restablecimiento de contraseña.
     - 💾 **[Copia de seguridad](../../admin/backup_restore/create_app.md#settings-backup)** — Los datos de toda la instancia en un único archivo, creado y descargado desde la aplicación.
-    - ✉️ **[Correo electrónico](../../admin/email.md#email-tab)** — Si LibreFolio puede enviar correos y un correo de prueba.
+    - ✉️ **[Correo electrónico](../../admin/email/email_tab.md#email-tab)** — Si LibreFolio puede enviar correos y un correo de prueba.
     - 🛡️ **Seguridad** — Cómo está configurada la instancia y qué necesita atención primero: consulta «Seguridad» en [Configuración global](../../admin/settings/index.md).
 
 ---

@@ -78,4 +78,4 @@ an unlinked charge follows them unchanged — [[decisions/linked-charge-lots-ste
 | Rejected adjacent-day matching | `.../v4-fee_tax_integration/feasibility-analysis-v2.md` §5 |
 | Executable plan | `.../v4-fee_tax_integration/implementation-plan-v5.md` Fase 4-5 |
 | Engine implementation | `backend/app/services/financial_math/fifo/engine.py` |
-| User-facing doc | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.en.md` §"Costs & Net Metrics" |
+| User-facing doc | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/costs.en.md` §"Costs & Net Metrics" |

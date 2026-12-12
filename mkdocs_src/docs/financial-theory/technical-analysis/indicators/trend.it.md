@@ -8,6 +8,10 @@ Gli indicatori di tendenza rispondono alla domanda più basilare nell'analisi te
 
 Un indicatore di tendenza stima la **media locale** del processo dei prezzi (o, per ADX/Aroon, la *forza* e la *tempestività* dei movimenti direzionali). Nessuno di essi predice il futuro; descrivono il passato recente in modo meno rumoroso del prezzo di chiusura grezzo, rendendo più facili da sfruttare i crossover e i cambi di pendenza.
 
+**Come filtri**, le tre medie mobili sono filtri passa-basso — un FIR rettangolare per la [SMA](sma.md), un IIR del primo ordine per la [EMA](ema.md), un IIR adattivo per la [KAMA](kama.md): trattengono la parte lenta del prezzo e la pagano in ritardo.
+
+[ADX](adx.md) e [Aroon](aroon.md) sono rilevatori: della forza di un movimento e della sua età.
+
 ---
 
 ## 📋 Indicatori in Questa Categoria

@@ -3,6 +3,11 @@
 **Borsa Italiana** è la borsa valori di Milano, gestita da Euronext. Questo provider legge prezzi, storico dei prezzi
 e dettagli degli strumenti dal suo sito web pubblico — non servono account né chiave API.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="provider-borsa-italiana" alt="La sezione Provider della finestra dell'asset con Borsa Italiana scelto"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ## 🔍 Cosa offre
 
 - **Prezzo corrente**: l'ultimo prezzo di mercato. Per un fondo comune, il suo NAV — solo quando riporta la data di oggi.
@@ -77,7 +82,7 @@ Le tue ricerche mostreranno quindi ogni strumento una sola volta, 🇮🇹 Itali
 
 È un'impostazione personale: cambia solo le tue ricerche, mai un prezzo o un asset che possiedi già,
 e la **Lingua** di un asset configurato manualmente resta a tua scelta. Vedi
-[Impostazioni dei plugin](../../settings/plugins.md#search-preferences).
+[Impostazioni dei plugin](../../settings/plugins/search-preferences.md#search-preferences).
 
 ## 🧾 Fondi comuni e NAV
 
@@ -100,5 +105,5 @@ la pagina del fondo lo mostra.
 - 📋 **[Panoramica asset](../index.md)** — Gestisci la tua libreria di asset
 - 🏦 **[Provider asset](./index.md)** — Altre fonti di dati
 - 📡 **[justETF](./justetf.md)** — Fonte alternativa per i dati ETF
-- 🧩 **[Impostazioni dei plugin](../../settings/plugins.md)** — La tua lingua preferita nella ricerca
+- 🧩 **[Impostazioni dei plugin](../../settings/plugins/index.md)** — La tua lingua preferita nella ricerca
 - 🛠️ **Per sviluppatori: [Provider Borsa Italiana](../../../developer/backend/assets/provider_borsa_italiana.md)** — Richieste, parsing delle pagine e mappatura dei campi

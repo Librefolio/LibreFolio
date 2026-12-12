@@ -340,7 +340,7 @@ Details, limits and failure policy: [[decisions/email-change-waits-for-confirmat
 | Role | Path |
 |------|------|
 | Primary mkdocs (developer) | `mkdocs_src/docs/developer/backend/email/index.md` |
-| Administrator's guide | `mkdocs_src/docs/admin/email.en.md` |
+| Administrator's guide | `mkdocs_src/docs/admin/email/index.en.md` |
 | Contract rule 4 (texts the client generator does not escape) | `mkdocs_src/docs/developer/api/overview.md` |
 | Configuration accessors, `EmailConfigError` | `backend/app/config/email.py` |
 | SMTP transport | `backend/app/services/email/smtp.py` |
