@@ -292,7 +292,9 @@ mkdocs_src/
   headings and anchors, tabs indented 4 spaces, an empty line after each admonition), then
   `./dev.py mkdocs translate-stamp --file <page>.en.md` if the page was in sync before, and
   `./dev.py mkdocs translate-validate` on the pages touched (developer, 10/12/2026).
-- After a pipeline run: `./dev.py mkdocs translate-diff --issues-only` and fix what it reports.
+- After a pipeline run, or any edit to a translation: the closing checks of the release pipeline, all of them
+  (`translate-diff`, `translate-validate`, the CHANGELOG as if tagged, `check-links`, `build`), listed in the skill
+  `devpy-mkdocs` «Closing checks». Fix what they report in the translation, never in the English page.
 
 ### Tone — three registers
 
