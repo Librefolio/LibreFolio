@@ -121,7 +121,7 @@
       "insufficientHistory": "El historial con este bróker abarca menos de un año.",
       "incomeWithoutEligibleQuantity": "No consta ninguna cantidad mantenida el día anterior para un pago registrado.",
       "replayInconsistent": "El historial de compras, ventas o transferencias no puede reconstruirse correctamente.",
-      "invalidSplit": "Un desdoblamiento vinculado no es coherente con las cantidades registradas.",
+      "invalidSplit": "Un desdoblamiento enlazado no es coherente con las cantidades registradas.",
       "missingFx": "No está disponible el tipo de cambio necesario para un pago.",
       "missingWac": "El precio medio de compra (PMC) no está disponible.",
       "nonPositiveWac": "El precio medio de compra (PMC) es nulo o negativo.",
