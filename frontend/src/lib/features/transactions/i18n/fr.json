@@ -197,7 +197,7 @@
       "skippedViewerOnly": "{n} transactions exclues : accès Éditeur requis",
       "allViewerOnly": "Aucune transaction modifiable dans la sélection",
       "resetSelected": "Réinitialiser la sélection",
-      "splitQueued": "{n} dissociations en file",
+      "splitQueued": "{n, plural, one {# dissociation en file} other {# dissociations en file}}",
       "undoSplit": "Annuler",
       "stateNew": "nouveau",
       "stateEdit": "modif.",

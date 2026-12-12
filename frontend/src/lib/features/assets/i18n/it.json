@@ -263,7 +263,7 @@
     "provider": {
       "assignment": "Assegnazione Provider",
       "noProvider": "Nessun Provider",
-      "testConfig": "Testa Configurazione",
+      "testConfig": "Prova la configurazione",
       "testing": "Test in corso...",
       "userUrl": "URL Utente",
       "providerUrl": "URL Provider",
