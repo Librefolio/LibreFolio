@@ -46,7 +46,7 @@ $$
 \text{Effetto timing} = 12\% - 20\% = -8\text{ pp}
 $$
 
-* **Interpretazione:** La strategia sull'asset sottostante ha generato un rendimento di $+20\%$. Tuttavia, hai aggiunto capitale significativo vicino al picco del mercato subito prima di un calo. Ciò ha concentrato una quota maggiore del tuo denaro durante un periodo di scarsa performance, facendo scendere il tuo rendimento personale ponderato per il denaro a $+12\%$. La tua tempistica ha ridotto il rendimento di **8** punti percentuali.
+* **Interpretazione:** La strategia sull'asset sottostante ha generato un rendimento di $+20\%$. Tuttavia, hai aggiunto capitale significativo vicino al picco del mercato subito prima di un calo. Ciò ha concentrato una quota maggiore del tuo denaro durante un periodo di scarsa performance, facendo scendere il tuo rendimento personale ponderato per il denaro a $+12\%$. La tua tempistica ha ridotto il rendimento di **$-8$ punti percentuali**.
 
 ---
 

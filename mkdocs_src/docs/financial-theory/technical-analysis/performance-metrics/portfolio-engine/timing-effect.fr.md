@@ -46,7 +46,7 @@ $$
 \text{Effet timing} = 12\% - 20\% = -8\text{ pp}
 $$
 
-* **Interprétation :** La stratégie d'actifs sous-jacente a généré un rendement de $+20\%$. Toutefois, vous avez ajouté un capital important près du sommet du marché juste avant une baisse. Cela a concentré une plus grande partie de votre capital pendant une période de faible performance, faisant chuter votre rendement personnel pondéré par le capital à $+12\%$. Le moment de vos flux de trésorerie a réduit votre rendement de **8 points de pourcentage**.
+* **Interprétation :** La stratégie d'actifs sous-jacente a généré un rendement de $+20\%$. Toutefois, vous avez ajouté un capital important près du sommet du marché juste avant une baisse. Cela a concentré une plus grande partie de votre capital pendant une période de faible performance, faisant chuter votre rendement personnel pondéré par le capital à $+12\%$. Le moment de vos flux de trésorerie a réduit votre rendement de **$-8$ points de pourcentage**.
 
 ---
 

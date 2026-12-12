@@ -171,7 +171,7 @@ Les nombres qui ne révèlent pas **combien vous possédez** restent lisibles, a
 - la **devise** de chaque montant masqué, les **pourcentages** (rendements, pondérations, parts d'allocation,
   rendement sur coût) et les **taux de change** ;
 - les **prix unitaires** — les prix de marché, les colonnes **Prix** et **Coût moyen** de la page Positions, les
-  prix des lots et les lignes de prix du graphique **PRU / Prix de marché** ;
+  prix des lots et les lignes de prix du graphique PRU / Prix de marché ;
 - les **nombres, les dates et les noms**, ainsi que les **événements d'actif** comme un dividende ou une division, qui décrivent
   l'actif plutôt que votre portefeuille ;
 - les **quantités dans la liste des Transactions** — un choix délibéré, même si une quantité multipliée

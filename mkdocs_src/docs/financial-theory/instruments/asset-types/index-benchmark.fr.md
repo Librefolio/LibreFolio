@@ -23,11 +23,11 @@ Un **indice** est une mesure statistique d'un segment du marché financier. Il s
 |--------|---------|---------|
 | **Pondération par capitalisation boursière** | Poids ∝ capitalisation boursière de l'entreprise | S&P 500, MSCI World |
 | **Pondération par prix** | Poids ∝ cours de l'action | Dow Jones, Nikkei 225 |
-| **Pondération équipondérée** (ou **équipondération**) | Tous les constituants ont le même poids | S&P 500 Equal Weight |
+| **Pondération équipondérée** (ou équipondération) | Tous les constituants ont le même poids | S&P 500 Equal Weight |
 
 ### 🔄 Rééquilibrage
 
-Les indices sont périodiquement rééquilibrés — des constituants sont ajoutés, retirés ou repondérés. Cela se produit généralement tous les trimestres. Les ETF qui suivent l'indice doivent ajuster leurs **positions** en conséquence.
+Les indices sont périodiquement rééquilibrés — des constituants sont ajoutés, retirés ou repondérés. Cela se produit généralement tous les trimestres. Les ETF qui suivent l'indice doivent ajuster leurs positions en conséquence.
 
 ---
 
