@@ -5413,7 +5413,7 @@
     }
   },
   "user/pwa.en.md": {
-    "md5": "f81fad4486ee3d2841985033ebb03e0a",
+    "md5": "a0d2567494da10d1b354670f351bab99",
     "langs_done": [
       "es",
       "fr",
@@ -5433,7 +5433,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 188.9,
-        "stamped_at": "2026-12-11T11:59:49.079181+00:00",
+        "stamped_at": "2026-12-12T12:11:38.353071+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -5446,7 +5446,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 159.7,
-        "stamped_at": "2026-12-11T11:59:49.079181+00:00",
+        "stamped_at": "2026-12-12T12:11:38.353071+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -5459,7 +5459,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 169.5,
-        "stamped_at": "2026-12-11T11:59:49.079181+00:00",
+        "stamped_at": "2026-12-12T12:11:38.353071+00:00",
         "stamped_by": "translate-stamp"
       }
     }
