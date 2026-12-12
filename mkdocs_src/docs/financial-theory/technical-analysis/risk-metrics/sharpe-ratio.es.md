@@ -56,7 +56,7 @@ Las analíticas que toman la tasa — `historical_kpi`, `asset_set_kpi`, `compar
 
 ### 📏 Por qué una tasa a corto plazo y no un bono a largo plazo {: #why-a-short-rate }
 
-La tasa que necesita el ratio es la rentabilidad de una inversión sin ningún riesgo durante el período de medición. Lo más cercano que se puede observar es el rendimiento de una letra del Tesoro **a corto plazo** — por ejemplo, el último rendimiento de una letra del Tesoro a 12 meses, o la letra equivalente de la divisa en la que se mide el análisis.
+La tasa que necesita el ratio es la rentabilidad de una inversión sin **ningún** riesgo durante el período de medición. Lo más cercano que se puede observar es el rendimiento de una letra del Tesoro **a corto plazo** — por ejemplo, el último rendimiento de una letra del Tesoro a 12 meses, o la letra equivalente de la divisa en la que se mide el análisis.
 
 El rendimiento de un bono gubernamental a 10 años no es un sustituto:
 

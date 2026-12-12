@@ -90,7 +90,7 @@ Cosa è uguale alla Dashboard:
 
 Cosa è diverso:
 
-- **L'intero broker.** Ogni importo della pagina, Rischio incluso, è l'importo completo del broker (100%), anche quando ne possiedi meno del 100%. Il badge nell'intestazione mostra il tuo ruolo e la tua quota. La Dashboard filtrata sullo stesso broker mostra la tua quota.
+- **L'intero broker.** Ogni importo della pagina, Rischio incluso, è l'importo **completo** del broker (100%), anche quando ne possiedi meno del 100%. Il badge nell'intestazione mostra il tuo ruolo e la tua quota. La Dashboard filtrata sullo stesso broker mostra la tua quota.
 - **Le transazioni seguono il periodo.** La scheda Transazioni elenca le transazioni dell'intervallo di date scelto nella barra degli strumenti, e **Visualizza nelle transazioni** apre la pagina [Transazioni](../transactions/index.md) con lo stesso periodo. **Importa**, **Aggiungi transazione**, **Modifica**, **Clona**, **Elimina** e la barra di selezione sono per Proprietari ed Editor; un Visualizzatore vede la tabella, la cronologia delle importazioni e **Visualizza nelle transazioni**.
 
 ---

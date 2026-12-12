@@ -8,7 +8,7 @@ Esporta una coppia FX, con i suoi tassi, la sua tendenza e la tua esposizione di
 
 Nella pagina di dettaglio di una coppia, seleziona **AI Export** nella barra degli strumenti della pagina. Si apre inizialmente su **Analisi della coppia FX**.
 
-L'esportazione riguarda la coppia aperta nella pagina, con l'ultimo giorno dell'intervallo di date della pagina come data di esportazione. La tua esposizione conteggia i broker che possiedi con una quota superiore allo 0%, ciascuno in base alla tua quota; i broker condivisi con te ma non posseduti vengono esclusi. Se non possiedi alcun broker, le esportazioni che usano la tua esposizione si interrompono con un messaggio che lo indica; **Storico mercato FX** e **Analisi della coppia FX** funzionano comunque.
+L'esportazione riguarda la coppia aperta nella pagina, con l'ultimo giorno dell'intervallo di date della pagina come data di esportazione. La tua esposizione conteggia i broker che possiedi con una quota superiore allo 0%, ciascuno in base alla **tua quota**; i broker condivisi con te ma non posseduti vengono esclusi. Se non possiedi alcun broker, le esportazioni che usano la tua esposizione si interrompono con un messaggio che lo indica; **Storico mercato FX** e **Analisi della coppia FX** funzionano comunque.
 
 Se LibreFolio dispone di tassi solo per una parte del periodo scelto, l'esportazione utilizza quelli e indica quali date copre: non utilizza mai tassi futuri.
 

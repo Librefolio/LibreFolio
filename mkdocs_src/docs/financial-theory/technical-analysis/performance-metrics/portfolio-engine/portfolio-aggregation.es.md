@@ -49,7 +49,7 @@ Solo difieren por los valores en tránsito: en un día en que no viaja ninguno, 
 
 ## 🏦 El bróker completo {: #whole-broker }
 
-Cada importe del bróker $b$ —sus cantidades, efectivo y flujos— se cuenta según la [participación de propiedad](../../../../user/brokers/sharing.md) del bróker $b$, $s_b$: la participación de un propietario, $1$ para un editor o un lector.
+Cada importe del bróker $b$ —sus cantidades, efectivo y flujos— se cuenta según la [participación de propiedad](../../../../user/brokers/sharing.md) del bróker, $s_b$: la participación de un propietario, $1$ para un editor o un lector.
 
 La vista de **bróker completo**, pensada para la página del bróker, fija $s_b = 1$ para cada bróker, como lo ve un editor, sea cual sea la participación del usuario. El panel conserva la participación del propietario.
 
