@@ -96,6 +96,9 @@ goes with the feature; 🛠️ Server, API and command line is for changes whose
 
 ```bash
 ./dev.py mkdocs translate-validate --file CHANGELOG.md --hide-localized
+V=$(grep -m1 -oE '^## \[[0-9][^]]*' CHANGELOG.md | sed 's/^## \[//')   # once a chapter is numbered: as if tagged
+GITHUB_REF=refs/tags/v$V ./dev.py mkdocs translate-validate --file CHANGELOG.md --hide-localized
+GITHUB_REF=refs/tags/v$V ./dev.py mkdocs translate-diff --issues-only   # bold/math/heading counts per piece
 frontend/node_modules/.bin/vitest run --maxWorkers=4 src/lib/features/changelog src/lib/components/layout
 ```
 
