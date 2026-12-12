@@ -106,6 +106,7 @@ LOG_LEVEL=INFO
     - **Depuración profunda de FX/precios**: `LOG_LEVEL=TRACE` — ve cada punto de datos individual
 
 **Cómo leer el log.** Cada línea es un objeto JSON: el mensaje en `event`, el nivel en `level`, la hora (UTC) en `timestamp`, la traza en `exception`.
+
 Una línea escrita durante una petición lleva su `request_id`; cuando algo falla, el mismo id llega al navegador: la cabecera `X-Request-Id` de la respuesta, el cuerpo del error del servidor, la línea `[API]` en la consola del navegador (herramientas de desarrollador, **Consola**).
 
 1. **Pide el id** al usuario que informa del error.
@@ -172,11 +173,33 @@ Las demás variables y el archivo `.env`: [Configuración](configuration/index.m
 
 La forma recomendada es un archivo de copia de seguridad, creado mientras LibreFolio sigue en funcionamiento: [Copia de seguridad, restauración y traslado de tu instancia](backup_restore/index.md).
 
+```mermaid
+flowchart LR
+    subgraph A [En todos los archivos de copia de seguridad]
+        DB["sqlite/app.db"]
+        UP["custom-uploads/"]
+        BR["broker_reports/"]
+        SC["scenario_catalog/"]
+    end
+    subgraph S [Solo en un archivo seguro]
+        K["secrets/instance.key"]
+    end
+    subgraph N [Nunca en un archivo]
+        L["logs/"]
+        C["cache/"]
+        B["backups/"]
+        R[".restore/"]
+        T["scheduler_state.json<br/>panel_tickets.sqlite3"]
+    end
+```
+
+Un archivo contiene lo que no podrías recuperar; el resto se reconstruye o pertenece solo a este servidor. La clave de instancia solo entra en un archivo seguro, cifrada con su contraseña.
+
 - **Desde la línea de comandos**, `./dev.py backup create`: un zip de la base de datos, los archivos subidos, los informes del bróker y los escenarios de estrés; de forma predeterminada, en una carpeta propia dentro de `<data>/backups/`. Consulta [Copia de seguridad de la instancia](cli_backup/index.md#backup) y, para el comando en el contenedor, [Copia de seguridad con Docker](cli_backup/docker.md#backup-docker).
 - El archivo **deja fuera `secrets/`**, del que haces una copia de seguridad por separado ([Qué respaldar](#what-to-back-up)), a menos que lo hagas [seguro](backup_restore/secure.md#secure) con `--encrypt`: un archivo seguro contiene la clave de instancia que generó LibreFolio.
 - La alternativa es copiar el directorio de datos a mano, como se muestra a continuación.
 
-### 📦 Copia de seguridad simple
+### 📦 Copia a mano {: #copy-by-hand }
 
 1. **Detén el servidor**, para garantizar la consistencia de la base de datos.
 2. **Desde la carpeta del proyecto**, copia todo el directorio de datos:
@@ -228,6 +251,8 @@ Como mínimo, haz copia de seguridad de:
 
     Guarda `secrets/` junto con la base de datos y mantén las copias tan privadas como la base de datos. Nunca cambies ni borres la clave de instancia en uso: lo que está cifrado con ella ya no se podrá leer. Cuando restaures, vuelve a poner `secrets/` con los datos antes de iniciar LibreFolio.
 
-    Solo el usuario que ejecuta LibreFolio puede abrir `secrets/`. Lo mismo ocurre con `backups/`, creada en la primera copia de seguridad, y `.restore/`, creada la primera vez que se comprueba un archivo para una restauración: LibreFolio crea ambas como `0700`, y los archivos de `backups/` como `0600`. Si `cp` informa de `Permission denied` en una de ellas, por ejemplo con Docker cuando tu usuario del host no es el del contenedor, copia como root y conserva los permisos: `sudo cp -a`. Borrar un archivo antiguo de `backups/` falla de la misma forma: usa `sudo rm`.
+    Solo el usuario que ejecuta LibreFolio puede abrir `secrets/`. Lo mismo ocurre con `backups/`, creada en la primera copia de seguridad, y `.restore/`, creada la primera vez que se comprueba un archivo para una restauración: LibreFolio crea ambas como `0700`, y los archivos de `backups/` como `0600`.
+
+    Si `cp` informa de `Permission denied` en una de ellas, por ejemplo con Docker cuando tu usuario del host no es el del contenedor, copia como root y conserva los permisos: `sudo cp -a`. Borrar un archivo antiguo de `backups/` falla de la misma forma: usa `sudo rm`.
 
 Si el almacenamiento es limitado, conserva al menos `sqlite/app.db`, que contiene todos los datos estructurados, y la pequeña carpeta `secrets/`: los archivos y los informes se pueden volver a subir si aún los tienes.

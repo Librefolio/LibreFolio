@@ -64,7 +64,7 @@ Dans la vue tableau, chaque panneau est un tableau avec sa propre pagination ; r
 
 ## 🔄 Garder les prix à jour
 
-- **Tout synchroniser** ouvre une fenêtre où **Démarrer** télécharge les derniers prix de chaque actif doté d'un fournisseur et, dans la même opération, lit les [enrichisseurs](detail/profile/realign.md#refresh-all) de chaque actif qui en possède ; **Tout recharger** recharge la liste à partir de ce que LibreFolio a stocké. Survolez **Paramètres**, **Tout synchroniser** ou **Tout recharger** pendant une demi-seconde pour lire ce que fait le bouton. Lorsque la période contient déjà des prix stockés pour certains des actifs, la fenêtre vous le signale avant de démarrer : la synchronisation les remplace par les valeurs du fournisseur, vos modifications manuelles comprises. Dans l'onglet **[Corrélation](correlation.md)**, ces boutons deviennent **Synchroniser la sélection**, qui télécharge aussi les taux de change qui servent à convertir les actifs sélectionnés, et **Tout recharger**, qui recalcule toutes les analyses.
+- **Tout synchroniser** ouvre une fenêtre où **Démarrer** télécharge les derniers prix de chaque actif doté d'un fournisseur et, dans la même opération, lit les [enrichisseurs](detail/profile/realign.md#refresh-all) de chaque actif qui en possède ; **Tout recharger** recharge la liste à partir de ce que LibreFolio a stocké. Survolez **Paramètres**, **Tout synchroniser** ou **Tout recharger** pendant une demi-seconde pour lire ce que fait le bouton. Lorsque la période contient déjà des prix stockés pour certains des actifs, la fenêtre vous le signale avant de démarrer : la synchronisation les remplace par les valeurs du fournisseur, vos modifications manuelles comprises. Dans l'onglet **[Corrélation](correlation/index.md)**, ces boutons deviennent **Synchroniser la sélection**, qui télécharge aussi les taux de change qui servent à convertir les actifs sélectionnés, et **Tout recharger**, qui recalcule toutes les analyses.
 - **Prix live** — tant que la plage de dates se termine aujourd'hui, les prix se rafraîchissent d'eux-mêmes : toutes les minutes sur cette page, toutes les 30 secondes sur la page d'un actif. Un prix devient vert lorsqu'il a monté depuis le rafraîchissement précédent, rouge lorsqu'il a baissé ; lorsque le marché est fermé, vous voyez la dernière clôture, sans couleur. Pour épargner le serveur et les fournisseurs de prix, le rafraîchissement se met en pause tant que l'onglet du navigateur est en arrière-plan, et après deux minutes sans utilisation de la page : un petit libellé **Mises à jour en pause** apparaît alors en haut de la page. Il n'y a rien à cliquer : dès que vous revenez sur l'onglet, bougez la souris ou appuyez sur une touche, les prix se rafraîchissent à nouveau d'eux-mêmes.
 - **En arrière-plan**, le serveur rafraîchit les prix selon un calendrier défini par votre administrateur ([Planificateur de données de marché](../../admin/settings/scheduler.md#market-data-scheduler)). Le Tableau de bord affiche les prix stockés.
 
@@ -92,17 +92,33 @@ Dans le tableau, cochez plusieurs lignes pour les **Modifier** ([plusieurs à la
 
 Créez un actif, connectez-le à un fournisseur de prix et tenez ses informations à jour.
 
-### 🧪 [Onglet Corrélation](correlation.md)
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="create-wizard-modal" alt="Créer un actif depuis l'assistant" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+### 🧪 [Onglet Corrélation](correlation/index.md)
 
 Comparez une sélection d'actifs côte à côte — matrice de corrélation, pertes, risque face au rendement et rejeu historique, en pourcentages uniquement.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="risk" data-name="lab-correlation" alt="La section Corrélation avec cinq actifs : la matrice triangulaire avec sa légende, les cinq boutons d'ordre et les badges type, secteur et région ; Les plus semblables associent RE Loan Roma à RE Loan Milano à 0,94, quasi identiques, et la liste Ceux qui se compensent est vide" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### 📊 [Page de détail d'un actif](detail/index.md)
 
 Le graphique de prix avec ses signaux, mesures et événements, l'éditeur de données et la classification.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-chart" alt="Page de détail d'un actif" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 🔌 [Fournisseurs](providers/index.md)
 
 Des prix automatiques depuis Yahoo Finance, justETF, Borsa Italiana, CoinGecko, le CSS Scraper ou le moteur d'investissement programmé.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="search-premium" alt="La fenêtre Ajouter un Actif : Rechercher en Ligne « sample world equity » avec les puces des fournisseurs qui ont répondu, deux résultats de Borsa Italiana parmi les sources Premium, les sources non premium repliées en dessous, puis les détails de l'actif et l'Attribution du Fournisseur" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 

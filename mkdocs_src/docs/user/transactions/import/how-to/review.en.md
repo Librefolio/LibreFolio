@@ -64,17 +64,9 @@ security. A last duplicate check runs first: changed duplicates between files se
 **Duplicates**, and a changed selection keeps you here with a message — check the ticks and click
 again.
 
-??? info "⚖️ Align with the bank — after Review, only for a report set such as Danske Bank"
-
-    For a report set such as [Danske Bank](../danske-bank/align-with-the-bank.md), LibreFolio
-    compares what it will hold with the bank's balances and positions. Cards show each point —
-    **Starting point**, **After the gap**, **End-of-period check** — above the proposed corrections,
-    all ticked. Untick those you do not want and click **Continue**; if the comparison failed, continue
-    without them.
-
-    <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-        <img class="gallery-img" data-category="brokers" data-name="import-wizard-gapfix-step" alt="Align with the bank: the Starting point, After the gap and End-of-period check cards above the proposed corrections tagged gap_fix" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
-    </div>
+For a bank whose files state its balances, such as a Danske Bank or Crédit Agricole set, the rows may first go
+through **[Align with the bank](align-with-the-bank.md)**, which proposes the corrections that make LibreFolio match the
+bank.
 
 ## 💾 Save in the bulk workspace {: #save }
 
@@ -93,7 +85,7 @@ at the [average cost](../../form.md#cost-basis) of the units already held, unles
 cost, 0 for a gift.
 
 Rows whose missing cost the importer flags are the exception: a position added by
-**Align with the bank**, a new line of a Danske Bank [demerger](../danske-bank/index.md#demergers), an
+**[Align with the bank](align-with-the-bank.md)**, a new line of a Danske Bank [demerger](../danske-bank/index.md#demergers), an
 `ADJUSTMENT` row of a [Generic CSV](../generic-csv.md) file that adds units without a cost. They are listed in red,
 and their form opens in **Manual** with the cost empty: type it by hand, even if it is 0 — choosing
 **Auto** does not take them off the list.
@@ -110,6 +102,7 @@ page of the first row whose [**Auto** cost was refused](../../form.md#cost-basis
 the oldest by date, as correcting it can let the later rows of the same asset at that broker pass.
 The automatic check that runs while you edit does not do this.
 
----
-
-Back to [How to Import Transactions](index.md)
+<nav class="lf-step-nav" markdown>
+[← Steps that appear only when needed](extra-steps.md){ .lf-step-nav__prev }
+[Align with the bank →](align-with-the-bank.md){ .lf-step-nav__next }
+</nav>

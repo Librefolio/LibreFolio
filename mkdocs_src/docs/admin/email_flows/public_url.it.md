@@ -39,7 +39,7 @@ LIBREFOLIO_PUBLIC_URL=https://librefolio.example.com
 | Schema | `http://` o `https://`, poi un nome host |
 | Vietati | nome utente o password, `?` o `#`, spazi |
 
-È la stessa variabile che la riga di comando mette davanti ai link che stampa: [Account e registrazioni](../configuration_accounts.md#accounts).
+È la stessa variabile che la riga di comando mette davanti ai link che stampa: [Account e registrazioni](../configuration_accounts/sign_ups.md#accounts).
 
 **Il ramo «no»** del diagramma (variabile mancante, o un indirizzo che infrange queste regole), oltre al rifiuto `EMAIL_LINKS_UNAVAILABLE`:
 
@@ -60,6 +60,6 @@ LIBREFOLIO_PUBLIC_URL=https://librefolio.example.com
 
 **Per verificarlo:**
 
-- Con l'email **Pronta**, Impostazioni › Amministrazione › Email mostra un avviso quando `LIBREFOLIO_PUBLIC_URL` non è impostato o non può essere usato, e il log di avvio ha una riga ([Cosa dice il log](../email_troubleshooting.md#logs)).
-- Una volta che può essere usato, la scheda mostra l'indirizzo e verifica, dal tuo browser, che questa istanza risponda lì: [L'indirizzo nei link delle email](../email.md#links-check).
+- Con l'email **Pronta**, Impostazioni › Amministrazione › Email mostra un avviso quando `LIBREFOLIO_PUBLIC_URL` non è impostato o non può essere usato, e il log di avvio ha una riga ([Cosa dice il log](../email_troubleshooting/logs.md#logs)).
+- Una volta che può essere usato, la scheda mostra l'indirizzo e verifica, dal tuo browser, che questa istanza risponda lì: [L'indirizzo nei link delle email](../email/email_tab.md#links-check).
 - Da qualsiasi luogo, `/api/v1/system/instance` mostra `"links": true` quando sia l'email che l'indirizzo sono a posto.

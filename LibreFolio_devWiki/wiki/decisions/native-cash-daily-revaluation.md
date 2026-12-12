@@ -167,7 +167,7 @@ the engine (coordinator, 2026-10-12; [[decisions/ai-export-version-bump-once-per
 | Report-currency guard and its golden | `backend/test_scripts/test_services/test_financial/test_native_cash_guard.py`, `backend/test_scripts/fixtures/native_cash_guard/eur_only_golden.json` |
 | Service tests (policy (a), B12, B14, «FX on cash») | `backend/test_scripts/test_services/test_financial/test_portfolio_service_native_cash.py` |
 | Theory — exchange result on foreign cash (§6) | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/index.en.md` |
-| Theory — «FX on cash» in the period P&L | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.en.md` |
-| Theory — example D, dollars held while the rate moves | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.en.md` |
+| Theory — «FX on cash» in the period P&L | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/other-effects.en.md` |
+| Theory — example D, dollars held while the rate moves | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/cash-pools.en.md` |
 | Developer docs — the native-cash function | `mkdocs_src/docs/developer/backend/transactions/wac/index.md` |
 | Plan (§0, §15 F-0…F-C3, §17) | `LibreFolio_developer_journal/librefolio/Release_2/phases/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md` |

@@ -61,8 +61,8 @@ Para establecer el **Idioma predeterminado** antes de que un administrador lo ha
 LIBREFOLIO_DEFAULT_LANGUAGE=it
 ```
 
-Consulta [Variables de entorno](../configuration_accounts.md#accounts).
+Consulta [Variables de entorno](../configuration_accounts/sign_ups.md#accounts).
 
 - **El enlace del correo empieza por `LIBREFOLIO_PUBLIC_URL`**, sea cual sea la **Dirección del servidor** que muestre el diálogo: solo la parte secreta del enlace viaja desde el diálogo. El diálogo lo dice encima del botón.
-- Por qué no salió un correo: [Errores de envío](../email_troubleshooting.md#sending-errors).
+- Por qué no salió un correo: [Errores de envío](../email_troubleshooting/sending.md#sending-errors).
 - Cada correo cuenta para el límite por hora.

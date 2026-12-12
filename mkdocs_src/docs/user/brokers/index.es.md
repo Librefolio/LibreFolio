@@ -8,7 +8,7 @@ Un **bróker** es una de tus cuentas —en una correduría, un banco o una bolsa
 
 La página **Brókeres** muestra una tarjeta por bróker, con su valor (**NAV**) en la divisa elegida en **Divisa** en la parte superior de la página. Haz clic en una tarjeta para abrir el bróker.
 
-**Ganancia/Pérdida** es el NAV menos el capital que entró en el bróker: tus depósitos menos los retiros, más el coste de los valores que aportaste sin efectivo, más lo que transferiste desde tus otros brókeres menos lo que transferiste fuera, valorando cada movimiento en el día en que llegó. Así, mover dinero o valores entre dos de tus brókeres no es una ganancia en una tarjeta y una pérdida en la otra, y mientras una transferencia está en curso, su valor permanece en la tarjeta del bróker de origen. El efectivo mantenido en otra divisa se valora al último tipo de cambio, por lo que el efecto que el tipo de cambio tiene sobre él cuenta en Ganancia/Pérdida, no en el capital. El porcentaje entre paréntesis es la ganancia sobre ese capital: muestra 0,00 % cuando ese capital es cero o negativo, por ejemplo, cuando el bróker ha enviado más de lo que ha recibido. → [Transferencias internas](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md#internal-transfers-broker-lines)
+**Ganancia/Pérdida** es el NAV menos el capital que entró en el bróker: tus depósitos menos los retiros, más el coste de los valores que aportaste sin efectivo, más lo que transferiste desde tus otros brókeres menos lo que transferiste fuera, valorando cada movimiento en el día en que llegó. Así, mover dinero o valores entre dos de tus brókeres no es una ganancia en una tarjeta y una pérdida en la otra, y mientras una transferencia está en curso, su valor permanece en la tarjeta del bróker de origen. El efectivo mantenido en otra divisa se valora al último tipo de cambio, por lo que el efecto que el tipo de cambio tiene sobre él cuenta en Ganancia/Pérdida, no en el capital. El porcentaje entre paréntesis es la ganancia sobre ese capital: muestra 0,00 % cuando ese capital es cero o negativo, por ejemplo, cuando el bróker ha enviado más de lo que ha recibido. → [Transferencias internas](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/broker-lines.md#internal-transfers-broker-lines)
 
 !!! note "Los brókeres compartidos muestran tu parte en la tarjeta"
 
@@ -126,6 +126,15 @@ La pestaña **Posiciones** enumera lo que tienes en este bróker, en el mismo pa
 ---
 
 ## 📑 En esta sección
+
+<div class="lf-screenshot-carousel" data-carousel="broker-sections" data-carousel-interval="3000" data-show-titles="true">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="brokers" data-name="transactions-tab" data-title="Transacciones"
+         alt="La pestaña Transacciones de un bróker: Informes subidos, Ver en Transacciones, Importar y Añadir transacción encima de la lista de transacciones del bróker">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="brokers" data-name="info-tab" data-title="Información"
+         alt="La pestaña Información de un bróker: la tarjeta Detalles con las opciones de la cuenta y de trading, y la tarjeta Compartir Bróker con el indicador de propiedad y los Propietarios, los Editores y los Lectores">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="brokers" data-name="sharing-modal" data-title="Compartir"
+         alt="La ventana Compartir Bróker: el indicador de propiedad, asignado 90 % y disponible 10 %, después los Propietarios, los Editores y los Lectores, y Abandonar el bróker">
+</div>
 
 - 📥 **[Transacciones del bróker](import.md)** — añade transacciones a este bróker, importa extractos y gestiona sus informes subidos.
 - ⚙️ **[Configuración e información](info.md)** — detalles de la cuenta, opciones de trading y el panel de uso compartido.

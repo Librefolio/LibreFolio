@@ -84,6 +84,27 @@ Vale la pena separar la beta de la correlación, porque se confunden fácilmente
 
 ---
 
+## 🎛️ Equivalente en procesamiento de señales — Una identificación de sistema de un solo coeficiente {: #signal-processing-equivalent }
+
+Trate los rendimientos del benchmark como la entrada de un sistema y los del activo como su salida. La mejor
+ganancia única $g$ que transforma una en otra, $R_a \approx c + g\,R_b$ más ruido, en el sentido de mínimos cuadrados, es la
+covarianza cruzada dividida por la autocovarianza de la entrada:
+
+$$
+g = \frac{\mathrm{Cov}(R_a, R_b)}{\mathrm{Var}(R_b)} = \beta
+$$
+
+La beta es, por tanto, un **filtro de Wiener de un solo coeficiente**: la ganancia del sistema con retardo cero, estimada sin ningún término de retardo.
+La señal del gráfico **Beta móvil** vuelve a estimar esa ganancia en cada ventana rectangular de $w$ observaciones (90 por
+defecto), de modo que la línea muestra cómo cambia con el tiempo el acoplamiento entre las dos series.
+
+- **Solo se ve el acoplamiento instantáneo.** Un activo que sigue al benchmark con una observación de retraso tiene una
+  respuesta con retardo uno, que una estimación de un solo coeficiente no puede representar: su beta resulta baja aunque los dos se muevan juntos.
+- **Un benchmark que no se mueve no deja nada que identificar.** Sin energía de entrada en la ventana, la ganancia no
+  tiene valor ahí.
+
+---
+
 ## ⚠️ Limitaciones {: #limitations }
 
 !!! warning "Cada cifra aquí hereda su índice de referencia"

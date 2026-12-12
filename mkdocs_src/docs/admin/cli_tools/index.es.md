@@ -11,12 +11,20 @@
     | **Docker, servidor detenido** | La misma terminal | `docker compose stop librefolio`, después `docker compose run --rm librefolio python dev.py <command>` (contenedor puntual), después `docker compose start librefolio` |
 
     - En el contenedor no existe `pipenv run`: la imagen instala las dependencias de forma global.
-    - `docker compose exec` ejecuta el comando como root. Desde una copia del código fuente, `./dev.py docker exec <command>` lo ejecuta como el usuario del servidor ([detalles](../docker_advanced.md#docker-exec)).
+    - `docker compose exec` ejecuta el comando como root. Desde una copia del código fuente, `./dev.py docker exec <command>` lo ejecuta como el usuario del servidor ([detalles](../docker_advanced/commands.md#docker-exec)).
     - Los comandos `user`, `db current`, `db check`, `db currencies`, `backup create`, `backup inspect`, `backup restore`, `backup decrypt` y `backup pending` funcionan en la imagen ([Copias de seguridad con Docker](../cli_backup/docker.md#backup-docker)). `db upgrade` y `db downgrade` necesitan el servidor detenido, así que se usa la tercera forma ([Aplicar migraciones](database.md#apply-migrations)). Los comandos de desarrollo como `test` no forman parte de la imagen.
 
 !!! info "📚 Esta guía está repartida en varias páginas"
 
-    Además de esta página: [Herramientas de administración de la CLI: Copias de seguridad](../cli_backup/index.md), [Usuarios desde la línea de comandos](../users/command_line.md).
+    | Página | Comandos |
+    | --- | --- |
+    | [Iniciar el servidor](server.md) | `server` y sus opciones |
+    | [Mantener la base de datos](database.md) | `db upgrade`, `db current`, `db check`, `db currencies`, `user init-settings`, `db create-clean` |
+    | [Usuarios desde la línea de comandos](../users/command_line/index.md) | `user …`: cuentas, invitaciones, enlaces de restablecimiento |
+    | [Herramientas de administración de la CLI: Copias de seguridad](../cli_backup/index.md) | `backup …` |
+
+    Lo que puede detener una actualización: [Dos cuentas con la misma dirección de email](email_case_conflict.md),
+    [Correcciones posteriores a las migraciones](post_migration_fixes.md), [Códigos de divisa que no son códigos ISO](currency_codes.md).
 
 ---
 

@@ -62,3 +62,8 @@ Las operaciones anteriores al inicio de la exportación de la cuenta no se puede
 Haz clic en **CERCA**, luego en **SCARICA EXCEL** o en **SCARICA CSV**, e importa el archivo tal como está.
 
 ![Crédit Agricole — zona de exportación de actividad de valores](../../../../static/broker-guides/CreditAgricole/MovimentiSoloTitoli/03_CA_ExportZone.jpeg){ style="max-height: 460px; width: auto; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.15);" }
+
+<nav class="lf-step-nav" markdown>
+[← Crédit Agricole](index.md){ .lf-step-nav__prev }
+[Subir el conjunto →](index.md#upload-the-set){ .lf-step-nav__next }
+</nav>

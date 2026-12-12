@@ -207,7 +207,7 @@ has met, so it is `ok` at startup: the startup audit never logs it, and the log 
 it. Like every check, it is evaluated again on demand by the administrators' security checks.
 
 For administrators: «The Visitor's Address» in
-[Checking Connection Security](../../../admin/connection_proxy.md#reverse-proxy).
+[Checking Connection Security](../../../admin/connection_proxy/index.md#reverse-proxy).
 
 Tests: `./dev.py test services client-address` (`backend/test_scripts/test_services/test_client_address.py`).
 

@@ -2,7 +2,7 @@
 
 ## 📬 Cambios de correo electrónico verificados {: #email-change-verified }
 
-Con el correo electrónico funcionando **y** una `LIBREFOLIO_PUBLIC_URL` utilizable ([Correos electrónicos con un enlace](public_url.md#public-url)) —la misma condición que **Correo electrónico** muestra como «enlaces listos»—, una dirección nueva escrita en [Perfil](../../user/settings/profile.md#email-change-verified) no cambia la cuenta. El cambio espera a un enlace enviado a la dirección nueva, y la cuenta conserva su dirección y sus sesiones hasta que se hace clic.
+Con el correo electrónico funcionando **y** una `LIBREFOLIO_PUBLIC_URL` utilizable ([Correos electrónicos con un enlace](public_url.md#public-url)) —la misma condición que **Correo electrónico** muestra como «enlaces listos»—, una dirección nueva escrita en [Perfil](../../user/settings/profile/email-change.md#email-change-verified) no cambia la cuenta. El cambio espera a un enlace enviado a la dirección nueva, y la cuenta conserva su dirección y sus sesiones hasta que se hace clic.
 
 ```mermaid
 flowchart TD
@@ -25,7 +25,9 @@ El administrador ve la cuenta marcada como **Cambio de correo pendiente** en la 
 
 ### 📧 Los dos correos {: #change-emails }
 
-Una **confirmación** con el enlace a la dirección nueva, y un **aviso** «se solicitó un cambio» a la dirección que la cuenta tiene ahora, enviado después de la respuesta. Ambos abren con un simple «Hola:» y no dicen nada de la otra dirección; el aviso no tiene enlace. La confirmación también escribe el enlace completo bajo su botón, para los programas de correo que eliminan enlaces de los botones.
+Una **confirmación** con el enlace a la dirección nueva, y un **aviso** «se solicitó un cambio» a la dirección que la cuenta tiene ahora, enviado después de la respuesta. Ambos abren con un simple «Hola:» y no dicen nada de la otra dirección; el aviso no tiene enlace.
+
+La confirmación también escribe el enlace completo bajo su botón, para los programas de correo que eliminan enlaces de los botones.
 
 ### 🔗 El enlace {: #change-link }
 
@@ -33,7 +35,13 @@ Una **confirmación** con el enlace a la dirección nueva, y un **aviso** «se s
 
 ### 👤 Quién puede confirmar {: #change-who-confirms }
 
-Solo la cuenta que lo solicitó, con la sesión iniciada. En cuanto se abre el enlace, la página lo comprueba sin gastarlo: sin esa sesión pide iniciar sesión; con la de otra cuenta dice que el enlace no es de esa cuenta, nunca de quién es; un enlace que ya no es válido dice por qué a cualquiera. Solo el clic en **Confirmar** cambia algo, así que un programa de correo que abre enlaces por sí mismo no confirma nada.
+Solo la cuenta que lo solicitó, con la sesión iniciada. En cuanto se abre el enlace, la página lo comprueba sin gastarlo:
+
+- sin esa sesión, pide iniciar sesión;
+- con la de otra cuenta, dice que el enlace no es de esa cuenta, nunca de quién es;
+- un enlace que ya no es válido dice por qué a cualquiera.
+
+Solo el clic en **Confirmar** cambia algo, así que un programa de correo que abre enlaces por sí mismo no confirma nada.
 
 ### 🚫 Una dirección ocupada {: #change-taken-address }
 
@@ -41,7 +49,12 @@ No se reserva mientras espera. Si otra cuenta la toma primero, el enlace deja de
 
 ### 🚦 Límites {: #change-limits }
 
-Por cuenta: 5 correos de confirmación por hora, y «Enviar de nuevo» no antes de 60 segundos desde el último. Por bandeja de entrada nueva: 3 por hora, se escriba como se escriba la dirección ([Contraseñas olvidadas](forgot_password.md#forgot-password)). Por bandeja de entrada antigua: 3 avisos «se solicitó un cambio» por hora, aparte de los avisos de un cambio completado. Y el [límite por hora](../email.md) de la instancia. Superado un límite, se rechaza la solicitud (`429`, con la espera) y no se escribe nada.
+- **Por cuenta**: 5 correos de confirmación por hora, y «Enviar de nuevo» no antes de 60 segundos desde el último.
+- **Por bandeja de entrada nueva**: 3 por hora, se escriba como se escriba la dirección ([Contraseñas olvidadas](forgot_password.md#forgot-password)).
+- **Por bandeja de entrada antigua**: 3 avisos «se solicitó un cambio» por hora, aparte de los avisos de un cambio completado.
+- El [límite por hora](../email/index.md) de la instancia.
+
+Superado un límite, se rechaza la solicitud (`429`, con la espera) y no se escribe nada.
 
 ### ⚠️ Cuando el correo no sale {: #change-email-fails }
 
@@ -55,7 +68,7 @@ Sin cambios: no puede cambiar su dirección desde Perfil, y el cambio del host s
 
 ## 🔔 Cambios de dirección de correo electrónico {: #email-change-notice }
 
-Cuando la dirección de correo electrónico de una cuenta ha cambiado, en [Perfil](../../user/settings/profile.md), LibreFolio escribe dos correos breves, en el idioma de la cuenta: un **aviso** a la dirección que la cuenta tenía **antes**, y una **confirmación** a la **nueva** dirección, que ahora es la de la cuenta. Cuando el cambio esperó una [confirmación](#email-change-verified), estos dos salen una vez que se hace clic.
+Cuando la dirección de correo electrónico de una cuenta ha cambiado, en [Perfil](../../user/settings/profile/index.md), LibreFolio escribe dos correos breves, en el idioma de la cuenta: un **aviso** a la dirección que la cuenta tenía **antes**, y una **confirmación** a la **nueva** dirección, que ahora es la de la cuenta. Cuando el cambio esperó una [confirmación](#email-change-verified), estos dos salen una vez que se hace clic.
 
 ```mermaid
 ---
@@ -79,7 +92,7 @@ flowchart TD
 | | El aviso y la confirmación |
 | --- | --- |
 | **Destinatarios** | El aviso a la dirección antigua, luego la confirmación a la nueva. Cada uno va por su cuenta: si uno no puede salir, el otro sí sale, y ninguno deshace el cambio. |
-| **Lo que no dicen** | El aviso no muestra nada de la dirección nueva, ni siquiera el dominio; la confirmación, nada de la antigua. Ninguno tiene el nombre de usuario: ambos abren con un simple «Hola:» ([Notas de seguridad](../email_troubleshooting.md#security)). |
+| **Lo que no dicen** | El aviso no muestra nada de la dirección nueva, ni siquiera el dominio; la confirmación, nada de la antigua. Ninguno tiene el nombre de usuario: ambos abren con un simple «Hola:» ([Notas de seguridad](../email_troubleshooting/security.md#security)). |
 | **Lo que dice el aviso** | Que la dirección cambió. Si el propietario no hizo el cambio, puede que alguien esté usando su cuenta: debe cambiar la contraseña de inmediato si aún puede, y avisarte. Sin enlace. |
 | **Lo que dice la confirmación** | Que esta dirección es ahora la de la cuenta: inicia sesión con ella y recibe allí sus correos. A quien no tiene cuenta en la instancia se le dice que alguien escribió la dirección por error, y que te avise. Sin enlace. |
 | **Nombre de la instancia** | El host de `LIBREFOLIO_PUBLIC_URL`, con su puerto si lo tiene, o «LibreFolio» cuando la variable no está configurada o no se puede usar: sin enlace, el aviso no lo necesita. |

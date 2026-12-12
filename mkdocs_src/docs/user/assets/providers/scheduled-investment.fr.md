@@ -2,6 +2,11 @@
 
 Le fournisseur d'investissement programmé calcule la valeur d'un actif à partir de son calendrier d'intérêts plutôt qu'en lisant un prix de marché. Utilisez-le pour les comptes d'épargne, les dépôts à terme, les prêts P2P ou de crowdfunding, et les obligations que vous suivez via leurs intérêts courus. Dans la liste **Fournisseur**, il est appelé **Calculateur d'investissement programmé**.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="provider-scheduled-investment" alt="La section Fournisseur de la fenêtre de l'actif avec le Calculateur d'investissement programmé et l'échéancier des intérêts d'une obligation"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ## 🔍 Ce qu'il propose
 
 - ✅ **Prix actuel** et **historique**, calculés à partir de votre calendrier d'intérêts : aucun site web n'est interrogé, et le même calendrier d'intérêts donne toujours les mêmes valeurs.

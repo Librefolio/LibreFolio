@@ -26,7 +26,7 @@ No hay ningún nivel de confianza que elegir, ninguna distribución que suponer,
 
 ## 🆚 Frente al valor en riesgo {: #against-value-at-risk }
 
-Su compañero natural es el [valor en riesgo](value-at-risk.md), y la pareja funciona por **contraste** más que por repetición:
+Su compañero natural es el [valor en riesgo](value-at-risk/index.md), y la pareja funciona por **contraste** más que por repetición:
 
 | | Dice | Naturaleza |
 |---|---|---|
@@ -59,7 +59,7 @@ Leer una cifra de distribución como si describiera la peor experiencia posible 
 
 Úsala para contrastar las cifras estimadas con la realidad. Un valor en riesgo mucho más moderado que la peor realización no es una contradicción: se supone que el cuantil se supera algunas veces, y esto es lo que supone superarlo en el caso más extremo.
 
-La fecha importa tanto como el valor. Una peor realización procedente de un evento de mercado bien conocido se lee de forma distinta a una de un día sin nada especial, lo que a menudo apunta a algo específico de la cartera: una única posición, una acción corporativa o una anomalía de valoración que merece la pena revisar en [Calidad de datos](data-quality.md).
+La fecha importa tanto como el valor. Una peor realización procedente de un evento de mercado bien conocido se lee de forma distinta a una de un día sin nada especial, lo que a menudo apunta a algo específico de la cartera: una única posición, una acción corporativa o una anomalía de valoración que merece la pena revisar en [Calidad de datos](data-quality/index.md).
 
 ---
 
@@ -81,8 +81,8 @@ La fecha importa tanto como el valor. Una peor realización procedente de un eve
 
 ## 🔗 Relacionado {: #related }
 
-- 📉 **[Valor en riesgo](value-at-risk.md)** — dónde empieza la cola, como tasa en lugar de como hecho
+- 📉 **[Valor en riesgo](value-at-risk/index.md)** — dónde empieza la cola, como tasa en lugar de como hecho
 - 🌊 **[VaR condicional](conditional-value-at-risk.md)** — la profundidad media de la cola en cuyo extremo se sitúa esta cifra
 - 📉 **[Caída máxima](max-drawdown.md)** — la peor caída acumulada, que lee la trayectoria en lugar de la distribución
 - 📊 **[Volatilidad](volatility.md)** — dispersión típica frente a la cual se puede juzgar un extremo
-- 🧪 **[Calidad de datos](data-quality.md)** — la ventana y la serie sobre las que se tomó el mínimo
+- 🧪 **[Calidad de datos](data-quality/index.md)** — la ventana y la serie sobre las que se tomó el mínimo

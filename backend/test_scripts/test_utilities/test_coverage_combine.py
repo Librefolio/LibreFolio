@@ -58,7 +58,11 @@ The contract
    holds coverage's schema and an empty ``file`` table has nothing to combine: it is removed,
    named with a warning, and the combine does not fail. Every other part no round could fold
    in stays red, kept and named; a part with a transient name is never judged empty, since it
-   may still be filling up.
+   may still be filling up — with one exception: a part of 0 bytes whose writer, named in it
+   (``.pid<N>.``, on this host), no longer exists. Coverage run of 11/12/2026: SQLite had
+   created ``….pid350000.XsbaznYx`` and its writer was killed before a page was written; no
+   process will ever fill it. It is removed and named too. A live writer, or another host's
+   part, is never judged.
 8. (Project 71, after the C3 run of 13/11/2026.) A backend server started under coverage — the runner's shared backend, or
    Playwright's own webServer — writes its parts into their own folder, ``.coverage_data/parts/server/``
    (``COVERAGE_FILE``, set by ``_common.apply_server_coverage_env``), never into the project root. pytest-cov's
@@ -85,6 +89,8 @@ from __future__ import annotations
 
 import contextlib
 import inspect
+import os
+import socket
 import sqlite3
 import subprocess
 import sys
@@ -176,6 +182,11 @@ def _write_empty_part(directory: Path, name: str) -> Path:
     with contextlib.closing(sqlite3.connect(path)) as con:
         con.executescript(SCHEMA)
     return path
+
+
+def _this_host() -> str:
+    """This host as coverage.py writes it in a part's name (``sqldata.filename_suffix``: dots become underscores)."""
+    return socket.gethostname().replace(".", "_")
 
 
 def _measured(db: Path) -> set[str]:
@@ -607,6 +618,62 @@ class TestEmptyFinishedParts:
         assert ok is False, f"a part that may still be filling up was judged empty:\n{printed}"
         assert transient.is_file(), "a part with a transient name was deleted"
         assert P1_W0_EMPTY_TRANSIENT in printed, f"the part left behind must be named:\n{printed}"
+
+    @staticmethod
+    def _zero_byte_part(run_dir: Path, *, host: str, pid: int) -> Path:
+        """What the coverage run of 11/12 left (``….pid350000.XsbaznYx``, 0 bytes): SQLite had created the file, then its
+        writer was killed before a page was written. Coverage refuses it («isn't a coverage data file»)."""
+        path = run_dir / f".coverage.p1.w0.{host}.pid{pid}.XsbaznYx"
+        path.touch()
+        return path
+
+    def _combine_beside_two_good_parts(self, parts_dir: Path, monkeypatch, *, host: str, pid: int) -> tuple:
+        run_dir = parts_dir / RUN_DIR
+        run_dir.mkdir()
+        for name in (P1_W0, P1_W1):
+            _write_part(run_dir, name)
+        part = self._zero_byte_part(run_dir, host=host, pid=pid)
+        _point_parts_at(monkeypatch, parts_dir, run_dir)
+        return _executor.combine_coverage("backend"), part, run_dir
+
+    def test_a_zero_byte_part_whose_writer_is_dead_is_removed_named_and_does_not_fail_the_combine(self, coverage_sandbox, parts_dir, monkeypatch, capsys):
+        """A 0-byte part with a transient name, written on this host by a process that no longer exists: nothing will ever
+        fill it, and it holds nothing. Removed and named, like an empty finished part.
+
+        Red before the fix: coverage refuses it, the combine returns False and keeps the run directory.
+        """
+        writer = subprocess.Popen(["true"])  # a real pid of this host, now ended and reaped
+        writer.wait()
+        ok, part, run_dir = self._combine_beside_two_good_parts(parts_dir, monkeypatch, host=_this_host(), pid=writer.pid)
+        captured = capsys.readouterr()
+        printed = captured.out + captured.err
+
+        assert ok is True, f"a 0-byte part of a dead writer failed the combine:\n{printed}"
+        assert not run_dir.exists(), f"{RUN_DIR}/ survived the combine, holding: {_parts_left(run_dir, '*')}"
+        assert _measured(coverage_sandbox / ".coverage_data" / "backend") == {SOURCE[P1_W0], SOURCE[P1_W1]}
+        assert part.name in printed, f"the removed part must be named:\n{printed}"
+
+    def test_a_zero_byte_part_whose_writer_lives_is_kept_and_named(self, coverage_sandbox, parts_dir, monkeypatch, capsys):
+        """Guard: the same file, its writer alive (this very process). It may be about to fill up: kept, red, named."""
+        ok, part, _run_dir = self._combine_beside_two_good_parts(parts_dir, monkeypatch, host=_this_host(), pid=os.getpid())
+        captured = capsys.readouterr()
+        printed = captured.out + captured.err
+
+        assert ok is False, f"a part whose writer lives was judged abandoned:\n{printed}"
+        assert part.is_file(), "a part whose writer lives was deleted"
+        assert part.name in printed, f"the part left behind must be named:\n{printed}"
+
+    def test_a_zero_byte_part_of_another_host_is_kept_and_named(self, coverage_sandbox, parts_dir, monkeypatch, capsys):
+        """Guard: a pid is only known on its own host. A part written elsewhere (a shared folder) is never judged."""
+        writer = subprocess.Popen(["true"])
+        writer.wait()
+        ok, part, _run_dir = self._combine_beside_two_good_parts(parts_dir, monkeypatch, host=HOST.replace(" ", "_"), pid=writer.pid)
+        captured = capsys.readouterr()
+        printed = captured.out + captured.err
+
+        assert ok is False, f"a part of another host was judged abandoned:\n{printed}"
+        assert part.is_file(), "a part of another host was deleted"
+        assert part.name in printed, f"the part left behind must be named:\n{printed}"
 
     def test_an_empty_finished_part_of_the_shared_backend_is_removed_and_named(self, coverage_sandbox, monkeypatch, capsys):
         """The same rule on the shared backend's parts in the working directory (frontend mode); no race hook.

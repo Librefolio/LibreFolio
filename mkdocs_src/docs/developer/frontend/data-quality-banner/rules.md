@@ -33,9 +33,10 @@ For each day the resolver takes the latest observation on or before it:
 
 **What is listed.** Each daily state collects its `LAST_TRADE_PRICE` assets in `transaction_implied_asset_ids`, and the
 date of each one's last market quote on or before that day in `transaction_implied_last_quote_dates`
-(`AssetPriceSeries.last_market_date()`, `None` before the first quote). `get_summary()` reads both on the end-date state
-only: an asset quoted since its latest trade is not listed, whatever its past. `transaction_implied_assets_to_report()`
-then drops:
+(`AssetPriceSeries.last_market_date()`, `None` before the first quote).
+
+`get_summary()` reads both on the end-date state only: an asset quoted since its latest trade is not listed, whatever
+its past. `transaction_implied_assets_to_report()` then drops:
 
 - the assets within `TRANSACTION_IMPLIED_GRACE_DAYS` (14, `backend/app/services/platform/data_quality_thresholds.py`)
   of their grace start (below);
@@ -49,10 +50,11 @@ then drops:
 | Priced only by a transfer cost estimate | Its first lot movement, the transfer's arrival (`first_lot_txn_dates`), as for `VALUED_AT_COST` |
 | No date at all | No grace: listed |
 
-The list holds one entry per open position, so an asset held at two brokers counts twice in `count`. `as_of_date` is
-the date of the last daily state. `dataQuality.transactionImplied` reads "{count} asset(s) valued at their last
-transaction price — no market price available for over 2 weeks (as of {as_of_date})". For an asset valued at a
-transfer cost estimate, the "last transaction price" is that transfer's cost.
+- **One entry per open position**: an asset held at two brokers counts twice in `count`. `as_of_date` is the date of
+  the last daily state.
+- **The message**, `dataQuality.transactionImplied`: "{count} asset(s) valued at their last transaction price — no
+  market price available for over 2 weeks (as of {as_of_date})". For an asset valued at a transfer cost estimate, the
+  "last transaction price" is that transfer's cost.
 
 ---
 
@@ -102,7 +104,7 @@ Each asset appears once, whatever the number of brokers, as
 | Closed positions | Nothing is valued |
 
 With stale prices and nothing that makes it `partial`, the report's `data_quality_status` is `carried_forward`
-([source-data status](../../../financial-theory/technical-analysis/risk-metrics/data-quality.md#source-data-status)), so
+([source-data status](../../../financial-theory/technical-analysis/risk-metrics/data-quality/index.md#source-data-status)), so
 portfolio risk results that read it can turn `PARTIAL`.
 
 ---
@@ -128,10 +130,12 @@ quantity, not split-linked, without `cost_basis_override` (see
 Both call `build_data_quality_report(missing_cost_basis_assets=...)`.
 
 **Where such a row comes from.** The app refuses to save one: `TransactionService._requires_cost_basis` answers
-`costBasisRequired`. `validate_cost_basis` (`backend/app/services/transactions/batch_costs.py`) checks every create and
-promote of a batch, and `_check_update_cost_basis` every update that changes the row's type, quantity, cost basis or
-asset event link, or names a `cost_basis_mode`; an edit of only the notes, tags or date keeps an unknown cost. Auto rows
-skip the check: the Auto step writes their cost, or blocks the batch when a rate is missing.
+`costBasisRequired`.
+
+- `validate_cost_basis` (`backend/app/services/transactions/batch_costs.py`) checks every create and promote of a batch.
+- `_check_update_cost_basis` checks every update that changes the row's type, quantity, cost basis or asset event link,
+  or names a `cost_basis_mode`; an edit of only the notes, tags or date keeps an unknown cost.
+- Auto rows skip the check: the Auto step writes their cost, or blocks the batch when a rate is missing.
 
 An `ADJUSTMENT` linked to a `SPLIT` and saved in Auto is stored without cost basis, since the split rescales the pool
 (`TransactionService._compute_wac_for_auto_items`). A retype of that `SPLIT` is refused with 409
@@ -157,10 +161,12 @@ ratio counts as missing, and only the ratio is dropped:
   sorted by event id).
 
 `PortfolioService._invalid_split_assets()` turns them into one `(asset_id, name)` per asset, ids ascending, in
-`get_summary()` and in `get_report()` without a summary. The CTA opens the first asset: the user fixes the ratio in its
-events, where the API refuses a ratio not above 0 (see [Asset Events](../../backend/assets/events/index.md)). The FIFO lots
-analysis skips the split and reports nothing for it (see
-[Lots Analysis Service](../../backend/transactions/lots_analysis_service/index.md)).
+`get_summary()` and in `get_report()` without a summary.
+
+- **The CTA** opens the first asset: the user fixes the ratio in its events, where the API refuses a ratio not above 0
+  (see [Asset Events](../../backend/assets/events/index.md)).
+- **The FIFO lots analysis** skips the split and reports nothing for it (see
+  [Lots Analysis Service](../../backend/transactions/lots_analysis_service/index.md)).
 
 ---
 
@@ -193,10 +199,12 @@ One warning per value, sorted, right after `INVALID_SPLIT_RATIO`:
 
 A minor unit (`GBp`, `minor_unit_factor()`) gets no code: pence relabelled as pounds would count 100 times.
 
-A missing pair with a non-canonical side is in no `MISSING_FX_*` issue, since no FX pair can fix it; `missing_fx_pairs`
-keeps the raw list. The issue has no CTA: in the asset modal, choosing the right code is a currency change, which
-deletes the asset's prices and events. A caller without the two parameters (the FIFO lots analysis) still gets the
-warnings of the pairs' sides and the filtering.
+- **No `MISSING_FX_*` issue** for a missing pair with a non-canonical side, since no FX pair can fix it;
+  `missing_fx_pairs` keeps the raw list.
+- **No CTA**: in the asset modal, choosing the right code is a currency change, which deletes the asset's prices and
+  events.
+- **A caller without the two parameters** (the FIFO lots analysis) still gets the warnings of the pairs' sides and the
+  filtering.
 
 ??? info "Data from an earlier version"
 
@@ -215,8 +223,9 @@ The summary has no MWRR when `returns.period_mwrr()` returns none:
 
 The history's MWRR points come from `returns.period_mwrr_series()`, the same rule on each day. After the first point,
 pinned to 0, a day whose NAV or net invested capital is zero or less has `null` `mwrr_annualized`/`mwrr_cumulative`: the
-chart line has a gap. The summary's MWRR is the line's last point. A `get_report()` without a summary always reports
-the issue.
+chart line has a gap.
+
+The summary's MWRR is the line's last point. A `get_report()` without a summary always reports the issue.
 
 ---
 
@@ -224,8 +233,10 @@ the issue.
 
 A linked internal `TRANSFER`, `CASH_TRANSFER` or `FX_CONVERSION` pair between two brokers of the scope owned at different
 shares (`effective_share`: an `EDITOR` or `VIEWER` broker counts at 1), on any dates, complete (its later leg) by the end
-date. Each leg counts at its own broker's share, so what leaves one broker and what reaches the other differ, and the gap
-is booked as a gain or loss, never as capital: the note explains it.
+date.
+
+Each leg counts at its own broker's share, so what leaves one broker and what reaches the other differ. The gap is
+booked as a gain or loss, never as capital: the note explains it.
 
 - One issue counts the pairs; `share_mismatch_warnings` names each pair, its two brokers and shares.
 - The classifier records them (`ScopeAwareTransactionClassifier`, `ShareMismatch`), the engine result carries them
@@ -247,11 +258,14 @@ dates, `_merge_missing_pairs()`), and `build_data_quality_report()` turns them i
 
 So a purchase made years ago whose rate is missing is reported, because its cost weighs on today's figures, while a
 valuation gap before the period changes nothing on screen and is left out. A pair with a non-ISO side is reported as
-`NON_ISO_CURRENCY` instead. When `get_report()` builds no summary, its own `data_quality` takes its missing pairs from
-the engine only, and still reports `MISSING_COST_BASIS`, `INVALID_SPLIT_RATIO` and `NON_ISO_CURRENCY`.
+`NON_ISO_CURRENCY` instead.
 
-The FIFO lots analysis reports in its own `data_quality` every conversion it could not make — in its WAC lines, its
-daily valuation and every other figure it returns, merged per pair — and the WAC lines' acquisitions of unknown cost.
+When `get_report()` builds no summary, its own `data_quality` takes its missing pairs from the engine only, and still
+reports `MISSING_COST_BASIS`, `INVALID_SPLIT_RATIO` and `NON_ISO_CURRENCY`.
+
+The FIFO lots analysis reports in its own `data_quality` every conversion it could not make (in its WAC lines, its
+daily valuation and every other figure it returns, merged per pair) and the WAC lines' acquisitions of unknown cost.
+
 Any such gap turns a `COMPLETE` analysis `DEGRADED`; see
 [Lots Analysis Service — FX Conversion](../../backend/transactions/lots_analysis_service/fx-conversion.md#fx-conversion) and
 [WAC Lines](../../backend/transactions/lots_analysis_service/histories.md#wac-lines).

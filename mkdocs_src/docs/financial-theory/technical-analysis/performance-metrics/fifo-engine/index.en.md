@@ -4,13 +4,13 @@
 
 While [Weighted Average Cost](../weighted-average-cost.md) blends every acquisition of a position into one running average, LibreFolio's FIFO engine keeps track of **individual lots** — one per acquisition batch — through their entire lifecycle: opening, partial closures, transfers between brokers, splits, and eventual full closure.
 
-This page describes the **mechanics** of that engine: how lots are created, matched, and closed. For the **metrics** derived from this engine (Open/Total Return, qbq scaling, income allocation, a worked example), see [FIFO Lot Analysis](fifo-lot-analysis.md).
+This page describes the **mechanics** of that engine: how lots are created, matched, and closed. For the **metrics** derived from this engine (Open/Total Return, qbq scaling, income allocation, a worked example), see [FIFO Lot Analysis](fifo-lot-analysis/index.md).
 
 The FIFO engine is price-feed-independent. It replays quantities, lots, fragments, transfers, and realized closures. Current valuation tiers live outside it: [Price Resolution](../portfolio-engine/price-resolution.md) and `LotsAnalysisService` supply reference/current marks and estimated-at-cost behavior.
 
 !!! info "Two engines, two questions"
 
-    [Portfolio Engine](../index.md) (WAC-based) answers: _"What is my blended cost basis for this position?"_
+    [Portfolio Engine](../portfolio-engine/index.md) (WAC-based) answers: _"What is my blended cost basis for this position?"_
 
     FIFO Engine answers a structurally different question: _"Which specific batch of units am I selling, and how did that exact batch perform?"_
 
@@ -38,6 +38,16 @@ A **lot** is one economic acquisition batch for one asset: a single BUY, the ope
 | **OPEN** | Nothing has been matched yet — the full original quantity is still held |
 | **PARTIALLY_CLOSED** | Some, but not all, of the lot has been matched by later opposite transactions |
 | **CLOSED** | The entire lot has been matched — nothing remains open |
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> OPEN
+    OPEN --> PARTIALLY_CLOSED: part matched
+    OPEN --> CLOSED: all matched
+    PARTIALLY_CLOSED --> CLOSED: the rest matched
+    CLOSED --> [*]
+```
 
 A lot moves OPEN → PARTIALLY_CLOSED → CLOSED strictly forward in time as matching consumes it; it never reopens. Independently of this lifecycle, a lot can also be tagged:
 
@@ -88,9 +98,9 @@ $$
 
 $\text{ClosePrice}$ is the trade's unit price for a SELL, or for a BUY closing a SHORT lot. An adjustment trades nothing: an incoming one closes at its per-unit **cost basis override**, or at **zero** without one. An outgoing adjustment has no value: it always closes at **zero**, so every lot it consumes realizes minus the cost of those units, whatever cost basis the row holds (see [Outgoing Adjustments](../../../instruments/transaction-types/adjustment.md#outgoing-adjustments)).
 
-This is why two lots of the same asset, bought at different times and prices, can show very different realized results even though they are later matched on the same day at the same price — see the worked example in [FIFO Lot Analysis](fifo-lot-analysis.md).
+This is why two lots of the same asset, bought at different times and prices, can show very different realized results even though they are later matched on the same day at the same price — see the worked example in [FIFO Lot Analysis](fifo-lot-analysis/index.md).
 
-Both formulas take the two prices in the lot's own currency. In the analysis's target currency, each leg of the closure converts at its own date — the lot's cost at the opening date, the closing price, in its own currency, at the closing date — and the realized P&L is their difference (see [Lots in Another Currency](fifo-lot-analysis.md#lots-in-another-currency)).
+Both formulas take the two prices in the lot's own currency. In the analysis's target currency, each leg of the closure converts at its own date — the lot's cost at the opening date, the closing price, in its own currency, at the closing date — and the realized P&L is their difference (see [Lots in Another Currency](fifo-lot-analysis/lots-in-another-currency.md#lots-in-another-currency)).
 
 ---
 
@@ -135,9 +145,9 @@ Quantitative issues instead make the whole reconstruction unreliable, so the res
 
 ## 🔗 Related
 
-- 🔬 **[FIFO Lot Analysis](fifo-lot-analysis.md)** — Metrics derived from this engine: Open/Total Return per lot, qbq scaling, income allocation, worked example
+- 🔬 **[FIFO Lot Analysis](fifo-lot-analysis/index.md)** — Metrics derived from this engine: Open/Total Return per lot, qbq scaling, income allocation, worked example
 - 🧭 **[Price Resolution](../portfolio-engine/price-resolution.md)** — Valuation tiers used by the lots service
-- ⚙️ **[Portfolio Engine](../index.md)** — The complementary aggregate/WAC-based engine, and how the two relate
+- ⚙️ **[Portfolio Engine](../portfolio-engine/index.md)** — The complementary aggregate/WAC-based engine, and how the two relate
 - 📊 **[Weighted Average Cost](../weighted-average-cost.md)** — Blended, position-level cost basis
 - 🧬 **[FIFO Lot Engine (Developer Manual)](../../../../developer/backend/transactions/fifo_lot_engine/index.md)** — Implementation deep-dive: classes, event dispatch, code-level constraints
 - 📈 **[Performance Metrics Overview](../index.md)** — All performance metrics at a glance

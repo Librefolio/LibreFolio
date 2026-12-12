@@ -28,7 +28,7 @@ Según lo que encuentre **Procesar**, pueden aparecer hasta tres pasos antes de 
     Las filas se agrupan por pregunta. Da una respuesta a cada una:
 
     - **Corregirla**: elige el tipo y, cuando corresponda, el valor y la cantidad, y luego **Aplicar corrección**. Una comisión o impuesto puede pertenecer a **Sin instrumento (cargo del bróker)**.
-    - **Dividirla**: separa el precio de las comisiones, impuestos o intereses acumulados que aparecen en tu nota de contrato. Cada cargo pasa a ser una **Comisión** o un **Impuesto** (los intereses acumulados son una **Comisión**) [vinculado a la operación](../../form.md): en el editor masivo espera bajo la operación, en un grupo cerrado que abre el chip **N gastos** ([Gastos vinculados en el espacio de trabajo](../../bulk-workspace.md)), y sigue vinculado una vez guardado. Si desmarcas la operación en **Revisar**, o allí está desmarcada por duplicada, sus gastos llegan como filas propias. Una importación nunca vincula filas que guardaste antes.
+    - **Dividirla**: separa el precio de las comisiones, impuestos o intereses acumulados que aparecen en tu nota de contrato. Cada cargo pasa a ser una **Comisión** o un **Impuesto** (los intereses acumulados son una **Comisión**) [vinculado a la operación](../../form.md#linked-charges): en el editor masivo espera bajo la operación, en un grupo cerrado que abre el chip **N gastos** ([Gastos vinculados en el espacio de trabajo](../../bulk-workspace.md#bulk-linked-charges)), y sigue vinculado una vez guardado. Si desmarcas la operación en **Revisar**, o allí está desmarcada por duplicada, sus gastos llegan como filas propias. Una importación nunca vincula filas que guardaste antes.
     - **Mantener tal como se registró**: acepta lo que leyó el importador.
 
     **Fila N en el archivo** muestra la línea original, y **Restaurar** deshace una respuesta. **Continuar** espera todas las respuestas; **Mantener las N filas restantes tal como se leyeron** responde a todas las que siguen abiertas.
@@ -51,6 +51,7 @@ Según lo que encuentre **Procesar**, pueden aparecer hasta tres pasos antes de 
 
     Los grupos se enumeran en **Solapamiento total** (copias idénticas) y **Solapamiento parcial** (algo difiere).
 
----
-
-Volver a [Cómo importar transacciones](index.md)
+<nav class="lf-step-nav" markdown>
+[← Paso 3: Procesar](parse.md){ .lf-step-nav__prev }
+[Paso 4: Revisar →](review.md){ .lf-step-nav__next }
+</nav>

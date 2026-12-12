@@ -180,7 +180,7 @@ Each release is published with these tags:
 
 | Tag | Variant | Use it to |
 |-----|---------|-----------|
-| `latest` | 🪶 Light | Follow the newest release (the tag used by the `docker-compose.yml` above) |
+| <span class="lf-recommended"></span>`latest` | 🪶 Light | Follow the newest release (the tag used by the `docker-compose.yml` above) |
 | `X.Y.Z` (e.g. `1.1.0`) | 🗂️ Full | Pin a version, with the documentation fully offline |
 | `X.Y.Z-light` (e.g. `1.1.0-light`) | 🪶 Light | Pin a version and stay on the light variant |
 
@@ -222,11 +222,11 @@ For what to save and how, see the [Backup section of the Admin Manual](../admin/
 
 ## 🔄 Updating LibreFolio {#updating}
 
-Database migrations run automatically when the container starts and are designed to keep existing data, while what a feature calculates, such as the **What if…?** risk simulation, can change between versions: each release's changes are listed after the update (see below), and the simulation's page describes [how much history it reads](../financial-theory/technical-analysis/risk-metrics/simulation-modes.md#why-beta). Take a [backup](#data-backup) before updating: it is your way back if something goes wrong.
+Database migrations run automatically when the container starts and are designed to keep existing data, while what a feature calculates, such as the **What if…?** risk simulation, can change between versions: each release's changes are listed after the update (see below), and the simulation's page describes [how much history it reads](../financial-theory/technical-analysis/risk-metrics/simulation-modes/index.md#why-beta). Take a [backup](#data-backup) before updating: it is your way back if something goes wrong.
 
 - With the `latest` tag you always get the newest release, along with any change it brings.
 - To update only when you decide, pin a version instead of `latest`: `ghcr.io/librefolio/librefolio:1.1.0` (full variant) or `ghcr.io/librefolio/librefolio:1.1.0-light` (light variant). See [Image Variants](#image-variants-full-and-light).
-- After the update, each user sees once what changed since the version they last used: see [What's new after an update](settings/about.md#whats-new).
+- After the update, each user sees once what changed since the version they last used: see [What's new after an update](settings/about/changelog.md#whats-new).
 
 ### 🛠️ 1. Manual Update {: #manual-update }
 

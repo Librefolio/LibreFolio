@@ -32,7 +32,7 @@ con $N_{b,c}(t)$ il saldo che il broker $b$ detiene nella valuta $c$ al tempo $t
 
 Una posizione il cui asset non ha ancora un mark — nessuna quotazione, nessuna operazione di acquisto o vendita e nessuna [stima del costo di trasferimento](price-resolution.md#transfer-cost-estimate) alla data $t$ o precedente — entra invece in $\mathrm{MV}(t)$ al suo costo di carico $\mathrm{CB}(a,b,t)$ quando tale costo è completo, e in caso contrario è esclusa dal NAV.
 
-🔗 Consulta **[Portfolio Engine — §3 Stato della posizione](index.md#3-position-state)** e **[§5 Aggregazione](index.md#5-portfolio-aggregation)** per la derivazione completa.
+🔗 Consulta **[Portfolio Engine — §3 Stato della posizione](position-state.md#3-position-state)** e **[§5 Aggregazione](portfolio-aggregation.md#5-portfolio-aggregation)** per la derivazione completa.
 
 ---
 
@@ -68,7 +68,7 @@ $$
 ## ⚖️ Distinzioni chiave
 
 - **NAV vs [Valore contabile](book-value.md)**: NAV = valore di mercato; valore contabile = costo di acquisizione. La differenza = plusvalenze non realizzate.
-- **NAV vs [P&L periodo](period-pnl.md)**: NAV = istantanea; P&L periodo = variazione rettificata per i flussi nel tempo.
+- **NAV vs [P&L periodo](period-pnl/index.md)**: NAV = istantanea; P&L periodo = variazione rettificata per i flussi nel tempo.
 
 ---
 

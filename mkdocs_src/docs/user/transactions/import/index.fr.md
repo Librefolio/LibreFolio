@@ -262,7 +262,13 @@ Les importateurs sans étiquette sont construits sur de vrais exports d'utilisat
 
 ## 🗂️ Mappage des actifs {: #asset-mapping }
 
-Chaque titre de votre rapport doit être associé à un actif de votre bibliothèque. LibreFolio le fait automatiquement lorsqu'un seul actif correspond ; pour les autres, vous choisissez l'actif — ou le créez, prérempli à partir du rapport — dans le panneau **Résoudre les actifs** de l'étape [Vérification](how-to/review.md). Jusque-là, la ligne affiche **✗ Non résolu** et l'import attend.
+Chaque titre de votre rapport doit être associé à un actif de votre bibliothèque. LibreFolio le fait automatiquement lorsqu'un seul actif correspond.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="brokers" data-name="import-wizard-step4-resolution" alt="Le panneau Résoudre les actifs de l'étape Vérification, 1 actif non résolu : une fiche par titre lu dans le rapport, AAPL, TSLA et NVDA associés à un actif de la bibliothèque, UNETF avec un champ de recherche vide" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+Pour les autres, vous choisissez l'actif, ou le créez prérempli à partir du rapport, dans le panneau **Résoudre les actifs** de l'étape [Vérification](how-to/review.md). Jusque-là, la ligne affiche **✗ Non résolu** et l'import attend.
 
 ---
 
@@ -279,7 +285,12 @@ Les copies entre les fichiers que vous importez ensemble sont traitées de la m�
 
 ## ⛔ Avant la date d'ouverture du courtier {: #before-opening }
 
-Si un courtier a une **date d'ouverture**, les lignes antérieures ne peuvent pas être importées ; le jour d'ouverture lui-même est accepté. Si la date est erronée, corrigez-la à l'étape [Vérification](how-to/review.md#opening-date) et les lignes sont vérifiées à nouveau. Quelle que soit la date d'ouverture, les dates des transactions peuvent remonter jusqu'à l'an 1 et aller jusqu'à demain : une ligne datée avant 1900 demande une confirmation (c'est le plus souvent une faute de frappe), une ligne datée après demain est refusée quand vous enregistrez les lignes importées, avec un message tel que *Date : Pas après le 2026-10-18*, si nous sommes le 17 octobre 2026.
+Si un courtier a une **date d'ouverture**, les lignes antérieures ne peuvent pas être importées ; le jour d'ouverture lui-même est accepté. Si la date est erronée, corrigez-la à l'étape [Vérification](how-to/review.md#opening-date), et les lignes sont vérifiées à nouveau.
+
+Quelle que soit la date d'ouverture, les dates des transactions vont de l'an 1 à demain :
+
+- une ligne datée avant 1900 demande une confirmation : c'est le plus souvent une faute de frappe ;
+- une ligne datée après demain est refusée quand vous enregistrez les lignes importées, avec un message tel que *Date : Pas après le 2026-10-18* si nous sommes le 17 octobre 2026.
 
 ---
 

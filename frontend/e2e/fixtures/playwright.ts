@@ -22,7 +22,7 @@ import {existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {TEST_USER} from './test-users';
 import {cspCollectorEnabled, isKnown, loadBaseline, type CspViolation} from './csp';
-import {WorkerCoverageSink, TimingLog, payloadBytes, readCoverageInPage, timingEnabled, timingRecord, type CoveragePayload, type PageRead} from './js-coverage-sink';
+import {WorkerCoverageSink, TimingLog, collectBeforeLeaving, payloadBytes, readCoverageInPage, timingEnabled, timingRecord, type CoveragePayload, type PageRead} from './js-coverage-sink';
 
 const COVERAGE_ON = process.env.COVERAGE_JS === '1';
 
@@ -78,6 +78,13 @@ const E2E_FULL_DIR = fileURLToPath(new URL('../../coverage-js/e2e-raw-full', imp
  * of dead predecessors) and its teardown (the last write).
  */
 const JS_COVERAGE_TIMEOUT_MS = 120_000;
+
+/**
+ * The longest a call that leaves its document (`page.goto`, `reload`, `close`…) waits for the read of that document's
+ * counters (sink module, «A page that leaves its document»): half the collection's budget. The first read of a worker,
+ * every file in full, measured 21.6 s on a quiet lane; past this the call goes on, and the read finishes on its own.
+ */
+const LEAVING_READ_BUDGET_MS = JS_COVERAGE_TIMEOUT_MS / 2;
 
 let warnedUninstrumented = false;
 
@@ -391,7 +398,87 @@ const test = testBase.extend<{jsCoverage: void; txHygiene: void; cspFailOnUnknow
                 return;
             }
 
+            // What the test's collections cost and brought, summed into its one timing line.
+            const spent = {evaluateMs: 0, bytes: 0, merge_ms: 0, flush_ms: 0, read: false};
+
+            /**
+             * Read `pages` and add what they hold to the worker's sum (and, in compare mode, to the full one). `reset`
+             * zeroes what was read, in the page: the read before a page leaves its document. One snapshot of `known`
+             * for every page of one read: a file two pages bring for the first time comes in full twice, and is merged
+             * twice, as before.
+             */
+            const collect = async (pages: Page[], reset: boolean): Promise<void> => {
+                const known = jsCoverageSink.knownHashes();
+                const evaluateStart = TIMING_ON ? performance.now() : 0;
+                const reads = (
+                    await Promise.all(
+                        pages.map(async (page) => {
+                            try {
+                                return await page.evaluate(readCoverageInPage, {known, compare: COMPARE_ON, reset});
+                            } catch {
+                                // Page already closed, or a document that is not the app's: not an error of the test.
+                                return null;
+                            }
+                        }),
+                    )
+                ).filter((read): read is PageRead => read !== null);
+                if (TIMING_ON) spent.evaluateMs += performance.now() - evaluateStart;
+                const entries = reads.map((read) => read.light);
+                if (entries.length === 0) return;
+                spent.read = true;
+
+                // Into the worker's sum, no file of its own: the sink merges with
+                // istanbul-lib-coverage, as the report does, and writes one file
+                // per worker every few tests. Every page is summed: a module two
+                // pages loaded counts the hits of both. One addition at a time,
+                // whatever the reads: the sink writes its file from a single caller.
+                const adding = additions.then(async () => {
+                    const added = await jsCoverageSink.addLight(...(entries as CoveragePayload[]));
+                    if (jsCoverageFullSink) await jsCoverageFullSink.add(...reads.map((read) => read.full as CoveragePayload));
+                    spent.merge_ms += added.merge_ms;
+                    spent.flush_ms += added.flush_ms;
+                });
+                additions = adding.catch((e) => console.warn('[coverage-js] collection failed:', e));
+                // The size is measured only with the stopwatches on: a first read is ~25 MB, and stringifying it again
+                // is a cost the collection must not pay for a number nobody asked for.
+                if (TIMING_ON) spent.bytes += payloadBytes(entries);
+                await adding;
+            };
+            let additions: Promise<void> = Promise.resolve();
+
+            // A page that leaves its document takes its counters with it (sink module, «A page that leaves its
+            // document»): each page of the context is read, and its counters zeroed, before every call that leaves.
+            // The read is the collection's time: what the call waited is added to the test's timeout, and a read
+            // that outlasts LEAVING_READ_BUDGET_MS is left to finish while the call goes on.
+            const pendingReads: Promise<void>[] = [];
+            let guarding = true;
+            const beforeLeaving = (page: Page): Promise<void> => {
+                if (!guarding) return Promise.resolve();
+                const read = collect([page], true).catch((e) => console.warn('[coverage-js] collection before a navigation failed:', e));
+                pendingReads.push(read);
+                return read;
+            };
+            const leaving = {
+                budgetMs: LEAVING_READ_BUDGET_MS,
+                // A timeout of 0 is no timeout (`--timeout 0`, a debug session): nothing to extend.
+                spent: (ms: number) => {
+                    if (testInfo.timeout > 0) testInfo.setTimeout(testInfo.timeout + Math.ceil(ms));
+                },
+            };
+            const undo = context.pages().map((page) => collectBeforeLeaving(page, beforeLeaving, leaving));
+            const onPage = (page: Page) => undo.push(collectBeforeLeaving(page, beforeLeaving, leaving));
+            context.on('page', onPage);
+
             await use();
+
+            // Every read that answered within its budget has been added; one that did not is waited for no longer
+            // than the collection's own slot allows.
+            let waitTimer: ReturnType<typeof setTimeout> | undefined;
+            await Promise.race([Promise.all(pendingReads), new Promise((resolve) => (waitTimer = setTimeout(resolve, LEAVING_READ_BUDGET_MS)))]);
+            clearTimeout(waitTimer);
+            guarding = false;
+            context.off('page', onPage);
+            undo.forEach((step) => step());
 
             // The build carries its own istanbul counters, so collecting is a
             // read of `window.__coverage__`, keyed by source file, with a
@@ -409,40 +496,23 @@ const test = testBase.extend<{jsCoverage: void; txHygiene: void; cspFailOnUnknow
             // counters alone. One snapshot of `known` for every page of the
             // test: a file two pages bring for the first time comes in full
             // twice, and is merged twice, as before.
-            const known = jsCoverageSink.knownHashes();
-            const evaluateStart = TIMING_ON ? performance.now() : 0;
-            const reads = (
-                await Promise.all(
-                    context.pages().map(async (page) => {
-                        try {
-                            return await page.evaluate(readCoverageInPage, {known, compare: COMPARE_ON});
-                        } catch {
-                            // Page already closed: not an error of the test.
-                            return null;
-                        }
-                    }),
-                )
-            ).filter((read): read is PageRead => read !== null);
-            const evaluateMs = TIMING_ON ? performance.now() - evaluateStart : 0;
-            const entries = reads.map((read) => read.light);
-
-            if (entries.length === 0) {
+            try {
+                await collect(context.pages(), false);
+                await additions;
+            } catch (e) {
+                console.warn('[coverage-js] collection failed:', e);
+            }
+            if (!spent.read) {
                 if (!INSTRUMENTED_BUILD) warnUninstrumentedOnce();
                 return;
             }
-
-            // Into the worker's sum, no file of its own: the sink merges with
-            // istanbul-lib-coverage, as the report does, and writes one file
-            // per worker every few tests. Every page is summed: a module two
-            // pages loaded counts the hits of both.
-            try {
-                const added = await jsCoverageSink.addLight(...(entries as CoveragePayload[]));
-                if (jsCoverageFullSink) await jsCoverageFullSink.add(...reads.map((read) => read.full as CoveragePayload));
-                // The size is measured, and the line written, only with the stopwatches on: a first read is ~25 MB,
-                // and stringifying it again is a cost the collection must not pay for a number nobody asked for.
-                if (TIMING_ON) await new TimingLog(E2E_TIMING_DIR, testInfo.parallelIndex).append(timingRecord(evaluateMs, payloadBytes(entries), added));
-            } catch (e) {
-                console.warn('[coverage-js] collection failed:', e);
+            // One line per test, every read of it summed: the stopwatches count tests, not documents.
+            if (TIMING_ON) {
+                try {
+                    await new TimingLog(E2E_TIMING_DIR, testInfo.parallelIndex).append(timingRecord(spent.evaluateMs, spent.bytes, {merge_ms: spent.merge_ms, flush_ms: spent.flush_ms}));
+                } catch (e) {
+                    console.warn('[coverage-js] could not write the timing line:', e);
+                }
             }
         },
         {scope: 'test', auto: true, timeout: JS_COVERAGE_TIMEOUT_MS},

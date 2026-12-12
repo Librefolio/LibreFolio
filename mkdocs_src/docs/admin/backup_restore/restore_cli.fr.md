@@ -1,21 +1,38 @@
 # ⌨️ Restaurer depuis la ligne de commande {: #restore-command }
 
+`backup restore` effectue le même contrôle que l'application, affiche le même rapport et vous demande de confirmer ; c'est vous qui choisissez quand redémarrer. Toutes les options et tous les messages : [Restaurer une archive](../cli_backup/restore.md#backup-restore) et [Suivre ou annuler une restauration](../cli_backup/pending.md#backup-pending) dans la section « Outils d'administration CLI : Sauvegardes ».
+
+---
+
+## ♻️ Restaurer une archive {: #restore-cli-steps }
+
 **Dans le terminal du serveur**, là où LibreFolio s'exécute : dans le conteneur avec Docker.
 
 ```bash
-# 1. Check the archive on a copy, read the report, then type "restore" to confirm
+# 1. Vérifiez l'archive sur une copie, lisez le rapport, puis saisissez « restore » pour confirmer
 docker compose exec librefolio python dev.py backup restore /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip
 
-# 2. Restart LibreFolio: its next start applies the restore
+# 2. Redémarrez LibreFolio : son prochain démarrage applique la restauration
 docker compose restart librefolio
 
-# 3. See how it went
+# 3. Vérifiez comment cela s'est passé
 docker compose exec librefolio python dev.py backup pending
 ```
 
-- 🧪 L'étape 1 exécute la même vérification que `--dry-run`, affiche le même rapport, puis vous demande de saisir `restore`. Rien ne change encore : LibreFolio continue de fonctionner sur ses données, la restauration attend le prochain démarrage.
-- 🖥️ Installation sur l'hôte : `pipenv run ./dev.py backup restore <archive>`, puis arrêtez tout le serveur et [redémarrez-le](../cli_tools/server.md#start-the-server) : jamais un seul worker.
-- ⏳ Une fois LibreFolio redémarré, `backup pending` indique `✅ The last restore was applied on …`. Avant le redémarrage, `backup pending --cancel` abandonne la restauration en attente, avec sa copie vérifiée.
-- 🤖 Dans un script, `--yes` confirme sans demander.
-- 🔐 Sauvegarde sécurisée (`.lfbk`) : `backup restore` demande le mot de passe avant la vérification, ou le lit avec `--password-file` ou `--password-stdin`, comme le fait `inspect` ([Vérifier une sauvegarde](check.md#check)) : dans un script, l'une des deux options avec `--yes`.
-- 📖 Plus d'informations : [Restaurer une archive](../cli_backup/restore.md#backup-restore) et [Suivre ou annuler une restauration](../cli_backup/pending.md#backup-pending) dans Outils d’administration en ligne de commande : sauvegardes.
+- 🧪 L'étape 1 ne change encore rien : LibreFolio continue de fonctionner sur ses données, et la restauration attend le prochain démarrage ([Le démarrage après une restauration](next_start.md#next-start)).
+- 🖥️ Installation sur l'hôte : `pipenv run ./dev.py backup restore <archive>`, puis arrêtez l'ensemble du serveur et [redémarrez-le](../cli_tools/server.md#start-the-server) : ne redémarrez jamais un seul worker.
+- ⏳ Une fois LibreFolio relancé, `backup pending` affiche `✅ The last restore was applied on …`. Avant le redémarrage, `backup pending --cancel` supprime la restauration en attente, ainsi que sa copie vérifiée.
+
+---
+
+## 🤖 Dans un script {: #restore-cli-script }
+
+- ✅ `--yes` confirme sans demander de confirmation.
+- 🔐 Une sauvegarde sécurisée (`.lfbk`) : `backup restore` demande le mot de passe avant le contrôle, ou le lit avec `--password-file` ou `--password-stdin`, comme le fait `inspect` ([Vérifier une sauvegarde](check.md#check-secure)). Dans un script, utilisez l'une de ces deux options avec `--yes`.
+
+---
+
+<nav class="lf-step-nav" markdown>
+[← 2. Vérifier une sauvegarde](check.md){ .lf-step-nav__prev }
+[Ce qui suit →](index.md#what-follows){ .lf-step-nav__next }
+</nav>

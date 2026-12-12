@@ -131,7 +131,7 @@ client only: the merge dialogs send `description` and `tags` (see
 
 **The sender ends without one.** Before it applies `resolved_fields`, `apply_promotes()` clears
 `cost_basis_override` and `cost_basis_currency` on a side whose new type takes none (`cost_basis_allowed()`), such as
-an `ADJUSTMENT` taking units out that an earlier version left with a cost.
+an `ADJUSTMENT` taking units out that still carries a cost.
 
 **The receiving side is checked** by `validate_cost_basis()` like any other row:
 

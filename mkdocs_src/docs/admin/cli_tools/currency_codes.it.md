@@ -1,6 +1,8 @@
 # 💱 Codici valuta che non sono codici ISO {: #currency-codes }
 
-LibreFolio salva una valuta solo come codice alfabetico ISO 4217 (`EUR`, `USD`). Un database di una versione precedente può contenere anche un nome o un codice numerico, salvato così come scritto: `Euro`, `978`. Un valore del genere si legge ancora, ma una modifica che risalva la sua riga viene rifiutata finché il codice non è corretto, e i suoi importi non vengono sommati con quelli del codice ISO: `978` e `EUR` formano due saldi. Un backup ripristinato può riportare indietro tali valori.
+LibreFolio salva una valuta solo come codice alfabetico ISO 4217 (`EUR`, `USD`). Un database di una versione precedente può contenere anche un nome o un codice numerico, salvato così come scritto: `Euro`, `978`.
+
+Un valore del genere si legge ancora, ma una modifica che risalva la sua riga viene rifiutata finché il codice non è corretto, e i suoi importi non vengono sommati con quelli del codice ISO: `978` e `EUR` formano due saldi. Un backup ripristinato può riportare indietro tali valori.
 
 Poco dopo ogni avvio, il log avvisa quando il database ne contiene alcuni; LibreFolio non li cambia da solo:
 

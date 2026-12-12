@@ -23,14 +23,21 @@ Les métriques de performance de LibreFolio sont organisées autour de trois mot
 
 Comptabilité agrégée basée sur le PRU pour l'ensemble du portefeuille (ou tout périmètre courtier/actif).
 
+<div class="chart-crop-container">
+    <img class="gallery-img" data-category="dashboard" data-name="main" alt="Graphique de croissance — Mode absolu : les zones Coût d'achat, Rendements et Capital, la ligne de la Valeur nette d'inventaire et la ligne en pointillés du Capital versé">
+</div>
+
+Chaque ligne et chaque zone du graphique de croissance est un état quotidien de ce moteur.
+
 | Métrique / Concept | Description |
 |------------------|-------------|
 | **[Vue d'ensemble du moteur de portefeuille](portfolio-engine/index.md)** | Modèle mathématique complet : résolveur de prix unifié, PRU, agrégation, modèle à 3 pools, contribution, un seul rejeu quotidien. |
 | **[Résolution des prix](portfolio-engine/price-resolution.md)** | Niveaux du résolveur unifié : MARKET → TRADE_AVG → CARRIED → MISSING, avec valorisations natives et FX par date. |
 | **[Valeur nette d'inventaire (NAV)](portfolio-engine/nav.md)** | Valorisation totale au prix du marché du portefeuille (actifs + liquidités + en transit), à l'aide du résolveur unifié. |
 | **[Valeur comptable](portfolio-engine/book-value.md)** | Coût comptable historique des positions ouvertes (PRU × quantité) plus les liquidités. La différence avec la NAV = P&L non réalisé. |
-| **[P&L de période](portfolio-engine/period-pnl.md)** | Profit/perte monétaire ajusté des flux de trésorerie sur une fenêtre. Se décompose en : delta non réalisé + réalisé + revenus − frais. Inclut l'attribution de contribution par actif. |
-| **[Capital versé et P&L total](portfolio-engine/deposited-capital.md)** | Capital externe net depuis la création. Documente le modèle de décomposition de trésorerie **événementiel à 3 pools** (K, R, W) avec des règles de mise à jour formelles au niveau des transactions. |
+| **[P&L de période](portfolio-engine/period-pnl/index.md)** | Profit/perte monétaire ajusté des flux de trésorerie sur une fenêtre. Se décompose en : delta non réalisé + réalisé + revenus − frais. Inclut l'attribution de contribution par actif. |
+| **[Capital versé et P&L total](portfolio-engine/deposited-capital/index.md)** | Capital externe net depuis la création, et P&L total comme la valeur au-dessus de celui-ci. |
+| **[Modèle de trésorerie à trois poches](portfolio-engine/cash-pools.md)** | Répartit la trésorerie selon son origine — capital apporté ou rendements gagnés — avec des règles de mise à jour au niveau des transactions (K, R, W). |
 | **[Effet de timing](portfolio-engine/timing-effect.md)** | Différence entre le MWRR cumulé et le TWRR cumulé — quantifie l'impact du timing des flux de trésorerie sur les rendements. |
 | **[ROI simple](portfolio-engine/roi.md)** | Rendement en pourcentage par rapport au capital net investi. Simple mais sujet à la dilution des flux de trésorerie. |
 | **[Rendement net annualisé](portfolio-engine/net-annualized-return.md)** | Définitions du CAGR net pour les positions, la contribution de période et les lots FIFO, avec une fenêtre minimale de 30 jours. |
@@ -42,12 +49,24 @@ Comptabilité agrégée basée sur le PRU pour l'ensemble du portefeuille (ou to
 
 Comptabilité par lot : suit chaque lot d'acquisition à travers son propre cycle de vie au lieu de le fusionner en une moyenne unique.
 
+<div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="fifo-lots-panel" alt="Analyse des lots FIFO du tableau de bord — Vue d'ensemble">
+</div>
+
+Le panneau des lots d'un actif est l'endroit où apparaissent les lots du moteur, un par un.
+
 | Métrique / Concept | Description |
 |------------------|-------------|
 | **[Vue d'ensemble du moteur FIFO](fifo-engine/index.md)** | États du cycle de vie des lots, traitement chronologique des événements, appariement FIFO, divisions et transferts entre courtiers. |
-| **[Analyse des lots FIFO](fifo-engine/fifo-lot-analysis.md)** | Complément par lot au PRU : suit chaque lot d'acquisition à travers son propre cycle de vie, apparie les ventes dans l'ordre FIFO et calcule le rendement ouvert/total par lot. |
+| **[Analyse des lots FIFO](fifo-engine/fifo-lot-analysis/index.md)** | Complément par lot au PRU : suit chaque lot d'acquisition à travers son propre cycle de vie, apparie les ventes dans l'ordre FIFO et calcule le rendement ouvert/total par lot. |
 
 ### 📊 Prix de revient unitaire (PRU)
+
+Un seul coût moyen par position, qui fusionne chaque acquisition ; le moteur de portefeuille le lit et le panneau des lots le trace face aux lots.
+
+<div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="fifo-lots-wac-chart" alt="Graphique PRU / Prix du marché — une bulle par lot face aux lignes du PRU et à la ligne du prix du marché">
+</div>
 
 | Métrique / Concept | Description |
 |------------------|-------------|
@@ -69,7 +88,7 @@ Pour vous aider à choisir la métrique adaptée à votre analyse, utilisez ce g
 * **Concept de Formule :** $\text{Base de Coût Ouverte} + \text{Liquidités} + \text{Valeur Comptable en Transit}$ en utilisant le prix de revient unitaire (PRU).
 * **Meilleur Cas d'Usage :** Évaluer les coûts d'acquisition et comparer avec la valeur de marché actuelle (NAV) pour identifier les gains latents.
 
-### 📊 3. [P&L de période](portfolio-engine/period-pnl.md)
+### 📊 3. [P&L de période](portfolio-engine/period-pnl/index.md)
 * **Question Clé :** « Combien d'argent ai-je réellement gagné ou perdu durant cette période ? »
 * **Concept de Formule :** $\text{NAV}_{\text{fin}} - \text{NAV}_{\text{début}} - \Delta\text{CapitalBaseline}$.
 * **Meilleur Cas d'Usage :** Mesurer les gains de période en termes monétaires absolus, indépendamment des injections/retraits de liquidités de l'investisseur.
@@ -117,7 +136,6 @@ Prenons un exemple extrême pour voir comment le TWRR, le MWRR et le ROI simple 
 Voici ce que LibreFolio calculera pour ce scénario :
 
 ### 📊 TWRR cumulé : +80,00 %
-
 Les actifs que vous avez choisis ont augmenté de +100 %, puis ont baissé de 10 %. Mathématiquement :
 
 $$
@@ -127,7 +145,6 @@ $$
 Cela isole la performance pure de l'action. Votre *sélection d'actifs* était excellente. Si vous aviez investi tout votre argent le premier jour, vous auriez réalisé un rendement de 80 %.
 
 ### 📉 ROI simple : -9,11 %
-
 Vous avez déposé un total de 101 000 € de votre propre poche (1 000 € + 100 000 €), mais vous détenez actuellement 91 800 € :
 
 $$
@@ -137,7 +154,6 @@ $$
 Cela représente votre gain/perte réel et brut par rapport à votre capital net investi.
 
 ### 💵 MWRR cumulé : -16,99 %
-
 Parce que vous avez déposé 100 000 € juste au sommet avant une chute, votre timing a considérablement fait baisser votre rendement :
 
 $$
@@ -147,7 +163,6 @@ $$
 Ce rendement cumulé pondéré par les capitaux représente la performance d'un « euro théorique » selon le timing réel de vos flux de trésorerie.
 
 ### 📈 MWRR annualisé : -67,19 %
-
 Étant donné que la chute substantielle s'est produite sur une fenêtre temporelle très courte (31 jours) sur une base de capital massive (100 000 €), le taux de perte composé annualisé est très élevé :
 
 $$
@@ -159,6 +174,12 @@ Cela représente la vitesse annualisée de perte de capital sur cette fenêtre s
 ---
 
 ## ⚖️ Pourquoi LibreFolio affiche les deux côte à côte
+
+<div class="kpi-card-crop-container card-returns">
+    <img class="gallery-img" data-category="dashboard" data-name="kpi-top" alt="Carte Rendements">
+</div>
+
+Le grand chiffre de la carte **Rendements** est l'écart entre les deux, l'[Effet de timing](portfolio-engine/timing-effect.md).
 
 En plaçant le TWRR et le MWRR côte à côte sur votre tableau de bord, LibreFolio vous offre un diagnostic comportemental immédiat :
 
@@ -172,6 +193,6 @@ En plaçant le TWRR et le MWRR côte à côte sur votre tableau de bord, LibreFo
 Pour faciliter la navigation, les trois cartes KPI du tableau de bord LibreFolio — **P&L de période**, **Rendements** et **Valeur nette** — comportent chacune une icône d'aide. L'accès à ces chapitres théoriques se fait en deux étapes :
 
 1. L'icône d'aide ouvre la section correspondante de la page [Cartes KPI](../../../user/dashboard/kpi-cards.md) du guide utilisateur ([Carte 1](../../../user/dashboard/kpi-cards.md#card-1-period-pl), [Carte 2](../../../user/dashboard/kpi-cards.md#card-2-returns), [Carte 3](../../../user/dashboard/kpi-cards.md#card-3-net-worth)).
-2. De là, chaque métrique renvoie à son chapitre de théorie financière : [P&L de période](portfolio-engine/period-pnl.md), [Valeur comptable](portfolio-engine/book-value.md), [ROI](portfolio-engine/roi.md), [TWRR](portfolio-engine/twrr.md), [MWRR](portfolio-engine/mwrr.md), [Effet de timing](portfolio-engine/timing-effect.md), [NAV / Valeur nette](portfolio-engine/nav.md), [Capital versé et P&L total](portfolio-engine/deposited-capital.md).
+2. De là, chaque métrique renvoie à son chapitre de théorie financière : [P&L de période](portfolio-engine/period-pnl/index.md), [Valeur comptable](portfolio-engine/book-value.md), [ROI](portfolio-engine/roi.md), [TWRR](portfolio-engine/twrr.md), [MWRR](portfolio-engine/mwrr.md), [Effet de timing](portfolio-engine/timing-effect.md), [NAV / Valeur nette](portfolio-engine/nav.md), [Capital versé et P&L total](portfolio-engine/deposited-capital/index.md).
 
 Ailleurs dans l'application, l'aperçu du PRU dans le formulaire de transaction renvoie directement au chapitre [Prix de revient unitaire (PRU)](weighted-average-cost.md), le tableau des positions renvoie sa colonne YOC à [Rendement sur coût](portfolio-engine/yield-on-cost.md), et chaque signal/indicateur de graphique renvoie à sa propre page de théorie.

@@ -76,6 +76,6 @@ Vous pouvez toujours partir sans l'intervention d'un Propriétaire. Sous **Votre
 
     Si vous êtes le **seul Propriétaire** restant, le bouton devient **Quitter et supprimer le courtier** : quitter *supprime définitivement le courtier ainsi que toutes ses transactions et tous les fichiers de rapport importés*. Cette action est irréversible. Pour conserver le courtier, donnez d'abord le rôle de Propriétaire à un autre utilisateur, puis quittez.
 
-La suppression de votre compte suit la même règle — voir [Profil](../settings/profile.md).
+La suppression de votre compte suit la même règle — voir [Profil](../settings/profile/index.md).
 
 Pour obtenir l'accès au courtier de quelqu'un d'autre, demandez-le à l'un de ses Propriétaires. Les courtiers que vous ne pouvez pas ouvrir sont listés sous **Autres courtiers existants** sur la page [Courtiers](index.md), et leur bouton de partage indique qui a accès. Tout utilisateur connecté à cette instance LibreFolio peut voir qui a accès à n'importe quel courtier, afin que les personnes qui partagent une instance puissent se retrouver.

@@ -8,7 +8,7 @@ Un **broker** è uno dei tuoi conti — presso una società di intermediazione, 
 
 La pagina **Broker** mostra una scheda per ogni broker, con il suo valore (**NAV**) nella valuta scelta in **Valuta** in cima alla pagina. Clicca su una scheda per aprire il broker.
 
-Il **Guadagno/Perdita** è il NAV meno il capitale versato nel broker: i tuoi depositi meno i prelievi, più il costo dei titoli che hai conferito senza liquidità, più ciò che hai trasferito dai tuoi altri broker meno ciò che hai trasferito fuori, con ogni movimento valorizzato al giorno in cui è arrivato. Così spostare denaro o titoli tra due dei tuoi broker non è un guadagno su una scheda e una perdita sull'altra, e mentre un trasferimento è in transito il suo valore resta sulla scheda del broker mittente. La liquidità detenuta in un'altra valuta è valorizzata al tasso di cambio più recente, quindi l'effetto del cambio su di essa conta nel Guadagno/Perdita, non nel capitale. La percentuale tra parentesi è il guadagno su quel capitale: mostra 0,00% quando quel capitale è zero o inferiore, per esempio quando il broker ha inviato più di quanto ha ricevuto. → [Trasferimenti interni](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md#internal-transfers-broker-lines)
+Il **Guadagno/Perdita** è il NAV meno il capitale versato nel broker: i tuoi depositi meno i prelievi, più il costo dei titoli che hai conferito senza liquidità, più ciò che hai trasferito dai tuoi altri broker meno ciò che hai trasferito fuori, con ogni movimento valorizzato al giorno in cui è arrivato. Così spostare denaro o titoli tra due dei tuoi broker non è un guadagno su una scheda e una perdita sull'altra, e mentre un trasferimento è in transito il suo valore resta sulla scheda del broker mittente. La liquidità detenuta in un'altra valuta è valorizzata al tasso di cambio più recente, quindi l'effetto del cambio su di essa conta nel Guadagno/Perdita, non nel capitale. La percentuale tra parentesi è il guadagno su quel capitale: mostra 0,00% quando quel capitale è zero o inferiore, per esempio quando il broker ha inviato più di quanto ha ricevuto. → [Trasferimenti interni](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/broker-lines.md#internal-transfers-broker-lines)
 
 !!! note "I broker condivisi mostrano la tua quota sulla scheda"
 
@@ -126,6 +126,15 @@ La scheda **Posizioni** elenca ciò che detieni presso questo broker, nello stes
 ---
 
 ## 📑 In questa sezione
+
+<div class="lf-screenshot-carousel" data-carousel="broker-sections" data-carousel-interval="3000" data-show-titles="true">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="brokers" data-name="transactions-tab" data-title="Transazioni"
+         alt="La scheda Transazioni di un broker: Report caricati, Visualizza in Transazioni, Importa e Aggiungi transazione sopra l'elenco delle transazioni del broker">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="brokers" data-name="info-tab" data-title="Info"
+         alt="La scheda Info di un broker: la scheda Dettagli con le opzioni del conto e di trading, e la scheda Condividi Broker con l'indicatore delle quote di proprietà e i Proprietari, gli Editor e i Visualizzatori">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="brokers" data-name="sharing-modal" data-title="Condivisione"
+         alt="La finestra Condividi Broker: l'indicatore delle quote di proprietà, allocato 90 % e disponibile 10 %, poi i Proprietari, gli Editor e i Visualizzatori, e Abbandona il broker">
+</div>
 
 - 📥 **[Transazioni del broker](import.md)** — aggiungi transazioni a questo broker, importa estratti conto e gestisci i suoi report caricati.
 - ⚙️ **[Configurazione e info](info.md)** — dettagli del conto, opzioni di trading e pannello di condivisione.

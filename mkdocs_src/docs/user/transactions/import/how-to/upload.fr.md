@@ -28,6 +28,7 @@ Une invite par fichier, à tour de rôle (*Fichier 1 sur 3*) ; la fermer conserv
 
 Les courtiers sans plugin d’importation par défaut ne sont jamais interrogés, et les relevés que vous réutilisez sans les téléverser à nouveau non plus.
 
----
-
-Retour à [Comment importer des transactions](index.md)
+<nav class="lf-step-nav" markdown>
+[← Comment importer des transactions](index.md){ .lf-step-nav__prev }
+[Étape 2 : Sélectionner les fichiers →](select-files.md){ .lf-step-nav__next }
+</nav>

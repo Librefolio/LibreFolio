@@ -20,6 +20,7 @@ Chaque **lot de rapports** forme une seule carte, cochée en bloc. **Lire comme*
 
 **Analyser est désactivé ?** Un fichier coché n’a pas de plugin, ou un lot coché est incomplet ou seulement partiellement coché (un tiret dans sa case à cocher) : choisissez le plugin, utilisez **Téléverser le fichier manquant**, ou cochez ou décochez le lot.
 
----
-
-Retour à [Comment importer des transactions](index.md)
+<nav class="lf-step-nav" markdown>
+[← Étape 1 : Téléverser](upload.md){ .lf-step-nav__prev }
+[Étape 3 : Analyser →](parse.md){ .lf-step-nav__next }
+</nav>

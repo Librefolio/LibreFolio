@@ -1,63 +1,102 @@
 # 🔍 Positions et analyse
 
-L’onglet **Positions** montre ce que vous détenez, ce que chaque position a gagné sur la période et, à un clic, les lots derrière n’importe quelle position, en FIFO ou LIFO. La page de chaque courtier dispose du même onglet pour ce courtier seul, avec les mêmes réglages de tableau.
-
-- 📋 **[Détentions](holdings.md)** — ce que vous possédez à la date de fin
-- 📈 **[Période](period.md)** — ce que chaque position a gagné sur la période
-- 🔬 **[Analyse des lots](lots.md)** — les lots derrière une position, en FIFO ou LIFO
-
-<div class="lf-screenshot-carousel" data-carousel="carousel-positions-views" data-carousel-interval="6000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
-  <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="positions-holdings-table" data-title="📋 Portefeuille (Tableau)" alt="Vue tableau du portefeuille">
-  <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-holdings-map" data-title="🗺️ Portefeuille (Carte / Treemap)" alt="Vue carte du portefeuille">
-  <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-performance-table" data-title="📈 Période (Tableau)" alt="Vue tableau de la période">
-  <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-performance-map" data-title="📊 Période (Carte / Graphique)" alt="Vue carte de la période">
-</div>
+L'onglet **Positions** montre ce que vous détenez, ce que chaque position a rapporté sur la période et, à un clic, les lots
+derrière n'importe quelle position. La page de chaque courtier comporte le même onglet, pour ce courtier uniquement, avec
+les mêmes paramètres du tableau.
 
 ---
 
 ## 🎛️ Choisir une vue
 
-- **[Portefeuille](holdings.md) / [Période](period.md)** bascule entre ce que vous détenez et ce que chaque position a gagné ; **[Global / Courtier](#global-or-broker)** (le globe et la mallette) entre une ligne par actif et une ligne par actif et courtier ; **Tableau / Carte** (les deux icônes) entre un tableau et un graphique. Sur téléphone, les trois se placent sur une ligne à part, sous le titre.
-- **L’icône en forme d’œil** (dans Tableau) affiche, masque ou réordonne les colonnes ; **Réinitialiser la disposition** les restaure. Le badge **Tout voir** ouvre la page Actifs.
-- **Pour approfondir une position**, ouvrez son menu **⋮** dans un tableau, ou faites un clic droit dessus dans n’importe quelle vue (sur téléphone, maintenez sa ligne enfoncée dans un tableau) : **Analyser les lots** ouvre l’[Analyse des lots](lots.md) sous les positions (sur le Tableau de bord comme sur la page d’un courtier), **Voir l’actif** la page de l’actif.
+Trois interrupteurs se trouvent au-dessus du tableau ; sur un téléphone, ils occupent leur propre ligne, sous le titre.
 
-LibreFolio mémorise vos choix.
+- **Portefeuille / Période** : ce que vous détenez, ou ce que chaque position a rapporté sur la période.
+- **Global / Courtier** (le globe et la mallette) : une ligne par actif, ou une ligne par actif et par courtier.
+- **Tableau / Carte** (les deux icônes) : un tableau ou un graphique.
+
+Dans un tableau, **l'icône en forme d'œil** affiche, masque ou réordonne les colonnes, et **Réinitialiser la disposition**
+les rétablit. Le badge **Tout voir** ouvre la page Actifs. LibreFolio mémorise vos choix sur cet appareil.
+
+Pour explorer une position, ouvrez son menu **⋮** dans un tableau, ou faites un clic droit dessus dans n'importe quelle vue
+(sur un téléphone, appuyez longuement sur sa ligne) :
+
+- **Analyser les Lots** ouvre l'[analyse des lots](lots.md) sous les positions ;
+- **Voir l'Actif** ouvre la page de l'actif.
 
 ### 🌐 Global ou Courtier {: #global-or-broker }
 
-Lorsqu’un même actif se trouve chez deux courtiers ou plus, **Courtier** (par défaut) affiche une ligne par courtier, et **Global** une ligne pour l’actif. Le commutateur n’apparaît que lorsque le Tableau de bord affiche deux courtiers ou plus ; la page d’un courtier ne l’a jamais, car les deux vues y sont identiques.
+Lorsqu'un même actif est détenu chez deux courtiers ou plus, **Courtier** (la valeur par défaut) affiche une ligne par
+courtier, et **Global** une seule ligne pour l'actif. L'interrupteur n'apparaît que lorsque le tableau de bord affiche deux
+courtiers ou plus.
 
-Une ligne **Global** est la **somme de ses courtiers**, jamais un recalcul comme si tout se trouvait chez un seul courtier : chaque courtier conserve son propre coût d’achat, ses lots et ses ventes.
+Une ligne **Global** est la **somme de ses courtiers** : chaque courtier conserve son propre coût d'achat, ses lots et ses
+ventes.
 
-- **Quantité, Valeur, P&L, Δ1, revenus et coûts** sont additionnés.
-- **Les pourcentages sont calculés à partir des sommes**, jamais moyennés. Une position à +10 % sur 1 000 € chez un courtier et à −10 % sur 9 000 € chez un autre donne **−8 %** en Global (−800 € sur 10 000 €), et non 0 %.
-- **PRU** est le coût total sur la quantité totale ; le **Rendement sur coût** correspond aux revenus des courtiers sur le coût total (`—` lorsqu’un courtier n’a rien à fournir) ; le rendement **Annualisé** est lui aussi calculé sur les sommes.
-- **La colonne Courtier** affiche les icônes des courtiers qui détiennent l’actif ; survolez-les pour voir leurs noms.
-- **Dans Période**, une vente conserve le coût du courtier qui a vendu : acheter 10 à 100 € chez un courtier et 10 à 200 € chez un autre, puis vendre 5 à 250 € chez le second, réalise +250 €, et non les +750 € qu’inventerait une file unique. Un transfert entre deux courtiers que vous voyez ne fait rien sortir de l’actif. Les **Autres effets de la période** du même type sont eux aussi additionnés, avec les icônes de leurs courtiers.
-- **Le graphique Rendement des positions** trace une ligne par actif, la somme de ses courtiers, au lieu d’une ligne en trait plein et d’une ligne en tirets superposées. Vos cases cochées suivent le commutateur.
+- **La quantité, la valeur, le P&L, le Δ1, les revenus et les coûts** sont additionnés.
+- **Les pourcentages sont calculés à partir des sommes**, jamais par une moyenne.
+- Le **PMC** est le coût total divisé par la quantité totale ; le **Rendement sur coût**, les revenus des courtiers divisés par
+  le coût total.
+- **La colonne Courtier** affiche les icônes des courtiers qui détiennent l'actif ; survolez-les pour voir leurs noms.
+- **Le graphique Rendement des positions** trace une ligne par actif.
 
-LibreFolio mémorise ce choix sur cet appareil, comme les colonnes.
+!!! example "Un pourcentage calculé à partir des sommes"
+
+    Une position est à +10 % sur 1 000 € chez un courtier et à −10 % sur 9 000 € chez un autre. En **Global**, elle est
+    à **−8 %** (−800 € sur 10 000 €), et non à 0 %.
+
+!!! example "Une vente conserve le coût de son courtier"
+
+    Vous achetez 10 à 100 € chez un courtier et 10 à 200 € chez un autre, puis vendez 5 à 250 € chez le second. En
+    **Période**, la vente réalise +250 €, et non les +750 € qu'une file unique donnerait.
+
+Un transfert entre deux courtiers, lorsque vous le voyez, ne fait rien sortir de l'actif.
 
 ---
 
-## 📋 Détentions — ce que vous détenez {: #holdings }
+## 📋 Positions — ce que vous détenez {: #holdings }
 
-Ce que vous détenez à la date de fin, avec le rendement sur coût : [Détentions — ce que vous détenez](holdings.md). Le rendement de chaque position face au portefeuille : [Rendement des positions](return-chart.md).
+Ce que vous détenez à la date de fin, sous forme de tableau ou de carte.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-positions-holdings" data-carousel-interval="5000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
+  <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="positions-holdings-table" data-title="📋 Tableau" alt="L'onglet Positions sur Portefeuille, vue tableau : une ligne par actif et par courtier avec ses colonnes de valeur, de poids, de P&L et de rendement">
+  <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-holdings-map" data-title="🗺️ Carte" alt="L'onglet Positions sur Portefeuille, vue carte">
+</div>
+
+Les colonnes, le rendement sur coût et comment les lire : [Positions](holdings.md). Le rendement de chaque position par
+rapport au portefeuille : [Rendement des positions](return-chart.md).
 
 ## 📈 Période — ce que chaque position a rapporté {: #performance }
 
-Ce que chaque position a gagné sur la période : [Période — ce que chaque position a rapporté](period.md).
+Ce que chaque position a rapporté sur la période, sous forme de tableau ou de graphique.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-positions-period" data-carousel-interval="5000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
+  <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="positions-performance-table" data-title="📈 Tableau" alt="L'onglet Positions sur Période, vue tableau : une ligne par position de la période avec son P&L période réparti entre variation non réalisée, ventes, revenus et frais">
+  <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-performance-map" data-title="📊 Carte" alt="L'onglet Positions sur Période, vue carte">
+</div>
+
+Les colonnes, et ce qui n'appartient à aucune position : [Période](period.md).
 
 ## 🔬 Analyse des lots (FIFO / LIFO) {: #fifo-lots-analysis }
 
-Les lots derrière une position, en FIFO ou LIFO : [Analyse des lots (FIFO / LIFO)](lots.md), et [ses cinq blocs](lot-blocks.md).
+Les lots derrière une position, en FIFO ou en LIFO.
 
-## 🔗 Voir aussi
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="fifo-lots-panel" alt="Le panneau Analyse des lots d'un actif : ses avertissements repliés en haut, le graphique Coût moyen / Prix du marché avec une bulle par lot, et, en dessous, les barres de durée de vie et de conservation des lots" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
-- 💰 **[Cartes KPI](../kpi-cards.md)** — les mêmes résultats pour l’ensemble du portefeuille
-- 💸 **[Transactions](../../transactions/index.md)** — l’onglet **Transactions** du Tableau de bord liste les opérations de la plage et des courtiers sélectionnés
-- 🛠️ **[Détails techniques](../../../developer/frontend/pages/index.md#dashboard)** — pour les développeurs : le fonctionnement interne de l’onglet Positions et du panneau des lots
+Comment l'ouvrir et choisir la méthode : [Analyse des lots](lots.md) ; ce que montre chacun de ses
+[cinq blocs](lot-blocks.md).
 
 ---
 
-*[⬅️ Retour à la vue d’ensemble du Tableau de bord](../index.md)*
+## 🔗 Voir aussi
+
+- 💰 **[Cartes KPI](../kpi-cards.md)** — les mêmes résultats pour l'ensemble du portefeuille
+- 💸 **[Transactions](../../transactions/index.md)** — l'onglet **Transactions** du tableau de bord liste les opérations de
+  la plage sélectionnée et des courtiers sélectionnés
+- 🛠️ **[Détails techniques](../../../developer/frontend/pages/index.md#dashboard)** — pour les développeurs : le
+  fonctionnement interne de l'onglet Positions et du panneau des lots
+
+---
+
+*[⬅️ Retour à la vue d'ensemble du tableau de bord](../index.md)*

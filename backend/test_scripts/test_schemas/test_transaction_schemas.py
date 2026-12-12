@@ -10,6 +10,7 @@ Reference: backend/app/schemas/transactions/transactions.py
 from datetime import date
 from decimal import Decimal
 from itertools import product
+from pathlib import Path
 from typing import Optional
 
 import pytest
@@ -1845,3 +1846,15 @@ class TestSwapGroupsKeepTheChargeRole:
         """Scaffold: the guard above reads real groups, of more than one type each (a singleton would prove nothing)."""
         assert SWAP_GROUPS, "SWAP_GROUPS is empty: the guard above proves nothing"
         assert all(len(group) > 1 for group in SWAP_GROUPS), f"a swap group of one type: {SWAP_GROUPS}"
+
+
+class TestDocSlugsOpenAPage:
+    """The «📖» link of the transaction form opens ``financial-theory/instruments/transaction-types/<doc_slug>/``."""
+
+    def test_every_doc_slug_names_a_guide_page(self):
+        """TX-S-112: DIVIDEND and INTEREST pointed at pages that never existed (404); their page is ``dividend-interest``."""
+        pages = Path(__file__).resolve().parents[3] / "mkdocs_src" / "docs" / "financial-theory" / "instruments" / "transaction-types"
+        slugs = {tx_type: meta.doc_slug for tx_type, meta in TX_TYPE_METADATA.items() if meta.doc_slug}
+        assert slugs, "no doc_slug read: the guard proves nothing"
+        missing = {tx_type.value: slug for tx_type, slug in slugs.items() if not (pages / f"{slug}.en.md").is_file()}
+        assert not missing, f"doc_slug without a guide page: {missing}"

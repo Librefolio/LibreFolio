@@ -66,8 +66,42 @@ la lista a un solo par; ✕ borra ambas.
 
 ## 🔮 ¿Qué viene después?
 
-- ➕ **[Añadir un par](add-pair.md)** — Crea un par con una ruta directa o en cadena
-- 🔄 **[Sincronización](sync.md)** — Descarga tipos de cambio, manualmente o de forma programada
-- 📊 **[Página de detalle del par](detail/index.md)** — Gráfico, señales, medidas, editor de tipos de cambio y proveedores
-- ⚙️ **[Ajustes del gráfico](chart-settings.md)** — Apariencia del gráfico y señales superpuestas
-- 🔌 **[Proveedores](providers/index.md)** — Los bancos centrales que lee LibreFolio, una página cada uno
+### ➕ [Añadir un par](add-pair.md)
+
+Crea un par con una ruta directa o en cadena.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="add-pair-routes" alt="Añadir par — rutas directas" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+### 🔄 [Sincronización](sync.md)
+
+Descarga tipos de cambio, manualmente o de forma programada.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="sync-progress" alt="Progreso de la sincronización" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+### 📊 [Página de detalle del par](detail/index.md)
+
+Gráfico, señales, medidas, editor de tipos de cambio y proveedores.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="detail-chart" alt="Gráfico de detalle FX" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+### ⚙️ [Ajustes del gráfico](chart-settings.md)
+
+Apariencia del gráfico y señales superpuestas.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="chart-settings" alt="Ventana de ajustes del gráfico" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+### 🔌 [Proveedores](providers/index.md)
+
+Los bancos centrales que lee LibreFolio, una página cada uno.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="provider-config" alt="Configuración del proveedor" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>

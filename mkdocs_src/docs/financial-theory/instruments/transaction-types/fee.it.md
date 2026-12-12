@@ -1,5 +1,10 @@
 # ![](../../../static/icons/transactions/fee.png){: width="32" style="vertical-align: middle;" } Commissioni e Imposte ![](../../../static/icons/transactions/tax.png){: width="32" style="vertical-align: middle;" }
 
+<div class="lf-screenshot-carousel" data-carousel="fee-tax" data-carousel-interval="4000" data-show-titles="true">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="transactions" data-name="form-modal-fee" data-title='<img src="/LibreFolio/static/icons/transactions/fee.png" style="width:24px; vertical-align:-5px; margin-right:6px;"> FEE' alt="Commissione">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="transactions" data-name="form-modal-tax" data-title='<img src="/LibreFolio/static/icons/transactions/tax.png" style="width:24px; vertical-align:-5px; margin-right:6px;"> TAX' alt="Imposta">
+</div>
+
 Le **commissioni** e le **imposte** rappresentano costi che riducono il valore del tuo portafoglio. Sono tipi di transazione separati per distinguere tra i costi addebitati dal broker e gli obblighi imposti dal governo.
 
 ---
@@ -56,7 +61,7 @@ Dove:
 
     Una `FEE` / `TAX` **collegata a un asset** viene allocata ai lotti specifici a cui si riferisce e determina il
     **P&L netto / rendimento netto** di quel lotto (vedi
-    [Analisi dei Lotti FIFO → Costi e Metriche Nette](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md#costs-and-net-metrics)).
+    [Analisi dei Lotti FIFO → Costi e Metriche Nette](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/costs.md#costs-and-net-metrics)).
     Un costo **senza asset** (`asset_id = null`, es. una commissione fissa della piattaforma) è a livello di
     portafoglio ed è gestito invece dal Portfolio Engine — non finisce mai su un singolo lotto.
 

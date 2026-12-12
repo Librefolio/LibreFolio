@@ -9,10 +9,11 @@ qui affiche LibreFolio depuis `http://homeassistant.local:6040`.
 | `false`, la valeur par défaut sur une installation personnelle | N'importe quelle page peut afficher LibreFolio dans un cadre. |
 | `true` | Seules les pages propres à LibreFolio peuvent l'afficher dans un cadre ; partout ailleurs, le navigateur refuse de l'afficher. |
 
-**Quand l'activer :** sur une installation personnelle, laissez-la désactivée si une de vos pages affiche LibreFolio
-dans un cadre, comme un tableau de bord Home Assistant : avec l'interrupteur activé, le navigateur refuserait d'y
-afficher LibreFolio. Si aucune de vos pages ne le fait, activez-la : aucun autre site ne pourra afficher LibreFolio
-dans ses propres pages.
+**Quand l'activer :**
+
+- **Une de vos pages affiche LibreFolio dans un cadre**, comme un tableau de bord Home Assistant : laissez-la désactivée. Avec l'interrupteur activé,
+  le navigateur refuserait d'y afficher LibreFolio.
+- **Aucune de vos pages ne le fait** : activez-la. Aucun autre site ne pourra afficher LibreFolio dans ses propres pages.
 
 1. **Dans le fichier `.env`**, ajoutez :
 

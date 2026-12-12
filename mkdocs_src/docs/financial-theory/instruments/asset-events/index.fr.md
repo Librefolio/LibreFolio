@@ -49,6 +49,10 @@ Les événements peuvent être ajoutés manuellement via l’**Éditeur de donn�
 
 ## 📈 Marqueurs d’événements sur le graphique
 
+<div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-events" alt="Graphique de détail de l’actif avec les marqueurs d’événements">
+</div>
+
 Les événements apparaissent sous forme de **marqueurs colorés** sur le graphique des prix interactif. Chaque type d’événement possède une couleur et une forme distinctes : un losange pour l’intérêt, un triangle pour le dividende, un rectangle pour l’ajustement de prix, un rectangle arrondi pour le règlement à l’échéance, une flèche pour la division. Survolez un marqueur pour afficher tous les détails (date, type, valeur, devise, notes).
 
 Un double-clic sur un marqueur d’événement, lorsque l’Éditeur de données est ouvert, fait **défiler directement jusqu’à la ligne de cet événement** dans l’onglet Événements.

@@ -24,15 +24,24 @@ you already hold does not count. To plan from the portfolio you hold, use **Inve
 
 1. Open **Tools** from the sidebar and click the PAC allocator card.
 2. Go through the steps, in order:
-    - 🎬 **[Scenario, cash, brokers and assets](scenario.md)** — the valuation currency, where the money comes
+    - 🎬 **[1. Scenario, cash, brokers and assets](scenario.md)** — the valuation currency, where the money comes
       from, where and what the plan may buy.
-    - 🔀 **[Routing and targets](routing-targets.md)** — which Broker may buy which Asset, and each Asset's target
+    - 🔀 **[2. Routing and targets](routing-targets.md)** — which Broker may buy which Asset, and each Asset's target
       and limits.
-    - 💱 **[FX](fx.md)** — exchange rates and the conversion spread; the step appears only when the scenario needs
+    - 💱 **[3. FX](fx.md)** — exchange rates and the conversion spread; the step appears only when the scenario needs
       them.
-    - 🧠 **[Strategy and calculation](strategy.md)** — how much the plan may spend to get closer to the targets,
+    - 🧠 **[4. Strategy and calculation](strategy.md)** — how much the plan may spend to get closer to the targets,
       the last check, the calculation.
-3. Click **Calculate plan** and read the plan: 📊 **[Reading the result](result.md)**.
+3. Click **Calculate plan** and read the plan: 📊 **[5. Reading the result](result.md)**.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-pac-steps" data-carousel-interval="5000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
+  <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="tools" data-name="pac-step-liquidity" data-title="1. Cash" alt="The Cash step, beside the list of steps: cash from a Broker, with the amount to use out of what is available; a new contribution, with its amount and currency; and an external account, with its declared cash and the amount to use">
+  <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="tools" data-name="pac-step-assets" data-title="1. Assets" alt="The Assets step: Search Asset, Your Assets and Manual Asset, then an Asset from LibreFolio priced Auto, another priced Manual, and a Manual Asset with its Manual badge, each with its price and composition">
+  <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="tools" data-name="pac-step-routing" data-title="2. Routing" alt="The Routing step: for each Broker, its order settings, Allow all, Exclude all and how many Assets it may buy; on the first Broker, excluded Assets and an allowed one with its Minimum purchase, Maximum purchase, Price margin and Priority">
+  <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="tools" data-name="pac-step-targets" data-title="2. Targets" alt="The Targets step of the PAC allocator: the note on what to write in the Limits column; for each Asset its distribution bar, its target percentage and its min and max fields; the Total row at 100%; Balance all, disabled because the targets are already balanced, Copy current distribution and Add a cash entry">
+  <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="tools" data-name="pac-step-review" data-title="4. Review" alt="The Review step: the summary of each step, with the Targets step flagged; the field still to complete before calculating, with a link to its step; Calculation data folded; and Calculate plan, disabled until that field is completed">
+  <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="tools" data-name="pac-result" data-title="5. The result" alt="A calculated plan: the header with its outcome badges, the Score and the notes, Edit configuration and Calculate new plan; the Key figures, with the parts of most of them and, under Left in cash, the cash at the start and at the end currency by currency, beside the Calculation box; and the Allocation per entry table, with each Asset's target share beside its final share, its ideal value and its final value, then the Free cash and Costs of the base rows, each explained below the table">
+</div>
 
 ## 📋 Copied or typed values {: #copied-or-typed-values }
 Everything can be typed: the planner works without any registered Broker or Asset. To start from your LibreFolio

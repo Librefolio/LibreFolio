@@ -98,4 +98,4 @@ all-or-nothing pool; FX resolver inside the engine (Option C) → FX resolved in
 | Superseded feasibility drafts | `RoadmapV4_UI/fifo-engine/v4-fee_tax_integration/feasibility-analysis{,-v2,-v3,-v4,-v4-review}.md` |
 | Superseded high-level drafts | `RoadmapV4_UI/fifo-engine/v4-fee_tax_integration/{high-level-analysis,high-level-analysis-v2,hig-level-analysis-v3}.md` |
 | Parent background (partly superseded, see above) | `RoadmapV4_UI/fifo-engine/{REPORT-fifo-lots-transfer-mismatch,fifo-engine-current-state,fifo-segment-model-analysis,portfolio-engine-cache-analysis}.md` |
-| mkdocs docs updated as a direct result | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.en.md`, `mkdocs_src/docs/financial-theory/instruments/transaction-types/fee.en.md` (+ it/fr/es translations) |
+| mkdocs docs updated as a direct result | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/costs.en.md`, `mkdocs_src/docs/financial-theory/instruments/transaction-types/fee.en.md` (+ it/fr/es translations) |

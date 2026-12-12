@@ -39,7 +39,7 @@ LIBREFOLIO_PUBLIC_URL=https://librefolio.example.com
 | Schéma | `http://` ou `https://`, puis un nom d'hôte |
 | Interdit | nom d'utilisateur ou mot de passe, `?` ou `#`, espaces |
 
-C'est la même variable que la ligne de commande place devant les liens qu'elle affiche : [Comptes et inscriptions](../configuration_accounts.md#accounts).
+C'est la même variable que la ligne de commande place devant les liens qu'elle affiche : [Comptes et inscriptions](../configuration_accounts/sign_ups.md#accounts).
 
 **La branche « non »** du diagramme (variable manquante, ou adresse qui enfreint ces règles), outre le refus `EMAIL_LINKS_UNAVAILABLE` :
 
@@ -60,6 +60,6 @@ C'est la même variable que la ligne de commande place devant les liens qu'elle 
 
 **Pour le vérifier :**
 
-- Avec l'e-mail **Prêt**, Paramètres › Administration › E-mail affiche un avis lorsque `LIBREFOLIO_PUBLIC_URL` n'est pas défini ou ne peut pas être utilisé, et le journal de démarrage contient une ligne ([Ce que dit le journal](../email_troubleshooting.md#logs)).
-- Une fois qu'il peut être utilisé, l'onglet affiche l'adresse et vérifie, depuis votre navigateur, que cette instance y répond : [L'adresse dans les liens envoyés par e-mail](../email.md#links-check).
+- Avec l'e-mail **Prêt**, Paramètres › Administration › E-mail affiche un avis lorsque `LIBREFOLIO_PUBLIC_URL` n'est pas défini ou ne peut pas être utilisé, et le journal de démarrage contient une ligne ([Ce que dit le journal](../email_troubleshooting/logs.md#logs)).
+- Une fois qu'il peut être utilisé, l'onglet affiche l'adresse et vérifie, depuis votre navigateur, que cette instance y répond : [L'adresse dans les liens envoyés par e-mail](../email/email_tab.md#links-check).
 - Depuis n'importe où, `/api/v1/system/instance` affiche `"links": true` lorsque l'e-mail et l'adresse sont tous deux corrects.

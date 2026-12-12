@@ -1,40 +1,64 @@
 # 🎛️ User Preferences
 
 <div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="settings" data-name="user-preferences" alt="User Preferences">
+    <img class="gallery-img" data-category="settings" data-name="user-preferences" alt="The Preferences tab: Display, Currency, Appearance and Onboarding on the left, then Language, Default Currency, Theme, Line shape and the Onboarding and guides card">
 </div>
 
-The **Preferences** tab controls **how the app looks and behaves for you** — changes apply only to your account. Your identity (username, email, avatar, password) lives in the **[Profile](profile.md)** tab instead.
+The **Preferences** tab controls **how the app looks and behaves for you** — changes apply only to your account. Your identity (username, email, avatar, password) lives in the **[Profile](profile/index.md)** tab instead.
 
-| Setting | Category | Description |
-|---------|----------|-------------|
-| **Language** | 🌍 Display | Interface language — 🇬🇧 English, 🇮🇹 Italiano, 🇫🇷 Français, 🇪🇸 Español. Applies as soon as you save it, and also decides how numbers and dates are written |
-| **Default Currency** | 💰 Currency | Your own base currency. The Dashboard, the Brokers page and each broker's page, and the **Correlation** tab of the Assets page open in it, and the AI Export of a currency pair uses it too; a currency you pick on the Dashboard stays for the session. It is also proposed when you create something new — an asset, a new broker's first cash balance, a PAC plan. This menu lists every currency |
-| **Theme** | 🎨 Appearance | ☀️ Light / 🌙 Dark / 🖥️ Auto (follows your operating system). Kept with your account, so it follows you to every browser and device. Until you choose one, it follows the administrator's default and a **Global** badge shows beside it; the **↺** button beside a theme you chose goes back to that default, like any change once you **Save** it. The sun/moon button in the header still switches only this browser |
+## ⚙️ The Settings {: #settings }
 
-<style>
-/* Keep the first two columns on one line (long setting names would wrap otherwise) */
-article table:first-of-type th:nth-child(-n + 2),
-article table:first-of-type td:nth-child(-n + 2) {
-    white-space: nowrap;
-    min-width: 11rem;
-}
-</style>
+Pick a category in the sidebar — on a phone, in the **Category** menu — to show only its settings;
+**All Settings** shows everything.
+
+Each setting starts from a default your administrator chooses for the whole instance; a change applies once you
+**Save** it.
+
+### 🌍 `Language` {: #language }
+
+The interface language: 🇬🇧 English, 🇮🇹 Italiano, 🇫🇷 Français or 🇪🇸 Español, in the **Display** category. It applies as
+soon as you save it, and also decides how numbers and dates are written.
+
+**Default**: the instance's default language, English unless your administrator changed it
+([Default Language](../../admin/settings/what_each_setting.md#setting-default-language)).
 
 !!! info "🌍 Numbers and dates follow the interface language"
 
     Amounts, percentages and dates are written the way the interface language writes them: for example `14.788,01` and
-    `12 ott 2026` in Italian, `14 788,01` and `12 oct. 2026` in French, `14.788,01` and `12 oct 2026` in Spanish. Your browser
-    adds only its region, and only when it uses the same language: in English, a browser set to US English writes
-    `14,788.01` and `Oct 12, 2026`, and a browser in another language gets the British format, `14,788.01` and
-    `12 Oct 2026`.
+    `12 ott 2026` in Italian, `14 788,01` and `12 oct. 2026` in French, `14.788,01` and `12 oct 2026` in Spanish.
 
-!!! tip "Line shape of the charts"
+    Your browser adds only its region, and only when it uses the same language. In English, a browser set to US
+    English writes `14,788.01` and `Oct 12, 2026`; a browser in another language gets the British format, `14,788.01`
+    and `12 Oct 2026`.
 
-    **Preferences** also holds the **Line shape** of every chart — segments, steps or a smooth curve. It is kept with your account and applies once you **Save** it, like the other fields. Until you pick one it follows the administrator's default (a **Global** badge shows beside it); **↺** goes back to that default once saved. How the shapes look: **[Dashboard charts](../dashboard/charts/growth.md#line-shape)**.
+### 💰 `Default Currency` {: #default-currency }
 
-Pick a category in the sidebar — on a phone, in the **Category** menu — to show only its settings;
-**All Settings** shows everything.
+Your own base currency, in the **Currency** category. The Dashboard, the Brokers page and each broker's page, and the
+**Correlation** tab of the Assets page open in it, and the AI Export of a currency pair uses it too; a currency you
+pick on the Dashboard stays for the session. It is also proposed when you create something new: an asset, a new
+broker's first cash balance, a PAC plan. This menu lists every currency.
+
+**Default**: the instance's default currency, EUR unless your administrator changed it
+([Default Currency](../../admin/settings/what_each_setting.md#setting-default-currency)).
+
+### 🎨 `Theme` {: #theme }
+
+☀️ Light, 🌙 Dark or 🖥️ Auto (follows your operating system), in the **Appearance** category. It is kept with your
+account, so it follows you to every browser and device. The sun/moon button in the header still switches only this
+browser.
+
+**Default**: the instance's default theme, Auto unless your administrator changed it
+([Default Theme](../../admin/settings/what_each_setting.md#setting-default-theme)). Until you choose one, a **Global** badge shows beside it; the **↺**
+button beside a theme you chose goes back to that default once you **Save**.
+
+### 📈 `Line shape` {: #line-shape }
+
+The shape of every chart line: segments, steps or a smooth curve. A single chart can have its own shape in its chart
+settings. How the shapes look: **[Dashboard charts](../dashboard/charts/growth.md#line-shape)**.
+
+**Default**: the instance's default line shape, segments unless your administrator changed it
+([Default Chart Line Shape](../../admin/settings/what_each_setting.md#setting-default-chart-line-shape)). Until you pick one, a **Global** badge shows
+beside it; **↺** goes back to that default once saved.
 
 !!! tip "Currency menus on the Dashboard and asset pages"
 
@@ -97,10 +121,11 @@ leaves without saving).
 
 ??? note "💾 Where a replay is kept — this browser only"
 
-    A replay is kept in this browser, for your account: a half-finished one survives a reload,
-    closing the browser, or logging out and back in. It is not shared with other accounts,
-    browsers or devices. It ends when you finish or exit it, cancel it here, or an update brings a
-    newer version of the guide — and then it closes in your other open tabs too.
+    A replay is kept in this browser, for your account: a half-finished one survives a reload, closing the browser,
+    or logging out and back in. It is not shared with other accounts, browsers or devices.
+
+    It ends when you finish or exit it, cancel it here, or an update brings a newer version of the guide; it then
+    closes in your other open tabs too.
 
 If the guide list cannot be loaded, this section shows its own **Retry** button.
 
@@ -189,8 +214,8 @@ be looking at.
 
 ## 🔗 Related
 
-- 👤 **[Profile](profile.md)** — Username, email, avatar, password, delete account
+- 👤 **[Profile](profile/index.md)** — Username, email, avatar, password, delete account
 - ⚙️ **[Settings Overview](index.md)** — General settings summary
-- ℹ️ **[About](about.md)** — Version info, plugins, and changelog
+- ℹ️ **[About](about/index.md)** — Version info, plugins, and changelog
 - 🛡️ **[Global Settings](../../admin/settings/index.md)** — Administrator options and scheduler
 - 🛠️ **[Settings components](../../developer/frontend/components/features/settings/index.md)** — How this tab and its Onboarding list are built (for developers)

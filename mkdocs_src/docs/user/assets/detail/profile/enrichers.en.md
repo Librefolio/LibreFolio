@@ -89,7 +89,7 @@ the **Enrichers** window asks once, as for an asset that exists.
 !!! info "🔒 Turned off or not configured"
 
     The administrator can turn an enricher off for the whole instance
-    (**The Active Providers** in [Configuration: Accounts and Asset Search](../../../../admin/configuration_accounts.md)), and some enrichers need their
+    (**The Active Providers** in [Configuration: Accounts and Asset Search](../../../../admin/configuration_accounts/index.md)), and some enrichers need their
     settings before they can read. Such an enricher stays in the asset's list, drawn off and marked *not active on this
     instance* or *to configure*: the asset keeps its binding and its profile, but it is not read from that source.
     **Configure**, when you can change its settings, opens them over the window.

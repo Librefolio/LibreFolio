@@ -134,7 +134,7 @@ internal MkDocs slug **or** an external absolute URL:
 
 | Form | When | Localized |
 |---|---|---|
-| **Internal wiki slug** (recommended, the convention of every current plugin): an absolute `/mkdocs/...` path | Whenever you ship a page under `user/transactions/import/` | Yes: the frontend rewrites `/mkdocs/` → `/mkdocs/<lang>/` |
+| <span class="lf-recommended"></span>**Internal wiki slug** (recommended, the convention of every current plugin): an absolute `/mkdocs/...` path | Whenever you ship a page under `user/transactions/import/` | Yes: the frontend rewrites `/mkdocs/` → `/mkdocs/<lang>/` |
 | **External URL**: a full `https://...` link to a broker help page | Only when no internal page exists | No (opens in a new tab) |
 
 ```python

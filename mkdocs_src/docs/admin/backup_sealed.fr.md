@@ -161,7 +161,13 @@ Les règles :
 | ✅ Définie, utilisable | *Les sauvegardes du panneau de l'hébergeur sont scellées pour 1 clé : seule la clé privée ouvre leur mot de passe.* (ou *2 clés*) | `backup create --sealed` fonctionne |
 | ✅ Non définie, votre propre installation | *Aucun destinataire n'est défini pour les sauvegardes du panneau de l'hébergeur : le panneau reçoit des archives zip en clair.* | `backup create --sealed` s'arrête avec `❌ LIBREFOLIO_BACKUP_RECIPIENTS is not set: …` |
 | ❌ Non définie, instance exploitée par un hébergeur | *LIBREFOLIO_BACKUP_RECIPIENTS n'est pas définie : une instance gérée ne remet jamais une sauvegarde en clair à son panneau d'hébergement, dont les sauvegardes répondent 503 tant qu'elle n'est pas définie.* | Le serveur démarre quand même. `backup create --sealed` s'arrête comme dans la ligne précédente |
-| ❌ Définie, inutilisable | *LIBREFOLIO_BACKUP_RECIPIENTS ne peut pas être utilisée (…) : un ou deux destinataires age1…, séparés par une virgule. Les sauvegardes du panneau de l'hébergeur répondent 503 tant qu'elle n'est pas corrigée.* Entre parenthèses : `BACKUP_RECIPIENTS_INVALID` (ce n'est pas une clé `age1…`, ou un élément vide entre deux virgules), `BACKUP_RECIPIENTS_TOO_MANY` (plus de deux) ou `BACKUP_RECIPIENTS_DUPLICATE` (la même clé deux fois) | Le serveur démarre malgré tout. `backup create --sealed` s'arrête avec le même motif |
+| ❌ Définie, inutilisable | *LIBREFOLIO_BACKUP_RECIPIENTS ne peut pas être utilisée (…) : un ou deux destinataires age1…, séparés par une virgule. Les sauvegardes du panneau de l'hébergeur répondent 503 tant qu'elle n'est pas corrigée.* Le code entre parenthèses est sous le tableau | Le serveur démarre malgré tout. `backup create --sealed` s'arrête avec le même motif |
+
+Le code entre parenthèses d'une valeur inutilisable :
+
+- `BACKUP_RECIPIENTS_INVALID` : ce n'est pas une clé `age1…`, ou un élément vide entre deux virgules ;
+- `BACKUP_RECIPIENTS_TOO_MANY` : plus de deux clés ;
+- `BACKUP_RECIPIENTS_DUPLICATE` : la même clé deux fois.
 
 Les messages ne citent jamais la valeur : une clé privée collée par erreur ne se retrouve pas dans un journal.
 
@@ -227,10 +233,13 @@ Chaque commande affiche `🔏 Sealed backup <path>: its password opened with <ke
 
 - 🔎 Une sauvegarde scellée est reconnue par son contenu, quel que soit son nom.
 - 💽 `backup.lfbk` est d'abord copié dans un dossier privé du dossier temporaire du système, supprimé à la fin : il faut y prévoir environ la taille du `.tar`.
-- 🐳 Avec Docker, le fichier de clé est lu avant que la commande ne passe à l'utilisateur du serveur, comme un fichier de mot de passe : un secret Docker fonctionne. Toutefois, une restauration sur le serveur y place la clé privée pendant un moment : retirez-la une fois la restauration confirmée, ou ouvrez la sauvegarde à la main sur votre ordinateur et n'envoyez que `backup.lfbk` et son mot de passe.
+- 🐳 Avec Docker, le fichier de clé est lu avant que la commande ne passe à l'utilisateur du serveur, comme un fichier de mot de passe : un secret Docker fonctionne.
+- 🧹 Toutefois, une restauration sur le serveur y place la clé privée pendant un moment : retirez-la une fois la restauration confirmée, ou ouvrez la sauvegarde à la main sur votre ordinateur et n'envoyez que `backup.lfbk` et son mot de passe.
 - ❌ Sans `--identity-file`, un `.tar` est refusé avec `sealed_backup_needs_key` ; avec `--identity-file`, toute autre archive est refusée. Les autres refus : [Ouvrir une sauvegarde scellée](backup_moving.md#sealed-problems).
 
-**Dans Paramètres › Administration › Sauvegarde.** La carte de restauration accepte un `.lfbk` et son mot de passe, pas le `.tar` (refusé avec `sealed_backup_needs_key`). Déballez le `.tar` et ouvrez le mot de passe sur votre ordinateur (étapes 1 et 2 de [Ouvrir une sauvegarde à la main](#sealed-by-hand)), puis choisissez `backup.lfbk` dans **Restaurer une archive** et collez le mot de passe lorsque la carte le demande ([Restaurer depuis Paramètres › Administration › Sauvegarde](backup_restore/restore_app.md#restore-settings)).
+**Dans Paramètres › Administration › Sauvegarde.** La carte de restauration accepte un `.lfbk` et son mot de passe, pas le `.tar` (refusé avec `sealed_backup_needs_key`).
+
+Déballez le `.tar` et ouvrez le mot de passe sur votre ordinateur (étapes 1 et 2 de [Ouvrir une sauvegarde à la main](#sealed-by-hand)), puis choisissez `backup.lfbk` dans **Restaurer une archive** et collez le mot de passe lorsque la carte le demande ([Restaurer depuis Paramètres › Administration › Sauvegarde](backup_restore/restore_app.md#restore-settings)).
 
 #### 🧰 Ouvrir une sauvegarde à la main {: #sealed-by-hand }
 
@@ -282,7 +291,11 @@ La commande se termine par `🔏 Sealed for 1 key: only the matching private key
 - ❌ `--sealed` ne s'utilise pas avec `--encrypt`, `--password-file`, `--password-stdin` ni `--recipient` : la commande s'arrête avant d'écrire quoi que ce soit. Une variable non définie ou inutilisable l'arrête aussi, avec le motif.
 - 🧪 De temps en temps, ouvrez une sauvegarde récente avec la clé privée ([Ouvrir une sauvegarde scellée](#sealed-open)) : un sceau que personne n'a ouvert est un sceau que personne n'a testé.
 
-**Avec restic ou Backrest.** Cela corrige le point faible de [Sauvegardes avec restic ou Backrest](backup_restore/off_server.md#restic) : restic a son mot de passe sur le serveur, mais un dépôt de fichiers `.tar` scellés ne lui donne rien à ouvrir. Utilisez la recette de cette section avec `backup create --sealed --output /var/backups/librefolio/` à la place de `backup create --output …` ; le chiffrement de restic reste comme seconde couche. Deux nuits se présentent différemment pour restic : prévoyez l'espace du dépôt pour les copies que vous conservez. Pour restaurer, `restic restore latest --target /tmp/librefolio-check`, puis [ouvrez le `.tar`](#sealed-open) là où se trouve la clé privée.
+**Avec restic ou Backrest.** Cela corrige le point faible de [Sauvegardes avec restic ou Backrest](backup_restore/off_server.md#restic) : restic a son mot de passe sur le serveur, mais un dépôt de fichiers `.tar` scellés ne lui donne rien à ouvrir.
+
+Utilisez la recette de cette section avec `backup create --sealed --output /var/backups/librefolio/` à la place de `backup create --output …` ; le chiffrement de restic reste comme seconde couche.
+
+Deux nuits se présentent différemment pour restic : prévoyez l'espace du dépôt pour les copies que vous conservez. Pour restaurer, `restic restore latest --target /tmp/librefolio-check`, puis [ouvrez le `.tar`](#sealed-open) là où se trouve la clé privée.
 
 ---
 
@@ -290,3 +303,10 @@ La commande se termine par `🔏 Sealed for 1 key: only the matching private key
 
 - 📄 **[Sauvegarde, restauration et déplacement de votre instance](backup_restore/index.md)** — Ce que contient une sauvegarde, faire une sauvegarde, sauvegardes sécurisées, …
 - 📄 **[Sauvegardes : déplacement et dépannage](backup_moving.md)** — Ramener votre LibreFolio chez vous, quand quelque chose ne va pas
+
+---
+
+<nav class="lf-step-nav" markdown>
+[← Vue d'ensemble](backup_restore/index.md){ .lf-step-nav__prev }
+[2. Vérifier une sauvegarde →](backup_restore/check.md){ .lf-step-nav__next }
+</nav>

@@ -3,6 +3,11 @@
 **Borsa Italiana** is the Milan stock exchange, run by Euronext. This provider reads prices, price
 history and instrument details from its public website — no account or API key needed.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="provider-borsa-italiana" alt="The Provider section of the asset dialog with Borsa Italiana chosen"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ## 🔍 What It Offers
 
 - **Current price**: the last market price. For a mutual fund, its NAV — only when it is dated
@@ -80,7 +85,7 @@ you choose.
 
 It is a personal setting: it changes only your own searches, never a price or an asset you already
 have, and the **Language** of an asset you set up by hand stays yours to pick. See
-[Plugin Settings](../../settings/plugins.md#search-preferences).
+[Plugin Settings](../../settings/plugins/search-preferences.md#search-preferences).
 
 ## 🧾 Mutual Funds and NAV
 
@@ -103,5 +108,5 @@ the fund's page shows it.
 - 📋 **[Assets Overview](../index.md)** — Manage your asset library
 - 🏦 **[Asset Providers](./index.md)** — Other data sources
 - 📡 **[justETF](./justetf.md)** — Alternative source for ETF data
-- 🧩 **[Plugin Settings](../../settings/plugins.md)** — Your preferred language in search
+- 🧩 **[Plugin Settings](../../settings/plugins/index.md)** — Your preferred language in search
 - 🛠️ **For developers: [Borsa Italiana Provider](../../../developer/backend/assets/provider_borsa_italiana.md)** — Requests, page parsing and field mapping

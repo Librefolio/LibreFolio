@@ -64,7 +64,7 @@ the map from the `price_history` rows it already loads, with no extra query.
 The Growth chart asks for candles lazily, when the user switches to the P&L **Candles** submode and no candles are
 loaded yet, on the Dashboard or a broker page ([Portfolio Growth Chart](../../../user/dashboard/charts/growth.md)). A failed request is
 asked again at most three times, 2, 4 and 8 s later
-([Lazy sections after a failure](../../frontend/state/domain-state.md#lazy-report-retry)).
+([Lazy sections after a failure](../../frontend/state/domain-state/lazy-retry.md#lazy-report-retry)).
 
 **One synthetic P&L candle per day:**
 

@@ -46,7 +46,7 @@ Per esportare l'estratto conto delle tue transazioni da Coinbase:
 
 ## ⚠️ Limiti {: #limits }
 
-- **La commissione conta due volte.** L'importo di un acquisto o di una vendita è la colonna `Total (inclusive of fees and/or spread)`, che include già la commissione, e la colonna `Fees and/or Spread` viene importata anche come riga **Commissione** separata. L'importatore non collega le due, quindi la tua liquidità risulta più bassa di quella di Coinbase della somma di queste commissioni. Dopo l'importazione, elimina le righe **Commissione**, oppure imposta l'importo di ogni operazione al suo `Subtotal` e tieni la commissione, [collegata all'operazione](../form.md).
+- **La commissione conta due volte.** L'importo di un acquisto o di una vendita è la colonna `Total (inclusive of fees and/or spread)`, che include già la commissione, e la colonna `Fees and/or Spread` viene importata anche come riga **Commissione** separata. L'importatore non collega le due, quindi la tua liquidità risulta più bassa di quella di Coinbase della somma di queste commissioni. Dopo l'importazione, elimina le righe **Commissione**, oppure imposta l'importo di ogni operazione al suo `Subtotal` e tieni la commissione, [collegata all'operazione](../form.md#linked-charges).
 
 ## 🔗 Riferimento per Sviluppatori
 

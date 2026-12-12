@@ -2,7 +2,7 @@
 
 ## 📬 Verified Email Changes {: #email-change-verified }
 
-With email working **and** a usable `LIBREFOLIO_PUBLIC_URL` ([Emails with a Link](public_url.md#public-url)) — the very condition that **Email** shows as «links ready» — a new address typed in [Profile](../../user/settings/profile.md#email-change-verified) does not change the account. The change waits for a link sent to the new address, and the account keeps its address and its sessions until it is clicked.
+With email working **and** a usable `LIBREFOLIO_PUBLIC_URL` ([Emails with a Link](public_url.md#public-url)) — the very condition that **Email** shows as «links ready» — a new address typed in [Profile](../../user/settings/profile/email-change.md#email-change-verified) does not change the account. The change waits for a link sent to the new address, and the account keeps its address and its sessions until it is clicked.
 
 ```mermaid
 flowchart TD
@@ -52,7 +52,7 @@ Not reserved while it waits. If another account takes it first, the link stops w
 - **Per account**: 5 confirmation emails an hour, and «Send again» not within 60 seconds of the last one.
 - **Per new mailbox**: 3 an hour, however the address is written ([Forgotten Passwords](forgot_password.md#forgot-password)).
 - **Per old mailbox**: 3 notices «a change was requested» an hour, apart from the notices of a completed change.
-- The [hourly limit](../email.md) of the instance.
+- The [hourly limit](../email/index.md) of the instance.
 
 Past a limit the request is refused (`429`, with the wait) and nothing is written.
 
@@ -68,7 +68,7 @@ Unchanged: it cannot change its address from Profile, and the host's change is c
 
 ## 🔔 Email Address Changes {: #email-change-notice }
 
-When the email address of an account has changed, in [Profile](../../user/settings/profile.md), LibreFolio writes two short emails, in the account's language: a **notice** to the address the account had **before**, and a **confirmation** to the **new** address, which is now the account's. When the change waited for a [confirmation](#email-change-verified), these two go once it is clicked.
+When the email address of an account has changed, in [Profile](../../user/settings/profile/index.md), LibreFolio writes two short emails, in the account's language: a **notice** to the address the account had **before**, and a **confirmation** to the **new** address, which is now the account's. When the change waited for a [confirmation](#email-change-verified), these two go once it is clicked.
 
 ```mermaid
 ---
@@ -92,7 +92,7 @@ flowchart TD
 | | The notice and the confirmation |
 | --- | --- |
 | **Recipients** | The notice to the old address, then the confirmation to the new one. Each goes on its own: if one cannot leave, the other still does, and neither undoes the change. |
-| **What they do not say** | The notice shows nothing of the new address, not even the domain; the confirmation nothing of the old one. Neither has the username: both open with a plain «Hello,» ([Security Notes](../email_troubleshooting.md#security)). |
+| **What they do not say** | The notice shows nothing of the new address, not even the domain; the confirmation nothing of the old one. Neither has the username: both open with a plain «Hello,» ([Security Notes](../email_troubleshooting/security.md#security)). |
 | **What the notice says** | That the address changed. If the owner did not make the change, someone may be using their account: they must change the password at once if they still can, and tell you. No link. |
 | **What the confirmation says** | That this address is now the account's: it signs in with it and gets its emails there. Whoever has no account on the instance is told that someone typed the address by mistake, and to tell you. No link. |
 | **Instance name** | The host of `LIBREFOLIO_PUBLIC_URL`, with its port if it has one, or «LibreFolio» when the variable is not set or cannot be used: with no link, the notice does not need it. |

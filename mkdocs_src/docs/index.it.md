@@ -130,7 +130,7 @@ description: Liberi di capire, liberi di agire. LibreFolio riunisce tutti i tuoi
             <p class="lf-dl-versions__title">Download per versione</p>
             <ol aria-label="Download per versione, dalla più recente"></ol>
           </div>
-          <p class="lf-dl-stats__as-of"><span data-as-of="Immagine Docker, conteggio di GitHub · {date}"></span> · <a href="https://github.com/Librefolio/LibreFolio/tree/stats" target="_blank" rel="noopener noreferrer">dettagli</a></p>
+          <p class="lf-dl-stats__as-of"><span data-as-of="Download da GitHub al {date}"></span> · <a href="https://github.com/Librefolio/LibreFolio/tree/stats" target="_blank" rel="noopener noreferrer">dettagli</a></p>
         </div>
         <style>
           .lf-quick-install-update {

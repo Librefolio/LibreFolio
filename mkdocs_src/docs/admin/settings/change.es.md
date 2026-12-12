@@ -1,5 +1,7 @@
 # ✏️ Cambiar una configuración {: #change-a-setting }
 
+Cada configuración de la pestaña se cambia de la misma manera: desbloquea la pestaña, edita, guarda.
+
 ---
 
 ## 🔓 1. Desbloquear la pestaña {: #1-unlock-the-tab }
@@ -8,7 +10,7 @@
 Haz clic en el **icono de candado** (🔒) de la cabecera.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="settings" data-name="global-settings" alt="Configuración global" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="settings" data-name="global-settings" alt="Configuración global, pestaña bloqueada: las categorías a la izquierda, cada configuración con su valor, después el estado del planificador, su programación y las cachés del servidor" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 ---

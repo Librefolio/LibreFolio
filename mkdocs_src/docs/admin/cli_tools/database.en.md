@@ -41,7 +41,7 @@ pipenv run ./dev.py db check /path/to/copy/app.db
 - 📄 Without a path, the commands use the configured database. A path names another SQLite file: a relative one starts at the project root, whatever folder you run the command from. The file must exist, except for `db upgrade`, which creates it (folder included) and brings it up to date.
 - 🐳 **In Docker**, the path is inside the container: `LibreFolio-data/` is `/app/backend/data/prod-docker`, the database is `sqlite/app.db` in it.
     - `db current`, `db check` and `db currencies`: server running, `docker compose exec librefolio python dev.py db current <path>`.
-    - `db upgrade` and `db downgrade`: server stopped (`docker compose stop librefolio`), then a one-off container, `docker compose run --rm librefolio python dev.py db upgrade <path>` ([details](../docker_advanced.md#docker-exec)).
+    - `db upgrade` and `db downgrade`: server stopped (`docker compose stop librefolio`), then a one-off container, `docker compose run --rm librefolio python dev.py db upgrade <path>` ([details](../docker_advanced/commands.md#docker-exec)).
 
 ---
 

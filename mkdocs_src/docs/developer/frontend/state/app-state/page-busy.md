@@ -77,7 +77,7 @@ $effect(() => {
   `reloadAfterPriceCatchUp()` of `PortfolioView` calls `loadAll()` without a token;
 - the other views on screen (the risk controller, the lots panel, the Assets and FX pages), which reload the same way
   through `onPricesCaughtUp()`, and the risk controller's own sync, `handleSynced()`. See
-  [How a page uses the cache](../domain-state.md#how-a-page-uses-the-cache);
+  [How a page uses the cache](../domain-state/page-cache.md#how-a-page-uses-the-cache);
 - the reload after a sync on an asset's page: `handlePageSyncComplete()` and `handleFxPairCreationSynced()` call
   `handleRefresh()` without a token.
 
@@ -95,7 +95,7 @@ on that view asks for them again at once.
 - After the user's period, currency, scope or Refresh the page is busy, so that load takes a token of its own and the
   button waits for it too.
 - After a background reload the page is idle: the load runs without a token, and the button stays still.
-- A retry after a failed load ([Lazy sections after a failure](../domain-state.md#lazy-report-retry)) calls the same
+- A retry after a failed load ([Lazy sections after a failure](../domain-state/lazy-retry.md#lazy-report-retry)) calls the same
   `join` seconds after the failure, on a page normally idle by then: no token.
 - The Δ over the range on an asset's or an FX pair's page joins too. It waits under the user's Refresh, a change of
   period and, on an asset's page, a change of asset or the first load; after a sync it runs without a token.
@@ -158,7 +158,7 @@ The two Tools buttons are also disabled while their own load runs or the user is
 it follows the page's own loading flags, not the tokens, and it is what `waitForSettled()`
 (`frontend/e2e/fixtures/app-events.ts`) waits on. After a price catch-up both stay `false`: the button because the
 reload holds no token, the root because the shared view runs it as `loadAll(false, false, {background: true})`
-(step 5 of [How a page uses the cache](../domain-state.md#how-a-page-uses-the-cache)). The Dashboard and the broker
+(step 5 of [How a page uses the cache](../domain-state/page-cache.md#how-a-page-uses-the-cache)). The Dashboard and the broker
 detail share the root of `PortfolioView`.
 
 ---

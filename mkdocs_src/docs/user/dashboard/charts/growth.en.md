@@ -36,7 +36,7 @@ actually earned ([P&L view](pnl.md)).
 | **Returns** (area) | Returns held as cash (dividends, interest, realized gains not yet reinvested, exchange-rate gains on cash you hold in another currency) |
 | **Capital** (area) | Deposits not yet invested, held as cash |
 | **[Net Asset Value](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)** (line) | Total portfolio value at current market prices |
-| **[Deposited Capital](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md)** (dashed line) | Net external capital contributed over time |
+| **[Deposited Capital](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)** (dashed line) | Net external capital contributed over time |
 
 **The gap between the two lines is your Total P&L**: every gain ever made (unrealized, realized, interest, dividends,
 and exchange-rate gains or losses on cash held in another currency) minus fees and taxes. The tooltip gives it in
@@ -50,7 +50,7 @@ and **Capital**.
 - **Money sent to a broker outside the view** leaves **Capital** first, then **Returns**, as a withdrawal does. The
   same goes, in every view, for the half of a transfer whose other half was deleted or unlinked.
 
-🔗 **Theory**: [Deposited Capital & Total P&L](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md) · [Cash Decomposition](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md#three-pool-cash-model)
+🔗 **Theory**: [Deposited Capital & Total P&L](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md) · [Cash Decomposition](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/cash-pools.md#three-pool-cash-model)
 
 ---
 
@@ -104,7 +104,7 @@ that day. Where a chart shows weeks or months, the points are not steps, so **St
 
 - 💰 **[KPI Cards](../kpi-cards.md)** — Net Worth, Period P&L, Returns
 - 💼 **[NAV / Net Worth](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md)**
-- 💸 **[Deposited Capital & Total P&L](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md)**
+- 💸 **[Deposited Capital & Total P&L](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md)**
 - 📈 **[TWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md)** · **[MWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)** · **[Timing Effect](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/timing-effect.md)**
 - 🛠️ **[Chart internals](../../../developer/frontend/components/charts/index.md)** — for developers: how these charts are built
 

@@ -167,7 +167,7 @@
 | [[F-059]] | Provider Registry Pattern (auto-discovery via decorator) | backend | `implemented` | [`dev/arch/patterns/registry_pattern.md`](developer/architecture/patterns/registry_pattern.md) |
 | [[F-060]] | Thread Isolation for Providers | backend | `implemented` | [`dev/arch/overview.md`](developer/architecture/overview/index.md) |
 | [[F-061]] | 5-layer Provider Cache | backend | `implemented` | — |
-| [[F-062]] | Docker Single-Image Deploy | infra | `documented` | `admin/docker_advanced.en.md` |
+| [[F-062]] | Docker Single-Image Deploy | infra | `documented` | `admin/docker_advanced/index.en.md` |
 | [[F-063]] | dev.py CLI (single entry point) | infra | `documented` | `admin/cli_tools/index.en.md` |
 | [[F-064]] | Data Separation prod/test (isolated SQLite) | backend | `implemented` | [`dev/arch/database/index.md`](developer/architecture/database/index.md) |
 | [[F-065]] | JWT Cookie Auth (stateless, multi-worker) | backend | `implemented` | — |

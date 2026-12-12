@@ -18,7 +18,7 @@
     },
     "platform.client_address": {
       "kind": "guide",
-      "path": "admin/connection_proxy/#untrusted-proxy"
+      "path": "admin/connection_proxy/untrusted_proxy/#untrusted-proxy"
     },
     "platform.frame_protection": {
       "kind": "guide",
@@ -56,22 +56,22 @@
     },
     "accounts.login_limit": {
       "kind": "guide",
-      "path": "admin/configuration_accounts/#login-limit"
+      "path": "admin/configuration_accounts/login_limit/#login-limit"
     },
     "accounts.owner_email_change": {
       "kind": "support"
     },
     "email.smtp": {
       "kind": "guide",
-      "path": "admin/email/#variables"
+      "path": "admin/configuration/email/#variables"
     },
     "email.smtp_encryption": {
       "kind": "guide",
-      "path": "admin/email/#encryption-modes"
+      "path": "admin/configuration/email/#encryption-modes"
     },
     "email.links": {
       "kind": "guide",
-      "path": "admin/email/#links-check"
+      "path": "admin/email/email_tab/#links-check"
     },
     "platform.plugin_secrets": {
       "kind": "guide",

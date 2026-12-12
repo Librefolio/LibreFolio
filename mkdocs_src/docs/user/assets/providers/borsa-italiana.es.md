@@ -2,6 +2,11 @@
 
 **Borsa Italiana** es la bolsa de Milán, gestionada por Euronext. Este proveedor lee los precios, el historial de precios y los detalles de los instrumentos desde su sitio web público — no se necesita cuenta ni clave de API.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="provider-borsa-italiana" alt="La sección Proveedor de la ventana del activo con Borsa Italiana elegido"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ## 🔍 Qué ofrece
 
 - **Precio actual**: el último precio de mercado. Para un fondo de inversión, su NAV — solo cuando su fecha es hoy.
@@ -51,7 +56,7 @@ Cubre lo que Borsa Italiana incluye en su listado — acciones italianas, ETF y 
 
 ¿Siempre eliges el mismo idioma en las búsquedas? Elígelo una vez como **Idioma preferido**, en la sección **Borsa Italiana** de **Configuración › Plugins**, o con **Configurar** junto al proveedor en el diálogo del activo. Tus búsquedas mostrarán entonces cada instrumento una sola vez, 🇮🇹 italiano o 🇬🇧 inglés. La opción **Ambos idiomas**, la predeterminada, muestra ambos, italiano primero. La búsqueda en el sitio web funciona igual, elijas lo que elijas.
 
-Es una configuración personal: solo afecta a tus propias búsquedas, nunca un precio ni un activo que ya tengas, y el **Idioma** de un activo que configures manualmente sigue siendo elección tuya. Consulta [Configuración de plugins](../../settings/plugins.md#search-preferences).
+Es una configuración personal: solo afecta a tus propias búsquedas, nunca un precio ni un activo que ya tengas, y el **Idioma** de un activo que configures manualmente sigue siendo elección tuya. Consulta [Configuración de plugins](../../settings/plugins/search-preferences.md#search-preferences).
 
 ## 🧾 Fondos de inversión y NAV
 
@@ -69,5 +74,5 @@ El código del fondo se guarda en **Otros identificadores**; el ISIN real sigue 
 - 📋 **[Resumen de activos](../index.md)** — Gestiona tu biblioteca de activos
 - 🏦 **[Proveedores de activos](./index.md)** — Otras fuentes de datos
 - 📡 **[justETF](./justetf.md)** — Fuente alternativa para datos de ETF
-- 🧩 **[Configuración de plugins](../../settings/plugins.md)** — Tu idioma preferido en las búsquedas
+- 🧩 **[Configuración de plugins](../../settings/plugins/index.md)** — Tu idioma preferido en las búsquedas
 - 🛠️ **Para desarrolladores: [Proveedor de Borsa Italiana](../../../developer/backend/assets/provider_borsa_italiana.md)** — Solicitudes, análisis de páginas y mapeo de campos

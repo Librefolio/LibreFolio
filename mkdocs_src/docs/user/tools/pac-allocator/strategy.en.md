@@ -1,4 +1,4 @@
-# 🧠 Strategy and calculation
+# 🧠 4. Strategy and calculation
 
 The last steps say how much the plan may spend to get closer to the targets, check the draft and run the calculation.
 
@@ -89,6 +89,7 @@ but no longer describe the draft.
 
 ---
 
-## 🔗 Next
-
-- 📊 **[Reading the result](result.md)** — the outcome, the plan to follow and its proof
+<nav class="lf-step-nav" markdown>
+[← 3. FX (only when needed)](fx.md){ .lf-step-nav__prev }
+[5. Reading the result →](result.md){ .lf-step-nav__next }
+</nav>

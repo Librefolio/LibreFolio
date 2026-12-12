@@ -5,6 +5,10 @@ details such as the type or the sector. Each asset has at most one provider: pic
 **Search Online** result to connect it, or set it up yourself in **Provider Assignment** — see
 [Create & Edit](../create-edit/index.md).
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="search-premium" alt="The Add Asset window: Search Online for «sample world equity» with the chips of the providers that answered, two results from Borsa Italiana among the Premium sources, the non-premium sources folded below, then the asset details and Provider Assignment" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 <div class="grid cards" style="margin-top: 1.5rem; margin-bottom: 2rem;">
     <a href="yahoo-finance/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
         <div style="display: flex; align-items: center; gap: 0.75rem;">

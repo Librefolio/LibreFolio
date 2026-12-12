@@ -37,7 +37,7 @@ LibreFolio importa el **Extracto de cuenta** de DEGIRO: el CSV que registra cada
 
 Los importes se importan tal como los reporta DEGIRO, cada uno en la moneda de su propia fila.
 
-**Cargos vinculados a su operación.** Cada coste de una orden (sus comisiones e impuestos, que comparten el `Order Id` de la orden) está [vinculado](../form.md) a la compra o la venta de esa orden, nunca a la conversión de divisa de la orden. Un impuesto sobre un dividendo está vinculado al dividendo del mismo día y producto; cuando ese día tiene varios, al registrado a la misma hora. Una orden ejecutada en varias partes, un impuesto sin un dividendo concreto, las comisiones de conexión a la bolsa y los intereses que se te cobran siguen siendo una **Comisión** o un **Impuesto** propios. Cargos ya guardados sin vínculo: [Cargos de una importación](../linked-charges/index.md#import).
+**Gastos enlazados a su operación.** Cada coste de una orden (sus comisiones e impuestos, que comparten el `Order Id` de la orden) está [vinculado](../form.md#linked-charges) a la compra o la venta de esa orden, nunca a la conversión de divisa de la orden. Un impuesto sobre un dividendo está vinculado al dividendo del mismo día y producto; cuando ese día tiene varios, al registrado a la misma hora. Una orden ejecutada en varias partes, un impuesto sin un dividendo concreto, las comisiones de conexión a la bolsa y los intereses que se te cobran siguen siendo una **Comisión** o un **Impuesto** propios. Cargos ya guardados sin vínculo: [Cargos de una importación](../linked-charges/index.md#import).
 
 ### 💱 Conversiones de divisa
 

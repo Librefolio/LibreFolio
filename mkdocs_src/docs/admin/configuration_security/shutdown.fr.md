@@ -6,12 +6,27 @@ SIGINT venant de Ctrl+C).
 
 **Où :** dans le **fichier `.env`**.
 
-| Variable | Valeur par défaut | Ce qu'elle fait |
-| --- | --- | --- |
-| `LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS` | `8` | Le budget d'arrêt, en secondes : un nombre entier de `2` à `600`, ou `0` pour aucune limite. Une valeur inutilisable n'empêche pas le serveur de démarrer, contrairement aux [options principales](../configuration/index.md#main-options) : le journal indique `Shutdown budget setting cannot be used: the default applies`, et le budget reste à 8 secondes. |
-| `UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN` | 3/8 du budget | Combien de secondes uvicorn, le serveur web, attend les requêtes en cours : `3` avec le budget par défaut. L'image Docker et `./dev.py server` le calculent à partir du budget. Une valeur de votre cru l'emporte : gardez-la inférieure au budget, qui compte toujours pour l'arrêt complet. |
+## `LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS` {: #librefolio-shutdown-timeout-seconds }
 
-Le budget est consommé dans cet ordre :
+Le budget d'arrêt, en secondes. Augmentez-le en même temps que le délai du conteneur lui-même (avertissement ci-dessous).
+
+**Valeur par défaut**: `8`.
+
+Un nombre entier de `2` à `600`, ou `0` pour aucune limite. Une valeur inutilisable n'empêche pas le serveur de démarrer, contrairement aux
+[options principales](../configuration/index.md#main-options) : le journal indique
+`Shutdown budget setting cannot be used: the default applies`, et le budget reste à 8 secondes.
+
+## `UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN` {: #uvicorn-timeout-graceful-shutdown }
+
+Combien de secondes uvicorn, le serveur web, attend les requêtes en cours.
+
+**Valeur par défaut**: 3/8 du budget : `3` avec le budget par défaut.
+
+L'image Docker et `./dev.py server` le calculent à partir du budget. Une valeur de votre cru l'emporte : gardez-la inférieure au budget, qui compte toujours pour l'arrêt complet.
+
+## ⏱️ Comment le budget est consommé {: #budget }
+
+Dans cet ordre :
 
 1. **Les requêtes en cours** : le serveur web n'en accepte plus de nouvelles et accorde à celles déjà en cours 3/8 du
    budget, 3 secondes par défaut. Il annule ensuite celles qui sont encore en cours, comme un long import de courtier :

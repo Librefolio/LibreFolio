@@ -18,19 +18,81 @@ what it read and settle its doubts; nothing is saved until you press **Save All*
 
 ## 🧙 The Import Wizard Steps
 
-Four steps are always there; the others appear only when your files need them, and the progress
-bar shows only the steps of the current import.
+Four steps are always there; the others appear only when your files need them, and the progress bar shows only the
+steps of the current import. Each step page ends with a bar to the step before and the step after.
 
-| Step | When you see it |
-| :--- | :--- |
-| 1 · **[Upload](upload.md){: #wrong-broker }** | Always |
-| 2 · **[Select Files](select-files.md)** | Always |
-| 3 · **[Parse](parse.md)** | Always |
-| 🧬 **[Unify assets](extra-steps.md){: #only-when-needed }** | The same security appears under more than one name or code |
-| 🔧 **[Corrections](extra-steps.md)** | The importer recorded rows it could not fully understand |
-| 🧹 **[Duplicates](extra-steps.md)** | The same movement is in two of the files you import together |
-| 4 · **[Review](review.md){: #review }** | Always |
-| ⚖️ **[Align with the bank](review.md)** | Report sets only, when the bank's figures differ from LibreFolio's |
+### 📤 1 · Upload {: #wrong-broker }
+
+Drop your reports and assign each to its broker; a report uploaded before can be reused without this step.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="brokers" data-name="import-wizard-step1"
+         alt="Import Transactions at its Upload step, the first of Upload, Select Files, Parse and Review: the drop zone for the broker's reports and Next: Select Files">
+</div>
+
+→ **[Step 1: Upload](upload.md)**
+
+### 🗂️ 2 · Select Files
+
+Tick the reports to import, grouped by broker, and check the plugin that reads each one.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="brokers" data-name="import-wizard-step2"
+         alt="The Select Files step: one panel per broker, each with its uploaded report, the Plugin, Date and Status columns, and the Parse button">
+</div>
+
+→ **[Step 2: Select Files](select-files.md)**
+
+### 🧠 3 · Parse
+
+LibreFolio reads every row and sums up what it found: transactions, assets, issues and likely duplicates.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="brokers" data-name="import-wizard-step3"
+         alt="The Parse step after one file: the progress bar, the file's row with its counts, and the summary of transactions, assets to resolve, issues, fields to fill and likely duplicates">
+</div>
+
+→ **[Step 3: Parse](parse.md)**
+
+### 🧩 Steps Only When Needed {: #only-when-needed }
+
+**Unify assets** when the same security appears under more than one name or code, **Corrections** when the importer
+recorded rows it could not fully understand, **Duplicates** when the same movement is in two of the files you import
+together.
+
+<div class="lf-screenshot-carousel" data-carousel="import-extra-steps" data-carousel-interval="3000" data-show-titles="true">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="brokers" data-name="import-wizard-assets-step" data-title="Unify assets"
+         alt="Import wizard — Unify Assets step with a proposed group">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="brokers" data-name="import-wizard-fix-step" data-title="Corrections"
+         alt="Import wizard — Corrections step with flagged rows">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="brokers" data-name="import-wizard-duplicates-step" data-title="Duplicates"
+         alt="Import wizard — Duplicates step with a cross-file pair">
+</div>
+
+→ **[Steps that appear only when needed](extra-steps.md)**
+
+### 📦 4 · Review {: #review }
+
+Match each security to your asset library, tick the rows to import, then **Import N transactions**.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="brokers" data-name="import-wizard-step4-resolution"
+         alt="The Review step with Resolve Assets open, 1 asset unresolved: a card per security read from the report, AAPL, TSLA and NVDA matched to an asset of the library, UNETF with an empty search field">
+</div>
+
+→ **[Step 4: Review](review.md)**
+
+### ⚖️ Align with the Bank, When Needed
+
+For a bank whose files state its balances, LibreFolio compares them with what it will hold and proposes the
+corrections.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="brokers" data-name="import-wizard-gapfix-step"
+         alt="Align with the bank for a Danske Bank set: the Starting point, After the gap and End-of-period check cards above two gap_fix corrections, a Deposit and a Withdrawal">
+</div>
+
+→ **[Align with the bank](align-with-the-bank.md)**
 
 ---
 

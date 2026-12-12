@@ -11,12 +11,20 @@
     | **Docker, serveur arrêté** | Même terminal | `docker compose stop librefolio`, puis `docker compose run --rm librefolio python dev.py <command>` (conteneur ponctuel), puis `docker compose start librefolio` |
 
     - Il n’y a pas de `pipenv run` dans le conteneur : l’image installe les dépendances globalement.
-    - `docker compose exec` exécute la commande en tant que root. Depuis une copie des sources, `./dev.py docker exec <command>` l’exécute à la place en tant qu’utilisateur du serveur ([détails](../docker_advanced.md#docker-exec)).
+    - `docker compose exec` exécute la commande en tant que root. Depuis une copie des sources, `./dev.py docker exec <command>` l’exécute à la place en tant qu’utilisateur du serveur ([détails](../docker_advanced/commands.md#docker-exec)).
     - Les commandes `user`, `db current`, `db check`, `db currencies`, `backup create`, `backup inspect`, `backup restore`, `backup decrypt` et `backup pending` fonctionnent dans l’image ([Sauvegarder avec Docker](../cli_backup/docker.md#backup-docker)). `db upgrade` et `db downgrade` nécessitent l’arrêt du serveur, donc la troisième forme ([Appliquer les migrations](database.md#apply-migrations)). Les commandes de développement telles que `test` ne font pas partie de l’image.
 
 !!! info "📚 Ce guide est réparti sur plusieurs pages"
 
-    Outre cette page : [Outils d’administration en ligne de commande : sauvegardes](../cli_backup/index.md), [Utilisateurs en ligne de commande](../users/command_line.md).
+    | Page | Commandes |
+    | --- | --- |
+    | [Démarrer le serveur](server.md) | `server` et ses options |
+    | [Maintenir la base de données](database.md) | `db upgrade`, `db current`, `db check`, `db currencies`, `user init-settings`, `db create-clean` |
+    | [Utilisateurs en ligne de commande](../users/command_line/index.md) | `user …` : comptes, invitations, liens de réinitialisation |
+    | [Outils d’administration en ligne de commande : sauvegardes](../cli_backup/index.md) | `backup …` |
+
+    Ce sur quoi une mise à niveau peut s’arrêter : [Deux comptes avec la même adresse e-mail](email_case_conflict.md),
+    [Corrections post-migration](post_migration_fixes.md), [Codes de devise qui ne sont pas des codes ISO](currency_codes.md).
 
 ---
 

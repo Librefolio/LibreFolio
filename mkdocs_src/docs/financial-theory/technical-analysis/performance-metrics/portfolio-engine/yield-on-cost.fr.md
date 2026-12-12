@@ -195,6 +195,10 @@ Un revenu négatif n'est pas une entrée erronée, mais il ne laisse aucun rende
 
 Le YOC apparaît dans le tableau **Positions** partagé, utilisé à la fois par l'onglet Positions du Tableau de bord et par l'onglet Positions de chaque courtier :
 
+<div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="positions-yoc" alt="Positions — Rendement sur coût">
+</div>
+
 - visible par défaut immédiatement à côté de **Annualisé** ;
 - les valeurs disponibles, y compris le zéro exact, sont fixées à deux décimales ;
 - les valeurs positives n'ont pas de `+` initial ;

@@ -132,7 +132,7 @@ Copi testo semplice: un'intestazione breve (cosa è stato esportato, la data, il
 livello di dettaglio) e i tuoi dati in tabelle compatte. **Richiedi analisi** aggiunge il compito e le
 modalità di risposta attorno ai dati. Le istruzioni per l'AI sono in inglese, tranne i percorsi e le
 etichette di LibreFolio a cui può rimandarti, scritti nella lingua della tua interfaccia; la risposta arriva
-nella tua lingua. Ogni esportazione contiene la [nota legale](../settings/about.md#legal-notice) di
+nella tua lingua. Ogni esportazione contiene la [nota legale](../settings/about/index.md#legal-notice) di
 LibreFolio verso la fine, anch'essa in inglese e senza i suoi link. Segue solo una breve chiusura: con
 **Esporta dati**, come rispondere; con **Richiedi analisi**, la riga che chiede all'AI di rispondere nella
 lingua dell'interfaccia di LibreFolio e, nelle analisi con risposte brevi, la tua domanda subito prima di essa.

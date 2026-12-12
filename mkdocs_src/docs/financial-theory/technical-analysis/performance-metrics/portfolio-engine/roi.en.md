@@ -61,4 +61,4 @@ The window starts at the first lot-affecting transaction: BUY, SELL, ADJUSTMENT,
 
 ## ⚠️ The Flaw: Cash Flow Dilution
 
-Simple ROI is still sensitive to the amount and timing of capital added. If you add a large contribution after gains have already occurred, the ratio can fall even though market value did not. Use [Period P&L](period-pnl.md), [TWRR](twrr.md), and [MWRR](mwrr.md) to separate absolute profit, strategy return, and money-weighted investor return.
+Simple ROI is still sensitive to the amount and timing of capital added. If you add a large contribution after gains have already occurred, the ratio can fall even though market value did not. Use [Period P&L](period-pnl/index.md), [TWRR](twrr.md), and [MWRR](mwrr.md) to separate absolute profit, strategy return, and money-weighted investor return.

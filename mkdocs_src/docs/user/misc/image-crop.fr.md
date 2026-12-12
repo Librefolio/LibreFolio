@@ -6,7 +6,7 @@ Cadrez, faites pivoter et redimensionnez une image avant que LibreFolio ne l'enr
 
 ## 🎯 Quand apparaît-il ?
 
-- 👤 **Photo de profil** — dans **[Profil](../settings/profile.md)** ou sur la page d'accueil : dans le
+- 👤 **Photo de profil** — dans **[Profil](../settings/profile/index.md)** ou sur la page d'accueil : dans le
   sélecteur d'image, choisissez **Téléverser** et sélectionnez une image.
 - 🏦 **Icône de courtier** et 📈 **icône d'actif** — le même sélecteur, depuis le formulaire de courtier ou d'actif.
 - 📂 **Page Fichiers** — ajoutez des images à la liste de téléversement, puis cliquez sur le bouton ✏️ **Modifier** d'une image.

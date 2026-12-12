@@ -268,10 +268,15 @@ Importers without a label are built on real exports from users and cover their c
 
 ## 🗂️ Asset Mapping {: #asset-mapping }
 
-Each security in your report must be matched to an asset of your library. LibreFolio does it on
-its own when exactly one asset fits; for the others you pick the asset — or create it, filled in
-from the report — in the **Resolve Assets** panel of the [Review](how-to/review.md) step. Until
-then the row shows **✗ Unresolved** and the import waits.
+Each security in your report must be matched to an asset of your library. LibreFolio does it on its own when exactly
+one asset fits.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="brokers" data-name="import-wizard-step4-resolution" alt="The Resolve Assets panel of the Review step, 1 asset unresolved: a card per security read from the report, AAPL, TSLA and NVDA matched to an asset of the library, UNETF with an empty search field" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+For the others you pick the asset, or create it filled in from the report, in the **Resolve Assets** panel of the
+[Review](how-to/review.md) step. Until then the row shows **✗ Unresolved** and the import waits.
 
 ---
 
@@ -291,10 +296,14 @@ untick a row yourself.
 
 ## ⛔ Before the broker opening date {: #before-opening }
 
-If a broker has an **opening date**, rows dated before it cannot be imported; the opening day
-itself is fine. If the date is wrong, correct it from the
-[Review](how-to/review.md#opening-date) step and the rows are checked again. Whatever the opening date,
-transaction dates can go back as far as the year 1 and up to tomorrow: a row dated before 1900 asks for a confirmation (it is usually a typo), a row dated after tomorrow is refused when you save the imported rows, with a message such as *Date: Not after 2026-10-18*, when today is 17 October 2026.
+If a broker has an **opening date**, rows dated before it cannot be imported; the opening day itself is fine. If the
+date is wrong, correct it from the [Review](how-to/review.md#opening-date) step, and the rows are checked again.
+
+Whatever the opening date, transaction dates go from the year 1 to tomorrow:
+
+- a row dated before 1900 asks for a confirmation: it is usually a typo;
+- a row dated after tomorrow is refused when you save the imported rows, with a message such as *Date: Not after
+  2026-10-18* when today is 17 October 2026.
 
 ---
 

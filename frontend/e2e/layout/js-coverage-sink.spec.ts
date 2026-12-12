@@ -26,6 +26,12 @@
  *     counters alone of the files the sink knows in that build and that the test touched, the full object of every other
  *     (zeros included: an untouched file is still in the denominator), and in compare mode a full copy taken in the same
  *     synchronous run, so a timer that keeps counting cannot set the two forms apart.
+ *   - JCS-10 a page that leaves its document (`collectBeforeLeaving`): the hits of the document it leaves reach the sink
+ *     before it goes, the counters read are zeroed in the page so a document that stays is never counted twice, and the
+ *     undo puts the page's own calls back.
+ *   - JCS-11 the read is the collection's time: a read that does not answer within its budget is left behind and the call
+ *     goes on, and the time waited is reported (`spent`); JCS-12, in a run under `--coverage js`, the fixture adds that
+ *     time to the test's timeout, so a test that signs in and then opens its page is not charged the worker's first read.
  *   - JCP-01 `scripts/js-coverage-probe.mjs timing` reads the stopwatch lines: per field n, mean, p50, p95, total, max.
  *   - JCP-02 `scripts/js-coverage-probe.mjs compare` says whether two directories of worker files hold the same coverage:
  *     files on one side only, files whose maps or counters differ, and those that differ only by istanbul's fold.
@@ -37,7 +43,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {expect, test} from '../fixtures/playwright';
-import {WorkerCoverageSink, counterArrays, payloadBytes, readCoverageInPage, timingEnabled, timingRecord, TimingLog, type CoveragePayload} from '../fixtures/js-coverage-sink';
+import {WorkerCoverageSink, collectBeforeLeaving, counterArrays, payloadBytes, readCoverageInPage, timingEnabled, timingRecord, TimingLog, type CoveragePayload} from '../fixtures/js-coverage-sink';
 
 /** istanbul-lib-coverage, from the same `node_modules` the sink and the report load it from: the reference of every case. */
 const libCoverage = createRequire(import.meta.url)('istanbul-lib-coverage') as {
@@ -408,6 +414,74 @@ test.describe('JCS, the page side (step 3.8): counters alone for what the worker
             const full = (read!.full as Record<string, {s: Record<string, number>}>)['/fake/a.ts'];
             expect(light.s[0], `read ${i}`).toBe(full.s['0']);
         }
+    });
+
+    test('JCS-10 a page read before it leaves its document: its hits reach the sink, zeroed in the page, never counted twice', async ({page}) => {
+        const sink = new WorkerCoverageSink(join(dir, 'e2e-raw'), 0, process.pid, 100);
+        const collect = async (target: typeof page) => {
+            const read = await target.evaluate(readCoverageInPage, {known: sink.knownHashes(), compare: false, reset: true});
+            if (read) await sink.addLight(read.light);
+        };
+        const counters = () => page.evaluate(() => (window as unknown as {__coverage__?: Record<string, {s: Record<string, number>; f: Record<string, number>; b: Record<string, number[]>}>}).__coverage__?.['/fake/a.ts']);
+        const first = module('/fake/a.ts', 'ha', {s: [1, 0, 2], f: [1], b: [[0, 1]]});
+        const second = module('/fake/a.ts', 'ha', {s: [0, 3, 0], f: [2], b: [[1, 0]]});
+        const ownGoto = Object.hasOwn(page, 'goto');
+        await blankWith(page, first);
+
+        const undo = collectBeforeLeaving(page, collect);
+        try {
+            // A document that goes: what it counted reaches the sink first — the case of a test whose fixture unmounts the app
+            // (a navigation: `setContent` on about:blank rewrites the same document, and its window keeps the counters)
+            await page.goto('data:text/html,<p>the next document</p>');
+            expect(await counters(), 'precondition: the new document has no counters of its own').toBeUndefined();
+            expect(await written(sink), 'the hits of the document that went are in the sum').toEqual(oldPath(first));
+
+            // A document that stays after a read (a call that turned out to keep it): the read zeroed its counters, so the
+            // teardown's read adds only what came after it
+            await page.evaluate((value) => {
+                (window as unknown as {__coverage__: unknown}).__coverage__ = value;
+            }, second);
+            await collect(page);
+            expect(await counters(), 'the counters read are zero in the page').toMatchObject({s: {'0': 0, '1': 0, '2': 0}, f: {'0': 0}, b: {'0': [0, 0]}});
+            const teardown = await page.evaluate(readCoverageInPage, {known: sink.knownHashes(), compare: false});
+            expect(teardown, 'nothing new since: the teardown read sends nothing').toEqual({light: {}});
+            expect(await written(sink), 'each hit once: the first document, then the second').toEqual(oldPath(first, second));
+        } finally {
+            undo();
+        }
+        expect(Object.hasOwn(page, 'goto'), 'the undo puts the page’s own call back').toBe(ownGoto);
+    });
+
+    test('JCS-11 a read that does not answer within its budget is left behind: the call goes on, and the wait is reported', async ({page}) => {
+        const waits: number[] = [];
+        let reads = 0;
+        const undo = collectBeforeLeaving(
+            page,
+            () => {
+                reads += 1;
+                return new Promise<void>(() => {}); // a read that never answers: a page stuck in a navigation it was given
+            },
+            {budgetMs: 200, spent: (ms) => waits.push(ms)},
+        );
+        try {
+            // A data: URL has no response: the call answers null, and the document shows that it went on
+            await page.goto('data:text/html,<p>reached</p>');
+            expect(await page.evaluate(() => document.body.textContent), 'the call went on: the navigation happened').toBe('reached');
+        } finally {
+            undo();
+        }
+        expect(reads, 'the collection was asked once, before the call').toBe(1);
+        expect(waits, 'one wait reported').toHaveLength(1);
+        expect(waits[0], 'the wait is the budget, not the read: at least 200 ms, far from forever').toBeGreaterThanOrEqual(190);
+        expect(waits[0]).toBeLessThan(10_000);
+    });
+
+    test('JCS-12 under JS coverage the fixture adds the read before a navigation to the test’s timeout', async ({page}) => {
+        test.skip(process.env.COVERAGE_JS !== '1', 'The jsCoverage fixture reads before a navigation only in a run under --coverage js');
+        await blankWith(page, module('/fake/a.ts', 'ha', {s: [1, 0, 0], f: [1], b: [[1, 0]]}));
+        const before = test.info().timeout;
+        await page.goto('data:text/html,<p>next</p>');
+        expect(test.info().timeout, 'the read of the document left is the collection’s time: the timeout grew by it').toBeGreaterThan(before);
     });
 });
 

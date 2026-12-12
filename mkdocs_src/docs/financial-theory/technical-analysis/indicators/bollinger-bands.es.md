@@ -8,6 +8,13 @@ Las Bandas de Bollinger miden dinámicamente la **volatilidad** y dibujan una "v
 
 Cuando las bandas se ensanchan, el mercado es volátil; cuando se comprimen, una ruptura es inminente. Un precio que toca la banda superior señala exuberancia estadística; tocar la banda inferior señala una caída anormal.
 
+En el gráfico del activo, las bandas se dibujan sobre el precio:
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-bollinger" alt="Gráfico del activo con las Bandas de Bollinger"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ---
 
 ## 🔢 Fórmulas Matemáticas

@@ -8,6 +8,13 @@ L'EMA suit la **tendance** en lissant le bruit des prix d'une séance à l'autre
 
 Les traders superposent des EMA de différentes périodes sur un graphique de prix : lorsqu'une EMA de courte période croise *au-dessus* d'une EMA de longue période, cela signale un élan haussier (un « golden cross ») ; le croisement inverse signale un ralentissement (un « death cross »).
 
+Sur le graphique de l’actif, l’EMA est tracée au-dessus du prix, dans le même volet :
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-ema" alt="Graphique de l’actif avec une superposition EMA"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ---
 
 ## 🔢 Formule mathématique

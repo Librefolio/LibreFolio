@@ -3,6 +3,10 @@
 Un proveedor mantiene actualizados los precios de un activo por ti: el precio de hoy, su historial y, en algunos casos, detalles como el tipo o el sector. Cada activo tiene como máximo un proveedor: elige un resultado de **Búsqueda en línea** para conectarlo, o configúralo tú mismo en **Asignación de proveedor** — consulta
 [Crear y editar](../create-edit/index.md).
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="search-premium" alt="La ventana Agregar Activo: Buscar en Línea «sample world equity» con los chips de los proveedores que respondieron, dos resultados de Borsa Italiana entre las fuentes Premium, las fuentes no premium plegadas debajo, y después los detalles del activo y la Asignación de Proveedor" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 <div class="grid cards" style="margin-top: 1.5rem; margin-bottom: 2rem;">
     <a href="yahoo-finance/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
         <div style="display: flex; align-items: center; gap: 0.75rem;">

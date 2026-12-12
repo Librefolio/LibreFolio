@@ -22,7 +22,7 @@ Guarda el archivo e impórtalo en LibreFolio. Si eliges CSV, no lo abras ni lo v
 
 - Compatible con operaciones de acciones, bonos y ETF, dividendos, impuestos (*ritenute fiscali*) y comisiones de transacción.
 - También importa cupones de bonos (*Cedola*) como **Interés**, filas *Coupon* como **Dividendo**, ingresos (*Conferimento*, *Bonifico*) como **Depósito** y retiradas (*Prelievo*) como **Retiro**.
-- **Cargos vinculados a su operación.** Cada cargo se [vincula](../form.md) a la única fila por la que se pagó:
+- **Gastos enlazados a su operación.** Cada cargo se [vincula](../form.md#linked-charges) a la única fila por la que se pagó:
     - una comisión (*Commissioni*) o una tasa Tobin, a la compra o venta con la misma referencia de orden (*Riferimento ordine*);
     - una retención con etiqueta «Rit.…» y referencia de orden, como «Rit. etf», a la venta de esa orden;
     - una retención con etiqueta «Rit.…» sin referencia de orden, como «Rit.cedola obb.» o «Rit.provento etf», al dividendo o cupón de la misma fecha y el mismo valor.

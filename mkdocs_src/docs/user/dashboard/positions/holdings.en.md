@@ -3,6 +3,10 @@
 What do you own on the end date, and how is each position doing? **Portfolio** lists one row per asset and broker,
 the largest value first.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="positions-holdings-table" alt="The Positions tab on Portfolio, table view: one row per asset and broker with its value, weight, P&L and yield columns" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 At the bottom, in italics, come the positions you **sold out inside the period**. They have no value, weight or
 yield, but you can tick them to draw their line in the [chart](return-chart.md), and they have the usual row actions.
 
@@ -56,6 +60,10 @@ yield, but you can tick them to draw their line in the [chart](return-chart.md),
 
 How much income does each unit pay you, compared with what it cost? **YOC** compares the dividends and interest each
 unit received over the **last 365 days** with its average purchase price.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="positions-yoc" alt="The Portfolio table with the YOC column beside Value: a yield for the positions that paid income in the last 365 days, a dash for the others" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 !!! example "A yield on cost of 5 %"
 

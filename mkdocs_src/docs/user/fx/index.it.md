@@ -69,8 +69,42 @@ l'elenco a una sola coppia; ✕ cancella entrambe.
 
 ## 🔮 E adesso?
 
-- ➕ **[Aggiungere una coppia](add-pair.md)** — Crea una coppia con un percorso diretto o a catena
-- 🔄 **[Sincronizzazione](sync.md)** — Scarica i tassi, manualmente o con una pianificazione
-- 📊 **[Pagina di dettaglio della coppia](detail/index.md)** — Grafico, segnali, misure, editor dei tassi e provider
-- ⚙️ **[Impostazioni grafico](chart-settings.md)** — Aspetto del grafico e segnali sovrapposti
-- 🔌 **[Provider](providers/index.md)** — Le banche centrali da cui LibreFolio legge, una pagina ciascuna
+### ➕ [Aggiungere una coppia](add-pair.md)
+
+Crea una coppia con un percorso diretto o a catena.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="add-pair-routes" alt="Aggiungi coppia — percorsi diretti" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+### 🔄 [Sincronizzazione](sync.md)
+
+Scarica i tassi, manualmente o con una pianificazione.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="sync-progress" alt="Avanzamento della sincronizzazione" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+### 📊 [Pagina di dettaglio della coppia](detail/index.md)
+
+Grafico, segnali, misure, editor dei tassi e provider.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="detail-chart" alt="Grafico di dettaglio FX" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+### ⚙️ [Impostazioni grafico](chart-settings.md)
+
+Aspetto del grafico e segnali sovrapposti.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="chart-settings" alt="Finestra Impostazioni grafico" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+### 🔌 [Provider](providers/index.md)
+
+Le banche centrali da cui LibreFolio legge, una pagina ciascuna.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="provider-config" alt="Configurazione del provider" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>

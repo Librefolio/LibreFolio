@@ -39,6 +39,14 @@ Il feedback in tempo reale sulla robustezza della password e l'elenco dei requis
     <img class="gallery-img" data-category="auth" data-name="03-register-filled" alt="Registrazione con robustezza password">
 </div>
 
+### ✉️ Accesso — Verifica la tua email
+
+Un accesso con un indirizzo non ancora verificato: l'avviso per aprire il link di attivazione o per richiederne uno nuovo.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="auth" data-name="login-verify-email" alt="Accesso — Verifica la tua email">
+</div>
+
 ### ⬆️ Aggiornamento disponibile
 
 La modale post-login che annuncia una nuova versione, con la versione corrente rispetto a quella più recente e i link alla guida all'aggiornamento.
@@ -57,6 +65,14 @@ L'indicatore di sicurezza della connessione in fondo alla barra laterale, aperto
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="security" data-name="connection-indicator" alt="🚦 Indicatore di connessione">
+</div>
+
+### 🚦 Indicatore di sicurezza della connessione con avvisi di sicurezza
+
+La stessa riga per un amministratore la cui istanza ha rilevamenti di sicurezza: un punto rosso sullo scudo e, nei dettagli, il link con il numero di errori e avvisi.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="security" data-name="connection-indicator-attention" alt="🚦 Indicatore di sicurezza della connessione con avvisi di sicurezza">
 </div>
 
 ---
@@ -126,6 +142,16 @@ Ripartizione per tipo, settore e geografia — istantanea attuale o evoluzione s
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-geo-history" data-title="📊 Per geografia (storica)" alt="Allocazione per geografia — Storica">
 </div>
 
+### 🥧 Scheda Allocazione
+
+La scheda Allocazione: la base del 100% e ciò che resta fuori, la ciambella con la sua tabella delle fette, i filtri che scelgono cosa conta e la matrice classe per settore.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-mobile-allocation-tab" data-carousel-interval="6000" data-show-titles="true" style="width: 100%; margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="allocation-tab" data-title="🥧 Scheda Allocazione" alt="Scheda Allocazione">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-filters" data-title="🎚️ Filtri" alt="Scheda Allocazione — Filtri">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-matrix" data-title="🔲 Classe per settore" alt="Scheda Allocazione — Matrice classe per settore">
+</div>
+
 ### 📋 Posizioni
 
 Passa tra Portafoglio e Periodo, poi confronta i dati nelle viste tabella o mappa — aggregati sull'intero portafoglio.
@@ -137,6 +163,14 @@ Passa tra Portafoglio e Periodo, poi confronta i dati nelle viste tabella o mapp
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-performance-map" data-title="📊 Periodo / Mappa" alt="Posizioni — Mappa Periodo">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-yoc" data-title="💰 Rendimento sul costo" alt="Posizioni — Rendimento sul costo">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="positions-fx-on-cash" data-title="💱 Effetto cambio sulla liquidità" alt="Posizioni — Effetto cambio sulla liquidità">
+</div>
+
+### 📈 Rendimento delle posizioni
+
+Il rendimento delle posizioni che selezioni, confrontato con la linea del portafoglio.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="dashboard" data-name="positions-return-chart" alt="Rendimento delle posizioni">
 </div>
 
 ### 💸 Scheda Transazioni
@@ -209,6 +243,14 @@ Scegli cosa esportare per il tuo assistente AI: la categoria, il dataset, il liv
     <img class="gallery-img" data-category="ai-export" data-name="dialog-dataset" alt="AI Export">
 </div>
 
+### 📜 AI Export — Avviso di accettazione
+
+L'avviso che accetti prima di un'analisi che chiede all'IA dei suggerimenti finanziari: LibreFolio non è un consulente finanziario e non può verificare ciò che l'IA suggerisce.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="ai-export" data-name="acceptance-notice" alt="AI Export — Avviso di accettazione">
+</div>
+
 ---
 
 ## 📒 Transazioni
@@ -238,6 +280,41 @@ Registra qualsiasi operazione — acquisto, vendita, dividendo, deposito, trasfe
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="transactions" data-name="form-modal-interest" data-title="🪙 Interesse" alt="Modulo transazione — INTERESSE">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="transactions" data-name="form-modal-fee" data-title="💳 Commissione" alt="Modulo transazione — COMMISSIONE">
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="transactions" data-name="form-modal-tax" data-title="🧾 Imposta" alt="Modulo transazione — IMPOSTA">
+</div>
+
+### 🧮 Prezzo unitario
+
+Digita il prezzo di una quota e il modulo calcola l'importo, mostrato sotto il campo.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="transactions" data-name="form-unit-price" alt="Prezzo unitario">
+</div>
+
+### ⚡ Verifica ora
+
+Controlla l'intero modulo prima di salvare: i campi da correggere diventano rossi e un contatore indica quanti ne restano.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="transactions" data-name="form-validate-now" alt="Verifica ora">
+</div>
+
+### 🎁 Premio
+
+Il modulo della transazione con il tipo PREMIO: unità ricevute come pagamento in natura, ad esempio lo staking di cripto, un airdrop o un'azione gratuita.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="transactions" data-name="form-modal-reward" alt="Premio">
+</div>
+
+### 🔗 Spese collegate
+
+Una commissione o un'imposta che appartiene a un acquisto o a una vendita: nella lista sotto la sua transazione, nel modulo con il totale addebitato e nelle finestre che le collegano o le eliminano insieme.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-mobile-linked-charges" data-carousel-interval="6000" data-show-titles="true" style="width: 100%; margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="transactions" data-name="list-charges-open" data-title="📋 Nella lista" alt="Spese collegate — Nella lista">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="transactions" data-name="form-modal-charges" data-title="📝 Nel modulo" alt="Spese collegate — Nel modulo">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="transactions" data-name="charges-link-modal" data-title="🔗 Collega" alt="Spese collegate — Collega">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="transactions" data-name="charges-delete-modal" data-title="🗑️ Elimina" alt="Spese collegate — Elimina">
 </div>
 
 ### 🔗 Selettore transazione
@@ -270,6 +347,14 @@ L'eliminazione di una transazione che fa parte di una coppia collegata apre il *
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="transactions" data-name="bulk-delete-pair-modal" alt="Workspace bulk di eliminazione con una coppia collegata marcata per l'eliminazione">
+</div>
+
+### 🔁 Ricollega eventi
+
+Collega dividendi, pagamenti di interessi e rettifiche all'evento dell'asset a cui appartengono, in tre gruppi: un evento trovato, nessuno o più di uno.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="transactions" data-name="relink-events-modal" alt="Ricollega eventi">
 </div>
 
 ### 📥 Importa
@@ -331,12 +416,76 @@ La scheda Plugin su mobile: le impostazioni di ogni plugin in un modulo a sé.
     <img class="gallery-img" data-category="settings" data-name="plugins" alt="🧩 Impostazioni dei plugin">
 </div>
 
+### 🦎 Chiave CoinGecko
+
+La scheda CoinGecko sotto Impostazioni condivise: l'account usato da ogni plugin CoinGecko, con la sua chiave e il suo piano.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="plugin-group-coingecko" alt="Chiave CoinGecko">
+</div>
+
+### ⚙️ Configura da un asset
+
+Le impostazioni di un provider di prezzi aperte con Configura, sopra la finestra dell'asset.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="plugin-configure-from-asset" alt="Configura da un asset">
+</div>
+
 ### 🛡️ Impostazioni globali (Admin)
 
 Configurazione a livello di sistema su mobile.
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="global-settings" alt="Impostazioni globali">
+</div>
+
+### 👥 Utenti (Admin)
+
+La scheda Utenti dell'amministratore: i posti, gli account e i link degli account.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="users" alt="Utenti (Admin)">
+</div>
+
+### 🚪 Modalità di registrazione (Admin)
+
+Il selettore Registrazione della scheda Utenti, aperto sulle sue tre modalità.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="users-registration" alt="Modalità di registrazione (Admin)">
+</div>
+
+### ⏳ Account in attesa (Admin)
+
+Un account in attesa della sua email e l'amministratore iniziale in attesa del suo link di configurazione, ciascuno con il proprio badge.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="users-waiting" alt="Account in attesa (Admin)">
+</div>
+
+### 🔑 Link di reimpostazione password (Admin)
+
+Un link per scegliere una nuova password, pronto da copiare e inviare.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="users-reset-link" alt="Link di reimpostazione password (Admin)">
+</div>
+
+### 🗑️ Elimina un utente (Admin)
+
+Cosa se ne andrebbe con l'account prima di confermare, e Disattiva come alternativa.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="users-delete-dialog" alt="Elimina un utente (Admin)">
+</div>
+
+### 🔗 Link di invito (Admin)
+
+Un link di invito appena creato, pronto da copiare e inviare.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="users-invite-link" alt="Link di invito (Admin)">
 </div>
 
 ### 📧 Email (Admin)
@@ -353,6 +502,38 @@ Gli amministratori vedono cosa richiede attenzione e come intervenire; i control
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="settings" data-name="security" alt="Controlli di sicurezza (Admin)">
+</div>
+
+### 💾 Backup: crearne uno (Admin)
+
+La scheda Backup di un amministratore: scegli In chiaro o Sicuro, poi Crea backup.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="backup-create" alt="Backup: crearne uno (Admin)">
+</div>
+
+### ✅ Backup pronto (Admin)
+
+Quando il backup è pronto, la scheda ne offre il download.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="backup-ready" alt="Backup pronto (Admin)">
+</div>
+
+### 📦 Ripristinare un archivio (Admin)
+
+La scheda Ripristina, prima di scegliere un archivio.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="restore-card" alt="Ripristinare un archivio (Admin)">
+</div>
+
+### 📋 Rapporto di ripristino (Admin)
+
+Cosa farebbe il ripristino, verificato su una copia: l'archivio, il database, i totali del registro, gli amministratori del backup e la parola da digitare.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="restore-report" alt="Rapporto di ripristino (Admin)">
 </div>
 
 ### ↩️ Ripristino annullato (Admin)
@@ -409,6 +590,22 @@ Il tuo profilo, avatar e impostazioni account su mobile.
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="profile" alt="Scheda profilo">
+</div>
+
+### ✉️ Cambio email in attesa
+
+Un nuovo indirizzo in attesa del suo link di conferma, con l'orario di scadenza e i pulsanti per inviarlo di nuovo o annullare.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="profile-email-pending" alt="Cambio email in attesa">
+</div>
+
+### 🗑️ Elimina account
+
+Cosa rimuove l'eliminazione del tuo account e cosa resta alle persone con cui condividi i broker, prima di confermare.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="delete-account-modal" alt="Elimina account">
 </div>
 
 ### 🧠 Cache del server (memoria)
@@ -784,6 +981,32 @@ Grafico a torta del settore e mappa geografica mondiale per asset con metadati r
     <img class="gallery-img" data-category="assets" data-name="detail-classification" alt="Classificazione dettaglio asset">
 </div>
 
+### 🧪 Arricchitori degli asset
+
+Le fonti che compilano il profilo di un asset: quelle riconosciute, quelle scelte e una ricerca per trovarne altre.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="assets" data-name="enrichers-window" alt="Arricchitori degli asset">
+</div>
+
+### 🕘 Modifiche del profilo
+
+Ogni modifica al profilo di un asset, da dove è arrivata e come un valore si è mosso nel tempo.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-mobile-profile-changes" data-carousel-interval="6000" data-show-titles="true" style="width: 100%; margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="assets" data-name="detail-profile-changes" data-title="🕘 Ultime modifiche" alt="Modifiche del profilo — Ultime">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="detail-profile-history" data-title="📈 Storico di un valore" alt="Modifiche del profilo — Storico di un valore">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="detail-profile-history-map" data-title="🗺️ Storico dei paesi" alt="Modifiche del profilo — Storico dei paesi">
+</div>
+
+### 🔄 Riallinea
+
+Rileggi il profilo dagli arricchitori dell'asset, solo per questo asset.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="assets" data-name="realign-window" alt="Riallinea">
+</div>
+
 ### ✏️ Editor dati
 
 Editor dati prezzo inline su mobile.
@@ -801,12 +1024,36 @@ Crea un nuovo asset su mobile — o avvia dalla Procedura guidata di importazion
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="create-wizard-modal" data-title="🧙 Da procedura guidata di importazione" alt="Crea asset da procedura guidata di importazione">
 </div>
 
+### 📝 Modifica asset
+
+Il modulo Modifica asset di un asset esistente.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="assets" data-name="edit-modal" alt="Modifica asset">
+</div>
+
+### ☑️ Modifica gli asset selezionati
+
+Una modifica per più asset in una volta, dalle righe selezionate della tabella Asset.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="assets" data-name="bulk-edit-modal" alt="Modifica gli asset selezionati">
+</div>
+
 ### ⭐ Cerca Online — Fonti premium
 
 I risultati delle fonti premium compaiono per primi, in una sezione tutta loro.
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="assets" data-name="search-premium" alt="Cerca Online — Fonti premium">
+</div>
+
+### 🦎 Cerca online — CoinGecko
+
+Cerca una moneta online e scegli il risultato CoinGecko: il nome, il tipo, la valuta e il ticker vengono compilati per te.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="assets" data-name="coingecko-search" alt="Cerca online — CoinGecko">
 </div>
 
 ### 🧬 Selettore tipo asset
@@ -823,6 +1070,22 @@ Il confronto tra l'asset e i dati del provider dopo la scelta dell'ISIN: quale T
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="assets" data-name="create-provider-compare" alt="🔍 Confronto dati provider">
+</div>
+
+### 🇮🇹 Provider — Borsa Italiana
+
+La sezione Provider della finestra dell'asset con Borsa Italiana scelta.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="assets" data-name="provider-borsa-italiana" alt="Provider — Borsa Italiana">
+</div>
+
+### 🗓️ Provider — Investimento programmato
+
+Il calcolatore di investimento programmato con il piano interessi di un'obbligazione.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="assets" data-name="provider-scheduled-investment" alt="Provider — Investimento programmato">
 </div>
 
 ### 🗺️ Distribuzione settoriale e geografica
@@ -848,6 +1111,22 @@ Il segnale di drawdown calcola rispetto alla cronologia completa disponibile —
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="assets" data-name="detail-signals-drawdown" alt="📉 Drawdown con cronologia completa">
+</div>
+
+### 📊 OBV in un riquadro dedicato
+
+Un indicatore di volume disegnato in un riquadro dedicato sotto il prezzo.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-obv" alt="OBV in un riquadro dedicato">
+</div>
+
+### 📐 Benchmark sintetico
+
+Un benchmark a crescita composta disegnato sopra il prezzo, per confrontare l'asset con un rendimento costante.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="assets" data-name="detail-chart-synthetic-benchmark" alt="Benchmark sintetico">
 </div>
 
 ### 🎨 Impostazioni grafico con anteprima live
@@ -876,6 +1155,14 @@ La scheda Rischio della Dashboard — cosa ha realmente attraversato il tuo port
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="dashboard" data-name="risk-hurt" alt="📉 Quanto può far male?">
+</div>
+
+### 📈 Come si muove?
+
+I momenti migliori del periodo e com'erano le giornate.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-move" alt="Come si muove?">
 </div>
 
 ### 🧩 Sono diversificato quanto penso?
@@ -932,6 +1219,14 @@ La tabella di confronto delle perdite degli asset selezionati.
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="risk" data-name="lab-hurt-table" alt="📉 Quanto ha fatto male ciascuno di questi?">
+</div>
+
+### 📈 Come si è mosso ciascuno?
+
+Il giorno migliore, i 30 giorni migliori e il rialzo più ampio di ogni asset che confronti.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="risk" data-name="lab-move-table" alt="Come si è mosso ciascuno?">
 </div>
 
 ### 🎯 Pagato per il suo rischio?
@@ -1194,6 +1489,14 @@ I passaggi numerati di liquidità e cambio valuta, fino al titolo degli ordini d
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="tools" data-name="pac-result-plan" alt="🧾 PAC — Piano operativo">
+</div>
+
+### 🌍 PAC — Esposizioni
+
+Le esposizioni a cui punta il piano a confronto con quelle che raggiunge: per tipo di asset, per settore e per paese.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="tools" data-name="pac-result-exposures" alt="PAC — Esposizioni">
 </div>
 
 ### 🔬 PAC — Prova e solver

@@ -1,5 +1,14 @@
 # 🌐 Compartir un enlace
 
+Un enlace de invitación o de restablecimiento de contraseña, una vez creado, aparece en el mismo panel: compruebas desde dónde empieza y luego lo copias o dejas que LibreFolio lo envíe por correo electrónico.
+
+<div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="users-invite-link" alt="La dirección del servidor, el enlace y sus acciones"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+---
+
 ## 🌐 La dirección del servidor de un enlace {: #server-address }
 
 Los enlaces de invitación y de restablecimiento de contraseña se muestran en el mismo panel:
@@ -14,10 +23,17 @@ Cuando cambias la dirección, medio segundo después de que dejes de escribir, e
 | *Comprobando que este LibreFolio responde en esta dirección…* | La comprobación está en curso |
 | *Esta instancia responde en esta dirección.* | El enlace llega a este LibreFolio |
 | *Algo responde en esta dirección, pero no es esta instancia: compruébalo antes de compartir.* | Allí responde otro LibreFolio: probablemente no sea la dirección que querías |
-| *No se pudo comprobar esta dirección desde este navegador: aun así puedes compartir el enlace.* | El navegador no cargó la imagen. No responde nada allí (una dirección incorrecta o cerrada, o ninguna respuesta en 8 segundos); una página `https://` comprueba una dirección `http://`, que el navegador bloquea; una página en una dirección pública comprueba una dirección local, que algunos navegadores bloquean o permiten solo después de pedirte permiso; una instancia bloqueada no sirve la imagen; o responde un LibreFolio más antiguo, que no se puede comprobar |
+| *No se pudo comprobar esta dirección desde este navegador: aun así puedes compartir el enlace.* | El navegador no cargó la imagen ([por qué](#probe-unverifiable)) |
 | *Introduce una dirección que empiece por http:// o https://, sin ? ni #.* | No es una dirección: **Copiar** permanece desactivado hasta que la corrijas |
 
 Sea cual sea el resultado, excepto si la dirección no es válida, puedes copiar el enlace: la comprobación solo es un consejo. Al volver a la dirección escrita, el mensaje desaparece. Cómo funciona: [Sonda de dirección](../../developer/architecture/security/address-probe.md#address-probe), para desarrolladores.
+
+### ❓ Por qué no se puede comprobar una dirección {: #probe-unverifiable }
+
+- Nada responde allí: una dirección errónea o cerrada, o ninguna respuesta en 8 segundos.
+- Una página `https://` comprueba una dirección `http://`, algo que el navegador bloquea.
+- Una página en una dirección pública comprueba una dirección local, algo que algunos navegadores bloquean o solo permiten tras pedir tu permiso.
+- Una instancia bloqueada no sirve la imagen, y un LibreFolio más antiguo no se puede comprobar.
 
 !!! tip "🌐 Configura la dirección una vez"
 
@@ -27,7 +43,7 @@ Sea cual sea el resultado, excepto si la dirección no es válida, puedes copiar
     LIBREFOLIO_PUBLIC_URL=https://librefolio.example.com
     ```
 
-    El panel parte de ahí: «Cuentas y registros» en [Variables de entorno](../configuration_accounts.md#accounts). La [línea de comandos](command_line.md) también la pone delante de los enlaces que imprime.
+    El panel parte de ahí: [Cuentas y registros](../configuration_accounts/sign_ups.md#accounts). La [línea de comandos](command_line/index.md) también la pone delante de los enlaces que imprime.
 
 ---
 
@@ -41,6 +57,6 @@ Condición: correo electrónico **Listo** y `LIBREFOLIO_PUBLIC_URL` establecida 
 | **Idioma** | **Idioma del correo electrónico**: el **Idioma predeterminado** de la instancia, a menos que elijas otro | El idioma de la cuenta |
 
 - 🌐 **El enlace del correo electrónico empieza por `LIBREFOLIO_PUBLIC_URL`**, sea cual sea la **Dirección del servidor** que se muestre arriba: el diálogo lo indica.
-- 📨 **El resultado** aparece en el diálogo: *Enviado a…* con la dirección y el idioma del correo electrónico, y un recordatorio de que el destinatario también debería revisar la carpeta de spam si no llega; o el motivo por el que el correo no se envió ([Errores de envío](../email_troubleshooting.md#sending-errors)).
+- 📨 **El resultado** aparece en el diálogo: *Enviado a…* con la dirección y el idioma del correo electrónico, y un recordatorio de que el destinatario también debería revisar la carpeta de spam si no llega; o el motivo por el que el correo no se envió ([Errores de envío](../email_troubleshooting/sending.md#sending-errors)).
 
 Reglas y límites: [Enlaces enviados por un administrador](../email_flows/admin_links.md#admin-links).

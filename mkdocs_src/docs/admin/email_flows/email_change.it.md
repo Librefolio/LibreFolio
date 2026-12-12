@@ -2,7 +2,7 @@
 
 ## 📬 Cambi di email verificati {: #email-change-verified }
 
-Con l'email funzionante **e** un `LIBREFOLIO_PUBLIC_URL` utilizzabile ([Email con un link](public_url.md#public-url)) — la stessa condizione che **Email** mostra come «link pronti» — un nuovo indirizzo digitato in [Profilo](../../user/settings/profile.md#email-change-verified) non cambia l'account. Il cambio attende un link inviato al nuovo indirizzo, e l'account mantiene il suo indirizzo e le sue sessioni finché non si fa clic sul link.
+Con l'email funzionante **e** un `LIBREFOLIO_PUBLIC_URL` utilizzabile ([Email con un link](public_url.md#public-url)) — la stessa condizione che **Email** mostra come «link pronti» — un nuovo indirizzo digitato in [Profilo](../../user/settings/profile/email-change.md#email-change-verified) non cambia l'account. Il cambio attende un link inviato al nuovo indirizzo, e l'account mantiene il suo indirizzo e le sue sessioni finché non si fa clic sul link.
 
 ```mermaid
 flowchart TD
@@ -25,7 +25,9 @@ L'amministratore vede l'account contrassegnato **Cambio email in sospeso** nella
 
 ### 📧 Le due email {: #change-emails }
 
-Una **conferma** con il link al nuovo indirizzo, e un **avviso** «è stato richiesto un cambio» all'indirizzo che l'account ha ora, inviato dopo la risposta. Entrambe si aprono con un semplice «Salve,» e non dicono nulla dell'altro indirizzo; l'avviso non ha link. La conferma scrive anche il link per esteso sotto il suo pulsante, per i programmi di posta che rimuovono i link dai pulsanti.
+Una **conferma** con il link al nuovo indirizzo, e un **avviso** «è stato richiesto un cambio» all'indirizzo che l'account ha ora, inviato dopo la risposta. Entrambe si aprono con un semplice «Salve,» e non dicono nulla dell'altro indirizzo; l'avviso non ha link.
+
+La conferma scrive anche il link per esteso sotto il suo pulsante, per i programmi di posta che rimuovono i link dai pulsanti.
 
 ### 🔗 Il link {: #change-link }
 
@@ -33,7 +35,13 @@ Una **conferma** con il link al nuovo indirizzo, e un **avviso** «è stato rich
 
 ### 👤 Chi può confermare {: #change-who-confirms }
 
-Solo l'account che l'ha chiesto, con accesso effettuato. Appena il link si apre, la pagina lo controlla senza spenderlo: senza quella sessione chiede di accedere; con quella di un altro account dice che il link non è di quell'account, mai di chi sia; un link non più valido dice perché a chiunque. Solo il clic su **Conferma** cambia qualcosa, quindi un programma di posta che apre i link da solo non conferma nulla.
+Solo l'account che l'ha chiesto, con accesso effettuato. Appena il link si apre, la pagina lo controlla senza spenderlo:
+
+- senza quella sessione, chiede di accedere;
+- con quella di un altro account, dice che il link non è di quell'account, mai di chi sia;
+- un link non più valido dice perché a chiunque.
+
+Solo il clic su **Conferma** cambia qualcosa, quindi un programma di posta che apre i link da solo non conferma nulla.
 
 ### 🚫 Un indirizzo occupato {: #change-taken-address }
 
@@ -41,7 +49,12 @@ Non riservato mentre attende. Se un altro account lo prende prima, il link smett
 
 ### 🚦 Limiti {: #change-limits }
 
-Per account: 5 email di conferma all'ora, e «Invia di nuovo» non prima di 60 secondi dall'ultima. Per la nuova casella: 3 all'ora, comunque sia scritto l'indirizzo ([Password dimenticate](forgot_password.md#forgot-password)). Per la vecchia casella: 3 avvisi «è stato richiesto un cambio» all'ora, a parte gli avvisi di un cambio completato. E il [limite orario](../email.md) dell'istanza. Superato un limite la richiesta è rifiutata (`429`, con l'attesa) e nulla viene scritto.
+- **Per account**: 5 email di conferma all'ora, e «Invia di nuovo» non prima di 60 secondi dall'ultima.
+- **Per la nuova casella**: 3 all'ora, comunque sia scritto l'indirizzo ([Password dimenticate](forgot_password.md#forgot-password)).
+- **Per la vecchia casella**: 3 avvisi «è stato richiesto un cambio» all'ora, a parte gli avvisi di un cambio completato.
+- Il [limite orario](../email/index.md) dell'istanza.
+
+Superato un limite la richiesta è rifiutata (`429`, con l'attesa) e nulla viene scritto.
 
 ### ⚠️ Quando l'email non parte {: #change-email-fails }
 
@@ -55,7 +68,7 @@ Invariato: non può cambiare il proprio indirizzo dal Profilo, e il cambio effet
 
 ## 🔔 Cambi di indirizzo email {: #email-change-notice }
 
-Quando l'indirizzo email di un account è cambiato, in [Profilo](../../user/settings/profile.md), LibreFolio scrive due brevi email, nella lingua dell'account: un **avviso** all'indirizzo che l'account aveva **prima**, e una **conferma** al **nuovo** indirizzo, che ora è quello dell'account. Quando il cambio ha atteso una [conferma](#email-change-verified), queste due partono una volta effettuato il clic.
+Quando l'indirizzo email di un account è cambiato, in [Profilo](../../user/settings/profile/index.md), LibreFolio scrive due brevi email, nella lingua dell'account: un **avviso** all'indirizzo che l'account aveva **prima**, e una **conferma** al **nuovo** indirizzo, che ora è quello dell'account. Quando il cambio ha atteso una [conferma](#email-change-verified), queste due partono una volta effettuato il clic.
 
 ```mermaid
 ---
@@ -79,7 +92,7 @@ flowchart TD
 | | L'avviso e la conferma |
 | --- | --- |
 | **Destinatari** | L'avviso al vecchio indirizzo, poi la conferma al nuovo. Ognuna procede per conto proprio: se una non può partire, l'altra parte comunque, e nessuna delle due annulla il cambio. |
-| **Cosa non dicono** | L'avviso non mostra nulla del nuovo indirizzo, nemmeno il dominio; la conferma nulla del vecchio. Nessuna delle due ha il nome utente: entrambe si aprono con un semplice «Salve,» ([Note di sicurezza](../email_troubleshooting.md#security)). |
+| **Cosa non dicono** | L'avviso non mostra nulla del nuovo indirizzo, nemmeno il dominio; la conferma nulla del vecchio. Nessuna delle due ha il nome utente: entrambe si aprono con un semplice «Salve,» ([Note di sicurezza](../email_troubleshooting/security.md#security)). |
 | **Cosa dice l'avviso** | Che l'indirizzo è cambiato. Se il proprietario non ha fatto il cambio, qualcuno potrebbe stare usando il suo account: deve cambiare la password subito se ancora può, e dirlo a te. Nessun link. |
 | **Cosa dice la conferma** | Che questo indirizzo è ora quello dell'account: con esso si accede e lì arrivano le sue email. A chi non ha un account sull'istanza viene detto che qualcuno ha digitato l'indirizzo per errore, e di dirlo a te. Nessun link. |
 | **Nome dell'istanza** | L'host di `LIBREFOLIO_PUBLIC_URL`, con la sua porta se ne ha una, o «LibreFolio» quando la variabile non è impostata o non può essere usata: senza link, l'avviso non ne ha bisogno. |

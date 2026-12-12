@@ -1,0 +1,64 @@
+# 🔀 2. Route e obiettivi
+
+Dove ogni asset può essere acquistato e la quota dell'intero portafoglio che dovrebbe raggiungere.
+
+## 🔀 Route
+
+Come nel PAC: per ogni broker, scegli quali asset può acquistare, poi, solo dove servono, un **Acquisto minimo**, un **Acquisto massimo**, una **Priorità** e un **Margine sul prezzo**. Vedi
+[Route](../pac-allocator/routing-targets.md#routing) nell'allocatore PAC.
+
+Una route non impone mai un acquisto: **Acquisto minimo** si applica solo se il piano
+acquista lì. Per fare in modo che il piano raggiunga un determinato valore di un asset, assegna all'asset
+stesso un minimo nella colonna **Limiti** del passo **Obiettivi** (vedi
+[Obiettivi](#targets)).
+
+## ⚖️ Obiettivi {: #targets }
+
+Qui gli obiettivi suddividono il **totale che entra nel piano**; il passo lo denomina
+nella prima riga: le posizioni al prezzo odierno, più la liquidità e i
+contributi che hai scelto. Chiamiamolo $F$. Un obiettivo $w_i$ per riga, in percentuale,
+e gli obiettivi devono sommare esattamente a $100\%$:
+
+$$
+\sum_i w_i = 100\%
+$$
+
+Il valore ideale di una riga alla fine del piano è $w_i\,F$.
+
+Le righe sono gli asset e, se le aggiungi, le **voci di liquidità**.
+**Aggiungi una cassa** crea una riga degli obiettivi a partire dalla liquidità di un broker
+in una singola valuta, con un obiettivo e dei limiti, come un asset. Il suo
+obiettivo rientra nel $100\%$. È così che mantieni di proposito una parte del
+portafoglio in liquidità: il denaro che non finisce né in un asset né in una voce
+di liquidità con un obiettivo viene considerato fuori obiettivo.
+
+Una colonna **Ora** mostra il peso odierno di ogni riga sullo stesso totale, solo
+a titolo informativo: non è un obiettivo. La liquidità senza una voce non ha una
+riga, quindi la somma di **Ora** può essere inferiore a $100\%$: la riga **Totale** indica allora
+quanto pesa oggi quella liquidità sul totale.
+
+**Bilancia tutto**, **Bilancia al 100%**, il bilanciamento delle righe selezionate e
+**Copia la distribuzione attuale** funzionano come nel PAC. **Copia la distribuzione attuale**
+pesa solo gli asset, non la liquidità, e lascia invariati gli obiettivi delle voci
+di liquidità.
+
+La colonna **Limiti** contiene un minimo e un massimo del valore di ogni riga alla
+fine del piano, come nel PAC, ma una percentuale è calcolata su $F$: `35%` significa
+$35\%$ del totale che entra nel piano. Un campo vuoto non stabilisce alcun limite. Un limite
+è un vincolo rigido: il piano non termina al di fuori di esso, salvo che
+l'arrotondamento al centesimo possa spingere una voce di liquidità con una fascia
+molto stretta leggermente oltre il suo limite, e una nota sul risultato indica allora
+di quanto. **Controlla i limiti** e la riga **Totale** funzionano come nel PAC, sullo
+stesso totale.
+
+Il valore alla fine del piano include ciò che già possiedi e, con **Investi soltanto**,
+non viene venduto nulla. Quindi un minimo su un asset fa sì che il piano acquisti
+solo se tale minimo è superiore al valore odierno dell'asset, mentre un massimo
+inferiore al valore odierno dell'asset non lascia alcun piano possibile.
+
+---
+
+<nav class="lf-step-nav" markdown>
+[← 1. Scenario, liquidità, broker e posizioni](scenario.md){ .lf-step-nav__prev }
+[3. Strategia e calcolo →](strategy.md){ .lf-step-nav__next }
+</nav>

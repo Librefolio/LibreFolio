@@ -45,8 +45,42 @@ Choisissez une devise dans **Filtrer par devise** pour n'afficher que ses paires
 
 ## 🔮 Et ensuite ?
 
-- ➕ **[Ajouter une paire](add-pair.md)** — Créez une paire avec une route directe ou en chaîne
-- 🔄 **[Synchronisation](sync.md)** — Téléchargez les taux, manuellement ou de façon planifiée
-- 📊 **[Page de détail d'une paire](detail/index.md)** — Graphique, signaux, mesures, éditeur de taux et fournisseurs
-- ⚙️ **[Paramètres du graphique](chart-settings.md)** — Apparence du graphique et signaux superposés
-- 🔌 **[Fournisseurs](providers/index.md)** — Les banques centrales interrogées par LibreFolio, une page chacune
+### ➕ [Ajouter une paire](add-pair.md)
+
+Créez une paire avec une route directe ou en chaîne.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="add-pair-routes" alt="Ajouter une paire — routes directes" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+### 🔄 [Synchronisation](sync.md)
+
+Téléchargez les taux, manuellement ou de façon planifiée.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="sync-progress" alt="Progression de la synchronisation" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+### 📊 [Page de détail d'une paire](detail/index.md)
+
+Graphique, signaux, mesures, éditeur de taux et fournisseurs.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="detail-chart" alt="Graphique de détail FX" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+### ⚙️ [Paramètres du graphique](chart-settings.md)
+
+Apparence du graphique et signaux superposés.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="chart-settings" alt="Fenêtre des paramètres du graphique" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+### 🔌 [Fournisseurs](providers/index.md)
+
+Les banques centrales interrogées par LibreFolio, une page chacune.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="fx" data-name="provider-config" alt="Configuration du fournisseur" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>

@@ -17,11 +17,18 @@ Ogni pagina di questa sezione esiste per rispondere a una di quattro domande, op
 | **[Drawdown a rischio](drawdown-at-risk.md)** | Il drawdown a rischio applica l'idea del quantile ai drawdown anziché ai rendimenti: è la profondità di drawdown che non dovrebbe essere superata a un livello di confidenza scelto. |
 | **[Drawdown a rischio condizionale](conditional-drawdown-at-risk.md)** | Il drawdown a rischio condizionale calcola la media dei drawdown che hanno effettivamente superato la soglia del drawdown a rischio, rispondendo a quanto è profonda la caduta una volta oltrepassato quel punto. |
 | **[Indice di Ulcer](ulcer-index.md)** | L'indice di Ulcer combina la profondità della caduta di un portafoglio con il tempo in cui rimane in territorio negativo, così una discesa contenuta ma persistente può ottenere un punteggio peggiore di una brusca che si riprende rapidamente. |
-| **[Value at Risk](value-at-risk.md)** | Una domanda volutamente ristretta: su un dato orizzonte e a un livello di confidenza scelto, qual è la perdita che non dovrebbe essere superata? |
+| **[Value at Risk](value-at-risk/index.md)** | Una domanda volutamente ristretta: su un dato orizzonte e a un livello di confidenza scelto, qual è la perdita che non dovrebbe essere superata? |
 | **[VaR condizionale](conditional-value-at-risk.md)** | Prende il testimone esattamente dove si ferma il Value at Risk: la perdita media nei casi in cui la soglia del Value at Risk è stata effettivamente superata. |
 | **[Peggior realizzazione](worst-realization.md)** | Il rendimento meno favorevole di un singolo periodo effettivamente osservato nella storia disponibile: un fatto osservato, non una stima. |
 
 *Le prime cinque leggono il **percorso** che il portafoglio ha effettivamente seguito; le ultime tre leggono la **distribuzione** dei suoi rendimenti. Se si rimescola l'ordine di quei rendimenti, le ultime tre restano invariate, mentre le prime cinque possono cambiare completamente.*
+
+La scheda Rischio della Dashboard pone la stessa domanda in [un blocco a parte](../../../user/dashboard/risk/hurt.md):
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-hurt" alt="Il blocco Quanto può fare male? della scheda Rischio della Dashboard"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### 📈 Come Si Muove? {: #how-does-it-move }
 
@@ -32,6 +39,13 @@ I gemelli positivi delle misure qui sopra, calcolati sugli stessi giorni: i mome
 | **[La Forma dei Giorni](return-shape.md)** | Il giorno migliore, i migliori 30 giorni e il rialzo più ampio; la quota di giorni positivi, il rendimento medio dei giorni positivi e di quelli negativi e la serie positiva più lunga; quanto in media la serie è rimasta sotto il proprio picco; quanto sono grasse le sue code; e quando ciascuno di questi valori è vuoto. |
 | **[Guadagni contro Perdite (Omega)](omega-ratio.md)** | Per ogni euro perso sotto il tasso privo di rischio, quanti ne sono stati guadagnati sopra: il dato principale del blocco, letto rispetto a 1×. |
 
+La scheda Rischio della Dashboard pone la stessa domanda in [un blocco a parte](../../../user/dashboard/risk/move.md):
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-move" alt="Il blocco Come si muove? della scheda Rischio della Dashboard"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 🧩 Sono Diversificato? {: #am-i-diversified }
 
 | Metrica | A cosa risponde |
@@ -39,6 +53,13 @@ I gemelli positivi delle misure qui sopra, calcolati sugli stessi giorni: i mome
 | **[Correlazione](correlation.md)** | Come si muovono le posizioni le une rispetto alle altre: è per questo che la diversificazione dipende da come le posizioni si comportano insieme, non da quante sono. |
 | **[Contributo al Rischio](risk-contribution.md)** | Come il rischio totale di portafoglio viene attribuito alle singole posizioni — quanto ciascuna posizione contribuisce non è in genere uguale alla quota di portafoglio che rappresenta. |
 | **[Concentrazione](concentration.md)** | Quanto il peso di un portafoglio si concentra in poche posizioni, offrendo una lettura che un semplice conteggio delle posizioni non può dare. |
+
+La scheda Rischio della Dashboard pone la stessa domanda in [un blocco a parte](../../../user/dashboard/risk/diversification.md):
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-diversification" alt="Il blocco Sono diversificato come credo? della scheda Rischio della Dashboard"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### ⚖️ Sono Pagato per il Rischio? {: #am-i-paid-for-the-risk }
 
@@ -50,20 +71,34 @@ I gemelli positivi delle misure qui sopra, calcolati sugli stessi giorni: i mome
 | **[Beta e Rendimento Attivo](beta-active-return.md)** | Quanto fortemente un portafoglio tende a seguire il proprio benchmark, e quale parte del risultato il benchmark non spiega. |
 | **[Selezione del Benchmark](benchmark-selection.md)** | Ogni valore relativo a un benchmark eredita il benchmark rispetto al quale è stato misurato, quindi la scelta del termine di confronto è essa stessa parte del verdetto. |
 
+La scheda Rischio della Dashboard pone la stessa domanda in [un blocco a parte](../../../user/dashboard/risk/paid.md):
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid" alt="Il blocco Sto venendo pagato per questo rischio? della scheda Rischio della Dashboard"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 🎲 E Se…? {: #what-if }
 
 | Metrica | A cosa risponde |
 |--------|-----------------|
-| **[Replay Storico](historical-replay.md)** | Cosa farebbero i movimenti di un episodio passato realmente accaduto al portafoglio così com'è composto oggi. |
+| **[Replay Storico](historical-replay/index.md)** | Cosa farebbero i movimenti di un episodio passato realmente accaduto al portafoglio così com'è composto oggi. |
 | **[Shock Ipotetico](hypothetical-shock.md)** | Sostituisce l'episodio storico con uno scelto, il che rende possibile testare uno scenario che la storia disponibile non ha mai contenuto. |
-| **[Modalità di Simulazione](simulation-modes.md)** | Ogni modalità si basa sui propri presupposti, e tali presupposti determinano tanto ciò che i suoi risultati non possono dire quanto ciò che possono dire. |
+| **[Modalità di Simulazione](simulation-modes/index.md)** | Ogni modalità si basa sui propri presupposti, e tali presupposti determinano tanto ciò che i suoi risultati non possono dire quanto ciò che possono dire. |
+
+La scheda Rischio della Dashboard pone la stessa domanda in [un blocco a parte](../../../user/dashboard/risk/what-if.md):
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-whatif" alt="Il blocco Cosa succede se…? della scheda Rischio della Dashboard"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### 🔧 Metodo {: #method }
 
 | Pagina | A cosa risponde |
 |------|-----------------|
 | **[Annualizzazione Osservata](observed-annualization.md)** | Come una cifra per periodo diventa una cifra annuale, con il numero di periodi in un anno misurato dai dati anziché assunto in anticipo. |
-| **[Qualità dei Dati](data-quality.md)** | Una cifra di rischio è affidabile solo quanto le osservazioni che la sostengono, quindi la quantità e la freschezza dei dati sottostanti fanno parte della lettura del risultato. |
+| **[Qualità dei Dati](data-quality/index.md)** | Una cifra di rischio è affidabile solo quanto le osservazioni che la sostengono, quindi la quantità e la freschezza dei dati sottostanti fanno parte della lettura del risultato. |
 
 ---
 

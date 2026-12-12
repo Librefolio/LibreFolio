@@ -12,32 +12,81 @@ L’**assistant d’importation** transforme les relevés que vous téléchargez
 4. Cliquez sur **Importer N transactions** : les lignes s’ouvrent dans l’espace de travail groupé, pas encore enregistrées.
 5. Jetez-y un dernier coup d’œil et cliquez sur **Enregistrer tout**.
 
-<div class="lf-screenshot-carousel" data-carousel="carousel-import-wizard" data-carousel-interval="6000" data-show-titles="true" style="margin: 1rem 0 2rem 0;">
-    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="brokers" data-name="import-modal" data-title="📥 Modale d’importation rapide" alt="Modale d’importation rapide">
-    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="brokers" data-name="import-wizard-step1" data-title="🧙 Étape 1 : Téléverser le fichier de relevé" alt="Étape 1 de l’assistant">
-    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="brokers" data-name="import-wizard-step2" data-title="⚙️ Étape 2 : Sélectionner les fichiers &amp; l’analyseur" alt="Étape 2 de l’assistant">
-    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="brokers" data-name="import-wizard-step3" data-title="🧠 Étape 3 : Analyse &amp; lecture" alt="Étape 3 de l’assistant">
-    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="brokers" data-name="import-wizard-step4-resolution" data-title="🗂️ Résolution des actifs" alt="Résolution des actifs">
-    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="brokers" data-name="import-wizard-duplicate" data-title="⚠️ Détection des doublons" alt="Détection des doublons">
-    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="brokers" data-name="import-bulk-staging" data-title="📦 Étape 4 : Vérification &amp; import" alt="Vérification et import">
-</div>
-
 ---
 
 ## 🧙 Les étapes de l’assistant d’importation
 
-Quatre étapes sont toujours présentes ; les autres n’apparaissent que lorsque vos fichiers en ont besoin, et la barre de progression n’affiche que les étapes de l’importation en cours.
+Quatre étapes sont toujours présentes ; les autres n’apparaissent que lorsque vos fichiers en ont besoin, et la barre de progression n’affiche que les étapes de l’importation en cours. Chaque page d’étape se termine par une barre vers l’étape précédente et l’étape suivante.
 
-| Étape | Quand elle s’affiche |
-| :--- | :--- |
-| 1 · **[Téléverser](upload.md){: #wrong-broker }** | Toujours |
-| 2 · **[Sélectionner les fichiers](select-files.md)** | Toujours |
-| 3 · **[Analyser](parse.md)** | Toujours |
-| 🧬 **[Unifier les actifs](extra-steps.md){: #only-when-needed }** | Le même titre apparaît sous plus d’un nom ou code |
-| 🔧 **[Corrections](extra-steps.md)** | L’importateur a consigné des lignes qu’il n’a pas pu comprendre entièrement |
-| 🧹 **[Doublons](extra-steps.md)** | Le même mouvement figure dans deux des fichiers importés ensemble |
-| 4 · **[Vérification](review.md){: #review }** | Toujours |
-| ⚖️ **[Aligner sur la banque](review.md)** | Lots de rapports uniquement, lorsque les chiffres de la banque diffèrent de ceux de LibreFolio |
+### 📤 1 · Téléverser {: #wrong-broker }
+
+Déposez vos relevés et attribuez chacun à son courtier ; un relevé téléversé auparavant peut être réutilisé sans cette étape.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="brokers" data-name="import-wizard-step1"
+         alt="Importer des transactions à l’étape Téléverser, la première de Téléverser, Sélectionner les fichiers, Analyser et Vérification : la zone de dépôt des relevés du courtier et Suivant : Sélectionner les fichiers">
+</div>
+
+→ **[Étape 1 : Téléverser](upload.md)**
+
+### 🗂️ 2 · Sélectionner les fichiers
+
+Cochez les relevés à importer, groupés par courtier, et vérifiez le plugin qui lit chacun d’eux.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="brokers" data-name="import-wizard-step2"
+         alt="L’étape Sélectionner les fichiers : un panneau par courtier, chacun avec son relevé téléversé, les colonnes Plugin, Date et Statut, et le bouton Analyser">
+</div>
+
+→ **[Étape 2 : Sélectionner les fichiers](select-files.md)**
+
+### 🧠 3 · Analyser
+
+LibreFolio lit chaque ligne et résume ce qu’il a trouvé : transactions, actifs, problèmes et doublons probables.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="brokers" data-name="import-wizard-step3"
+         alt="L’étape Analyser après un fichier : la barre de progression, la ligne du fichier avec ses compteurs et le résumé des transactions, actifs à résoudre, problèmes, champs à remplir et doublons probables">
+</div>
+
+→ **[Étape 3 : Analyser](parse.md)**
+
+### 🧩 Étapes seulement si nécessaire {: #only-when-needed }
+
+**Unifier les actifs** lorsque le même titre apparaît sous plus d’un nom ou code, **Corrections** lorsque l’importateur a consigné des lignes qu’il n’a pas pu comprendre entièrement, **Doublons** lorsque le même mouvement figure dans deux des fichiers importés ensemble.
+
+<div class="lf-screenshot-carousel" data-carousel="import-extra-steps" data-carousel-interval="3000" data-show-titles="true">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="brokers" data-name="import-wizard-assets-step" data-title="Unifier les actifs"
+         alt="Assistant d’importation — étape Unifier les actifs avec un groupe proposé">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="brokers" data-name="import-wizard-fix-step" data-title="Corrections"
+         alt="Assistant d’importation — étape Corrections avec des lignes signalées">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="brokers" data-name="import-wizard-duplicates-step" data-title="Doublons"
+         alt="Assistant d’importation — étape Doublons avec une paire entre fichiers">
+</div>
+
+→ **[Étapes qui n’apparaissent que si nécessaire](extra-steps.md)**
+
+### 📦 4 · Vérification {: #review }
+
+Associez chaque titre à votre bibliothèque d’actifs, cochez les lignes à importer, puis **Importer N transactions**.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="brokers" data-name="import-wizard-step4-resolution"
+         alt="L’étape Vérification avec Résoudre les actifs ouvert, 1 actif non résolu : une carte par titre lu dans le relevé, AAPL, TSLA et NVDA associés à un actif de la bibliothèque, UNETF avec un champ de recherche vide">
+</div>
+
+→ **[Étape 4 : Vérification](review.md)**
+
+### ⚖️ Aligner sur la banque, si nécessaire
+
+Pour une banque dont les fichiers indiquent les soldes, LibreFolio les compare à ce qu’il détiendra et propose les corrections.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="brokers" data-name="import-wizard-gapfix-step"
+         alt="Aligner sur la banque pour un lot Danske Bank : les cartes Point de départ, Après l’écart et Contrôle de fin de période au-dessus de deux corrections gap_fix, un Dépôt et un Retrait">
+</div>
+
+→ **[Aligner sur la banque](align-with-the-bank.md)**
 
 ---
 

@@ -4,8 +4,21 @@
     {
       "name": "mkdocs-serve",
       "runtimeExecutable": "bash",
-      "runtimeArgs": ["-c", "PIPENV_CUSTOM_VENV_NAME=LibreFolio-SAUMUTtc exec pipenv run python dev.py mkdocs serve"],
+      "runtimeArgs": [
+        "-c",
+        "PIPENV_CUSTOM_VENV_NAME=LibreFolio-SAUMUTtc exec pipenv run python dev.py mkdocs serve"
+      ],
       "port": 6042
+    },
+    {
+      "name": "mkdocs-serve-tailscale",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "PIPENV_CUSTOM_VENV_NAME=LibreFolio-SAUMUTtc exec pipenv run mkdocs serve -f mkdocs_src/mkdocs.yml -a 0.0.0.0:6042"
+      ],
+      "port": 6042,
+      "url": "http://localhost:6042"
     }
   ]
 }

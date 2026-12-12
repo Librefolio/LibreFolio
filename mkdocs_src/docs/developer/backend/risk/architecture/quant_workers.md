@@ -33,9 +33,9 @@ block bootstrap otherwise.
   covariance estimated on the same window (`quant/estimation.py`, `quant/quantlib_worker.py`).
 - Both run in the `risk-simulation` pool.
 
-The mathematics (calendar days, block length, regimes, drift uncertainty) is in [Simulation Modes](../../../../financial-theory/technical-analysis/risk-metrics/simulation-modes.md),
+The mathematics (calendar days, block length, regimes, drift uncertainty) is in [Simulation Modes](../../../../financial-theory/technical-analysis/risk-metrics/simulation-modes/index.md),
 and the refusals users meet are listed in its
-[Limits](../../../../financial-theory/technical-analysis/risk-metrics/simulation-modes.md#limits).
+[Limits](../../../../financial-theory/technical-analysis/risk-metrics/simulation-modes/limits.md#limits).
 
 ### 🪟 The Simulation Window {: #simulation-window }
 

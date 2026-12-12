@@ -1295,6 +1295,8 @@ def test_runner_applies_overrides_before_shared_server_and_test_dispatch(runtime
 
     runtime_env.setattr(test_runner_server, "SharedTestServer", CapturingSharedServer)
     runtime_env.setattr(test_runner_cli, "_apply_coverage_mode", lambda *_a, **_kw: snapshot("coverage-build") or True)
+    # The run's frontend build (ensure_run_build) is otherwise real: it rebuilt the checkout's frontend/build.
+    runtime_env.setattr(test_runner_cli._frontend_common, "ensure_run_build", lambda: snapshot("frontend-build") or True)
     runtime_env.setattr(test_runner_cli, "_run_exclusive_setups", lambda _args: snapshot("exclusive-setups") or True)
     runtime_env.setattr(test_runner_cli, "_apply_parallel", lambda _args, _verbose: (snapshot("parallel-tests"), (True, True))[1])
     runtime_env.setattr(test_runner_cli, "dispatch_to_category", lambda *_a: snapshot("test-dispatch") or 0)
@@ -1306,7 +1308,7 @@ def test_runner_applies_overrides_before_shared_server_and_test_dispatch(runtime
     assert test_runner_cli._dispatch_test_command_body(args) == 0
 
     expected_dir = str(cli_base.get_project_root() / "runtime/runner-test-data")
-    assert observed == [(stage, "6128", expected_dir, "1") for stage in ("coverage-build", "exclusive-setups", "shared-server", "parallel-tests", "test-dispatch")]
+    assert observed == [(stage, "6128", expected_dir, "1") for stage in ("coverage-build", "frontend-build", "exclusive-setups", "shared-server", "parallel-tests", "test-dispatch")]
 
 
 def test_run_command_forwards_the_dynamic_database_url_to_the_child_env(runtime_env):

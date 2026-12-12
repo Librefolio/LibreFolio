@@ -61,4 +61,4 @@ La fenêtre commence à la première transaction affectant un lot : BUY, SELL, A
 
 ## ⚠️ Le défaut : la dilution due aux flux de trésorerie
 
-Le ROI simple reste sensible au montant et au moment de l'ajout de capital. Si vous ajoutez un apport important après que des gains se sont déjà produits, le ratio peut baisser alors que la valeur de marché n'a pas baissé. Utilisez [P&L période](period-pnl.md), [TWRR](twrr.md) et [MWRR](mwrr.md) pour distinguer le profit absolu, le rendement de la stratégie et le rendement de l'investisseur pondéré par les flux de trésorerie.
+Le ROI simple reste sensible au montant et au moment de l'ajout de capital. Si vous ajoutez un apport important après que des gains se sont déjà produits, le ratio peut baisser alors que la valeur de marché n'a pas baissé. Utilisez [P&L période](period-pnl/index.md), [TWRR](twrr.md) et [MWRR](mwrr.md) pour distinguer le profit absolu, le rendement de la stratégie et le rendement de l'investisseur pondéré par les flux de trésorerie.

@@ -64,7 +64,7 @@ In the table view each panel is a table with its own pages; resizing, moving or 
 
 ## 🔄 Keep prices up to date
 
-- **Sync All** opens a window where **Start** downloads the latest prices of every asset that has a provider and, in the same go, reads the [enrichers](detail/profile/realign.md#refresh-all) of every asset that has some; **Reload All** reloads the list from what LibreFolio has stored. Hover over **Settings**, **Sync All** or **Reload All** for half a second to read what the button does. When the period already holds stored prices for some of the assets, the window says so before you start: the sync replaces them with the provider's values, your manual edits included. On the **[Correlation](correlation.md)** tab they become **Sync selection**, which also downloads the exchange rates that convert the selected assets, and **Reload All**, which recomputes every analysis.
+- **Sync All** opens a window where **Start** downloads the latest prices of every asset that has a provider and, in the same go, reads the [enrichers](detail/profile/realign.md#refresh-all) of every asset that has some; **Reload All** reloads the list from what LibreFolio has stored. Hover over **Settings**, **Sync All** or **Reload All** for half a second to read what the button does. When the period already holds stored prices for some of the assets, the window says so before you start: the sync replaces them with the provider's values, your manual edits included. On the **[Correlation](correlation/index.md)** tab they become **Sync selection**, which also downloads the exchange rates that convert the selected assets, and **Reload All**, which recomputes every analysis.
 - **Live prices** — while the date range ends today, prices refresh by themselves: every minute on this page, every 30 seconds on an asset's page. A price turns green when it went up since the previous refresh, red when it went down; when the market is closed you see the last close, uncoloured. To spare the server and the price providers, refreshing pauses while the browser tab is in the background, and after two minutes without using the page: then a small **Updates paused** label shows at the top of the page. There is nothing to click: as soon as you come back to the tab, move the mouse or press a key, prices refresh again on their own.
 - **In the background**, the server refreshes prices on a schedule your administrator sets ([Market Data Scheduler](../../admin/settings/scheduler.md#market-data-scheduler)). The Dashboard shows the stored prices.
 
@@ -92,17 +92,33 @@ In the table, tick several rows to **Edit** ([several at once](create-edit/bulk-
 
 Create an asset, connect it to a price provider and keep its details right.
 
-### 🧪 [Correlation Tab](correlation.md)
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="create-wizard-modal" alt="Create Asset from Wizard" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+### 🧪 [Correlation Tab](correlation/index.md)
 
 Compare a selection of assets side by side — correlation matrix, losses, risk against return, and historical replay, in percentages only.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="risk" data-name="lab-correlation" alt="The Correlation section with five assets: the triangular matrix with its legend, the five order buttons and the type, sector and region badges; The most alike pairs RE Loan Roma with RE Loan Milano at 0.94, near-identical, and The ones that offset is empty" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### 📊 [Asset Detail Page](detail/index.md)
 
 The price chart with its signals, measures and events, the data editor, and the classification.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-chart" alt="Asset Detail Page" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 🔌 [Providers](providers/index.md)
 
 Automatic prices from Yahoo Finance, justETF, Borsa Italiana, CoinGecko, the CSS Scraper, or the Scheduled Investment engine.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="search-premium" alt="The Add Asset window: Search Online for «sample world equity» with the chips of the providers that answered, two results from Borsa Italiana among the Premium sources, the non-premium sources folded below, then the asset details and Provider Assignment" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 

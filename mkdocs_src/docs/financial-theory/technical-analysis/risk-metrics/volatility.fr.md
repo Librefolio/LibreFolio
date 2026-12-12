@@ -96,6 +96,30 @@ Cela est utile pour :
 
 ---
 
+## 🎛️ Équivalent en traitement du signal — L'enveloppe RMS des rendements {: #signal-processing-equivalent }
+
+Le signal de graphique **Volatilité glissante** est un **détecteur de puissance** : les rendements sont élevés au carré, moyennés par une
+fenêtre FIR rectangulaire de $w$ observations (30 par défaut), et la racine carrée ramène le résultat aux unités de rendement. Écrite
+avec la [moyenne mobile simple](../indicators/sma.md) $\text{MA}_w$ :
+
+$$
+\sigma_t^{(w)} = \sqrt{\frac{w}{w-1}\Big(\text{MA}_w\big(R^2\big)_t - \text{MA}_w(R)_t^{\,2}\Big)} \times \sqrt{f}
+$$
+
+Soustraire la moyenne au carré retire la partie lente des rendements (la tendance), si bien que ce qui est mesuré est l'énergie des
+fluctuations autour d'elle. La fenêtre est un boxcar : chaque rendement pèse autant tant qu'il s'y trouve, et plus rien ensuite.
+
+!!! example "Un krach entre dans la fenêtre puis en sort"
+
+    Trente rendements de −1 % et +1 % en alternance, à 252 rendements par an, donnent 16,1 %. Mettez un jour à −8 % à la place du premier : la ligne saute
+    à 28,2 % et y reste pendant 30 observations, puis retombe d'un coup quand le −8 % quitte la fenêtre. Cette chute n'est pas
+    le retour au calme — c'est le boxcar qui oublie.
+
+Un [ATR](../indicators/atr.md) mesure la même amplitude sur les écarts de prix, avec une fenêtre exponentielle qui oublie
+progressivement au lieu de tout d'un coup.
+
+---
+
 ## 📐 Volatilité et théorie du portefeuille {: #volatility-and-portfolio-theory }
 
 La volatilité joue un rôle central dans la [théorie moderne du portefeuille](../index.md) :

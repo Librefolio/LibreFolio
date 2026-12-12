@@ -8,7 +8,7 @@ A **broker** is one of your accounts — at a brokerage, a bank or an exchange: 
 
 The **Brokers** page shows one card per broker, with its value (**NAV**) in the currency chosen in **Currency** at the top of the page. Click a card to open the broker.
 
-**Gain/Loss** is the NAV minus the capital that went into the broker: your deposits minus withdrawals, plus the cost of securities you brought in without cash, plus what you moved in from your other brokers minus what you moved out, each move valued on the day it arrived. So moving money or securities between two of your brokers is not a gain on one card and a loss on the other, and while a transfer is on its way, its value stays on the sending broker's card. Cash held in another currency is valued at the latest exchange rate, so what the rate does to it counts in Gain/Loss, not in the capital. The percentage in brackets is the gain over that capital: it shows 0.00% when that capital is zero or less, for example when the broker has sent out more than it received. → [Internal transfers](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md#internal-transfers-broker-lines)
+**Gain/Loss** is the NAV minus the capital that went into the broker: your deposits minus withdrawals, plus the cost of securities you brought in without cash, plus what you moved in from your other brokers minus what you moved out, each move valued on the day it arrived. So moving money or securities between two of your brokers is not a gain on one card and a loss on the other, and while a transfer is on its way, its value stays on the sending broker's card. Cash held in another currency is valued at the latest exchange rate, so what the rate does to it counts in Gain/Loss, not in the capital. The percentage in brackets is the gain over that capital: it shows 0.00% when that capital is zero or less, for example when the broker has sent out more than it received. → [Internal transfers](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/broker-lines.md#internal-transfers-broker-lines)
 
 !!! note "Shared brokers show your share on the card"
 
@@ -126,6 +126,15 @@ The **Positions** tab lists what you hold at this broker, in the same panel as t
 ---
 
 ## 📑 In this section
+
+<div class="lf-screenshot-carousel" data-carousel="broker-sections" data-carousel-interval="3000" data-show-titles="true">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="brokers" data-name="transactions-tab" data-title="Transactions"
+         alt="A broker's Transactions tab: Uploaded Reports, View in Transactions, Import and Add Transaction above the broker's own list of transactions">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="brokers" data-name="info-tab" data-title="Info"
+         alt="A broker's Info tab: the Details card with the account and trading options, and the Share Broker card with the ownership gauge and the Owners, Editors and Viewers">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="brokers" data-name="sharing-modal" data-title="Sharing"
+         alt="The Share Broker window: the ownership gauge, allocated 90 % and available 10 %, then the Owners, Editors and Viewers, and Leave broker">
+</div>
 
 - 📥 **[Broker Transactions](import.md)** — add transactions to this broker, import statements and manage its uploaded reports.
 - ⚙️ **[Configuration & Info](info.md)** — account details, trading options and the sharing panel.

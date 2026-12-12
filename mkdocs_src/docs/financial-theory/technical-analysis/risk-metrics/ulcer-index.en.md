@@ -75,13 +75,25 @@ Equality would require the portfolio to sit at its deepest point for the entire 
 
 ---
 
+## 🎛️ Signal Processing Equivalent — The RMS of the Underwater Curve {: #signal-processing-equivalent }
+
+The Ulcer Index is the **root-mean-square value** of the output of the
+[peak-hold detector](current-drawdown.md#signal-processing-equivalent): the drawdown series is squared, averaged over
+the $T$ observations and brought back to its units by the root.
+
+Where the [maximum drawdown](max-drawdown.md) reads
+the single deepest sample of that output, the RMS reads its energy: depth and duration together, with deep stretches
+weighing more than shallow ones because of the square.
+
+---
+
 ## 💡 Interpretation {: #interpretation }
 
 Read the figure as a *typical* depth rather than a worst one — duration-weighted, and expressed in the same units as the drawdowns it is built from.
 
 - **Zero means never below a peak.** A portfolio that only ever made new highs has no drawdown series to speak of, and the index collapses to $0$. Any history containing a decline produces a strictly positive figure.
 - **Lower is better**, which inverts the reading habit of the rest of the drawdown family. Here a bigger number is a worse experience, with no minus sign to signal it.
-- **It reads the sequence, not the distribution.** Reshuffling the observed returns leaves [Value at Risk](value-at-risk.md) and [Conditional Value at Risk](conditional-value-at-risk.md) untouched, but it rebuilds the drawdown series from scratch and can move this figure a long way. It belongs to the path-dependent half of the section, alongside [Max Drawdown](max-drawdown.md) and [Current Drawdown](current-drawdown.md).
+- **It reads the sequence, not the distribution.** Reshuffling the observed returns leaves [Value at Risk](value-at-risk/index.md) and [Conditional Value at Risk](conditional-value-at-risk.md) untouched, but it rebuilds the drawdown series from scratch and can move this figure a long way. It belongs to the path-dependent half of the section, alongside [Max Drawdown](max-drawdown.md) and [Current Drawdown](current-drawdown.md).
 
 ---
 
@@ -108,4 +120,4 @@ Read the figure as a *typical* depth rather than a worst one — duration-weight
 - 📉 **[Drawdown at Risk](drawdown-at-risk.md)** — a quantile of the same drawdown series, rather than its root mean square
 - 🌊 **[Conditional Drawdown at Risk](conditional-drawdown-at-risk.md)** — the severity of the drawdown tail beyond that quantile
 - 📊 **[Volatility](volatility.md)** — dispersion of returns, which has no memory of the peak
-- 🧪 **[Data Quality](data-quality.md)** — the window and observation count the series was built over
+- 🧪 **[Data Quality](data-quality/index.md)** — the window and observation count the series was built over

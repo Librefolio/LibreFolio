@@ -65,7 +65,7 @@ slower.
   (`actions/attest-build-provenance`) sign a build attestation of each pushed image's digest, keyless through the
   run's OIDC token and Sigstore, and push it to the registry. It is attached to the digest, so it covers every tag of
   the variant. Each runs only when its build produced a digest. The users' side is in
-  [Docker Advanced](../../../admin/docker_advanced.md#verify-image).
+  [Docker Advanced](../../../admin/docker_advanced/verify_image.md#verify-image).
 - **Manifest checks.** «Check the light image manifests (amd64 and arm64)» and «Check the image manifests (amd64 and
   arm64)» run `docker buildx imagetools inspect` on every pushed tag. They fail the job if a manifest lacks
   `linux/amd64` or `linux/arm64`. Each runs only when its metadata step yielded tags.

@@ -106,6 +106,7 @@ LOG_LEVEL=INFO
     - **Debug approfondito di FX/prezzi**: `LOG_LEVEL=TRACE` — vedi ogni singolo punto dati
 
 **Leggere il log.** Ogni riga è un oggetto JSON: messaggio in `event`, livello in `level`, ora (UTC) in `timestamp`, traceback in `exception`.
+
 Una riga scritta durante una richiesta porta il suo `request_id`; quando qualcosa fallisce, lo stesso id arriva al browser: header `X-Request-Id` della risposta, corpo dell'errore del server, riga `[API]` nella console del browser (strumenti per sviluppatori, **Console**).
 
 1. **Chiedi l'id** all'utente che segnala l'errore.
@@ -172,11 +173,33 @@ Le altre variabili e il file `.env`: [Configurazione](configuration/index.md).
 
 Il modo consigliato è un archivio di backup, creato mentre LibreFolio continua a funzionare: [Backup, ripristino e spostamento dell'istanza](backup_restore/index.md).
 
+```mermaid
+flowchart LR
+    subgraph A [In ogni archivio di backup]
+        DB["sqlite/app.db"]
+        UP["custom-uploads/"]
+        BR["broker_reports/"]
+        SC["scenario_catalog/"]
+    end
+    subgraph S [Solo in un archivio sicuro]
+        K["secrets/instance.key"]
+    end
+    subgraph N [Mai in un archivio]
+        L["logs/"]
+        C["cache/"]
+        B["backups/"]
+        R[".restore/"]
+        T["scheduler_state.json<br/>panel_tickets.sqlite3"]
+    end
+```
+
+Un archivio contiene ciò che non potresti riavere; il resto viene ricostruito, oppure appartiene solo a questo server. La chiave dell'istanza entra solo in un archivio sicuro, cifrata con la sua password.
+
 - **Dalla riga di comando**, `./dev.py backup create`: uno zip di database, file caricati, report del broker e scenari di stress, per impostazione predefinita in una cartella dedicata dentro `<data>/backups/`. Vedi [Eseguire il backup dell'istanza](cli_backup/index.md#backup) e, per il comando nel container, [Eseguire il backup con Docker](cli_backup/docker.md#backup-docker).
 - L'archivio **esclude `secrets/`**, di cui esegui il backup separatamente ([Cosa includere nel backup](#what-to-back-up)), a meno che tu non lo renda [sicuro](backup_restore/secure.md#secure) con `--encrypt`: un archivio sicuro contiene la chiave dell'istanza generata da LibreFolio.
 - L'alternativa è copiare manualmente la directory dati, come qui sotto.
 
-### 📦 Backup semplice
+### 📦 Copia a mano {: #copy-by-hand }
 
 1. **Ferma il server**, per la coerenza del database.
 2. **Dalla cartella del progetto**, copia l'intera directory dati:
@@ -228,6 +251,8 @@ Come minimo, esegui il backup di:
 
     Salva `secrets/` insieme al database e conserva le copie private quanto il database. Non modificare né eliminare mai la chiave dell'istanza in uso: ciò che è cifrato con essa non può più essere letto. Quando ripristini, rimetti `secrets/` insieme ai dati prima di avviare LibreFolio.
 
-    Solo l'utente che esegue LibreFolio può aprire `secrets/`. Lo stesso vale per `backups/`, creata al primo backup, e `.restore/`, creata la prima volta che un archivio viene controllato per un ripristino: LibreFolio le crea entrambe con permessi `0700`, e gli archivi in `backups/` con permessi `0600`. Se `cp` segnala `Permission denied` in una di esse, per esempio con Docker quando il tuo utente host non è quello del container, copia come root e mantieni i permessi: `sudo cp -a`. Eliminare un vecchio archivio da `backups/` fallisce allo stesso modo: usa `sudo rm`.
+    Solo l'utente che esegue LibreFolio può aprire `secrets/`. Lo stesso vale per `backups/`, creata al primo backup, e `.restore/`, creata la prima volta che un archivio viene controllato per un ripristino: LibreFolio le crea entrambe con permessi `0700`, e gli archivi in `backups/` con permessi `0600`.
+
+    Se `cp` segnala `Permission denied` in una di esse, per esempio con Docker quando il tuo utente host non è quello del container, copia come root e mantieni i permessi: `sudo cp -a`. Eliminare un vecchio archivio da `backups/` fallisce allo stesso modo: usa `sudo rm`.
 
 Se lo spazio è limitato, conserva almeno `sqlite/app.db`, che contiene tutti i dati strutturati, e la piccola cartella `secrets/`: i file e i report possono essere caricati di nuovo se li hai ancora.

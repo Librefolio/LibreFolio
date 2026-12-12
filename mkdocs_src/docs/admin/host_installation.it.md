@@ -2,7 +2,7 @@
 
 Installa LibreFolio sulla tua macchina senza Docker, con Python, Node.js e Pipenv: comodo con poche risorse, e primo passo verso un ambiente di sviluppo.
 
-Per Docker, vedi la [Installazione nel Manuale Utente](../user/installation.md) o la [Guida Avanzata a Docker](docker_advanced.md).
+Per Docker, vedi la [Installazione nel Manuale Utente](../user/installation.md) o la [Guida Avanzata a Docker](docker_advanced/index.md).
 
 ---
 
@@ -102,9 +102,9 @@ Risultato: il file `.env` con valori predefiniti che funzionano così come sono.
 
 | Variabile | Predefinito | Descrizione |
 | --- | --- | --- |
-| `PORT` | `6040` | Porta di bind del server. |
-| `LIBREFOLIO_DATA_DIR` | `./backend/data/prod` | Directory di database, file caricati e log (vedi [Struttura del Filesystem](filesystem.md)). |
-| `LOG_LEVEL` | `INFO` | Verbosità del logging. |
+| [`PORT`](configuration/server.md#port) | `6040` | Porta di bind del server. |
+| [`LIBREFOLIO_DATA_DIR`](configuration/server.md#librefolio-data-dir) | `./backend/data/prod` | Directory di database, file caricati e log (vedi [Struttura del Filesystem](filesystem.md)). |
+| [`LOG_LEVEL`](configuration/server.md#log-level) | `INFO` | Verbosità del logging. |
 
 Le altre variabili: [Guida alle Variabili d'Ambiente](configuration/index.md).
 
@@ -122,7 +122,7 @@ Risultato: LibreFolio risponde su `http://localhost:6040`. Il primo avvio genera
 
 **Dove:** browser, `http://localhost:6040`, link **Registrati qui** sotto il modulo di accesso.
 
-Risultato: il primo account registrato diventa l'amministratore. Per gestire gli utenti dal terminale, vedi [Strumenti da Riga di Comando](cli_tools/index.md). Per far creare l'amministratore a LibreFolio al primo avvio, vedi [L'Amministratore Iniziale](configuration_accounts.md#initial-admin).
+Risultato: il primo account registrato diventa l'amministratore. Per gestire gli utenti dal terminale, vedi [Strumenti da Riga di Comando](cli_tools/index.md). Per far creare l'amministratore a LibreFolio al primo avvio, vedi [L'Amministratore Iniziale](configuration_accounts/initial_admin.md#initial-admin).
 
 ---
 

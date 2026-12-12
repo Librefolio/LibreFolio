@@ -51,7 +51,7 @@ non contiene alcun tipo di base, prende in prestito l'icona della liquidità. Ov
 l'icona del tipo, un sottotipo mostra la sua icona composta — un asset con un'icona personalizzata
 mantiene la propria.
 
-### 📦 Famiglia ETF {: #etf-family }
+### ![](../../../static/icons/asset-types/etf.png){: width="24" style="vertical-align: middle;" } Famiglia ETF {: #etf-family }
 
 | | Tipo | Codice | Contiene | Confluisce in |
 |:---:|:---|:---|:---|:---|
@@ -65,7 +65,7 @@ mantiene la propria.
 
 Lo strumento in sé è descritto nella pagina [ETF](etfs.md).
 
-### 🤝 Famiglia Crowdfunding {: #crowdfunding-family }
+### ![](../../../static/icons/asset-types/crowdfunding.png){: width="24" style="vertical-align: middle;" } Famiglia Crowdfunding {: #crowdfunding-family }
 
 | | Tipo | Codice | Contiene | Confluisce in |
 |:---:|:---|:---|:---|:---|

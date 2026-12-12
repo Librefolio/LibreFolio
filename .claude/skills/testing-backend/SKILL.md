@@ -374,6 +374,16 @@ exceptions that carry a written `exclusive_because`.
     Read the reds with the `test-triage` skill *before* writing any declaration: on `api` the
     thirteen reds all pointed at the two files that were failing, and the cause was a third one.
 
+**Reading a red of the parallel pass.** The parallel pass captures each worker's output (it cannot interleave
+several workers on one terminal), so the run's own log shows only `worker 1 failed (exit 1)` with a count. The
+detail — the failing test, its assertion, the units the worker ran — is in the log directory, one file per worker:
+`<log-dir>/backend-parallel__worker<N>.log` (`_2`, `_3`… for the later parallel passes of the same run). `--log-dir`
+defaults to `.testLog` in the checkout that runs; pass it **explicitly** for every long or shared run (a train, a
+release coverage, a lane's macro test), pointing at the run's own folder next to its main log, e.g.
+`--log-dir ~/.cache/librefolio-test-tmp/<lane>/<run>_testlog`: a later run in the same worktree archives `.testLog`
+into `00_archive/`, and the run folder keeps the evidence with the log that refers to it. Never pass
+`--log-dir ""` on such a run.
+
 Measured on the whole backend: 4654 tests both ways, 0 failures both ways, coverage identical to the
 statement (37336 / 3224 / 91.36 %), 38 min 52 s → 31 min 03 s. The parallel pass itself is fast —
 51 units and 1494 tests in 32.2 s, workers landing within 0.1 s of each other — so the ceiling is set

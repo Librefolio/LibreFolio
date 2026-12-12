@@ -80,7 +80,7 @@ Dos ejemplos, con cifras inventadas:
 Las filas sin comisión, los dividendos (ya netos de impuestos, tal como los imprime Fineco) y las demás
 operaciones no cambian. Tampoco cambian los informes sin las columnas de comisión.
 
-**Cada comisión está [vinculada](../form.md) a la operación de su propia fila**: la
+**Cada comisión está [vinculada](../form.md#linked-charges) a la operación de su propia fila**: la
 **Comisión** de una compra queda bajo esa **Compra**, la de una venta bajo esa **Venta**, y lo mismo
 para un *Rimborso*, un dividendo o un cupón. Solo la comisión de un *Aumento capitale* sigue siendo una
 **Comisión** propia, porque un **Ajuste** no puede tener cargos.

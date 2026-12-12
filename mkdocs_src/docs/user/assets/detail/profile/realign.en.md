@@ -5,6 +5,11 @@ when you ask and saves what changed. Its tooltip says when they last read (*last
 it shows as an icon only, a circular arrow with a dot, so you do not mistake it for **Sync**. **Reload**, beside it,
 reads again what LibreFolio has stored, the profile included.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="realign-window" alt="The Realign window of an asset, with its Enrichers section"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 **Realign** opens a small window with the **Enrichers** section, the same as in the
 [**Sync All** window](#refresh-all), for this asset alone. It lists the asset's enrichers, marking one that is *not
 active on this instance* or still *to configure*, and has the **Timeout** field of the sync windows: how long your
@@ -63,7 +68,7 @@ Beside each enricher:
   `https://www.borsaitaliana.it/borsa/search/scheda.html?code=IT0005634800&lang=it`.
 - **No page for this asset** means there is no page to open. ESMA (FIRDS), a public register, has none for a single
   instrument. An enricher no longer installed, or turned off by the administrator (**The Active Providers** in
-  [Configuration: Accounts and Asset Search](../../../../admin/configuration_accounts.md)), keeps its place in the list
+  [Configuration: Accounts and Asset Search](../../../../admin/configuration_accounts/index.md)), keeps its place in the list
   but has no link, and shows its code instead of its name.
 
 An asset with no enrichers has no such box: see [No enricher configured](#no-enricher).

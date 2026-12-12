@@ -64,7 +64,7 @@ En la vista de tabla, cada panel es una tabla con sus propias páginas; cambiar 
 
 ## 🔄 Mantener los precios al día
 
-- **Sincronizar todo** abre una ventana en la que **Iniciar** descarga los últimos precios de cada activo que tenga un proveedor y, de paso, lee los [enriquecedores](detail/profile/realign.md#refresh-all) de cada activo que los tenga; **Recargar todo** vuelve a cargar la lista a partir de lo que LibreFolio tiene almacenado. Pasa el ratón por **Configuración**, **Sincronizar todo** o **Recargar todo** durante medio segundo para leer qué hace el botón. Cuando el periodo ya contiene precios almacenados para algunos de los activos, la ventana lo indica antes de que empieces: la sincronización los sustituye por los valores del proveedor, incluidas tus ediciones manuales. En la pestaña **[Correlación](correlation.md)** pasan a ser **Sincronizar selección**, que además descarga los tipos de cambio que se usan para convertir los activos seleccionados, y **Recargar todo**, que recalcula todos los análisis.
+- **Sincronizar todo** abre una ventana en la que **Iniciar** descarga los últimos precios de cada activo que tenga un proveedor y, de paso, lee los [enriquecedores](detail/profile/realign.md#refresh-all) de cada activo que los tenga; **Recargar todo** vuelve a cargar la lista a partir de lo que LibreFolio tiene almacenado. Pasa el ratón por **Configuración**, **Sincronizar todo** o **Recargar todo** durante medio segundo para leer qué hace el botón. Cuando el periodo ya contiene precios almacenados para algunos de los activos, la ventana lo indica antes de que empieces: la sincronización los sustituye por los valores del proveedor, incluidas tus ediciones manuales. En la pestaña **[Correlación](correlation/index.md)** pasan a ser **Sincronizar selección**, que además descarga los tipos de cambio que se usan para convertir los activos seleccionados, y **Recargar todo**, que recalcula todos los análisis.
 - **Precios en vivo** — mientras el rango de fechas termine hoy, los precios se actualizan solos: cada minuto en esta página, cada 30 segundos en la página de un activo. Un precio se vuelve verde cuando ha subido desde la actualización anterior, y rojo cuando ha bajado; cuando el mercado está cerrado ves el último cierre, sin color. Para ahorrar trabajo al servidor y a los proveedores de precios, la actualización se pausa mientras la pestaña del navegador está en segundo plano y tras dos minutos sin usar la página: entonces aparece una pequeña etiqueta **Actualizaciones en pausa** en la parte superior de la página. No hay nada que pulsar: en cuanto vuelves a la pestaña, mueves el ratón o pulsas una tecla, los precios se actualizan de nuevo por sí solos.
 - **En segundo plano**, el servidor actualiza los precios según una programación que establece tu administrador ([Planificador de datos de mercado](../../admin/settings/scheduler.md#market-data-scheduler)). El Panel muestra los precios almacenados.
 
@@ -92,17 +92,33 @@ En la tabla, marca varias filas para **Editar** ([varias a la vez](create-edit/b
 
 Crea un activo, conéctalo a un proveedor de precios y mantén sus datos correctos.
 
-### 🧪 [Pestaña Correlación](correlation.md)
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="create-wizard-modal" alt="Crear activo desde el asistente" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+### 🧪 [Pestaña Correlación](correlation/index.md)
 
 Compara una selección de activos lado a lado: matriz de correlación, pérdidas, riesgo frente a rentabilidad y repetición histórica, solo en porcentajes.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="risk" data-name="lab-correlation" alt="La sección Correlación con cinco activos: la matriz triangular con su leyenda, los cinco botones de orden y las insignias de tipo, sector y región; Los más parecidos emparejan RE Loan Roma con RE Loan Milano en 0,94, casi idénticos, y la lista Los que se compensan está vacía" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ### 📊 [Página de detalle del activo](detail/index.md)
 
 El gráfico de precios con sus señales, medidas y eventos, el editor de datos y la clasificación.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-chart" alt="Página de detalle del activo" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ### 🔌 [Proveedores](providers/index.md)
 
 Precios automáticos de Yahoo Finance, justETF, Borsa Italiana, CoinGecko, el CSS Scraper o el motor de Inversión programada.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="search-premium" alt="La ventana Agregar Activo: Buscar en Línea «sample world equity» con los chips de los proveedores que respondieron, dos resultados de Borsa Italiana entre las fuentes Premium, las fuentes no premium plegadas debajo, y después los detalles del activo y la Asignación de Proveedor" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 

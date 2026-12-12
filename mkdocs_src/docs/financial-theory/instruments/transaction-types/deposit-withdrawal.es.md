@@ -28,7 +28,11 @@ Los depósitos y los retiros no cambian el valor de mercado de tu cartera, pero 
 
 Sin un seguimiento preciso de los depósitos y los retiros, es imposible distinguir entre los rendimientos *generados* por la cartera y los rendimientos *provocados* por añadir o retirar efectivo.
 
-Matiz sobre la importación desde el bróker: una exportación que solo incluye valores puede omitir los movimientos de efectivo de la cuenta bancaria que financiaron las operaciones o recibieron el producto de las ventas. En ese caso, un plugin puede generar automáticamente las contrapartidas en efectivo para mantener neutral el efectivo importado del bróker: `DEPOSIT + BUY` para una compra con efectivo, o `SELL + WITHDRAWAL` para una venta/reembolso. Crédit Agricole ya no funciona así: su plugin importa un conjunto de informes, la exportación de valores ("Lista Movimenti Deposito Titoli") y la exportación de la cuenta ("Lista Movimenti Conto"), cargadas juntas. Cada cupón, compra, reembolso y vencimiento se importa una vez y se empareja con el efectivo que declara la exportación de la cuenta, por lo que no se genera ningún `DEPOSIT` ni `WITHDRAWAL` de compensación para los movimientos emparejados. El saldo inicial de la exportación de la cuenta en Excel establece el efectivo de partida, y un período sin exportación de la cuenta se convierte en una corrección de efectivo propuesta.
+Matiz sobre la importación desde el bróker: una exportación que solo incluye valores puede omitir los movimientos de efectivo de la cuenta bancaria que financiaron las operaciones o recibieron el producto de las ventas. Un plugin puede entonces generar automáticamente las contrapartidas en efectivo para mantener neutral el efectivo importado del bróker: `DEPOSIT + BUY` para una compra con efectivo, o `SELL + WITHDRAWAL` para una venta/reembolso.
+
+El plugin de Crédit Agricole no necesita nada de eso: importa la exportación de valores ("Lista Movimenti Deposito Titoli") y la exportación de la cuenta ("Lista Movimenti Conto") cargadas juntas. Cada cupón, compra, reembolso y vencimiento se importa una vez y se empareja con el efectivo que declara la exportación de la cuenta, por lo que no se genera ningún `DEPOSIT` ni `WITHDRAWAL` de compensación para los movimientos emparejados.
+
+El saldo inicial de la exportación de la cuenta en Excel establece el efectivo de partida, y un período sin exportación de la cuenta se convierte en una corrección de efectivo propuesta.
 
 !!! tip "Más información"
 

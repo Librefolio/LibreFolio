@@ -39,7 +39,7 @@ LIBREFOLIO_PUBLIC_URL=https://librefolio.example.com
 | Scheme | `http://` or `https://`, then a host name |
 | Forbidden | user name or password, `?` or `#`, spaces |
 
-It is the same variable the command line puts in front of the links it prints: [Accounts and Sign-ups](../configuration_accounts.md#accounts).
+It is the same variable the command line puts in front of the links it prints: [Accounts and Sign-ups](../configuration_accounts/sign_ups.md#accounts).
 
 **The «no» branch** of the diagram (variable missing, or an address that breaks these rules), besides the `EMAIL_LINKS_UNAVAILABLE` refusal:
 
@@ -60,6 +60,6 @@ It is the same variable the command line puts in front of the links it prints: [
 
 **To check it:**
 
-- With email **Ready**, Settings › Administration › Email shows a notice when `LIBREFOLIO_PUBLIC_URL` is not set or cannot be used, and the start log has a line ([What the Log Says](../email_troubleshooting.md#logs)).
-- Once it can be used, the tab shows the address and checks, from your browser, that this instance answers there: [The Address in Emailed Links](../email.md#links-check).
+- With email **Ready**, Settings › Administration › Email shows a notice when `LIBREFOLIO_PUBLIC_URL` is not set or cannot be used, and the start log has a line ([What the Log Says](../email_troubleshooting/logs.md#logs)).
+- Once it can be used, the tab shows the address and checks, from your browser, that this instance answers there: [The Address in Emailed Links](../email/email_tab.md#links-check).
 - From anywhere, `/api/v1/system/instance` shows `"links": true` when both email and the address are fine.

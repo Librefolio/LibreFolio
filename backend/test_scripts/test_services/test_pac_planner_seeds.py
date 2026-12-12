@@ -248,14 +248,52 @@ def _stamps(seed: int, progress, budget=None):
     return (started, time.monotonic(), budget)
 
 
+def _time_left_bounds(*, before: float, opened: float, handover: float, started: float, limit: float, window: float) -> tuple[float, float]:
+    """The bounds of a later run's budget, the smaller of its limit and the time left in the window, read from the stamps.
+
+    The scheduler gives it ``min(limit, opening + window - now)``: its own clock, which a test cannot read. The stamps
+    bracket both instants on any machine, however slow: the opening falls between ``before`` (read just before
+    ``run_seeds``) and ``opened`` (the first wave's earliest start, stamped in the child); the launch between ``handover``
+    (the end of the run whose place it takes: the parent hears of it after) and ``started`` (its own start, stamped in the
+    child after the fork). Fork, start and a child's exit (coverage saves its data there) move the stamps, never the rule.
+    """
+    tolerance = 1e-9
+    return min(limit, before + window - started) - tolerance, min(limit, opened + window - handover) + tolerance
+
+
+def _started_results(runs, *, before: float, after: float, window: float) -> list:
+    """Each run's result, or None for a run not started, which is legitimate only once the window was spent.
+
+    A run is not started when its turn comes at or past the opening plus the window: the opening is no earlier than
+    ``before``, the turn no later than ``after`` (read just after ``run_seeds``). So a run not started while ``after`` is
+    short of ``before + window`` is a defect, on any machine; past it, a slow machine has spent the window, and the runs
+    not started are the last ones.
+    """
+    results = [None if run.failure == "RunNotStarted" else run.result for run in runs]
+    # A run stopped at its deadline is not one of these cases: the tasks here never overrun a whole limit, so it means a
+    # later run started with less time than its own sleep (a machine some eight times slower than a loaded coverage run).
+    assert all(run.failure in (None, "RunNotStarted") for run in runs), ("a run failed or was stopped", [(run.failure, run.seconds) for run in runs])
+    started = [result is not None for result in results]
+    assert started == sorted(started, reverse=True), ("only the last runs may be left unstarted", started)
+    assert all(started) or after >= before + window, ("a run was not started with time left in the window", after - before, window)
+    return results
+
+
 def test_one_usable_cpu_runs_one_at_a_time_each_with_the_time_left(monkeypatch) -> None:
     """One usable CPU: the runs go in turn. The first has the whole limit; each later one starts when the previous ends,
     with the time left."""
     monkeypatch.setattr(seed_runs, "usable_cpus", lambda: 1)
+    before = time.monotonic()
     runs = seed_runs.run_seeds(_stamps, seeds=(1, 2, 3), time_budget_seconds=5)
-    (s1, e1, b1), (s2, e2, b2), (s3, _e3, b3) = (run.result for run in runs)
-    assert s2 >= e1 and s3 >= e2, "never two runs at once"
-    assert b1 == 5 and 4 < b3 < b2 < 5, "the first the whole limit, the others the time left"
+    results = _started_results(runs, before=before, after=time.monotonic(), window=5)
+    s1, e1, b1 = previous = results[0]
+    assert b1 == 5, "the first has the whole limit"
+    for result in filter(None, results[1:]):
+        started, _end, budget = result
+        assert started >= previous[1], "never two runs at once"
+        low, high = _time_left_bounds(before=before, opened=s1, handover=previous[1], started=started, limit=5, window=5)
+        assert low <= budget <= high and budget < previous[2], ("a later run has the time left when it starts", low, budget, high)
+        previous = result
 
 
 def test_two_usable_cpus_run_two_at_once_the_third_when_one_ends(monkeypatch) -> None:
@@ -343,11 +381,17 @@ def test_without_a_window_the_runs_keep_today_s_budgets(monkeypatch, cpus: int) 
 
     monkeypatch.setattr(seed_runs, "_Entry", entry)
     monkeypatch.setattr(seed_runs._Runs, "__init__", init)
+    before = time.monotonic()
     runs = seed_runs.run_seeds(_stamps, seeds=(1, 2, 3), time_budget_seconds=5)
-    budgets = [run.result[2] for run in runs]
+    results = [result for result in _started_results(runs, before=before, after=time.monotonic(), window=5) if result is not None]
+    starts, ends, budgets = (list(column) for column in zip(*results, strict=True))
     first_wave = min(cpus, 3)
     assert budgets[:first_wave] == [5] * first_wave, "the first wave has the whole limit"
-    assert all(4 < budget < 5 for budget in budgets[first_wave:]), "a later run has the time left"
+    for index in range(first_wave, len(results)):
+        # A later run takes the place of a run that ended: the earliest end among those out, once the earlier ones are counted.
+        handover = sorted(ends[:index])[index - first_wave]
+        low, high = _time_left_bounds(before=before, opened=min(starts[:first_wave]), handover=handover, started=starts[index], limit=5, window=5)
+        assert low <= budgets[index] <= high and budgets[index] < 5, ("a later run has the time left", index, low, budgets[index], high)
     # And the stop time is today's: every run's limit is the first wave's, the later ones to the float's rounding.
     assert all(abs(fields["limit"] - limits[0]) < 1e-6 for fields in entries), [fields["limit"] - limits[0] for fields in entries]
 
@@ -381,14 +425,22 @@ def test_a_run_never_starts_past_the_whole_window(monkeypatch) -> None:
         time.sleep(1.0)
         return (started, time.monotonic(), budget)
 
-    started = time.monotonic()
-    # Each run takes about 1 s: the second starts with about 5.5 s left (its whole 5 s fit, 0.5 s to spare), the third
-    # with about 4.5 s (0.5 s short of its limit). Half a second each way: a busy machine does not move the case.
+    before = time.monotonic()
+    # Each run takes at least 1 s. On a free machine the second starts with about 5.5 s left in the window (its whole 5 s
+    # fit) and the third with about 4.5 s; a loaded one starts them later, with less, or not at all once the window is
+    # spent. The bounds read from the stamps hold either way; a third that starts is cut on any machine, since two runs
+    # have slept 2 s before it and only 1.5 s were spare. A run that keeps its whole limit is the neighbours' case.
     runs = seed_runs.run_seeds(one_second, seeds=(1, 2, 3), time_budget_seconds=5, window_seconds=6.5)
-    (_s1, _e1, b1), (_s2, _e2, b2), (s3, _e3, b3) = (run.result for run in runs)
-    assert b1 == 5 and b2 == 5, "the second still fits whole"
-    assert 3.5 < b3 < 5, "the third has the time left in the window, not its whole limit"
-    assert s3 + b3 <= started + 6.5 + 0.05, "no run's limit passes the window"
+    results = _started_results(runs, before=before, after=time.monotonic(), window=6.5)
+    s1, _e1, b1 = previous = results[0]
+    assert b1 == 5, "the first has its whole limit"
+    for result in filter(None, results[1:]):
+        started, _end, budget = result
+        # The upper bound is the rule itself: launched no earlier than the previous end, a run's limit ends inside the window.
+        low, high = _time_left_bounds(before=before, opened=s1, handover=previous[1], started=started, limit=5, window=6.5)
+        assert low <= budget <= high, ("a later run has the smaller of its limit and the time left in the window", low, budget, high)
+        previous = result
+    assert results[2] is None or results[2][2] < 5, "the third has the time left in the window, not its whole limit"
 
     def first_takes_the_window(seed: int, progress, budget=None):
         time.sleep(0.6)

@@ -97,19 +97,28 @@ plugins:
             Align with the bank: Allinearsi con la banca
             Export from the bank: Esportare dalla banca
             Getting Started: Per Iniziare
+            "1. Register Your Account": "1. Registra il tuo account"
+            "2. Log In": "2. Accedi"
+            "3. Welcome Setup & Quick Tour": "3. Configurazione iniziale e tour rapido"
+            "4. Import Your First Statement": "4. Importa il tuo primo estratto conto"
+            First Start: Primo avvio
+            Installation: Installazione
             Installation (Docker): Installazione (Docker)
             Install as App (PWA): Installa come App (PWA)
             Connection Security: Sicurezza della connessione
             "🧠 AI Export": "🧠 AI Export"
             "🧰 Tools": "🧰 Strumenti"
             PAC allocator: Allocatore PAC
-            Scenario, Cash, Brokers and Assets: Scenario, liquidità, broker e asset
-            Routing and Targets: Route e obiettivi
             FX: FX
-            Strategy and Calculation: Strategia e calcolo
-            Reading the Result: Leggere il risultato
             Portfolio rebalancer: Ribilanciatore
-            Scenario, Cash, Brokers and Positions: Scenario, liquidità, broker e posizioni
+            "1. Scenario, Cash, Brokers and Assets": "1. Scenario, liquidità, broker e asset"
+            "2. Routing and Targets": "2. Route e obiettivi"
+            "3. FX (Only When Needed)": "3. FX (solo se serve)"
+            "4. Strategy and Calculation": "4. Strategia e calcolo"
+            "5. Reading the Result": "5. Leggere il risultato"
+            "1. Scenario, Cash, Brokers and Positions": "1. Scenario, liquidità, broker e posizioni"
+            "3. Strategy and Calculation": "3. Strategia e calcolo"
+            "4. Reading the Result": "4. Leggere il risultato"
             "🏦 Brokers": "🏦 Broker"
             Broker Sharing: Condivisione Broker
             Broker Transactions: Transazioni del broker
@@ -221,7 +230,7 @@ plugins:
             "Step 2: Select Files": "Passaggio 2: Seleziona file"
             "Step 3: Parse": "Passaggio 3: Analizza"
             "Steps Only When Needed": "Passaggi solo quando servono"
-            "Step 4: Review and Save": "Passaggio 4: Revisione e salvataggio"
+            "Step 4: Review": "Passaggio 4: Revisione"
             Interactive Brokers (IBKR): Interactive Brokers (IBKR)
             Degiro: Degiro
             eToro: eToro
@@ -247,6 +256,15 @@ plugins:
             Lots Analysis Blocks: Blocchi dell'analisi lotti
             Allocation: Allocazione
             Risk: Rischio
+            "How Much Can It Hurt?": "Quanto può fare male?"
+            "How Does It Move?": "Come si muove?"
+            "Am I as Diversified as I Think?": "Sono diversificato quanto penso?"
+            "Am I Being Paid for This Risk?": "Mi pagano per questo rischio?"
+            "What If…?": "E se…?"
+            "Correlation Matrix": "Matrice di correlazione"
+            "How Much Did Each of These Hurt?": "Quanto ha perso ciascuno di questi?"
+            "How Did Each One Move?": "Come si è mosso ciascuno?"
+            "What Did Each of These Pay for Its Risk?": "Quanto ha pagato ciascuno di questi per il suo rischio?"
             "⚙️ Settings": "⚙️ Impostazioni"
             Profile: Profilo
             Enrichers: Arricchitori
@@ -254,7 +272,19 @@ plugins:
             Correct and Look Back: Correggi e guarda indietro
             User Preferences: Preferenze Utente
             Plugins: Plugin
+            "One Plugin, One Form": "Un plugin, un modulo"
+            "Personal and Whole-Instance Settings": "Impostazioni personali e dell'intera istanza"
+            "Configured or To Configure": "Configurato o da configurare"
+            "Calls and Their Limits": "Le chiamate e i loro limiti"
+            "Configure, From an Asset": "Configurare, da un asset"
+            "Search Preferences": "Preferenze di ricerca"
+            "Changing Your Email": "Cambiare la tua email"
+            "Change Password": "Cambia password"
+            "Delete Account": "Elimina account"
             About: Informazioni
+            "Support LibreFolio": "Supporta LibreFolio"
+            "Plugin Diagnostics": "Diagnostica plugin"
+            "Changelog Modal": "Finestra modale del changelog"
             "🛠️ Admin Manual": "🛠️ Manuale Admin"
             "CLI Admin Tools": "Strumenti CLI di amministrazione"
             Global Settings: Impostazioni Globali
@@ -272,6 +302,13 @@ plugins:
             Filesystem Structure: Struttura Filesystem
             Backup, Restore & Moving: Backup, ripristino e trasloco
             Advanced Docker: Docker Avanzato
+            # 92 ADM-A: the pages of Advanced Docker
+            "The Compose File": "Il file Compose"
+            "User and Permissions": "Utente e permessi"
+            "Docker Commands": "Comandi Docker"
+            "Monitoring": "Monitoraggio"
+            "Database Backup": "Backup del database"
+            "Verify the Image": "Verificare l'immagine"
             Host Installation: Installazione su Host
             Expose Securely: Esporre in Sicurezza
             Check Connection Security: Verificare la Sicurezza della Connessione
@@ -305,6 +342,40 @@ plugins:
             "Email Verification": "Verifica email"
             "Limits of the Verification Emails": "Limiti delle email di verifica"
             "Changing an Email Address": "Cambio dell'indirizzo email"
+            # 92 ADM-B: the pages of Users from the Command Line
+            "Create and List Users": "Creare ed elencare utenti"
+            "Invite Someone": "Invitare qualcuno"
+            "Reset a Password or Lock an Account": "Reimpostare una password o bloccare un account"
+            "Send a Password-Reset Link": "Inviare un link di reimpostazione"
+            "A New Setup Link": "Un nuovo link di configurazione"
+            "Change an Account's Email": "Cambiare l'email di un account"
+            "Give the Instance Back to Its Owner": "Restituire l'istanza al proprietario"
+            "Administrator Rights": "Diritti di amministratore"
+            "Restart a User's Guides": "Riavviare le guide di un utente"
+            # 92 ADM-B: the pages of Exposure and Connection Security
+            "Multi-Funnel with Docker Sidecars": "Multi-Funnel con sidecar Docker"
+            "1. Prepare the Folder and the Script": "1. Preparare la cartella e lo script"
+            "2. Configure Docker Compose": "2. Configurare Docker Compose"
+            "3. Start and Approve the Funnel": "3. Avviare e approvare il Funnel"
+            "The Visitor's Address": "L'indirizzo del visitatore"
+            "The Path, Setup by Setup": "Il percorso, configurazione per configurazione"
+            "Your Proxy, Step by Step": "Il tuo proxy, passo per passo"
+            "When the Proxy Is Not Trusted": "Quando il proxy non è fidato"
+            "Tailscale with Docker": "Tailscale con Docker"
+            # 92 ADM-B: the pages of Email
+            "Examples by Server": "Esempi per server"
+            "The Email Tab": "La scheda Email"
+            "Configuration Problems": "Problemi di configurazione"
+            "Sending Errors": "Errori di invio"
+            "What the Log Says": "Cosa dice il log"
+            "Security Notes": "Note di sicurezza"
+            # 92 ADM-B: the pages of Accounts and Asset Search
+            "Accounts and Sign-ups": "Account e registrazioni"
+            "When the Instance Is Full": "Quando l'istanza è piena"
+            "Failed Sign-ins": "Accessi falliti"
+            "The Initial Administrator": "L'amministratore iniziale"
+            "Search Order and Active Providers": "Ordine nella ricerca e provider attivi"
+            "Web Search for New Assets": "Ricerca web per nuovi asset"
             # 89 ADMIN-CFG: the pages of Environment Variables
             "Main Options": "Opzioni principali"
             "Server, Data and Logs": "Server, dati e log"
@@ -316,7 +387,6 @@ plugins:
             "Risk Engine Workers": "Worker del motore di rischio"
             "Parameters Set by the Tools": "Parametri impostati dagli strumenti"
             "Secrets": "Segreti"
-            "The Instance Key": "La chiave dell'istanza"
             "Plugin Settings": "Impostazioni dei plugin"
             "Startup Checks": "Controlli all'avvio"
             "The Content-Security-Policy": "La Content-Security-Policy"
@@ -345,7 +415,7 @@ plugins:
             "Use an Archive Elsewhere": "Usare un archivio altrove"
             "Back Up with Docker": "Backup con Docker"
             # The nav labels of the backup_restore folder
-            "Make a Backup": "Fare un backup"
+            "1. Make a Backup": "1. Fare un backup"
             "Backup from the App": "Backup dall'app"
             "Backup from the Command Line": "Backup da riga di comando"
             "Secure Backups": "Backup sicuri"
@@ -353,8 +423,8 @@ plugins:
             "Backups on the Server": "Backup sul server"
             "Space Used": "Spazio usato"
             "Copies off the Server": "Copie fuori dal server"
-            "Check a Backup": "Controllare un backup"
-            "Restore": "Ripristinare"
+            "2. Check a Backup": "2. Controllare un backup"
+            "3. Restore": "3. Ripristinare"
             "Restore from the App": "Ripristino dall'app"
             "Restore from the Command Line": "Ripristino da riga di comando"
             "Restore Size Limits": "Limiti di dimensione del ripristino"
@@ -449,6 +519,17 @@ plugins:
             "🔧 Method": "🔧 Metodo"
             Observed Annualization: Annualizzazione Osservata
             Data Quality: Qualità dei Dati
+            "Which Observation Is the VaR": "Quale Osservazione è il VaR"
+            "Holdings Without Enough History": "Posizioni Senza Storia Sufficiente"
+            "Reshuffled History (Block Bootstrap)": "Storia Rimescolata (Bootstrap a Blocchi)"
+            "Prescribed Regimes": "Regimi Prescritti"
+            "The Normal Curve (GBM)": "La Curva Normale (GBM)"
+            "The Drift Is an Estimate": "Il Drift è una Stima"
+            "Refusals and Size Limits": "Rifiuti e Limiti di Dimensione"
+            "Fresh and Held-Over Prices": "Prezzi Freschi e Riportati"
+            "Shared Calendar and Coverage": "Calendario Comune e Copertura"
+            "Exclusions": "Esclusioni"
+            "Result Status": "Stato del Risultato"
             Weighted Average Cost: Prezzo Medio di Carico
             FIFO Lot Analysis: Analisi Lotti FIFO
             NAV / Net Worth: NAV / Patrimonio Netto
@@ -498,6 +579,23 @@ plugins:
             "Deposited Capital & Total P&L": "Capitale versato & P&L totale"
             "Net Annualized Return": "Rendimento annualizzato netto"
             "Yield on Cost": "Rendimento sul costo"
+            # 92 FIN-A
+            "Return per Lot": "Rendimento per lotto"
+            "Lots in Another Currency": "Lotti in un'altra valuta"
+            "Estimated at Cost": "Stimato al costo"
+            "Income Allocation": "Ripartizione dei proventi"
+            "Costs and Net Metrics": "Costi e metriche nette"
+            "Valuation & Position State": "Valorizzazione e stato della posizione"
+            "Portfolio Aggregation": "Aggregazione del portafoglio"
+            "Three-Pool Cash Model": "Modello di liquidità a tre pool"
+            "Period Contribution & Realized": "Contributo di periodo e realizzato"
+            "Daily Replay": "Replay giornaliero"
+            "Other Period Effects": "Altri effetti del periodo"
+            "Unrealized Change by Currency": "Variazione non realizzata per valuta"
+            "Per-Position Contribution": "Contributo per posizione"
+            "Outgoing Adjustments": "Rettifiche in uscita"
+            "Transfers in the Broker Lines": "Trasferimenti nelle linee dei broker"
+            "Filtered Views": "Viste filtrate"
             "Drawdown at Risk": "Drawdown a rischio"
             "Conditional Drawdown at Risk": "Drawdown a rischio condizionale"
             "Ulcer Index": "Indice di Ulcer"
@@ -522,19 +620,28 @@ plugins:
             Align with the bank: "S'aligner sur la banque"
             Export from the bank: Exporter depuis la banque
             Getting Started: Premiers Pas
+            "1. Register Your Account": "1. Créez votre compte"
+            "2. Log In": "2. Connexion"
+            "3. Welcome Setup & Quick Tour": "3. Configuration d'accueil et visite rapide"
+            "4. Import Your First Statement": "4. Importez votre premier relevé"
+            First Start: Premier démarrage
+            Installation: Installation
             Installation (Docker): Installation (Docker)
             Install as App (PWA): Installer comme App (PWA)
             Connection Security: Sécurité de la connexion
             "🧠 AI Export": "🧠 Export IA"
             "🧰 Tools": "🧰 Outils"
             PAC allocator: Allocateur PAC
-            Scenario, Cash, Brokers and Assets: Scénario, liquidités, courtiers et actifs
-            Routing and Targets: Routes et cibles
             FX: Change
-            Strategy and Calculation: Stratégie et calcul
-            Reading the Result: Lire le résultat
             Portfolio rebalancer: Rééquilibreur de portefeuille
-            Scenario, Cash, Brokers and Positions: Scénario, liquidités, courtiers et positions
+            "1. Scenario, Cash, Brokers and Assets": "1. Scénario, liquidités, courtiers et actifs"
+            "2. Routing and Targets": "2. Routes et cibles"
+            "3. FX (Only When Needed)": "3. Change (seulement si nécessaire)"
+            "4. Strategy and Calculation": "4. Stratégie et calcul"
+            "5. Reading the Result": "5. Lire le résultat"
+            "1. Scenario, Cash, Brokers and Positions": "1. Scénario, liquidités, courtiers et positions"
+            "3. Strategy and Calculation": "3. Stratégie et calcul"
+            "4. Reading the Result": "4. Lire le résultat"
             "🏦 Brokers": "🏦 Courtiers"
             Broker Sharing: Partage de Courtier
             Broker Transactions: Transactions du broker
@@ -645,7 +752,7 @@ plugins:
             "Step 2: Select Files": "Étape 2 : Sélectionner les fichiers"
             "Step 3: Parse": "Étape 3 : Analyser"
             "Steps Only When Needed": "Étapes au besoin"
-            "Step 4: Review and Save": "Étape 4 : Vérifier et enregistrer"
+            "Step 4: Review": "Étape 4 : Vérification"
             Interactive Brokers (IBKR): Interactive Brokers (IBKR)
             Degiro: Degiro
             eToro: eToro
@@ -671,6 +778,15 @@ plugins:
             Lots Analysis Blocks: Blocs de l'analyse des lots
             Allocation: Allocation
             Risk: Risque
+            "How Much Can It Hurt?": "Combien cela peut-il me coûter ?"
+            "How Does It Move?": "Comment cela évolue-t-il ?"
+            "Am I as Diversified as I Think?": "Suis-je aussi diversifié que je le pense ?"
+            "Am I Being Paid for This Risk?": "Suis-je rémunéré pour ce risque ?"
+            "What If…?": "Et si… ?"
+            "Correlation Matrix": "Matrice de corrélation"
+            "How Much Did Each of These Hurt?": "À quel point chacun de ces actifs a-t-il souffert ?"
+            "How Did Each One Move?": "Comment chacun a-t-il évolué ?"
+            "What Did Each of These Pay for Its Risk?": "Combien chacun de ces actifs a-t-il payé pour son risque ?"
             "⚙️ Settings": "⚙️ Paramètres"
             Profile: Profil
             Enrichers: Enrichisseurs
@@ -678,7 +794,19 @@ plugins:
             Correct and Look Back: Corriger et revenir en arrière
             User Preferences: Préférences Utilisateur
             Plugins: Plugins
+            "One Plugin, One Form": "Un plugin, un formulaire"
+            "Personal and Whole-Instance Settings": "Paramètres personnels et propres à l’instance"
+            "Configured or To Configure": "Configuré ou à configurer"
+            "Calls and Their Limits": "Appels et leurs limites"
+            "Configure, From an Asset": "Configurer depuis un actif"
+            "Search Preferences": "Préférences de recherche"
+            "Changing Your Email": "Modifier votre adresse e-mail"
+            "Change Password": "Changer le mot de passe"
+            "Delete Account": "Supprimer le compte"
             About: À propos
+            "Support LibreFolio": "Soutenir LibreFolio"
+            "Plugin Diagnostics": "Diagnostics des plugins"
+            "Changelog Modal": "Modale du journal des modifications"
             Borsa Italiana: Borsa Italiana
             "🛠️ Admin Manual": "🛠️ Manuel Admin"
             "CLI Admin Tools": "Outils CLI d'administration"
@@ -697,6 +825,13 @@ plugins:
             Filesystem Structure: Structure du Système de Fichiers
             Backup, Restore & Moving: Sauvegarde, restauration et déménagement
             Advanced Docker: Docker Avancé
+            # 92 ADM-A: the pages of Advanced Docker
+            "The Compose File": "Le fichier Compose"
+            "User and Permissions": "Utilisateur et permissions"
+            "Docker Commands": "Commandes Docker"
+            "Monitoring": "Supervision"
+            "Database Backup": "Sauvegarde de la base de données"
+            "Verify the Image": "Vérifier l'image"
             Host Installation: Installation sur l'Hôte
             Expose Securely: Exposer en Sécurité
             Check Connection Security: Vérifier la Sécurité de la Connexion
@@ -730,6 +865,40 @@ plugins:
             "Email Verification": "Vérification de l'e-mail"
             "Limits of the Verification Emails": "Limites des e-mails de vérification"
             "Changing an Email Address": "Changement d'adresse e-mail"
+            # 92 ADM-B: the pages of Users from the Command Line
+            "Create and List Users": "Créer et lister les utilisateurs"
+            "Invite Someone": "Inviter une personne"
+            "Reset a Password or Lock an Account": "Réinitialiser un mot de passe ou verrouiller un compte"
+            "Send a Password-Reset Link": "Envoyer un lien de réinitialisation"
+            "A New Setup Link": "Un nouveau lien de configuration"
+            "Change an Account's Email": "Changer l'e-mail d'un compte"
+            "Give the Instance Back to Its Owner": "Rendre l'instance à son propriétaire"
+            "Administrator Rights": "Droits d'administrateur"
+            "Restart a User's Guides": "Redémarrer les guides d'un utilisateur"
+            # 92 ADM-B: the pages of Exposure and Connection Security
+            "Multi-Funnel with Docker Sidecars": "Multi-Funnel avec sidecars Docker"
+            "1. Prepare the Folder and the Script": "1. Préparer le dossier et le script"
+            "2. Configure Docker Compose": "2. Configurer Docker Compose"
+            "3. Start and Approve the Funnel": "3. Démarrer et approuver le Funnel"
+            "The Visitor's Address": "L'adresse du visiteur"
+            "The Path, Setup by Setup": "Le chemin, installation par installation"
+            "Your Proxy, Step by Step": "Votre proxy, pas à pas"
+            "When the Proxy Is Not Trusted": "Quand le proxy n'est pas de confiance"
+            "Tailscale with Docker": "Tailscale avec Docker"
+            # 92 ADM-B: the pages of Email
+            "Examples by Server": "Exemples par serveur"
+            "The Email Tab": "L’onglet E-mail"
+            "Configuration Problems": "Problèmes de configuration"
+            "Sending Errors": "Erreurs d'envoi"
+            "What the Log Says": "Ce que dit le journal"
+            "Security Notes": "Notes de sécurité"
+            # 92 ADM-B: the pages of Accounts and Asset Search
+            "Accounts and Sign-ups": "Comptes et inscriptions"
+            "When the Instance Is Full": "Quand l’instance est pleine"
+            "Failed Sign-ins": "Connexions échouées"
+            "The Initial Administrator": "L’administrateur initial"
+            "Search Order and Active Providers": "Ordre dans la recherche et fournisseurs actifs"
+            "Web Search for New Assets": "Recherche web pour les nouveaux actifs"
             # 89 ADMIN-CFG: the pages of Environment Variables
             "Main Options": "Options principales"
             "Server, Data and Logs": "Serveur, données et journaux"
@@ -741,7 +910,6 @@ plugins:
             "Risk Engine Workers": "Workers du moteur de risque"
             "Parameters Set by the Tools": "Paramètres définis par les outils"
             "Secrets": "Secrets"
-            "The Instance Key": "La clé d'instance"
             "Plugin Settings": "Paramètres des plugins"
             "Startup Checks": "Vérifications au démarrage"
             "The Content-Security-Policy": "La Content-Security-Policy"
@@ -770,7 +938,7 @@ plugins:
             "Use an Archive Elsewhere": "Utiliser une archive ailleurs"
             "Back Up with Docker": "Sauvegarder avec Docker"
             # The nav labels of the backup_restore folder
-            "Make a Backup": "Faire une sauvegarde"
+            "1. Make a Backup": "1. Faire une sauvegarde"
             "Backup from the App": "Sauvegarde depuis l'application"
             "Backup from the Command Line": "Sauvegarde en ligne de commande"
             "Secure Backups": "Sauvegardes sécurisées"
@@ -778,8 +946,8 @@ plugins:
             "Backups on the Server": "Sauvegardes sur le serveur"
             "Space Used": "Espace utilisé"
             "Copies off the Server": "Copies hors du serveur"
-            "Check a Backup": "Vérifier une sauvegarde"
-            "Restore": "Restaurer"
+            "2. Check a Backup": "2. Vérifier une sauvegarde"
+            "3. Restore": "3. Restaurer"
             "Restore from the App": "Restauration depuis l'application"
             "Restore from the Command Line": "Restauration en ligne de commande"
             "Restore Size Limits": "Limites de taille de la restauration"
@@ -874,6 +1042,17 @@ plugins:
             "🔧 Method": "🔧 Méthode"
             Observed Annualization: Annualisation Observée
             Data Quality: Qualité des Données
+            "Which Observation Is the VaR": "Quelle Observation est la VaR"
+            "Holdings Without Enough History": "Positions sans Historique Suffisant"
+            "Reshuffled History (Block Bootstrap)": "Historique Remélangé (Bootstrap par Blocs)"
+            "Prescribed Regimes": "Régimes Prescrits"
+            "The Normal Curve (GBM)": "La Courbe Normale (GBM)"
+            "The Drift Is an Estimate": "La Dérive est une Estimation"
+            "Refusals and Size Limits": "Refus et Limites de Taille"
+            "Fresh and Held-Over Prices": "Prix Frais et Reportés"
+            "Shared Calendar and Coverage": "Calendrier Commun et Couverture"
+            "Exclusions": "Exclusions"
+            "Result Status": "Statut du Résultat"
             Weighted Average Cost: Prix de Revient Unitaire
             FIFO Lot Analysis: Analyse des Lots FIFO
             NAV / Net Worth: NAV / Valeur Nette
@@ -923,6 +1102,23 @@ plugins:
             "Deposited Capital & Total P&L": "Capital versé et P&L total"
             "Net Annualized Return": "Rendement annualisé net"
             "Yield on Cost": "Rendement sur coût"
+            # 92 FIN-A
+            "Return per Lot": "Rendement par lot"
+            "Lots in Another Currency": "Lots dans une autre devise"
+            "Estimated at Cost": "Estimé au coût"
+            "Income Allocation": "Répartition des revenus"
+            "Costs and Net Metrics": "Coûts et métriques nettes"
+            "Valuation & Position State": "Valorisation et état de la position"
+            "Portfolio Aggregation": "Agrégation du portefeuille"
+            "Three-Pool Cash Model": "Modèle de liquidités à trois pools"
+            "Period Contribution & Realized": "Contribution de période et réalisé"
+            "Daily Replay": "Rejeu quotidien"
+            "Other Period Effects": "Autres effets de la période"
+            "Unrealized Change by Currency": "Variation latente par devise"
+            "Per-Position Contribution": "Contribution par position"
+            "Outgoing Adjustments": "Ajustements sortants"
+            "Transfers in the Broker Lines": "Transferts dans les lignes des courtiers"
+            "Filtered Views": "Vues filtrées"
             "Drawdown at Risk": "Repli à risque"
             "Conditional Drawdown at Risk": "Repli à risque conditionnel"
             "Ulcer Index": "Indice d'Ulcer"
@@ -947,19 +1143,28 @@ plugins:
             Align with the bank: Alinear con el banco
             Export from the bank: Exportar desde el banco
             Getting Started: Primeros Pasos
+            "1. Register Your Account": "1. Registra tu cuenta"
+            "2. Log In": "2. Inicia sesión"
+            "3. Welcome Setup & Quick Tour": "3. Configuración de bienvenida y recorrido rápido"
+            "4. Import Your First Statement": "4. Importa tu primer extracto"
+            First Start: Primer inicio
+            Installation: Instalación
             Installation (Docker): Instalación (Docker)
             Install as App (PWA): Instalar como App (PWA)
             Connection Security: Seguridad de la conexión
             "🧠 AI Export": "🧠 Exportación IA"
             "🧰 Tools": "🧰 Herramientas"
             PAC allocator: Asignador PAC
-            Scenario, Cash, Brokers and Assets: Escenario, liquidez, brókeres y activos
-            Routing and Targets: Rutas y objetivos
             FX: Cambio
-            Strategy and Calculation: Estrategia y cálculo
-            Reading the Result: Leer el resultado
             Portfolio rebalancer: Reequilibrador de cartera
-            Scenario, Cash, Brokers and Positions: Escenario, liquidez, brókeres y posiciones
+            "1. Scenario, Cash, Brokers and Assets": "1. Escenario, liquidez, brókeres y activos"
+            "2. Routing and Targets": "2. Rutas y objetivos"
+            "3. FX (Only When Needed)": "3. Cambio (solo si hace falta)"
+            "4. Strategy and Calculation": "4. Estrategia y cálculo"
+            "5. Reading the Result": "5. Leer el resultado"
+            "1. Scenario, Cash, Brokers and Positions": "1. Escenario, liquidez, brókeres y posiciones"
+            "3. Strategy and Calculation": "3. Estrategia y cálculo"
+            "4. Reading the Result": "4. Leer el resultado"
             "🏦 Brokers": "🏦 Brókeres"
             Broker Sharing: Compartir Broker
             Broker Transactions: Transacciones del bróker
@@ -1070,7 +1275,7 @@ plugins:
             "Step 2: Select Files": "Paso 2: Seleccionar archivos"
             "Step 3: Parse": "Paso 3: Procesar"
             "Steps Only When Needed": "Pasos solo cuando se necesitan"
-            "Step 4: Review and Save": "Paso 4: Revisar y guardar"
+            "Step 4: Review": "Paso 4: Revisar"
             Interactive Brokers (IBKR): Interactive Brokers (IBKR)
             Degiro: Degiro
             eToro: eToro
@@ -1096,6 +1301,15 @@ plugins:
             Lots Analysis Blocks: Bloques del análisis de lotes
             Allocation: Asignación
             Risk: Riesgo
+            "How Much Can It Hurt?": "¿Cuánto puede doler?"
+            "How Does It Move?": "¿Cómo se mueve?"
+            "Am I as Diversified as I Think?": "¿Estoy tan diversificado como creo?"
+            "Am I Being Paid for This Risk?": "¿Me pagan por este riesgo?"
+            "What If…?": "¿Y si…?"
+            "Correlation Matrix": "Matriz de correlación"
+            "How Much Did Each of These Hurt?": "¿Cuánto dañó cada uno de estos?"
+            "How Did Each One Move?": "¿Cómo se movió cada uno?"
+            "What Did Each of These Pay for Its Risk?": "¿Qué pagó cada uno de estos por su riesgo?"
             "⚙️ Settings": "⚙️ Configuración"
             Profile: Perfil
             Enrichers: Enriquecedores
@@ -1103,7 +1317,19 @@ plugins:
             Correct and Look Back: Corregir y mirar atrás
             User Preferences: Preferencias de Usuario
             Plugins: Plugins
+            "One Plugin, One Form": "Un plugin, un formulario"
+            "Personal and Whole-Instance Settings": "Configuración personal y de toda la instancia"
+            "Configured or To Configure": "Configurado o por configurar"
+            "Calls and Their Limits": "Llamadas y sus límites"
+            "Configure, From an Asset": "Configurar desde un activo"
+            "Search Preferences": "Preferencias de búsqueda"
+            "Changing Your Email": "Cambiar tu correo electrónico"
+            "Change Password": "Cambiar contraseña"
+            "Delete Account": "Eliminar cuenta"
             About: Acerca de
+            "Support LibreFolio": "Apoya a LibreFolio"
+            "Plugin Diagnostics": "Diagnóstico de plugins"
+            "Changelog Modal": "Modal del registro de cambios"
             Borsa Italiana: Borsa Italiana
             "🛠️ Admin Manual": "🛠️ Manual de Admin"
             "CLI Admin Tools": "Herramientas CLI de administración"
@@ -1122,6 +1348,13 @@ plugins:
             Filesystem Structure: Estructura del Sistema de Archivos
             Backup, Restore & Moving: Copia de seguridad, restauración y traslado
             Advanced Docker: Docker Avanzado
+            # 92 ADM-A: the pages of Advanced Docker
+            "The Compose File": "El archivo Compose"
+            "User and Permissions": "Usuario y permisos"
+            "Docker Commands": "Comandos Docker"
+            "Monitoring": "Monitorización"
+            "Database Backup": "Copia de seguridad de la base de datos"
+            "Verify the Image": "Verificar la imagen"
             Host Installation: Instalación en Host
             Expose Securely: Exponer en Seguridad
             Check Connection Security: Comprobar la Seguridad de la Conexión
@@ -1155,6 +1388,40 @@ plugins:
             "Email Verification": "Verificación de correo electrónico"
             "Limits of the Verification Emails": "Límites de los correos de verificación"
             "Changing an Email Address": "Cambio de dirección de email"
+            # 92 ADM-B: the pages of Users from the Command Line
+            "Create and List Users": "Crear y listar usuarios"
+            "Invite Someone": "Invitar a alguien"
+            "Reset a Password or Lock an Account": "Restablecer una contraseña o bloquear una cuenta"
+            "Send a Password-Reset Link": "Enviar un enlace de restablecimiento"
+            "A New Setup Link": "Un nuevo enlace de configuración"
+            "Change an Account's Email": "Cambiar el email de una cuenta"
+            "Give the Instance Back to Its Owner": "Devolver la instancia a su propietario"
+            "Administrator Rights": "Derechos de administrador"
+            "Restart a User's Guides": "Reiniciar las guías de un usuario"
+            # 92 ADM-B: the pages of Exposure and Connection Security
+            "Multi-Funnel with Docker Sidecars": "Multi-Funnel con sidecars de Docker"
+            "1. Prepare the Folder and the Script": "1. Preparar la carpeta y el script"
+            "2. Configure Docker Compose": "2. Configurar Docker Compose"
+            "3. Start and Approve the Funnel": "3. Iniciar y aprobar el Funnel"
+            "The Visitor's Address": "La dirección del visitante"
+            "The Path, Setup by Setup": "El camino, instalación por instalación"
+            "Your Proxy, Step by Step": "Tu proxy, paso a paso"
+            "When the Proxy Is Not Trusted": "Cuando el proxy no es de confianza"
+            "Tailscale with Docker": "Tailscale con Docker"
+            # 92 ADM-B: the pages of Email
+            "Examples by Server": "Ejemplos por servidor"
+            "The Email Tab": "La pestaña Correo"
+            "Configuration Problems": "Problemas de configuración"
+            "Sending Errors": "Errores de envío"
+            "What the Log Says": "Qué dice el registro"
+            "Security Notes": "Notas de seguridad"
+            # 92 ADM-B: the pages of Accounts and Asset Search
+            "Accounts and Sign-ups": "Cuentas y altas de usuario"
+            "When the Instance Is Full": "Cuando la instancia está llena"
+            "Failed Sign-ins": "Inicios de sesión fallidos"
+            "The Initial Administrator": "El administrador inicial"
+            "Search Order and Active Providers": "Orden en la búsqueda y proveedores activos"
+            "Web Search for New Assets": "Búsqueda web de nuevos activos"
             # 89 ADMIN-CFG: the pages of Environment Variables
             "Main Options": "Opciones principales"
             "Server, Data and Logs": "Servidor, datos y registros"
@@ -1166,7 +1433,6 @@ plugins:
             "Risk Engine Workers": "Workers del motor de riesgo"
             "Parameters Set by the Tools": "Parámetros establecidos por las herramientas"
             "Secrets": "Secretos"
-            "The Instance Key": "La clave de instancia"
             "Plugin Settings": "Configuración de los plugins"
             "Startup Checks": "Comprobaciones al arrancar"
             "The Content-Security-Policy": "La Content-Security-Policy"
@@ -1195,7 +1461,7 @@ plugins:
             "Use an Archive Elsewhere": "Usar un archivo en otro lugar"
             "Back Up with Docker": "Copia de seguridad con Docker"
             # The nav labels of the backup_restore folder
-            "Make a Backup": "Hacer una copia"
+            "1. Make a Backup": "1. Hacer una copia"
             "Backup from the App": "Copia desde la aplicación"
             "Backup from the Command Line": "Copia desde la línea de comandos"
             "Secure Backups": "Copias seguras"
@@ -1203,8 +1469,8 @@ plugins:
             "Backups on the Server": "Copias en el servidor"
             "Space Used": "Espacio usado"
             "Copies off the Server": "Copias fuera del servidor"
-            "Check a Backup": "Comprobar una copia"
-            "Restore": "Restaurar"
+            "2. Check a Backup": "2. Comprobar una copia"
+            "3. Restore": "3. Restaurar"
             "Restore from the App": "Restauración desde la aplicación"
             "Restore from the Command Line": "Restauración desde la línea de comandos"
             "Restore Size Limits": "Límites de tamaño de la restauración"
@@ -1299,6 +1565,17 @@ plugins:
             "🔧 Method": "🔧 Método"
             Observed Annualization: Anualización Observada
             Data Quality: Calidad de los Datos
+            "Which Observation Is the VaR": "Qué Observación es el VaR"
+            "Holdings Without Enough History": "Posiciones sin Historial Suficiente"
+            "Reshuffled History (Block Bootstrap)": "Historial Remezclado (Bootstrap por Bloques)"
+            "Prescribed Regimes": "Regímenes Prescritos"
+            "The Normal Curve (GBM)": "La Curva Normal (GBM)"
+            "The Drift Is an Estimate": "La Deriva es una Estimación"
+            "Refusals and Size Limits": "Rechazos y Límites de Tamaño"
+            "Fresh and Held-Over Prices": "Precios Frescos y Arrastrados"
+            "Shared Calendar and Coverage": "Calendario Común y Cobertura"
+            "Exclusions": "Exclusiones"
+            "Result Status": "Estado del Resultado"
             Weighted Average Cost: Precio Medio de Compra
             FIFO Lot Analysis: Análisis de Lotes FIFO
             NAV / Net Worth: NAV / Patrimonio Neto
@@ -1348,6 +1625,23 @@ plugins:
             "Deposited Capital & Total P&L": "Capital depositado y P&L total"
             "Net Annualized Return": "Rendimiento neto anualizado"
             "Yield on Cost": "Rendimiento sobre coste"
+            # 92 FIN-A
+            "Return per Lot": "Rendimiento por lote"
+            "Lots in Another Currency": "Lotes en otra divisa"
+            "Estimated at Cost": "Estimado al coste"
+            "Income Allocation": "Reparto de ingresos"
+            "Costs and Net Metrics": "Costes y métricas netas"
+            "Valuation & Position State": "Valoración y estado de la posición"
+            "Portfolio Aggregation": "Agregación de la cartera"
+            "Three-Pool Cash Model": "Modelo de liquidez de tres pools"
+            "Period Contribution & Realized": "Contribución del período y realizado"
+            "Daily Replay": "Reproducción diaria"
+            "Other Period Effects": "Otros efectos del período"
+            "Unrealized Change by Currency": "Variación no realizada por divisa"
+            "Per-Position Contribution": "Contribución por posición"
+            "Outgoing Adjustments": "Ajustes salientes"
+            "Transfers in the Broker Lines": "Transferencias en las líneas de los brókers"
+            "Filtered Views": "Vistas filtradas"
             "Drawdown at Risk": "Caída en riesgo"
             "Conditional Drawdown at Risk": "Caída en riesgo condicional"
             "Ulcer Index": "Índice de Ulcer"
@@ -1387,10 +1681,17 @@ nav:
   - Home: index.md
   - 📘 User Manual:
       - Overview: user/index.md
-      - Getting Started: user/getting-started.md
-      - Installation (Docker): user/installation.md
-      - Install as App (PWA): user/pwa.md
-      - Connection Security: user/connection-security.md
+      - Getting Started:
+          - Overview: user/getting-started/index.md
+          - First Start:
+              - "1. Register Your Account": user/getting-started/register.md
+              - "2. Log In": user/getting-started/sign-in.md
+              - "3. Welcome Setup & Quick Tour": user/getting-started/welcome.md
+              - "4. Import Your First Statement": user/getting-started/first-import.md
+          - Installation:
+              - Installation (Docker): user/installation.md
+              - Install as App (PWA): user/pwa.md
+              - Connection Security: user/connection-security.md
       - 📊 Dashboard:
           - Overview: user/dashboard/index.md
           - KPI Cards: user/dashboard/kpi-cards.md
@@ -1408,7 +1709,13 @@ nav:
               - Lots Analysis: user/dashboard/positions/lots.md
               - Lots Analysis Blocks: user/dashboard/positions/lot-blocks.md
           - Allocation: user/dashboard/allocation.md
-          - Risk: user/dashboard/risk.md
+          - Risk:
+              - Overview: user/dashboard/risk/index.md
+              - "How Much Can It Hurt?": user/dashboard/risk/hurt.md
+              - "How Does It Move?": user/dashboard/risk/move.md
+              - "Am I as Diversified as I Think?": user/dashboard/risk/diversification.md
+              - "Am I Being Paid for This Risk?": user/dashboard/risk/paid.md
+              - "What If…?": user/dashboard/risk/what-if.md
       - 🏦 Brokers:
           - Overview: user/brokers/index.md
           - Broker Transactions: user/brokers/import.md
@@ -1432,7 +1739,8 @@ nav:
                   - "Step 2: Select Files": user/transactions/import/how-to/select-files.md
                   - "Step 3: Parse": user/transactions/import/how-to/parse.md
                   - Steps Only When Needed: user/transactions/import/how-to/extra-steps.md
-                  - "Step 4: Review and Save": user/transactions/import/how-to/review.md
+                  - "Step 4: Review": user/transactions/import/how-to/review.md
+                  - Align with the bank: user/transactions/import/how-to/align-with-the-bank.md
               - 📈 Stocks & ETFs:
                   - Interactive Brokers (IBKR): user/transactions/import/ibkr.md
                   - Degiro: user/transactions/import/degiro.md
@@ -1457,9 +1765,7 @@ nav:
                   - Crédit Agricole:
                       - Overview: user/transactions/import/credit_agricole/index.md
                       - Export from the bank: user/transactions/import/credit_agricole/export-from-the-bank.md
-                  - Danske Bank:
-                      - Overview: user/transactions/import/danske-bank/index.md
-                      - Align with the bank: user/transactions/import/danske-bank/align-with-the-bank.md
+                  - Danske Bank: user/transactions/import/danske-bank/index.md
                   - BUX: user/transactions/import/bux.md
                   - Rabobank: user/transactions/import/rabobank.md
               - 🪙 Crypto:
@@ -1478,17 +1784,17 @@ nav:
           - Overview: user/tools/index.md
           - PAC allocator:
               - Overview: user/tools/pac-allocator/index.md
-              - Scenario, Cash, Brokers and Assets: user/tools/pac-allocator/scenario.md
-              - Routing and Targets: user/tools/pac-allocator/routing-targets.md
-              - FX: user/tools/pac-allocator/fx.md
-              - Strategy and Calculation: user/tools/pac-allocator/strategy.md
-              - Reading the Result: user/tools/pac-allocator/result.md
+              - "1. Scenario, Cash, Brokers and Assets": user/tools/pac-allocator/scenario.md
+              - "2. Routing and Targets": user/tools/pac-allocator/routing-targets.md
+              - "3. FX (Only When Needed)": user/tools/pac-allocator/fx.md
+              - "4. Strategy and Calculation": user/tools/pac-allocator/strategy.md
+              - "5. Reading the Result": user/tools/pac-allocator/result.md
           - Portfolio rebalancer:
               - Overview: user/tools/portfolio-rebalancer/index.md
-              - Scenario, Cash, Brokers and Positions: user/tools/portfolio-rebalancer/scenario.md
-              - Routing and Targets: user/tools/portfolio-rebalancer/routing-targets.md
-              - Strategy and Calculation: user/tools/portfolio-rebalancer/strategy.md
-              - Reading the Result: user/tools/portfolio-rebalancer/result.md
+              - "1. Scenario, Cash, Brokers and Positions": user/tools/portfolio-rebalancer/scenario.md
+              - "2. Routing and Targets": user/tools/portfolio-rebalancer/routing-targets.md
+              - "3. Strategy and Calculation": user/tools/portfolio-rebalancer/strategy.md
+              - "4. Reading the Result": user/tools/portfolio-rebalancer/result.md
       - 📈 Assets:
           - Overview: user/assets/index.md
           - Create & Edit:
@@ -1497,7 +1803,13 @@ nav:
               - Edit an Asset: user/assets/create-edit/edit.md
               - Description, Sectors and Countries: user/assets/create-edit/profile-data.md
               - Edit Several Assets: user/assets/create-edit/bulk-edit.md
-          - Correlation: user/assets/correlation.md
+          - Correlation:
+              - Overview: user/assets/correlation/index.md
+              - Correlation Matrix: user/assets/correlation/matrix.md
+              - "How Much Did Each of These Hurt?": user/assets/correlation/hurt.md
+              - "How Did Each One Move?": user/assets/correlation/move.md
+              - "What Did Each of These Pay for Its Risk?": user/assets/correlation/paid.md
+              - "What If…?": user/assets/correlation/what-if.md
           - 🔎 Asset Detail:
               - Overview: user/assets/detail/index.md
               - Interactive Chart: user/assets/detail/chart.md
@@ -1567,24 +1879,60 @@ nav:
           - Overview: user/files/index.md
       - ⚙️ Settings:
           - Overview: user/settings/index.md
-          - Profile: user/settings/profile.md
+          - Profile:
+              - Overview: user/settings/profile/index.md
+              - Changing Your Email: user/settings/profile/email-change.md
+              - Change Password: user/settings/profile/password.md
+              - Delete Account: user/settings/profile/delete-account.md
           - User Preferences: user/settings/preferences.md
-          - Plugins: user/settings/plugins.md
+          - Plugins:
+              - Overview: user/settings/plugins/index.md
+              - One Plugin, One Form: user/settings/plugins/form.md
+              - Personal and Whole-Instance Settings: user/settings/plugins/personal-and-instance.md
+              - Secrets: user/settings/plugins/secrets.md
+              - Configured or To Configure: user/settings/plugins/status.md
+              - Calls and Their Limits: user/settings/plugins/calls.md
+              - Configure, From an Asset: user/settings/plugins/configure.md
+              - Search Preferences: user/settings/plugins/search-preferences.md
           - CoinGecko Key: user/settings/coingecko-key.md
-          - About: user/settings/about.md
+          - About:
+              - Overview: user/settings/about/index.md
+              - Support LibreFolio: user/settings/about/support.md
+              - Plugin Diagnostics: user/settings/about/diagnostics.md
+              - Changelog Modal: user/settings/about/changelog.md
       - 🧩 Misc:
           - Image Crop: user/misc/image-crop.md
   - 🛠️ Admin Manual:
       - Overview: admin/index.md
       - 🐳 Deployment & Exposure:
           - Host Installation: admin/host_installation.md
-          - Advanced Docker: admin/docker_advanced.md
+          - Advanced Docker:
+              - Overview: admin/docker_advanced/index.md
+              - The Compose File: admin/docker_advanced/compose.md
+              - User and Permissions: admin/docker_advanced/permissions.md
+              - Docker Commands: admin/docker_advanced/commands.md
+              - Monitoring: admin/docker_advanced/monitoring.md
+              - Post-Migration Fixes: admin/docker_advanced/post_migration.md
+              - Database Backup: admin/docker_advanced/database_backup.md
+              - Verify the Image: admin/docker_advanced/verify_image.md
           - Expose Securely:
               - Overview: admin/service_exposure.md
-              - Public Access (Funnel): admin/service_exposure_funnel.md
+              - Public Access (Funnel):
+                  - Overview: admin/service_exposure_funnel/index.md
+                  - Multi-Funnel with Docker Sidecars:
+                      - Overview: admin/service_exposure_funnel/multi_funnel/index.md
+                      - 1. Prepare the Folder and the Script: admin/service_exposure_funnel/multi_funnel/prepare.md
+                      - 2. Configure Docker Compose: admin/service_exposure_funnel/multi_funnel/compose.md
+                      - 3. Start and Approve the Funnel: admin/service_exposure_funnel/multi_funnel/start.md
           - Check Connection Security:
               - Overview: admin/connection_checks.md
-              - Reverse Proxy: admin/connection_proxy.md
+              - Reverse Proxy:
+                  - Overview: admin/connection_proxy/index.md
+                  - The Visitor's Address: admin/connection_proxy/visitor_address.md
+                  - The Path, Setup by Setup: admin/connection_proxy/paths.md
+                  - Your Proxy, Step by Step: admin/connection_proxy/per_proxy.md
+                  - When the Proxy Is Not Trusted: admin/connection_proxy/untrusted_proxy.md
+                  - Tailscale with Docker: admin/connection_proxy/tailscale_docker.md
       - ⚙️ System Configuration:
           - Environment Variables:
               - Overview: admin/configuration/index.md
@@ -1610,9 +1958,19 @@ nav:
                   - Frame Protection: admin/configuration_security/frame_protection.md
                   - The Report-Only Policy: admin/configuration_security/report_only.md
                   - Stopping the Server: admin/configuration_security/shutdown.md
-              - Accounts and Asset Search: admin/configuration_accounts.md
+              - Accounts and Asset Search:
+                  - Overview: admin/configuration_accounts/index.md
+                  - Accounts and Sign-ups: admin/configuration_accounts/sign_ups.md
+                  - When the Instance Is Full: admin/configuration_accounts/user_limit.md
+                  - Failed Sign-ins: admin/configuration_accounts/login_limit.md
+                  - The Initial Administrator: admin/configuration_accounts/initial_admin.md
+                  - Search Order and Active Providers: admin/configuration_accounts/providers.md
+                  - Web Search for New Assets: admin/configuration_accounts/web_search.md
           - Email:
-              - Setup: admin/email.md
+              - Setup:
+                  - Overview: admin/email/index.md
+                  - Examples by Server: admin/email/examples.md
+                  - The Email Tab: admin/email/email_tab.md
               - Links and Messages:
                   - Overview: admin/email_flows/index.md
                   - Emails with a Link: admin/email_flows/public_url.md
@@ -1623,7 +1981,12 @@ nav:
                   - Waiting Accounts: admin/email_flows/verification_waiting.md
                   - Limits of the Verification Emails: admin/email_flows/verification_limits.md
                   - Changing an Email Address: admin/email_flows/email_change.md
-              - Troubleshooting: admin/email_troubleshooting.md
+              - Troubleshooting:
+                  - Overview: admin/email_troubleshooting/index.md
+                  - Configuration Problems: admin/email_troubleshooting/configuration.md
+                  - Sending Errors: admin/email_troubleshooting/sending.md
+                  - What the Log Says: admin/email_troubleshooting/logs.md
+                  - Security Notes: admin/email_troubleshooting/security.md
           - Global Settings:
               - Overview: admin/settings/index.md
               - Change a Setting: admin/settings/change.md
@@ -1643,7 +2006,17 @@ nav:
               - Share a Link: admin/users/share_link.md
               - Account Links: admin/users/account_links.md
               - Delete an Account: admin/users/delete.md
-              - From the Command Line: admin/users/command_line.md
+              - From the Command Line:
+                  - Overview: admin/users/command_line/index.md
+                  - Create and List Users: admin/users/command_line/create.md
+                  - Invite Someone: admin/users/command_line/invite.md
+                  - Reset a Password or Lock an Account: admin/users/command_line/reset_lock.md
+                  - Send a Password-Reset Link: admin/users/command_line/reset_link.md
+                  - A New Setup Link: admin/users/command_line/setup_link.md
+                  - Change an Account's Email: admin/users/command_line/set_email.md
+                  - Give the Instance Back to Its Owner: admin/users/command_line/reassign_owner.md
+                  - Administrator Rights: admin/users/command_line/admin_rights.md
+                  - Restart a User's Guides: admin/users/command_line/reset_onboarding.md
       - 🧹 Maintenance & Operations:
           - CLI Admin Tools:
               - Overview: admin/cli_tools/index.md
@@ -1667,21 +2040,21 @@ nav:
                   - Back Up with Docker: admin/cli_backup/docker.md
           - Backup, Restore & Moving:
               - Overview: admin/backup_restore/index.md
-              - Make a Backup:
+              - "1. Make a Backup":
                   - Backup from the App: admin/backup_restore/create_app.md
                   - Backup from the Command Line: admin/backup_restore/create_cli.md
                   - Secure Backups: admin/backup_restore/secure.md
                   - Sealed Backups: admin/backup_sealed.md
-              - Keep Backups:
-                  - Backups on the Server: admin/backup_restore/kept.md
-                  - Space Used: admin/backup_restore/space.md
-                  - Copies off the Server: admin/backup_restore/off_server.md
-              - Check a Backup: admin/backup_restore/check.md
-              - Restore:
+              - "2. Check a Backup": admin/backup_restore/check.md
+              - "3. Restore":
                   - Restore from the App: admin/backup_restore/restore_app.md
                   - Restore from the Command Line: admin/backup_restore/restore_cli.md
                   - Restore Size Limits: admin/backup_restore/restore_limits.md
                   - The Start After a Restore: admin/backup_restore/next_start.md
+              - Keep Backups:
+                  - Backups on the Server: admin/backup_restore/kept.md
+                  - Space Used: admin/backup_restore/space.md
+                  - Copies off the Server: admin/backup_restore/off_server.md
               - The Instance Key: admin/backup_restore/instance_key.md
               - Moving and Troubleshooting: admin/backup_moving.md
           - Filesystem Structure: admin/filesystem.md
@@ -1758,11 +2131,24 @@ nav:
               - Overview: financial-theory/technical-analysis/performance-metrics/index.md
               - ⚙️ Portfolio Engine:
                   - Overview: financial-theory/technical-analysis/performance-metrics/portfolio-engine/index.md
+                  - Valuation & Position State: financial-theory/technical-analysis/performance-metrics/portfolio-engine/position-state.md
+                  - Portfolio Aggregation: financial-theory/technical-analysis/performance-metrics/portfolio-engine/portfolio-aggregation.md
+                  - Three-Pool Cash Model: financial-theory/technical-analysis/performance-metrics/portfolio-engine/cash-pools.md
+                  - Period Contribution & Realized: financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-contribution.md
+                  - Daily Replay: financial-theory/technical-analysis/performance-metrics/portfolio-engine/daily-replay.md
                   - Price Resolution: financial-theory/technical-analysis/performance-metrics/portfolio-engine/price-resolution.md
                   - NAV / Net Worth: financial-theory/technical-analysis/performance-metrics/portfolio-engine/nav.md
                   - Book Value: financial-theory/technical-analysis/performance-metrics/portfolio-engine/book-value.md
-                  - Period P&L: financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl.md
-                  - Deposited Capital & Total P&L: financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital.md
+                  - Period P&L:
+                      - Overview: financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/index.md
+                      - Other Period Effects: financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/other-effects.md
+                      - Unrealized Change by Currency: financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/by-currency.md
+                      - Per-Position Contribution: financial-theory/technical-analysis/performance-metrics/portfolio-engine/period-pnl/per-position.md
+                  - Deposited Capital & Total P&L:
+                      - Overview: financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/index.md
+                      - Outgoing Adjustments: financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/outgoing-adjustments.md
+                      - Transfers in the Broker Lines: financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/broker-lines.md
+                      - Filtered Views: financial-theory/technical-analysis/performance-metrics/portfolio-engine/deposited-capital/filtered-views.md
                   - Timing Effect: financial-theory/technical-analysis/performance-metrics/portfolio-engine/timing-effect.md
                   - ROI: financial-theory/technical-analysis/performance-metrics/portfolio-engine/roi.md
                   - TWRR: financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md
@@ -1771,7 +2157,13 @@ nav:
                   - Yield on Cost: financial-theory/technical-analysis/performance-metrics/portfolio-engine/yield-on-cost.md
               - 🔬 FIFO Engine:
                   - Overview: financial-theory/technical-analysis/performance-metrics/fifo-engine/index.md
-                  - FIFO Lot Analysis: financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md
+                  - FIFO Lot Analysis:
+                      - Overview: financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md
+                      - Return per Lot: financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/lot-returns.md
+                      - Lots in Another Currency: financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/lots-in-another-currency.md
+                      - Estimated at Cost: financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/estimated-at-cost.md
+                      - Income Allocation: financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/income-allocation.md
+                      - Costs and Net Metrics: financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/costs.md
               - Weighted Average Cost: financial-theory/technical-analysis/performance-metrics/weighted-average-cost.md
           - ⚠️ Risk Metrics:
               - Overview: financial-theory/technical-analysis/risk-metrics/index.md
@@ -1781,7 +2173,9 @@ nav:
                   - Drawdown at Risk: financial-theory/technical-analysis/risk-metrics/drawdown-at-risk.md
                   - Conditional Drawdown at Risk: financial-theory/technical-analysis/risk-metrics/conditional-drawdown-at-risk.md
                   - Ulcer Index: financial-theory/technical-analysis/risk-metrics/ulcer-index.md
-                  - Value at Risk: financial-theory/technical-analysis/risk-metrics/value-at-risk.md
+                  - Value at Risk:
+                      - Overview: financial-theory/technical-analysis/risk-metrics/value-at-risk/index.md
+                      - "Which Observation Is the VaR": financial-theory/technical-analysis/risk-metrics/value-at-risk/order-statistic.md
                   - Conditional Value at Risk: financial-theory/technical-analysis/risk-metrics/conditional-value-at-risk.md
                   - Worst Realization: financial-theory/technical-analysis/risk-metrics/worst-realization.md
               - "📈 How Does It Move?":
@@ -1798,12 +2192,25 @@ nav:
                   - Beta & Active Return: financial-theory/technical-analysis/risk-metrics/beta-active-return.md
                   - Benchmark Selection: financial-theory/technical-analysis/risk-metrics/benchmark-selection.md
               - "🎲 What If…?":
-                  - Historical Replay: financial-theory/technical-analysis/risk-metrics/historical-replay.md
+                  - Historical Replay:
+                      - Overview: financial-theory/technical-analysis/risk-metrics/historical-replay/index.md
+                      - "Holdings Without Enough History": financial-theory/technical-analysis/risk-metrics/historical-replay/missing-history.md
                   - Hypothetical Shock: financial-theory/technical-analysis/risk-metrics/hypothetical-shock.md
-                  - Simulation — What the Model Assumes: financial-theory/technical-analysis/risk-metrics/simulation-modes.md
+                  - Simulation — What the Model Assumes:
+                      - Overview: financial-theory/technical-analysis/risk-metrics/simulation-modes/index.md
+                      - "Reshuffled History (Block Bootstrap)": financial-theory/technical-analysis/risk-metrics/simulation-modes/bootstrap.md
+                      - "Prescribed Regimes": financial-theory/technical-analysis/risk-metrics/simulation-modes/regimes.md
+                      - "The Normal Curve (GBM)": financial-theory/technical-analysis/risk-metrics/simulation-modes/normal-curve.md
+                      - "The Drift Is an Estimate": financial-theory/technical-analysis/risk-metrics/simulation-modes/drift.md
+                      - "Refusals and Size Limits": financial-theory/technical-analysis/risk-metrics/simulation-modes/limits.md
               - 🔧 Method:
                   - Observed Annualization: financial-theory/technical-analysis/risk-metrics/observed-annualization.md
-                  - Data Quality: financial-theory/technical-analysis/risk-metrics/data-quality.md
+                  - Data Quality:
+                      - Overview: financial-theory/technical-analysis/risk-metrics/data-quality/index.md
+                      - "Fresh and Held-Over Prices": financial-theory/technical-analysis/risk-metrics/data-quality/freshness.md
+                      - "Shared Calendar and Coverage": financial-theory/technical-analysis/risk-metrics/data-quality/alignment.md
+                      - "Exclusions": financial-theory/technical-analysis/risk-metrics/data-quality/exclusions.md
+                      - "Result Status": financial-theory/technical-analysis/risk-metrics/data-quality/result-status.md
       - 📖 Fundamentals:
           - Overview: financial-theory/fundamentals/index.md
           - Day Count Conventions: financial-theory/fundamentals/day-count.md
@@ -2147,7 +2554,12 @@ nav:
                       - Privacy Masking: developer/frontend/state/app-state/privacy-masking.md
                       - Page Busy: developer/frontend/state/app-state/page-busy.md
                   - Reference State: developer/frontend/state/reference-state.md
-                  - Domain State: developer/frontend/state/domain-state.md
+                  - Domain State:
+                      - Overview: developer/frontend/state/domain-state.md
+                      - The Report Cache: developer/frontend/state/domain-state/report-cache.md
+                      - The Signal Bus: developer/frontend/state/domain-state/mutation-bus.md
+                      - How a Page Uses the Cache: developer/frontend/state/domain-state/page-cache.md
+                      - Lazy Sections After a Failure: developer/frontend/state/domain-state/lazy-retry.md
                   - Transaction Staging:
                       - Overview: developer/frontend/state/transaction-draft.md
                       - Pending Operations: developer/frontend/state/transaction-draft/pending-ops.md
@@ -2206,7 +2618,13 @@ nav:
                           - TreeSelect: developer/frontend/components/core-ui/select/tree-select.md
                           - Domain Selects: developer/frontend/components/core-ui/select/domain-selects.md
                           - AssetPickerPanel: developer/frontend/components/core-ui/select/asset-picker-panel.md
-                  - Transaction Form: developer/frontend/components/features/transaction-form.md
+                  - 📝 Transaction Form:
+                      - Overview: developer/frontend/components/features/transaction-form.md
+                      - Linked Event: developer/frontend/components/features/transaction-form/linked-event.md
+                      - Pairs and FX: developer/frontend/components/features/transaction-form/pairs.md
+                      - Client-Side Validation: developer/frontend/components/features/transaction-form/validation.md
+                      - Cost Basis: developer/frontend/components/features/transaction-form/cost-basis.md
+                      - Linked Charges: developer/frontend/components/features/transaction-form/linked-charges.md
                   - 📥 Import Wizard:
                       - Overview: developer/frontend/components/features/import-wizard.md
                       - Broker Mismatch: developer/frontend/components/features/import-wizard/broker-mismatch.md

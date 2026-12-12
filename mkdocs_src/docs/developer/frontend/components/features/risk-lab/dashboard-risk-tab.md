@@ -3,7 +3,7 @@
 The **Risk** tab of the Dashboard and of Broker Detail mounts `levels/RiskLevelsPanel.svelte`: one
 `createRiskPanelController`, a header (`levels/RiskPanelHeader.svelte`), the shared notice and the levels L1–L4, with
 the *How does it move?* block between L1 and L2. What users see is in the
-[Risk Tab](../../../../../user/dashboard/risk.md) user page; which analytics each level asks for is in
+[Risk Tab](../../../../../user/dashboard/risk/index.md) user page; which analytics each level asks for is in
 [By Level](../../../../backend/risk/architecture/plugin_contract.md#by-level).
 
 Paths are relative to `frontend/src/lib/features/risk/` unless stated otherwise.

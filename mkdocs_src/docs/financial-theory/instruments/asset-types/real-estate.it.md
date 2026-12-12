@@ -38,14 +38,14 @@ residuo della famiglia — è la scelta sicura; il prezzo da pagare è che, nell
 
 ## 📊 Come funziona
 
-### 🏗️ Crowdfunding immobiliare — `CROWDFUND_REAL_ESTATE`
+### ![](../../../static/icons/asset-types/crowdfunding-real-estate.png){: width="24" style="vertical-align: middle;" } Crowdfunding immobiliare — `CROWDFUND_REAL_ESTATE`
 
 1. Una piattaforma elenca un progetto immobiliare che necessita di finanziamento
 2. Più investitori contribuiscono con piccoli importi (tipicamente 500–10.000 €)
 3. Il progetto paga interessi sul capitale investito
 4. Alla scadenza, il capitale viene restituito (se il progetto ha successo)
 
-### 💸 Prestiti P2P — `CROWDFUND`
+### ![](../../../static/icons/asset-types/crowdfunding.png){: width="24" style="vertical-align: middle;" } Prestiti P2P — `CROWDFUND`
 
 1. I mutuatari — consumatori o imprese — richiedono prestiti tramite una piattaforma
 2. Gli investitori finanziano porzioni di prestiti

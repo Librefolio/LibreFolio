@@ -43,6 +43,21 @@ Next to the key, LibreFolio keeps a **check value**: `secrets/instance.key.check
 
 At each start it compares the fingerprint of the key it has now with the stored one: they differ when it starts with **a key other than the one the data was written with** (a machine that got the wrong key, a key file replaced by a new one).
 
+```mermaid
+flowchart TD
+    S([LibreFolio starts]) --> A{LIBREFOLIO_INSTANCE_KEY_ACCEPT set?}
+    A -- yes --> R[Check value replaced,<br>warning in the log]
+    A -- no --> F{Check value stored?}
+    F -- yes --> M{Same fingerprint?}
+    M -- yes --> OK[ok]
+    M -- no --> E[Error in the log,<br>the Security tab says so]
+    F -- no --> P{Saved plugin secrets,<br>and the key reads none?}
+    P -- yes --> E
+    P -- no --> W[Check value written]
+```
+
+Once a check value is stored, only `LIBREFOLIO_INSTANCE_KEY_ACCEPT` replaces it: without it, a different key is only reported.
+
 - **The first start** writes the file. It does not write it if saved plugin secrets already exist and the current key reads none of them: it would take the wrong key for the right one. The check then says that the key does not match until you put the right one back.
 - **With a key that does not match**: an error in the log at start, and the **Security** tab of Settings › Administration says so (the check is `platform.instance_key_check`). **The instance keeps serving**: your data does not depend on this key, only the saved plugin secrets do.
 

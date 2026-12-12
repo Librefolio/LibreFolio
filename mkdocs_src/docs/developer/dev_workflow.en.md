@@ -199,7 +199,7 @@ Build and run production-tagged containers locally:
 | `./dev.py docker exec <cmd>` | Runs a `dev.py` command inside the running container, as the server's user (through `gosu`), not root |
 
 Local Docker workflows, container settings and how the host `.env` feeds `docker-compose.yml`:
-[Advanced Docker Guide](../admin/docker_advanced.md). How the image is built and started:
+[Advanced Docker Guide](../admin/docker_advanced/index.md). How the image is built and started:
 [Architecture overview → Docker image](architecture/overview/docker.md#docker-image).
 
 ---

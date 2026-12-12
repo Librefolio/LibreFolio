@@ -23,14 +23,21 @@ Las métricas de rendimiento de LibreFolio se organizan en torno a tres motores 
 
 Contabilidad agregada basada en PMC para toda la cartera (o cualquier ámbito de bróker/activo).
 
+<div class="chart-crop-container">
+    <img class="gallery-img" data-category="dashboard" data-name="main" alt="Gráfico de crecimiento — Modo absoluto: las áreas de Coste de compra, Rentabilidades y Capital, la línea del Valor liquidativo y la línea discontinua del Capital depositado">
+</div>
+
+Cada línea y cada área del gráfico de crecimiento es un estado diario de este motor.
+
 | Métrica / Concepto | Descripción |
 |------------------|-------------|
 | **[Resumen del motor de cartera](portfolio-engine/index.md)** | Modelo matemático completo: resolvedor de precios unificado, PMC, agregación, modelo de 3 grupos, contribución, una única repetición diaria. |
 | **[Resolución de precios](portfolio-engine/price-resolution.md)** | Niveles del resolvedor unificado: MARKET → TRADE_AVG → CARRIED → MISSING, con marcas nativas y FX por fecha. |
 | **[Valor liquidativo (NAV)](portfolio-engine/nav.md)** | Valoración total de mercado de la cartera (activos + efectivo + en tránsito), utilizando el resolvedor unificado. |
 | **[Valor contable](portfolio-engine/book-value.md)** | Coste contable histórico de las posiciones abiertas (PMC × cantidad) más el efectivo. La diferencia con el NAV = P&L no realizado. |
-| **[P&L del período](portfolio-engine/period-pnl.md)** | Beneficio/pérdida monetarios ajustados por flujo de caja en un período. Se descompone en: delta no realizada + realizada + ingresos − comisiones. Incluye la atribución de la contribución por activo. |
-| **[Capital depositado y P&L total](portfolio-engine/deposited-capital.md)** | Capital externo neto desde el inicio. Documenta el modelo de descomposición del efectivo **de 3 grupos dirigido por eventos** (K, R, W) con reglas formales de actualización a nivel de transacción. |
+| **[P&L del período](portfolio-engine/period-pnl/index.md)** | Beneficio/pérdida monetarios ajustados por flujo de caja en un período. Se descompone en: delta no realizada + realizada + ingresos − comisiones. Incluye la atribución de la contribución por activo. |
+| **[Capital depositado y P&L total](portfolio-engine/deposited-capital/index.md)** | Capital externo neto desde el inicio, y el P&L total como el valor por encima de él. |
+| **[Modelo de efectivo de tres pools](portfolio-engine/cash-pools.md)** | Divide el efectivo según su origen — capital aportado o rentabilidades ganadas — con reglas de actualización a nivel de transacción (K, R, W). |
 | **[Efecto de sincronización](portfolio-engine/timing-effect.md)** | Diferencia entre la MWRR acumulada y la TWRR acumulada — cuantifica el impacto de la sincronización de los flujos de caja en las rentabilidades. |
 | **[ROI simple](portfolio-engine/roi.md)** | Rentabilidad porcentual en relación con el capital neto invertido. Sencillo, pero sujeto a la dilución por los flujos de caja. |
 | **[Rentabilidad neta anualizada](portfolio-engine/net-annualized-return.md)** | Definiciones de CAGR neto para posiciones, contribución del período y lotes FIFO, con una ventana mínima de 30 días. |
@@ -42,12 +49,24 @@ Contabilidad agregada basada en PMC para toda la cartera (o cualquier ámbito de
 
 Contabilidad por lote: realiza un seguimiento de cada lote de adquisición a lo largo de su propio ciclo de vida, en lugar de combinarlo en un único promedio.
 
+<div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="fifo-lots-panel" alt="Análisis de lotes FIFO del panel — Resumen">
+</div>
+
+El panel de lotes de un activo es donde aparecen los lotes del motor, uno por uno.
+
 | Métrica / Concepto | Descripción |
 |------------------|-------------|
 | **[Resumen del motor FIFO](fifo-engine/index.md)** | Estados del ciclo de vida del lote, procesamiento cronológico de eventos, emparejamiento FIFO, desdoblamientos y transferencias entre brókeres. |
-| **[Análisis de lotes FIFO](fifo-engine/fifo-lot-analysis.md)** | Complemento por lote del PMC: realiza un seguimiento de cada lote de adquisición a lo largo de su propio ciclo de vida, empareja las ventas en orden FIFO y calcula la rentabilidad abierta/total por lote. |
+| **[Análisis de lotes FIFO](fifo-engine/fifo-lot-analysis/index.md)** | Complemento por lote del PMC: realiza un seguimiento de cada lote de adquisición a lo largo de su propio ciclo de vida, empareja las ventas en orden FIFO y calcula la rentabilidad abierta/total por lote. |
 
 ### 📊 Precio medio de compra (PMC)
+
+Un único coste medio por posición, que combina cada adquisición; el motor de cartera lo lee y el panel de lotes lo dibuja frente a los lotes.
+
+<div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="fifo-lots-wac-chart" alt="Gráfico PMC / Precio de mercado — una burbuja por lote frente a las líneas del PMC y a la línea de precio de mercado">
+</div>
 
 | Métrica / Concepto | Descripción |
 |------------------|-------------|
@@ -69,7 +88,7 @@ Para ayudarte a elegir la métrica adecuada para tu análisis, utiliza esta guí
 * **Concepto de la fórmula:** $\text{Open Cost Basis} + \text{Cash} + \text{In Transit Book Value}$ utilizando el precio medio de compra (PMC).
 * **Mejor caso de uso:** Evaluar los costes de adquisición y compararlos con el valor de mercado actual (NAV) para encontrar ganancias latentes.
 
-### 📊 3. [P&L del período](portfolio-engine/period-pnl.md)
+### 📊 3. [P&L del período](portfolio-engine/period-pnl/index.md)
 * **Pregunta clave:** «¿Cuánto dinero gané o perdí realmente durante este período?»
 * **Concepto de la fórmula:** $\text{NAV}_{\text{end}} - \text{NAV}_{\text{start}} - \Delta\text{CapitalBaseline}$.
 * **Mejor caso de uso:** Medir las ganancias del período en términos monetarios absolutos, con independencia de las aportaciones/retiros de efectivo del inversor.
@@ -117,7 +136,6 @@ Veamos un ejemplo extremo para comprobar cómo TWRR, MWRR y el ROI simple cuenta
 Esto es lo que LibreFolio calculará para este escenario:
 
 ### 📊 TWRR acumulada: +80,00 %
-
 Los activos que elegiste subieron un +100 % y luego cayeron un -10 %. Matemáticamente:
 
 $$
@@ -127,7 +145,6 @@ $$
 Esto aísla el rendimiento puro de la acción. Tu *selección de activos* fue excelente. Si hubieras invertido todo tu dinero el día 1, habrías obtenido una rentabilidad del 80 %.
 
 ### 📉 ROI simple: -9,11 %
-
 Depositaste un total de 101.000 € de tu propio bolsillo (1.000 € + 100.000 €), pero actualmente tienes 91.800 €:
 
 $$
@@ -137,7 +154,6 @@ $$
 Esto representa la ganancia/pérdida real y sin ajustar de tu dinero en relación con tu capital neto invertido.
 
 ### 💵 MWRR acumulada: -16,99 %
-
 Debido a que depositaste 100.000 € justo en el máximo antes de una caída, tu sincronización lastró significativamente tu rentabilidad:
 
 $$
@@ -147,7 +163,6 @@ $$
 Esta rentabilidad acumulada ponderada por dinero representa el rendimiento de un «euro teórico» bajo tu sincronización real de los flujos de caja.
 
 ### 📈 MWRR anualizada: -67,19 %
-
 Dado que la caída sustancial se produjo en una ventana de tiempo muy corta (31 días) sobre una base de capital masiva (100.000 €), la tasa compuesta anualizada de pérdida es muy alta:
 
 $$
@@ -159,6 +174,12 @@ Esto representa la velocidad anualizada de pérdida de capital en esta ventana e
 ---
 
 ## ⚖️ Por qué LibreFolio muestra ambas una al lado de la otra
+
+<div class="kpi-card-crop-container card-returns">
+    <img class="gallery-img" data-category="dashboard" data-name="kpi-top" alt="Tarjeta Rentabilidades">
+</div>
+
+La cifra grande de la tarjeta **Rentabilidades** es la diferencia entre ambas, el [Efecto de sincronización](portfolio-engine/timing-effect.md).
 
 Al colocar TWRR y MWRR una al lado de la otra en tu Panel, LibreFolio te ofrece un diagnóstico de comportamiento inmediato:
 
@@ -172,6 +193,6 @@ Al colocar TWRR y MWRR una al lado de la otra en tu Panel, LibreFolio te ofrece 
 Para facilitar la navegación, las tres tarjetas KPI del Panel de LibreFolio — **P&L del período**, **Rentabilidad** y **Patrimonio neto** — tienen cada una un icono de ayuda. El camino hacia estos capítulos de teoría consta de dos pasos:
 
 1. El icono de ayuda abre la sección correspondiente de la página [Tarjetas KPI](../../../user/dashboard/kpi-cards.md) de la guía de usuario ([Tarjeta 1](../../../user/dashboard/kpi-cards.md#card-1-period-pl), [Tarjeta 2](../../../user/dashboard/kpi-cards.md#card-2-returns), [Tarjeta 3](../../../user/dashboard/kpi-cards.md#card-3-net-worth)).
-2. Desde allí, cada métrica enlaza con su capítulo de teoría financiera: [P&L del período](portfolio-engine/period-pnl.md), [Valor contable](portfolio-engine/book-value.md), [ROI](portfolio-engine/roi.md), [TWRR](portfolio-engine/twrr.md), [MWRR](portfolio-engine/mwrr.md), [Efecto de sincronización](portfolio-engine/timing-effect.md), [NAV / Patrimonio neto](portfolio-engine/nav.md), [Capital depositado y P&L total](portfolio-engine/deposited-capital.md).
+2. Desde allí, cada métrica enlaza con su capítulo de teoría financiera: [P&L del período](portfolio-engine/period-pnl/index.md), [Valor contable](portfolio-engine/book-value.md), [ROI](portfolio-engine/roi.md), [TWRR](portfolio-engine/twrr.md), [MWRR](portfolio-engine/mwrr.md), [Efecto de sincronización](portfolio-engine/timing-effect.md), [NAV / Patrimonio neto](portfolio-engine/nav.md), [Capital depositado y P&L total](portfolio-engine/deposited-capital/index.md).
 
 En el resto de la aplicación, la vista previa del PMC en el formulario de transacciones enlaza directamente con el capítulo [Precio medio de compra (PMC)](weighted-average-cost.md), la tabla de posiciones enlaza su columna YOC con [Rendimiento sobre coste](portfolio-engine/yield-on-cost.md), y cada señal/indicador de los gráficos enlaza con su propia página de teoría.

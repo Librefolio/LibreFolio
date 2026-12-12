@@ -1,5 +1,7 @@
 # ✏️ Modifier un paramètre {: #change-a-setting }
 
+Chaque paramètre de l'onglet se modifie de la même façon : déverrouillez l'onglet, modifiez, enregistrez.
+
 ---
 
 ## 🔓 1. Déverrouiller l'onglet {: #1-unlock-the-tab }
@@ -8,7 +10,7 @@
 Cliquez sur l'**icône de verrou** (🔒) dans l'en-tête.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="settings" data-name="global-settings" alt="Paramètres globaux" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="settings" data-name="global-settings" alt="Paramètres globaux, onglet verrouillé : les catégories à gauche, chaque paramètre avec sa valeur, puis l'état du planificateur, sa planification et les caches du serveur" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 ---

@@ -8,6 +8,13 @@ La EMA sigue la **tendencia** al suavizar el ruido del precio entre sesiones, da
 
 Los operadores superponen EMAs de diferentes periodos en un gráfico de precios: cuando una EMA de periodo corto cruza *por encima* de una EMA de periodo largo, señala un impulso alcista (un «cruce dorado»); el cruce opuesto señala una desaceleración («cruce de la muerte»).
 
+En el gráfico del activo, la EMA se dibuja sobre el precio, en el mismo panel:
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="detail-signals-ema" alt="Gráfico del activo con una superposición de EMA"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ---
 
 ## 🔢 Fórmula matemática

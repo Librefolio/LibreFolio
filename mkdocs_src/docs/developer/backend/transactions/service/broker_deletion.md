@@ -116,7 +116,7 @@ Dashboard once the receiver is deleted).
 - **Cash halves.** Capital and P&L do not change: an unlinked `CASH_TRANSFER` or `FX_CONVERSION` counts as an
   external cash flow (`ScopeAwareTransactionClassifier`), as the `DEPOSIT` or `WITHDRAWAL` it becomes does. The cash
   pools that fund purchases from new capital or from reinvested returns (`K_b`, `R_b`, `W` of the
-  [Three-Pool Cash Model](../../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/index.md#6-three-pool-cash-model-per-broker-k_b-r_b-w))
+  [Three-Pool Cash Model](../../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/cash-pools.md#6-three-pool-cash-model-per-broker-k_b-r_b-w))
   move for the unlinked leg exactly as for that `DEPOSIT` or `WITHDRAWAL`.
 
 What reads the type counts the converted row: the portfolio summary's `total_deposited`, `total_withdrawn` and

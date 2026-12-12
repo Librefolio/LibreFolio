@@ -4,13 +4,13 @@
 
 Alors que le [Prix de revient unitaire (PRU)](../weighted-average-cost.md) fusionne chaque acquisition d'une position en une seule moyenne courante, le moteur FIFO de LibreFolio suit des **lots individuels** — un par acquisition — tout au long de leur cycle de vie : ouverture, clôtures partielles, transferts entre courtiers, divisions et clôture totale éventuelle.
 
-Cette page décrit la **mécanique** de ce moteur : comment les lots sont créés, appariés et clôturés. Pour les **indicateurs** dérivés de ce moteur (rendement sur position ouverte/total, mise à l'échelle qbq, allocation des revenus, exemple détaillé), voir [Analyse des lots FIFO](fifo-lot-analysis.md).
+Cette page décrit la **mécanique** de ce moteur : comment les lots sont créés, appariés et clôturés. Pour les **indicateurs** dérivés de ce moteur (rendement sur position ouverte/total, mise à l'échelle qbq, allocation des revenus, exemple détaillé), voir [Analyse des lots FIFO](fifo-lot-analysis/index.md).
 
 Le moteur FIFO est indépendant des flux de prix. Il rejoue les quantités, les lots, les fragments, les transferts et les clôtures réalisées. Les niveaux de valorisation actuels se situent en dehors de celui-ci : [Résolution des prix](../portfolio-engine/price-resolution.md) et `LotsAnalysisService` fournissent les valorisations de référence/actuelles et le comportement d'estimation au coût.
 
 !!! info "Deux moteurs, deux questions"
 
-    Le [Moteur de portefeuille](../index.md) (basé sur le PRU) répond à : _« Quel est mon coût de base pondéré pour cette position ? »_
+    Le [Moteur de portefeuille](../portfolio-engine/index.md) (basé sur le PRU) répond à : _« Quel est mon coût de base pondéré pour cette position ? »_
 
     Le moteur FIFO répond à une question structurellement différente : _« Quel lot précis d'unités suis-je en train de vendre, et comment ce lot exact a-t-il performé ? »_
 
@@ -38,6 +38,16 @@ Un **lot** correspond à une acquisition économique pour un actif : un seul ACH
 | **OPEN** | Rien n'a encore été apparié — la quantité d'origine complète est toujours détenue |
 | **PARTIALLY_CLOSED** | Une partie, mais pas la totalité, du lot a été appariée par des transactions opposées ultérieures |
 | **CLOSED** | Le lot entier a été apparié — il ne reste rien d'ouvert |
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> OPEN
+    OPEN --> PARTIALLY_CLOSED: une partie appariée
+    OPEN --> CLOSED: tout apparié
+    PARTIALLY_CLOSED --> CLOSED: le reste apparié
+    CLOSED --> [*]
+```
 
 Un lot évolue strictement de OPEN → PARTIALLY_CLOSED → CLOSED dans le temps, à mesure que l'appariement le consomme ; il ne se rouvre jamais. Indépendamment de ce cycle de vie, un lot peut également être marqué :
 
@@ -88,9 +98,9 @@ $$
 
 $\text{ClosePrice}$ est le prix unitaire de la transaction pour une VENTE, ou pour un ACHAT clôturant un lot SHORT. Un ajustement ne négocie rien : un ajustement entrant clôt à son **coût de base unitaire** de substitution, ou à **zéro** sans celui-ci. Un ajustement sortant n'a aucune valeur : il clôt toujours à **zéro**, donc chaque lot qu'il consomme réalise un P&L égal à l'opposé du coût de ces unités, quel que soit le coût de base porté par la ligne (voir [Ajustements sortants](../../../instruments/transaction-types/adjustment.md#outgoing-adjustments)).
 
-C'est pourquoi deux lots du même actif, achetés à des dates et des prix différents, peuvent afficher des résultats réalisés très différents même s'ils sont appariés plus tard le même jour au même prix — voir l'exemple détaillé dans [Analyse des lots FIFO](fifo-lot-analysis.md).
+C'est pourquoi deux lots du même actif, achetés à des dates et des prix différents, peuvent afficher des résultats réalisés très différents même s'ils sont appariés plus tard le même jour au même prix — voir l'exemple détaillé dans [Analyse des lots FIFO](fifo-lot-analysis/index.md).
 
-Les deux formules prennent les deux prix dans la devise propre du lot. Dans la devise cible de l'analyse, chaque jambe de la clôture est convertie à sa propre date — le coût du lot à la date d'ouverture, le prix de clôture, dans sa devise, à la date de clôture — et le P&L réalisé est leur différence (voir [Lots dans une autre devise](fifo-lot-analysis.md#lots-in-another-currency)).
+Les deux formules prennent les deux prix dans la devise propre du lot. Dans la devise cible de l'analyse, chaque jambe de la clôture est convertie à sa propre date — le coût du lot à la date d'ouverture, le prix de clôture, dans sa devise, à la date de clôture — et le P&L réalisé est leur différence (voir [Lots dans une autre devise](fifo-lot-analysis/lots-in-another-currency.md#lots-in-another-currency)).
 
 ---
 
@@ -135,9 +145,9 @@ Les problèmes d'ordre quantitatif rendent au contraire toute la reconstruction 
 
 ## 🔗 Voir aussi
 
-- 🔬 **[Analyse des lots FIFO](fifo-lot-analysis.md)** — Indicateurs dérivés de ce moteur : rendement sur position ouverte/total par lot, mise à l'échelle qbq, allocation des revenus, exemple détaillé
+- 🔬 **[Analyse des lots FIFO](fifo-lot-analysis/index.md)** — Indicateurs dérivés de ce moteur : rendement sur position ouverte/total par lot, mise à l'échelle qbq, allocation des revenus, exemple détaillé
 - 🧭 **[Résolution des prix](../portfolio-engine/price-resolution.md)** — Niveaux de valorisation utilisés par le service des lots
-- ⚙️ **[Moteur de portefeuille](../index.md)** — Le moteur complémentaire agrégé/basé sur le PRU, et comment les deux s'articulent
+- ⚙️ **[Moteur de portefeuille](../portfolio-engine/index.md)** — Le moteur complémentaire agrégé/basé sur le PRU, et comment les deux s'articulent
 - 📊 **[Prix de revient unitaire (PRU)](../weighted-average-cost.md)** — Coût de base lissé au niveau de la position
 - 🧬 **[Moteur de lots FIFO (manuel développeur)](../../../../developer/backend/transactions/fifo_lot_engine/index.md)** — Analyse approfondie de l'implémentation : classes, distribution des événements, contraintes au niveau du code
 - 📈 **[Vue d'ensemble des indicateurs de performance](../index.md)** — Tous les indicateurs de performance en un coup d'œil

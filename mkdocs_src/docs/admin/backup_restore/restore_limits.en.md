@@ -50,3 +50,10 @@ LIBREFOLIO_BACKUP_MAX_RESTORE_MB=16384
 ??? info "⚠️ A value that is not a whole number"
 
     It does not stop the server: the start log already has `LIBREFOLIO_BACKUP_MAX_RESTORE_MB cannot be used: …` (`check` is `backup.restore_limit`). Then every check, `POST /api/v1/backup/restore/stage`, answers `503` with the code `backup_restore_unavailable`; the archive is kept, and the log has an error.
+
+---
+
+<nav class="lf-step-nav" markdown>
+[← 2. Check a Backup](check.md){ .lf-step-nav__prev }
+[What Follows →](index.md#what-follows){ .lf-step-nav__next }
+</nav>

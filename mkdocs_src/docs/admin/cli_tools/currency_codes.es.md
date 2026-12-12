@@ -1,6 +1,8 @@
 # 💱 Códigos de divisa que no son códigos ISO {: #currency-codes }
 
-LibreFolio guarda una divisa solo como código alfabético ISO 4217 (`EUR`, `USD`). Una base de datos de una versión anterior también puede contener un nombre o un código numérico, guardado tal como se escribió: `Euro`, `978`. Ese valor todavía se lee, pero una edición que vuelva a guardar su fila se rechaza hasta que se corrija el código, y sus importes no se suman con los del código ISO: `978` y `EUR` forman dos saldos. Una copia de seguridad restaurada puede volver a introducir esos valores.
+LibreFolio guarda una divisa solo como código alfabético ISO 4217 (`EUR`, `USD`). Una base de datos de una versión anterior también puede contener un nombre o un código numérico, guardado tal como se escribió: `Euro`, `978`.
+
+Ese valor todavía se lee, pero una edición que vuelva a guardar su fila se rechaza hasta que se corrija el código, y sus importes no se suman con los del código ISO: `978` y `EUR` forman dos saldos. Una copia de seguridad restaurada puede volver a introducir esos valores.
 
 Poco después de cada arranque, el registro avisa cuando la base de datos contiene alguno; LibreFolio no los cambia por sí mismo:
 

@@ -1,0 +1,64 @@
+# 🔀 2. Rutas y objetivos
+
+Dónde puede comprarse cada activo y qué proporción de toda la cartera debe alcanzar.
+
+## 🔀 Rutas
+
+Lo mismo que en el PAC: para cada bróker, elige qué activos puede comprar y,
+solo donde los necesites, una **compra mínima**, una **compra máxima**, una
+**prioridad** y un **margen sobre el precio**. Consulta
+[Rutas](../pac-allocator/routing-targets.md#routing) en el asignador PAC.
+
+Una ruta nunca fuerza una compra: la **compra mínima** solo se aplica si el plan
+compra allí. Para que el plan alcance un valor determinado de un activo, asigna al propio activo un mínimo en la columna **Límites** del paso **Objetivos** (consulta
+[Objetivos](#targets)).
+
+## ⚖️ Objetivos {: #targets }
+
+Aquí los objetivos reparten el **total que entra en el plan**, que el paso nombra
+en su primera línea: las posiciones al precio de hoy, más el efectivo y las
+aportaciones que hayas elegido. Llamémoslo $F$. Un objetivo $w_i$ por fila, en porcentaje,
+y los objetivos deben sumar exactamente $100\%$:
+
+$$
+\sum_i w_i = 100\%
+$$
+
+El valor ideal de una fila al final del plan es $w_i\,F$.
+
+Las filas son los activos y, si las añades, las **entradas de efectivo**.
+**Añadir liquidez** convierte el efectivo de un bróker en una
+divisa en una fila de los objetivos, con un objetivo y límites, como un activo.
+Su objetivo cuenta dentro del $100\%$. Así es como mantienes a propósito parte
+de la cartera en efectivo: el dinero que no termina ni en un activo ni en una
+entrada de efectivo con objetivo cuenta como fuera de objetivo.
+
+Una columna **Ahora** muestra el peso de cada fila hoy sobre ese mismo total,
+solo a título informativo: no es un objetivo. El efectivo sin entrada no tiene
+fila, así que **Ahora** puede sumar menos de $100\%$: la fila **Total** indica
+entonces cuánto pesa hoy ese efectivo sobre el total.
+
+**Equilibrar todo**, **Equilibrar al 100 %**, el equilibrio de las filas seleccionadas y
+**Copiar la distribución actual** funcionan como en el PAC. **Copiar la distribución actual**
+solo pondera los activos, no el efectivo, y deja los objetivos de las entradas
+de efectivo tal como están.
+
+La columna **Límites** contiene un mínimo y un máximo del valor de cada fila al
+final del plan, como en el PAC, pero un porcentaje se calcula sobre $F$: `35%` significa
+$35\%$ del total que entra en el plan. Un campo vacío no establece ningún límite. Un límite
+es una restricción estricta: el plan no termina fuera de él, salvo que el redondeo al
+céntimo pueda hacer que una entrada de efectivo con una banda muy estrecha se pase ligeramente de su límite,
+y una nota en el resultado indica entonces en cuánto se ha superado. **Revisa los límites** y la
+fila **Total** funcionan como en el PAC, sobre el mismo total.
+
+El valor al final del plan incluye lo que ya tienes y, con
+**Solo invertir**, no se vende nada. Así, un mínimo sobre un activo hace que el plan compre
+solo cuando ese mínimo está por encima del valor actual del activo, y un máximo por debajo del valor
+actual del activo no deja ningún plan posible.
+
+---
+
+<nav class="lf-step-nav" markdown>
+[← 1. Escenario, efectivo, brókers y posiciones](scenario.md){ .lf-step-nav__prev }
+[3. Estrategia y cálculo →](strategy.md){ .lf-step-nav__next }
+</nav>

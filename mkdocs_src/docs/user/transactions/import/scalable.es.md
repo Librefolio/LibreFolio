@@ -88,7 +88,7 @@ Solo se importan las órdenes **ejecutadas**. Las órdenes pendientes, cancelada
 
 Un **impuesto devuelto** — un impuesto negativo en una venta, o una fila *Taxes* positiva — se importa como **Interés**, con la descripción *Tax refund*: es dinero devuelto de la ganancia de tu inversión, así que cuenta en tus rendimientos. Una nota azul lista estas filas durante la importación.
 
-**Las comisiones y los impuestos** llegan como una **Comisión** y un **Impuesto** propios, [vinculados](../form.md) a la operación de su fila: la comisión de la orden y el impuesto de una operación a esa **Compra** o **Venta**, el impuesto retenido sobre un dividendo o un interés a ese **Dividendo** o **Interés**, también en la cuenta remunerada. Una comisión o un impuesto que es una fila propia en el archivo, como la suscripción PRIME+ o una fila *Taxes*, sigue siendo una **Comisión** o un **Impuesto** propios. Cargos ya guardados sin vínculo: [Gastos de una importación](../linked-charges/index.md#import).
+**Las comisiones y los impuestos** llegan como una **Comisión** y un **Impuesto** propios, [vinculados](../form.md#linked-charges) a la operación de su fila: la comisión de la orden y el impuesto de una operación a esa **Compra** o **Venta**, el impuesto retenido sobre un dividendo o un interés a ese **Dividendo** o **Interés**, también en la cuenta remunerada. Una comisión o un impuesto que es una fila propia en el archivo, como la suscripción PRIME+ o una fila *Taxes*, sigue siendo una **Comisión** o un **Impuesto** propios. Cargos ya guardados sin vínculo: [Gastos de una importación](../linked-charges/index.md#import).
 
 ??? info "🚫 Filas que no se importan"
 

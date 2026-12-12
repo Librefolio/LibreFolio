@@ -2,6 +2,11 @@
 
 At the top of the **Users** tab, a counter says how many places are taken, and a selector says who can sign up.
 
+<div class="screenshot-container" style="max-width: 800px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="users" alt="The Users tab: places, accounts and account links"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ---
 
 ## 🔢 The Places Taken {: #places-count }
@@ -16,7 +21,7 @@ The header counts the places: **3 / 10 accounts** with a user limit, **3 account
 | Initial administrator [waiting for its setup link](waiting.md#pending-setup) | ✅ |
 | Deactivated account | ❌ |
 
-**Where the limit is set:** in LibreFolio's `.env`, with `LIBREFOLIO_MAX_USERS`: «When the Instance Is Full» in [Environment Variables](../configuration_accounts.md#user-limit).
+**Where the limit is set:** in LibreFolio's `.env`, with `LIBREFOLIO_MAX_USERS`: [When the Instance Is Full](../configuration_accounts/user_limit.md#user-limit).
 
 ---
 

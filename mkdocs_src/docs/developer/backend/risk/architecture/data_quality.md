@@ -16,7 +16,7 @@ data-quality banner, the risk engine and the eligibility check must agree on:
 
 `test_data_quality_thresholds.py` fails when a module redefines one of them, or writes a literal
 floor of 20 instead of importing `RISK_MIN_OBSERVATIONS`. The reasoning behind the threshold and
-behind stored carries is in [Data Quality](../../../../financial-theory/technical-analysis/risk-metrics/data-quality.md#staleness-threshold).
+behind stored carries is in [Data Quality](../../../../financial-theory/technical-analysis/risk-metrics/data-quality/freshness.md#staleness-threshold).
 
 ## 📅 Market Calendar {: #market-calendar }
 
@@ -70,7 +70,7 @@ The quote floor is necessary, not sufficient: analytics count returns on the sel
 
 ## ⏮️ Replay Coverage {: #replay-coverage }
 
-A [historical replay](../../../../financial-theory/technical-analysis/risk-metrics/historical-replay.md)
+A [historical replay](../../../../financial-theory/technical-analysis/risk-metrics/historical-replay/index.md)
 compares values at the two ends of a crisis window, so it prepares its **own** series over
 `replay_range` (`prepare_historical_replay_context()` in `risk/replay.py`), bounded first like the
 request's range ([The Range First](request_flow.md#range-first)).
@@ -104,7 +104,7 @@ its reason, and announced by one `assets_excluded` warning per reason:
 
 A degraded data-quality report adds one `data_quality_degraded` warning per cause: stale prices,
 stale or missing FX rates, missing prices, incomplete dates. Which results inherit an exclusion
-is described in [Exclusions](../../../../financial-theory/technical-analysis/risk-metrics/data-quality.md#exclusions).
+is described in [Exclusions](../../../../financial-theory/technical-analysis/risk-metrics/data-quality/exclusions.md#exclusions).
 
 For an `asset_set` scope the service also builds the `data_quality.issues` of the lab's
 [banner](../../../frontend/data-quality-banner/index.md), with its *Sync* actions: one issue per

@@ -124,11 +124,20 @@ Avec $P = 10{,}000$, $r = 7\%$, $\tau = 26\%$, $n = 20$ ans :
 
 | Scénario | Valeur finale | Rendement effectif |
 |----------|------------|-----------------|
-| Imposition annuelle | 28 398 € | 5,18 % par an |
-| Imposition en fin de période | 31 616 € | 5,93 % par an |
-| **Avantage du report** | **+3 218 €** | **+0,75 % par an** |
+| Imposition annuelle | 27 458 € | 5,18 % par an |
+| Imposition en fin de période | 31 236 € | 5,86 % par an |
+| **Avantage du report** | **+3 778 €** | **+0,68 % par an** |
 
-L'avantage croît de façon exponentielle avec le temps — sur 30 ans, l'écart s'élargit à plus de 8 000 € sur le même investissement de 10 000 €.
+```mermaid
+xychart-beta
+    title "10 000 € à 7 %, impôt 26 %"
+    x-axis "Années" [0, 5, 10, 15, 20, 25, 30]
+    y-axis "Valeur finale (€)" 10000 --> 60000
+    line [10000, 12873, 16570, 21330, 27458, 35345, 45498]
+    line [10000, 12979, 17157, 23017, 31236, 42763, 58931]
+```
+
+La ligne supérieure correspond à l'impôt payé à la fin, la ligne inférieure à l'impôt payé chaque année. L'écart est faible pendant une décennie, puis croît plus vite que chacune des deux lignes : sur 30 ans, il dépasse 13 000 € sur le même investissement de 10 000 €.
 
 ---
 

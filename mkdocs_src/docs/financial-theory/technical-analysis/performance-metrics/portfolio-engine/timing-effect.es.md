@@ -58,7 +58,7 @@ $$
 - **La «brecha del inversor»:** la distancia entre la rentabilidad de la estrategia y la rentabilidad realmente obtenida por el inversor, debido al momento y al tamaño de los flujos de efectivo.
 
 ### 🚫 Qué no capta
-- **Beneficio monetario absoluto:** puede existir un efecto timing positivo de $+5$ pp incluso si la cartera tiene una pérdida neta (p. ej., la TWRR es $-20\%$ y la MWRR es $-15\%$). Usa el [P&L período](period-pnl.md) para evaluar las ganancias monetarias.
+- **Beneficio monetario absoluto:** puede existir un efecto timing positivo de $+5$ pp incluso si la cartera tiene una pérdida neta (p. ej., la TWRR es $-20\%$ y la MWRR es $-15\%$). Usa el [P&L período](period-pnl/index.md) para evaluar las ganancias monetarias.
 - **Riesgo y volatilidad:** no indica el perfil de riesgo ni la volatilidad de los activos.
 - **Impacto desagregado de impuestos y costos:** el efecto timing no desglosa impuestos y costos; los posibles costos e impuestos pueden mostrarse por separado en el P&L período.
 - **Calidad intrínseca de los activos:** puede darse un efecto timing alto con un activo de baja calidad si compras justo antes de un rebote temporal. Comprueba siempre la [TWRR](twrr.md) para juzgar la calidad del activo.
@@ -85,5 +85,5 @@ LibreFolio muestra el efecto timing en la tarjeta **Rentabilidades** del panel. 
 - **[ROI simple](roi.md):** Mide la ganancia o pérdida porcentual absoluta en relación con el capital invertido.
 - **[TWRR](twrr.md):** Mide la rentabilidad de la estrategia o los activos subyacentes, ignorando el momento de los flujos de efectivo del inversor.
 - **[MWRR](mwrr.md):** Mide la rentabilidad del capital del inversor, teniendo en cuenta tanto el rendimiento de los activos como el momento de los flujos de efectivo.
-- **[P&L período](period-pnl.md):** Mide la ganancia o pérdida absoluta en moneda fiduciaria generada por la cartera dentro del intervalo de tiempo seleccionado.
+- **[P&L período](period-pnl/index.md):** Mide la ganancia o pérdida absoluta en moneda fiduciaria generada por la cartera dentro del intervalo de tiempo seleccionado.
 - **[Resumen de métricas de rendimiento](../index.md):** Todas las métricas de rendimiento de un vistazo.

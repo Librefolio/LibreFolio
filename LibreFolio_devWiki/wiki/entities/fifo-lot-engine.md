@@ -127,4 +127,4 @@ T-1's rename commit (`5dcfdec4f`, so `git log --follow` on `fifo/engine.py` keep
 | LIFO and reward tests | `backend/test_scripts/test_services/test_financial/test_lifo_lot_engine.py`, `backend/test_scripts/test_services/test_financial/test_fifo_reward.py`, `backend/test_scripts/test_services/test_financial/test_fifo_reward_merged.py` |
 | Engine-level tests | `backend/test_scripts/test_services/test_financial/test_fifo_lot_engine.py` |
 | Developer docs | `mkdocs_src/docs/developer/backend/transactions/fifo_lot_engine/index.md` |
-| User-facing doc | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.en.md` |
+| User-facing doc | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.en.md` |
