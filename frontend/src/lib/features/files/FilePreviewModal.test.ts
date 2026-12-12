@@ -228,6 +228,14 @@ const cheetah = vi.hoisted(() => {
         dispose = vi.fn();
         makeVisibleCell = vi.fn();
         listen = vi.fn();
+        // What a header double-click uses to widen a column: the autofit block sets the geometry and reads the calls.
+        setColWidth = vi.fn();
+        updateSize = vi.fn();
+        updateScroll = vi.fn();
+        invalidate = vi.fn();
+        scrollLeft = 0;
+        getElement = () => document.createElement('div');
+        getCellRect = vi.fn((col: number, _row: number) => ({left: col * 140, width: 140}));
         constructor(options: FakeGrid['options']) {
             this.options = options;
             grids.push(this);
@@ -1088,5 +1096,257 @@ describe('FilePreviewModal — table preview follows the live theme', () => {
 
         expect(cheetah.grids).toHaveLength(0);
         expect(screen.queryByTestId('file-preview-grid')).toBeNull();
+    });
+});
+
+describe('FilePreviewModal — zoom out and pan of a zoomed image', () => {
+    const img = () => within(screen.getByTestId('file-preview-image')).getByRole('img');
+    /** The zoom cluster is [zoomOut, reset, zoomIn] in DOM order (see the zoom-in test above). */
+    const zoomOutButton = () => within(screen.getByTestId('file-preview-zoom-in').parentElement as HTMLElement).getAllByRole('button')[0];
+
+    /** jsdom keeps no scroll position: the stage gets its own, so a pan can be read back. */
+    function scrollableStage(): HTMLElement {
+        const stage = screen.getByTestId('file-preview-image');
+        Object.defineProperty(stage, 'scrollLeft', {value: 0, writable: true, configurable: true});
+        Object.defineProperty(stage, 'scrollTop', {value: 0, writable: true, configurable: true});
+        return stage;
+    }
+
+    const pointer = (pointerId: number, clientX: number, clientY: number, extra: Record<string, unknown> = {}) => ({pointerId, clientX, clientY, pointerType: 'mouse', button: 0, ...extra});
+
+    it('zoom-out steps back by a quarter, and back at 100% returns to the thumbnail', async () => {
+        await setupI18n();
+        mount({preview: imagePreview()});
+        const zoomIn = screen.getByTestId('file-preview-zoom-in');
+        await fireEvent.click(zoomIn);
+        await fireEvent.click(zoomIn);
+        expect(img()).toHaveAttribute('width', '150');
+
+        // zoomOut: 1.5 → 1.25, still above 1 → the full source stays
+        await fireEvent.click(zoomOutButton());
+        expect(img()).toHaveAttribute('width', '125');
+        expect(img()).toHaveAttribute('src', '/files/photo-full.png');
+
+        // zoomOut: 1.25 → 1, the `<= 1` branch resets the viewport → the thumbnail again
+        await fireEvent.click(zoomOutButton());
+        expect(img()).toHaveAttribute('width', '100');
+        expect(img()).toHaveAttribute('src', '/files/photo-thumb.png');
+    });
+
+    it('zoom-out at 100% stays at 100%: the image never shrinks below its fitted size', async () => {
+        await setupI18n();
+        mount({preview: imagePreview()});
+
+        // 1 → 0.75 would be the step; the `<= 1` branch brings it back to 1
+        await fireEvent.click(zoomOutButton());
+        expect(img()).toHaveAttribute('width', '100');
+    });
+
+    it('a zoomed image pans with the drag, and stops at the release of the same pointer', async () => {
+        await setupI18n();
+        mount({preview: imagePreview()});
+        await fireEvent.click(screen.getByTestId('file-preview-zoom-in'));
+        const stage = scrollableStage();
+
+        await fireEvent.pointerDown(stage, pointer(1, 100, 100));
+        await fireEvent.pointerMove(stage, pointer(1, 70, 60));
+        // The content follows the hand: dragging left and up scrolls right and down
+        expect(stage.scrollLeft).toBe(30);
+        expect(stage.scrollTop).toBe(40);
+
+        // A release by another pointer does not end this drag (stopImagePan's pointer check)
+        await fireEvent.pointerUp(stage, pointer(2, 70, 60));
+        await fireEvent.pointerMove(stage, pointer(1, 50, 60));
+        expect(stage.scrollLeft, 'still dragging after another pointer let go').toBe(50);
+
+        // The release of the same pointer ends it: a later move changes nothing
+        await fireEvent.pointerUp(stage, pointer(1, 50, 60));
+        await fireEvent.pointerMove(stage, pointer(1, 0, 0));
+        expect(stage.scrollLeft).toBe(50);
+        expect(stage.scrollTop).toBe(40);
+    });
+
+    it('no pan at 100%, and none with a mouse button other than the main one', async () => {
+        await setupI18n();
+        mount({preview: imagePreview()});
+        const stage = scrollableStage();
+
+        // canPanImage is false at zoom 1
+        await fireEvent.pointerDown(stage, pointer(1, 100, 100));
+        await fireEvent.pointerMove(stage, pointer(1, 50, 50));
+        expect(stage.scrollLeft).toBe(0);
+
+        // Zoomed, but a right-button press is not a drag
+        await fireEvent.click(screen.getByTestId('file-preview-zoom-in'));
+        const zoomedStage = scrollableStage();
+        await fireEvent.pointerDown(zoomedStage, pointer(3, 100, 100, {button: 2}));
+        await fireEvent.pointerMove(zoomedStage, pointer(3, 50, 50));
+        expect(zoomedStage.scrollLeft).toBe(0);
+    });
+});
+
+describe('FilePreviewModal — table rows in the nested shape', () => {
+    it('reads a matrix nested one level deeper as the rows themselves', async () => {
+        await setupI18n();
+        // normalizeTableRows' nested branch: [[row, row]] → [row, row], 3 columns. Without it the outer
+        // array would be one row of two non-string cells: «2 × 2».
+        mount({
+            preview: tablePreview({
+                total_cols: undefined,
+                total_rows: 2,
+                table_rows: [
+                    [
+                        ['a', 'b', 'c'],
+                        ['d', 'e', 'f'],
+                    ],
+                ],
+            }),
+        });
+
+        expect(shell()).toHaveTextContent('2 × 3');
+    });
+});
+
+describe('FilePreviewModal — formulas in a rendered markdown file', () => {
+    const WAIT = {timeout: 3_000};
+    let scrollTo: ReturnType<typeof vi.spyOn>;
+
+    // The parser chain (marked, DOMPurify) is imported by the preview on demand: paid here, once, outside every wait.
+    beforeAll(async () => {
+        await Promise.all([import('marked'), import('dompurify')]);
+    }, 60_000);
+
+    beforeEach(async () => {
+        await setupI18n();
+        environment.browser = true;
+        // With `browser` on, ModalBase locks the page's scroll while open: jsdom does not scroll.
+        scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+        cleanup();
+        environment.browser = false;
+        scrollTo.mockRestore();
+    });
+
+    /** The TeX source of each formula KaTeX drew, in order: its MathML keeps it in an annotation. */
+    const formulas = (root: HTMLElement) => Array.from(root.querySelectorAll('annotation[encoding="application/x-tex"]')).map((node) => node.textContent);
+
+    it('draws inline and block formulas, keeps the text around them, and leaves code alone', async () => {
+        const markdown = ['The area is $x^2$ and the side $y$ here.', '', '$$a+b$$', '', 'Literal `$z$` in code.'].join('\n');
+        mount({preview: markdownPreview({text_content: markdown})});
+        const rendered = screen.getByTestId('file-preview-markdown-rendered');
+
+        await waitFor(() => expect(formulas(rendered)).toHaveLength(3), WAIT);
+        // Two inline formulas in one text node (replaceInlineMath's loop), then the block one
+        expect(formulas(rendered)).toEqual(['x^2', 'y', 'a+b']);
+        // The block paragraph is drawn in display mode, the inline ones are not
+        expect(rendered.querySelectorAll('math[display="block"]')).toHaveLength(1);
+        // The text before, between and after the formulas stays
+        expect(rendered.textContent).toContain('The area is ');
+        expect(rendered.textContent).toContain(' here.');
+        // A `$` inside code is code: shouldRenderInlineMath skips it
+        expect(rendered.querySelector('code')?.textContent).toBe('$z$');
+    });
+});
+
+describe('FilePreviewModal — a header double-click fits the column to its content', () => {
+    const WAIT = {timeout: 3_000};
+    const LONG = 'a much longer value than the column';
+    /** Text ruler of the fake canvas: 10 px per character, so a width is the length of the text. */
+    const PX = 10;
+    /** fitColumnWidth's own constants: padding, floor and ceiling. */
+    const PADDING = 24;
+    let scrollTo: ReturnType<typeof vi.spyOn>;
+    let getContext: ReturnType<typeof vi.spyOn>;
+
+    beforeAll(async () => {
+        await import('cheetah-grid');
+    });
+
+    beforeEach(async () => {
+        await setupI18n();
+        cheetah.grids.length = 0;
+        environment.browser = true;
+        scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+        // jsdom has no canvas: a ruler whose width is the number of characters
+        getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => ({font: '', measureText: (text: string) => ({width: text.length * PX})})) as never);
+    });
+
+    afterEach(() => {
+        cleanup();
+        environment.browser = false;
+        scrollTo.mockRestore();
+        getContext.mockRestore();
+    });
+
+    type Grid = (typeof cheetah.grids)[number] & {
+        listen: Mock;
+        setColWidth: Mock;
+        invalidate: Mock;
+        getCellRect: Mock;
+        scrollLeft: number;
+    };
+
+    /** The grid the preview built, and the handler it gave the grid for a double-click. */
+    async function gridAndDoubleClick(rows: string[][]) {
+        mount({preview: tablePreview({table_rows: rows, total_rows: rows.length, total_cols: rows[0].length, sheet_names: ['Only']})});
+        await waitFor(() => expect(cheetah.grids).toHaveLength(1), WAIT);
+        const grid = cheetah.grids[0] as Grid;
+        const entry = grid.listen.mock.calls.find(([type]) => type === 'dblclick_cell');
+        expect(entry, 'the preview listens to double-clicks on the grid').toBeDefined();
+        const doubleClick = entry![1] as (event: {col: number; row: number; event: MouseEvent}) => void;
+        /** A double-click on the header cell `col`, `offset` px right of that cell's left border. */
+        const onHeader = (col: number, offset: number, row = 0) => doubleClick({col, row, event: new MouseEvent('dblclick', {clientX: col * 140 + offset - grid.scrollLeft})});
+        return {grid, onHeader};
+    }
+
+    it('widens the column to its longest value, header included', async () => {
+        const {grid, onHeader} = await gridAndDoubleClick([
+            ['x', LONG],
+            ['y', 'short'],
+        ]);
+
+        // Column 2 is the file's column B (column 0 is the row number); a click well inside its header
+        onHeader(2, 50);
+        expect(grid.setColWidth).toHaveBeenCalledWith(2, LONG.length * PX + PADDING);
+        // The grid is told to re-measure and redraw, or the columns after it keep their old place on screen
+        expect(grid.invalidate).toHaveBeenCalled();
+    });
+
+    it('a click on the border belongs to the column on its left', async () => {
+        const {grid, onHeader} = await gridAndDoubleClick([['x', LONG, 'z']]);
+
+        // 3 px right of column 3's left border, within the 6 px grab: column 2 is the one resized
+        onHeader(3, 3);
+        expect(grid.setColWidth).toHaveBeenCalledWith(2, LONG.length * PX + PADDING);
+    });
+
+    it('a scrolled grid counts its scroll for the columns that move', async () => {
+        const {grid, onHeader} = await gridAndDoubleClick([['x', 'y', LONG]]);
+        grid.scrollLeft = 500;
+
+        // 10 px inside column 3, after a 500 px scroll: without the scroll the pointer would read as far left of the
+        // border, and the click would go to column 2
+        onHeader(3, 10);
+        expect(grid.setColWidth).toHaveBeenCalledWith(3, LONG.length * PX + PADDING);
+    });
+
+    it('keeps a short column at the floor and a huge one at the ceiling', async () => {
+        const {grid, onHeader} = await gridAndDoubleClick([['x', 'y'.repeat(200)]]);
+
+        // The row numbers and «#» are a few characters: the 56 px floor (and column 0 is never moved left)
+        onHeader(0, 2);
+        expect(grid.setColWidth).toHaveBeenLastCalledWith(0, 56);
+        // 200 characters would be 2024 px: the 720 px ceiling
+        onHeader(2, 50);
+        expect(grid.setColWidth).toHaveBeenLastCalledWith(2, 720);
+    });
+
+    it('a double-click on a data row resizes nothing', async () => {
+        const {grid, onHeader} = await gridAndDoubleClick([['x', LONG]]);
+
+        onHeader(2, 50, 1);
+        expect(grid.setColWidth).not.toHaveBeenCalled();
     });
 });
