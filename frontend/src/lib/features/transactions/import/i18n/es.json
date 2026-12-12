@@ -187,7 +187,7 @@
     "todoBlockerVerifyHint": "{n, plural, one {# fila no ha sido comprendida del todo por la importación y debe revisarse antes de guardar.} other {# filas no han sido comprendidas del todo por la importación y deben revisarse antes de guardar.}}",
     "parseErrorsTitle": "No se pudieron analizar {n} archivo(s)",
     "brimNotice": {
-      "ca_succession_transfer_in": "Se han identificado valores transferidos desde otra cuenta de custodia ({n} filas).\nSe han registrado como transacciones de tipo «Ajuste» porque no tienen un movimiento de efectivo asociado: se supone por tanto que ya eran tuyos en otro bróker.\nEn ese caso, y si ese bróker está registrado en LibreFolio, al importar la otra mitad de la transacción el sistema propondrá vincular ambas y convertirlas en una «Transferencia de valores».\nA continuación, las filas en detalle:",
+      "ca_succession_transfer_in": "Se han identificado valores transferidos desde otra cuenta de custodia ({n} filas).\nSe han registrado como transacciones de tipo «Ajuste» porque no tienen un movimiento de efectivo asociado: se supone por tanto que ya eran tuyos en otro bróker.\nEn ese caso, y si ese bróker está registrado en LibreFolio, al importar la otra mitad de la transacción el sistema propondrá enlazar ambas y convertirlas en una «Transferencia de valores».\nA continuación, las filas en detalle:",
       "corporate_action": "Falta el coste unitario heredado (PMC): introduce el coste de una sola unidad, no el total, para importar esta fila.",
       "scalable_unreadable_rows": "{count, plural, one {# fila no se pudo leer y no se importó} other {# filas no se pudieron leer y no se importaron}}: falta la fecha, el importe, la divisa, la cantidad o el valor.",
       "scalable_fees_unknown": "{count, plural, one {# fila llegó} other {# filas llegaron}} sin el detalle de comisiones e impuestos: el importe es el que muestra Scalable, sin comisiones ni impuestos aparte. Exporta de nuevo con la opción que incluye comisiones e impuestos para obtenerlos.",
@@ -203,7 +203,7 @@
       "fineco_incomplete_rows": "Esta importación podría ser incorrecta: {count, plural, one {# fila no tiene} other {# filas no tienen}} un número necesario (cantidad o importe). Revisa las filas de abajo; si el archivo es correcto, probablemente sea un error de la importación, y puedes ayudarnos a corregirlo:",
       "rows_not_recognized": "{count, plural, one {# fila se excluyó o se importó solo en parte} other {# filas se excluyeron o se importaron solo en parte}}: la importación no reconoce, o aún no importa, lo que describen. Revisa las filas de abajo; si afecta a tus participaciones o a tu efectivo, notifica el caso para que podamos tratarlo:",
       "rows_unreadable": "{count, plural, one {# fila se excluyó} other {# filas se excluyeron}} porque un valor necesario no se puede leer. Revisa las filas de abajo; si el archivo es correcto, notifica el caso para que podamos tratarlo:",
-      "possible_split": "Posible split de {ticker}: {added_quantity} acciones nuevas a coste cero. Vincula un evento SPLIT o crea uno.",
+      "possible_split": "Posible split de {ticker}: {added_quantity} acciones nuevas a coste cero. Enlaza un evento SPLIT o crea uno.",
       "date_before_1900": "La fecha {date} es anterior al 1 de enero de 1900: comprueba el año.",
       "date_unreadable": "Fila {row}: {value} no es una fecha válida en el formato {order, select, day_first {dd/mm/aaaa} month_first {mm/dd/aaaa} day_first_short {dd/mm/aa} month_first_short {mm/dd/aa} year_first_short {aa/mm/dd} year_first {aaaa-mm-dd} other {dd/mm/aaaa}}. Corrige la fecha en el archivo, o cambia el formato en Configuración › Plugins › Importaciones de brókeres › CSV genérico › «Formato de las fechas» y luego pulsa «Reanalizar todos».",
       "date_unreadable_more": "{n, plural, one {# fila más tiene} other {# filas más tienen}} una fecha no válida en este formato: vale la misma corrección.",
@@ -217,7 +217,7 @@
       "xtb_tax_refund": "{count, plural, one {# devolución de impuestos se importó como interés} other {# devoluciones de impuestos se importaron como intereses}} («Tax refund»): es dinero devuelto de la ganancia de la inversión, así que cuenta en el P&L.",
       "revolut_staking_moves": "{count, plural, one {# fila Stake o Unstake no se ha importado} other {# filas Stake o Unstake no se han importado}}: las monedas que pones en staking o retiras del staking siguen siendo tuyas, así que tus posiciones no cambian. Las recompensas de staking se importan en sus propias filas.",
       "revolut_local_time": "{count, plural, one {# fila tiene} other {# filas tienen}} una hora a menos de dos horas de la medianoche. Revolut escribe la hora en tu zona horaria sin decir cuál, y LibreFolio usa el día escrito en el archivo: si tu cuenta de Revolut usa otra zona horaria, {count, plural, one {revísala} other {revísalas}}.",
-      "danske_trade_charges_split": "{count, plural, one {# operación: la comisión incluida en su importe se ha convertido en una Comisión aparte, vinculada a la operación.} other {# operaciones: la comisión incluida en su importe se ha convertido en una Comisión aparte, vinculada a cada operación.}} Tu efectivo no cambia.",
+      "danske_trade_charges_split": "{count, plural, one {# operación: la comisión incluida en su importe se ha convertido en una Comisión aparte, enlazada a la operación.} other {# operaciones: la comisión incluida en su importe se ha convertido en una Comisión aparte, enlazada a cada operación.}} Tu efectivo no cambia.",
       "danske_trade_charges_included": "Fila {row}: {type, select, SELL {venta} other {compra}} de {name} — el importe incluye la comisión."
     },
     "evidenceRowsTitle": "Filas del archivo",
@@ -250,7 +250,7 @@
       "groupSplits": "Importes que agrupan varias cosas",
       "groupSplitsHint": "El archivo da un solo importe para una operación que contiene varias: precio del título, cupón corrido, comisiones. Si tienes el contravalor neto puedes desglosarlo aquí; si no, deja la fila como está.",
       "groupCharges": "Comisiones e impuestos sin instrumento",
-      "groupChargesHint": "Comisiones o impuestos sobre operaciones de valores que el archivo no vincula a ningún instrumento. Asígnalos al valor correcto, o mantenlos así si afectan a la cuenta.",
+      "groupChargesHint": "Comisiones o impuestos sobre operaciones de valores que el archivo no enlaza a ningún instrumento. Asígnalos al valor correcto, o mantenlos así si afectan a la cuenta.",
       "assetNone": "Ningún activo (gasto del bróker)",
       "reset": "Restaurar",
       "resetHint": "Devuelve la fila tal como se leyó del archivo, descartando la respuesta dada aquí.",
@@ -330,7 +330,7 @@
     },
     "manualAssets": {
       "title": "Activos para crear manualmente",
-      "body": "Vincula un activo existente o créalo manualmente. Las próximas importaciones reconocerán su identificador guardado si la coincidencia es única."
+      "body": "Enlaza un activo existente o créalo manualmente. Las próximas importaciones reconocerán su identificador guardado si la coincidencia es única."
     },
     "selectionChangedReview": "La comprobación final de duplicados ha cambiado la selección. Revísala antes de importar.",
     "duplicatesChangedReview": "La comprobación final de duplicados ha encontrado duplicados nuevos o modificados entre tus archivos. Revísalos antes de importar.",
@@ -593,7 +593,7 @@
       "preview_unsupported": "Este tipo de archivo no tiene vista previa.",
       "preview_unreadable": "El archivo parece dañado o no es lo que indica su extensión: no se puede mostrar la vista previa."
     },
-    "reviewPossibleSplitNote": "{n, plural, one {# fila parece un split: las acciones nuevas entran a coste cero.} other {# filas parecen splits: las acciones nuevas entran a coste cero.}} En el editor puedes vincular o crear el evento SPLIT.",
+    "reviewPossibleSplitNote": "{n, plural, one {# fila parece un split: las acciones nuevas entran a coste cero.} other {# filas parecen splits: las acciones nuevas entran a coste cero.}} En el editor puedes enlazar o crear el evento SPLIT.",
     "reviewPreFloorNote": "{n} filas seleccionadas tienen una fecha anterior al 1 de enero de 1900. Comprueba el año: suele ser un error de escritura. Se te pedirá confirmarlas al guardar.",
     "viewDetailReading": "El archivo todavía se está leyendo",
     "dupLoadFailed": "No se pudo cargar la transacción n.º {id}"

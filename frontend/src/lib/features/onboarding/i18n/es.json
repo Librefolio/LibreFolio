@@ -268,7 +268,7 @@
         },
         "selection": {
           "title": "Trabaja con la selección",
-          "description": "Selecciona filas para editar, clonar, restablecer, vincular o eliminar varios borradores a la vez."
+          "description": "Selecciona filas para editar, clonar, restablecer, enlazar o eliminar varios borradores a la vez."
         },
         "save": {
           "title": "Finaliza con Guardar todo",

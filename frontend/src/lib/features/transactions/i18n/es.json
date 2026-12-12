@@ -22,9 +22,9 @@
       "typeGuide": "Guía: {type}"
     },
     "split": {
-      "confirmTitle": "¿Desvincular este par?",
+      "confirmTitle": "¿Desenlazar este par?",
       "confirmMessage": "Las 2 transacciones se convertirán en filas independientes.",
-      "success": "Par desvinculado",
+      "success": "Par desenlazado",
       "noPartner": "No se puede separar: socio no encontrado",
       "paired": "Emparejada",
       "standalone": "Independientes",
@@ -38,7 +38,7 @@
       "rowRef": "Fila #{n}",
       "mergeAll": "Unir todos ({n})",
       "mergeAllTitle": "Unir todos los pares sugeridos",
-      "mergeAllIntro": "{n} pares se convierten en transacciones vinculadas. Donde las dos filas de un par tienen una descripción o etiquetas distintas, conservar:",
+      "mergeAllIntro": "{n} pares se convierten en transacciones enlazadas. Donde las dos filas de un par tienen una descripción o etiquetas distintas, conservar:",
       "mergeAllLeftHint": "la descripción y las etiquetas de la primera fila de cada par, como en el aviso",
       "mergeAllRightHint": "la descripción y las etiquetas de la segunda fila de cada par",
       "mergeAllCombine": "Combinar",
@@ -73,7 +73,7 @@
       "chargeOf": "Gasto de: {type} · {date}",
       "chargesToggle": "Mostrar u ocultar sus gastos",
       "chargeOfOther": "Gasto de otra transacción",
-      "goToLinked": "Ir a la transacción vinculada",
+      "goToLinked": "Ir a la transacción enlazada",
       "noAccess": "sin acceso"
     },
     "form": {
@@ -84,11 +84,11 @@
       "sectionOptional": "Opcional",
       "tagsPlaceholder": "Añadir etiqueta y pulsar Enter",
       "assetEvent": "Evento de activo",
-      "eventPickerNone": "Sin evento vinculado",
+      "eventPickerNone": "Sin evento enlazado",
       "cashLabelTotal": "Importe total (no por acción)",
       "costBasis": "Override del precio medio de compra",
-      "linkUuid": "TX Vinculada",
-      "pairPartner": "Transacción vinculada",
+      "linkUuid": "TX Enlazada",
+      "pairPartner": "Transacción enlazada",
       "hintSignPositive": "Introduce un valor mayor que 0",
       "hintSignNegative": "Introduce un valor positivo",
       "hintSignZero": "Introduce 0",
@@ -99,7 +99,7 @@
       "transferCashTitle": "Transferencia de fondos",
       "sameCurrencyError": "Las divisas deben ser diferentes",
       "sameBrokerError": "Los brókers deben ser diferentes",
-      "loadingPartner": "Cargando transacción vinculada…",
+      "loadingPartner": "Cargando transacción enlazada…",
       "swapSides": "Invertir lados",
       "eventPickerCreateNew": "Nuevo evento",
       "eventCreateTitle": "Crear evento para {asset}",
@@ -144,7 +144,7 @@
       "openFailed": "No se pudo abrir la transacción",
       "applyAndOpen": "Aplicar e ir",
       "candidatesFailed": "No se pudieron cargar las transacciones para enlazar",
-      "groupSyncHint": "Mientras las filas de este grupo (la transacción y sus gastos vinculados) son todas nuevas, comparten bróker y activo: cambiarlos aquí los cambia en cada fila del grupo.",
+      "groupSyncHint": "Mientras las filas de este grupo (la transacción y sus gastos enlazados) son todas nuevas, comparten bróker y activo: cambiarlos aquí los cambia en cada fila del grupo.",
       "savedLinks": {
         "title": "¿Desenlazar {n, plural, one {una transacción guardada} other {# transacciones guardadas}}?",
         "keep": "Una transacción ya guardada conserva su bróker y su activo: no puede seguir el cambio.",
@@ -156,10 +156,10 @@
         "wayOut": "Para mantenerlas juntas: cancela, clónalas con el nuevo activo o bróker y elimina los originales."
       },
       "roleBreak": {
-        "title": "Este vínculo no puede quedarse",
-        "chargeMessage": "Solo una comisión o un impuesto puede ser el gasto de otra transacción: como {type}, {row} no puede seguir vinculada.",
-        "parentMessage": "Una transacción de tipo {type} no puede tener gastos vinculados: los de {named, select, yes {la {ref}} other {esta fila}} no pueden seguir vinculados.",
-        "noAssetMessage": "Una transacción de tipo {type} no tiene activo: con un activo, {row} no puede seguir vinculada.",
+        "title": "Este enlace no puede quedarse",
+        "chargeMessage": "Solo una comisión o un impuesto puede ser el gasto de otra transacción: como {type}, {row} no puede seguir enlazada.",
+        "parentMessage": "Una transacción de tipo {type} no puede tener gastos enlazados: los de {named, select, yes {la {ref}} other {esta fila}} no pueden seguir enlazados.",
+        "noAssetMessage": "Una transacción de tipo {type} no tiene activo: con un activo, {row} no puede seguir enlazada.",
         "unlink": "Desenlazar",
         "deleteOne": "{type, select, BUY {Eliminar la compra} SELL {Eliminar la venta} DIVIDEND {Eliminar el dividendo} INTEREST {Eliminar el interés} DEPOSIT {Eliminar el depósito} WITHDRAWAL {Eliminar el retiro} FEE {Eliminar la comisión} TAX {Eliminar el impuesto} other {Eliminar la transacción}}",
         "deleteOneRow": "{type, select, BUY {Eliminar la compra ({ref})} SELL {Eliminar la venta ({ref})} DIVIDEND {Eliminar el dividendo ({ref})} INTEREST {Eliminar el interés ({ref})} DEPOSIT {Eliminar el depósito ({ref})} WITHDRAWAL {Eliminar el retiro ({ref})} FEE {Eliminar la comisión ({ref})} TAX {Eliminar el impuesto ({ref})} other {Eliminar la transacción ({ref})}}",
@@ -176,7 +176,7 @@
           "parentSaved": "{parent} ya está {ptype, select, DIVIDEND {guardado} INTEREST {guardado} DEPOSIT {guardado} WITHDRAWAL {guardado} TAX {guardado} FX_CONVERSION {guardado} ADJUSTMENT {guardado} other {guardada}}: desde aquí solo se puede desenlazar.",
           "parentHasCharges": "{parent} tiene otros gastos: desde aquí solo se puede desenlazar.",
           "chargeSaved": "{n, plural, one {Un gasto ya está guardado} other {# gastos ya están guardados}}: desde aquí solo se puede desenlazar.",
-          "chargePicked": "Un gasto es una fila del editor vinculada ahora: desde aquí solo se puede desenlazar."
+          "chargePicked": "Un gasto es una fila del editor enlazada ahora: desde aquí solo se puede desenlazar."
         }
       },
       "newPair": "(nuevo par)"
@@ -197,7 +197,7 @@
       "skippedViewerOnly": "{n} transacciones excluidas: acceso Editor requerido",
       "allViewerOnly": "No hay transacciones editables en la selección",
       "resetSelected": "Restablecer seleccionados",
-      "splitQueued": "{n} separaciones en cola",
+      "splitQueued": "{n, plural, one {# separación en cola} other {# separaciones en cola}}",
       "undoSplit": "Deshacer",
       "stateNew": "nueva",
       "stateEdit": "editar",
@@ -205,7 +205,7 @@
       "suggestLightbulb": "Mostrar sugerencia",
       "partnerInaccessible": "Contraparte en bróker inaccesible",
       "eventTooltipAmount": "Importe",
-      "splitHint": "Para eliminar solo un lado, primero usa Dividir para desvincular el par.",
+      "splitHint": "Para eliminar solo un lado, primero usa Dividir para desenlazar el par.",
       "workspaceRows": "Filas del espacio de trabajo: {rows}",
       "dateSortHint": "La fecha es el criterio principal. Los pares se mantienen unidos: primero la fecha más antigua de las dos operaciones, después la más reciente y el ID estable de la fila.",
       "balanceGroupOutsideWorkspace": "Ninguna fila de este espacio de trabajo contribuye a este grupo. Consulta el historial del bróker.",
@@ -216,9 +216,9 @@
       "unseenSuggestionsReview": "Mostrar las sugerencias",
       "possibleSplit": {
         "title": "{n, plural, one {# fila podría ser un split} other {# filas podrían ser splits}}",
-        "explain": "Estas acciones entraron a coste cero. Si es un split, vincula un evento SPLIT: el coste se reparte entre todas tus acciones. Si no, el coste medio de la posición baja.",
-        "create": "Crear el evento SPLIT y vincular",
-        "link": "Vincular a un evento existente",
+        "explain": "Estas acciones entraron a coste cero. Si es un split, enlaza un evento SPLIT: el coste se reparte entre todas tus acciones. Si no, el coste medio de la posición baja.",
+        "create": "Crear el evento SPLIT y enlazar",
+        "link": "Enlazar a un evento existente",
         "goto": "Ir a la fila",
         "assetNeeded": "Elige primero el activo de esta fila.",
         "quantityAdded": "+{quantity} acciones",
@@ -234,10 +234,10 @@
         "confirmMessage": "{n} filas tienen una fecha anterior al 1 de enero de 1900. ¿Guardarlas tal cual?",
         "confirmProceed": "Sí, las fechas son correctas"
       },
-      "chargesReadFailed": "No se pudieron leer los gastos vinculados de {ids}. «Restablecer fila» los vuelve a leer.",
-      "deleteSkippedUnread": "{n, plural, one {# transacción no se eliminó: no se pudieron leer sus gastos vinculados. «Restablecer fila» los vuelve a leer.} other {# transacciones no se eliminaron: no se pudieron leer sus gastos vinculados. «Restablecer fila» los vuelve a leer.}}",
+      "chargesReadFailed": "No se pudieron leer los gastos enlazados de {ids}. «Restablecer fila» los vuelve a leer.",
+      "deleteSkippedUnread": "{n, plural, one {# transacción no se eliminó: no se pudieron leer sus gastos enlazados. «Restablecer fila» los vuelve a leer.} other {# transacciones no se eliminaron: no se pudieron leer sus gastos enlazados. «Restablecer fila» los vuelve a leer.}}",
       "rowRef": "fila {n}",
-      "editPartnerInaccessible": "La transacción vinculada está en un bróker que no puedes ver, así que esta fila no se puede editar.",
+      "editPartnerInaccessible": "La transacción enlazada está en un bróker que no puedes ver, así que esta fila no se puede editar.",
       "rewardFill": {
         "pending": "{n, plural, one {# recompensa no tiene valor: se puede rellenar desde el historial de precios del activo} other {# recompensas no tienen valor: se pueden rellenar desde el historial de precios de los activos}}",
         "button": "Rellenar desde el historial de precios",
@@ -245,7 +245,7 @@
         "result": "{filled, plural, one {# rellenada} other {# rellenadas}} con el cierre de su día, {noPrice, plural, one {# sin precio ese día} other {# sin precio ese día}}, {noHistory, plural, one {# activo sin historial de precios} other {# activos sin historial de precios}}. Los valores se pueden cambiar; las filas no rellenadas siguen esperando un valor.",
         "failed": "No se pudieron leer los precios: no se rellenó ningún valor. Inténtalo de nuevo."
       },
-      "cloneChargesReadFailed": "No se pudieron leer los gastos vinculados de {ids}: la copia se hizo sin ellos.",
+      "cloneChargesReadFailed": "No se pudieron leer los gastos enlazados de {ids}: la copia se hizo sin ellos.",
       "unlinkSelected": "Desenlazar los gastos",
       "context": {
         "status": "Solo lectura",
@@ -323,7 +323,7 @@
       "target": "Destino",
       "descriptionTooLong": "La descripción combinada supera los {max} caracteres: acórtala para confirmar.",
       "mergeAllLeftTooLong": "{count, plural, one {# pareja quedó} other {# parejas quedaron}} para combinar a mano: la descripción combinada superaría los {max} caracteres.",
-      "chargesBlock": "{type} {ref} tiene gastos vinculados: desvincúlalos primero",
+      "chargesBlock": "{type} {ref} tiene gastos enlazados: desenlázalos primero",
       "useSideDescription": "Usar la descripción de la transacción {label}",
       "useSideTags": "Usar las etiquetas de la transacción {label}",
       "transactionLabel": "Transacción {label}"
@@ -357,7 +357,7 @@
       "fxConversionCashRequired": "La conversión FX requiere un importe distinto de cero",
       "fxConversionQtyZero": "La conversión FX debe tener cantidad = 0",
       "eventRequiresAsset": "El enlace a un evento requiere un activo seleccionado",
-      "eventTypeIncompatible": "{type} no se puede vincular a un evento de activo (solo {allowed})",
+      "eventTypeIncompatible": "{type} no se puede enlazar a un evento de activo (solo {allowed})",
       "balanceCashNegative": "Guardar haría que el saldo <strong>{currency}</strong> sea negativo (<strong>{formattedBalance}</strong>) el {date} en <strong>{brokerName}</strong>",
       "balanceAssetNegative": "Guardar haría que las posiciones de <strong>{assetName}</strong> sean negativas (<strong>{balance}</strong>) el {date} en <strong>{brokerName}</strong>",
       "accessDenied": "Acceso denegado: se requiere rol EDITOR para {brokerName}",
@@ -366,15 +366,15 @@
       "pairTypeMismatch": "El par enlazado debe compartir el mismo tipo (encontrados {typeA} y {typeB})",
       "pairSameBroker": "La transferencia requiere brókers distintos (ambos en {brokerName})",
       "typeCannotSplit": "Este tipo de transacción no se puede separar",
-      "splitIdsMismatch": "Las dos transacciones no son un par vinculado",
+      "splitIdsMismatch": "Las dos transacciones no son un par enlazado",
       "promoteRefNotFound": "Transacción referenciada para la promoción no encontrada",
-      "alreadyPaired": "La transacción ya está vinculada a otra transacción",
+      "alreadyPaired": "La transacción ya está enlazada a otra transacción",
       "noPromoteRule": "Ninguna regla de promoción corresponde a estos dos tipos de transacción",
       "wacFxUnavailable": "❌ Cálculo PMC fallido.",
       "wacFxUnavailableSyncLink": "Sincronizar tipos de cambio",
       "wacFxUnavailableOrManual": "o cambia al modo manual.",
       "costBasisRequired": "❌ <b>{type}</b> con cantidad positiva requiere un coste base. Use el modo <b>Auto</b> (PMC) o introduzca un valor <b>manual</b>.",
-      "pairDeleteIncomplete": "Transacción vinculada: eliminar esta fila requiere eliminar también su contraparte (transacción n.º {partnerId}). Si la contraparte está en un bróker que no puedes editar, pide a su propietario que la elimine.",
+      "pairDeleteIncomplete": "Transacción enlazada: eliminar esta fila requiere eliminar también su contraparte (transacción n.º {partnerId}). Si la contraparte está en un bróker que no puedes editar, pide a su propietario que la elimine.",
       "pairQuantityMismatch": "Una transferencia debe sacar de un bróker la misma cantidad que ingresa en el otro (encontradas {qtyA} y {qtyB})",
       "pairAssetMismatch": "Los dos lados de una transferencia deben ser el mismo activo",
       "wacFxUnavailableSplit": "Las unidades que salen se valoran a su coste medio, que necesita el tipo de cambio {pairs}: sincroniza los tipos de cambio y vuelve a separar el par.",
@@ -434,7 +434,7 @@
       "cash": "Importe",
       "cash_amount": "Importe",
       "cash_code": "Divisa",
-      "link_uuid": "TX Vinculada",
+      "link_uuid": "TX Enlazada",
       "asset_event_id": "Evento de activo",
       "tags": "Tags",
       "description": "Descripción",
@@ -449,7 +449,7 @@
     },
     "picker": {
       "title": "Seleccionar transacciones para agregar",
-      "pairedNote": "Al seleccionar una transacción vinculada se agrega automáticamente su par.",
+      "pairedNote": "Al seleccionar una transacción enlazada se agrega automáticamente su par.",
       "requiredRole": "requerido",
       "addN": "Agregar {n}",
       "searchAdd": "Buscar y agregar",
@@ -465,7 +465,7 @@
       "tooMany": "Selecciona como máximo {n, plural, one {# fila} other {# filas}}"
     },
     "access": {
-      "partnerNotAccessible": "La transacción vinculada está en un bróker al cual el usuario no tiene acceso."
+      "partnerNotAccessible": "La transacción enlazada está en un bróker al cual el usuario no tiene acceso."
     },
     "toast": {
       "created": "creadas",
@@ -485,17 +485,17 @@
     },
     "reconcile": {
       "button": "Reenlazar eventos",
-      "buttonTitle": "Vincular dividendos, intereses y ajustes al evento del activo del mismo día",
+      "buttonTitle": "Enlazar dividendos, intereses y ajustes al evento del activo del mismo día",
       "title": "Reenlazar eventos",
       "loading": "Buscando transacciones sin evento…",
       "loadError": "No se pudieron leer las transacciones sin evento.",
       "empty": "Cada transacción que puede tener un evento del activo lo tiene.",
-      "link": "Vincular",
-      "linkError": "No se vinculó nada: el servidor rechazó el cambio.",
+      "link": "Enlazar",
+      "linkError": "No se enlazó nada: el servidor rechazó el cambio.",
       "colAction": "Acción",
       "createOne": "Crear evento",
       "createTitle": "Crear los eventos que faltan",
-      "createIntro": "Revisa el tipo e introduce el valor de cada evento, en la moneda del activo. Los eventos se crean el día de la transacción y las transacciones se vinculan a ellos de inmediato.",
+      "createIntro": "Revisa el tipo e introduce el valor de cada evento, en la moneda del activo. Los eventos se crean el día de la transacción y las transacciones se enlazan a ellos de inmediato.",
       "createValue": "Valor",
       "createServes": "{n} transacciones",
       "createHint": "Introduce para cada evento un valor mayor que 0, con 6 decimales como máximo.",
@@ -504,18 +504,18 @@
       "group": {
         "unique": {
           "title": "Con un evento · {n}",
-          "sub": "El servidor encontró el evento: basta con vincularlo."
+          "sub": "El servidor encontró el evento: basta con enlazarlo."
         },
         "none": {
           "title": "Sin evento · {n}",
-          "sub": "Ese día el activo no tiene el evento: se crea y luego se vincula."
+          "sub": "Ese día el activo no tiene el evento: se crea y luego se enlaza."
         },
         "several": {
           "title": "Varios eventos · {n}",
           "sub": "Ese día hay varios eventos del tipo correcto: tú eliges cuál."
         }
       },
-      "linkAllGroup": "Vincular todas",
+      "linkAllGroup": "Enlazar todas",
       "createAllGroup": "Crear todos",
       "createShort": "Crear",
       "colTransaction": "Transacción",
@@ -533,23 +533,23 @@
       "chooseIntro": "Ese día el activo tiene {n} eventos del tipo correcto. ¿Cuál toma esta transacción?",
       "sourceAuto": "automático",
       "sourceManual": "introducido a mano",
-      "linkingBusy": "Hay una vinculación en curso"
+      "linkingBusy": "Hay un enlace en curso"
     },
     "docsHelp": {
       "list": "Cada movimiento de los brókeres a los que tienes acceso, del más reciente al más antiguo: compras, ventas, dividendos, comisiones, transferencias y liquidez. Tus posiciones y tu rendimiento se calculan a partir de ellos. Aquí los añades, importas, filtras o editas."
     },
     "chargesLink": {
-      "action": "Vincular los gastos",
-      "actionShort": "Vincular",
-      "title": "Vincular los gastos",
+      "action": "Enlazar los gastos",
+      "actionShort": "Enlazar",
+      "title": "Enlazar los gastos",
       "subtitle": "{n} filas separadas → 1 {type} con sus gastos",
-      "note": "Los gastos siguen siendo transacciones propias: solo cambia el vínculo.",
-      "confirm": "Vincular",
-      "failed": "No se pudieron vincular los gastos",
+      "note": "Los gastos siguen siendo transacciones propias: solo cambia el enlace.",
+      "confirm": "Enlazar",
+      "failed": "No se pudieron enlazar los gastos",
       "reason": {
         "twoParents": "Elige una sola transacción: {type} {ref} es la segunda",
         "paired": "{type} {ref} es parte de un par: primero separa el par",
-        "linked": "{type} {ref} está vinculada a otra transacción: primero desvincúlala",
+        "linked": "{type} {ref} está enlazada a otra transacción: primero desenlázala",
         "otherBroker": "{type} {ref} está en otro bróker",
         "otherAsset": "{type} {ref} tiene otro activo",
         "noAsset": "{type} {ref} no tiene activo, y la transacción sí",
@@ -559,9 +559,9 @@
     "chargesDelete": {
       "title": "¿Eliminar {type} {ref}?",
       "titleMany": "¿Eliminar {n} transacciones con gastos?",
-      "lead": "{n, plural, one {Tiene # gasto vinculado.} other {Tiene # gastos vinculados.}}",
+      "lead": "{n, plural, one {Tiene # gasto enlazado.} other {Tiene # gastos enlazados.}}",
       "keep": "Conservar los gastos",
-      "keepAfter": "{n, plural, one {el gasto queda, como fila propia ya no vinculada} other {los # gastos quedan, como filas propias ya no vinculadas}}",
+      "keepAfter": "{n, plural, one {el gasto queda, como fila propia ya no enlazada} other {los # gastos quedan, como filas propias ya no enlazadas}}",
       "allShort": "Eliminar todo",
       "allAfter": "no queda ninguna de las {n} filas",
       "all": "Eliminar todo ({n})",
