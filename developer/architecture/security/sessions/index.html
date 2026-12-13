@@ -1,0 +1,1594 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/architecture/security/sessions/">
+<link rel="prev" href="../sign-in/">
+<link rel="next" href="../passwords/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/architecture/security/sessions/" hreflang="en">
+<link rel="icon" href="../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Sessions and the Email Address - LibreFolio</title>
+<link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../javascripts/search-language.js"></script>
+<script src="../../../../javascripts/vendor/mermaid/mermaid.min.js"></script>
+<script src="../../../../javascripts/mermaid-early.js"></script><link rel="stylesheet" href="../../../../stylesheets/diagram-zoom.css">
+<script src="../../../../javascripts/diagram-zoom.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Security & Authentication",
+      "item": "https://librefolio.github.io/LibreFolio/developer/architecture/security/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Sessions and the Email Address",
+      "item": "https://librefolio.github.io/LibreFolio/developer/architecture/security/sessions/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#sessions-and-the-email-address" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Sessions and the Email Address
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../it/developer/architecture/security/sessions/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../fr/developer/architecture/security/sessions/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../es/developer/architecture/security/sessions/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" checked>
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../patterns/async/" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_3" checked>
+<label class="md-nav__link" for="__nav_5_4_3" id="__nav_5_4_3_label" tabindex="0">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_4_3_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_3">
+<span class="md-nav__icon md-icon"></span>
+⚙️ Core Systems
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_3_1" checked>
+<label class="md-nav__link" for="__nav_5_4_3_1" id="__nav_5_4_3_1_label" tabindex="0">
+<span class="md-ellipsis">
+Security &amp; Authentication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="4" aria-labelledby="__nav_5_4_3_1_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_3_1">
+<span class="md-nav__icon md-icon"></span>
+Security &amp; Authentication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../sign-in/" class="md-nav__link">
+<span class="md-ellipsis">
+Sign-in and the Session Cookie
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Sessions and the Email Address
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Sessions and the Email Address
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#session-revocation" class="md-nav__link">
+<span class="md-ellipsis">
+🔁 Session Revocation
+</span>
+</a>
+<nav class="md-nav" aria-label="🔁 Session Revocation">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#session-version-check" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 The token and the check
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#what-ends-sessions" class="md-nav__link">
+<span class="md-ellipsis">
+📋 What ends the sessions
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#session-version-increment" class="md-nav__link">
+<span class="md-ellipsis">
+➕ One increment in SQL
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#version-unchanged" class="md-nav__link">
+<span class="md-ellipsis">
+🙅 What leaves the version alone
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#reset-links-revoked" class="md-nav__link">
+<span class="md-ellipsis">
+🔗 Reset links revoked with the change
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#restore-session-version" class="md-nav__link">
+<span class="md-ellipsis">
+♻️ After a restore
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#session-revocation-tests" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Tests of session revocation
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#email-change" class="md-nav__link">
+<span class="md-ellipsis">
+✉️ Changing the Email
+</span>
+</a>
+<nav class="md-nav" aria-label="✉️ Changing the Email">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#email-change-definition" class="md-nav__link">
+<span class="md-ellipsis">
+🔎 What counts as an email change
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#email-change-password" class="md-nav__link">
+<span class="md-ellipsis">
+🔐 The password, checked first
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#email-change-pending" class="md-nav__link">
+<span class="md-ellipsis">
+⏳ Email links working: the address waits
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#email-change-immediate" class="md-nav__link">
+<span class="md-ellipsis">
+⚡ Email links off: the change applies at once
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#email-change-notice" class="md-nav__link">
+<span class="md-ellipsis">
+📨 The notice and the log
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#email-change-answers" class="md-nav__link">
+<span class="md-ellipsis">
+📮 Answers of PUT /auth/profile
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#email-change-tests" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Tests of the email change
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../passwords/" class="md-nav__link">
+<span class="md-ellipsis">
+Passwords and the Sign-in Limit
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../account-tokens/" class="md-nav__link">
+<span class="md-ellipsis">
+Single-use Account Tokens
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../account-token-links/" class="md-nav__link">
+<span class="md-ellipsis">
+Links That Carry a Token
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../secrets/" class="md-nav__link">
+<span class="md-ellipsis">
+Secrets and the Instance Key
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../configuration-checks/" class="md-nav__link">
+<span class="md-ellipsis">
+Configuration Checks
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../endpoints/" class="md-nav__link">
+<span class="md-ellipsis">
+Endpoint Protection
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../requests-and-errors/" class="md-nav__link">
+<span class="md-ellipsis">
+Requests and Validation
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../error-answers/" class="md-nav__link">
+<span class="md-ellipsis">
+Error Answers
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../instance-block/" class="md-nav__link">
+<span class="md-ellipsis">
+Instance Block and Restore Gates
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../secure-backups/" class="md-nav__link">
+<span class="md-ellipsis">
+Secure Backups (.lfbk)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../secure-backups-leftovers/" class="md-nav__link">
+<span class="md-ellipsis">
+Backup Leftovers and Checks
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../sealed-backups/" class="md-nav__link">
+<span class="md-ellipsis">
+Sealed Backups (.tar)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../restore-check/" class="md-nav__link">
+<span class="md-ellipsis">
+What a Restore Refuses
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../backup-restore/" class="md-nav__link">
+<span class="md-ellipsis">
+Restoring a Backup
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../backup-restore-apply/" class="md-nav__link">
+<span class="md-ellipsis">
+Applying a Restore
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../address-probe/" class="md-nav__link">
+<span class="md-ellipsis">
+Address Probe
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../logs-and-output/" class="md-nav__link">
+<span class="md-ellipsis">
+Logs and Output
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../response-headers/" class="md-nav__link">
+<span class="md-ellipsis">
+Response Headers
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../response-headers-third-party/" class="md-nav__link">
+<span class="md-ellipsis">
+Third-Party Files
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../deployment/" class="md-nav__link">
+<span class="md-ellipsis">
+HTTPS and Deployment
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../../users_and_brokers/" class="md-nav__link">
+<span class="md-ellipsis">
+Users &amp; Roles
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../access_control/" class="md-nav__link">
+<span class="md-ellipsis">
+🔐 Access Control &amp; User Admin
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../settings/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Settings System
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../settings_cache/" class="md-nav__link">
+<span class="md-ellipsis">
+Cache Registry &amp; Admin
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_5">
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../api/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_6">
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/transactions/service/" class="md-nav__link">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/assets/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/email/" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/risk/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/pac_allocator/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_7">
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../frontend/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/state/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/styling/" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/i18n/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_9">
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/translation-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#session-revocation" class="md-nav__link">
+<span class="md-ellipsis">
+🔁 Session Revocation
+</span>
+</a>
+<nav class="md-nav" aria-label="🔁 Session Revocation">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#session-version-check" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 The token and the check
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#what-ends-sessions" class="md-nav__link">
+<span class="md-ellipsis">
+📋 What ends the sessions
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#session-version-increment" class="md-nav__link">
+<span class="md-ellipsis">
+➕ One increment in SQL
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#version-unchanged" class="md-nav__link">
+<span class="md-ellipsis">
+🙅 What leaves the version alone
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#reset-links-revoked" class="md-nav__link">
+<span class="md-ellipsis">
+🔗 Reset links revoked with the change
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#restore-session-version" class="md-nav__link">
+<span class="md-ellipsis">
+♻️ After a restore
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#session-revocation-tests" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Tests of session revocation
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#email-change" class="md-nav__link">
+<span class="md-ellipsis">
+✉️ Changing the Email
+</span>
+</a>
+<nav class="md-nav" aria-label="✉️ Changing the Email">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#email-change-definition" class="md-nav__link">
+<span class="md-ellipsis">
+🔎 What counts as an email change
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#email-change-password" class="md-nav__link">
+<span class="md-ellipsis">
+🔐 The password, checked first
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#email-change-pending" class="md-nav__link">
+<span class="md-ellipsis">
+⏳ Email links working: the address waits
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#email-change-immediate" class="md-nav__link">
+<span class="md-ellipsis">
+⚡ Email links off: the change applies at once
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#email-change-notice" class="md-nav__link">
+<span class="md-ellipsis">
+📨 The notice and the log
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#email-change-answers" class="md-nav__link">
+<span class="md-ellipsis">
+📮 Answers of PUT /auth/profile
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#email-change-tests" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Tests of the email change
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="sessions-and-the-email-address">🔁 Sessions and the Email Address</h1>
+<h2 id="session-revocation">🔁 Session Revocation</h2>
+<p>Each account has a session generation, <code>users.session_version</code> (<code>0</code> on a new account), and each session cookie carries
+the generation it was issued at, the <code>sv</code> claim. Raising the account's version ends every session issued before it, on
+every device, at its next request.</p>
+<p>There is no session store: the check compares one integer column of the user row that <code>get_current_user()</code> already
+loads on every request.</p>
+<h3 id="session-version-check">🧩 The token and the check</h3>
+<ul>
+<li><strong>The token.</strong> <code>create_jwt_token(user_id, ttl_hours, session_version)</code>
+(<code>backend/app/services/accounts/auth_service.py</code>) writes <code>sub</code> (the user id, as a string), <code>sv</code>, <code>iat</code> and <code>exp</code>.</li>
+<li><strong>Decoding.</strong> <code>decode_jwt_token()</code> returns <code>SessionClaims(user_id, session_version)</code>, or <code>None</code> for a token that is
+expired or badly signed, has no numeric <code>sub</code>, or whose <code>sv</code> is not an integer — a boolean included: <code>true</code> is not
+version 1.</li>
+<li><strong>The check.</strong> <code>get_current_user()</code> (<code>backend/app/api/v1/auth.py</code>) checks the account first (<em>User not found</em>,
+<em>User account is disabled</em>). Then it refuses a token whose version differs from the account's, behind or ahead,
+with <code>401</code> <em>Session expired or invalid</em>: the answer to any invalid token, so nothing tells the holder why.</li>
+<li>While an account is deactivated, its cookies get <em>User account is disabled</em> first.</li>
+<li><strong>The re-issued cookie.</strong> Login, password change, email change and the setup of the initial administrator set the
+cookie through one helper, <code>_issue_session_cookie()</code>: a JWT at the account's current version, lasting
+<code>session_ttl_hours</code> (24 hours when the setting cannot be read).</li>
+<li>That cookie has the same name and attributes as the login cookie, so the browser replaces the old cookie instead of
+keeping both.</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">A request in flight during a password or email change</p>
+<p>A request the same device sent with its old cookie, and that reaches the server after the change is committed,
+gets <code>401</code>. The frontend's 401 interceptor (<code>frontend/src/lib/api/zodios-client.ts</code>) sends it to the login page
+(from any page but <code>/</code> and the anonymous pages of a link:
+<a href="../../../frontend/components/features/auth/link-pages/#link-page-401">A 401 on a Link Page</a>), where the new cookie signs it
+straight back in. The race is benign, and the code does not try to close it.</p>
+</div>
+<details class="info">
+<summary>Data from an earlier version</summary>
+<p>A cookie issued before session versions existed has no <code>sv</code>: it counts as session version <code>0</code>, the starting value
+of every account. Nobody is signed out by the upgrade, and the first raise of an account's version ends those
+cookies like any other.</p>
+</details>
+<h3 id="what-ends-sessions">📋 What ends the sessions</h3>
+<p><code>await user_service.end_sessions(session, user)</code> (<code>backend/app/services/accounts/user_service.py</code>) raises the version
+by one, in the caller's transaction, and does not commit: the caller commits it with the change that asks for it.</p>
+<table>
+<thead>
+<tr>
+<th>Change</th>
+<th>Entry point</th>
+<th>Sessions ended</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Password change</td>
+<td><code>POST /api/v1/auth/change-password</code> (<code>PasswordChangeModal</code>, Profile tab)</td>
+<td>Every other session: the same response sets a new cookie at the new version, so the device that made the change stays signed in</td>
+</tr>
+<tr>
+<td>Email change</td>
+<td><code>user_service.move_email()</code> (see below)</td>
+<td>From the Profile tab: every other session, with a new cookie as for a password change. From the command line or the link: all of them</td>
+</tr>
+<tr>
+<td>Owner's email change</td>
+<td>A link of the instance owner's address change, spent by <code>POST /api/v1/email/email-change/confirm</code> → <code>instance_owner.confirm_email_change()</code></td>
+<td>All of them</td>
+</tr>
+<tr>
+<td>Owner assignment</td>
+<td><code>instance_owner.assign_owner_and_send_reset()</code>, after a restore or the preparer of a backup</td>
+<td>All of them</td>
+</tr>
+<tr>
+<td>User limit</td>
+<td><code>user_service.deactivate_for_limit()</code>: an account deactivated because the user limit was lowered</td>
+<td>All of them</td>
+</tr>
+<tr>
+<td>Password reset</td>
+<td><code>./dev.py user reset</code> → <code>user_service.reset_password()</code>; a <a href="../../access_control/reset_links/#reset-links">reset link</a> spent by <code>POST /api/v1/auth/password-reset</code> → <code>user_service.complete_password_reset()</code></td>
+<td>All of them</td>
+</tr>
+<tr>
+<td>Deactivation</td>
+<td><code>./dev.py user deactivate</code> → <code>user_service.set_user_active(…, False)</code>; <code>PATCH /api/v1/users/{user_id}</code> with <code>is_active: false</code> → <code>user_service.update_user_status()</code></td>
+<td>All of them: a later activation does not bring them back</td>
+</tr>
+<tr>
+<td>Demotion</td>
+<td><code>./dev.py user demote</code> → <code>user_service.set_user_admin(…, False)</code>; <code>PATCH /api/v1/users/{user_id}</code> with <code>is_superuser: false</code> → <code>user_service.update_user_status()</code></td>
+<td>All of them</td>
+</tr>
+<tr>
+<td>Sign-out by an administrator</td>
+<td><code>POST /api/v1/users/{user_id}/sessions/revoke</code></td>
+<td>All of them</td>
+</tr>
+<tr>
+<td>Setup of the initial administrator</td>
+<td>A <a href="../../access_control/initial_admin/#initial-admin">setup link</a> spent by <code>POST /api/v1/auth/setup</code> → <code>bootstrap_admin_service.complete_admin_setup()</code></td>
+<td>All of them (an account waiting for its setup has none); the same response sets a new cookie, which signs the administrator in</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Email change.</strong> <code>move_email()</code> is reached three ways: with email links off, <code>PUT /api/v1/auth/profile</code> with a new
+<code>email</code> and the right <code>current_password</code> (Profile tab) → <code>user_service.update_profile()</code>; <code>./dev.py user set-email</code>
+→ the same function; with email links working, the confirmation link of the new address
+(<code>email_change.confirm_profile_change()</code>). See <a href="#email-change">Changing the Email</a>.</li>
+<li><strong>The link ends all sessions</strong>, because it is spent from the new address, not from a session.</li>
+<li><strong>Owner assignment.</strong> The account gets the owner's address and an unusable password until the owner chooses one
+with the link.</li>
+</ul>
+<h3 id="session-version-increment">➕ One increment in SQL</h3>
+<p><code>end_sessions()</code> runs one Core statement on the session's own connection (<code>await session.connection()</code>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">UPDATE</span><span class="w"> </span><span class="n">users</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">session_version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">session_version</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">:</span><span class="n">id</span><span class="w"> </span><span class="n">RETURNING</span><span class="w"> </span><span class="n">session_version</span>
+</code></pre></div>
+<p>It then sets the returned value on the object with <code>set_committed_value()</code>.</p>
+<p><strong>Why in SQL.</strong> Two requests can load the same account before either commits: the user changing the password, which
+re-issues the device's cookie at the new version, and an administrator's «sign out everywhere». Adding one to the
+object's own copy would store v+1 twice, and the cookie re-issued between them would survive. In SQL, the two raise
+the version by two.</p>
+<ul>
+<li><strong>Core, not an ORM <code>update(User)</code></strong>, which would autoflush first. Nothing is flushed or refreshed: a field the
+caller already changed, such as a new hash, stays pending for the caller's commit, neither written early nor lost.</li>
+<li><strong>The version alone does not mark the object changed</strong>: it is set as committed, since the statement already wrote it
+in the transaction.</li>
+<li>After the caller's commit the object still holds it (the request's session keeps its objects,
+<code>expire_on_commit=False</code>), so the cookie that <code>change-password</code> re-issues carries the new version.</li>
+<li><strong>The twelve call sites</strong> await it with their own session: seven in <code>user_service</code> (<code>reset_password()</code>,
+<code>complete_password_reset()</code>, <code>update_user_status()</code>, <code>deactivate_for_limit()</code>, <code>set_user_active()</code>,
+<code>set_user_admin()</code>, <code>move_email()</code>), the <code>change-password</code> route, <code>revoke_account_sessions()</code> in
+<code>backend/app/api/v1/users.py</code>, <code>complete_admin_setup()</code> in <code>bootstrap_admin_service.py</code> and two in
+<code>instance_owner.py</code>.</li>
+<li>A call in the shape <code>end_sessions(user)</code> fails at once with a <code>TypeError</code>.</li>
+</ul>
+<h3 id="version-unchanged">🙅 What leaves the version alone</h3>
+<p>Activation, promotion and logout leave the version alone. So does every refused operation:</p>
+<ul>
+<li>a new password that misses a <a href="../passwords/#password-rules">password rule</a>, wherever it is chosen;</li>
+<li>on <code>change-password</code>, a wrong current password, or a new password equal to it;</li>
+<li>on <code>PUT /auth/profile</code>, a missing or wrong current password, or an address or a username already taken;</li>
+<li>an unknown user; the last active administrator; <em>already an admin</em> or <em>not an admin</em>;</li>
+<li>the demotion of the initial administrator waiting for its setup
+(<a href="../account-token-links/#setup-link-lifecycle">The Setup Link's Lifecycle</a>), and a cancellation of its setup link
+refused with <code>SETUP_COMPLETED</code>;</li>
+<li>a reset or setup link that is not valid, a link refused because its account was set up before included.</li>
+</ul>
+<p>Nor do these, which change nothing that grants access: issuing a reset or setup link (it ends nothing until it is
+spent), a <code>PATCH</code> whose values equal the current ones, and a profile change that changes no email (a new username, or
+the stored email sent again, as written or in another A–Z case).</p>
+<h3 id="reset-links-revoked">🔗 Reset links revoked with the change</h3>
+<p>The password change, an email change and <code>./dev.py user reset</code> also revoke the account's live
+<a href="../../access_control/reset_links/#reset-links">reset links</a>, whoever issued them, in the commit of the change. Otherwise whoever
+reads the mailbox — the old one, after an email change — could ask for a link through «forgot password» before the
+change and spend it after, within its 30 minutes.</p>
+<ul>
+<li>The call is <code>token_service.revoke_tokens(…, purpose=AccountTokenPurpose.PASSWORD_RESET)</code>, as issuing and spending a
+link do.</li>
+<li>No other purpose is revoked: invitations and email-verification links stay. The account's setup links follow their
+own rule, retired by the new password and revoked by the new address
+(<a href="../account-tokens/#account-token-revocation">Revocation</a>).</li>
+<li>Nothing is revoked for a refused change, the same address in another A–Z case, or a username alone.</li>
+<li>What it revokes is logged as <em>Account tokens revoked</em> (<code>count</code>, <code>user_id</code>, <code>purpose</code>), with no address.</li>
+</ul>
+<h3 id="restore-session-version">♻️ After a restore</h3>
+<p>A restore sets the version of every account at once, without <code>end_sessions()</code>. The first start on a restored backup
+(<a href="../backup-restore/#backup-restore">Restoring a Backup</a>), in its step <code>restore-commit</code>, gives every account of the
+restored database the same version, through <code>sqlite3</code>: <code>max(R, A + 1, B + 1)</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>R</code></td>
+<td>The restore time, in milliseconds</td>
+</tr>
+<tr>
+<td><code>A</code></td>
+<td>The largest version in the restored database</td>
+</tr>
+<tr>
+<td><code>B</code></td>
+<td>The largest version in the database of before (<code>.restore/previous/sqlite/app.db</code>, opened read-only); <code>0</code> when it cannot be read or holds no account, as on a new installation</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Why a time.</strong> <code>JWT_SECRET</code> is not in the backup and a restore does not change it, so where it is configured a cookie
+issued before the restore keeps a valid signature. In the restored database an account's id and version can match
+such a cookie, issued by the database of before or by one an earlier restore replaced. A time is above every version a
+counter reaches in any of them.</p>
+<ul>
+<li>With a clock that is right the value is <code>R</code>, which a later <code>end_sessions()</code> still raises by one. The <code>max</code> only
+matters when the clock is behind a stored value.</li>
+<li>The value is recorded in the restore's state (<code>session_version</code>).</li>
+<li>Code: <code>_close_the_way_in()</code> in <code>backend/app/services/platform/instance_backup/apply.py</code>.</li>
+</ul>
+<div class="admonition example">
+<p class="admonition-title">A restore with a right clock</p>
+<p>The database of before holds versions up to 7, the backup up to 3, and the restore runs at
+<code>R = 1,700,000,000,000</code>. Every account gets version 1,700,000,000,000: no cookie of either history carries it. A
+password change afterwards raises that account to 1,700,000,000,001.</p>
+</div>
+<h3 id="session-revocation-tests">🧪 Tests of session revocation</h3>
+<ul>
+<li><code>./dev.py test services session-version</code> (<code>backend/test_scripts/test_services/test_session_version.py</code>,
+in-process): the token, the check, the command-line callers and the refusals.</li>
+<li>Same file, contract 5: <code>end_sessions()</code> a coroutine function of <code>(session, user)</code>; its increment in the caller's
+transaction at once, committed by the caller only (a fresh connection still reads the old version, a rollback
+leaves it there); a field set before it left pending; two requests that loaded the account before either committed
+raising the version by two, the cookie re-issued between them refused.</li>
+<li>Same file, contract 7: the live reset links revoked by <code>reset_password()</code> and by a real address change in
+<code>update_profile()</code>; the account's setup link retired by the first and revoked by the second; every other link left
+as it was.</li>
+<li><code>./dev.py test api session-revocation</code> (<code>backend/test_scripts/test_api/test_session_revocation_api.py</code>): the password
+change over HTTP, with two devices and a second account; REVOKE-003 to REVOKE-007, an administrator's reset link
+revoked by a password or an address change, kept by the own address in other A–Z capitals and by a refused change.</li>
+<li>The administrator API and the reset links: <code>./dev.py test api users-admin</code> and <code>./dev.py test api registration</code>.</li>
+<li>The restore's version: <code>./dev.py test services backup-apply</code> (the clock behind, a restore on top of another, then a
+password change that adds one, through the helper of contract 5, <code>_end_sessions_of()</code>).</li>
+<li>The email change has its own tests: see <a href="#email-change">Changing the Email</a>.</li>
+</ul>
+<h2 id="email-change">✉️ Changing the Email</h2>
+<p>An account's email is a way into it: a password-reset link sent to that address lets whoever reads it choose the
+password. With self-service «forgot password» (<a href="../../../backend/email/flows/#flow-forgot">A Forgotten Password</a>), a moment
+inside someone else's session — an XSS, a stolen cookie, a computer left unlocked — would become a permanent takeover:
+change the email, ask for a reset, choose the password.</p>
+<p>So an email change asks for the current password and ends the account's other sessions. No other route changes an
+account's email. On the server, <code>./dev.py user set-email</code> does, through the same <code>user_service.update_profile()</code> and
+without a password (<a href="../../../../admin/cli_tools/">Command-Line Tools</a>, «Change the Email Address of an Account»).</p>
+<pre class="mermaid"><code>flowchart TD
+    A["PUT /auth/profile&lt;br/&gt;new email"] --&gt; B{"Protected&lt;br/&gt;account?"}
+    B -- yes --&gt; R1["409 ACCOUNT_PROTECTED"]
+    B -- no --&gt; C{"current_password&lt;br/&gt;sent?"}
+    C -- no --&gt; R2["400 CURRENT_PASSWORD_REQUIRED"]
+    C -- yes --&gt; D{"Past the sign-in&lt;br/&gt;limit?"}
+    D -- yes --&gt; R3["429 TOO_MANY_ATTEMPTS"]
+    D -- no --&gt; E{"Password&lt;br/&gt;right?"}
+    E -- no --&gt; R4["400 CURRENT_PASSWORD_INVALID&lt;br/&gt;failure counted"]
+    E -- yes --&gt; F{"Email links&lt;br/&gt;working?"}
+    F -- yes --&gt; G["pending: link to the new address,&lt;br/&gt;notice to the old one"]
+    F -- no --&gt; H["applied: address moved,&lt;br/&gt;other sessions ended, new cookie"]</code></pre>
+<h3 id="email-change-definition">🔎 What counts as an email change</h3>
+<ul>
+<li><strong>Another address.</strong> An <code>email</code> in the body that differs from the stored one, compared regardless of A–Z case with
+<code>user_service.same_email()</code>, in the route and in <code>user_service.update_profile()</code> alike (see
+<a href="../../database/users_access/#user"><code>USER</code></a>).</li>
+<li><strong>Not a change.</strong> A username-only change, or the stored email sent again, needs no password, and a
+<code>current_password</code> sent beside it is not checked.</li>
+<li><strong>The stored email in another A–Z case</strong> is the same address, so only its stored form changes: <code>email_verified_at</code>
+stays, no session ends, no cookie is set.</li>
+<li><strong>Letters outside A–Z</strong> compare as written: <code>Émile@example.com</code> and <code>émile@example.com</code> are two different addresses,
+and changing one into the other is an email change.</li>
+</ul>
+<h3 id="email-change-password">🔐 The password, checked first</h3>
+<ul>
+<li><strong>The body.</strong> <code>UpdateProfileRequest</code> (<code>backend/app/schemas/auth.py</code>) has an optional <code>current_password</code> of at least
+one character: an empty string is refused with <code>422</code>.</li>
+<li><strong>Checked first.</strong> The route (<code>update_profile()</code> in <code>backend/app/api/v1/auth.py</code>) checks the password before
+anything else, uniqueness included, so whoever lacks it cannot probe which addresses are registered.</li>
+<li>Only the <a href="../passwords/#login-limit">failed sign-in limit</a> comes before, and past it refuses with <code>429</code> without
+checking the password.</li>
+<li>A wrong current password counts toward that limit under the account's username, as on the password change.</li>
+<li>bcrypt runs in a worker thread (<code>asyncio.to_thread(verify_password, …)</code>), as for the password change.</li>
+</ul>
+<h3 id="email-change-pending">⏳ Email links working: the address waits</h3>
+<p>When <code>email_change.verification_mode()</code> is <code>"verified"</code> (email usable and links ready), the route does not change the
+address once the password is right. <code>_ask_for_email_change()</code> answers <code>email_change: "pending"</code>, with the account
+unchanged, no session ended and no new cookie.</p>
+<ul>
+<li>A link of 24 hours (token purpose <code>email_change</code>, page <code>/confirm-email-change</code>) goes to the new address, and a notice
+to the old one.</li>
+<li>The address moves only when the link is spent: <code>email_change.confirm_profile_change()</code> →
+<code>user_service.move_email()</code>, the address verified, all sessions ended.</li>
+<li>A new <code>username</code> sent beside it is saved first.</li>
+<li>The pending change is read through <code>email_change.pending()</code>, cancelled by <code>DELETE /api/v1/auth/profile/email-change</code>
+(<code>204</code> always) and sent again by <code>POST /api/v1/auth/profile/email-change/resend</code> (no password).</li>
+<li><code>POST /api/v1/auth/change-password</code> revokes a pending change (<code>user_service.revoke_pending_email_change()</code>).</li>
+</ul>
+<h3 id="email-change-immediate">⚡ Email links off: the change applies at once</h3>
+<p>With links off (<code>"immediate"</code>), the answer says <code>email_change: "applied"</code>.</p>
+<ul>
+<li><strong>The sessions.</strong> <code>user_service.update_profile()</code> reaches <code>end_sessions()</code> through <code>move_email()</code>, revokes the
+account's live reset links (<a href="#reset-links-revoked">Reset links revoked with the change</a>) and sets
+<code>users.email_verified_at</code> back to <code>NULL</code>, all in the commit of the new address. The new address is not verified, and
+in this mode no flow verifies it.</li>
+<li><strong>The cookie.</strong> The route then sets a new session cookie through <code>_issue_session_cookie()</code>, as <code>change-password</code>
+does: the device that made the change carries on, and every other session gets <code>401</code> at its next request.</li>
+<li>A username-only change ends no session, nor does a refused one.</li>
+</ul>
+<h3 id="email-change-notice">📨 The notice and the log</h3>
+<ul>
+<li><strong>The notice.</strong> After a change of address, the route queues <code>email_changed_work()</code> with the address read before the
+change. After the answer, two short emails go out, the old address first
+(<a href="../../../backend/email/email-change/#flow-email-changed">An Email Address Changes</a>).</li>
+<li>The old address gets a notice that shows nothing of the new one; the new address a confirmation that it is now the
+account's address, showing nothing of the old one.</li>
+<li>The same function runs when the link of a pending change is spent (<code>POST /api/v1/email/email-change/confirm</code>). It
+changes neither the answer nor the cookie; with email off, nothing is sent.</li>
+<li><strong>The log.</strong> Neither the route nor <code>user_service.update_profile()</code> writes an address, because no address goes in any
+log. <em>Profile updated</em> and <em>User profile updated</em> carry <code>user_id</code>, <code>username</code> and <code>email_changed</code>, true only when the
+address changed.</li>
+</ul>
+<h3 id="email-change-answers">📮 Answers of <code>PUT /auth/profile</code></h3>
+<table>
+<thead>
+<tr>
+<th>Answer</th>
+<th><code>detail</code></th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>409</code></td>
+<td><code>{"error_code": "ACCOUNT_PROTECTED", "message": …}</code></td>
+<td>An email change on the protected account (the paying administrator of a managed instance): refused before the password is asked or anything is validated</td>
+</tr>
+<tr>
+<td><code>400</code></td>
+<td><code>{"error_code": "CURRENT_PASSWORD_REQUIRED", "message": …}</code></td>
+<td>An email change without <code>current_password</code>, left out or <code>null</code></td>
+</tr>
+<tr>
+<td><code>429</code></td>
+<td><code>{"error_code": "TOO_MANY_ATTEMPTS", "message": …}</code>, with <code>Retry-After</code></td>
+<td>An email change with a <code>current_password</code>, while the account's username or the request's address is past the <a href="../passwords/#login-limit">failed sign-in limit</a>: the password is not checked</td>
+</tr>
+<tr>
+<td><code>400</code></td>
+<td><code>{"error_code": "CURRENT_PASSWORD_INVALID", "message": …}</code></td>
+<td>A wrong <code>current_password</code> (note 1)</td>
+</tr>
+<tr>
+<td><code>400</code></td>
+<td><code>{"error_code": "USERNAME_INVALID", "message": …}</code></td>
+<td>A new <code>username</code> holding <code>@</code> (note 2)</td>
+</tr>
+<tr>
+<td><code>400</code></td>
+<td><em>Email already registered</em> or <em>Username already taken</em>, plain strings, without the service's code (<code>EMAIL_TAKEN</code>, <code>USERNAME_TAKEN</code>)</td>
+<td>The password was right, or not needed, but the address or the name is taken (note 3)</td>
+</tr>
+<tr>
+<td><code>422</code></td>
+<td>Validation errors</td>
+<td>An empty <code>current_password</code>, an invalid <code>email</code>, a <code>username</code> outside 3–50 characters</td>
+</tr>
+<tr>
+<td><code>429</code> / <code>409</code> / <code>502</code></td>
+<td><code>EMAIL_RATE_LIMITED</code> (with <code>Retry-After</code>); <code>EMAIL_UNAVAILABLE</code> or <code>EMAIL_LINKS_UNAVAILABLE</code>; <code>EMAIL_DELIVERY_FAILED</code></td>
+<td>Only with email links working, when the link is asked (note 4)</td>
+</tr>
+<tr>
+<td><code>200</code></td>
+<td>—</td>
+<td>With links working, an email change answers <code>email_change: "pending"</code> and writes nothing else. Otherwise the change is committed: after an email change, the answer sets the new <code>session</code> cookie, and the log has <em>Email changed, other sessions ended</em> (<code>user_id</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Every refusal writes nothing.</p>
+<ol>
+<li><strong>Wrong <code>current_password</code>.</strong> The failure counts toward the <a href="../passwords/#login-limit">failed sign-in limit</a> under
+the account's username, and the warning <em>Email change refused: wrong current password</em> goes to the log with
+<code>user_id</code>.</li>
+<li><strong><code>USERNAME_INVALID</code></strong> follows <a href="../sign-in/#sign-in-identifier">rule 1</a>; the name the account already has is not
+checked again. It comes after the password when the email changes too. The route answers the code of the service's
+refusal, never its wording (<a href="../sign-in/#username-refusal-codes">Refusals with a code</a>); a length outside 3–50 never
+gets here, the <code>422</code> comes first.</li>
+<li><strong>Taken.</strong> The address belongs to another account, or is another account's username, in any A–Z case
+(<a href="../sign-in/#sign-in-identifier">rule 2</a>); or the name belongs to another account, compared exactly.</li>
+<li><strong>Sending the link.</strong> A sending limit, email turned off meanwhile, or a server that refuses the message. Nothing
+waits; a new <code>username</code> stays saved.</li>
+</ol>
+<p>The <a href="../../../frontend/components/features/settings/profile/#profiletab">Profile tab</a> asks for the password in the email row;
+the user's side is <a href="../../../../user/settings/profile/">Profile</a>, section «Changing Your Email».</p>
+<h3 id="email-change-tests">🧪 Tests of the email change</h3>
+<ul>
+<li><code>./dev.py test api profile</code> (<code>backend/test_scripts/test_api/test_profile_api.py</code>, PROF-010 to PROF-022, in-process):
+the refusals, the taken address not revealed without the password, the sessions with two devices, the
+username-only and same-email guards, the own address and another account's in another A–Z case, no address in the
+route's log.</li>
+<li><code>./dev.py test services user-profile</code> (<code>backend/test_scripts/test_services/test_user_profile.py</code>):
+<code>TestUpdateProfileEmailVerification</code> for <code>email_verified_at</code>; UPROF-001 and UPROF-002, no address in the service's
+log.</li>
+<li><code>./dev.py test services email-case</code> (<code>backend/test_scripts/test_services/test_email_case.py</code>): the A–Z rule on the
+service, the index and the lookups.</li>
+<li>The tab: <code>./dev.py test front-utility component-unit</code> (<code>tabs/ProfileTab.test.ts</code>) and
+<code>./dev.py test front-utility settings</code> (<code>frontend/e2e/settings.spec.ts</code>, its «A6e» block).</li>
+</ul>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../javascripts/mathjax.js"></script>
+<script src="../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../javascripts/app-sync.js"></script>
+<script src="../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../javascripts/home-stats.js"></script>
+</body>
+</html>

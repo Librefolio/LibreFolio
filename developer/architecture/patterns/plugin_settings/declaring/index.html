@@ -1,0 +1,1476 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/architecture/patterns/plugin_settings/declaring/">
+<link rel="prev" href="../">
+<link rel="next" href="../secrets/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/architecture/patterns/plugin_settings/declaring/" hreflang="en">
+<link rel="icon" href="../../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Declaring Settings - LibreFolio</title>
+<link rel="stylesheet" href="../../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../../javascripts/search-language.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Plugin Settings",
+      "item": "https://librefolio.github.io/LibreFolio/developer/architecture/patterns/plugin_settings/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Declaring Settings",
+      "item": "https://librefolio.github.io/LibreFolio/developer/architecture/patterns/plugin_settings/declaring/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#declaring-plugin-settings" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Declaring Settings
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../it/developer/architecture/patterns/plugin_settings/declaring/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../fr/developer/architecture/patterns/plugin_settings/declaring/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../es/developer/architecture/patterns/plugin_settings/declaring/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../../../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" checked>
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_2" checked>
+<label class="md-nav__link" for="__nav_5_4_2" id="__nav_5_4_2_label" tabindex="0">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_4_2_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_2">
+<span class="md-nav__icon md-icon"></span>
+🧩 Technologies &amp; Patterns
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../async/" class="md-nav__link">
+<span class="md-ellipsis">
+Async Architecture
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_2_2" checked>
+<label class="md-nav__link" for="__nav_5_4_2_2" id="__nav_5_4_2_2_label" tabindex="0">
+<span class="md-ellipsis">
+🔌 Registry &amp; Plugin System
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="4" aria-labelledby="__nav_5_4_2_2_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_2_2">
+<span class="md-nav__icon md-icon"></span>
+🔌 Registry &amp; Plugin System
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../registry_pattern/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../brim_plugin_guide/" class="md-nav__link">
+<span class="md-ellipsis">
+BRIM Plugin Guide
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../asset_plugin_guide/" class="md-nav__link">
+<span class="md-ellipsis">
+Asset Plugin Guide
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../fx_plugin_guide/" class="md-nav__link">
+<span class="md-ellipsis">
+FX Plugin Guide
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../enricher_plugin_guide/" class="md-nav__link">
+<span class="md-ellipsis">
+Enricher Plugin Guide
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_2_2_6" checked>
+<label class="md-nav__link" for="__nav_5_4_2_2_6" id="__nav_5_4_2_2_6_label" tabindex="0">
+<span class="md-ellipsis">
+Plugin Settings
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="5" aria-labelledby="__nav_5_4_2_2_6_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_2_2_6">
+<span class="md-nav__icon md-icon"></span>
+Plugin Settings
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Declaring Settings
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Declaring Settings
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#declaring-fields" class="md-nav__link">
+<span class="md-ellipsis">
+🧾 Declaring Fields
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#translations" class="md-nav__link">
+<span class="md-ellipsis">
+🌐 Labels and Translations
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#scopes" class="md-nav__link">
+<span class="md-ellipsis">
+👥 Scopes and Families
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#types" class="md-nav__link">
+<span class="md-ellipsis">
+🔢 Types and Validation
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#reading-values" class="md-nav__link">
+<span class="md-ellipsis">
+📖 Reading Values in the Plugin
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#related" class="md-nav__link">
+<span class="md-ellipsis">
+🔗 Related
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../secrets/" class="md-nav__link">
+<span class="md-ellipsis">
+Environment &amp; Secrets
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../runtime/" class="md-nav__link">
+<span class="md-ellipsis">
+Readiness, Caching &amp; Limits
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../interface/" class="md-nav__link">
+<span class="md-ellipsis">
+API &amp; Interface
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../tests/" class="md-nav__link">
+<span class="md-ellipsis">
+Tests
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../signal_plugin_guide/" class="md-nav__link">
+<span class="md-ellipsis">
+Signal Plugin Guide
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../tool_plugins/" class="md-nav__link">
+<span class="md-ellipsis">
+Tool Plugin Guide
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../ai_export_snapshot/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 AI Export
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../alembic/" class="md-nav__link">
+<span class="md-ellipsis">
+Database Migrations (Alembic)
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../security/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_5">
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../api/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../api/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../api/curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_6">
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/transactions/service/" class="md-nav__link">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/assets/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/email/" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/risk/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/pac_allocator/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_7">
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../frontend/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/state/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/styling/" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/i18n/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_9">
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../docs/translation-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../docs/release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#declaring-fields" class="md-nav__link">
+<span class="md-ellipsis">
+🧾 Declaring Fields
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#translations" class="md-nav__link">
+<span class="md-ellipsis">
+🌐 Labels and Translations
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#scopes" class="md-nav__link">
+<span class="md-ellipsis">
+👥 Scopes and Families
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#types" class="md-nav__link">
+<span class="md-ellipsis">
+🔢 Types and Validation
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#reading-values" class="md-nav__link">
+<span class="md-ellipsis">
+📖 Reading Values in the Plugin
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#related" class="md-nav__link">
+<span class="md-ellipsis">
+🔗 Related
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="declaring-plugin-settings">🧾 Declaring Plugin Settings</h1>
+<p>How a plugin lists its fields, translates their texts, chooses who writes each one, which values a
+field accepts, and how the plugin reads them. Part of <a href="../">Plugin Settings</a>.</p>
+<hr />
+<h2 id="declaring-fields">🧾 Declaring Fields</h2>
+<p>A plugin lists its fields in <code>settings_fields</code>, a class attribute holding a tuple:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># backend/app/services/asset_source_providers/my_provider/plugin.py</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">backend.app.services.assets.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">AssetSourceProvider</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">backend.app.services.assets.registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">AssetProviderRegistry</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">backend.app.services.plugin_settings.fields</span><span class="w"> </span><span class="kn">import</span> <span class="n">PluginSettingField</span><span class="p">,</span> <span class="n">SettingOption</span><span class="p">,</span> <span class="n">SettingScope</span><span class="p">,</span> <span class="n">SettingType</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">backend.app.services.platform.provider_registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_provider</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="nd">@register_provider</span><span class="p">(</span><span class="n">AssetProviderRegistry</span><span class="p">)</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="k">class</span><span class="w"> </span><span class="nc">MyProvider</span><span class="p">(</span><span class="n">AssetSourceProvider</span><span class="p">):</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">settings_fields</span> <span class="o">=</span> <span class="p">(</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>        <span class="n">PluginSettingField</span><span class="p">(</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>            <span class="n">key</span><span class="o">=</span><span class="s2">"api_key"</span><span class="p">,</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>            <span class="nb">type</span><span class="o">=</span><span class="n">SettingType</span><span class="o">.</span><span class="n">STRING</span><span class="p">,</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>            <span class="n">scope</span><span class="o">=</span><span class="n">SettingScope</span><span class="o">.</span><span class="n">SYSTEM</span><span class="p">,</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>            <span class="n">secret</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>            <span class="n">required</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>            <span class="n">label</span><span class="o">=</span><span class="s2">"API key"</span><span class="p">,</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>            <span class="n">description</span><span class="o">=</span><span class="s2">"The key of the instance's My Data Provider subscription."</span><span class="p">,</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>        <span class="p">),</span>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>        <span class="n">PluginSettingField</span><span class="p">(</span>
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>            <span class="n">key</span><span class="o">=</span><span class="s2">"region"</span><span class="p">,</span>
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>            <span class="nb">type</span><span class="o">=</span><span class="n">SettingType</span><span class="o">.</span><span class="n">SELECT</span><span class="p">,</span>
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>            <span class="n">scope</span><span class="o">=</span><span class="n">SettingScope</span><span class="o">.</span><span class="n">SYSTEM</span><span class="p">,</span>
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>            <span class="n">label</span><span class="o">=</span><span class="s2">"Region"</span><span class="p">,</span>
+<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>            <span class="n">default</span><span class="o">=</span><span class="s2">"eu"</span><span class="p">,</span>
+<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>            <span class="n">options</span><span class="o">=</span><span class="p">(</span><span class="n">SettingOption</span><span class="p">(</span><span class="s2">"eu"</span><span class="p">,</span> <span class="s2">"Europe"</span><span class="p">),</span> <span class="n">SettingOption</span><span class="p">(</span><span class="s2">"us"</span><span class="p">,</span> <span class="s2">"United States"</span><span class="p">)),</span>
+<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>        <span class="p">),</span>
+<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>        <span class="n">PluginSettingField</span><span class="p">(</span>
+<a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a>            <span class="n">key</span><span class="o">=</span><span class="s2">"results_limit"</span><span class="p">,</span>
+<a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a>            <span class="nb">type</span><span class="o">=</span><span class="n">SettingType</span><span class="o">.</span><span class="n">INTEGER</span><span class="p">,</span>
+<a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a>            <span class="n">scope</span><span class="o">=</span><span class="n">SettingScope</span><span class="o">.</span><span class="n">USER</span><span class="p">,</span>
+<a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a>            <span class="n">label</span><span class="o">=</span><span class="s2">"Search results"</span><span class="p">,</span>
+<a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a>            <span class="n">default</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
+<a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a>            <span class="n">minimum</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+<a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a>            <span class="n">maximum</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span>
+<a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a>        <span class="p">),</span>
+<a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a>    <span class="p">)</span>
+<a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a>
+<a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">search</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+<a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a>        <span class="n">api_key</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="o">.</span><span class="n">secret</span><span class="p">(</span><span class="s2">"api_key"</span><span class="p">)</span>  <span class="c1"># required: always set when the core calls this</span>
+<a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a>        <span class="n">region</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"region"</span><span class="p">)</span>  <span class="c1"># "eu" unless the instance chose "us"</span>
+<a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a>        <span class="n">limit</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"results_limit"</span><span class="p">)</span>  <span class="c1"># the caller's own value, or 10</span>
+<a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a>        <span class="n">rows</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_search_api</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">region</span><span class="o">=</span><span class="n">region</span><span class="p">,</span> <span class="n">api_key</span><span class="o">=</span><span class="n">api_key</span><span class="p">)</span>
+<a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a>        <span class="k">return</span> <span class="n">rows</span><span class="p">[:</span><span class="n">limit</span><span class="p">]</span>
+<a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a>
+<a id="__codelineno-0-46" name="__codelineno-0-46" href="#__codelineno-0-46"></a>    <span class="c1"># provider_code, provider_name, get_current_value(), …: see the Asset Plugin Guide</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>key</code></td>
+<td>—</td>
+<td>Lowercase letters, digits and <code>_</code>, a letter first, at most 64 characters, not ending in <code>_file</code>; unique in the plugin</td>
+</tr>
+<tr>
+<td><code>type</code></td>
+<td>—</td>
+<td><code>SettingType</code>: <code>STRING</code>, <code>NUMBER</code>, <code>INTEGER</code>, <code>BOOLEAN</code> or <code>SELECT</code>: see <a href="#types">Types and Validation</a></td>
+</tr>
+<tr>
+<td><code>scope</code></td>
+<td>—</td>
+<td><code>SettingScope.SYSTEM</code> (one value for the instance) or <code>SettingScope.USER</code> (each user's own): see <a href="#scopes">Scopes and Families</a></td>
+</tr>
+<tr>
+<td><code>label</code></td>
+<td>—</td>
+<td>English label, required: the fallback when the interface has no translation</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td><code>""</code></td>
+<td>English help text</td>
+</tr>
+<tr>
+<td><code>label_key</code>, <code>description_key</code></td>
+<td><code>None</code></td>
+<td>The i18n keys of the label and of the description, <code>pluginSettings.&lt;family&gt;.&lt;code&gt;.label.&lt;key&gt;</code> and <code>.description.&lt;key&gt;</code>, returned by the API so that a client never builds a key: see <a href="#translations">Labels and Translations</a></td>
+</tr>
+<tr>
+<td><code>missing_key</code></td>
+<td><code>None</code></td>
+<td>The i18n key of the field's phrase in the «to configure» window: see <a href="#translations">Labels and Translations</a></td>
+</tr>
+<tr>
+<td><code>secret</code></td>
+<td><code>False</code></td>
+<td>Write-only, encrypted at rest, never returned: see <a href="../secrets/#secrets">Secrets</a></td>
+</tr>
+<tr>
+<td><code>required</code></td>
+<td><code>False</code></td>
+<td>The plugin cannot work without a value: the core refuses the call with <a href="../runtime/#not-configured"><code>NOT_CONFIGURED</code></a></td>
+</tr>
+<tr>
+<td><code>default</code></td>
+<td><code>None</code></td>
+<td>The value when nothing else sets the field; a secret has none</td>
+</tr>
+<tr>
+<td><code>options</code></td>
+<td><code>()</code></td>
+<td>The choices of a <code>select</code>: <code>SettingOption(value, label, label_key=None)</code>, the key being <code>pluginSettings.&lt;family&gt;.&lt;code&gt;.option.&lt;key&gt;.&lt;value&gt;</code></td>
+</tr>
+<tr>
+<td><code>min_length</code>, <code>max_length</code></td>
+<td><code>None</code></td>
+<td>The bounds of a <code>string</code></td>
+</tr>
+<tr>
+<td><code>minimum</code>, <code>maximum</code></td>
+<td><code>None</code></td>
+<td>The bounds of a <code>number</code> or an <code>integer</code></td>
+</tr>
+<tr>
+<td><code>env</code></td>
+<td><code>None</code></td>
+<td>For a secret <code>system</code> field only: a variable name of the provider's own, accepted after the derived one. See <a href="../secrets/#environment">Environment Variables and Locking</a></td>
+</tr>
+</tbody>
+</table>
+<p><strong>When the declaration is checked.</strong> The declaration is static and checked once, when the plugin
+registers (<code>validate_declaration()</code>). Right before storing the plugin, the registry reserves its
+environment variables (<code>claim_env_variables()</code>, see
+<a href="../secrets/#one-owner-per-variable">One owner per variable</a>).</p>
+<p><strong>What a refusal does.</strong> An invalid declaration, or a variable another plugin already reads, raises
+<code>SettingsDeclarationError</code>: the plugin's module fails to import and the plugin is not registered, like
+any import failure. The error is logged and listed by <code>GET /api/v1/system/plugin-diagnostics</code>
+(<a href="../../registry_pattern/#registry-specializations">Registry Pattern</a>).</p>
+<hr />
+<h2 id="translations">🌐 Labels and Translations</h2>
+<p><code>label</code>, <code>description</code> and an option's <code>label</code> are English: the text the interface shows when it has
+no translation, for example for a plugin mounted at runtime, whose fragment is not merged
+(<a href="../../registry_pattern/#plugin-translations">A Plugin's Translations</a>). To translate them, the plugin
+declares their keys, never built by the interface, and holds the texts in its own <code>i18n/</code> fragment,
+under the branch of its settings:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Declared as</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pluginSettings.&lt;family&gt;.&lt;code&gt;.label.&lt;key&gt;</code></td>
+<td>the field's <code>label_key</code></td>
+</tr>
+<tr>
+<td><code>pluginSettings.&lt;family&gt;.&lt;code&gt;.description.&lt;key&gt;</code></td>
+<td>the field's <code>description_key</code></td>
+</tr>
+<tr>
+<td><code>pluginSettings.&lt;family&gt;.&lt;code&gt;.option.&lt;key&gt;.&lt;value&gt;</code></td>
+<td>an option's <code>label_key</code></td>
+</tr>
+<tr>
+<td><code>pluginSettings.&lt;family&gt;.&lt;code&gt;.missing.&lt;key&gt;</code></td>
+<td>the field's <code>missing_key</code>, optional: the field named in a sentence, with its article («la chiave API»), for the «to configure» window</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>&lt;family&gt;</code> is <code>asset</code>, <code>fx</code>, <code>brim</code>, <code>enricher</code> or <code>group</code>, the families that have such a branch.
+The <code>tool</code> family has none (<a href="../#tool-field">A Field in a Tool Plugin</a>).</li>
+<li><code>&lt;code&gt;</code> is the code as the registry has it: the <code>provider_code</code> of an asset provider (<code>justetf</code>,
+<code>borsa_italiana</code>), the FX code with its case (<code>pluginSettings.fx.ECB</code>).</li>
+</ul>
+<p>justETF's field, for example:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># backend/app/services/asset_source_providers/justetf/plugin.py (excerpt)</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">settings_fields</span> <span class="o">=</span> <span class="p">(</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    <span class="n">PluginSettingField</span><span class="p">(</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>        <span class="n">key</span><span class="o">=</span><span class="s2">"preferred_currency"</span><span class="p">,</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>        <span class="nb">type</span><span class="o">=</span><span class="n">SettingType</span><span class="o">.</span><span class="n">SELECT</span><span class="p">,</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>        <span class="n">scope</span><span class="o">=</span><span class="n">SettingScope</span><span class="o">.</span><span class="n">USER</span><span class="p">,</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>        <span class="n">label</span><span class="o">=</span><span class="s2">"Preferred currency"</span><span class="p">,</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>        <span class="n">description</span><span class="o">=</span><span class="s2">"Search shows each fund only in this currency. …"</span><span class="p">,</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>        <span class="n">default</span><span class="o">=</span><span class="s2">"all"</span><span class="p">,</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>        <span class="n">options</span><span class="o">=</span><span class="p">(</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>            <span class="n">SettingOption</span><span class="p">(</span><span class="s2">"all"</span><span class="p">,</span> <span class="s2">"All currencies"</span><span class="p">,</span> <span class="n">label_key</span><span class="o">=</span><span class="s2">"pluginSettings.asset.justetf.option.preferred_currency.all"</span><span class="p">),</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>            <span class="o">*</span><span class="p">(</span><span class="n">SettingOption</span><span class="p">(</span><span class="n">currency</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_CURRENCY_FLAGS</span><span class="p">[</span><span class="n">currency</span><span class="p">]</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">currency</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="k">for</span> <span class="n">currency</span> <span class="ow">in</span> <span class="n">_SUPPORTED_CURRENCIES</span><span class="p">),</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>        <span class="p">),</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>        <span class="n">label_key</span><span class="o">=</span><span class="s2">"pluginSettings.asset.justetf.label.preferred_currency"</span><span class="p">,</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>        <span class="n">description_key</span><span class="o">=</span><span class="s2">"pluginSettings.asset.justetf.description.preferred_currency"</span><span class="p">,</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>    <span class="p">),</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="p">)</span>
+</code></pre></div>
+<p>Its currency options declare no key: <code>🇪🇺 EUR</code> reads the same in every language. Add the texts in the
+four languages, naming the plugin's folder, from the repository root:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>./dev.py<span class="w"> </span>i18n<span class="w"> </span>add<span class="w"> </span><span class="s2">"pluginSettings.asset.my_provider.label.region"</span><span class="w"> </span>--en<span class="w"> </span><span class="s2">"Region"</span><span class="w"> </span>--it<span class="w"> </span><span class="s2">"Regione"</span><span class="w"> </span>--fr<span class="w"> </span><span class="s2">"Région"</span><span class="w"> </span>--es<span class="w"> </span><span class="s2">"Región"</span><span class="w"> </span>--into<span class="w"> </span>asset_source_providers/my_provider
+</code></pre></div>
+<p><strong>Always pass <code>--into</code>.</strong> Without it, <code>add</code> refuses:</p>
+<ul>
+<li>the first key of a new asset plugin, because the keys under <code>pluginSettings.asset</code> belong to plugins;</li>
+<li>any key of a plugin whose keys lie under two branches, as Borsa Italiana's do
+(<code>assets.providerParams.borsa_italiana</code> and <code>pluginSettings.asset.borsa_italiana</code>).</li>
+</ul>
+<p>An FX plugin's first key, without <code>--into</code>, would land in the <code>pluginSettings</code> subsystem instead of
+the fragment.</p>
+<p><strong>The gate.</strong> <code>./dev.py test utils gate-plugin-i18n-ownership</code> reads the declared keys (each field's
+<code>label_key</code> and <code>description_key</code>, each option's <code>label_key</code>). It fails when one is not in the
+plugin's fragment, or when a fragment key lies outside the plugin's branches
+(<a href="../../registry_pattern/#plugin-i18n-gate">The Ownership Gate</a>).</p>
+<hr />
+<h2 id="scopes">👥 Scopes and Families</h2>
+<table>
+<thead>
+<tr>
+<th>Scope</th>
+<th>Value</th>
+<th>Written by</th>
+<th>Seen by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>system</code></td>
+<td>One for the whole instance</td>
+<td>An administrator, or an <a href="../secrets/#environment">environment variable</a></td>
+<td>Every signed-in user, read-only: a plain value in full, a secret only as set or unset</td>
+</tr>
+<tr>
+<td><code>user</code></td>
+<td>One per user</td>
+<td>That user only</td>
+<td>That user only: no endpoint shows it to anyone else, an administrator included</td>
+</tr>
+</tbody>
+</table>
+<p>Every signed-in user can read a plain <code>system</code> value: anything confidential is <code>secret=True</code>.</p>
+<p>What a family may declare (<code>FAMILY_RULES</code> in <code>fields.py</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Family</th>
+<th style="text-align: center;"><code>user</code> fields</th>
+<th style="text-align: center;">Secrets</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>asset</code></td>
+<td style="text-align: center;">✅</td>
+<td style="text-align: center;">✅</td>
+<td>Search and the probe of a configuration are made for a user</td>
+</tr>
+<tr>
+<td><code>fx</code></td>
+<td style="text-align: center;">❌</td>
+<td style="text-align: center;">✅</td>
+<td>A sync serves every user: an FX provider receives the instance's values only</td>
+</tr>
+<tr>
+<td><code>brim</code></td>
+<td style="text-align: center;">✅</td>
+<td style="text-align: center;">✅</td>
+<td>A parse runs for the user who imports: a personal value reaches it, and so does the instance's. The generic CSV declares the personal select <code>date_order</code></td>
+</tr>
+<tr>
+<td><code>tool</code></td>
+<td style="text-align: center;">✅</td>
+<td style="text-align: center;">❌</td>
+<td>A Tool is computed on behalf of the user who asks, so a personal value reaches it; it calls no external source, so there is nothing to keep secret. Prepared: no shipped Tool declares a field (<a href="../#tool-field">A Field in a Tool Plugin</a>)</td>
+</tr>
+<tr>
+<td><code>enricher</code></td>
+<td style="text-align: center;">❌</td>
+<td style="text-align: center;">✅</td>
+<td>An enricher reads the profile every user of the instance shares, in the weekly job too: only the instance's values reach it, as for FX</td>
+</tr>
+<tr>
+<td><code>group</code></td>
+<td style="text-align: center;">❌</td>
+<td style="text-align: center;">✅</td>
+<td>A <a href="../runtime/#groups">shared group</a>, not a family of plugins: one value for the whole instance that several plugins read, such as one source's key</td>
+</tr>
+</tbody>
+</table>
+<p>No other family supports settings: the signal and risk registries refuse a plugin that declares them.</p>
+<p><strong>What a call receives.</strong> The instance's values always; the user's values only when the call is made
+for a user. Prices, history and metadata are shared by every user of an asset, and scheduled jobs run
+for nobody in particular, so they never depend on one user's values:</p>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th><code>system</code> fields</th>
+<th><code>user</code> fields</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Asset <code>search()</code> and <code>resolve_url()</code> (<code>GET /api/v1/assets/provider/search</code>, <code>/search/stream</code>)</td>
+<td>The instance's values</td>
+<td>The caller's values</td>
+</tr>
+<tr>
+<td>Asset probe (<code>POST /api/v1/assets/provider/probe</code>): current value, history, metadata</td>
+<td>The instance's values</td>
+<td>The caller's values</td>
+</tr>
+<tr>
+<td>Asset current value, history, metadata and their refreshes, scheduled jobs included</td>
+<td>The instance's values</td>
+<td>Their defaults</td>
+</tr>
+<tr>
+<td>FX <code>fetch_rates()</code> and <code>get_supported_currencies()</code></td>
+<td>The instance's values</td>
+<td>— (none declared)</td>
+</tr>
+<tr>
+<td>BRIM <code>parse()</code> (<code>POST /api/v1/brokers/import/files/{file_id}/parse</code>), only for a plugin that declares a field</td>
+<td>The instance's values</td>
+<td>The values of the user who imports</td>
+</tr>
+<tr>
+<td>Tool <code>compute()</code> (<code>POST /api/v1/tools/compute</code>), only for a Tool that declares a field</td>
+<td>The instance's values</td>
+<td>The values of the user who asks</td>
+</tr>
+</tbody>
+</table>
+<p><strong>So a <code>user</code> field is never <code>required</code>.</strong> <code>validate_declaration()</code> refuses it (<code>a personal field cannot
+be required</code>, <code>plugin_settings/fields.py</code>): every call made for nobody, prices and scheduled jobs
+included, would find the field empty and answer <a href="../runtime/#not-configured"><code>NOT_CONFIGURED</code></a> for
+ever, while the catalogue of a user who saved a value says <code>configured: true</code>, because the catalogue
+judges the caller's own values. A personal value is optional, with a default that works for nobody.</p>
+<div class="admonition example">
+<p class="admonition-title">Why a personal field cannot be required</p>
+<p>An asset provider wants a personal <code>account_id</code>. Declared required, Anna's search would work and
+her catalogue would show <strong>Configured</strong>, but the nightly price refresh of the provider's assets
+runs for nobody and would always find it empty. The registry refuses the declaration, so the field
+is declared optional, and the provider prices without it.</p>
+</div>
+<hr />
+<h2 id="types">🔢 Types and Validation</h2>
+<table>
+<thead>
+<tr>
+<th><code>type</code></th>
+<th>Value written (JSON)</th>
+<th>Value from a variable</th>
+<th>Bounds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>string</code></td>
+<td>Text without control characters, from <code>min_length</code> to <code>max_length</code> characters: 1 to 4096 by default, 8 to 4096 for a secret</td>
+<td>Taken as written for a secret; stripped otherwise</td>
+<td><code>min_length</code>, <code>max_length</code></td>
+</tr>
+<tr>
+<td><code>number</code></td>
+<td>A finite number, not a boolean; an integer value only within ±9 007 199 254 740 991 (<code>MAX_SAFE_INTEGER</code>, 2^53 − 1)</td>
+<td><code>float()</code> of the stripped text</td>
+<td><code>minimum</code>, <code>maximum</code></td>
+</tr>
+<tr>
+<td><code>integer</code></td>
+<td>A whole number (<code>5</code>, not <code>5.0</code>), only within ±9 007 199 254 740 991 (<code>MAX_SAFE_INTEGER</code>, 2^53 − 1)</td>
+<td><code>int()</code> of the stripped text</td>
+<td><code>minimum</code>, <code>maximum</code></td>
+</tr>
+<tr>
+<td><code>boolean</code></td>
+<td><code>true</code> or <code>false</code></td>
+<td><code>1</code>, <code>true</code>, <code>yes</code>, <code>on</code> or <code>0</code>, <code>false</code>, <code>no</code>, <code>off</code>, in any case</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>select</code></td>
+<td>Text, one of the option values</td>
+<td>The stripped text, one of the option values</td>
+<td><code>options</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Checking a value.</strong> <code>validate_value()</code> checks a value when it is written, <code>parse_env_value()</code> when
+it comes from a variable. The message says why it is refused (<code>too short: at least 8 characters</code>,
+<code>not one of the options</code>) and never contains the value, so a secret never travels back in a 422 or
+reaches a log.</p>
+<p><strong>The integer limit.</strong> An integer is accepted only within ±<code>MAX_SAFE_INTEGER</code>: up to it a double, and
+so the JavaScript number the settings page edits, holds every integer exactly. Past it the message is
+<code>too large: at most 9007199254740991 in absolute value</code>, checked before the bounds.</p>
+<p><strong>A saved value the field refuses later</strong>, because the plugin narrowed a bound or dropped an option,
+counts as unset: the field takes its default and reports the problem <code>invalid_stored</code>.</p>
+<p>At registration, <code>validate_declaration()</code> checks that:</p>
+<ul>
+<li><code>settings_fields</code> is a tuple of <code>PluginSettingField</code>, with unique keys;</li>
+<li>each <code>key</code> has the form above and does not end in <code>_file</code>, the suffix of the variables that name a
+file;</li>
+<li><code>type</code> and <code>scope</code> are <code>SettingType</code> and <code>SettingScope</code> values, and <code>label</code> is not blank;</li>
+<li>a <code>user</code> field and a secret appear only where the family allows them;</li>
+<li>a secret is a <code>string</code>, has no <code>default</code>, and accepts at least 8 characters: <code>min_length</code> may raise
+that minimum, never lower it;</li>
+<li><code>env</code> is set only on a secret <code>system</code> field: <code>LIBREFOLIO_</code> followed by uppercase letters, digits
+and <code>_</code>, neither starting with <code>LIBREFOLIO_PLUGIN_</code> (the prefix of the derived names) nor ending in
+<code>_FILE</code>; no two fields declare the same one;</li>
+<li>lengths are set only on a <code>string</code>, with <code>1 &lt;= min_length &lt;= max_length &lt;= 4096</code>;</li>
+<li>bounds are set only on a <code>number</code> or an <code>integer</code>, finite, an integer bound within
+<code>MAX_SAFE_INTEGER</code>, <code>minimum &lt;= maximum</code>;</li>
+<li>a <code>select</code> has options with distinct, non-empty values and non-blank English labels, and no other
+type has options;</li>
+<li>a <code>default</code> passes the same checks as a written value.</li>
+</ul>
+<hr />
+<h2 id="reading-values">📖 Reading Values in the Plugin</h2>
+<p><code>self.settings</code> is a <code>BoundSettings</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>get(key, default=None)</code></td>
+<td>The value of the plain field <code>key</code>, or <code>default</code> when it has none</td>
+</tr>
+<tr>
+<td><code>secret(key)</code></td>
+<td>The value of the secret field <code>key</code>, or <code>None</code> when it has none</td>
+</tr>
+<tr>
+<td><code>missing</code></td>
+<td>The fields that leave the plugin not configured: required ones without a usable value, and any field whose variable is set but invalid</td>
+</tr>
+<tr>
+<td><code>fingerprint</code></td>
+<td>The identity of these values in the cache keys: see <a href="../runtime/#caching">Caching</a></td>
+</tr>
+<tr>
+<td><code>carries_user_secrets</code></td>
+<td>Whether a <code>user</code> secret with a value is bound: a value the caller chose. The core then hides the call's error texts whole (<a href="../secrets/#user-secret-errors">A Secret the Caller Chose</a>)</td>
+</tr>
+</tbody>
+</table>
+<p><code>get()</code> on a secret, <code>secret()</code> on a plain field, and either on a key the plugin does not declare
+raise <code>KeyError</code>: a typo fails loudly. The <code>repr</code> of a <code>BoundSettings</code> names the secret fields set,
+never their values.</p>
+<ul>
+<li><strong>Never read settings in <code>__init__</code>.</strong> The registry creates the instance first and the core binds
+the values afterwards, never through the constructor. In <code>__init__</code>, and on any instance the core
+did not configure, <code>self.settings</code> holds only the declared defaults and no secret: a value read
+there is silently wrong.</li>
+<li>The registry also creates instances for its own needs (registration, the provider lists), which get
+no settings at all.</li>
+<li><strong>Read them in the operations the core calls through the boundary</strong>: asset <code>search()</code>,
+<code>resolve_url()</code>, <code>get_current_value()</code>, <code>get_history_value()</code> and <code>fetch_asset_metadata()</code>; FX
+<code>fetch_rates()</code> and <code>get_supported_currencies()</code>; BRIM <code>parse()</code>; Tool <code>compute()</code>.</li>
+<li>Other members (properties, <code>params_schema</code>, <code>get_asset_url()</code>, <code>validate_params()</code>) may run on an
+instance the core did not configure, with the defaults and no secret.</li>
+<li><strong>Expect <code>None</code> for an optional field</strong>: from <code>get()</code> when the field has no value and no default,
+from <code>secret()</code> when an optional secret is unset or unreadable. In an operation called through the
+boundary, a required field always has a value, and no field has an invalid variable: the boundary
+refuses those calls.</li>
+<li><strong>Keep the values on the instance, for one use.</strong> Never copy one into a module-level or
+class-level object that outlives the instance, such as a shared HTTP client or a cache: the next
+use may be another user's.</li>
+<li><strong>A setting is not a provider parameter.</strong> <code>provider_params</code> (described by <code>params_schema</code>) belong
+to one asset: they are stored in clear with it, shared by its users and returned by the asset API.
+An API key, or anything secret, goes in <code>settings_fields</code>, never in <code>provider_params</code>.</li>
+</ul>
+<p>The test-only <code>mockprov</code> shows what a call receives: a search for <code>lf-settings-echo</code> returns one item
+whose display name lists the plain values and, for each secret, only <code>set</code> or <code>unset</code>.</p>
+<hr />
+<h2 id="related">🔗 Related</h2>
+<ul>
+<li>🎛️ <a href="../">Plugin Settings</a> — The overview and how a call gets its settings</li>
+<li>🔐 <a href="../secrets/">Environment Variables and Secrets</a> — Variables, locking and how secrets are kept</li>
+<li>🚫 <a href="../runtime/">Runtime</a> — <code>NOT_CONFIGURED</code>, caching, shared groups, call limits</li>
+</ul>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../../javascripts/mathjax.js"></script>
+<script src="../../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../../javascripts/app-sync.js"></script>
+<script src="../../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../../javascripts/home-stats.js"></script>
+</body>
+</html>

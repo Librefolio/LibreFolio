@@ -1,0 +1,816 @@
+
+<!doctype html>
+<html lang="it" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/it/admin/email_flows/verification/">
+<link rel="prev" href="../activation_limits/">
+<link rel="next" href="../verification_waiting/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/admin/email_flows/verification/" hreflang="en">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/it/admin/email_flows/verification/" hreflang="it">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/fr/admin/email_flows/verification/" hreflang="fr">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/es/admin/email_flows/verification/" hreflang="es">
+<link rel="icon" href="../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Verifica email - LibreFolio</title>
+<link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../javascripts/search-language.js"></script>
+<script src="../../../../javascripts/vendor/mermaid/mermaid.min.js"></script>
+<script src="../../../../javascripts/mermaid-early.js"></script><link rel="stylesheet" href="../../../../stylesheets/diagram-zoom.css">
+<script src="../../../../javascripts/diagram-zoom.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "🛠️ Manuale Admin",
+      "item": "https://librefolio.github.io/LibreFolio/it/admin/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Link e messaggi",
+      "item": "https://librefolio.github.io/LibreFolio/it/admin/email_flows/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Verifica email",
+      "item": "https://librefolio.github.io/LibreFolio/it/admin/email_flows/verification/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#verification" class="md-skip">
+Vai al contenuto
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Intestazione">
+<a href="../../../" title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Verifica email
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Seleziona la lingua">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="../../../../admin/email_flows/verification/" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="./" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../fr/admin/email_flows/verification/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../es/admin/email_flows/verification/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Cerca" placeholder="Cerca" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Cerca">
+<button type="reset" class="md-search__icon md-icon" title="Cancella" aria-label="Cancella" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Inizializza la ricerca
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Apri repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../" class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../user/" class="md-tabs__link">
+📘 Manuale Utente
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../" class="md-tabs__link">
+🛠️ Manuale Admin
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../financial-theory/" class="md-tabs__link">
+📚 Teoria Finanziaria
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../developer/" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../gallery/" class="md-tabs__link">
+🖼️ Galleria
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../community/faq/" class="md-tabs__link">
+❤️ Comunità
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigazione" data-md-level="0" data-lf-nav="it" data-lf-root="../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../" title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Apri repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../" class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 Manuale Utente
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+<label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+<span class="md-ellipsis">
+🛠️ Manuale Admin
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_3">
+<span class="md-nav__icon md-icon"></span>
+🛠️ Manuale Admin
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../" class="md-nav__link">
+<span class="md-ellipsis">
+Panoramica
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3_2">
+<label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="">
+<span class="md-ellipsis">
+🐳 Installazione ed esposizione
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_3_2">
+<span class="md-nav__icon md-icon"></span>
+🐳 Installazione ed esposizione
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../host_installation/" class="md-nav__link">
+<span class="md-ellipsis">
+Installazione su Host
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../docker_advanced/" class="md-nav__link">
+<span class="md-ellipsis">
+Docker Avanzato
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../service_exposure/" class="md-nav__link">
+<span class="md-ellipsis">
+Esporre in Sicurezza
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../connection_checks/" class="md-nav__link">
+<span class="md-ellipsis">
+Verificare la Sicurezza della Connessione
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" checked>
+<label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="">
+<span class="md-ellipsis">
+⚙️ Configurazione di sistema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_3_3">
+<span class="md-nav__icon md-icon"></span>
+⚙️ Configurazione di sistema
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../configuration/" class="md-nav__link">
+<span class="md-ellipsis">
+Variabili d'ambiente
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3_2" checked>
+<label class="md-nav__link" for="__nav_3_3_2" id="__nav_3_3_2_label" tabindex="0">
+<span class="md-ellipsis">
+Email
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_3_2_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_3_3_2">
+<span class="md-nav__icon md-icon"></span>
+Email
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../email/" class="md-nav__link">
+<span class="md-ellipsis">
+Impostazione
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3_2_2" checked>
+<label class="md-nav__link" for="__nav_3_3_2_2" id="__nav_3_3_2_2_label" tabindex="0">
+<span class="md-ellipsis">
+Link e messaggi
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="4" aria-labelledby="__nav_3_3_2_2_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_3_3_2_2">
+<span class="md-nav__icon md-icon"></span>
+Link e messaggi
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Panoramica
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../public_url/" class="md-nav__link">
+<span class="md-ellipsis">
+Email con un link
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../admin_links/" class="md-nav__link">
+<span class="md-ellipsis">
+Link inviati da un amministratore
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../forgot_password/" class="md-nav__link">
+<span class="md-ellipsis">
+Password dimenticate
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../activation_limits/" class="md-nav__link">
+<span class="md-ellipsis">
+Limiti sulle email di attivazione e reimpostazione password
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Verifica email
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Verifica email
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Indice">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Indice
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#verification-switch" class="md-nav__link">
+<span class="md-ellipsis">
+🔀 Attivarlo e disattivarlo
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../verification_waiting/" class="md-nav__link">
+<span class="md-ellipsis">
+Account in attesa
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../verification_limits/" class="md-nav__link">
+<span class="md-ellipsis">
+Limiti delle email di verifica
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../email_change/" class="md-nav__link">
+<span class="md-ellipsis">
+Cambio dell'indirizzo email
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../email_troubleshooting/" class="md-nav__link">
+<span class="md-ellipsis">
+Risoluzione dei problemi
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../settings/" class="md-nav__link">
+<span class="md-ellipsis">
+Impostazioni Globali
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../users/" class="md-nav__link">
+<span class="md-ellipsis">
+Utenti e inviti
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3_4">
+<label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="">
+<span class="md-ellipsis">
+🧹 Manutenzione e operazioni
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_3_4">
+<span class="md-nav__icon md-icon"></span>
+🧹 Manutenzione e operazioni
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../cli_tools/" class="md-nav__link">
+<span class="md-ellipsis">
+Strumenti CLI di amministrazione
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../backup_restore/" class="md-nav__link">
+<span class="md-ellipsis">
+Backup, ripristino e trasloco
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../filesystem/" class="md-nav__link">
+<span class="md-ellipsis">
+Struttura Filesystem
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Teoria Finanziaria
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../developer/" class="md-nav__link">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Galleria
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Comunità
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../javascripts/nav/nav.it.7fa1cce45b.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Indice">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Indice
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#verification-switch" class="md-nav__link">
+<span class="md-ellipsis">
+🔀 Attivarlo e disattivarlo
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="verification">✅ Verifica email</h1>
+<p>Con <strong>Richiedi verifica email</strong> attivo, un nuovo account non può accedere finché il suo proprietario non conferma l'indirizzo con un link che LibreFolio invia per email all'account.</p>
+<p><strong>Dove:</strong> l'interruttore è in <strong>Impostazioni › Amministrazione › Impostazioni globali</strong>, categoria <strong>Sicurezza</strong> (<a href="../../settings/">Impostazioni globali</a>). È disattivato per impostazione predefinita.</p>
+<p><strong>La registrazione:</strong></p>
+<pre class="mermaid"><code>flowchart TD
+    REG["Registrazione,&lt;br&gt;anche con un invito"] --&gt; SW{"Richiedi verifica email&lt;br&gt;attiva?"}
+    SW --&gt;|"no"| ACTIVE["Account attivo"]
+    SW --&gt;|"sì"| CAN{"Un'email con un link&lt;br&gt;può partire?"}
+    CAN --&gt;|"no"| NOREG["Nessun account creato:&lt;br&gt;La registrazione non è possibile al momento…"]
+    CAN --&gt;|"sì"| CREATE["Account creato,&lt;br&gt;in attesa"]
+    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
+    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
+    class NOREG no
+    class ACTIVE ok</code></pre>
+<p><strong>Poi l'email di verifica:</strong></p>
+<pre class="mermaid"><code>---
+config:
+  layout: elk
+---
+flowchart TD
+    CREATE["Account creato, in attesa"] --&gt; LIM{"Contatore per indirizzo o&lt;br&gt;limite orario dell'istanza pieno?"}
+    LIM --&gt;|"sì"| HELD["Pagina: riprova tra&lt;br&gt;circa N minuti"]
+    LIM --&gt;|"no"| TEXT["Pagina: account creato.&lt;br&gt;Ti stiamo inviando…"]
+    TEXT --&gt; BOX{"Dopo la risposta:&lt;br&gt;casella 3 all'ora, errore SMTP,&lt;br&gt;email non funzionante?"}
+    BOX --&gt;|"trattenuta"| LOG["Solo nel log:&lt;br&gt;non inviata"]
+    BOX --&gt;|"riavvio"| NOLINE["Nessuna email,&lt;br&gt;nessuna riga"]
+    BOX --&gt;|"parte"| MAIL["Email con il link:&lt;br&gt;24 ore, una volta"]
+    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
+    class MAIL ok</code></pre>
+<p><strong>Infine il clic sul link:</strong></p>
+<pre class="mermaid"><code>flowchart TD
+    MAIL["Link nell'email"] --&gt; OPEN["Pagina con il pulsante&lt;br&gt;Conferma il mio indirizzo email"]
+    OPEN --&gt;|"solo aperto, nessun clic"| NOTHING["Nulla:&lt;br&gt;il link resta valido"]
+    OPEN --&gt;|"clic"| DONE["Account attivo: pagina&lt;br&gt;di accesso, con una conferma"]
+    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
+    class DONE ok</code></pre>
+<p><strong>Chi attende:</strong> ogni account creato dalla pagina di registrazione mentre l'interruttore è attivo, compresi quelli aperti con un invito.</p>
+<p>Non attendono mai:</p>
+<ul>
+<li>il primo account di una nuova istanza, il suo amministratore;</li>
+<li>l'amministratore che LibreFolio crea da <code>LIBREFOLIO_ADMIN_EMAIL</code>, attivato dal suo link di configurazione;</li>
+<li>gli account creati con <code>user create</code> sulla <a href="../../cli_tools/">riga di comando</a>;</li>
+<li>gli account che già esistono.</li>
+</ul>
+<p><strong>I testi della pagina di accesso</strong> subito dopo la registrazione:</p>
+<table>
+<thead>
+<tr>
+<th>Caso</th>
+<th>Testo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L'email può partire</td>
+<td><em>Account creato. Ti stiamo inviando un'email con un link per attivarlo: aprila entro 24 ore, poi accedi. Nessuna email dopo qualche minuto? Controlla la cartella spam, poi accedi con il tuo nome utente e la tua password: ti verrà offerto un nuovo link.</em></td>
+</tr>
+<tr>
+<td>L'indirizzo client ha già ricevuto le email di <code>LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS</code> registrazioni (20 per impostazione predefinita) nell'ultima ora, o il limite orario dell'istanza è esaurito</td>
+<td><em>Account creato. Email di attivazione bloccata per troppi tentativi: riprova tra circa N minuti inserendo utente e password nella pagina di accesso, per ottenere un nuovo invio.</em></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>N è esatto: il tempo finché entrambi i contatori ammettono una nuova email (<a href="../activation_limits/#activation-limits">Limiti sulle email di attivazione e reimpostazione password</a>).</li>
+<li>Dietro un reverse proxy di cui LibreFolio non si fida, su un indirizzo locale (la configurazione Docker abituale), nulla viene conteggiato per indirizzo, quindi il secondo testo non compare mai (<a href="../forgot_password/#forgot-password">Password dimenticate</a>).</li>
+<li><em>Ti stiamo inviando un'email</em> significa che l'email è in coda, non che sia stata consegnata: parte dopo la risposta, e può comunque non partire (<a href="../verification_limits/#verification-limits">Limiti delle email di verifica</a>).</li>
+</ul>
+<p><strong>L'email</strong>, <em>Conferma il tuo indirizzo email</em>, è nella <strong>Lingua predefinita</strong> dell'istanza: un nuovo account non ha ancora una lingua propria.
+Il suo link inizia con <code>LIBREFOLIO_PUBLIC_URL</code> (<a href="../public_url/#public-url">Email con un link</a>).</p>
+<div class="admonition info">
+<p class="admonition-title">🔍 Perché serve un clic</p>
+<p>I filtri mail che scansionano i link, come Microsoft Defender Safe Links, aprono i link di un messaggio in un
+browser che esegue script: se bastasse aprire, il filtro attiverebbe l'account al posto del suo proprietario.</p>
+<p>Una tale apertura non spende nulla; il link resta valido per il suo proprietario.
+Chi apre un link senza essersi registrato deve solo chiudere la pagina.</p>
+</div>
+<p><strong>Finché l'indirizzo non è confermato</strong>, l'account non può accedere, ma può chiedere un nuovo link:</p>
+<pre class="mermaid"><code>flowchart TD
+    LOGIN["Accesso con nome utente&lt;br&gt;e password"] --&gt; PW{"Password?"}
+    PW --&gt;|"errata"| REF["Il solito rifiuto dell'accesso:&lt;br&gt;nessuno scopre di più"]
+    PW --&gt;|"corretta"| MSG["Indirizzo non ancora verificato:&lt;br&gt;viene offerto Invia di nuovo il link"]
+    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
+    class REF no</code></pre>
+<p><strong>Invia di nuovo il link</strong>, i primi controlli:</p>
+<pre class="mermaid"><code>---
+config:
+  layout: elk
+---
+flowchart TD
+    RS["Invia di nuovo il link:&lt;br&gt;nome utente e password"] --&gt; L1{"Contatore per&lt;br&gt;indirizzo pieno?"}
+    L1 --&gt;|"sì"| W["Rifiutato: la pagina dice&lt;br&gt;tra quanti minuti riprovare"]
+    L1 --&gt;|"no"| L2{"Limite password errate&lt;br&gt;raggiunto?"}
+    L2 --&gt;|"sì"| W
+    L2 --&gt;|"no"| PW2{"Password corretta?"}
+    PW2 --&gt;|"no"| REF["Il solito&lt;br&gt;rifiuto dell'accesso"]
+    PW2 --&gt;|"sì"| GO["Controlli sull'account&lt;br&gt;(diagramma sotto)"]
+    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
+    class W,REF no</code></pre>
+<p><strong>Con la password corretta</strong>, i controlli sull'account:</p>
+<pre class="mermaid"><code>---
+config:
+  layout: elk
+---
+flowchart TD
+    GO["Password corretta"] --&gt; L3{"Per account: 1 ogni 5 minuti&lt;br&gt;e 3 all'ora superati?"}
+    L3 --&gt;|"no"| L4{"Casella: 3 all'ora&lt;br&gt;superate?"}
+    L4 --&gt;|"no"| L5{"Limite orario&lt;br&gt;dell'istanza esaurito?"}
+    L3 --&gt;|"sì"| W["Rifiutato: la pagina dice&lt;br&gt;tra quanti minuti riprovare"]
+    L4 --&gt;|"sì"| W
+    L5 --&gt;|"sì"| W
+    L5 --&gt;|"no"| L6{"Link scaduto e&lt;br&gt;nessun posto libero?"}
+    L6 --&gt;|"sì"| ASK["Al proprietario viene detto&lt;br&gt;di chiedere a te"]
+    L6 --&gt;|"no"| NEW["Nuovo link: quelli precedenti&lt;br&gt;smettono di funzionare"]
+    classDef no fill:#b71c1c,stroke:#7f0000,color:#ffffff
+    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#ffffff
+    class W,ASK no
+    class NEW ok</code></pre>
+<p>Cosa vede la persona, passo per passo: <em>Se LibreFolio ti chiede di confermare la tua email</em> in <a href="../../../user/getting-started/">Per iniziare</a>.</p>
+<hr />
+<h2 id="verification-switch">🔀 Attivarlo e disattivarlo</h2>
+<pre class="mermaid"><code>---
+config:
+  layout: elk
+---
+flowchart TD
+    OFF["Disattivato"] --&gt;|"attiva: solo se un'email&lt;br&gt;con un link può partire"| ON["Attivato"]
+    ON --&gt;|"disattiva: funziona sempre"| OFF
+    ON --&gt;|"l'email smette di funzionare"| BROKEN["Attivato, nessuna email parte:&lt;br&gt;nessuno può registrarsi"]
+    BROKEN --&gt;|"sistema l'email"| ON
+    BROKEN --&gt;|"disattiva"| OFF</code></pre>
+<p>«Un'email con un link può partire» = email <strong>Pronta</strong> (<a href="../../email/email_tab/#email-tab">Impostazioni › Amministrazione › Email</a>) e un <code>LIBREFOLIO_PUBLIC_URL</code> utilizzabile (<a href="../public_url/#public-url">Email con un link</a>).</p>
+<table>
+<thead>
+<tr>
+<th>Passo</th>
+<th>Cosa dice LibreFolio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Attivare, ma nessuna email con un link può partire</td>
+<td>L'interruttore è in grigio, con il suggerimento: <em>Richiede che un'email con un link possa partire: configura prima SMTP e LIBREFOLIO_PUBLIC_URL (Impostazioni › Amministrazione › Email).</em></td>
+</tr>
+<tr>
+<td>Se la situazione cambia tra l'apertura della scheda e il salvataggio</td>
+<td>Il salvataggio viene rifiutato e nulla di esso viene memorizzato: <em>La verifica email richiede che un'email con un link possa partire, e nessuna può partire ora: controlla Impostazioni › Amministrazione › Email.</em></td>
+</tr>
+<tr>
+<td>Attivo: salvare le altre impostazioni</td>
+<td>Funziona sempre, anche se nel frattempo l'email ha smesso di funzionare.</td>
+</tr>
+<tr>
+<td>Disattivare</td>
+<td>Gli account già in attesa continuano ad attendere: i loro link funzionano ancora, e così <strong>Invia di nuovo il link</strong>. Per farne entrare uno subito, attivalo (<a href="../verification_waiting/#verification-waiting">Account in attesa</a>).</td>
+</tr>
+<tr>
+<td>L'email smette di funzionare mentre è attivo (il server o una variabile si guasta)</td>
+<td>Nessuno può più registrarsi, nemmeno con un invito, che resta valido; nessun account viene creato. Altro sotto la tabella.</td>
+</tr>
+</tbody>
+</table>
+<p>Quando l'email smette di funzionare mentre l'interruttore è attivo:</p>
+<ul>
+<li>la pagina di registrazione dice: <em>La registrazione non è possibile al momento: questa istanza non può inviare l'email di verifica.
+Riprova più tardi, o chiedi al suo amministratore.</em> Solo il primo account di una nuova istanza viene lasciato passare;</li>
+<li><strong>Invia di nuovo il link</strong> fallisce allo stesso modo;</li>
+<li>sistema l'email (<a href="../../email_troubleshooting/#troubleshooting">Quando non funziona</a>) o disattiva l'interruttore.</li>
+</ul>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Torna su
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiato", "clipboard.copy": "Copia", "search.result.more.one": "1 altro in questa pagina", "search.result.more.other": "# altri in questa pagina", "search.result.none": "Nessun documento trovato", "search.result.one": "1 documento trovato", "search.result.other": "# documenti trovati", "search.result.placeholder": "Scrivi per iniziare a cercare", "search.result.term.missing": "Non presente", "select.version": "Seleziona la versione"}, "version": null}</script>
+<script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../javascripts/mathjax.js"></script>
+<script src="../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../javascripts/app-sync.js"></script>
+<script src="../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../javascripts/home-stats.js"></script>
+</body>
+</html>

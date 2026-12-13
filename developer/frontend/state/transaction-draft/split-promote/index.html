@@ -1,0 +1,1357 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/frontend/state/transaction-draft/split-promote/">
+<link rel="prev" href="../workspace-intent/">
+<link rel="next" href="../validation-commit/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/frontend/state/transaction-draft/split-promote/" hreflang="en">
+<link rel="icon" href="../../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Split & Promote - LibreFolio</title>
+<link rel="stylesheet" href="../../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../../javascripts/search-language.js"></script>
+<script src="../../../../../javascripts/vendor/mermaid/mermaid.min.js"></script>
+<script src="../../../../../javascripts/mermaid-early.js"></script><link rel="stylesheet" href="../../../../../stylesheets/diagram-zoom.css">
+<script src="../../../../../javascripts/diagram-zoom.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "🎨 Frontend Development",
+      "item": "https://librefolio.github.io/LibreFolio/developer/frontend/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "🗃️ Store Client System",
+      "item": "https://librefolio.github.io/LibreFolio/developer/frontend/state/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 5,
+      "name": "Split & Promote",
+      "item": "https://librefolio.github.io/LibreFolio/developer/frontend/state/transaction-draft/split-promote/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#split-promote-and-promote-suggestions" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Split & Promote
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../it/developer/frontend/state/transaction-draft/split-promote/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../fr/developer/frontend/state/transaction-draft/split-promote/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../es/developer/frontend/state/transaction-draft/split-promote/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../../../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_4">
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../architecture/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../architecture/patterns/async/" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../architecture/security/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../architecture/database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_5">
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../api/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../api/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../api/curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_6">
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/transactions/service/" class="md-nav__link">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/assets/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/email/" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/risk/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../backend/pac_allocator/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7" checked>
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7_2" checked>
+<label class="md-nav__link" for="__nav_5_7_2" id="__nav_5_7_2_label" tabindex="0">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_7_2_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_7_2">
+<span class="md-nav__icon md-icon"></span>
+🧠 Core Architecture &amp; State
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7_2_1" checked>
+<label class="md-nav__link" for="__nav_5_7_2_1" id="__nav_5_7_2_1_label" tabindex="0">
+<span class="md-ellipsis">
+🗃️ Store Client System
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="4" aria-labelledby="__nav_5_7_2_1_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_7_2_1">
+<span class="md-nav__icon md-icon"></span>
+🗃️ Store Client System
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../app-state/" class="md-nav__link">
+<span class="md-ellipsis">
+App &amp; UI State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../reference-state/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference State
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../domain-state/" class="md-nav__link">
+<span class="md-ellipsis">
+Domain State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7_2_1_5" checked>
+<label class="md-nav__link" for="__nav_5_7_2_1_5" id="__nav_5_7_2_1_5_label" tabindex="0">
+<span class="md-ellipsis">
+Transaction Staging
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="5" aria-labelledby="__nav_5_7_2_1_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_7_2_1_5">
+<span class="md-nav__icon md-icon"></span>
+Transaction Staging
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../pending-ops/" class="md-nav__link">
+<span class="md-ellipsis">
+Pending Operations
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../workspace-intent/" class="md-nav__link">
+<span class="md-ellipsis">
+Opening the Workspace
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Split &amp; Promote
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Split &amp; Promote
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#split" class="md-nav__link">
+<span class="md-ellipsis">
+✂️ Split
+</span>
+</a>
+<nav class="md-nav" aria-label="✂️ Split">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#the-type-of-a-split-half" class="md-nav__link">
+<span class="md-ellipsis">
+🏷️ The type of a split half
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#promote" class="md-nav__link">
+<span class="md-ellipsis">
+🔗 Promote
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#pairs-and-linked-charges" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Pairs and Linked Charges
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#promote-suggestions" class="md-nav__link">
+<span class="md-ellipsis">
+💡 Promote suggestions
+</span>
+</a>
+<nav class="md-nav" aria-label="💡 Promote suggestions">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#the-green-banner" class="md-nav__link">
+<span class="md-ellipsis">
+🟩 The green banner
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#the-button-saved-candidates" class="md-nav__link">
+<span class="md-ellipsis">
+💡 The 💡 button: saved candidates
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#merge-and-merge-all" class="md-nav__link">
+<span class="md-ellipsis">
+🔀 Merge and Merge all
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#the-save-gate" class="md-nav__link">
+<span class="md-ellipsis">
+🚦 The save gate
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#tests" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Tests
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../validation-commit/" class="md-nav__link">
+<span class="md-ellipsis">
+Validation &amp; Commit
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../charges/" class="md-nav__link">
+<span class="md-ellipsis">
+Linked Charges
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../charge-actions/" class="md-nav__link">
+<span class="md-ellipsis">
+Charge Actions
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../../registries/" class="md-nav__link">
+<span class="md-ellipsis">
+Registries &amp; Caches
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../core-infrastructure/" class="md-nav__link">
+<span class="md-ellipsis">
+Core Infrastructure
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../../../fx-chain-algorithm/" class="md-nav__link">
+<span class="md-ellipsis">
+FX Chain Algorithm
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../styling/" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../i18n/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_9">
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../docs/translation-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../docs/release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#split" class="md-nav__link">
+<span class="md-ellipsis">
+✂️ Split
+</span>
+</a>
+<nav class="md-nav" aria-label="✂️ Split">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#the-type-of-a-split-half" class="md-nav__link">
+<span class="md-ellipsis">
+🏷️ The type of a split half
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#promote" class="md-nav__link">
+<span class="md-ellipsis">
+🔗 Promote
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#pairs-and-linked-charges" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Pairs and Linked Charges
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#promote-suggestions" class="md-nav__link">
+<span class="md-ellipsis">
+💡 Promote suggestions
+</span>
+</a>
+<nav class="md-nav" aria-label="💡 Promote suggestions">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#the-green-banner" class="md-nav__link">
+<span class="md-ellipsis">
+🟩 The green banner
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#the-button-saved-candidates" class="md-nav__link">
+<span class="md-ellipsis">
+💡 The 💡 button: saved candidates
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#merge-and-merge-all" class="md-nav__link">
+<span class="md-ellipsis">
+🔀 Merge and Merge all
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#the-save-gate" class="md-nav__link">
+<span class="md-ellipsis">
+🚦 The save gate
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#tests" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Tests
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="split-promote-and-promote-suggestions">✂️ Split, Promote and Promote Suggestions</h1>
+<p><strong>Split</strong> breaks a linked pair into two rows; <strong>promote</strong> (the UI's <em>Merge</em>) joins two rows into a pair. Both work on
+the <code>PendingOp</code> rows of the workspace (<a href="../pending-ops/">Pending Operations</a>); the backend's rules are in
+<a href="../../../../backend/transactions/split_promote/">Backend Split &amp; Promote</a>.</p>
+<pre class="mermaid"><code>flowchart LR
+    P[Paired row] -- Split pair --&gt; S{Pair is}
+    S -- merged here, unsaved --&gt; U[undoPendingPromote]
+    S -- saved --&gt; Q[pendingSplits]
+    S -- new --&gt; L[SPLIT_TYPE_MAP, locally]
+    R[Two rows] -- Merge --&gt; M{Rows are}
+    M -- two saved --&gt; PP[pendingPromotes id_a, id_b]
+    M -- two new --&gt; LU[shared link_uuid]
+    M -- mixed --&gt; PM[pendingPromotes id_a, link_uuid_b]</code></pre>
+<hr />
+<h2 id="split">✂️ Split</h2>
+<p><code>handleSplitRow</code> breaks a linked pair (<code>TRANSFER</code>, <code>CASH_TRANSFER</code>, <code>FX_CONVERSION</code>) into two independent rows; nothing
+is deleted.</p>
+<ul>
+<li><strong>A pair merged in the workspace, not saved yet</strong> — an entry of <code>pendingPromotes</code>, two saved rows or a saved and a
+new one — is not split: its merge is undone, whichever row the pair shows (<code>undoPendingPromote</code>).<ul>
+<li>Each row takes its source type back: a saved row's from the store (<code>txStoreGet(txId).type</code>), a new row's from
+<code>promoteFromType</code>.</li>
+<li>Quantity and cash go back to the sign convention (<code>magnitudeForRule()</code>, as <code>fieldsFromTx</code> reads them); the new
+row's <code>link_uuid</code> is cleared and both rows are visible.</li>
+<li>The entry leaves <code>pendingPromotes</code>: the save sends neither the promote nor a split. The description and tags
+chosen for the merge stay. Two new rows merged are no such entry: they split as a <strong>new</strong> pair.</li>
+</ul>
+</li>
+<li><strong>A saved pair</strong> is queued in <code>pendingSplits</code> as <code>{id_a, id_b}</code>; the backend splits it at commit. Meanwhile the
+partner op loses <code>pairedWith</code> and becomes a visible row next to its former main row.</li>
+<li><strong>A new pair</strong> is split locally: both ops lose their link and take the standalone types of <code>SPLIT_TYPE_MAP</code> (the
+client mirror of the backend's split rules, e.g. <code>WITHDRAWAL</code> and <code>DEPOSIT</code> for <code>FX_CONVERSION</code>).</li>
+</ul>
+<h3 id="the-type-of-a-split-half">🏷️ The type of a split half</h3>
+<p><code>splitTypes.ts</code> holds the one computation, called by the Type cell, the Form, <strong>Link</strong>, the issue rows and the local
+split of a new pair:</p>
+<ul>
+<li><code>SPLIT_TYPE_MAP</code>, and <code>splitHalfType(originalType, fields)</code>: the sender — quantity for a <code>TRANSFER</code>, cash for the
+others, at or below zero — takes the first type.</li>
+<li><code>postSplitType(op, pendingSplits)</code>: the type a half of a saved pair will have — the split's type for its side, or the
+type the user chose in its Form.</li>
+</ul>
+<p>Each half keeps the pair's <code>fields.type</code> until its Form gives it its own. The Type cell («CASH_TRANSFER → DEPOSIT»),
+the half's Form and <strong>Link</strong> (<code>bulkLinkSelection</code>'s <code>typeOf</code>) read <code>postSplitType</code>. So an untouched <code>DEPOSIT</code> or
+<code>WITHDRAWAL</code> half accepts charges at once, linked in the same batch (the backend splits before it links), and its Type
+cell shows the charges chip. A split <code>TRANSFER</code> gives two <code>ADJUSTMENT</code>, which are no parents.</p>
+<p>The update of a split half names a type only when the user swapped it (<code>splitTypeToSend(op, pendingSplits, saved)</code>).
+The backend splits first and gives the half the type of its <strong>saved</strong> side (<code>pair_sides</code>), then applies the update, so
+<code>resolveOps</code> sends <code>postSplitType</code> only when it differs from that type. The side is read on the saved row, because
+after a swap the draft holds the amount as its magnitude.</p>
+<hr />
+<h2 id="promote">🔗 Promote</h2>
+<p><code>executePromote</code> links two independent rows (e.g. a <code>WITHDRAWAL</code> and a <code>DEPOSIT</code>) into a pair of the matching type:
+both ops take the target type and collapse into one paired row, the receiving op becoming the hidden partner
+(<code>collapseIntoPaired</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Rows</th>
+<th>Queued as</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Two <strong>saved</strong></td>
+<td><code>pendingPromotes</code> <code>{id_a, id_b}</code></td>
+<td>The backend promotes at commit</td>
+</tr>
+<tr>
+<td>Two <strong>new</strong></td>
+<td>a fresh shared <code>link_uuid</code></td>
+<td>No backend promote</td>
+</tr>
+<tr>
+<td><strong>Mixed</strong> (one saved, one new)</td>
+<td><code>pendingPromotes</code> <code>{id_a, link_uuid_b}</code></td>
+<td>The new row keeps its pre-promote type in <code>promoteFromType</code>: the backend derives the target from the two source types</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Which row shows.</strong> Before the type changes, every branch moves the sign into the values (<code>applySignRules()</code>, under
+each row's own type rule), so a <code>WITHDRAWAL</code>'s cash turns negative: the target (<code>CASH_TRANSFER</code>, <code>FX_CONVERSION</code>) is
+free-sign. <code>collapseIntoPaired</code> then shows the paying row, its cash negative, on the <em>From:</em> line of the pair's cells,
+and the receiving one on <em>To:</em>.</p>
+<p>For a merge with a saved row the save does not depend on that order. A saved row is not sent as an update
+(<code>resolveOps()</code> skips the ids in <code>pendingPromotes</code>), and a new row is created under its source type
+(<code>promoteFromType</code>), whose rule signs it again: <code>applySign()</code> is idempotent.</p>
+<p><code>e2e/transactions/tx-bulk-promote-split.spec.ts</code> pins both: a saved <code>WITHDRAWAL</code> merged with a new <code>DEPOSIT</code> shows the
+withdrawal on <em>From:</em> (F1), its cash negative (F2); <strong>Split pair</strong> on a new <code>WITHDRAWAL</code> merged with a saved <code>DEPOSIT</code>
+gives each row its type back, and the save creates the withdrawal alone, with no update and no promote (F3); G guards
+two new rows, merged, split and saved as two creates.</p>
+<hr />
+<h2 id="pairs-and-linked-charges">🧩 Pairs and Linked Charges</h2>
+<ul>
+<li><strong>Rows with linked charges</strong> are never a side of a promote: the backend's <code>chargesBlockParentType</code> rule would refuse
+the save.<ul>
+<li><code>rowsWithLinkedCharges</code> (<code>bulkCharges.ts</code>) gives the holders in one pass: a charge linked under the row, or a saved
+charge of it the workspace does not hold yet (<code>charges_count</code> minus that row's saved charges present anywhere in
+<code>ops</code>). A charge moved away with <strong>Link</strong> frees the row it left; a charge «del» or «unlink» frees it too.</li>
+<li><code>isSuggestable</code> and the standalone lists behind the banner leave them out, and <code>promote-suggest</code> never returns a
+saved candidate that is the parent of a charge.</li>
+<li><code>selectedForPromote</code> is <code>hidden</code>, <code>disabled</code> or <code>ok</code> (<code>PromoteSelection</code>). A pair that only a leg's charges
+forbid draws the button off with the reason (<code>aria-disabled</code>, <code>data-reason="hasCharges"</code>, the Tooltip
+<code>transactions.promote.chargesBlock</code>), as the Transactions page draws its <code>promote</code> action off
+(<code>data-disabled-reason="hasCharges"</code>) when a row has <code>charges_count &gt; 0</code>.</li>
+<li><code>executePromote</code> refuses them as a defence (<code>tx.bulk.promote.refused.charges</code>), for a charge read that lands
+while <code>PromoteMergeModal</code> is open.</li>
+</ul>
+</li>
+<li><strong>Leg of a pair.</strong> <code>isPairLeg(op, ops)</code> (<code>bulkCharges.ts</code>) is the one predicate: the hidden half names the visible
+one (<code>pairedWith</code>), for a saved pair, a merge queued in <code>pendingPromotes</code> and two new rows merged alike. A saved pair
+split here is none.<ul>
+<li><code>isUnderParent</code> reads it, so a charge never sits under a leg: after a merge the charge is a row of its own.</li>
+<li><code>keepUnlinkedFromUnfitParents</code> reads it: <code>resetRow</code> and a restore from «del» (<code>applyDelete</code>) keep a charge
+«unlink» when its parent is «del» or a leg, saved or pending.</li>
+<li>The charge Form's <strong>Link to a transaction…</strong> reads it. Its picker reads the workspace too
+(<code>bulkParentCandidates</code>), so it offers no leg, saved or new, and drops from the database's rows a saved leg
+paired only here. A payload that names one all the same (<code>_parent_link</code>, or <code>_parent_link_key</code> for a new row)
+is refused (<code>tx.bulk.charge.link.refused.paired</code>, the toast of the <code>paired</code> reason) and the charge's other
+values apply.</li>
+<li><code>bulkLinkSelection</code>'s <code>pairIdOf</code> and the parent Form's <code>related_transaction_id</code> keep their own lookup: they need
+the partner's id.</li>
+</ul>
+</li>
+<li><strong>A half that a merge hides</strong> leaves the grid's selection, so <strong>Reset selected</strong> never resets it alone.</li>
+<li><strong>Resets and queued merges.</strong> A reset brings rows back as saved, and a queued merge is not saved.<ul>
+<li><code>resetRows(tempIds)</code> (<strong>Reset row</strong> is <code>resetRows([tempId])</code>, <strong>Reset selected</strong> one call for the selection)
+first undoes every queued merge touching one of the rows (<code>undoPendingPromote</code>, the partner taken before the
+undo), then resets them. The order of the selection never changes the outcome.</li>
+<li>A split queued in <code>pendingSplits</code> that touches one of the rows is undone the same way: the entry leaves the queue
+and both halves are reset, so the save never splits a pair the grid shows joined.</li>
+<li>A charge linked to a half while the split was queued would now hang under a leg: <code>keepUnlinkedFromUnfitParents</code>
+also looks at the reset rows' charges and undoes the link with <code>unlinkCharge</code>, with the <code>paired</code> toast.
+<strong>Undo split</strong> does the same for its two halves' charges (<code>tx.bulk.undo-split.charge.kept-unlinked</code>).</li>
+<li><strong>Reset all</strong> undoes every queued merge before it renames the rows, and empties <code>pendingPromotes</code> beside
+<code>pendingSplits</code>.</li>
+</ul>
+</li>
+</ul>
+<hr />
+<h2 id="promote-suggestions">💡 Promote suggestions</h2>
+<p>The workspace looks for the two halves of a transfer or an exchange and offers to promote them
+(<code>TransactionBulkModal.svelte</code>, with the pure helpers of <code>lib/features/transactions/bulk/promoteSuggest.ts</code>).</p>
+<h3 id="the-green-banner">🟩 The green banner</h3>
+<p><code>promote-suggest-banner</code> lists <code>bannerSuggestions</code>: pairs of standalone rows both in the workspace — two new, two
+saved, or a new and a saved one (<code>mixedPromotePairs</code>). It shows the first five. A pair qualifies when:</p>
+<ul>
+<li>the two dates are at most <em>Max Δ days</em> apart (<code>maxDeltaDays</code>, 0–14);</li>
+<li><code>findPromoteMatch</code> finds a rule on the context <code>buildPromoteCtx</code> reads from the two rows: broker, currency, asset and
+quantity constraints hold, and the target type accepts the rows' event links (<code>eventA</code>/<code>eventB</code>, each row's
+<code>asset_event_id</code>). No promote target accepts one, so a row linked to an asset event (an <code>ADJUSTMENT</code> linked to a
+split) is never offered;</li>
+<li>the two sides cancel exactly: a cash transfer's amounts (<code>cashAmountsCancel</code>), an asset transfer's quantities of one
+asset (<code>assetQuantitiesCancel</code>, in <code>promoteSuggest.ts</code>).</li>
+</ul>
+<p>Both cancel helpers give each value the sign its type implies, then compare the decimal strings exactly, as the backend
+compares <code>Decimal</code>s. A relative tolerance of 1e-9 would let a one-cent difference through above about 10 million: a
+pair the backend refuses.</p>
+<p><strong>Who pays.</strong> <code>promotePairOrder</code> (<code>promoteHelpers.ts</code>) picks the paying row: the one whose cash, signed by its type
+(<code>buildSignedCash</code>, its sign read exactly by <code>exactDecimalSign</code>), is negative. A <code>WITHDRAWAL</code> pays whether the
+workspace holds its cash as a magnitude or signed; a row without cash, or whose amount is no plain decimal, never pays.
+Five readers share that answer:</p>
+<table>
+<thead>
+<tr>
+<th>Reader</th>
+<th>Uses the paying row for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The banner</td>
+<td>its order: the paying row first when the other receives (<code>swapped</code>)</td>
+</tr>
+<tr>
+<td>The implied rate of an exchange</td>
+<td><code>from</code> → <code>to</code>, <code>to</code> ÷ <code>from</code> in <code>computeFxConversionInfo</code></td>
+</tr>
+<tr>
+<td>The market rate it is compared with</td>
+<td>fetched in the same direction on the paying row's date (the <code>fxMarketCache</code> effect)</td>
+</tr>
+<tr>
+<td><strong>Merge all</strong></td>
+<td>the <code>left</code> of <em>All left</em> (<code>mergeAllSuggestions</code>)</td>
+</tr>
+<tr>
+<td>The <strong>Merge</strong> dialog</td>
+<td>that row first, its text first in the combined description (<code>triggerPromoteFromSuggestion</code>; <code>executePromote</code> still gets the rows in the suggestion's order)</td>
+</tr>
+</tbody>
+</table>
+<p><code>executePromote</code> asks <code>findPromoteMatch</code> again before it promotes, so its refusals hold for every promote: <strong>Merge</strong>,
+<strong>Merge all</strong>, and the selection toolbar's promote button (<code>selectedForPromote</code>, <code>promote-toolbar-confirm</code>), which also
+asks <code>cashAmountsCancel</code> of a cash transfer and <code>assetQuantitiesCancel</code> of an asset transfer.</p>
+<h3 id="the-button-saved-candidates">💡 The 💡 button: saved candidates</h3>
+<p>The 💡 button (<code>tx-bulk-suggest-import</code>, and the row action <code>suggest</code>) lists <code>importableSuggestions</code>: saved
+transactions that <code>POST /transactions/promote-suggest</code> proposes as the other half of a row and that are not in the
+workspace yet. It opens <code>TransactionPickerModal</code> on them; once one is added, the banner offers the pair.</p>
+<ul>
+<li><strong>Inputs.</strong> The search runs debounced on the standalone saved rows and on the new rows that have a type, a broker, a
+date and an amount or a quantity, asked about under a negative id (<code>newRowSuggestId</code>).</li>
+<li><strong>Window.</strong> The slider's value (<code>maxDeltaDays</code>) goes as <code>tolerance_days</code>; the backend searches each row's date ±
+that many days, so 0 means the same day only. The window is part of the search key: moving the slider starts a new
+debounced search. A row dated at the calendar's edge (0001-01-01, 9999-12-31) gets its window cut there
+(<code>shift_date()</code>) and finds nothing.</li>
+<li><strong>Event links.</strong> Each input carries the row's <code>asset_event_id</code> (<code>TXPromoteSuggestInput</code>, <code>null</code> or <code>0</code> = not
+linked). For a linked row the backend skips every rule whose target refuses the link — today all of them, so the
+list is empty — and never returns a saved row linked to an event as a candidate for such a rule.</li>
+</ul>
+<h3 id="merge-and-merge-all">🔀 Merge and Merge all</h3>
+<p><strong>Merge</strong> (<code>promote-suggest-link-&lt;idx&gt;</code>) promotes one pair: <code>executePromote</code> at once, or <code>PromoteMergeModal</code> first
+when the rows differ in description or tags, showing them in the banner's order (<code>promotePairOrder</code>).</p>
+<ul>
+<li>Where the descriptions differ, the dialog counts the merged one under its textarea (<code>promote-merge-desc-counter</code>,
+<code>data-state</code> <code>ok</code> or <code>over</code>), in code points as Python's <code>len()</code> counts them (<code>textLength()</code> and
+<code>TX_DESCRIPTION_MAX_LENGTH</code>, 500, in <code>promoteHelpers.ts</code>).</li>
+<li>Past 500 (500 itself fits) the textarea is <code>aria-invalid</code>, a message names the limit (<code>promote-merge-desc-too-long</code>)
+and <strong>Confirm promotion</strong> (<code>promote-merge-confirm</code>) is disabled: the backend would refuse the merged notes with
+<code>string_too_long</code>.</li>
+</ul>
+<p><strong>Merge all (N)</strong> (<code>promote-suggest-merge-all</code>, when <code>mergeAllPairs</code> holds more than one pair) opens
+<code>PromoteAllModal.svelte</code> (<code>promote-all-modal</code>). It asks one <code>PromoteAllStrategy</code> for every pair, <code>merge</code> preselected at
+each opening:</p>
+<table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>Button</th>
+<th>Description and tags</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>left</code></td>
+<td><em>All left</em></td>
+<td>the row the banner lists first</td>
+</tr>
+<tr>
+<td><code>right</code></td>
+<td><em>All right</em></td>
+<td>the other row</td>
+</tr>
+<tr>
+<td><code>merge</code></td>
+<td><em>Combine</em></td>
+<td><code>mergeStrings</code> of the descriptions, <code>mergeTagSets</code> of the tags (<code>PromoteMergeModal</code>'s default)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>mergeAllPairs</code> is the banner's pairs in order (all of them, not only the five shown), without any pair sharing a row
+with an earlier one: a row is merged once. <em>N</em>, and the count the dialog shows, is <code>mergeAllPairs.length</code>.</li>
+<li><code>mergeAllSuggestions</code> walks <code>mergeAllPairs</code>. It skips a pair whose rows match no rule, or with a row already
+merged (<code>isPaired</code>), and passes <code>executePromote</code> what <code>resolvePromoteAllFields(strategy, left, right)</code>
+(<code>promoteHelpers.ts</code>) returns: <code>{}</code> when the rows agree on description and tags, else the chosen side's values or
+both combined.</li>
+<li>With <code>merge</code>, a pair whose combined description would pass 500 characters gets <code>null</code>: it stays unpromoted, for
+<strong>Merge</strong> and its dialog, never saved with one side's notes only. After the walk, <code>notify()</code> counts those pairs in a
+warning toast (<code>transactions.promote.mergeAllLeftTooLong</code>) and the app event
+<code>tx.bulk.promote-all.left-for-manual-merge</code>, detail <code>{pairs}</code>.</li>
+</ul>
+<h3 id="the-save-gate">🚦 The save gate</h3>
+<p><code>requestCommit</code> first counts the suggestions nobody looked at (<code>unseenSuggestionCount</code>): the 💡 candidates until the
+picker has been opened once (<code>suggestPickerSeen</code>), and the banner's pairs until a click lands anywhere in the banner
+(<code>promoteBannerSeen</code>, an <code>onclickcapture</code>).</p>
+<ul>
+<li>With any left, <strong>Save All</strong> opens <em>Suggestions you have not looked at</em> (<code>tx-bulk-unseen-suggestions</code>) instead of
+saving.</li>
+<li><strong>Save anyway</strong> marks both as seen and goes on to the
+<a href="../validation-commit/#validation-resolution-lifecycle">warnings gate</a> (<code>requestCommitPastSuggestions</code>).</li>
+<li><strong>Show the suggestions</strong> — and closing the dialog — opens the picker when it was never opened and has candidates;
+otherwise it marks the banner as seen and scrolls it into view.</li>
+<li>Both flags reset only when the workspace opens again.</li>
+</ul>
+<h3 id="tests">🧪 Tests</h3>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Pins</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PromoteAllModal.test.ts</code> (Vitest, jsdom)</td>
+<td>the three answers, <em>Combine</em> by default at every opening, cancelling</td>
+</tr>
+<tr>
+<td><code>e2e/transactions/tx-import-scalable-transfers.spec.ts</code></td>
+<td>two Scalable exports: the banner's <strong>Merge</strong> (S1), the 💡 and a new + saved pair (S2), the save gate (S3), <strong>Merge all</strong> (S4)</td>
+</tr>
+<tr>
+<td><code>promoteHelpers.test.ts</code></td>
+<td>the 500-character limit: <code>textLength()</code>, <code>resolvePromoteAllFields()</code></td>
+</tr>
+<tr>
+<td><code>PromoteMergeModal.test.ts</code></td>
+<td>the counter and the disabled confirmation</td>
+</tr>
+<tr>
+<td><code>e2e/transactions/tx-bulk-promote-cost-basis.spec.ts</code></td>
+<td>PC7: <strong>Merge all</strong> merges the pair that fits and leaves the one past it, with the toast and the app event</td>
+</tr>
+</tbody>
+</table>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../../javascripts/mathjax.js"></script>
+<script src="../../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../../javascripts/app-sync.js"></script>
+<script src="../../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../../javascripts/home-stats.js"></script>
+</body>
+</html>

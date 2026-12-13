@@ -1,0 +1,1378 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/architecture/security/restore-check/">
+<link rel="prev" href="../sealed-backups/">
+<link rel="next" href="../backup-restore/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/architecture/security/restore-check/" hreflang="en">
+<link rel="icon" href="../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>What a Restore Refuses - LibreFolio</title>
+<link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../javascripts/search-language.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Security & Authentication",
+      "item": "https://librefolio.github.io/LibreFolio/developer/architecture/security/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "What a Restore Refuses",
+      "item": "https://librefolio.github.io/LibreFolio/developer/architecture/security/restore-check/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#what-a-restore-refuses" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+What a Restore Refuses
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../it/developer/architecture/security/restore-check/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../fr/developer/architecture/security/restore-check/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../es/developer/architecture/security/restore-check/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" checked>
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../patterns/async/" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_3" checked>
+<label class="md-nav__link" for="__nav_5_4_3" id="__nav_5_4_3_label" tabindex="0">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_4_3_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_3">
+<span class="md-nav__icon md-icon"></span>
+⚙️ Core Systems
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_3_1" checked>
+<label class="md-nav__link" for="__nav_5_4_3_1" id="__nav_5_4_3_1_label" tabindex="0">
+<span class="md-ellipsis">
+Security &amp; Authentication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="4" aria-labelledby="__nav_5_4_3_1_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_3_1">
+<span class="md-nav__icon md-icon"></span>
+Security &amp; Authentication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../sign-in/" class="md-nav__link">
+<span class="md-ellipsis">
+Sign-in and the Session Cookie
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../sessions/" class="md-nav__link">
+<span class="md-ellipsis">
+Sessions and the Email Address
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../passwords/" class="md-nav__link">
+<span class="md-ellipsis">
+Passwords and the Sign-in Limit
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../account-tokens/" class="md-nav__link">
+<span class="md-ellipsis">
+Single-use Account Tokens
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../account-token-links/" class="md-nav__link">
+<span class="md-ellipsis">
+Links That Carry a Token
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../secrets/" class="md-nav__link">
+<span class="md-ellipsis">
+Secrets and the Instance Key
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../configuration-checks/" class="md-nav__link">
+<span class="md-ellipsis">
+Configuration Checks
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../endpoints/" class="md-nav__link">
+<span class="md-ellipsis">
+Endpoint Protection
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../requests-and-errors/" class="md-nav__link">
+<span class="md-ellipsis">
+Requests and Validation
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../error-answers/" class="md-nav__link">
+<span class="md-ellipsis">
+Error Answers
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../instance-block/" class="md-nav__link">
+<span class="md-ellipsis">
+Instance Block and Restore Gates
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../secure-backups/" class="md-nav__link">
+<span class="md-ellipsis">
+Secure Backups (.lfbk)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../secure-backups-leftovers/" class="md-nav__link">
+<span class="md-ellipsis">
+Backup Leftovers and Checks
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../sealed-backups/" class="md-nav__link">
+<span class="md-ellipsis">
+Sealed Backups (.tar)
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+What a Restore Refuses
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+What a Restore Refuses
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#backup-restore-foreign-objects" class="md-nav__link">
+<span class="md-ellipsis">
+🧱 Triggers, Views and Virtual Tables
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#restore-schema-functions" class="md-nav__link">
+<span class="md-ellipsis">
+🔍 Functions the Schema Calls
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#restore-non-utf8-text" class="md-nav__link">
+<span class="md-ellipsis">
+🔤 Text That Is Not UTF-8
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#restore-trusted-schema-copy" class="md-nav__link">
+<span class="md-ellipsis">
+🔒 trusted_schema Off on the Copy
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#restore-refusal-tests" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Tests of the Refusals
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#trusted-schema-server" class="md-nav__link">
+<span class="md-ellipsis">
+🔒 trusted_schema Off in the Server's Engines
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#backup-restore-limit" class="md-nav__link">
+<span class="md-ellipsis">
+📏 The Restore Limit
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../backup-restore/" class="md-nav__link">
+<span class="md-ellipsis">
+Restoring a Backup
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../backup-restore-apply/" class="md-nav__link">
+<span class="md-ellipsis">
+Applying a Restore
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../address-probe/" class="md-nav__link">
+<span class="md-ellipsis">
+Address Probe
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../logs-and-output/" class="md-nav__link">
+<span class="md-ellipsis">
+Logs and Output
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../response-headers/" class="md-nav__link">
+<span class="md-ellipsis">
+Response Headers
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../response-headers-third-party/" class="md-nav__link">
+<span class="md-ellipsis">
+Third-Party Files
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../deployment/" class="md-nav__link">
+<span class="md-ellipsis">
+HTTPS and Deployment
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../../users_and_brokers/" class="md-nav__link">
+<span class="md-ellipsis">
+Users &amp; Roles
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../access_control/" class="md-nav__link">
+<span class="md-ellipsis">
+🔐 Access Control &amp; User Admin
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../settings/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Settings System
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../settings_cache/" class="md-nav__link">
+<span class="md-ellipsis">
+Cache Registry &amp; Admin
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_5">
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../api/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_6">
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/transactions/service/" class="md-nav__link">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/assets/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/email/" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/risk/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/pac_allocator/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_7">
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../frontend/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/state/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/styling/" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/i18n/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_9">
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/translation-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#backup-restore-foreign-objects" class="md-nav__link">
+<span class="md-ellipsis">
+🧱 Triggers, Views and Virtual Tables
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#restore-schema-functions" class="md-nav__link">
+<span class="md-ellipsis">
+🔍 Functions the Schema Calls
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#restore-non-utf8-text" class="md-nav__link">
+<span class="md-ellipsis">
+🔤 Text That Is Not UTF-8
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#restore-trusted-schema-copy" class="md-nav__link">
+<span class="md-ellipsis">
+🔒 trusted_schema Off on the Copy
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#restore-refusal-tests" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Tests of the Refusals
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#trusted-schema-server" class="md-nav__link">
+<span class="md-ellipsis">
+🔒 trusted_schema Off in the Server's Engines
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#backup-restore-limit" class="md-nav__link">
+<span class="md-ellipsis">
+📏 The Restore Limit
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="what-a-restore-refuses">🧱 What a Restore Refuses</h1>
+<p>The check of a restore runs on a copy of the uploaded archive (<a href="../backup-restore/">Backup and Restore</a>). This page
+covers what it refuses beyond the manifest: a database that brings SQL able to run by itself, or that the server could
+not read, and an archive that unpacks to more than the instance accepts.</p>
+<hr />
+<h2 id="backup-restore-foreign-objects">🧱 Triggers, Views and Virtual Tables</h2>
+<p>The database of an uploaded archive brings its own schema, and a schema can hold SQL that runs by itself:</p>
+<ul>
+<li><strong>A trigger</strong> fires when the check writes the copy: the post-migration fixes, the rekey of the plugin secrets.</li>
+<li><strong>A view</strong> that takes the name of an app table runs whenever that name is read. A recursive one never ends: it would
+hold the lock of the checks until a restart, and keep a managed instance awake.</li>
+<li><strong>After a restore</strong>, they would run in the server.</li>
+</ul>
+<p>LibreFolio's migrations create none of them, only tables and their indexes. Such an object means that LibreFolio did
+not make the database, or that someone changed it, so the check refuses it before anything of it can run.</p>
+<p><strong>First, before anything else opens the copy.</strong> <code>_refuse_foreign_objects()</code> (<code>staging.py</code>) runs in <code>_stage()</code> right
+after the unpacking, and after a secure backup's decrypted archive is removed. It comes before <code>describe_database()</code>
+(the integrity check, the rows), the upgrade, the post-migration fixes, the rekey, the administrators and the totals.
+It opens the copy read only (<code>mode=ro</code>), turns <code>trusted_schema</code> off, and reads every row of <code>SELECT sql FROM
+sqlite_master</code>: it runs nothing of the archive, and writes nothing.</p>
+<p><strong>By the SQL text.</strong> <code>_schema_object_kind()</code> reads each object from its SQL, since SQLite builds its schema from that
+text whatever the row's <code>type</code> says. It takes the first words, past spaces and SQL comments (<code>-- …</code>, <code>/* … */</code>),
+case-insensitive. A comment between the keywords, as in <code>CREATE/**/TRIGGER</code>, hides nothing.</p>
+<table>
+<thead>
+<tr>
+<th>SQL text</th>
+<th>Kind</th>
+<th>Accepted</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CREATE TABLE</code></td>
+<td>table</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>CREATE INDEX</code>, <code>CREATE UNIQUE INDEX</code></td>
+<td>index</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>SQL <code>NULL</code></td>
+<td>one of SQLite's own automatic indexes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>CREATE TRIGGER</code></td>
+<td><code>trigger</code></td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>CREATE VIEW</code></td>
+<td><code>view</code></td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>CREATE VIRTUAL TABLE</code></td>
+<td><code>virtual</code></td>
+<td>No</td>
+</tr>
+<tr>
+<td>Any other text, <code>CREATE TEMP …</code> included</td>
+<td><code>other</code></td>
+<td>No</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The refusal.</strong> One foreign object or more is <code>StagingError</code> <code>database_foreign_objects</code>,
+<code>The backup's database holds triggers, views or other objects LibreFolio never creates: it cannot be restored</code>.</p>
+<ul>
+<li>One warning in the log, <code>A backup's database holds schema objects LibreFolio never creates</code>, with <code>objects</code> (their
+count) and <code>kinds</code>: never a name nor any SQL, which are the archive's text.</li>
+<li>As for every refusal, the whole copy is removed.</li>
+<li>The code is in <code>RestoreErrorCode</code>. The restore card shows <code>backup.restore.errors.database_foreign_objects</code>; the
+command line prints <code>❌ … (database_foreign_objects)</code>.</li>
+</ul>
+<p><strong>A schema SQLite refuses to read</strong> is <code>database_damaged</code>: any <code>sqlite3.DatabaseError</code> of that read. Examples are a
+row whose SQL does not parse, or a row that disguises its object, a trigger whose row says <code>type = 'table'</code> (SQLite
+then refuses the whole schema, «malformed database schema», checked on 3.54.0).</p>
+<h2 id="restore-schema-functions">🔍 Functions the Schema Calls</h2>
+<p><code>_refuse_foreign_objects()</code> takes each object's kind, never the expressions inside a table or an index. Those
+expressions can call functions, and three cases follow.</p>
+<p><strong>A function plain <code>sqlite3</code> lacks</strong>, such as <code>regexp</code>:</p>
+<ul>
+<li>In an index's expression, it fails the integrity check of <code>describe_database()</code> («unknown function»), read only or
+not.</li>
+<li>In a generated column, it fails that check when the check computes the column: a virtual column with a declared
+type, a <code>NOT NULL</code> one, one an index or a <code>STRICT</code> table relies on. An untyped virtual column or a stored one passes
+(checked on 3.54.0).</li>
+<li>In a <code>CHECK</code>, it passes that check: on a read-only connection SQLite leaves the <code>CHECK</code> constraints out, and its
+<code>integrity_check</code> answers <code>ok</code> even for a violated built-in <code>CHECK</code> (checked on 3.54.0).</li>
+<li>Such a <code>CHECK</code> fails at the first read-write <code>integrity_check</code>, the post-migration fixes', as it would at a write to
+its table.</li>
+</ul>
+<p><strong>Any <code>sqlite3</code> error</strong> while the check reads or checks the copy's database (not a <code>ProgrammingError</code>, which is a bug of
+LibreFolio's) ends the check with <code>database_damaged</code>,
+<code>The backup's database cannot be read or checked: it cannot be restored</code>. The warning in the log,
+<code>A backup's database could not be read or checked on its copy</code>, carries the error's class and SQLite's error name
+only: the error's message names the archive's function, and no text of the archive reaches the log.</p>
+<p><strong>The functions the server registers.</strong> The schema is first read as the server's connections read it:
+<code>_refuse_foreign_objects()</code> registers the functions SQLAlchemy registers there, <code>regexp</code> and <code>floor</code>, as stand-ins that
+never run (<code>_register_server_functions()</code>).</p>
+<ul>
+<li><strong>In an index or a generated column</strong>, a call to them is refused by every connection of the server («unsafe use of
+…»), so the first start after the restore would fail. It cannot be read at the check either: <code>database_damaged</code>,
+before anything else opens the copy.</li>
+<li><strong>In a <code>CHECK</code> or a <code>DEFAULT</code></strong>, a call passes that read, since SQLite resolves them only when used. After a restore,
+the writes that need them fail, and nothing of the archive runs.</li>
+<li><strong>When the copy needs an upgrade</strong>, the upgrade runs first. A <code>CHECK</code> calling <code>regexp</code>, which its connections refuse
+(<a href="#trusted-schema-server">below</a>), or one on a table it writes, ends the check there, as <code>upgrade_failed</code>.</li>
+</ul>
+<h2 id="restore-non-utf8-text">🔤 Text That Is Not UTF-8</h2>
+<p>Text that is not UTF-8 is <code>database_damaged</code> too. The server's driver decodes every text it reads, and a value that is
+not UTF-8 makes it raise («Could not decode to UTF-8 column …»). The whole read fails, not the row: after a restore,
+every list holding such a value would fail, and no page could correct what it cannot read (checked through the app's
+own engine, on SQLite 3.54.0).</p>
+<p>LibreFolio writes UTF-8 only: such text means that another program wrote to the database, or that the archive was
+changed.</p>
+<p><strong>What is read.</strong> <code>_refuse_undecodable_text()</code> reads every text value of the copy right after the manifest's counts are
+compared, before the upgrade, so no migration meets it first:</p>
+<ul>
+<li>every table but SQLite's own, unknown ones included;</li>
+<li>every column, generated ones included (<code>table_xinfo</code>: <code>table_info</code> hides them);</li>
+<li>values by storage class (<code>typeof(…) = 'text'</code>): dates and timestamps are text in their <code>DATE</code> and <code>DATETIME</code>
+columns.</li>
+</ul>
+<p><strong>How.</strong> It reads each table by keyset windows of its rowid, 200 000 rows a query. Each column's text values are
+joined by SQLite with a comma and decoded once by a strict <code>text_factory</code> that raises <code>UnicodeDecodeError</code>. The comma,
+a byte of its own, never completes a character split over two values.</p>
+<ul>
+<li>A table without a rowid, or whose columns take all of <code>rowid</code>, <code>_rowid_</code> and <code>oid</code>, is read row by row, in constant
+memory.</li>
+<li>So is the rest of a table whose window SQLite cannot join (texts past its length limit, <code>DataError</code>).</li>
+<li><strong>The cost.</strong> On a 488 MB database (2 million prices, 1 million exchange rates, 200 000 transactions) the scan took
+3.3 s, against 5.5 s for one <code>integrity_check</code> (measured at a normal load).</li>
+</ul>
+<p><strong>The refusal</strong> says <code>The backup's database holds text that is not UTF-8: it cannot be restored</code>, and logs one warning,
+<code>A backup's database holds text that is not UTF-8</code>, with the number of tables (<code>tables</code>). Never a text, its bytes, a
+table or a column name: they are the archive's.</p>
+<h2 id="restore-trusted-schema-copy">🔒 <code>trusted_schema</code> Off on the Copy</h2>
+<p>Every connection to the copy runs <code>PRAGMA trusted_schema=OFF</code> before any other statement. The SQL the schema keeps in
+its tables and indexes (a <code>CHECK</code>, a <code>DEFAULT</code>, a generated column, an index's expression) may then call only the
+functions SQLite marks innocuous.</p>
+<table>
+<thead>
+<tr>
+<th>Connection</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The read of the schema, <code>_refuse_undecodable_text()</code>, <code>_plugin_secrets()</code>, <code>_administrators()</code>, <code>_holds_non_iso_currencies()</code></td>
+<td><code>staging.py</code></td>
+</tr>
+<tr>
+<td><code>describe_database()</code>, which also describes the backup's own snapshot</td>
+<td><code>snapshot.py</code></td>
+</tr>
+<tr>
+<td>The totals' <code>aiosqlite</code> connection</td>
+<td><code>totals.py</code></td>
+</tr>
+<tr>
+<td>The post-migration fixes</td>
+<td><code>run_post_migration_fixes()</code>, <code>db/post_migration/__init__.py</code></td>
+</tr>
+<tr>
+<td>The upgrade</td>
+<td><code>set_sqlite_pragma()</code>, then <code>_schema_untrusted</code> in <code>backend/alembic/env.py</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>The post-migration fixes</strong> are shared code that runs after the refusal. They turn the pragma off first on their own
+connection, on the live database too, where nothing changes, since LibreFolio's schema holds only tables and indexes.
+Their <code>count(*)</code> of each table quotes the name, doubling <code>"</code>, since an archive's tables may be named anything.</p>
+<p><strong>The upgrade</strong> runs <code>alembic upgrade head</code> in a process of its own, stopped after an hour
+(<code>UPGRADE_TIMEOUT_SECONDS</code>).</p>
+<ul>
+<li>On its connections <code>set_sqlite_pragma()</code> turns the pragma off first
+(<a href="#trusted-schema-server"><code>trusted_schema</code> Off in the Server's Engines</a>).</li>
+<li><code>backend/alembic/env.py</code> turns it off again with a <code>connect</code> listener of its own, <code>_schema_untrusted</code>, once the
+dialect has registered <code>regexp</code> and <code>floor</code>. It does so whatever the URL: the copy's, given with
+<code>-x sqlalchemy.url</code>, and the live database's alike.</li>
+</ul>
+<p><strong>Why the upgrade needs it.</strong> SQLAlchemy's SQLite dialects (<code>pysqlite</code>, which <code>aiosqlite</code> inherits; SQLAlchemy 2.1,
+<code>SQLiteDialect_pysqlite.on_connect()</code>) register two Python functions on every connection:</p>
+<ul>
+<li><code>regexp</code> (<code>re.search</code>), behind the <code>REGEXP</code> operator;</li>
+<li><code>floor</code> (<code>math.floor</code>), in place of SQLite's own <code>floor()</code> where the build has one.</li>
+</ul>
+<p>The upgrade runs on such connections. With <code>_schema_untrusted</code>, an insert of the upgrade that needs an archive's
+<code>DEFAULT</code> calling them is refused («unsafe use of …»), and the upgrade fails (<code>upgrade_failed</code>) instead of running
+Python code on the archive's pattern. A <code>CHECK</code> or an index's expression calling <code>regexp</code> is refused there at the
+first statement (<a href="#trusted-schema-server"><code>trusted_schema</code> Off in the Server's Engines</a>).</p>
+<h2 id="restore-refusal-tests">🧪 Tests of the Refusals</h2>
+<ul>
+<li><code>./dev.py test services backup-staging</code> (<code>backend/test_scripts/test_services/test_backup_staging.py</code>, section (l)):<ul>
+<li>a trigger, a recursive view, an <code>fts5</code> virtual table and a comment between the keywords, each refused before
+<code>describe_database()</code> runs; the log with the count and the kinds and no name;</li>
+<li>a disguised row and a row that does not parse, <code>database_damaged</code>;</li>
+<li>the head database, tables and indexes only: a guard for the day a migration adds a trigger or a view;</li>
+<li><code>trusted_schema</code> off first on every connection of a whole check, the post-migration fixes' included;</li>
+<li>a function plain <code>sqlite3</code> lacks, in an index's expression, a generated column and a <code>CHECK</code>, each
+<code>database_damaged</code>; one warning, the function named in no log;</li>
+<li><code>regexp</code> in a generated column and <code>floor</code> in an index, refused at the read of the schema, before anything else
+opens the copy;</li>
+<li>a <code>CHECK</code> on a built-in function, restored as usual; LibreFolio's own index on <code>lower()</code>, read with the stand-ins.</li>
+</ul>
+</li>
+<li><code>./dev.py test db post-migration</code> (<code>backend/test_scripts/test_db/test_post_migration.py</code>): tables named <code>x"y</code> or
+<code>a" WHERE 1 --</code>, counted while a fix runs.</li>
+<li><code>./dev.py test utils dev-cli-db-path</code> (<code>backend/test_scripts/test_utilities/test_dev_cli_db_path.py</code>): the <code>connect</code>
+listener of <code>env.py</code>.</li>
+<li><code>./dev.py test utils backup-cli-restore</code>: the refusal on the command line, with no traceback.</li>
+</ul>
+<h2 id="trusted-schema-server">🔒 <code>trusted_schema</code> Off in the Server's Engines</h2>
+<p><code>set_sqlite_pragma()</code> in <code>backend/app/db/session.py</code> is the <code>connect</code> listener every SQLAlchemy engine of the process
+gets. It is registered on the <code>Engine</code> class, so it holds for each engine, the synchronous one under the async engine
+included. It turns <code>trusted_schema</code> off first, before <code>foreign_keys</code>, WAL and <code>busy_timeout</code>, and ends with
+<code>PRAGMA writable_schema=RESET</code>.</p>
+<p><strong>Why.</strong> The check refuses triggers, views and virtual tables by their kind, but does not read the expressions inside
+tables and indexes. Its plain <code>sqlite3</code> connections never evaluate a <code>DEFAULT</code>, so <code>PRAGMA integrity_check</code> answers
+<code>ok</code>. Without the pragma, an archive whose column has <code>DEFAULT (regexp(…))</code> would pass the check, and in the server
+every insert that omits that column would run SQLAlchemy's Python <code>regexp</code> with the archive's pattern and value,
+through the async engine too.</p>
+<p>The other calls are stopped at the check: an index's expression or a generated column calling such a function at
+<code>describe_database()</code>, a <code>CHECK</code> at the post-migration fixes' <code>integrity_check</code>. Either way the check ends with
+<code>database_damaged</code>, unless an upgrade runs before and fails on the <code>CHECK</code> first (<code>upgrade_failed</code>)
+(<a href="#restore-schema-functions">Functions the Schema Calls</a>).</p>
+<p><strong>Why the reset, last.</strong></p>
+<ul>
+<li>SQLAlchemy calls the listeners registered on a class before those of one engine, so this one runs before the
+dialect's <code>on_connect()</code> registers <code>regexp</code> and <code>floor</code>. Its <code>PRAGMA journal_mode=WAL</code> makes SQLite read the schema
+right then.</li>
+<li>SQLite marks a call as the schema's own only when it finds the function, and checks nothing again later. Read at
+that moment, a <code>CHECK</code> or an index's expression calling <code>regexp</code> would run SQLAlchemy's Python function at each
+insert into its table, <code>trusted_schema</code> off or not.</li>
+<li><code>writable_schema=RESET</code> drops that reading: SQLite reads the schema again at the next statement that needs it, with
+the functions registered and <code>trusted_schema</code> off.</li>
+<li><strong>The cost.</strong> One more read of the schema per new connection; both engines of <code>session.py</code> open a new connection for
+each use (<code>NullPool</code>).</li>
+</ul>
+<p><strong>When SQLite refuses.</strong></p>
+<ul>
+<li>A <code>CHECK</code> or an index's expression calling <code>regexp</code>: at the first statement of the connection that needs the
+schema, a <code>SELECT</code> of another table included (<code>malformed database schema (&lt;object&gt;) - unsafe use of REGEXP()</code>).</li>
+<li>A <code>DEFAULT</code> calling <code>regexp</code> or <code>floor</code>: at the insert that needs it («unsafe use of regexp()»).</li>
+<li>The refusal comes at a statement, never inside the listener.</li>
+</ul>
+<p><strong>Nothing of the app changes.</strong> LibreFolio's own schema calls only the built-in <code>lower()</code> (the index
+<code>ux_users_email_lower</code>, step 6 of migration <code>005_release_1_3_0_schema</code>). The pragma restricts only the SQL the schema
+holds, never top-level SQL.</p>
+<p><strong>In the upgrade's process too.</strong> <code>backend/alembic/env.py</code> imports <code>backend.app.db.base</code>, so the package's
+<code>backend/app/db/__init__.py</code>, which imports <code>session.py</code>. The upgrade's connections get <code>set_sqlite_pragma()</code> as well,
+before <code>_schema_untrusted</code>, which <code>env.py</code> registers on its own engine. With the pragma off first and the schema reset
+last, the rule holds there for a <code>DEFAULT</code>, a <code>CHECK</code> and an index's expression alike.</p>
+<p>Tests: <code>./dev.py test db session-pragmas</code> (<code>backend/test_scripts/test_db/test_session_pragmas.py</code>), through a sync and
+an async engine:</p>
+<ul>
+<li><code>trusted_schema</code> at 0 on two new connections in a row;</li>
+<li>a <code>DEFAULT</code> calling <code>regexp</code> or <code>floor</code> refused at the insert that needs it, nothing written;</li>
+<li>a <code>CHECK</code> calling <code>regexp</code> through <code>REGEXP</code> refused at the first statement of every new connection, a <code>SELECT</code> of
+another table included, both tables left as the archive wrote them;</li>
+<li>guards: <code>foreign_keys</code>, WAL and <code>busy_timeout</code> unchanged; <code>lower()</code>, <code>length()</code> and <code>abs()</code> in the schema; <code>REGEXP</code>,
+<code>regexp_match</code> and <code>floor</code> in a statement's own SQL; the schema at head, migrated under the listener, taking a user
+through the async engine.</li>
+</ul>
+<h2 id="backup-restore-limit">📏 The Restore Limit</h2>
+<p>The upload limit bounds the archive as it travels, compressed. The check unpacks what the manifest declares: those
+sizes equal the zip's headers and the reads stop at them, so nothing unpacks past its declared size. But a small
+archive can declare far more than the disk holds, deflate reaching about 1000:1. <code>LIBREFOLIO_BACKUP_MAX_RESTORE_MB</code>
+caps the declared total.</p>
+<div class="admonition example">
+<p class="admonition-title">A limit of 4000 MB</p>
+<p>In the <code>managed</code> profile the upload limit is 500 MB, so the restore limit is 8 × 500 = 4000 MB. An archive of
+300 MB whose manifest declares 1 200 MB passes; one of 10 MB that declares 5 000 MB is refused before a byte is
+unpacked.</p>
+</div>
+<p><strong>The reader.</strong> <code>backup_max_restore_mb()</code> (<code>config/backup.py</code>, beside the upload limit's), in megabytes, <code>0</code> for no
+limit.</p>
+<ul>
+<li>A value set wins, <code>0</code> included. Anything but a whole number of ASCII digits raises <code>BackupConfigError</code>
+<code>BACKUP_MAX_RESTORE_MB_INVALID</code>.</li>
+<li>Unset or blank: <code>0</code> in the <code>selfhosted</code> profile. In any other, <code>RESTORE_TO_UPLOAD_RATIO</code> (8) times
+<code>backup_max_upload_mb()</code>, <code>0</code> when that is <code>0</code>.</li>
+<li>It then raises what the upload limit raises (<code>BackupConfigError</code>, <code>ProfileDefaultError</code>): it fails closed through the
+upload limit's own entry.</li>
+<li>It has no entry of its own in <code>ENVIRONMENT_PROFILE_DEFAULTS</code> (<a href="../../settings/">Settings</a>): a multiple, it follows a
+provider's own upload limit.</li>
+</ul>
+<p><strong>Why 8.</strong> SQLite databases deflate about 4:1 (measured: the test database 4.1×, a 52 MB synthetic price history
+3.9×); uploads (images, PDF, XLSX) about 1:1. An archive heavy with its database sits near 4×: a ratio of 4 would
+refuse it at the upload limit. 8 leaves it twice its room, and still cuts deflate's worst case by more than 100.</p>
+<p><strong>The check.</strong> <code>stage_archive(..., max_unpacked=)</code> takes the limit in bytes, <code>None</code> for no limit.</p>
+<ul>
+<li><code>_stage</code> adds up the sizes of <code>manifest.files</code> after <code>_checked_entries()</code>, which holds each entry to the manifest,
+and before <code>_check_space()</code>. So a total above the limit is refused first: <code>StagingError</code> <code>unpacked_too_large</code>,
+«Unpacked, the archive is larger than this LibreFolio accepts for a restore».</li>
+<li>Nothing is unpacked, and the stage is removed, as for any refusal.</li>
+<li>A secure archive is decrypted first, about its own size, which the upload limit bounds, then measured the same way.</li>
+<li><code>unpacked_too_large</code> is one of <code>RestoreErrorCode</code> (<code>schemas/backup.py</code>).</li>
+</ul>
+<p><strong>Its callers.</strong></p>
+<ul>
+<li><code>POST /backup/restore/stage</code> reads it with <code>_restore_limit()</code>, as <code>_upload_limit()</code> reads the upload limit. It turns
+megabytes into bytes (× 1024²) and <code>0</code> into <code>None</code>, and passes it through
+<code>restore_jobs.start_check(..., max_unpacked=)</code> and <code>_run_check()</code>.</li>
+<li>A limit the route cannot read is logged as an error and answered <code>503</code> <code>backup_restore_unavailable</code>
+(<a href="../backup-restore/#backup-restore-routes">The Routes</a>).</li>
+<li><code>backup restore</code> reads the same variable in <code>_check_on_a_copy()</code>. A limit it cannot read gives
+<code>❌ &lt;message&gt; (backup_restore_unavailable)</code> and exit <code>1</code> before the check; a refusal gives the usual
+<code>❌ … (unpacked_too_large)</code>. <code>LIBREFOLIO_BACKUP_MAX_RESTORE_MB=0</code> lifts it for one command.</li>
+<li>The startup checks report a limit that cannot be read (<code>backup.restore_limit</code>,
+<a href="../secure-backups-leftovers/#backup-config-checks">Configuration Checks of the Backup</a>).</li>
+</ul>
+<p>Tests: <code>./dev.py test services backup-staging</code> (under, at and over the limit, refused before any byte is written, a
+secure archive, <code>None</code> for no limit) and <code>./dev.py test services backup-checks</code> (the reader in each profile, and its
+check).</p>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../javascripts/mathjax.js"></script>
+<script src="../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../javascripts/app-sync.js"></script>
+<script src="../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../javascripts/home-stats.js"></script>
+</body>
+</html>

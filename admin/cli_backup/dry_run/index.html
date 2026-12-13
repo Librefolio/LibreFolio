@@ -1,0 +1,1046 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/admin/cli_backup/dry_run/">
+<link rel="prev" href="../inspect/">
+<link rel="next" href="../restore/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/admin/cli_backup/dry_run/" hreflang="en">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/it/admin/cli_backup/dry_run/" hreflang="it">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/fr/admin/cli_backup/dry_run/" hreflang="fr">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/es/admin/cli_backup/dry_run/" hreflang="es">
+<link rel="icon" href="../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Try a Restore on a Copy - LibreFolio</title>
+<link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../static/extra.css">
+<link rel="stylesheet" href="../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../javascripts/search-language.js"></script>
+<script src="../../../javascripts/vendor/mermaid/mermaid.min.js"></script>
+<script src="../../../javascripts/mermaid-early.js"></script><link rel="stylesheet" href="../../../stylesheets/diagram-zoom.css">
+<script src="../../../javascripts/diagram-zoom.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "🛠️ Admin Manual",
+      "item": "https://librefolio.github.io/LibreFolio/admin/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "CLI Admin Tools",
+      "item": "https://librefolio.github.io/LibreFolio/admin/cli_tools/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Backups",
+      "item": "https://librefolio.github.io/LibreFolio/admin/cli_backup/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 5,
+      "name": "Try a Restore on a Copy",
+      "item": "https://librefolio.github.io/LibreFolio/admin/cli_backup/dry_run/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#backup-restore-dry-run" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Try a Restore on a Copy
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../it/admin/cli_backup/dry_run/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../fr/admin/cli_backup/dry_run/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../es/admin/cli_backup/dry_run/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../developer/" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+<label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_3">
+<span class="md-nav__icon md-icon"></span>
+🛠️ Admin Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3_2">
+<label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="">
+<span class="md-ellipsis">
+🐳 Deployment &amp; Exposure
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_3_2">
+<span class="md-nav__icon md-icon"></span>
+🐳 Deployment &amp; Exposure
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../host_installation/" class="md-nav__link">
+<span class="md-ellipsis">
+Host Installation
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../docker_advanced/" class="md-nav__link">
+<span class="md-ellipsis">
+Advanced Docker
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../service_exposure/" class="md-nav__link">
+<span class="md-ellipsis">
+Expose Securely
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../connection_checks/" class="md-nav__link">
+<span class="md-ellipsis">
+Check Connection Security
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3_3">
+<label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="">
+<span class="md-ellipsis">
+⚙️ System Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_3_3">
+<span class="md-nav__icon md-icon"></span>
+⚙️ System Configuration
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../configuration/" class="md-nav__link">
+<span class="md-ellipsis">
+Environment Variables
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../email/" class="md-nav__link">
+<span class="md-ellipsis">
+Email
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../settings/" class="md-nav__link">
+<span class="md-ellipsis">
+Global Settings
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../users/" class="md-nav__link">
+<span class="md-ellipsis">
+Users &amp; Invitations
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" checked>
+<label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="">
+<span class="md-ellipsis">
+🧹 Maintenance &amp; Operations
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_3_4">
+<span class="md-nav__icon md-icon"></span>
+🧹 Maintenance &amp; Operations
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4_1" checked>
+<label class="md-nav__link" for="__nav_3_4_1" id="__nav_3_4_1_label" tabindex="0">
+<span class="md-ellipsis">
+CLI Admin Tools
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_4_1_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_3_4_1">
+<span class="md-nav__icon md-icon"></span>
+CLI Admin Tools
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../cli_tools/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../cli_tools/server/" class="md-nav__link">
+<span class="md-ellipsis">
+Start the Server
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../cli_tools/database/" class="md-nav__link">
+<span class="md-ellipsis">
+Maintain the Database
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../cli_tools/email_case_conflict/" class="md-nav__link">
+<span class="md-ellipsis">
+Two Accounts with the Same Email Address
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../cli_tools/post_migration_fixes/" class="md-nav__link">
+<span class="md-ellipsis">
+Post-Migration Fixes
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../cli_tools/currency_codes/" class="md-nav__link">
+<span class="md-ellipsis">
+Currency Codes That Are Not ISO Codes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4_1_7" checked>
+<label class="md-nav__link" for="__nav_3_4_1_7" id="__nav_3_4_1_7_label" tabindex="0">
+<span class="md-ellipsis">
+Backups
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="4" aria-labelledby="__nav_3_4_1_7_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_3_4_1_7">
+<span class="md-nav__icon md-icon"></span>
+Backups
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../create/" class="md-nav__link">
+<span class="md-ellipsis">
+Create an Archive
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../secure/" class="md-nav__link">
+<span class="md-ellipsis">
+A Secure Archive
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../sealed/" class="md-nav__link">
+<span class="md-ellipsis">
+A Sealed Archive
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../inspect/" class="md-nav__link">
+<span class="md-ellipsis">
+Check an Archive
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Try a Restore on a Copy
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Try a Restore on a Copy
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#dry-run-checks" class="md-nav__link">
+<span class="md-ellipsis">
+🔎 What It Checks
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#dry-run-report" class="md-nav__link">
+<span class="md-ellipsis">
+📋 The Report: What Each Line Means
+</span>
+</a>
+<nav class="md-nav" aria-label="📋 The Report: What Each Line Means">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#dry-run-ledger" class="md-nav__link">
+<span class="md-ellipsis">
+⚖️ The Ledger's Control Totals
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#dry-run-warnings" class="md-nav__link">
+<span class="md-ellipsis">
+⚠️ Warnings and Blockers
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#dry-run-good-to-know" class="md-nav__link">
+<span class="md-ellipsis">
+💡 Good to Know
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#dry-run-refusals" class="md-nav__link">
+<span class="md-ellipsis">
+❌ Refusals: What the Codes Mean
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../restore/" class="md-nav__link">
+<span class="md-ellipsis">
+Restore an Archive
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../instance_key/" class="md-nav__link">
+<span class="md-ellipsis">
+Another Installation's Key
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../pending/" class="md-nav__link">
+<span class="md-ellipsis">
+Follow or Cancel a Restore
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../pending_scripts/" class="md-nav__link">
+<span class="md-ellipsis">
+Restore State for Scripts
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../other_installation/" class="md-nav__link">
+<span class="md-ellipsis">
+Use an Archive Elsewhere
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../docker/" class="md-nav__link">
+<span class="md-ellipsis">
+Back Up with Docker
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../backup_restore/" class="md-nav__link">
+<span class="md-ellipsis">
+Backup, Restore &amp; Moving
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../filesystem/" class="md-nav__link">
+<span class="md-ellipsis">
+Filesystem Structure
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../developer/" class="md-nav__link">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#dry-run-checks" class="md-nav__link">
+<span class="md-ellipsis">
+🔎 What It Checks
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#dry-run-report" class="md-nav__link">
+<span class="md-ellipsis">
+📋 The Report: What Each Line Means
+</span>
+</a>
+<nav class="md-nav" aria-label="📋 The Report: What Each Line Means">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#dry-run-ledger" class="md-nav__link">
+<span class="md-ellipsis">
+⚖️ The Ledger's Control Totals
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#dry-run-warnings" class="md-nav__link">
+<span class="md-ellipsis">
+⚠️ Warnings and Blockers
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#dry-run-good-to-know" class="md-nav__link">
+<span class="md-ellipsis">
+💡 Good to Know
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#dry-run-refusals" class="md-nav__link">
+<span class="md-ellipsis">
+❌ Refusals: What the Codes Mean
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="backup-restore-dry-run">🧪 Try a Restore on a Copy</h1>
+<p><strong>Where: terminal of the server, LibreFolio folder</strong> (Docker: <a href="../docker/#backup-docker">inside the container</a>). It works on any installation with a data directory, a new one included: it never uses the instance's database, and the server can keep running.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># Check an archive for a restore, on a copy: the instance stays as it is</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pipenv<span class="w"> </span>run<span class="w"> </span>./dev.py<span class="w"> </span>backup<span class="w"> </span>restore<span class="w"> </span>/mnt/nas/librefolio/librefolio-backup-20261015-121500.zip<span class="w"> </span>--dry-run
+</code></pre></div>
+<p>Result: the archive is unpacked into a copy, <code>.restore/stage/&lt;id&gt;/</code> in the data directory, brought up to date and checked. Then the report says what a restore would do, and the copy is removed.</p>
+<pre class="mermaid"><code>flowchart LR
+    A["Archive"] --&gt; D{"Secure?"}
+    D -- yes --&gt; P["Decrypt&lt;br/&gt;with the password"]
+    D -- no --&gt; C
+    P --&gt; C["Check entries&lt;br/&gt;and space"]
+    C --&gt; U["Unpack&lt;br/&gt;into the copy"]
+    U --&gt; R{"Revision"}
+    R -- same --&gt; V
+    R -- older --&gt; M["Upgrade&lt;br/&gt;the copy"]
+    M --&gt; V["Verify database,&lt;br/&gt;administrators,&lt;br/&gt;secrets, space"]
+    V --&gt; O["Report"]
+    O --&gt; X["Copy removed"]
+    R -- unknown --&gt; F["Refused&lt;br/&gt;with a code"]
+    C -. refused .-&gt; F
+    U -. refused .-&gt; F
+    V -. blocked .-&gt; F</code></pre>
+<p>The diagram's dotted arrows are the reason a dry run is safe: whatever stops the check, it stops on the copy, and the instance is never touched.</p>
+<ul>
+<li>✅ It ends with <code>✅ The archive can be restored. Dry run: the instance was left as it is, and the copy removed.</code>, exit code <code>0</code>.</li>
+<li>❌ Exit code <code>1</code> when the archive is refused or the restore blocked: one line with a code in parentheses, such as <code>❌ The file is not a LibreFolio backup (not_a_backup)</code>. Nothing of the copy is left (<a href="#dry-run-refusals">the codes</a>).</li>
+<li>♻️ Without <code>--dry-run</code>, the same check is the first half of a restore: <a href="../restore/#backup-restore">Restore an Archive</a>.</li>
+<li>🔐 A <a href="../secure/#backup-secure">secure archive</a> asks the password first, as <code>inspect</code> does, and is decrypted into the copy as <code>.restore/stage/&lt;id&gt;/archive.zip</code>, removed once unpacked.</li>
+<li>🧹 A check interrupted abruptly leaves that archive, or its part <code>archive.zip.part</code>: the next start of LibreFolio removes it.</li>
+</ul>
+<hr />
+<h2 id="dry-run-checks">🔎 What It Checks</h2>
+<p>Seven steps, stopping at the first one that refuses the archive. The terminal shows the phase: <code>… decrypting</code> for a secure archive, <code>… checking</code>, <code>… unpacking</code>, <code>… upgrading</code>, <code>… verifying</code>.</p>
+<ol>
+<li><strong>A LibreFolio archive</strong>, with its <code>manifest.json</code>: a data directory zipped by hand is not one. Before a byte is written, every entry is listed by the manifest (or announced, for the instance key) and has the manifest's size.<ul>
+<li>Each entry is a plain file: not a folder, a link or an encrypted entry.</li>
+<li>Each name is unique, even ignoring upper and lower case.</li>
+<li>The whole fits in the free space.</li>
+</ul>
+</li>
+<li><strong>Unpacked</strong>: every entry goes into a new file of the copy, never through a link nor over another file, and its SHA-256 is compared with the manifest. The schema of the database is read without running any of it: a trigger, a view or a virtual table, which LibreFolio never creates, refuses the archive (<code>database_foreign_objects</code>).</li>
+<li>
+<p><strong>The revision decides</strong>: the migration (Alembic) revision, from the manifest and confirmed by the database.</p>
+<ul>
+<li>the same as this LibreFolio's: restored as it is;</li>
+<li>older: the copy is upgraded to this LibreFolio's revision, in a separate process, stopped after an hour;</li>
+<li>unknown, most likely newer: <code>revision_unknown</code>. Update LibreFolio first: a database is never downgraded.</li>
+</ul>
+<p>Then the <a href="../../cli_tools/post_migration_fixes/#post-migration-fixes">post-migration fixes</a> run on the copy, as at every start.</p>
+</li>
+<li>
+<p><strong>Checked before and after</strong>: before the upgrade, the copy passes SQLite's integrity check, holds exactly the rows the manifest counted, and no text that is not UTF-8 (LibreFolio writes none, and the server could not read it). After the upgrade, it passes the integrity check again.</p>
+<ul>
+<li>Rows changed by a migration and broken references (foreign keys), kept as they are, are warnings, not refusals.</li>
+</ul>
+</li>
+<li><strong>Administrators</strong>: without an active administrator in the backup, the restore is blocked: nobody could manage the instance afterwards.</li>
+<li>
+<p><strong>Saved secrets</strong>: the instance keeps its own <a href="../../configuration_secrets/instance_key/#instance-key">instance key</a>. The saved plugin secrets, such as the API key of a data source, are re-encrypted on the copy with it when their key is known:</p>
+<ul>
+<li>the archive holds the key that encrypted them, or</li>
+<li>you give it with <code>--instance-key-file</code> (<a href="../instance_key/#backup-restore-instance-key">The Instance Key of Another Installation</a>).</li>
+</ul>
+<p>The others are counted, to enter again after the restore. A copy without secrets does not even read this instance's key.</p>
+</li>
+<li>
+<p><strong>Space limit</strong>: when the instance has a space limit and the data after the restore (the copy's database and files, plus what stays) would pass it, the restore is blocked. Raise the limit for the command with <code>LIBREFOLIO_STORAGE_LIMIT_MB</code> (<code>0</code> for no limit), or in <strong>Files › Advanced</strong>.</p>
+</li>
+</ol>
+<hr />
+<h2 id="dry-run-report">📋 The Report: What Each Line Means</h2>
+<ul>
+<li>📦 Who made the archive and when (<code>Made by LibreFolio &lt;version&gt; (&lt;how&gt;) on &lt;date&gt; UTC</code>), and what a restore does with the database: <code>this LibreFolio's own: restored as it is</code>, or <code>upgraded on the copy to &lt;revision&gt; (&lt;n&gt; migrations)</code>, then each migration with the first line of its description.</li>
+<li>🩹 The post-migration fixes that changed something on the copy, if any.</li>
+<li>🔢 Rows, tables and size of the database, then the tables whose rows changed with the upgrade, as <code>&lt;table&gt; (&lt;before&gt; → &lt;after&gt;)</code>, with <code>—</code> for a table that did not exist.</li>
+<li>📁 Number and size of the files, and <code>Secure backup: decrypted with its password</code> for a secure archive.</li>
+<li>🗝️ The instance key: <code>Instance key: included</code> or <code>Instance key: not included</code>, or <code>Instance key: not included; given with --instance-key-file</code> with that option.</li>
+<li>🔑 The saved keys of the data providers: <code>Saved provider keys: &lt;n&gt; re-encrypted with this instance's key</code>. Those the archive's key, or the key given, did not read, or all of them when there is no key: <code>⚠️ &lt;n&gt; saved provider keys cannot be read with this instance's key: enter them again after the restore</code>.</li>
+<li>👑 The administrators, and what a restore will mean for everyone: <code>After a restore you sign in with one of them, with the password of then; every session open now ends.</code> and <code>Invitations and links sent before the restore will have expired: send them again if needed.</code></li>
+</ul>
+<h3 id="dry-run-ledger">⚖️ The Ledger's Control Totals</h3>
+<p>The cash of every broker in each currency and the quantity of every position, from the transactions alone, with no price, exchange rate, cost or date. They are recorded in the manifest at creation, and read again on the copy once it is up to date. A difference is a warning, never a refusal: a migration may correct data.</p>
+<table>
+<thead>
+<tr>
+<th>Line</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Ledger totals: the same as when the backup was made</code></td>
+<td>Nothing changed</td>
+</tr>
+<tr>
+<td><code>⚠️ Ledger totals differ from the backup's (&lt;n&gt; lines):</code></td>
+<td>The lines that differ follow, cash first, at most 20; <code>… and &lt;n&gt; more</code> counts those left out</td>
+</tr>
+<tr>
+<td><code>Ledger totals: not recorded in this archive</code></td>
+<td>An archive made without them, or whose totals could not be read at creation</td>
+</tr>
+<tr>
+<td><code>Ledger totals: recorded by another version of the method, not compared</code></td>
+<td>The two methods cannot be compared</td>
+</tr>
+<tr>
+<td><code>⚠️ Ledger totals: could not be read on the copy</code></td>
+<td>The copy's totals could not be computed</td>
+</tr>
+</tbody>
+</table>
+<p>Each line that differs reads <code>broker &lt;id&gt;, &lt;currency&gt; cash: &lt;before&gt; → &lt;after&gt;</code> or <code>broker &lt;id&gt;, asset &lt;id&gt; quantity: &lt;before&gt; → &lt;after&gt;</code>: the backup's amount before the arrow, the copy's after it, <code>—</code> for zero. The numbers are those of the addresses <code>/brokers/&lt;id&gt;</code> and <code>/assets/&lt;id&gt;</code> in the app: compare the lines with the instance the backup comes from.</p>
+<div class="admonition example">
+<p class="admonition-title">A line that differs</p>
+<p><code>broker 3, EUR cash: 1000.00 → 950.00</code>: on the backup, broker 3 held 1,000.00 EUR of cash; on the up-to-date copy it holds 950.00 EUR. A transaction of 50.00 EUR is missing or was changed between the two.</p>
+</div>
+<h3 id="dry-run-warnings">⚠️ Warnings and Blockers</h3>
+<p>The warnings let the restore go on:</p>
+<ul>
+<li><code>The upgrade changed the rows of some tables (listed above)</code></li>
+<li><code>The backup's database has broken references: they are kept as they are</code></li>
+<li><code>The upgrade added broken references to the copy</code></li>
+<li><code>The ledger's totals differ from those the backup recorded (listed above)</code></li>
+<li><code>The ledger's totals could not be read on the copy</code></li>
+<li><code>Some currency codes in the backup are not ISO 4217 codes, names or numbers an earlier version saved: an edit of their rows is refused until they are corrected (./dev.py db currencies lists them after the restore)</code>, as <a href="../../cli_tools/currency_codes/#currency-codes">Currency Codes That Are Not ISO Codes</a> explains.</li>
+</ul>
+<p>👥 A backup with more active accounts than <code>LIBREFOLIO_MAX_USERS</code> allows adds one line, once, with no names nor addresses: <code>⚠️ The backup holds &lt;n&gt; active accounts; this instance accepts &lt;m&gt; (LIBREFOLIO_MAX_USERS): at the first sign-in the administrator chooses who keeps access, the others are deactivated (not deleted)</code>.</p>
+<p>This line only informs: <code>backup restore --yes</code> confirms and <code>--dry-run</code> exits with <code>0</code>, as for any backup.</p>
+<p>The blockers stop the restore:</p>
+<ul>
+<li><code>❌ The backup has no active administrator: after a restore nobody could manage the instance</code>;</li>
+<li><code>❌ The data after the restore would take &lt;size&gt;, past the space limit of &lt;n&gt; MB: set LIBREFOLIO_STORAGE_LIMIT_MB to at least &lt;m&gt; for this command (0 for no limit), or raise the limit in Files › Advanced, and check again</code>, with <code>; the disk also needs at least &lt;size&gt; more free</code> when the disk is short too.</li>
+</ul>
+<hr />
+<h2 id="dry-run-good-to-know">💡 Good to Know</h2>
+<ul>
+<li>💽 The copy needs free space on the disk of the data directory: the unpacked content of the archive, plus twice its database for the upgrade, plus 64 MB (<code>backup inspect</code> shows those sizes). The archive is read where it is, never copied.</li>
+<li>🔐 A secure archive also needs room for the decrypted archive, about its own size, until it is unpacked.</li>
+<li>⛔ Not enough space → the check stops before unpacking, with the bytes needed (<code>no_space</code>); a disk that fills up during the check stops it too.</li>
+<li>
+<p>📦 An archive that unpacks past <code>LIBREFOLIO_BACKUP_MAX_RESTORE_MB</code> is refused with <code>unpacked_too_large</code>, before anything is unpacked: <a href="../../backup_restore/restore_limits/#restore-size-limit">Limit the Unpacked Size</a>. To lift the limit for one command, put <code>LIBREFOLIO_BACKUP_MAX_RESTORE_MB=0</code> in front of it:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Host</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nv">LIBREFOLIO_BACKUP_MAX_RESTORE_MB</span><span class="o">=</span><span class="m">0</span><span class="w"> </span>pipenv<span class="w"> </span>run<span class="w"> </span>./dev.py<span class="w"> </span>backup<span class="w"> </span>restore<span class="w"> </span>&lt;archive&gt;
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># Docker</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-e<span class="w"> </span><span class="nv">LIBREFOLIO_BACKUP_MAX_RESTORE_MB</span><span class="o">=</span><span class="m">0</span><span class="w"> </span>librefolio<span class="w"> </span>python<span class="w"> </span>dev.py<span class="w"> </span>backup<span class="w"> </span>restore<span class="w"> </span>&lt;archive&gt;
+</code></pre></div>
+<p>An unreadable limit stops the command before <code>🔎 Checking … on a copy</code>, exit code <code>1</code>: <code>❌ LIBREFOLIO_BACKUP_MAX_RESTORE_MB: expected a whole number of megabytes, 0 for no limit (backup_restore_unavailable)</code>.</p>
+</li>
+<li>
+<p>🚦 One archive at a time: with another check running, <code>❌ Another archive is being checked (from the web interface or another command): try again when it ends</code>.</p>
+</li>
+<li>🆕 Only the data directory is needed, otherwise <code>❌ No data directory at &lt;path&gt;</code>. As with <code>-o</code>, a relative path starts at the project root.</li>
+<li>🔗 Keep <code>.restore/</code> and <code>.restore/stage/</code> real folders: a link, or a file, in their place → <code>❌ &lt;path&gt; is not a plain folder (a link, or a file): the copy is made in a folder of the data directory</code>.</li>
+</ul>
+<hr />
+<h2 id="dry-run-refusals">❌ Refusals: What the Codes Mean</h2>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Why the archive is refused</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>not_a_backup</code></td>
+<td>Not a zip, or a zip without the manifest LibreFolio writes, such as a data directory zipped by hand</td>
+</tr>
+<tr>
+<td><code>password_required</code></td>
+<td>A secure archive, and no password: no terminal to ask on, and neither <code>--password-file</code> nor <code>--password-stdin</code></td>
+</tr>
+<tr>
+<td><code>wrong_password</code></td>
+<td>The password does not open the secure archive: not the one it was made with, or the start of the file was changed</td>
+</tr>
+<tr>
+<td><code>envelope_damaged</code></td>
+<td>The secure archive is damaged, cut short, or was changed after it was made</td>
+</tr>
+<tr>
+<td><code>envelope_unsupported</code></td>
+<td>The secure archive comes from a newer LibreFolio, or asks for settings this one does not accept: update LibreFolio first</td>
+</tr>
+<tr>
+<td><code>instance_key_unreadable</code>, <code>instance_key_invalid</code></td>
+<td>The file given with <code>--instance-key-file</code> cannot give the key, or the key is shorter than 32 characters: <a href="../instance_key/#backup-restore-instance-key">The Instance Key of Another Installation</a></td>
+</tr>
+<tr>
+<td><code>archive_unreadable</code>, <code>archive_damaged</code></td>
+<td>The file cannot be read, or the zip is damaged</td>
+</tr>
+<tr>
+<td><code>manifest_newer_format</code></td>
+<td>The archive format is newer than this LibreFolio reads: update LibreFolio first</td>
+</tr>
+<tr>
+<td><code>manifest_invalid</code>, <code>manifest_unreadable</code>, <code>manifest_too_large</code></td>
+<td>The manifest is damaged or not valid</td>
+</tr>
+<tr>
+<td><code>unexpected_entry</code>, <code>missing_entry</code></td>
+<td>The archive holds an entry the manifest does not list, or lacks entries it lists; for the instance key, an entry the manifest does not announce, or one it announces and the archive lacks</td>
+</tr>
+<tr>
+<td><code>duplicate_entry</code></td>
+<td>An entry appears twice, even when only the case of its name changes, or stands where the folder of another entry must be</td>
+</tr>
+<tr>
+<td><code>not_a_file</code>, <code>encrypted_entry</code>, <code>unsupported_entry</code></td>
+<td>An entry is a folder or a link, is encrypted, or uses a compression LibreFolio does not write</td>
+</tr>
+<tr>
+<td><code>too_many_entries</code></td>
+<td>The archive holds more than 500,000 entries</td>
+</tr>
+<tr>
+<td><code>checksum_mismatch</code></td>
+<td>An entry's size or SHA-256 differs from the manifest: the archive is damaged or was changed</td>
+</tr>
+<tr>
+<td><code>unpacked_too_large</code></td>
+<td>Unpacked, the archive would exceed what this installation accepts for a restore, from the manifest's sizes: <code>LIBREFOLIO_BACKUP_MAX_RESTORE_MB</code>. Nothing is unpacked</td>
+</tr>
+<tr>
+<td><code>no_space</code></td>
+<td>Not enough free space for the copy</td>
+</tr>
+<tr>
+<td><code>stage_failed</code></td>
+<td>The copy could not be written: the error printed just above gives the cause</td>
+</tr>
+<tr>
+<td><code>database_damaged</code></td>
+<td>The backup's database fails SQLite's integrity check, before or after the upgrade, SQLite cannot read its schema, or it holds text that is not UTF-8 (another program wrote to it, or it was changed)</td>
+</tr>
+<tr>
+<td><code>database_foreign_objects</code></td>
+<td>The backup's database holds a trigger, a view or a virtual table, which LibreFolio never creates: it was not made by LibreFolio, or was changed. Use another backup</td>
+</tr>
+<tr>
+<td><code>manifest_mismatch</code></td>
+<td>The backup's database is not the one its manifest describes</td>
+</tr>
+<tr>
+<td><code>revision_missing</code></td>
+<td>The backup's database records no migration revision</td>
+</tr>
+<tr>
+<td><code>revision_unknown</code></td>
+<td>The backup comes from a newer LibreFolio, or not from this one: update LibreFolio, then check it again</td>
+</tr>
+<tr>
+<td><code>upgrade_failed</code></td>
+<td>The upgrade of the copy failed or lasted more than an hour (the error printed just above gives the cause), or did not reach this LibreFolio's revision</td>
+</tr>
+<tr>
+<td><code>post_migration_failed</code></td>
+<td>A post-migration fix failed on the copy: the error printed just above gives the cause</td>
+</tr>
+<tr>
+<td><code>head_unknown</code></td>
+<td>This LibreFolio cannot read its own migration scripts</td>
+</tr>
+</tbody>
+</table>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../javascripts/mathjax.js"></script>
+<script src="../../../javascripts/lib-loader.js"></script>
+<script src="../../../javascripts/dashboard-check.js"></script>
+<script src="../../../javascripts/app-sync.js"></script>
+<script src="../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../javascripts/moved-anchors.js"></script>
+<script src="../../../javascripts/bmc-widget.js"></script>
+<script src="../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../javascripts/home-stats.js"></script>
+</body>
+</html>

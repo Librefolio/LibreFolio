@@ -1,0 +1,1191 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/frontend/components/features/risk-lab/lab-sections/">
+<link rel="prev" href="../lab-selection/">
+<link rel="next" href="../dashboard-risk-tab/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/frontend/components/features/risk-lab/lab-sections/" hreflang="en">
+<link rel="icon" href="../../../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Lab Sections - LibreFolio</title>
+<link rel="stylesheet" href="../../../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../../../javascripts/search-language.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "🎨 Frontend Development",
+      "item": "https://librefolio.github.io/LibreFolio/developer/frontend/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "🧩 Components",
+      "item": "https://librefolio.github.io/LibreFolio/developer/frontend/components/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 5,
+      "name": "🛡️ Risk UI",
+      "item": "https://librefolio.github.io/LibreFolio/developer/frontend/components/features/risk-lab/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 6,
+      "name": "Lab Sections",
+      "item": "https://librefolio.github.io/LibreFolio/developer/frontend/components/features/risk-lab/lab-sections/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#lab-sections" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../../../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Lab Sections
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../../it/developer/frontend/components/features/risk-lab/lab-sections/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../../fr/developer/frontend/components/features/risk-lab/lab-sections/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../../es/developer/frontend/components/features/risk-lab/lab-sections/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../../../../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_4">
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../architecture/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../architecture/patterns/async/" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../architecture/security/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../architecture/database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_5">
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../../api/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../../api/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../../api/curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_6">
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../backend/transactions/service/" class="md-nav__link">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../backend/assets/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../backend/fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../backend/scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../backend/email/" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../backend/financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../backend/risk/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../backend/pac_allocator/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7" checked>
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../state/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7_4" checked>
+<label class="md-nav__link" for="__nav_5_7_4" id="__nav_5_7_4_label" tabindex="0">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_7_4_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_7_4">
+<span class="md-nav__icon md-icon"></span>
+🎨 Design System &amp; UI
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../styling/" class="md-nav__link">
+<span class="md-ellipsis">
+Styling
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../designer-lab/" class="md-nav__link">
+<span class="md-ellipsis">
+Designer Lab
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7_4_3" checked>
+<label class="md-nav__link" for="__nav_5_7_4_3" id="__nav_5_7_4_3_label" tabindex="0">
+<span class="md-ellipsis">
+🧩 Components
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="4" aria-labelledby="__nav_5_7_4_3_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_7_4_3">
+<span class="md-nav__icon md-icon"></span>
+🧩 Components
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../core-ui/" class="md-nav__link">
+<span class="md-ellipsis">
+🏗️ Core UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../transaction-form/" class="md-nav__link">
+<span class="md-ellipsis">
+📝 Transaction Form
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../import-wizard/" class="md-nav__link">
+<span class="md-ellipsis">
+📥 Import Wizard
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../asset-identity/" class="md-nav__link">
+<span class="md-ellipsis">
+Asset Identity
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../auth/" class="md-nav__link">
+<span class="md-ellipsis">
+🔐 Authentication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../settings/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Settings
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../live-ticker/" class="md-nav__link">
+<span class="md-ellipsis">
+📡 Live Prices
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../lots-analysis/" class="md-nav__link">
+<span class="md-ellipsis">
+🔬 Lots Analysis
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7_4_3_10" checked>
+<label class="md-nav__link" for="__nav_5_7_4_3_10" id="__nav_5_7_4_3_10_label" tabindex="0">
+<span class="md-ellipsis">
+🛡️ Risk UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="5" aria-labelledby="__nav_5_7_4_3_10_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_7_4_3_10">
+<span class="md-nav__icon md-icon"></span>
+🛡️ Risk UI
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../lab-selection/" class="md-nav__link">
+<span class="md-ellipsis">
+Lab Selection
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Lab Sections
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Lab Sections
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#correlation-section" class="md-nav__link">
+<span class="md-ellipsis">
+🕸️ Correlation Section
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#loss-table" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Loss Table (L1°)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#move-table" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Move Table
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#risk-return" class="md-nav__link">
+<span class="md-ellipsis">
+⚖️ Risk and Return (L3°)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#replay" class="md-nav__link">
+<span class="md-ellipsis">
+⏮️ Replay (L4°)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#notices" class="md-nav__link">
+<span class="md-ellipsis">
+🚩 Notices and Frames
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../dashboard-risk-tab/" class="md-nav__link">
+<span class="md-ellipsis">
+Dashboard Risk Tab
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../charts/" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Charts &amp; Animations
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../brokers/" class="md-nav__link">
+<span class="md-ellipsis">
+🏦 Brokers
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../i18n/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_9">
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../docs/translation-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../docs/release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#correlation-section" class="md-nav__link">
+<span class="md-ellipsis">
+🕸️ Correlation Section
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#loss-table" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Loss Table (L1°)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#move-table" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Move Table
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#risk-return" class="md-nav__link">
+<span class="md-ellipsis">
+⚖️ Risk and Return (L3°)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#replay" class="md-nav__link">
+<span class="md-ellipsis">
+⏮️ Replay (L4°)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#notices" class="md-nav__link">
+<span class="md-ellipsis">
+🚩 Notices and Frames
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="lab-sections">🕸️ Lab: Sections</h1>
+<p>How each section of the Correlation lab draws and discloses its results. What each section asks for, and the shared
+window, are in <a href="../lab-selection/#requests">Lab: Selection and Requests</a>.</p>
+<p>Paths are relative to <code>frontend/src/lib/features/risk/</code> unless stated otherwise.</p>
+<hr />
+<h2 id="correlation-section">🕸️ Correlation Section</h2>
+<ul>
+<li><strong>Triangle.</strong> Only the strict lower triangle is drawn: the first asset has no row and the last has no column
+(<code>lowerTrianglePoints()</code> in <code>correlationHelpers.ts</code>). Fewer than two assets draw nothing.</li>
+<li>A cell prints ρ with two decimals. The tooltip gives ρ with three, its band, the observations and coverage of the
+pair, and each asset's three largest sectors and countries plus a folded rest. The colour scale runs red at −1,
+neutral at 0 and blue at +1.</li>
+<li><strong>Bands.</strong> <code>correlationBand()</code>: <code>high</code> above 0.7, <code>inverse</code> at −0.3 or below; <code>near-identical</code> at 0.9 or above
+(<code>NEAR_IDENTICAL</code>).</li>
+<li><strong>Lists.</strong> <code>topPairs()</code> lists only <code>high</code> pairs (<em>The most alike</em>) and <code>inverse</code> pairs (<em>The ones that offset</em>), five
+each. Past <code>PAIR_LIST_THRESHOLD</code> (20) assets it lists eight, and the lists move ahead of the matrix on <code>lg</code> screens.</li>
+<li>The <em>opposite</em> tag starts at <code>OPPOSITE = −0.7</code> (<code>CorrelationPairsList.svelte</code>); a pair's colour follows the
+heatmap's polarity. A click on a listed pair reveals, highlights and opens its cell, and a second click closes it
+(<code>selectPair()</code>, <code>CorrelationHeatmap.svelte</code>).</li>
+<li><strong>Orderings.</strong> <code>similarity</code>, the default, is <code>clusterOrder()</code>: average-linkage clustering on <code>1 − |ρ|</code>, a missing
+pair at distance 1, ties broken by position. <code>type</code> follows the asset-type menu order, then the name. <code>name</code> sorts by
+name.</li>
+<li><code>sector</code> and <code>region</code> use <code>dominantExposure()</code>: the key holding at least <code>DOMINANT_SHARE</code> (0.5) of the classified
+weight, <em>Other</em> left out. <code>exposureOrder()</code> then sorts named groups, <em>Diversified</em>, <em>Other</em> only and <em>Unclassified</em>.</li>
+<li><strong>Offered is not available.</strong> All five modes are drawn always, in that order (<code>MODES</code>). One without its data is
+offered but unavailable: <code>aria-disabled</code>, not <code>disabled</code>, so its reason opens on a click or Enter. It carries a
+stable <code>data-disabled-reason</code> (<code>loading</code>, <code>failed</code>, <code>no-data</code>) taken from the read's state (<code>metadataStatus</code>).</li>
+<li>A chosen mode whose data goes away stops ordering the matrix (the caller's ordering is drawn and pressed) and
+applies again when the data returns. A type counts only when an asset has one.</li>
+<li>The sector and country distributions come from one bulk <code>GET /api/v1/assets?asset_ids=…</code> (<code>loadMatrixMetadata</code>),
+whose factory publishes <code>status</code> (<code>loading</code>, <code>ready</code>, <code>failed</code>) beside the three maps.</li>
+<li><strong>Badge rows.</strong> Type, sector and region, in the order of the buttons: each group once with its count, in the order
+its ordering draws it (<code>typeOrder</code>, <code>exposureOrder</code>). An asset type shows its PNG icon, an asset without a type is
+<em>Unclassified</em>. A row too narrow folds to icon and count.</li>
+</ul>
+<hr />
+<h2 id="loss-table">📉 Loss Table (L1°)</h2>
+<ul>
+<li><strong>Columns by horizon</strong>: Bad day, Bad month, Worst fall (with its <code>lasted N d</code> line), Below peak now, Rise to peak
+(<code>AssetSetLossComparisonSection.svelte</code>). The order is the point: a one-day loss printed beside a multi-year drawdown
+must not read as something to add up.</li>
+<li><strong>Signs.</strong> The VaR/CVaR contract is positive and the drawdown contract negative. Both are drawn as falls with U+2212
+(<code>fall()</code>) and sorted as drawn (<code>drawnLoss()</code>), an unmeasured cell last. Every loss uses one red: no per-asset
+colour, no ranking.</li>
+<li><strong>Rows.</strong> Rows come from the selected ids, so every analysed asset has one, and a blank is a dash whose tooltip
+explains it (<code>figureCell()</code>, <code>assetSetTable.ts</code>).</li>
+<li><strong>Widths.</strong> Each figure column opens at its title's measured width, which is also its minimum (<code>titleWidth()</code> in the
+section, over <code>headerWidth()</code> of <code>riskReturnLevel.ts</code>).</li>
+<li><strong>Mixed outcomes.</strong> <code>asset_set_drawdown</code> needs 2 observations and every other per-asset analytic 20. So on a short
+window L1°'s request returns the drawdown <code>ok</code> beside the two VaR instances and the move KPI <code>unavailable</code> (floors in
+<a href="../../../../../backend/risk/architecture/plugin_contract/#analytics">The Analytics</a>).</li>
+</ul>
+<hr />
+<h2 id="move-table">📈 Move Table</h2>
+<p><em>How did each one move?</em> sits between L1° and L3° and is L1°'s positive twin. <code>AssetSetMoveComparisonSection.svelte</code>
+draws it with the same <code>DataTable</code>, the same <code>figureCell()</code> and the same title-width rule.</p>
+<ul>
+<li><strong>One request, one calendar.</strong> It sends nothing of its own: <code>buildBaseAnalytics()</code> adds an <code>asset_set_kpi</code> under
+<code>ASSET_SET_MOVE_KPI_INSTANCE</code> (<code>base-historical-asset_set_kpi-move</code>) to L1°'s request, only when the paid levels are
+off — the case of <code>lossController</code>. When one request carries both levels, the KPI already in it is on that calendar.</li>
+<li>The table also reads the 30-day <code>asset_set_var</code>'s <code>best_horizon</code> and <code>asset_set_drawdown</code>'s <code>largest_rally*</code> and
+<code>average_drawdown</code> fields from the same request. So a row never mixes two calendars, and the benchmark, which joins
+only L3°'s request, never moves it.</li>
+<li><strong>Rows.</strong> <code>buildAssetSetMoveRows()</code> (<code>assetSetLevels.ts</code>) builds one row per selected id, in the selection's order.
+Each row's figures come from <code>readMoveFigures()</code> (<code>moveFigures.ts</code>), the reading the Dashboard's <em>How does it move?</em>
+block shares, so a field means the same figure on both.</li>
+<li><strong>Columns</strong>: Best day, Best 30 days, Largest rally (dates and <code>lasted N d</code>), Gains / losses (Omega, drawn <code>1.22×</code>),
+Positive days, Semi-dev. A rally of 0 is a measured <code>0.0%</code> with no dates.</li>
+<li>Four <code>hiddenByDefault</code> columns are reached through the <code>ColumnVisibilityToggle</code> in the frame's header: Average day ±,
+Positive streak, Below peak, avg. (<code>asset_set_drawdown</code>'s <code>average_drawdown</code>, ≤ 0; a never-fallen asset prints
+<code>0.0%</code>) and Extreme days (the KPI's <code>extreme_day_ratio</code>, kurtosis / 3, drawn <code>2.4×</code>).</li>
+<li><strong>Signs.</strong> A return is drawn signed with U+2212, in the gain tone above zero and the loss tone below
+(<code>SIGN_TEXT.riskTable</code>): the best 30 days of an asset that only fell are negative. An exact zero has no sign and no
+tone (<code>0.0%</code>). Every text a cell draws goes through <code>escapeHtml</code>.</li>
+<li><strong>Blank reasons.</strong> <code>MOVE_BLANK_REASONS</code> (<code>moveFigures.ts</code>) maps the KPI's warnings that name assets in
+<code>details.asset_ids</code> to columns, as below. The dash's tooltip then shows the singular <code>risk.warnings.&lt;code&gt;</code>; any
+other blank shows <code>risk.assetSet.levels.blankNote</code>.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Warning</th>
+<th>Blank columns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>best_realization_undefined</code></td>
+<td>Best day, Average day ± (<code>meanUp</code>), Positive streak</td>
+</tr>
+<tr>
+<td><code>average_loss_undefined</code></td>
+<td><code>meanDown</code></td>
+</tr>
+<tr>
+<td><code>omega_undefined</code></td>
+<td>Gains / losses</td>
+</tr>
+<tr>
+<td><code>extreme_day_ratio_undefined</code></td>
+<td>Extreme days</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Average day ± is one cell over <code>meanUp ?? meanDown</code>: it is blank only when both halves are. A single missing half is
+an inline dash in a measured cell that still carries the tooltip, worded from the reasons of its blank halves
+(<code>blankHalves</code>), or the blank note when the backend named none.</li>
+<li><strong>Frame.</strong> Its amber alert covers only the move KPI (<code>degradedResults([moveKpi], MOVE_LABELS)</code>): a missing 30-day
+VaR or drawdown is already said under L1°. Its calculation details read the KPI, the 30-day VaR and the drawdown.</li>
+<li>It shares L1°'s loading, error, discarded and <strong>Retry</strong> states, because it shares L1°'s controller.</li>
+</ul>
+<hr />
+<h2 id="risk-return">⚖️ Risk and Return (L3°)</h2>
+<ul>
+<li><strong>Shared level.</strong> <code>RiskReturnLevel.svelte</code> also renders the portfolio's L3. The lab declares
+<code>capabilities={{ratios: true, benchmark: benchmarkApplies}}</code> and no weight (<code>AssetSetRiskReturnSection.svelte</code>), so
+Beta and Correlation exist only with a measured benchmark.</li>
+<li><strong>Benchmark row.</strong> <code>withBenchmarkRow()</code> (<code>assetSetLevels.ts</code>) adds a <code>ref-&lt;id&gt;</code> row for a benchmark outside the
+selection; a selected benchmark keeps its own row. <code>referenceRowsFirst()</code> (<code>riskReturnLevel.ts</code>) opens the table with
+it.</li>
+<li><strong>Chart and line.</strong> The chart needs two placeable points. <code>capitalMarketLineAnchor()</code>
+(<code>frontend/src/lib/components/charts/scatterChartHelpers.ts</code>) anchors the line on a benchmark with positive
+volatility, else on the portfolio, which a selection never has: no benchmark, no line.</li>
+<li>The notes come from <code>riskReturnNotes()</code> (<code>riskReturnLevel.ts</code>): <code>above</code> and <code>line</code> only with a line, <code>return</code> and
+<code>priceOnly</code> always.</li>
+<li>The line starts at the rate the answers were charged (<code>usedRiskFreeRate()</code> of the comparison, else of the KPI:
+<code>metadata.risk_free.annual_rate</code>), never at the field's value. Sharpe's and Sortino's helps take their <code>…WithRate</code>
+sisters when that rate is not 0.</li>
+<li><strong>Period line.</strong> <code>assetSetCalculationWindow()</code> (<code>assetSetLevels.ts</code>) reads the first result with metadata — from
+<code>end − calendar_days + 1</code> to <code>end</code>. It sets <code>narrowed</code> when that start is more than <code>NARROWED_AFTER_DAYS</code> (7) after
+the toolbar's start, or that end more than 7 days before the toolbar's end.</li>
+<li>The length is spelled in calendar units by <code>calendarLength()</code>.</li>
+<li><strong>Selection.</strong> Rows and dots share the table's single selection. A selected asset's dot is drawn larger in the
+selection green, while the benchmark keeps its colour (<code>scatterChartHelpers.ts</code>).</li>
+</ul>
+<hr />
+<h2 id="replay">⏮️ Replay (L4°)</h2>
+<ul>
+<li><strong>One rung.</strong> <code>AssetSetReplaySection.svelte</code> hands <code>L4WhatIf</code> the <code>replay</code> snippet only: no hypothetical shock and
+no simulation on an unweighted scope. The frame is <code>collapsible</code>, loads the scenario catalogue on first open, and
+passes <code>showMoney={false}</code>.</li>
+<li><strong>Controls.</strong> <code>L4Replay.svelte</code> puts <em>No preset</em> first. A preset sets the dates; a quick range or a typed date drops
+the preset; both reset the answer. The quick ranges exclude <code>MAX</code>.</li>
+<li>The composition total is withheld when <code>portfolio_return</code> is null, as it is on every unweighted scope.
+<code>TornadoChart</code> drops the weight, contribution and amount columns when no row carries them
+(<code>levels/l4/TornadoChart.svelte</code>).</li>
+<li><strong>Lifetime.</strong> A finished replay is discarded when the base signature moves, i.e. the selection or the dates
+(<a href="../../../../../backend/risk/architecture/frontend/#panel-controller">The Panel Controller</a>), and after an accepted sync.</li>
+<li>Coverage, exclusion reasons and the suggested replay period are in
+<a href="../../../../../backend/risk/architecture/data_quality/#replay-coverage">Replay Coverage</a>.</li>
+</ul>
+<hr />
+<h2 id="notices">🚩 Notices and Frames</h2>
+<ul>
+<li><strong>One notice.</strong> <code>partialNotice()</code> (<code>levels/partialNotice.ts</code>) runs over the results of the correlation section and
+the comparison levels, read through each section's <code>qualitySource()</code>. The replay hands it no results and keeps its
+own status.</li>
+<li>The levels' <code>qualitySource()</code> hands over, in page order, the daily VaR, the monthly VaR, the drawdown, the move KPI,
+the risk/return pair, L3°'s KPI and the comparison. Only <code>partial</code> results become badges.</li>
+<li>The two VaR instances are labelled <em>Bad day</em> and <em>Bad month</em> (<code>VAR_LABELS</code>, <code>AssetSetComparisonLevels.svelte</code>), and
+the move KPI by its table's title (<code>MOVE_LABELS</code>), since L3°'s KPI shares its code.</li>
+<li>The notice is blue, titled <em>Holdings without prices…</em>, only when every reason is <code>no_price_source</code>, and titled
+<em>Worth knowing…</em> when nothing is partial (<code>levels/RiskPartialNotice.svelte</code>).</li>
+<li><strong>One banner.</strong> The sections' <code>dataQualityIssues</code> are merged by <code>mergeQualityIssues()</code> and rendered by
+<a href="../../../../data-quality-banner/">DataQualityBanner</a> in <code>grouped</code> mode.</li>
+<li><code>labQualityAction()</code> (<code>syncTargets.ts</code>) maps any <code>sync_*</code> action to the lab's own sync, <code>navigate_asset</code> and
+<code>navigate_fx</code> to navigation, and <code>add_fx_pair</code> to the panel's own <code>FxPairAddModal</code>, opened on the chip's pair
+(<code>addPairSides()</code>). The Dashboard's header reads the same function.</li>
+<li><strong>Frames.</strong> <code>RiskLevelSection</code> keeps under each section only what did not come back (<code>levelErrorHealth()</code>,
+<code>levels/partialNotice.ts</code>), in an amber alert. It adds <code>answer_discarded</code> (<code>ANSWER_DISCARDED_CODE</code>,
+<code>frontend/src/lib/features/risk/riskPanelController.svelte.ts</code>) once the controller's re-asks are exhausted.</li>
+<li>The bound and the wording are in
+<a href="../../../../../backend/risk/architecture/frontend/#panel-controller">The Panel Controller</a>. The section bodies offer
+<strong>Retry</strong> (<code>loadBase(true)</code>) when they have no figure to show, for example <code>AssetSetCorrelationSection.svelte</code>.</li>
+<li><strong>Calculation details.</strong> The frame's <code>&lt;details&gt;</code> (<code>levels/RiskLevelSection.svelte</code>) lists the observations,
+coverage, annualization factor and return basis. <code>levelMetadata()</code> (<code>levels/levelMetadata.ts</code>) collapses analytics
+that agree into one row, and leaves out <code>method</code>.</li>
+<li><strong>Manual links.</strong> Each frame's book icon (<code>docsPath</code>) opens the theory: the correlation page, the risk metrics index
+for L1°, the move table and L3°, the historical replay page for L4°.</li>
+</ul>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../../../javascripts/mathjax.js"></script>
+<script src="../../../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../../../javascripts/app-sync.js"></script>
+<script src="../../../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../../../javascripts/home-stats.js"></script>
+</body>
+</html>

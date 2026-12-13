@@ -1,0 +1,1441 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/architecture/security/logs-and-output/">
+<link rel="prev" href="../address-probe/">
+<link rel="next" href="../response-headers/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/architecture/security/logs-and-output/" hreflang="en">
+<link rel="icon" href="../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Logs and Output - LibreFolio</title>
+<link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../javascripts/search-language.js"></script>
+<script src="../../../../javascripts/vendor/mermaid/mermaid.min.js"></script>
+<script src="../../../../javascripts/mermaid-early.js"></script><link rel="stylesheet" href="../../../../stylesheets/diagram-zoom.css">
+<script src="../../../../javascripts/diagram-zoom.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Security & Authentication",
+      "item": "https://librefolio.github.io/LibreFolio/developer/architecture/security/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Logs and Output",
+      "item": "https://librefolio.github.io/LibreFolio/developer/architecture/security/logs-and-output/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#logs-and-output" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Logs and Output
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../it/developer/architecture/security/logs-and-output/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../fr/developer/architecture/security/logs-and-output/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../es/developer/architecture/security/logs-and-output/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" checked>
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../patterns/async/" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_3" checked>
+<label class="md-nav__link" for="__nav_5_4_3" id="__nav_5_4_3_label" tabindex="0">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_4_3_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_3">
+<span class="md-nav__icon md-icon"></span>
+⚙️ Core Systems
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_3_1" checked>
+<label class="md-nav__link" for="__nav_5_4_3_1" id="__nav_5_4_3_1_label" tabindex="0">
+<span class="md-ellipsis">
+Security &amp; Authentication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="4" aria-labelledby="__nav_5_4_3_1_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_3_1">
+<span class="md-nav__icon md-icon"></span>
+Security &amp; Authentication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../sign-in/" class="md-nav__link">
+<span class="md-ellipsis">
+Sign-in and the Session Cookie
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../sessions/" class="md-nav__link">
+<span class="md-ellipsis">
+Sessions and the Email Address
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../passwords/" class="md-nav__link">
+<span class="md-ellipsis">
+Passwords and the Sign-in Limit
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../account-tokens/" class="md-nav__link">
+<span class="md-ellipsis">
+Single-use Account Tokens
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../account-token-links/" class="md-nav__link">
+<span class="md-ellipsis">
+Links That Carry a Token
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../secrets/" class="md-nav__link">
+<span class="md-ellipsis">
+Secrets and the Instance Key
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../configuration-checks/" class="md-nav__link">
+<span class="md-ellipsis">
+Configuration Checks
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../endpoints/" class="md-nav__link">
+<span class="md-ellipsis">
+Endpoint Protection
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../requests-and-errors/" class="md-nav__link">
+<span class="md-ellipsis">
+Requests and Validation
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../error-answers/" class="md-nav__link">
+<span class="md-ellipsis">
+Error Answers
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../instance-block/" class="md-nav__link">
+<span class="md-ellipsis">
+Instance Block and Restore Gates
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../secure-backups/" class="md-nav__link">
+<span class="md-ellipsis">
+Secure Backups (.lfbk)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../secure-backups-leftovers/" class="md-nav__link">
+<span class="md-ellipsis">
+Backup Leftovers and Checks
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../sealed-backups/" class="md-nav__link">
+<span class="md-ellipsis">
+Sealed Backups (.tar)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../restore-check/" class="md-nav__link">
+<span class="md-ellipsis">
+What a Restore Refuses
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../backup-restore/" class="md-nav__link">
+<span class="md-ellipsis">
+Restoring a Backup
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../backup-restore-apply/" class="md-nav__link">
+<span class="md-ellipsis">
+Applying a Restore
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../address-probe/" class="md-nav__link">
+<span class="md-ellipsis">
+Address Probe
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Logs and Output
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Logs and Output
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#output-escaping" class="md-nav__link">
+<span class="md-ellipsis">
+🧼 Output Escaping
+</span>
+</a>
+<nav class="md-nav" aria-label="🧼 Output Escaping">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#output-escaping-gates" class="md-nav__link">
+<span class="md-ellipsis">
+🚧 The Gates
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#csv-formula-escaping" class="md-nav__link">
+<span class="md-ellipsis">
+📊 Spreadsheet Exports
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#request-logs" class="md-nav__link">
+<span class="md-ellipsis">
+📜 Request Logs
+</span>
+</a>
+<nav class="md-nav" aria-label="📜 Request Logs">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#request-id" class="md-nav__link">
+<span class="md-ellipsis">
+🆔 The Request Id
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#failure-logged-once" class="md-nav__link">
+<span class="md-ellipsis">
+1️⃣ A Failure Written Once
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#response-validation-log" class="md-nav__link">
+<span class="md-ellipsis">
+🧾 A Response That Breaks Its Model
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#browser-console" class="md-nav__link">
+<span class="md-ellipsis">
+🖥️ The Browser Console
+</span>
+</a>
+<nav class="md-nav" aria-label="🖥️ The Browser Console">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#browser-console-never-printed" class="md-nav__link">
+<span class="md-ellipsis">
+🙈 What Is Never Printed
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#client-log-level" class="md-nav__link">
+<span class="md-ellipsis">
+🎚️ How Much the Console Gets
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#error-code" class="md-nav__link">
+<span class="md-ellipsis">
+🔢 The Error Code in a Message
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../response-headers/" class="md-nav__link">
+<span class="md-ellipsis">
+Response Headers
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../response-headers-third-party/" class="md-nav__link">
+<span class="md-ellipsis">
+Third-Party Files
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../deployment/" class="md-nav__link">
+<span class="md-ellipsis">
+HTTPS and Deployment
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../../users_and_brokers/" class="md-nav__link">
+<span class="md-ellipsis">
+Users &amp; Roles
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../access_control/" class="md-nav__link">
+<span class="md-ellipsis">
+🔐 Access Control &amp; User Admin
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../settings/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Settings System
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../settings_cache/" class="md-nav__link">
+<span class="md-ellipsis">
+Cache Registry &amp; Admin
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_5">
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../api/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_6">
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/transactions/service/" class="md-nav__link">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/assets/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/email/" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/risk/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/pac_allocator/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_7">
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../frontend/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/state/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/styling/" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/i18n/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_9">
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/translation-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#output-escaping" class="md-nav__link">
+<span class="md-ellipsis">
+🧼 Output Escaping
+</span>
+</a>
+<nav class="md-nav" aria-label="🧼 Output Escaping">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#output-escaping-gates" class="md-nav__link">
+<span class="md-ellipsis">
+🚧 The Gates
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#csv-formula-escaping" class="md-nav__link">
+<span class="md-ellipsis">
+📊 Spreadsheet Exports
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#request-logs" class="md-nav__link">
+<span class="md-ellipsis">
+📜 Request Logs
+</span>
+</a>
+<nav class="md-nav" aria-label="📜 Request Logs">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#request-id" class="md-nav__link">
+<span class="md-ellipsis">
+🆔 The Request Id
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#failure-logged-once" class="md-nav__link">
+<span class="md-ellipsis">
+1️⃣ A Failure Written Once
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#response-validation-log" class="md-nav__link">
+<span class="md-ellipsis">
+🧾 A Response That Breaks Its Model
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#browser-console" class="md-nav__link">
+<span class="md-ellipsis">
+🖥️ The Browser Console
+</span>
+</a>
+<nav class="md-nav" aria-label="🖥️ The Browser Console">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#browser-console-never-printed" class="md-nav__link">
+<span class="md-ellipsis">
+🙈 What Is Never Printed
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#client-log-level" class="md-nav__link">
+<span class="md-ellipsis">
+🎚️ How Much the Console Gets
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#error-code" class="md-nav__link">
+<span class="md-ellipsis">
+🔢 The Error Code in a Message
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="logs-and-output">📜 Logs and Output</h1>
+<p>What LibreFolio writes out — HTML in the browser, spreadsheet files, server log lines, browser console lines — never
+runs a user's text and never leaks a credential or a user's data.</p>
+<h2 id="output-escaping">🧼 Output Escaping</h2>
+<p>User- and provider-supplied text — asset, broker, and file names, notes, currency codes, icon URLs — is rendered as
+text in tables, chart tooltips, notifications, and validation messages. It never reaches <code>{@html}</code>, <code>innerHTML</code>, or a
+hand-built HTML string unescaped.</p>
+<p>Svelte already escapes a plain <code>{expression}</code>. The risk lies wherever the frontend renders a string as markup, and each
+of those places has one rule:</p>
+<table>
+<thead>
+<tr>
+<th>Where markup is rendered</th>
+<th>Rule</th>
+<th>Helper</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hand-built HTML strings: <code>html</code> table cells (rendered by <code>DataTable</code> with <code>{@html}</code>), ECharts tooltip formatters, validation-message parameters</td>
+<td>Escape every user or provider value where it is interpolated</td>
+<td><code>escapeHtml</code> (<code>frontend/src/lib/utils/core/escapeHtml.ts</code>)</td>
+</tr>
+<tr>
+<td><code>{@html}</code> sinks fed from many places: toasts (<code>ToastContainer.svelte</code>), <code>Tooltip.svelte</code>, the transaction modals and result banner</td>
+<td>Sanitize the whole string at the sink (below)</td>
+<td><code>sanitizeHtml</code> (<code>frontend/src/lib/utils/core/sanitizeHtml.ts</code>)</td>
+</tr>
+<tr>
+<td>PAC planner explanations shown as tooltip HTML</td>
+<td>Escape the text first, then add only the line breaks and bullet lists the helper itself produces</td>
+<td><code>tipHtml</code> (<code>frontend/src/lib/features/tools/pac-allocator/planner/shared/tipHtml.ts</code>)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong><code>sanitizeHtml</code></strong> runs DOMPurify, which keeps the markup those strings are made of and drops event-handler
+attributes, <code>&lt;script&gt;</code>, and <code>javascript:</code> URLs.</li>
+<li><strong><code>escapeHtml</code></strong> escapes <code>&amp;</code>, <code>&lt;</code>, <code>&gt;</code>, <code>"</code>, and <code>'</code>, so its output is safe both as text and inside a single- or
+double-quoted attribute.</li>
+<li><strong>Not for attributes:</strong> the <code>escapeHtml</code> exported by <code>$lib/utils/inlineMath</code> leaves the apostrophe alone on purpose,
+because its output feeds KaTeX, where <code>f'(x)</code> is prime notation.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">A raw name in an <code>html</code> cell runs in every user's browser</p>
+<p>The backend stores any string as an asset name, and assets are global. A name with markup interpolated raw into an
+<code>html</code> cell, which <code>DataTable</code> renders with <code>{@html}</code>, would run as script for every user who opens the asset
+list, the administrator included. Other <code>html</code> cells, chart tooltips, toasts and validation messages carry the
+same risk: hence the three rules above and the gates below.</p>
+</div>
+<h3 id="output-escaping-gates">🚧 The Gates</h3>
+<p>Three source gates keep the rules in force. The first two run in <code>./dev.py test front-utility core-unit</code>, the third in
+<code>./dev.py test front-portfolio chart-safety-unit</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>Fails when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>frontend/src/htmlInterpolation.gate.test.ts</code></td>
+<td>A user or provider text field reaches an HTML template, in any non-test <code>.svelte</code> or <code>.ts</code> file under <code>frontend/src</code>, without passing through <code>escapeHtml(…)</code></td>
+</tr>
+<tr>
+<td><code>frontend/src/htmlSink.gate.test.ts</code></td>
+<td>A <code>{@html X}</code> in a non-test <code>.svelte</code> file is neither a <code>sanitizeHtml(…)</code> call nor an entry of its reviewed list, which records a reason for each sink; or an entry matches no sink</td>
+</tr>
+<tr>
+<td><code>frontend/src/lib/utils/core/escapeHtml.single.test.ts</code></td>
+<td>A non-test <code>.svelte</code> or <code>.ts</code> file under <code>frontend/src</code> holds an HTML escaper of its own (<code>&amp;</code> mapped to <code>&amp;amp;</code>) outside <code>escapeHtml.ts</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Local escapers are refused.</strong> The first gate does not accept <code>esc(…)</code> and the like, because they leave <code>"</code>
+unescaped.</li>
+<li><strong>One exemption.</strong> The third gate exempts <code>inlineMath.ts</code>, the KaTeX variant above, and fails when an exempt file holds
+no copy (see <a href="../../../frontend/components/charts/text-and-tooltips/#chart-tooltip-escaping">Tooltip HTML</a>).</li>
+<li><strong>What no gate sees:</strong> a raw <code>innerHTML</code> assignment that involves no template. Do not write one.</li>
+<li><strong>In a real browser.</strong> <code>./dev.py test front-asset asset-name-xss</code> (<code>frontend/e2e/assets/asset-name-xss.spec.ts</code>)
+creates, through the API, an asset whose name and icon URL carry markup, and checks that the table and card views of
+<code>/assets</code> show it as text and run nothing.</li>
+</ul>
+<h3 id="csv-formula-escaping">📊 Spreadsheet Exports</h3>
+<p>A file opened in a spreadsheet is an output too. The CSV series exports of <code>/api/v1/backup</code>
+(<code>GET /backup/asset/{asset_id}/prices</code> and <code>…/events</code>, <code>GET /backup/fx/{base}/{quote}/rates</code>), written by
+<code>series_export.stream_rows_as_csv</code>, guard against OWASP «CSV injection»:</p>
+<ul>
+<li><strong>The rule.</strong> A text cell that starts, after any apostrophes, with <code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>, a tab or a carriage return gets
+one more leading apostrophe (<code>'</code>). Excel, LibreOffice and Google Sheets then show it as text and never run it as a
+formula.</li>
+<li><strong>Left alone:</strong> a plain number (<code>-1.5</code>, <code>+2</code>, <code>-1E+2</code>), and the JSON exports.</li>
+<li><strong>An exact round trip.</strong> Since apostrophes already there are counted, the events import drops exactly one from
+<code>notes</code> (<code>unescapeFormulaText</code>, <a href="../../../frontend/components/core-ui/data-editor/">Data Editor</a>).</li>
+</ul>
+<div class="admonition example">
+<p class="admonition-title">A note that looks like a formula</p>
+<p>A note <code>=SUM(A1)</code> exports as <code>'=SUM(A1)</code> and imports back as <code>=SUM(A1)</code>. A note <code>'=X</code> exports as <code>''=X</code> and
+imports back as <code>'=X</code>.</p>
+</div>
+<p>Tests: <code>backend/test_scripts/test_services/test_series_export_csv.py</code>.</p>
+<h2 id="request-logs">📜 Request Logs</h2>
+<p>uvicorn writes one line per request, with its path and query string: HTTP requests on the <code>uvicorn.access</code> logger,
+WebSocket handshakes on <code>uvicorn.error</code>. A credential in a query string would reach that line in clear.</p>
+<ul>
+<li><strong>The filter.</strong> <code>configure_logging()</code> (<code>backend/app/logging_config.py</code>) adds a filter to both loggers. It replaces
+with <code>***</code> the value of every credential-like query parameter, so the log stays on everywhere.</li>
+<li><strong>Which names.</strong> One named exactly <code>code</code>, or whose name holds <code>token</code>, <code>ticket</code>, <code>secret</code>, <code>password</code>, <code>passwd</code>,
+<code>api_key</code>/<code>apikey</code>/<code>api-key</code> or <code>signature</code>, in any case, judged on the name percent-decoded as the app reads it.</li>
+<li><strong>The line keeps its shape.</strong> The filter masks every string argument of the record where it stands.</li>
+<li><strong>A value is not decoded:</strong> a URL encoded inside another parameter's value is not read.</li>
+<li><strong>One home.</strong> <code>mask_query_credentials()</code> holds the rule.</li>
+</ul>
+<p>The filter covers a token typed by hand into a query string. The links the app writes carry their tokens in the URL
+fragment, which the browser never sends, and the app's redirects (<code>?redirect=</code>, <code>?returnTo=</code>) carry a path and query,
+never a fragment.</p>
+<details class="info">
+<summary>uvicorn's trace mode is outside the filter</summary>
+<p>uvicorn's own <code>--log-level trace</code>, which LibreFolio never passes, logs every ASGI message on <code>uvicorn.asgi</code>,
+headers included. It is a debugging mode, not meant for a server with real users.</p>
+</details>
+<p>The lines LibreFolio writes itself are JSON, one object per line, with the message in <code>event</code>. Each one names its
+request, and a failure is written once.</p>
+<h3 id="request-id">🆔 The Request Id</h3>
+<p><code>RequestIdMiddleware</code> (<code>backend/app/services/platform/request_id.py</code>), the <code>request_id</code> entry of <code>MIDDLEWARE_STACK</code>,
+sits right inside <code>activity</code> and outside <code>security_headers</code>. It draws an id for every HTTP request:
+<code>secrets.token_hex(8)</code>, 16 lowercase hexadecimal characters, nothing derived from the request.</p>
+<ul>
+<li><strong>Where it is kept.</strong> In <code>scope["state"]</code>, where <code>request.state.request_id</code> and <code>request_id_of()</code> read it.</li>
+<li><strong>In every log line.</strong> It is bound in structlog's context variables while the request runs. <code>merge_contextvars</code> is
+the first processor of <code>configure_logging()</code>, so every line LibreFolio's loggers write for the request carries
+<code>request_id</code>.</li>
+<li><strong>In every answer.</strong> Every response gets it back in <code>X-Request-Id</code>, the <code>500</code> of an exception nobody handled
+included (<a href="../response-headers/#response-headers">Response Headers</a>); every <code>5xx</code> also carries it in its body
+(<a href="../error-answers/#error-answers">Error Answers</a>).</li>
+<li><strong>Always the server's.</strong> An <code>X-Request-Id</code> sent by the client is ignored. The middleware writes no line itself.</li>
+</ul>
+<h3 id="failure-logged-once">1️⃣ A Failure Written Once</h3>
+<ul>
+<li><strong><code>logger.exception()</code> writes one line.</strong> structlog's wrapper is <code>LibreFolioBoundLogger</code>
+(<code>backend/app/logging_config.py</code>). Its <code>exception()</code> logs at <code>ERROR</code> with <code>exc_info</code>: the traceback is rendered once,
+inside the JSON line, under <code>exception</code>.</li>
+<li><strong>A logged exception is marked.</strong> A warning or a higher line written with an exception, or while one is handled,
+marks that exception as reported, when its logger writes that level (<code>LibreFolioBoundLogger</code>, <code>mark_reported()</code> in
+<code>backend/app/utils/runtime/errors.py</code>).</li>
+<li><strong>Per request.</strong> One exception object can reach several requests, such as the failure of a build they all waited on.
+The mark keeps the <code>request_id</code> of each request whose log has a line about it (<code>None</code> outside any request), and
+whether such a line carried its traceback.</li>
+<li><strong>Which request a line names:</strong> the call's keyword, else the logger's bound context, else structlog's context
+variables, where <code>RequestIdMiddleware</code> binds it.</li>
+<li><strong>The whole chain.</strong> A line with <code>exc_info</code>, <code>exception()</code> included, marks every exception its traceback shows:
+<code>__cause__</code>, else a <code>__context__</code> that is not suppressed (<code>mark_traceback_reported()</code>).</li>
+</ul>
+<pre class="mermaid"><code>flowchart LR
+    A[Line with exception] --&gt; B[mark_reported]
+    B --&gt; C{"Safety net&lt;br/&gt;5xx or 500"}
+    C -- this request logged it --&gt; D[No line]
+    C -- another request logged it --&gt; E[Short line]
+    B --&gt; F["_ReportedExceptionFilter&lt;br/&gt;drops the uvicorn copy"]</code></pre>
+<p><strong>The safety net</strong> — the <code>5xx</code> handler and the <code>500</code> of an exception nobody handled — reads the mark. It writes nothing
+when the request's own log has the failure, and only the short <em>Request failed with an error already logged</em>, pointing
+to the first request's line, when another request's log has it (<a href="../error-answers/#error-answers">Error Answers</a>).
+So every request id a client sees is in the log, and a traceback is written once.</p>
+<p><strong>uvicorn's copy.</strong> uvicorn logs an exception that leaves the app once more, as <em>Exception in ASGI application</em> on
+<code>uvicorn.error</code>: a plain-text traceback without the request id. <code>configure_logging()</code> adds to that logger
+<code>_ReportedExceptionFilter</code>, which drops such a record when its exception is marked, in any request, and lets every
+other record through. <code>SecurityHeadersMiddleware</code> writes the line of the request it answers, unless that request's log
+has it already, before it raises the exception again: uvicorn's record is always a second copy.</p>
+<h3 id="response-validation-log">🧾 A Response That Breaks Its Model</h3>
+<p>When an endpoint returns what its <code>response_model</code> refuses, FastAPI raises <code>ResponseValidationError</code> and registers no
+handler for it. Left to uvicorn, it would be logged on <code>uvicorn.error</code> with its traceback, whose message, <code>str(exc)</code>,
+lists every error with its <code>input</code>: the response itself, the data of the user who asked.</p>
+<p><code>install_response_validation_handler(app)</code> (<code>backend/app/api/response_validation.py</code>) handles it for every route:</p>
+<ul>
+<li><strong>One ERROR line</strong>, <em>A response does not match its model</em>, with the method, the route (its path template), the
+endpoint and, for each error, its <code>type</code> and <code>loc</code> only. Like every line of the request, it carries the <code>request_id</code>.</li>
+<li><strong>Never logged:</strong> the <code>input</code>, the <code>msg</code> (a validator may build it from the value), the traceback (its message is
+<code>str(exc)</code>).</li>
+<li><strong>The answer</strong> is the <code>500</code> of every platform failure, in JSON:
+<code>{"detail": "Internal Server Error", "request_id": …, "error_type": "ResponseValidationError"}</code>
+(<a href="../error-answers/#error-answers">Error Answers</a>), with the <a href="../response-headers/#response-headers">security headers</a>
+and <code>X-Request-Id</code>. It is the handler's own answer, which crosses the middleware stack like any other, and the
+exception stops there.</li>
+</ul>
+<p>Tests: <code>./dev.py test services response-validation</code> (<code>backend/test_scripts/test_services/test_response_validation.py</code>)
+and, for the answer's <code>request_id</code> behind the request-id middleware, <code>./dev.py test services server-errors</code>.</p>
+<h2 id="browser-console">🖥️ The Browser Console</h2>
+<p>The web app writes one line to the browser console for each API call that fails unexpectedly, in a production build
+too: <code>reportApiFailure()</code> (<code>frontend/src/lib/api/apiErrorConsole.ts</code>). The API client
+(<code>frontend/src/lib/api/zodios-client.ts</code>) calls it from two places:</p>
+<ul>
+<li><strong>The error branch of the Axios response interceptor</strong> reports an HTTP error, a network failure or a timeout. A <code>5xx</code>
+is reported once, here.</li>
+<li><strong>The <code>zod-validation</code> plugin of <code>zodiosApi</code></strong> reports a <code>ZodiosError</code>, an answer that breaks its schema, before
+throwing it again. It is Zodios's own response check, replaced under its name so that it keeps its place in the
+plugin chain, and validates the answer exactly as Zodios's own check does.</li>
+</ul>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>[API] 503 POST /api/v1/ai-export/snapshot {code: 'snapshot_source_failure', component_id: '…', request_id: '3f2a9c0d41b7e865', error_type: 'ValueError'}
+</code></pre></div>
+<ul>
+<li><strong>The line.</strong> <code>console.error('[API]', '&lt;status&gt; &lt;METHOD&gt; &lt;path&gt;', fields)</code>.</li>
+<li><strong>No answer.</strong> The status is <code>network</code> when nothing answered, with Axios's code in <code>network</code> (such as <code>ERR_NETWORK</code>
+or <code>ECONNABORTED</code>).</li>
+<li><strong>A broken schema.</strong> The status is <code>schema</code>, with its issues in <code>schema_issues</code>: <code>&lt;path&gt;:&lt;issue code&gt;</code>, ten at most.
+A path segment that is neither an identifier nor an index prints as <code>*</code>.</li>
+<li><strong>An HTTP failure's fields</strong> come from its answer: <code>code</code> (the <code>code</code>, else the <code>error_code</code>, of a <code>detail</code> that is
+an object, such as a coded refusal or an AI Export problem), <code>reason_code</code> and <code>component_id</code> from the same
+<code>detail</code>, <code>request_id</code> (the <code>X-Request-Id</code> header, else the body's) and <code>error_type</code>. A value is kept only when it
+has the shape of a code, an id or a class name.</li>
+<li><strong>How much.</strong> At <code>error</code>: the server errors (<code>5xx</code>), the network failures and the schema mismatches. At <code>debug</code>: every
+<code>4xx</code> too. <code>client_log_level</code> decides (below).</li>
+<li><strong>Not a failure.</strong> A request its <code>AbortController</code> canceled (<code>ERR_CANCELED</code>) is never printed.
+<code>reportApiFailure()</code> never throws: the line is a help, never a new failure.</li>
+<li><strong>The id for a message.</strong> <code>requestIdOf(error)</code> gives the request id of a failed call, the <code>X-Request-Id</code> of its
+answer, else the <code>request_id</code> of its body, or <code>null</code>. A message shows it to the user through <code>withRequestId()</code>, for a
+server error only (<a href="#error-code">The Error Code in a Message</a>).</li>
+</ul>
+<h3 id="browser-console-never-printed">🙈 What Is Never Printed</h3>
+<p>The line says enough to find the request in the server log, and exposes nothing a user typed or the server sent:</p>
+<ul>
+<li>the request body; the request headers, so no token, cookie or password;</li>
+<li>the response headers but <code>X-Request-Id</code>;</li>
+<li>the query string, which can carry a token;</li>
+<li>a <code>detail</code> sentence, a <code>422</code> <code>input</code>, a value Zod received;</li>
+<li><code>error.message</code>, since a <code>ZodiosError</code>'s message quotes the whole answer it refused.</li>
+</ul>
+<p>The request interceptor's own line, written in a debug build only (<code>debug.log()</code>, <code>$lib/debug</code>), names the path
+without its query string. No surface prints a raw error object.</p>
+<h3 id="client-log-level">🎚️ How Much the Console Gets</h3>
+<p><code>GET /system/instance</code> publishes <code>client_log_level</code>
+(<a href="../../settings/public_instance/#public-instance-configuration">Public instance configuration</a>):</p>
+<table>
+<thead>
+<tr>
+<th>Backend level</th>
+<th><code>client_log_level</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LOG_LEVEL</code>, or <code>LIBREFOLIO_LOG_LEVEL</code> which replaces it, is <code>DEBUG</code> or <code>TRACE</code>, in any case</td>
+<td><code>"debug"</code></td>
+</tr>
+<tr>
+<td>Anything else</td>
+<td><code>"error"</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>client_log_level()</code> (<code>backend/app/logging_config.py</code>) holds the rule. Two states only: the level itself is not
+published. <code>instanceConfig.load()</code> hands each answer's value to <code>setApiConsoleLevel()</code>
+(<a href="../../../frontend/state/app-state/instance-config/#instance-config">Instance configuration</a>). The level is <code>error</code> until an answer
+sets it, and a failed or superseded request changes nothing.</p>
+<p><strong>Every test backend runs at <code>DEBUG</code>.</strong> <code>dev.py server --test</code> always sets <code>LIBREFOLIO_LOG_LEVEL=DEBUG</code> (<code>cmd_server()</code> in
+<code>dev.py</code>: test mode turns its debug mode on). Every test backend is started that way, the runner's shared one and
+Playwright's own <code>webServer</code> alike, so it publishes <code>client_log_level: "debug"</code> and the E2E browser console gets a
+line for every failed call, a <code>4xx</code> included.</p>
+<p><strong>No spec fails on a console line.</strong> <code>watchPageErrors()</code> in <code>frontend/e2e/fx/fx-detail.spec.ts</code>, the only spec helper
+that collects them, writes them into a failed assertion's message as a diagnosis. The specs that fail on a page error
+listen to <code>pageerror</code>, an uncaught exception, which a console line is not.</p>
+<p>Tests: <code>./dev.py test front-utility core-unit</code> runs:</p>
+<ul>
+<li><code>src/lib/api/apiErrorConsole.test.ts</code>: the level, the summary of each kind of failure, one line or none at each
+level, a canceled request, the request id, junk that must not make it throw;</li>
+<li>the same file's leak sweep: every value the console must never show carries a canary, looked for in every argument
+of every console call, through the real client too;</li>
+<li><code>src/lib/features/instance/instanceConfig.test.ts</code>: the level a successful load sets, and that a failed or
+superseded one leaves alone.</li>
+</ul>
+<p><code>./dev.py test services server-errors</code> covers <code>client_log_level</code> on the backend side.</p>
+<h3 id="error-code">🔢 The Error Code in a Message</h3>
+<p>A user who meets a generic failure can quote its code, and the administrator finds the request in the server log with
+it. <code>withRequestId(t, message, error)</code> (<code>frontend/src/lib/api/requestIdMessage.ts</code>) is the one helper for every
+surface.</p>
+<ul>
+<li><strong>The shape.</strong> It keeps the surface's message whole and puts the code after it, in parentheses, on the same line,
+through the key <code>common.errorWithRequestId</code> (<code>REQUEST_ID_MESSAGE_KEY</code>, in <code>frontend/src/lib/i18n/base/</code>).</li>
+<li><strong>Per language:</strong> «… (code: 0123456789abcdef)», in Italian «… (codice: …)», in French «… (code : …)», with the space
+the French catalogue puts before a colon, in Spanish «… (código: …)».</li>
+<li><strong>A server error only.</strong> The code is the request id of the failed call, shown only for a <code>5xx</code> that carries a
+LibreFolio id: the failure whose id the server log always holds (<a href="../error-answers/#error-answers">Error Answers</a>).</li>
+<li><strong>Otherwise the message stays as it is</strong>, and <code>t</code> is not called. The platform writes no line for a <code>4xx</code>, so its id
+would lead nowhere; a network failure has no answer, so no id; a <code>5xx</code> from a proxy carries no LibreFolio id.</li>
+<li><strong>The answer behind a wrapper.</strong> <code>serverErrorRequestId(error)</code> looks for the failed answer, the <code>response</code>, on
+<code>error</code>, then on what it wraps: <code>originalError</code> (the AI Export client errors), else <code>cause</code> (the standard <code>Error</code>
+cause). Eight links at most, never the same object twice.</li>
+<li><strong>Safe to call.</strong> The id is <code>requestIdOf()</code>'s, above, kept only when it has the shape of an id. It never throws: an
+error it cannot read, <code>null</code> included, gives the message as it is.</li>
+<li><strong>Where to use it.</strong> Where the interface shows a generic failure (the server failed, the answer was not the expected
+one), never instead of a message that tells the user what to do.</li>
+<li><strong>What to pass.</strong> The caught error as it is: an Axios or Zodios error, or a wrapper that keeps it in <code>cause</code> or
+<code>originalError</code>. <code>RequestIdTranslate</code>, the type of <code>t</code>, accepts svelte-i18n's <code>$_</code> and <code>get(_)</code>, <code>AiExportTranslate</code>
+and the <code>Translate</code> aliases of <code>frontend/src/lib/api/</code> as they are.</li>
+</ul>
+<p>Tests: <code>./dev.py test front-utility core-unit</code> runs <code>src/lib/api/requestIdMessage.test.ts</code>: a <code>5xx</code> with its id, from
+the header before the body; a <code>4xx</code>, a network failure, a canceled request and a <code>5xx</code> without an id keep the message,
+and <code>t</code> is never called; the answer up to eight links behind <code>cause</code> or <code>originalError</code>, and not further; cycles;
+hostile objects that must not make it throw; the key in the four generated catalogues; the translators the surfaces
+hold, taken with no cast.</p>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../javascripts/mathjax.js"></script>
+<script src="../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../javascripts/app-sync.js"></script>
+<script src="../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../javascripts/home-stats.js"></script>
+</body>
+</html>

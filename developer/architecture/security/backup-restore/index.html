@@ -1,0 +1,1458 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/architecture/security/backup-restore/">
+<link rel="prev" href="../restore-check/">
+<link rel="next" href="../backup-restore-apply/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/architecture/security/backup-restore/" hreflang="en">
+<link rel="icon" href="../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Restoring a Backup - LibreFolio</title>
+<link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../javascripts/search-language.js"></script>
+<script src="../../../../javascripts/vendor/mermaid/mermaid.min.js"></script>
+<script src="../../../../javascripts/mermaid-early.js"></script><link rel="stylesheet" href="../../../../stylesheets/diagram-zoom.css">
+<script src="../../../../javascripts/diagram-zoom.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Security & Authentication",
+      "item": "https://librefolio.github.io/LibreFolio/developer/architecture/security/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Restoring a Backup",
+      "item": "https://librefolio.github.io/LibreFolio/developer/architecture/security/backup-restore/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#backup-restore" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Restoring a Backup
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../it/developer/architecture/security/backup-restore/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../fr/developer/architecture/security/backup-restore/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../es/developer/architecture/security/backup-restore/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" checked>
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../patterns/async/" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_3" checked>
+<label class="md-nav__link" for="__nav_5_4_3" id="__nav_5_4_3_label" tabindex="0">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_4_3_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_3">
+<span class="md-nav__icon md-icon"></span>
+⚙️ Core Systems
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4_3_1" checked>
+<label class="md-nav__link" for="__nav_5_4_3_1" id="__nav_5_4_3_1_label" tabindex="0">
+<span class="md-ellipsis">
+Security &amp; Authentication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="4" aria-labelledby="__nav_5_4_3_1_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_4_3_1">
+<span class="md-nav__icon md-icon"></span>
+Security &amp; Authentication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../sign-in/" class="md-nav__link">
+<span class="md-ellipsis">
+Sign-in and the Session Cookie
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../sessions/" class="md-nav__link">
+<span class="md-ellipsis">
+Sessions and the Email Address
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../passwords/" class="md-nav__link">
+<span class="md-ellipsis">
+Passwords and the Sign-in Limit
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../account-tokens/" class="md-nav__link">
+<span class="md-ellipsis">
+Single-use Account Tokens
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../account-token-links/" class="md-nav__link">
+<span class="md-ellipsis">
+Links That Carry a Token
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../secrets/" class="md-nav__link">
+<span class="md-ellipsis">
+Secrets and the Instance Key
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../configuration-checks/" class="md-nav__link">
+<span class="md-ellipsis">
+Configuration Checks
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../endpoints/" class="md-nav__link">
+<span class="md-ellipsis">
+Endpoint Protection
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../requests-and-errors/" class="md-nav__link">
+<span class="md-ellipsis">
+Requests and Validation
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../error-answers/" class="md-nav__link">
+<span class="md-ellipsis">
+Error Answers
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../instance-block/" class="md-nav__link">
+<span class="md-ellipsis">
+Instance Block and Restore Gates
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../secure-backups/" class="md-nav__link">
+<span class="md-ellipsis">
+Secure Backups (.lfbk)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../secure-backups-leftovers/" class="md-nav__link">
+<span class="md-ellipsis">
+Backup Leftovers and Checks
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../sealed-backups/" class="md-nav__link">
+<span class="md-ellipsis">
+Sealed Backups (.tar)
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../restore-check/" class="md-nav__link">
+<span class="md-ellipsis">
+What a Restore Refuses
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Restoring a Backup
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Restoring a Backup
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#backup-restore-totals" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 The Control Totals of the Copy
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#backup-restore-routes" class="md-nav__link">
+<span class="md-ellipsis">
+🔐 The Routes
+</span>
+</a>
+<nav class="md-nav" aria-label="🔐 The Routes">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#backup-restore-route-errors" class="md-nav__link">
+<span class="md-ellipsis">
+❌ Refusals and Failures
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#backup-restore-no-space" class="md-nav__link">
+<span class="md-ellipsis">
+💽 A Full Disk
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#backup-restore-upload-limit" class="md-nav__link">
+<span class="md-ellipsis">
+📏 The Upload Limit
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#backup-restore-cli" class="md-nav__link">
+<span class="md-ellipsis">
+⌨️ The Command Line
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#backup-restore-restart" class="md-nav__link">
+<span class="md-ellipsis">
+🔌 The Restart
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#backup-restore-outcome" class="md-nav__link">
+<span class="md-ellipsis">
+🎫 The Outcome Ticket
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#backup-restore-tests" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Tests
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../backup-restore-apply/" class="md-nav__link">
+<span class="md-ellipsis">
+Applying a Restore
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../address-probe/" class="md-nav__link">
+<span class="md-ellipsis">
+Address Probe
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../logs-and-output/" class="md-nav__link">
+<span class="md-ellipsis">
+Logs and Output
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../response-headers/" class="md-nav__link">
+<span class="md-ellipsis">
+Response Headers
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../response-headers-third-party/" class="md-nav__link">
+<span class="md-ellipsis">
+Third-Party Files
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../deployment/" class="md-nav__link">
+<span class="md-ellipsis">
+HTTPS and Deployment
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../../users_and_brokers/" class="md-nav__link">
+<span class="md-ellipsis">
+Users &amp; Roles
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../access_control/" class="md-nav__link">
+<span class="md-ellipsis">
+🔐 Access Control &amp; User Admin
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../settings/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Settings System
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../settings_cache/" class="md-nav__link">
+<span class="md-ellipsis">
+Cache Registry &amp; Admin
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_5">
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../api/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../api/curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_6">
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/transactions/service/" class="md-nav__link">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/assets/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/email/" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/risk/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../backend/pac_allocator/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_7">
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../frontend/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/state/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/styling/" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/i18n/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../frontend/onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_9">
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/translation-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../docs/release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#backup-restore-totals" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 The Control Totals of the Copy
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#backup-restore-routes" class="md-nav__link">
+<span class="md-ellipsis">
+🔐 The Routes
+</span>
+</a>
+<nav class="md-nav" aria-label="🔐 The Routes">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#backup-restore-route-errors" class="md-nav__link">
+<span class="md-ellipsis">
+❌ Refusals and Failures
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#backup-restore-no-space" class="md-nav__link">
+<span class="md-ellipsis">
+💽 A Full Disk
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#backup-restore-upload-limit" class="md-nav__link">
+<span class="md-ellipsis">
+📏 The Upload Limit
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#backup-restore-cli" class="md-nav__link">
+<span class="md-ellipsis">
+⌨️ The Command Line
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#backup-restore-restart" class="md-nav__link">
+<span class="md-ellipsis">
+🔌 The Restart
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#backup-restore-outcome" class="md-nav__link">
+<span class="md-ellipsis">
+🎫 The Outcome Ticket
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#backup-restore-tests" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Tests
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="backup-restore">💾 Restoring a Backup</h1>
+<p>A restore of the whole instance comes in two moves, and neither touches the live data:</p>
+<ol>
+<li><strong>The check</strong> unpacks an archive into <code>.restore/stage/&lt;stage id&gt;/</code>, brings the copy to this LibreFolio's revision
+and checks it.</li>
+<li><strong>The confirmation</strong> records the restore. The next start of the server applies it, before any startup step reads
+the data (<a href="../backup-restore-apply/#backup-restore-apply">Applying a Restore at Start</a>).</li>
+</ol>
+<pre class="mermaid"><code>flowchart LR
+    A[Upload and check] --&gt; B[Confirm]
+    B --&gt; C[("restore.json&lt;br/&gt;pending")]
+    C --&gt; D[Restart]
+    D --&gt; E[Start: swap]
+    E --&gt; F{First start&lt;br/&gt;completes?}
+    F -- yes --&gt; G[committed]
+    F -- no --&gt; H[rolled_back]
+    D -. ticket .-&gt; I[Outcome]</code></pre>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>backend/app/services/platform/instance_backup/</code></td>
+<td><code>apply.py</code> (the state, the swap, the rollback, the commit), <code>restart.py</code>, <code>outcome.py</code> (the ticket of the outcome), <code>restore_jobs.py</code> (the checks of the API), <code>paths.py</code>, <code>instance_backup/totals.py</code></td>
+</tr>
+<tr>
+<td><code>backend/app/api/v1/backup/restore.py</code></td>
+<td>The routes</td>
+</tr>
+<tr>
+<td><code>scripts/backup_cli.py</code></td>
+<td>The command line</td>
+</tr>
+</tbody>
+</table>
+<p>The administrator's side is «Restore an Archive» in <a href="../../../../admin/cli_tools/">Command-Line Tools</a>.</p>
+<h2 id="backup-restore-totals">🧮 The Control Totals of the Copy</h2>
+<p>Once the copy is up to date, the check compares the ledger's control totals
+(<a href="../../../backend/financial_math/ledger_totals/#ledger-totals">Ledger Control Totals</a>) that the backup recorded in its manifest with
+the copy's (<code>instance_backup/totals.py</code>). A difference is a warning (<code>control_totals_changed</code>), never a refusal, since a
+migration may correct data.</p>
+<ul>
+<li><strong>The copy's totals</strong> come from <code>compute_control_totals()</code>
+(<code>backend/app/services/financial_math/ledger_totals.py</code>), like the snapshot's at the backup, on an engine of their
+own over an immutable, read-only connection (<code>mode=ro&amp;immutable=1</code>).</li>
+<li><strong>Why a separate engine.</strong> Every engine of the process sets the journal mode when it connects (<code>set_sqlite_pragma</code>,
+<code>db/session.py</code>), which a plain read-only connection to a rollback-journal file refuses.</li>
+<li><strong>The manifest's totals</strong> go as they are to <code>ControlTotals.from_json()</code>. It reads an amount only as plain decimal
+text, at most 60 digits on each side of the point, and refuses anything else before reading it. An exponent an
+archive recorded is never expanded: the comparison is then <code>absent</code>.</li>
+<li><strong>One reader for both sides.</strong> The rule lives in <code>from_json()</code> only; <code>compare_totals()</code> does not repeat it, and the
+copy's own totals go through the same reader.</li>
+<li><strong>A total that cannot be read back</strong> (more than 60 digits, as an exact huge quantity of an old or hand-edited
+database gives) makes the comparison <code>unreadable</code>, with the warning «The control totals of the copy cannot be read:
+they are not compared». It is never a failed check.</li>
+</ul>
+<h2 id="backup-restore-routes">🔐 The Routes</h2>
+<p>Every route under <code>/backup/restore</code> requires an administrator (<code>require_admin</code>), except <code>GET /backup/restore/outcome</code>,
+which takes the one-time ticket of a restart instead (<a href="#backup-restore-outcome">The Outcome Ticket</a>). That route is
+also the only one in <code>ALLOWED_WHEN_BLOCKED</code> (<a href="../instance-block/#instance-block">Instance Block</a>). An error answers
+<code>{"detail": {"code": …, "message": …}}</code> (<code>backup_error</code>), never with a path of the server in it.</p>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>What it does</th>
+<th>Success</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PUT /backup/restore/upload</code>, <code>POST /backup/restore/stage</code>, <code>GET /backup/restore/stage/{stage_id}</code></td>
+<td>Upload an archive and check it on a copy. The password of a secure backup comes with <code>POST /backup/restore/stage</code>, tried in the request (<a href="../secure-backups/#secure-backups">Secure Backups</a>)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>DELETE /backup/restore/stage/{stage_id}</code></td>
+<td>Drops an ended check and its copy</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST /backup/restore/stage/{stage_id}/confirm</code></td>
+<td>Confirms the restore of a finished check</td>
+<td><code>202</code> <code>RestoreStatus</code>, the administrator's username in <code>confirmed_by</code></td>
+</tr>
+<tr>
+<td><code>GET /backup/restore/status</code></td>
+<td>The restore's state (below)</td>
+<td><code>RestoreStatus</code></td>
+</tr>
+<tr>
+<td><code>DELETE /backup/restore/pending</code></td>
+<td>Drops the restore waiting with its checked copy and its check record, as <code>backup pending --cancel</code> does</td>
+<td><code>204</code></td>
+</tr>
+<tr>
+<td><code>POST /backup/restore/restart</code></td>
+<td>Stops the server so that it applies the restore waiting (<a href="#backup-restore-restart">The Restart</a>)</td>
+<td><code>202</code> <code>RestoreRestartAccepted</code>: the <code>RestoreStatus</code> and <code>outcome_ticket</code>, <code>Cache-Control: no-store</code></td>
+</tr>
+<tr>
+<td><code>GET /backup/restore/outcome</code></td>
+<td>No session: the ticket of the restart in the <code>X-Restore-Ticket</code> header (<a href="#backup-restore-outcome">The Outcome Ticket</a>)</td>
+<td><code>200</code> <code>RestoreOutcome</code>, <code>Cache-Control: no-store</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>RestoreStatus</code>.</strong> Its <code>state</code> is <code>none</code>, <code>pending</code>, <code>in_progress</code> (<code>applying</code>, <code>applied</code> or <code>rolling_back</code>),
+<code>committed</code> or <code>rolled_back</code>, with <code>reason</code>. A restore a start left waiting also carries <code>waiting</code>: <code>backup_running</code>,
+<code>other_data_directory</code>, <code>server_running</code> or <code>instance_blocked</code>.</p>
+<p><strong><code>RestoreOutcome</code></strong> holds <code>state</code> (<code>pending</code>, <code>in_progress</code>, <code>committed</code> or <code>rolled_back</code>), <code>reason</code> and <code>waiting</code>
+only. The route answers as often as asked until the ticket expires, a final outcome included.</p>
+<h3 id="backup-restore-route-errors">❌ Refusals and Failures</h3>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Answer</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST …/stage</code></td>
+<td><code>507</code> <code>no_space</code> (the check's own code)</td>
+<td>A full disk or quota at its start (its folders, its first state)</td>
+</tr>
+<tr>
+<td><code>POST …/stage</code></td>
+<td><code>500</code> <code>stage_failed</code></td>
+<td>Any other failure of the file system at its start: permissions, a read-only disk, <code>EIO</code></td>
+</tr>
+<tr>
+<td><code>POST …/stage</code></td>
+<td><code>503</code> <code>backup_restore_unavailable</code></td>
+<td>The restore limit cannot be read (<code>_restore_limit()</code>, <a href="../restore-check/#backup-restore-limit">The Restore Limit</a>): no check starts</td>
+</tr>
+<tr>
+<td><code>DELETE …/stage/{stage_id}</code></td>
+<td><code>409</code> <code>restore_pending</code></td>
+<td>The copy belongs to a restore not finished yet</td>
+</tr>
+<tr>
+<td><code>…/confirm</code></td>
+<td><code>404</code> <code>restore_stage_not_found</code>, <code>410</code> <code>restore_stage_expired</code></td>
+<td>No such check, or it expired</td>
+</tr>
+<tr>
+<td><code>…/confirm</code></td>
+<td><code>409</code> <code>restore_stage_running</code>, <code>restore_not_restorable</code>, <code>restore_stage_outdated</code>, <code>restore_already_pending</code></td>
+<td>The check still runs; it refused the archive or found what forbids a restore; LibreFolio was updated since the check; another restore waits</td>
+</tr>
+<tr>
+<td><code>…/confirm</code></td>
+<td><code>500</code> <code>restore_folder_unusable</code></td>
+<td><code>.restore</code> is not a plain folder (<a href="../backup-restore-apply/#backup-restore-state">The Restore State</a>)</td>
+</tr>
+<tr>
+<td><code>…/confirm</code></td>
+<td><code>507</code> <code>backup_no_space</code></td>
+<td>A full disk or quota anywhere in the confirmation: the <code>.restore</code> folder, the lock, the state's write</td>
+</tr>
+<tr>
+<td><code>…/confirm</code></td>
+<td><code>500</code> <code>restore_confirm_failed</code></td>
+<td>Any other failure of the file system</td>
+</tr>
+<tr>
+<td><code>DELETE …/pending</code></td>
+<td><code>404</code> <code>restore_not_pending</code></td>
+<td>No restore waits</td>
+</tr>
+<tr>
+<td><code>DELETE …/pending</code></td>
+<td><code>500</code> <code>restore_cancel_failed</code></td>
+<td>The file system fails before the restore is dropped (its lock, or removing its state): the restore still waits</td>
+</tr>
+<tr>
+<td><code>…/restart</code></td>
+<td><code>409</code> <code>restore_not_pending</code></td>
+<td>No restore waits</td>
+</tr>
+<tr>
+<td><code>…/restart</code></td>
+<td><code>500</code> <code>restore_restart_failed</code></td>
+<td>The ticket cannot be written, a full disk included: no restart, no ticket, the restore still waits</td>
+</tr>
+<tr>
+<td><code>…/restart</code></td>
+<td><code>500</code> <code>restore_folder_unusable</code></td>
+<td><code>.restore</code> is not a plain folder: no restart, no ticket, the restore still waits</td>
+</tr>
+<tr>
+<td><code>…/status</code>, <code>…/confirm</code>, <code>DELETE …/pending</code>, <code>…/restart</code></td>
+<td><code>500</code> <code>restore_state_unreadable</code></td>
+<td>The file system cannot read the state (<a href="../backup-restore-apply/#backup-restore-state-unreadable">What Cannot Be Read Is Not None</a>)</td>
+</tr>
+<tr>
+<td><code>GET …/outcome</code></td>
+<td><code>404</code> <code>restore_outcome_not_found</code></td>
+<td>Any ticket that does not give the outcome</td>
+</tr>
+</tbody>
+</table>
+<p>What the server logs, and what stays:</p>
+<ul>
+<li><strong>The check.</strong> <code>no_space</code> logs a warning, <code>A check of a backup archive could not start: not enough free space</code>;
+<code>stage_failed</code> an error, <code>A check of a backup archive could not start</code>, with the error's type and the system's
+reason; <code>backup_restore_unavailable</code> («The restore limit of this instance cannot be read») an error. In all three
+the upload stays, for another try.</li>
+<li><strong>The confirmation.</strong> <code>backup_no_space</code> logs a warning, <code>A restore could not be confirmed: not enough free space</code>;
+<code>restore_confirm_failed</code> an error, <code>A restore could not be confirmed</code>, with the type and reason. Nothing is
+confirmed, since the state is written last and atomically; the check and its copy stay, and the same confirmation
+answers <code>202</code> once the failure is gone.</li>
+<li><strong>The cancel.</strong> <code>restore_cancel_failed</code> logs an error, <code>A pending restore could not be cancelled</code>. Once the state is
+dropped, <code>apply.cancel_restore(drop_copy=True)</code>, behind the route and the command alike, never raises: a copy it
+cannot remove is a warning, <code>The copy of a cancelled restore could not be removed: it goes when its check expires</code>,
+with <code>stage_id</code> and the error. The route answers <code>204</code>, and <code>prune</code> removes the copy at its age.</li>
+<li><strong>After a cancel</strong>, confirming that check again answers <code>404</code> <code>restore_stage_not_found</code>.</li>
+<li><strong>The restart.</strong> <code>restore_restart_failed</code> logs an error, <code>The ticket of the restore's outcome could not be written:
+  no restart</code>, with the type and reason. The restore card has its own sentence for it.</li>
+<li><strong>An unreadable state.</strong> <code>GET …/status</code> answers «The state of the restore cannot be read: the server's log has the
+cause», never <code>none</code>. The confirmation writes nothing: the restore the state holds may be half applied, and its
+journal must not be overwritten. The cancel leaves the state, the copy and the ticket untouched; the restart writes
+no ticket and does not restart.</li>
+</ul>
+<h3 id="backup-restore-no-space">💽 A Full Disk</h3>
+<p>A full disk or quota that a backup route meets before it answers is a <code>507</code>. <code>jobs.out_of_space()</code> recognises it:
+<code>ENOSPC</code> or <code>EDQUOT</code> in the error or one of its causes, or SQLite's <code>SQLITE_FULL</code>. Its code is <code>backup_no_space</code> for an
+upload, at the start of a backup and at the confirmation of a restore, and <code>no_space</code> at the start of a check, the code
+of a check that runs out of space.</p>
+<p><code>UploadWriter</code> (<code>restore_jobs.py</code>) maps a full disk met anywhere in the upload to <code>UploadNoSpaceError</code>: from the
+creation of its folder, <code>.restore/upload/</code>, to the end of the file, its <code>fsync</code> and <code>close</code> included (a network file
+system or a quota may report it only there). It takes its descriptor before closing it, so that <code>abort()</code> never closes
+it twice: nothing of the upload is left.</p>
+<h3 id="backup-restore-upload-limit">📏 The Upload Limit</h3>
+<p>Every <code>RestoreStatus</code> carries <code>upload_limit_mb</code>, the largest archive <code>PUT /backup/restore/upload</code> accepts at the time
+of the answer, in megabytes: <code>0</code> for no limit, <code>null</code> when the limit cannot be read. The upload then answers <code>503</code>
+<code>backup_upload_unavailable</code>, and an error naming the variable is logged.</p>
+<p>The limit cannot be read when:</p>
+<ul>
+<li><code>LIBREFOLIO_BACKUP_MAX_UPLOAD_MB</code> is not a whole number (<code>BackupConfigError</code>);</li>
+<li><code>ENVIRONMENT_PROFILE_DEFAULTS</code> gives the active profile no value for it (any profile but <code>selfhosted</code>), or a value of
+the wrong type (<code>ProfileDefaultError</code>, <a href="../../settings/">Settings</a>).</li>
+</ul>
+<p><code>_upload_limit()</code> and <code>_readable_limit_mb()</code> in <code>restore.py</code> treat the two alike, so the status still answers <code>200</code>.
+The startup checks report it too (<code>backup.upload_limit</code>,
+<a href="../secure-backups-leftovers/#backup-config-checks">Configuration Checks of the Backup</a>).</p>
+<h3 id="backup-restore-cli">⌨️ The Command Line</h3>
+<p>On the server, <code>./dev.py backup restore ARCHIVE</code> confirms as <code>cli</code>, once the word <code>restore</code> is typed at a terminal or
+with <code>--yes</code>. <code>./dev.py backup pending [--cancel]</code> shows the restore, or drops it with its copy.</p>
+<p>The command prints what it reads from an archive or from the restore's state (versions, revision, table and
+administrator names, who confirmed, the data directory's path) through <code>_safe()</code> in <code>scripts/backup_cli.py</code>. Every
+character that is not printable, control characters and escape sequences included, becomes <code>?</code>, so an archive cannot
+drive the operator's terminal.</p>
+<h2 id="backup-restore-restart">🔌 The Restart</h2>
+<p>A restore is applied at a start, never while the server serves.</p>
+<ol>
+<li><code>POST /backup/restore/restart</code> answers <code>202</code> with the restore waiting and the ticket of its outcome
+(<a href="#backup-restore-outcome">The Outcome Ticket</a>).</li>
+<li>Once the answer is sent, a <code>BackgroundTask</code> calls <code>restart.request_restart()</code>, which logs a warning and sends
+SIGTERM to the server's root process (<code>restart.server_pid()</code>, as for <a href="../backup-restore-apply/#backup-restore-boot">the boot</a>).</li>
+<li>
+<p>uvicorn's master stops its workers. The shutdown budget bounds the stop («Stopping the Server» in
+<a href="../../../../admin/configuration_security/shutdown/#shutdown">Configuration</a>).</p>
+</li>
+<li>
+<p><strong>Only to apply a restore.</strong> The route answers <code>409</code> <code>restore_not_pending</code> unless a restore waits; on a blocked
+instance it is refused like the others.</p>
+</li>
+<li><strong>Testable.</strong> The signal goes through <code>restart.send_signal</code>, <code>os.kill</code> by default, read at each call: the tests
+replace it and never stop a real server.</li>
+<li><strong>The whole server.</strong> Since the signal goes to the root process, the next start is one of the whole server, which
+finds no sibling holding the serving lock. uvicorn's <code>SIGHUP</code> is not one: it replaces the workers one at a time, each
+new one started before the old one ends, so the restore keeps waiting (<code>server_running</code>).</li>
+</ol>
+<p>Nothing in LibreFolio starts the server again: whatever supervises it does, after a stop that is not a failure.</p>
+<table>
+<thead>
+<tr>
+<th>Supervisor</th>
+<th>Starts it again</th>
+<th>Does not</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Docker</td>
+<td><code>restart: unless-stopped</code> (both compose files of the repository) or <code>always</code></td>
+<td><code>on-failure</code>, <code>no</code></td>
+</tr>
+<tr>
+<td>systemd</td>
+<td><code>Restart=always</code></td>
+<td><code>Restart=on-failure</code></td>
+</tr>
+<tr>
+<td>Fly.io Machine</td>
+<td>The <code>always</code> restart policy</td>
+<td><code>on-fail</code>, the default of <code>fly launch</code> and <code>fly deploy</code></td>
+</tr>
+</tbody>
+</table>
+<p>In the Docker image, uvicorn is the container's first process and ends with status <code>0</code>, or <code>1</code> when the shutdown
+budget runs out. A Fly.io Machine stopped under <code>on-fail</code> waits for the Fly Proxy to wake it on a request, when its
+service lets it. Without a supervisor the server stays stopped until someone starts it, and the restore is applied
+then.</p>
+<h2 id="backup-restore-outcome">🎫 The Outcome Ticket</h2>
+<p>A restore ends every session, and without <code>JWT_SECRET</code> every start does too. Once the server is back, the page that
+asked the restart cannot tell from its session what became of the restore. So the restart request hands it a one-time
+ticket (<code>instance_backup/outcome.py</code>), and <code>GET /backup/restore/outcome</code> tells the holder of that ticket, without a
+session, the state of that restore and nothing else.</p>
+<ul>
+<li><strong>Issued</strong> by <code>POST /backup/restore/restart</code>, before the stop is scheduled, under the restore's lock
+(<code>apply.prepare_restart</code>), so that two restart requests take turns and no cancel or confirmation comes in between.
+It is <code>secrets.token_urlsafe(32)</code>, 256 random bits, returned once in <code>outcome_ticket</code>. When it cannot be written, the
+route answers <code>500</code> and the server keeps running.</li>
+<li><strong>Kept as a hash.</strong> Only its SHA-256 is stored, in <code>.restore/outcome-ticket.json</code> (<code>OutcomeTicket</code>), with the stage
+of its restore, <code>issued_at</code> and <code>expires_at</code>: <code>0600</code>, written atomically, never through a link, read only in the
+shape this LibreFolio writes.</li>
+<li><strong>Survives the restart.</strong> <code>.restore</code> is never swapped, so the ticket outlives the restart, the swap, the commit and a
+rollback.</li>
+<li><strong>In a header.</strong> The page sends it in <code>X-Restore-Ticket</code>, never in the URL, which the access log records
+(<a href="../logs-and-output/#request-logs">Request Logs</a>). The route ignores the query string, and a <code>?ticket=…</code> typed by
+hand is written there as <code>***</code>. LibreFolio never logs it, and the page keeps it in memory only.</li>
+<li><strong>One restore, one hour.</strong> It answers only for the restore of its stage, until one hour after the restart request
+(<code>OUTCOME_TICKET_TTL</code>), room for a first start that migrates a large database. It answers as often as it is asked,
+a final outcome (<code>committed</code>, <code>rolled_back</code>) included.</li>
+<li><strong>Why not once.</strong> Were a final answer read only once, losing it to a connection reset while LibreFolio starts would
+leave the retry a <code>404</code>. The page would fall back on its session, which reads «restored» after a rollback without
+<code>JWT_SECRET</code>.</li>
+<li><strong>One ticket per restart.</strong> A new restart request replaces it; a new confirmation and a cancel, from the API or the
+command line, remove it, and so does its holder presenting it expired.</li>
+<li><strong>One answer for every miss.</strong> No ticket, a malformed one, an unknown one (never issued, replaced or removed), an
+expired one (then removed) or one of another restore: the same <code>404</code> <code>restore_outcome_not_found</code>.</li>
+<li><strong>Nothing to probe.</strong> The hashes are compared in constant time (<code>hmac.compare_digest</code>), and a wrong ticket changes
+nothing: the route removes a ticket only when its own holder presents it expired. The ticket is checked before the
+state of the restore, so a caller without the ticket of a restart not expired never makes LibreFolio read that
+state, nor log that it cannot.</li>
+<li><strong>Nothing more.</strong> <code>RestoreOutcome</code> holds <code>state</code>, <code>reason</code> and <code>waiting</code>: no name, date, version or path.</li>
+</ul>
+<p><strong>A ticket file that cannot be read.</strong> Any well-formed ticket reaches the file without a session. So a file that cannot
+be read (a link included) or is not in its shape is logged as an error once per data directory in each server process,
+then at <code>debug</code> while the same failure lasts. A failure of another kind, or one after the file was written, removed or
+read successfully, is logged as an error again.</p>
+<p><strong>The page's fallback.</strong> When the route answers <code>404</code>, <code>401</code> or <code>423</code> (a ticket expired, replaced or removed, a server
+without the route, a proxy in between), the page falls back on <code>GET /backup/restore/status</code> with its session. There a
+<code>401</code> means that the session ended (<code>restoreOutcome()</code>, <code>frontend/src/lib/features/backup/backupApi.ts</code>).</p>
+<h2 id="backup-restore-tests">🧪 Tests</h2>
+<ul>
+<li><code>./dev.py test services backup-apply</code>: the state, the swap and the rollback
+(<a href="../backup-restore-apply/#backup-restore-apply-tests">Applying a Restore at Start</a>).</li>
+<li><code>./dev.py test services backup-outcome</code> (<code>backend/test_scripts/test_services/test_backup_outcome.py</code>): the ticket.</li>
+<li><code>./dev.py test api backup-restore-apply</code>: the routes, the ticket, the signal recorded and never sent.</li>
+<li><code>./dev.py test utils backup-cli-restore</code>: the command line.</li>
+<li><code>./dev.py test e2e backup-roundtrip</code>: a populated instance backed up, restored on an empty one, then started in a
+fresh process.</li>
+</ul>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../javascripts/mathjax.js"></script>
+<script src="../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../javascripts/app-sync.js"></script>
+<script src="../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../javascripts/home-stats.js"></script>
+</body>
+</html>

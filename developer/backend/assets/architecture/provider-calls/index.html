@@ -1,0 +1,1278 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://librefolio.github.io/LibreFolio/developer/backend/assets/architecture/provider-calls/">
+<link rel="prev" href="../current-quotes/">
+<link rel="next" href="../asset-patch/">
+<link rel="alternate" href="https://librefolio.github.io/LibreFolio/developer/backend/assets/architecture/provider-calls/" hreflang="en">
+<link rel="icon" href="../../../../../static/favicon.png">
+<meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+<title>Provider Calls - LibreFolio</title>
+<link rel="stylesheet" href="../../../../../assets/stylesheets/main.57a0d79d.min.css">
+<link rel="stylesheet" href="../../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+<style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+<link rel="stylesheet" href="../../../../../stylesheets/lf-tokens.css">
+<link rel="stylesheet" href="../../../../../stylesheets/lf-flags.css">
+<link rel="stylesheet" href="../../../../../static/extra.css">
+<link rel="stylesheet" href="../../../../../stylesheets/home-custom.css">
+<script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<script>window.LF_GALLERY_FALLBACK_BASE = "https://librefolio.github.io/LibreFolio/";</script><script src="../../../../../javascripts/search-language.js"></script>
+<script src="../../../../../javascripts/vendor/mermaid/mermaid.min.js"></script>
+<script src="../../../../../javascripts/mermaid-early.js"></script><link rel="stylesheet" href="../../../../../stylesheets/diagram-zoom.css">
+<script src="../../../../../javascripts/diagram-zoom.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://librefolio.github.io/LibreFolio/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "💻 Developer Manual",
+      "item": "https://librefolio.github.io/LibreFolio/developer/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Architecture",
+      "item": "https://librefolio.github.io/LibreFolio/developer/backend/assets/architecture/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Provider Calls",
+      "item": "https://librefolio.github.io/LibreFolio/developer/backend/assets/architecture/provider-calls/"
+    }
+  ]
+}
+</script>
+</head>
+<body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+<input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+<input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a href="#provider-calls" class="md-skip">
+Skip to content
+</a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav class="md-header__inner md-grid" aria-label="Header">
+<a href="../../../../.." title="LibreFolio" class="md-header__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../../static/logo.png" alt="logo">
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+LibreFolio
+</span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">
+Provider Calls
+</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+<label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+</label>
+<input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+<label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+</label>
+</form>
+<script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<div class="md-header__option">
+<div class="md-select">
+<button class="md-header__button md-icon" aria-label="Select language">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+</button>
+<div class="md-select__inner">
+<ul class="md-select__list">
+<li class="md-select__item">
+<a href="./" hreflang="en" class="md-select__link">
+English
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../it/developer/backend/assets/architecture/provider-calls/" hreflang="it" class="md-select__link">
+Italiano
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../fr/developer/backend/assets/architecture/provider-calls/" hreflang="fr" class="md-select__link">
+Français
+</a>
+</li>
+<li class="md-select__item">
+<a href="../../../../../es/developer/backend/assets/architecture/provider-calls/" hreflang="es" class="md-select__link">
+Español
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<label class="md-header__button md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+<label class="md-search__icon md-icon" for="__search">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+</label>
+<nav class="md-search__options" aria-label="Search">
+<button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+Initializing search
+</div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a href="../../../../.." class="md-tabs__link">
+Home
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../user/" class="md-tabs__link">
+📘 User Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../admin/" class="md-tabs__link">
+🛠️ Admin Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../financial-theory/" class="md-tabs__link">
+📚 Financial Theory
+</a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a href="../../../../" class="md-tabs__link">
+💻 Developer Manual
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../gallery/" class="md-tabs__link">
+🖼️ Gallery
+</a>
+</li>
+<li class="md-tabs__item">
+<a href="../../../../../community/faq/" class="md-tabs__link">
+❤️ Community
+</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0" data-lf-nav="en" data-lf-root="../../../../../">
+<label class="md-nav__title" for="__drawer">
+<a href="../../../../.." title="LibreFolio" class="md-nav__button md-logo" aria-label="LibreFolio" data-md-component="logo">
+<img src="../../../../../static/logo.png" alt="logo">
+</a>
+LibreFolio
+</label>
+<div class="md-nav__source">
+<a href="https://github.com/Librefolio/LibreFolio" title="Go to repository" class="md-source" data-md-component="source">
+<div class="md-source__icon md-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewbox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"></path></svg>
+</div>
+<div class="md-source__repository">
+Librefolio/LibreFolio
+</div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../.." class="md-nav__link">
+<span class="md-ellipsis">
+Home
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../user/" class="md-nav__link">
+<span class="md-ellipsis">
+📘 User Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../admin/" class="md-nav__link">
+<span class="md-ellipsis">
+🛠️ Admin Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../financial-theory/" class="md-nav__link">
+<span class="md-ellipsis">
+📚 Financial Theory
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+<span class="md-ellipsis">
+💻 Developer Manual
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+💻 Developer Manual
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../" class="md-nav__link">
+<span class="md-ellipsis">
+System Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../dev_workflow/" class="md-nav__link">
+<span class="md-ellipsis">
+Developer Workflow
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../lint_gates/" class="md-nav__link">
+<span class="md-ellipsis">
+Lint Gates &amp; Code Policy
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_4">
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+<span class="md-ellipsis">
+🏛️ Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+🏛️ Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../architecture/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ System Overview
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../architecture/patterns/async/" class="md-nav__link">
+<span class="md-ellipsis">
+🧩 Technologies &amp; Patterns
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../architecture/security/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Core Systems
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../architecture/database/" class="md-nav__link">
+<span class="md-ellipsis">
+🗄️ Database Schema
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_5">
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+<span class="md-ellipsis">
+📡 API &amp; Communication
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+📡 API &amp; Communication
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../api/overview/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../api/" class="md-nav__link">
+<span class="md-ellipsis">
+Reference
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../api/curl-testing/" class="md-nav__link">
+<span class="md-ellipsis">
+cURL Testing
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6" checked>
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+<span class="md-ellipsis">
+🐍 Backend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+🐍 Backend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../transactions/service/" class="md-nav__link">
+<span class="md-ellipsis">
+💸 Transactions (User Data)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6_2" checked>
+<label class="md-nav__link" for="__nav_5_6_2" id="__nav_5_6_2_label" tabindex="0">
+<span class="md-ellipsis">
+📈 Assets (Pricing)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_6_2_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_6_2">
+<span class="md-nav__icon md-icon"></span>
+📈 Assets (Pricing)
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--active md-nav__item--nested">
+<input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6_2_1" checked>
+<label class="md-nav__link" for="__nav_5_6_2_1" id="__nav_5_6_2_1_label" tabindex="0">
+<span class="md-ellipsis">
+Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="4" aria-labelledby="__nav_5_6_2_1_label" aria-expanded="true">
+<label class="md-nav__title" for="__nav_5_6_2_1">
+<span class="md-nav__icon md-icon"></span>
+Architecture
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../sync/" class="md-nav__link">
+<span class="md-ellipsis">
+Sync Pipeline
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../price-writes/" class="md-nav__link">
+<span class="md-ellipsis">
+Price Writes
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../price-query/" class="md-nav__link">
+<span class="md-ellipsis">
+Price Query
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../sampling/" class="md-nav__link">
+<span class="md-ellipsis">
+Sampled Price Series
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../period-changes/" class="md-nav__link">
+<span class="md-ellipsis">
+Fixed-Period Changes
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../current-quotes/" class="md-nav__link">
+<span class="md-ellipsis">
+Current Quotes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+Provider Calls
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a href="./" class="md-nav__link md-nav__link--active">
+<span class="md-ellipsis">
+Provider Calls
+</span>
+</a>
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#provider-pauses" class="md-nav__link">
+<span class="md-ellipsis">
+⏸️ Provider Pauses After «Too Many Requests»
+</span>
+</a>
+<nav class="md-nav" aria-label="⏸️ Provider Pauses After «Too Many Requests»">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#the-instance-call-limit" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 The instance call limit
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#settings-and-results" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Settings and results
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#provider-probe" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Provider Probe
+</span>
+</a>
+<nav class="md-nav" aria-label="🧪 Provider Probe">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#the-per-user-limit" class="md-nav__link">
+<span class="md-ellipsis">
+🚦 The per-user limit
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#in-the-web-app" class="md-nav__link">
+<span class="md-ellipsis">
+🖥️ In the web app
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#interactive-search" class="md-nav__link">
+<span class="md-ellipsis">
+🔎 Interactive Search Stack
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#cache-performance" class="md-nav__link">
+<span class="md-ellipsis">
+⚡ Cache &amp; Performance
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../asset-patch/" class="md-nav__link">
+<span class="md-ellipsis">
+Asset Patch
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../endpoints/" class="md-nav__link">
+<span class="md-ellipsis">
+API Endpoints
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="../../search_link_finder/" class="md-nav__link">
+<span class="md-ellipsis">
+Search &amp; Link-Finder
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../system_providers/" class="md-nav__link">
+<span class="md-ellipsis">
+🔌 Providers
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../events/" class="md-nav__link">
+<span class="md-ellipsis">
+Events
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../fx/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+💱 FX (Currency)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../scheduler/" class="md-nav__link">
+<span class="md-ellipsis">
+🕐 Scheduler (Daemon)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../email/" class="md-nav__link">
+<span class="md-ellipsis">
+📧 Email (SMTP)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../financial_math/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Financial Math Layer
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../risk/architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+📉 Risk Engine
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../pac_allocator/" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 Planner Engine (PAC allocator and Portfolio rebalancer)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_7">
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+<span class="md-ellipsis">
+🎨 Frontend Development
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+🎨 Frontend Development
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../frontend/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/state/" class="md-nav__link">
+<span class="md-ellipsis">
+🧠 Core Architecture &amp; State
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/pages/" class="md-nav__link">
+<span class="md-ellipsis">
+🗺️ Routing &amp; Pages
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/styling/" class="md-nav__link">
+<span class="md-ellipsis">
+🎨 Design System &amp; UI
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/i18n/" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ App Configuration
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/data-quality-banner/" class="md-nav__link">
+<span class="md-ellipsis">
+🛡️ Data Quality Banner
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../frontend/onboarding/" class="md-nav__link">
+<span class="md-ellipsis">
+🧭 Onboarding Guides
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_8">
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+<span class="md-ellipsis">
+🧪 Test Walkthrough
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+🧪 Test Walkthrough
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/" class="md-nav__link">
+<span class="md-ellipsis">
+Overview
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/running/" class="md-nav__link">
+<span class="md-ellipsis">
+Run Options
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="../../../../test-walkthrough/lanes/" class="md-nav__link">
+<span class="md-ellipsis">
+Runtime Lanes
+</span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/runner_architecture/" class="md-nav__link">
+<span class="md-ellipsis">
+Runner Architecture
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/coverage-model/" class="md-nav__link">
+<span class="md-ellipsis">
+Coverage Model
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/external/" class="md-nav__link">
+<span class="md-ellipsis">
+🐍 Backend Tests
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../test-walkthrough/front-overview/" class="md-nav__link">
+<span class="md-ellipsis">
+🎭 Frontend Tests (Playwright)
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_9">
+<label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+<span class="md-ellipsis">
+📝 Documentation
+</span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+<label class="md-nav__title" for="__nav_5_9">
+<span class="md-nav__icon md-icon"></span>
+📝 Documentation
+</label>
+<ul class="md-nav__list" data-md-scrollfix>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../docs/translation-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Translation Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../docs/release-pipeline/" class="md-nav__link">
+<span class="md-ellipsis">
+Release Pipeline
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../gallery/" class="md-nav__link">
+<span class="md-ellipsis">
+🖼️ Gallery
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+<a href="../../../../../community/faq/" class="md-nav__link">
+<span class="md-ellipsis">
+❤️ Community
+</span>
+<span class="md-nav__icon md-icon"></span>
+</a>
+</li>
+</ul>
+</nav><script src="../../../../../javascripts/nav/nav.en.b9f5480ae6.js"></script>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+Table of contents
+</label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+<li class="md-nav__item">
+<a href="#provider-pauses" class="md-nav__link">
+<span class="md-ellipsis">
+⏸️ Provider Pauses After «Too Many Requests»
+</span>
+</a>
+<nav class="md-nav" aria-label="⏸️ Provider Pauses After «Too Many Requests»">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#the-instance-call-limit" class="md-nav__link">
+<span class="md-ellipsis">
+🧮 The instance call limit
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#settings-and-results" class="md-nav__link">
+<span class="md-ellipsis">
+⚙️ Settings and results
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#provider-probe" class="md-nav__link">
+<span class="md-ellipsis">
+🧪 Provider Probe
+</span>
+</a>
+<nav class="md-nav" aria-label="🧪 Provider Probe">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a href="#the-per-user-limit" class="md-nav__link">
+<span class="md-ellipsis">
+🚦 The per-user limit
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#in-the-web-app" class="md-nav__link">
+<span class="md-ellipsis">
+🖥️ In the web app
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a href="#interactive-search" class="md-nav__link">
+<span class="md-ellipsis">
+🔎 Interactive Search Stack
+</span>
+</a>
+</li>
+<li class="md-nav__item">
+<a href="#cache-performance" class="md-nav__link">
+<span class="md-ellipsis">
+⚡ Cache &amp; Performance
+</span>
+</a>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset">
+<h1 id="provider-calls">🔌 Provider Calls</h1>
+<p>Every call to an asset provider goes through one boundary, <code>call_provider(provider, fn, *, timeout, scope=None)</code> in
+<code>core.py</code>: live price, sync (history and today's quote), the bulk current read, search (streaming too), <code>resolve_url</code>
+and the probe (its metadata operation included), the <a href="../../../scheduler/">scheduler</a>'s calls included.</p>
+<p>The boundary, in order:</p>
+<ol>
+<li>refuses a provider that is not configured, with <code>NOT_CONFIGURED</code>
+(<a href="../../../../architecture/patterns/plugin_settings/runtime/#not-configured">Plugin Settings</a>);</li>
+<li>refuses a paused provider, with <code>RATE_LIMITED</code> (<a href="#provider-pauses">below</a>);</li>
+<li>counts the call against the instance call limit;</li>
+<li>runs the call in a thread of its own (<code>_run_provider_in_thread()</code>), the provider's secrets masked in every line logged
+meanwhile and in the error it raises; an error whose text still shows a secret becomes <code>PROVIDER_ERROR</code>, and a call
+carrying a personal secret hides such a text whole
+(<a href="../../../../architecture/patterns/plugin_settings/">Plugin Settings</a>).</li>
+</ol>
+<p>The helpers beside it in <code>core.py</code>:</p>
+<ul>
+<li><code>configured_provider(code, user_id=…)</code>: a new provider instance with its
+<a href="../../../../architecture/patterns/plugin_settings/">plugin settings</a> bound, the user's personal ones included;</li>
+<li><code>public_asset_url()</code>: withholds an asset URL that shows one of the provider's secrets;</li>
+<li><code>cooldown_scope_for()</code>: the part of a provider a pause covers, from the plugin's <code>cooldown_scope()</code> hook;</li>
+<li><code>settings_cache_part()</code> and <code>settings_cache_part_for()</code>: the part of a cache key that depends on the settings;</li>
+<li><code>asset_cache_key()</code> and <code>drop_asset_cache_entries()</code>: the key of the history and current caches, and the drop of both
+entries of an assignment (<a href="#cache-performance">Caches</a>).</li>
+</ul>
+<h2 id="provider-pauses">⏸️ Provider Pauses After «Too Many Requests»</h2>
+<p>The boundary consults the process-wide pause registry, <code>backend/app/services/platform/provider_cooldown.py</code>.</p>
+<pre class="mermaid"><code>flowchart LR
+    O["Open"] -- "refusal" --&gt; P["Paused"]
+    P -- "pause ends" --&gt; E["Expired"]
+    E -- "one caller" --&gt; T["Trial"]
+    T -- "answer" --&gt; O
+    T -- "refusal: longer pause" --&gt; P
+    T -- "other error, timeout" --&gt; E</code></pre>
+<ul>
+<li><strong>A paused provider is not called.</strong> The caller gets <code>AssetRateLimitedError</code> at once (<code>error_code="RATE_LIMITED"</code>,
+<code>retry_after</code> the seconds left), with no thread and no I/O.</li>
+<li><strong>A refusal pauses it.</strong> When the plugin raises <code>AssetRateLimitedError</code>
+(<a href="../../../../architecture/patterns/asset_plugin_guide/calls/#too-many-requests">Asset Plugin Guide</a>), the pause is
+60 s, then 120 s, 240 s… at each refusal in a row, up to 1 h, plus 0–10 % of jitter. A provider's <code>Retry-After</code> is
+honoured up to 24 h. The error goes on with <code>retry_after</code> the pause decided.</li>
+<li><strong>An answer ends a pause.</strong> When a pause expires, one trial call goes through; the other callers keep getting
+<code>RATE_LIMITED</code> until its verdict. Another error or a timeout lets the next caller try.</li>
+<li><strong>Scope.</strong> Callers with an identifier (live price, sync, bulk current read, probe) pass
+<code>scope=core.cooldown_scope_for(provider, identifier, identifier_type, provider_params)</code>: a refusal from a site the CSS
+Scraper reads pauses that host only. Search and <code>resolve_url</code> pass none: the whole provider is paused.</li>
+<li><strong>Caches first.</strong> The caches are read before the boundary, so a cached value is still served during a pause.</li>
+<li>A test double that is not a plugin (no <code>PluginSettingsMixin</code>) has no settings and no pause: it is called as it is.</li>
+</ul>
+<div class="admonition example">
+<p class="admonition-title">Three refusals in a row</p>
+<p>A provider refuses at 10:00: paused about 60 s. The trial at 10:01 is refused: about 120 s. The next trial at
+10:03 is refused again: about 240 s. The trial at 10:07 answers, and the pause ends.</p>
+</div>
+<h3 id="the-instance-call-limit">🧮 The instance call limit</h3>
+<p>A provider with <code>calls_external_service</code> is counted before the call leaves, after the two refusals above, whatever the
+call then meets: on its own row of <code>plugin_call_counters</code>, or on the shared group whose credits it spends
+(<code>call_owner()</code>, <code>services/platform/call_counter.py</code>).</p>
+<ul>
+<li><strong>A full limit refuses without calling</strong>: <code>AssetCallLimitError</code>, a <code>RATE_LIMITED</code> refusal whose <code>details</code> name the
+window and the limit, so every path answers it as a source's refusal.</li>
+<li><strong>The pause lasts exactly until the window ends</strong> (at most 24 h; no base, no doubling), on a key of its own that
+carries the settings fingerprint (<code>provider_cooldown.record_limit_pause</code>, <code>Cooldowns.hold</code>). It never feeds the streak
+of a source's refusals, and a changed limit (a new fingerprint) is not held by the old pause, in every process. A source's
+pause is never lifted by a settings change.</li>
+<li>A count that ends with neither answer nor refusal (a cancellation) lets the next caller try.</li>
+<li>The counter waits at most 2 s for another writer's lock, then lets the call go uncounted. No caller holds a write
+transaction open while it calls a provider (guard: <code>services rate-limit-results</code>).</li>
+</ul>
+<h3 id="settings-and-results">⚙️ Settings and results</h3>
+<p>Each process keeps its own pauses, in memory, on by default. Two variables tune them,
+<code>LIBREFOLIO_PROVIDER_COOLDOWN_BASE_SECONDS</code> and <code>LIBREFOLIO_PROVIDER_COOLDOWN_MAX_SECONDS</code> (admin guide:
+<a href="../../../../../admin/settings/">Provider Pauses</a>; <code>.env.example</code>, section «Sleep and Wake»). With the pauses off, nothing
+is skipped, and a refusal still reaches the caller as <code>RATE_LIMITED</code>, with the provider's own <code>Retry-After</code> or none. The
+FX boundary, <code>call_fx_provider()</code>, does the same for rate providers
+(<a href="../../../fx/configuration/paused-providers/#paused-providers">Paused Providers</a>).</p>
+<p>What a caller returns while a provider is paused, or after it refused:</p>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Live price, <code>POST /assets/prices/current</code> (<code>FACurrentPriceItem</code>)</td>
+<td>The last stored price, <code>source="db:last_known"</code>, HTTP 200, with <code>error_code="RATE_LIMITED"</code> and <code>retry_after</code>; with no stored price, <code>error</code> and the same two fields. The <a href="../../../../frontend/components/features/live-ticker/">live prices</a> show that price, with no new text</td>
+</tr>
+<tr>
+<td>Sync, <code>POST /assets/prices/sync</code> (<code>FARefreshResult</code>)</td>
+<td><code>error_code="RATE_LIMITED"</code> and <code>retry_after</code> on every item whose history or today's quote was refused: <code>failed</code> when nothing came back, <code>partial</code> or <code>ok</code> when the other call brought prices, which are saved. With two refusals, the longer wait</td>
+</tr>
+<tr>
+<td>Probe, <code>POST /assets/provider/probe</code></td>
+<td>The operation fails with <code>error_code="RATE_LIMITED"</code>, <code>retry_after</code> on the result and in <code>error_details</code>: <strong>Test Configuration</strong> shows a ⚠️ with the time the pause ends</td>
+</tr>
+<tr>
+<td>Search</td>
+<td>The standard endpoint lists the provider in <code>providers_with_errors</code>; the stream's <code>provider_error</code> event adds <code>error_code</code> and <code>retry_after</code>. In the link-finder fallback a refused <code>resolve_url</code> only skips its URL</td>
+</tr>
+</tbody>
+</table>
+<h2 id="provider-probe">🧪 Provider Probe</h2>
+<p><code>POST /assets/provider/probe</code> tests a provider configuration as a <strong>dry run</strong>: nothing is persisted.</p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>What it tests</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>current_price</code></td>
+<td>Fetches the latest price: the provider reaches the asset</td>
+</tr>
+<tr>
+<td><code>history</code></td>
+<td>Fetches the last 7 days: historical data is available</td>
+</tr>
+<tr>
+<td><code>metadata</code></td>
+<td>Fetches the asset metadata: the identifier resolves</td>
+</tr>
+</tbody>
+</table>
+<p>Each operation returns <code>success</code>, <code>execution_time_ms</code> and its own data.</p>
+<ul>
+<li><strong><code>metadata</code></strong> also carries <code>quote_base_suggestion</code>, beside <code>patch_data</code> and never inside it: the plugin's
+<a href="../../../../architecture/patterns/asset_plugin_guide/search/#quote-base-suggestion">quote base suggestion</a>, asked once
+<code>fetch_asset_metadata()</code> has answered (with 5 s of its own), <code>null</code> when there is none.</li>
+<li><strong><code>provider_url</code></strong> is the plugin's <code>get_asset_url()</code>, withheld (<code>null</code>) when it shows one of the provider's secrets:
+<code>core.public_asset_url()</code> drops it and logs a warning naming the provider
+(<a href="../../../../architecture/patterns/plugin_settings/secrets/#secrets">Secrets</a>).</li>
+</ul>
+<h3 id="the-per-user-limit">🚦 The per-user limit</h3>
+<p>Any user may start a probe, so each user gets at most 30 probes a minute (a <code>SlidingWindowLimiter</code> in
+<code>api/v1/assets/providers.py</code>, counted per process). Past it the route answers 429
+<code>{"error_code": "PROBE_RATE_LIMITED", "retry_after", "message"}</code> with <code>Retry-After</code>, before the provider is called.
+The enricher calls (recognize, test, search, profile ask) share the same count.</p>
+<ul>
+<li><code>LIBREFOLIO_PROBE_RATE_LIMIT</code> (<code>probe_rate_limit()</code> in <code>config/plugins.py</code>) sets the number, read at each probe by
+<code>probe_limiter()</code>: a change applies at the next probe, without a restart. <code>PROBES_BY_LIMIT</code> keeps one limiter per
+value, so a value it comes back to finds its counts.</li>
+<li><code>0</code> turns the limit off, with a warning; a value that is not a whole number up to 10,000 is logged as an error and
+leaves 30. Each is logged once per value, and once at startup.</li>
+<li><code>dev.py server --test</code> sets it to <code>0</code>: the E2E suites pick search results as one user, two probes a pick.</li>
+</ul>
+<p>The web app says the refusal in the user's language, with the local time the wait ends, rounded up to the minute
+(<code>probeRateLimitMessage()</code> in <code>features/assets/resolveProviderError.ts</code>): <strong>Test Configuration</strong> shows it as the result
+row's detail and summary, <strong>Ask Provider</strong> as its error toast.</p>
+<h3 id="in-the-web-app">🖥️ In the web app</h3>
+<ul>
+<li><strong>Test Configuration</strong>, in the provider assignment section, runs <code>current_price</code> + <code>history</code>; the same test runs by
+itself right after a search result is picked. <code>NO_DATA</code>, <code>NOT_IMPLEMENTED</code> and <code>RATE_LIMITED</code> count as soft failures (a ⚠️
+that still passes the test).</li>
+<li><strong>Ask Provider</strong>, in the asset modal, and the comparison after a search selection run <code>metadata</code> alone and diff its
+<code>patch_data</code> against the form in the browser: nothing is written until the asset is saved.</li>
+</ul>
+<p><code>resolveProviderError.ts</code> writes a failure in the user's language when <code>providerErrors.&lt;CODE&gt;</code> exists, and keeps the
+backend's English message otherwise. Among the codes it knows:</p>
+<ul>
+<li><code>NOT_CONFIGURED</code>, a required setting without a value, stays a failure (❌): <em>This provider must be configured before
+use</em> (<code>providerErrors.NOT_CONFIGURED</code>). <strong>Configure</strong>, next to the provider select, opens the provider's settings.</li>
+<li><code>PROVIDER_ERROR</code>, an error the boundary replaced because it showed a secret: <em>The provider failed: {detail}</em> (<code>providerErrors.PROVIDER_ERROR</code>),
+<code>{detail}</code> being the masked description in <code>error_details.detail</code> (<code>&lt;type&gt;: ***</code> when the call carried a personal
+secret).</li>
+<li><code>RATE_LIMITED</code>: «Paused for too many requests until {time}», <code>{time}</code> the end of the pause in local time, rounded up
+to the minute. The time alone when it ends today (<code>providerErrors.RATE_LIMITED</code>); the date and time otherwise
+(<code>providerErrors.RATE_LIMITED_DAY</code>, its own key because Italian, French and Spanish need another article before a
+date). With no known wait: «Too many requests: try again later» (<code>providerErrors.RATE_LIMITED_NO_TIME</code>).</li>
+</ul>
+<p>Each text must fit the 60 characters of the result's one-line summary: <code>summarizeProbeError()</code> (<code>providerProbe.ts</code>)
+cuts a longer one. Both files are in <code>frontend/src/lib/features/assets/</code>.</p>
+<h2 id="interactive-search">🔎 Interactive Search Stack</h2>
+<p><code>GET /assets/provider/search</code> and <code>GET /assets/provider/search/stream</code> use three layers:</p>
+<ol>
+<li><strong>On-site search</strong>: <code>provider.search(query)</code> runs first.</li>
+<li><strong><code>web_link_finder</code></strong>: only when on-site search returns nothing, the provider declares <code>resolvable_url_domains</code>, and
+the finder is enabled. It uses the <code>ddgs</code> library by default to find candidate URLs on the provider's domain.</li>
+<li><strong><code>resolve_url</code></strong>: each candidate becomes one search-item dict, a list, or <code>None</code>. Lists are flattened and
+de-duplicated by <code>(identifier, language)</code>.</li>
+</ol>
+<p>An identifier post-filter keeps only resolved items whose identifier matches a known hint or query term, when such a
+match exists: a broad external result set narrows to the exact ISIN of a broker report. Details:
+<a href="../../search_link_finder/">Asset Search &amp; Link-Finder</a>.</p>
+<p>Both endpoints search for the signed-in user: each provider is a <code>configured_provider(code, user_id=…)</code>, with that user's
+<a href="../../../../architecture/patterns/plugin_settings/declaring/#scopes">personal settings</a> (such as justETF's preferred
+currency), and the query cache key carries their fingerprint. A provider that does not answer is reported with its
+reason:</p>
+<table>
+<thead>
+<tr>
+<th>Reason</th>
+<th>Standard search (<code>FAProviderSearchResponse</code>)</th>
+<th>Stream (<code>provider_error</code> event)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Not configured: a required setting has no value</td>
+<td>In <code>providers_with_errors</code> and <code>providers_not_configured</code>; logged at info level</td>
+<td><code>error_code: "NOT_CONFIGURED"</code>; logged at info level</td>
+</tr>
+<tr>
+<td>Paused after «too many requests»</td>
+<td>In <code>providers_with_errors</code></td>
+<td><code>error_code: "RATE_LIMITED"</code> and <code>retry_after</code></td>
+</tr>
+<tr>
+<td>Another <code>AssetSourceError</code></td>
+<td>In <code>providers_with_errors</code></td>
+<td>The provider's own <code>error_code</code>, such as <code>SEARCH_ERROR</code></td>
+</tr>
+<tr>
+<td>Any other error</td>
+<td>In <code>providers_with_errors</code></td>
+<td>No <code>error_code</code></td>
+</tr>
+</tbody>
+</table>
+<p>A provider without search (<code>supports_search</code> false) is left out of both, not reported. The search box shows a row with
+<strong>Configure</strong> for each provider not configured, whichever endpoint answered
+(<a href="../../../../architecture/patterns/plugin_settings/interface/#interface">The Interface</a>).</p>
+<div class="admonition warning">
+<p class="admonition-title">Interactive only</p>
+<p>The link-finder and <code>resolve_url</code> run only during interactive search. Sync, current-price and history fetches never
+call an external search: they use stored identifiers and <code>provider_params</code> only.</p>
+</div>
+<h2 id="cache-performance">⚡ Cache &amp; Performance</h2>
+<p><code>assets/core.py</code> owns the five caches. The other modules reach them through <code>core</code>, so each has one identity and one
+monkeypatch point.</p>
+<table>
+<thead>
+<tr>
+<th>Cache</th>
+<th>Size</th>
+<th>Lifetime</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>_asset_history_cache</code></td>
+<td>500</td>
+<td>15 min</td>
+</tr>
+<tr>
+<td><code>_asset_current_cache</code></td>
+<td>5,000</td>
+<td>2 min, or the provider's <code>current_min_refresh_seconds</code></td>
+</tr>
+<tr>
+<td><code>_asset_metadata_cache</code></td>
+<td>200</td>
+<td>30 min</td>
+</tr>
+<tr>
+<td><code>_search_result_cache</code></td>
+<td>5,000</td>
+<td>24 h (single items)</td>
+</tr>
+<tr>
+<td><code>_search_query_cache</code></td>
+<td>500</td>
+<td>15 min (query → results)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>The current cache</strong> holds 5,000 entries because a <a href="../current-quotes/#bulk-current-reads">bulk read</a> caches every
+active asset of its provider. It holds a quote only once <code>storable_current_value()</code> has passed it, truncated if need
+be, so it never holds one that cannot be served or written.</li>
+<li><strong>Keys.</strong> The live path and the sync share one key, <code>asset_cache_key()</code>: provider code, identifier, identifier type,
+the provider-parameter hash and the settings fingerprint. So a parameter change cannot reuse stale data, two assets
+with different parameters never share a value, and different settings never share an entry
+(<a href="../../../../architecture/patterns/plugin_settings/runtime/#caching">Plugin Settings</a>). The history, metadata and
+search-query keys carry the fingerprint too.</li>
+<li><strong>Drops.</strong> When a parametric assignment or an asset's currency changes, <code>drop_asset_cache_entries()</code> drops the
+entries, keyed the same way.</li>
+<li><strong>Pre-warm.</strong> <code>_prewarm_provider_caches()</code> runs asynchronously in the application lifespan: it instantiates the
+registered providers, so those with internal data caches warm them.</li>
+<li><strong>Listing providers</strong> reads <code>supports_search</code> locally, with no cold-start HTTP call on <code>GET /assets/provider</code>.</li>
+<li><strong>Bulk history reads</strong>: <code>get_prices_bulk()</code> loads the in-range prices in one query, then does seed, event, FX and
+signal work from the database only.</li>
+</ul>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button type="button" class="md-top md-icon" data-md-component="top" hidden>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+Back to top
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+Made with
+<a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+Material for MkDocs
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.follow", "content.code.copy"], "search": "../../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+<script src="../../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+<script src="../../../../../javascripts/mathjax.js"></script>
+<script src="../../../../../javascripts/lib-loader.js"></script>
+<script src="../../../../../javascripts/dashboard-check.js"></script>
+<script src="../../../../../javascripts/app-sync.js"></script>
+<script src="../../../../../javascripts/site-lang-selector.js"></script>
+<script src="../../../../../javascripts/gallery-img-loader.js"></script>
+<script src="../../../../../javascripts/moved-anchors.js"></script>
+<script src="../../../../../javascripts/bmc-widget.js"></script>
+<script src="../../../../../javascripts/table-code-wrap.js"></script>
+<script src="../../../../../javascripts/home-stats.js"></script>
+</body>
+</html>
