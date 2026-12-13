@@ -27,7 +27,7 @@
  *
  * The measured case that settled this — with its fixture, its lane and the day
  * it was taken — is recorded in the journal, under
- * `Release_2/Phase_0/02_riskfolioIntegration/implementation_2/progress/`. The
+ * `Release_2/Phase_1.1-1.2/02_riskfolioIntegration/implementation_2/progress/`. The
  * figures are deliberately not copied here: the mock dataset moves, and a number
  * quoted without its dataset turns into a claim about the product.
  */
@@ -195,7 +195,7 @@ export function buildRiskReturnPoints({riskReturnResult, comparisonResult, asset
     // asset into the joint preparation, so the primary series and the reference are
     // born on the same dates. Measured on both seeded benchmarks; the figures, the
     // lane and the window are in the journal, under
-    // `Release_2/Phase_0/02_riskfolioIntegration/implementation_2/progress/`.
+    // `Release_2/Phase_1.1-1.2/02_riskfolioIntegration/implementation_2/progress/`.
     const benchmarkVolatility = finite(comparison?.comparison_volatility);
     const benchmarkReturn = finite(comparison?.comparison_expected_annual_return);
     if (!benchmarkHeld && benchmarkVolatility !== null && benchmarkReturn !== null) {

@@ -8,7 +8,7 @@
  * list, the plugin catalogue and the user's choices, so they live here, tested without the
  * wizard; the component keeps the reactive state and the server calls.
  *
- * Design: `LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/design-phase00BrimReportSets.md`, §4.
+ * Design: `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/26_brimDanskeBank/design-phase00BrimReportSets.md`, §4.
  */
 
 import {uiLocale} from '$lib/stores/app/uiLocale';
