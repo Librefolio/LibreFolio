@@ -1,7 +1,7 @@
 # TODO FUTURI
 
 Idee e miglioramenti ancora da ponderare, per tema. Le voci completate o scartate stanno in `TODO_Completati.md`; i
-lavori già decisi per la 1.4 stanno nel journal, `Release_2/Phase_2/ATTIVITA_INIZIO_1.4.md`.
+lavori già decisi per la 1.4 stanno nel journal, `Release_2/Phase_1.4/ATTIVITA_INIZIO_1.4.md`.
 
 ---
 
@@ -14,7 +14,7 @@ lavori già decisi per la 1.4 stanno nel journal, `Release_2/Phase_2/ATTIVITA_IN
 **Origine**: fusione di F16 (feedback Giuseppe + Alfy, 07/08/2026), F-MC-3 (feedback utente 08/09/2026), le voci
 C-86 e C-87 del backlog (utente C, chat del 04/09), due note sciolte (extraETF, aziende) e le richieste GitHub
 #50, #51 e #52 di @Xgialippo (17/10/2026). Ridotta alla chiusura della corsia 68 (journal,
-`Release_2/Phase_2/68_assetProfile/plan-phase02AssetProfile.prompt.md`, §11 «Fuori dal piano», r.778–792, e r.766).
+`Release_2/Phase_1.4/68_assetProfile/plan-phase02AssetProfile.prompt.md`, §11 «Fuori dal piano», r.778–792, e r.766).
 Skill di riferimento: `enricher-plugin`, `asset-plugin`.
 
 ### Cosa c'è già (1.4, corsia 68)
@@ -68,7 +68,7 @@ Yahoo, il registro ESMA), e la pagina dell'asset le mostra nella scheda «Profil
   - **fornitori a pagamento con la chiave dell'utente**: EODHD Fundamentals, Financial Modeling Prep, Finnworlds;
     Morningstar o LSEG a livello aziendale;
   - **Interactive Brokers** (ex C-86): prezzo corrente e storico letti con le API e la chiave dell'utente; serve un
-    account per le prove. Dettagli: `Release_2/Phase_0/38_postReleaseBacklog/feedback-early-user-C-20261014.md`,
+    account per le prove. Dettagli: `Release_2/phases/Phase_1.1-1.2/38_postReleaseBacklog/feedback-early-user-C-20261014.md`,
     voce 4.
   - L'arricchitore **CoinGecko** non è qui: è in `PENDING_IDEA_JOBS_1.4.md` (J-2), da decidere per la fine della 1.4.
 - **Le tre correzioni alla nostra libreria justETF** («se serviranno le faremo»): la voce «coperto dal cambio», le
@@ -83,10 +83,10 @@ pagamento vedi `RESIDUO_CLOUD.md`.
 
 ### Collegamenti
 
-- Piano della 1.4: `Release_2/Phase_2/68_assetProfile/plan-phase02AssetProfile.prompt.md`.
-- Piano in pausa: `LibreFolio_developer_journal/librefolio/Release_2/phases/06_betaTestingReportAndFixing/plan-phase00AssetIdentityAndIdentifiers.prompt.md`
+- Piano della 1.4: `Release_2/Phase_1.4/68_assetProfile/plan-phase02AssetProfile.prompt.md`.
+- Piano in pausa: `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/06_betaTestingReportAndFixing/plan-phase00AssetIdentityAndIdentifiers.prompt.md`
   (identità asset, identificativi).
-- `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/PROSSIMI_LAVORI.md` (#50, #51, #52).
+- `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.3/PROSSIMI_LAVORI.md` (#50, #51, #52).
 - «💱 Settlement multicurrency ed esposizione»: F-MC-1 e F-MC-2 restano lì.
 
 ## 🗓️ Profilo: le versioni su un asse del tempo, al posto del selettore (1.5, 02/12/2026)
@@ -226,7 +226,7 @@ giorno dopo una cedola, a metà ciclo, fra due date di prezzo, e il caso BTP (pr
 ## 💱 Provider FX della Banca di Russia (CBR, lotto L9 sospeso)
 
 **Data aggiunta**: 20 Novembre 2026 · **Status**: ⏸️ SOSPESO (decisione D4 del developer, 16/11/2026) · **Priorità**: ⏬ Bassa
-**Origine**: corsia 75, ondata 1 (journal, `Release_2/Phase_2/75_fxCentralBanks/plan-phase02FxCentralBanks.prompt.md`,
+**Origine**: corsia 75, ondata 1 (journal, `Release_2/Phase_1.4/75_fxCentralBanks/plan-phase02FxCentralBanks.prompt.md`,
 sezione «In attesa», lotto L9, r.273). Finora parcheggiato solo nel piano.
 
 «Niente Russia per ora»: il plugin CBR (`cbr.ru`, storia dal 01/01/1998, ~1,5 giorni) è descritto nel piano, pronto se la
@@ -248,7 +248,7 @@ come una cosa da ricontrollare in seguito».
 - **Da fare**: nella libreria, per le azioni, completare i campi mancanti dalla pagina «dati completi» come già si fa
   per le obbligazioni, con un test su pagine salvate; poi l'arricchitore la usa
   (`enricher_providers/borsa_italiana/plugin.py`, voce `market_cap`).
-- Dettagli: journal, `Release_2/Phase_2/83_xtbExcel/analisi-BI-PROF.md`.
+- Dettagli: journal, `Release_2/Phase_1.4/83_xtbExcel/analisi-BI-PROF.md`.
 
 
 # Transazioni e import
@@ -523,7 +523,7 @@ Una modalità di visualizzazione **logaritmica**, soprattutto sulle percentuali.
 Sulle percentuali il logaritmo non si applica ai rendimenti negativi: va applicato al fattore di
 crescita (1 + r). Decidere su quali grafici offrirla (Crescita, prezzo dell'asset, confronto).
 
-**Un caso in più: l'Omega mobile** (corsia 70, 17/11/2026; journal, `Release_2/Phase_2/70_riskNext/plan-phase02RiskNext.prompt.md`,
+**Un caso in più: l'Omega mobile** (corsia 70, 17/11/2026; journal, `Release_2/Phase_1.4/70_riskNext/plan-phase02RiskNext.prompt.md`,
 r.343–348). Il rapporto vive intorno a 1, ma con la finestra di 30 giorni e molti giorni a rendimento zero fa picchi
 veri e rari (fino a 32 e 56 nelle prove). Il consulente non li taglia: oggi la pagina utente dice di fissare la scala
 dell'asse per guardare la zona vicina a 1. Un asse logaritmico renderebbe leggibili insieme la zona intorno a 1 e i picchi.
@@ -536,7 +536,7 @@ dell'asse per guardare la zona vicina a 1. Un asse logaritmico renderebbe leggib
 
 **Misurata il 21/09/2026, superata il 20/11/2026.** Nella 1.4 (corsia 70) la simulazione legge la sua storia, non il
 periodo della pagina, e la dichiara (RN-16, RN-16b); il banner beta è tolto (RN-06); il «denominatore gonfiato» non c'è più,
-perché il calendario conta le quotazioni vere (journal, `Release_2/Phase_2/70_riskNext/plan-phase02RiskNext.prompt.md`, r.20–21).
+perché il calendario conta le quotazioni vere (journal, `Release_2/Phase_1.4/70_riskNext/plan-phase02RiskNext.prompt.md`, r.20–21).
 
 ## Avanzamento della simulazione Monte Carlo — si può fare, e si sa già dove è difficile
 
@@ -659,7 +659,7 @@ in produzione.
 **Data aggiunta**: 1 Dicembre 2026 · **Status**: 📋 FUTURO — prima il mockup · **Priorità**: 🔺 Alta, release dopo la 1.4
 (decisione del developer)
 **Origine**: discussione del developer con Gemini (01/12/2026). Richiesta intera e immagine di riferimento nel journal,
-`Release_2/Phase_0/idee-1.5/scatter-traiettoria-mobile/`. Assorbe l'idea «snail trail» del 01/10/2026.
+`Release_2/Phase_1.5/idee-1.5/scatter-traiettoria-mobile/`. Assorbe l'idea «snail trail» del 01/10/2026.
 
 - **Cosa**: lo scatter «Sto venendo pagato per questo rischio?» diventa una vista nel tempo. Uno slider con Play/Pausa
   scorre la data; ogni punto lascia una scia (cometa); Portafoglio e Benchmark la mostrano sempre, un asset quando lo
@@ -776,7 +776,7 @@ raggiungibile», mai «irraggiungibile». I 110 siti ora loggano: conviene parti
 Salvare la configurazione di un piano (PAC, Ribilanciatore) e riprenderla: un bottone alla fine, la scelta all'inizio,
 anche più di uno scenario. Il calcolo resta senza stato: lo scenario è un documento dell'utente che la pagina rimanda per
 intero. Tre strade (file esportato, memoria del browser, tabella sul server) e i punti aperti (dati copiati che
-invecchiano, versione del contratto) in `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/idea-scenari-salvati-REB.md`.
+invecchiano, versione del contratto) in `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/67_rebalancer/idea-scenari-salvati-REB.md`.
 Non è nel giro della 1.4.
 
 ## 💸 PAC/Rebalancer — Profili Commissionali Avanzati per Broker e Mercato
@@ -1077,7 +1077,7 @@ avviare e trovare un servizio locale.
 **Prerequisiti** (del consulente): «pausa e riprendi» costruita, così il gestore si disegna sul protocollo
 definitivo; e un bisogno reale di più processi.
 
-**Dove sta il dettaglio**: `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/plan-phase02Step7SearchTime.prompt.md`,
+**Dove sta il dettaglio**: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/67_rebalancer/plan-phase02Step7SearchTime.prompt.md`,
 §3 punto 2 (le risposte del developer) e lotto PAUSA-2.
 
 ## ⚡ Migrazione a ORJSONResponse per performance JSON
@@ -1118,7 +1118,7 @@ Due di questi passavano un gate esistente: non basta chiedersi se un controllo c
 **Data aggiunta**: 20 Novembre 2026 · **Status**: 📋 FUTURO — la prima cosa da fare per l'85 % del frontend ·
 **Priorità**: 🔽 Bassa finché la percentuale del frontend non diventa un obiettivo
 **Origine**: corsia 71, passo 3, «Rischi e punti aperti» punto 1 (journal,
-`Release_2/Phase_2/71_openDecisions/plan-phase02Step3Coverage.prompt.md`, r.473–481); decisione D11 (b) dell'11/11.
+`Release_2/Phase_1.4/71_openDecisions/plan-phase02Step3Coverage.prompt.md`, r.473–481); decisione D11 (b) dell'11/11.
 
 `window.__coverage__` vive nel documento: una navigazione piena (`page.goto`, anche quella di `login()`) riparte da zero,
 e la fixture legge i contatori una volta sola, alla fine. Così i colpi di una pagina prima della sua ultima navigazione
@@ -1181,7 +1181,7 @@ farlo». Il lotto è deciso nella forma, non nei tempi:
   moltiplica prezzo corrente e storia per quel numero, e `suggest_quote_base()` restituisce lo stesso numero, così la
   finestra dell'asset propone la quote base giusta: il meccanismo che c'è già per i GBp di Yahoo. Esempio: «prezzo per
   1 000 000» salva 3,514249 invece di 0,000003514249, e il valore resta quantità ÷ 1 000 000 × prezzo.
-- **Dettagli**: il lotto P2c nel piano della corsia 76 (journal, `Release_2/Phase_2/76_cryptoPrices/`).
+- **Dettagli**: il lotto P2c nel piano della corsia 76 (journal, `Release_2/Phase_1.4/76_cryptoPrices/`).
 
 ## 🖼️ Le icone dei provider servite da LibreFolio (corsia 76, 20/11/2026)
 
@@ -1200,7 +1200,7 @@ copia e le serve lui, dallo stesso indirizzo dell'istanza.
   sostituire la copia solo allora.
 - **Cosa costa**: lo scaricamento, una cache, i limiti di dimensione e di formato, e una protezione dagli indirizzi
   malevoli (SSRF: l'indirizzo di un'icona lo dà un plugin).
-- **Dettagli**: il piano della corsia 76 (journal, `Release_2/Phase_2/76_cryptoPrices/`, le decisioni del 20/11) e il
+- **Dettagli**: il piano della corsia 76 (journal, `Release_2/Phase_1.4/76_cryptoPrices/`, le decisioni del 20/11) e il
   triage delle icone a puzzle (journal, `76_cryptoPrices/notes/icons-triage/`).
 
 ## 🔍 Da approfondire: XERJ, ricerca locale per gli agenti
@@ -1240,7 +1240,7 @@ graphify/grep (tempi e token), poi decidere se registrarlo come MCP del progetto
 # Residui della 1.3 (10/11/2026)
 
 Voci trovate aperte nella verifica di chiusura della 1.3 e rimandate a quando servono (decisione del developer, 10/11).
-Dettagli nel journal, `Release_2/Phase_2/DA-DECIDERE-residui-1.3.md`.
+Dettagli nel journal, `Release_2/Phase_1.4/DA-DECIDERE-residui-1.3.md`.
 
 - **Prova vera della connessione** (H-38, H-40): Docker Desktop, Tailscale Serve e IPv6 su una macchina vera. La guida c'è.
 - **PAC `worker_crashed` sotto carico** (J-19): la strumentazione è pronta (`tools/executor.py`), la causa non si è mai
@@ -1266,7 +1266,7 @@ Dettagli nel journal, `Release_2/Phase_2/DA-DECIDERE-residui-1.3.md`.
 Non interessa una versione di Python in sé, ma **la prima che abilita davvero, di default, l'esecuzione parallela dei
 thread**, cioè senza il global interpreter lock attivo. Finché il lock resta acceso di default, aggiornare il codice non
 porta niente: si resta sulla 3.13. Quando arriverà, si misura il guadagno sui lavori pesanti (sync, report, rischio)
-prima di migrare. La ricerca del 12/10 su Python 3.15 è nel journal, `phases/38_postReleaseBacklog/`.
+prima di migrare. La ricerca del 12/10 su Python 3.15 è nel journal, `phases/Phase_1.1-1.2/38_postReleaseBacklog/`.
 
 ## 🪙 Cifre «cash» delle valute nella tabella del costo accettabile (corsia 67, TL-9, 09/12/2026)
 
