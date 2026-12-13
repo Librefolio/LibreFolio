@@ -3,7 +3,7 @@ import {describe, expect, it} from 'vitest';
 import {backendSignalSchemas} from '../backendTypes';
 import type {SignalConfig} from '../ChartSignal';
 import type {SignalInstanceResult} from '../resultMapper';
-import {getSignalProblem, getSignalProblemSeverity} from '../signalProblem';
+import {getSignalInputFirstDate, getSignalProblem, getSignalProblemSeverity} from '../signalProblem';
 
 const config: SignalConfig = {
     id: 'cci-a',
@@ -423,5 +423,28 @@ describe('signal problem mapping', () => {
 
             expect(problem).toMatchObject({unavailablePoints: null, unavailableStart: null, resyncEnd: null, unavailableEnd: '2026-02-05'});
         });
+    });
+});
+
+describe('getSignalInputFirstDate', () => {
+    const item = (firstAvailable: unknown): SignalInstanceResult => ({
+        config,
+        source: 'backend',
+        status: 'ok',
+        result: {availability: {input_coverage: inputCoverage({first_available_date: firstAvailable})}} as unknown as SignalInstanceResult['result'],
+        error: null,
+    });
+
+    it('reads the first day of the input', () => {
+        expect(getSignalInputFirstDate(item('2025-12-11'))).toBe('2025-12-11');
+    });
+
+    it('takes the latest first day when the signal reads several inputs', () => {
+        expect(getSignalInputFirstDate(item(['2025-12-11', null, '2026-01-05']))).toBe('2026-01-05');
+    });
+
+    it('is null when the backend does not say, or there is no result', () => {
+        expect(getSignalInputFirstDate(item(null))).toBeNull();
+        expect(getSignalInputFirstDate(undefined)).toBeNull();
     });
 });
