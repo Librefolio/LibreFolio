@@ -83,6 +83,6 @@ that copied the prompt from the panel must be rewritten, the prompts regenerated
 | The prompt probe (real renderer, copied DB) | `backend/test_scripts/diagnostics/ai_export_real_prompt_probe.py` |
 | Probe skill | `.claude/skills/ai-export-probe-tuning/SKILL.md` |
 | Probe workflow (developer docs) | `mkdocs_src/docs/developer/architecture/patterns/ai_export_probe_workflow.md` |
-| Trials: method, grid, results | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/78_aiExportPrompts/prove-AIX.md` |
-| The `agy` bench | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/78_aiExportPrompts/banco-agy/LEGGIMI.md` |
-| How the plan tests | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/78_aiExportPrompts/plan-phase02AiExportPrompts.prompt.md` (§5) |
+| Trials: method, grid, results | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/78_aiExportPrompts/prove-AIX.md` |
+| The `agy` bench | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/78_aiExportPrompts/banco-agy/LEGGIMI.md` |
+| How the plan tests | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/78_aiExportPrompts/plan-phase02AiExportPrompts.prompt.md` (§5) |

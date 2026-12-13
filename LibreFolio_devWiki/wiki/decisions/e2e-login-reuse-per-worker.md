@@ -65,4 +65,4 @@ the now-fixed `jwt_secret`.
 | Reuse tests (LR-02…06) | `frontend/e2e/layout/login-reuse.spec.ts` |
 | Sign-out intent read by the interceptor | `frontend/src/lib/stores/app/signOutIntent.ts`, `frontend/src/lib/api/zodios-client.ts` |
 | Testing rules | `.claude/rules/frontend-testing.md`, `.claude/skills/testing-frontend/SKILL.md` |
-| Decision and checkpoint | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/71_openDecisions/domande-DEC.md` (D7), `.../71-3.15-CHECKPOINT-login-reuse.md` |
+| Decision and checkpoint | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/71_openDecisions/domande-DEC.md` (D7), `.../71-3.15-CHECKPOINT-login-reuse.md` |

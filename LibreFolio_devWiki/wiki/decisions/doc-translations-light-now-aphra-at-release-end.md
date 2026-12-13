@@ -66,5 +66,5 @@ it for good ([[problems/stamps-hide-stale-translations]]).
 | Writer agent | `.claude/agents/docs-writer.md` |
 | Pipeline | `mkdocs_src/aphra-pipeline/translate_docs.py` |
 | Validator | `mkdocs_src/aphra-pipeline/validate_translations.py` |
-| Run preparation | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/00_coordination/APHRA-pronto-20261210.md` |
-| Model study | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/00_coordination/TRADUZIONE-modelli-aphra-20261204.md` |
+| Run preparation | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/00_coordination/APHRA-pronto-20261210.md` |
+| Model study | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/00_coordination/TRADUZIONE-modelli-aphra-20261204.md` |

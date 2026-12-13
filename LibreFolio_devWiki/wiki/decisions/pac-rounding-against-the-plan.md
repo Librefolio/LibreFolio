@@ -13,7 +13,7 @@ related: [features/F-107, decisions/pac-scip-searches-exact-replay-certifies, de
 > buy with the available cash, across brokers and currencies, with SCIP as the search engine and a Decimal-exact
 > replay (`evaluate_exact_candidate`) as the only referee of feasibility and of every reported number. This page
 > records the rounding contract fixed on 2026-10-09 (plan *PacRoundingDirectionFix*, merged in `fb122bb30`, train 26;
-> the plan folder `Phase_0/13_pacAllocator/` is still active). Checked against the code at `111c2c8f3`.
+> the plan folder `Phase_1.1-1.2/13_pacAllocator/` is still active). Checked against the code at `111c2c8f3`.
 
 ## Context — the optimizer was mining the rounding
 
@@ -149,5 +149,5 @@ percentage already computed — [[features/F-107]].
 | Rate band tests | `backend/test_scripts/test_services/test_pac_planner_normalize.py` |
 | Planning-rate and posting tests | `backend/test_scripts/test_services/test_pac_planner_exact.py` |
 | User doc (rounding, "Not invested") | `mkdocs_src/docs/user/tools/pac-allocator/index.en.md` |
-| Plan (§0–§2, decisions and rejected options) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacRoundingDirectionFix.prompt.md` |
-| MathCore plan (§7.3) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/plan-phase00PacRebalancerMathematicalCore.prompt.md` |
+| Plan (§0–§2, decisions and rejected options) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.1-1.2/13_pacAllocator/implementation/plan-phase00PacRoundingDirectionFix.prompt.md` |
+| MathCore plan (§7.3) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.1-1.2/13_pacAllocator/plan-phase00PacRebalancerMathematicalCore.prompt.md` |

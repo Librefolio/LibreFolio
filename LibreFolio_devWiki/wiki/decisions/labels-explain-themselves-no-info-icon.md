@@ -72,4 +72,4 @@ explanation (`aria-describedby`), never the whole text as the name.
 | Escape layers test | `frontend/src/lib/components/ui/modals/ModalBase.escapeLayers.test.ts` |
 | Rules for agents | `.github/instructions/frontend.instructions.md` («Help beside a text (R1–R5)») |
 
-Journal: `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/85_buttonStandard/plan-phase02ButtonStandardStepInfoLabels.prompt.md`.
+Journal: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/85_buttonStandard/plan-phase02ButtonStandardStepInfoLabels.prompt.md`.

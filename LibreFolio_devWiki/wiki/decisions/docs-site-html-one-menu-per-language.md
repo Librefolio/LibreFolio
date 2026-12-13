@@ -112,4 +112,4 @@ Every other file under `/mkdocs/` stays `no-cache, must-revalidate`.
 | Tests | `backend/test_scripts/test_utilities/test_docs_shared_nav.py`, `backend/test_scripts/test_utilities/test_docs_developer_english_only.py`, `backend/test_scripts/test_utilities/test_docs_minify_html.py` |
 | E2E | `frontend/e2e/docs/shared-nav.spec.ts` |
 | Developer page | `mkdocs_src/docs/developer/docs/translation-pipeline/developer-english-only.md` |
-| Analyses | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/84_dockerWebp/analisi-HTML-sito.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/84_dockerWebp/analisi-menu-condiviso-e-developer.md` |
+| Analyses | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/84_dockerWebp/analisi-HTML-sito.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/84_dockerWebp/analisi-menu-condiviso-e-developer.md` |

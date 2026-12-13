@@ -58,4 +58,4 @@ primitive (`pstdev`) keeps a fourth copy from appearing.
 | Risk's definition | `backend/app/services/risk/metrics.py` (`sample_standard_deviation`) |
 | Former copies | `backend/app/services/ai_export/components/technical_context.py`, `backend/app/services/ai_export/components/fx_timing_context.py`, `backend/app/services/ai_export/components/asset_fx_technical.py` |
 | Tests, including the static guard | `backend/test_scripts/test_services/test_ai_export_fx_bucket_volatility.py`, `backend/test_scripts/test_services/test_ai_export_fx_timing_invariants.py` |
-| Analysis | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/78_aiExportPrompts/L6-S2b-analisi-implementazione.md` |
+| Analysis | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/78_aiExportPrompts/L6-S2b-analisi-implementazione.md` |

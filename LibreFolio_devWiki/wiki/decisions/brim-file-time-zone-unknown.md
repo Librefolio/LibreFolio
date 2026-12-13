@@ -64,4 +64,4 @@ trade in local time on the previous day in UTC. Four importers of release 1.4 me
 | XTB workbook reader (`Time`) | `backend/app/services/brim_providers/broker_xtb/_workbook.py` |
 | Tests | `backend/test_scripts/test_external/test_brim_revolut.py`, `backend/test_scripts/test_external/test_brim_deblock.py` |
 | Revolut X synthetic sample | `backend/app/services/brim_providers/broker_revolut/sample_reports/revolut-x-account-statement.csv` |
-| Journal (not checked) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/73_tradeRepublic/analisi-TR.md` («D1 Data») |
+| Journal (not checked) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/73_tradeRepublic/analisi-TR.md` («D1 Data») |

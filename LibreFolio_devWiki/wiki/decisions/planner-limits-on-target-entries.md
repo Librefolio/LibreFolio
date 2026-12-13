@@ -81,4 +81,4 @@ From the developer's mockup rounds of 11/11/2026 (`decisioni-REB.md` §7.1–7.3
 | Limit rows in SCIP | `backend/app/services/pac_allocator/constraints/limits.py` |
 | Targets step checks | `frontend/src/lib/features/tools/pac-allocator/planner/shared/LimitProblems.svelte` |
 | E2E | `frontend/e2e/tools/rebalancer-limits-banner.spec.ts` |
-| Decisions M1, M2, M16–M20, M34 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/decisioni-REB.md` |
+| Decisions M1, M2, M16–M20, M34 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/67_rebalancer/decisioni-REB.md` |

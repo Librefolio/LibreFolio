@@ -92,4 +92,4 @@ filter (78 L10).
 | Export Scope block, domain notes | `frontend/src/lib/features/ai-export/templates/sharedInstructions.ts`, `frontend/src/lib/features/ai-export/templates/promptRenderer.ts` |
 | Panel refusal | `frontend/src/lib/features/ai-export/ui.ts`, `frontend/src/lib/features/ai-export/__tests__/aiExportNoOwnedBrokers.test.ts` |
 | Tests | `backend/test_scripts/test_services/test_ai_export_owned_broker_scope.py`, `backend/test_scripts/test_services/test_ai_export_broker_scope_contract.py`, `backend/test_scripts/test_services/test_ai_export_export_scope.py`, `backend/test_scripts/test_services/test_ai_export_drawdown_broker_scope.py` |
-| Analysis and lot | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/78_aiExportPrompts/L10b-analisi.md`, `.../L10b-analisi-implementazione.md`, `.../L10-analisi-implementazione.md` |
+| Analysis and lot | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/78_aiExportPrompts/L10b-analisi.md`, `.../L10b-analisi-implementazione.md`, `.../L10-analisi-implementazione.md` |

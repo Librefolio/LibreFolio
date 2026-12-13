@@ -62,7 +62,7 @@ Options 2, both directions, one asset:
 - [[entities/asset-profile-enrichers]] — where the duration and its freshness come from.
 - [[decisions/financial-math-one-home]] — the formula's home.
 - Commits: `6b366a44b` (the scenario), `028e232a0` (D1c), `67ae82f09` and `8858c4a1e` (docs).
-- Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/70_riskNext/plan-phase02RiskNext.prompt.md` (RN-25, D1c).
+- Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/70_riskNext/plan-phase02RiskNext.prompt.md` (RN-25, D1c).
 
 ## Source files
 

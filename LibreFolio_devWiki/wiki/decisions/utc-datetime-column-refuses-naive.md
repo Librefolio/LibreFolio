@@ -63,8 +63,8 @@ A, refusing naive values (developer, 10/11/2026; lane 58, lot 11, `838774000`):
 - [[problems/utc-today-vs-user-calendar]] — a different UTC trap (the calendar day), not this one.
 - Commits: `838774000` (type), `40c46d6cc` (storage, refusal and field guard tests), `176dd98af` (fixtures); merged with
   `f28f63864`.
-- Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/58_backendFixes/notes/ANALISI-D-UTC-FB-24.md`,
-  `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/58_backendFixes/plan-phase02BackendFixes.prompt.md` (lot 11).
+- Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/58_backendFixes/notes/ANALISI-D-UTC-FB-24.md`,
+  `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/58_backendFixes/plan-phase02BackendFixes.prompt.md` (lot 11).
 
 ## Source files
 

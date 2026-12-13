@@ -78,4 +78,4 @@ si vuole usare; se un utente non vuole usare quella liquidità, è giusto che po
 | Result identity and bounds | `backend/app/schemas/pac_allocator/results.py`, `backend/app/services/pac_allocator/models.py` |
 | Uninvested row | `backend/app/services/pac_allocator/rebalancer_report.py` |
 | Tests | `backend/test_scripts/test_services/test_pac_planner_slip.py` |
-| Consultant's re-reading and the form | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/plan-phase02Step8Slip.prompt.md` («Cassa senza strada») |
+| Consultant's re-reading and the form | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/67_rebalancer/plan-phase02Step8Slip.prompt.md` («Cassa senza strada») |

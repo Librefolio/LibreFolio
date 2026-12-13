@@ -83,5 +83,5 @@ with a weight or a minimum, not only towards a purchase. A **maximum alone opens
 | Step counter, `assert_executable` | `backend/app/services/pac_allocator/plan_sequence.py` |
 | Epigraph, SCIP settings | `backend/app/services/pac_allocator/objectives.py`, `backend/app/services/pac_allocator/solver.py` |
 | Cash rule tests | `backend/test_scripts/test_services/test_pac_planner_cash_rule.py` |
-| Cash rule note | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/notes/regola-cassa-eseguibilita.md` |
-| Specification §16.1–16.5 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/specifica-REB.md` |
+| Cash rule note | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/67_rebalancer/notes/regola-cassa-eseguibilita.md` |
+| Specification §16.1–16.5 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/67_rebalancer/specifica-REB.md` |

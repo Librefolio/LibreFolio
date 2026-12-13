@@ -111,5 +111,5 @@ broker page (proposal C2 of project 80, 23/11/2026). It is also a home for futur
 - [[decisions/asset-type-two-level-taxonomy]] — the family and content views this decision uses side by side.
 - [[decisions/one-colour-rank-per-asset]] — the asset colours the tab's pie reuses.
 - [[entities/asset-profile-enrichers]] — the dated sector and country weights the split reads.
-- Source: `developer_journal/Release_2/Phase_2/80_allocationFilters/` (`analisi-ALF.md` §10–§12, `lotti-ALF.md`,
+- Source: `developer_journal/Release_2/Phase_1.4/80_allocationFilters/` (`analisi-ALF.md` §10–§12, `lotti-ALF.md`,
   `mockup-ALF-C2.html`).

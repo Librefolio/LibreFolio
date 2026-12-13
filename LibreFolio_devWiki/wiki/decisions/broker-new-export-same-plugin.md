@@ -107,4 +107,4 @@ sample (copied from Export-To-Ghostfolio) was first replaced by a synthetic one,
 | XTB workbook reader | `backend/app/services/brim_providers/broker_xtb/_workbook.py` |
 | XTB sample and its provenance | `backend/app/services/brim_providers/broker_xtb/sample_reports/xtb-export.xlsx`, `backend/app/services/brim_providers/sample_reports/README.md` |
 | Tests | `backend/test_scripts/test_external/test_brim_traderepublic.py`, `backend/test_scripts/test_external/test_brim_xtb.py` |
-| Journal (not checked) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/73_tradeRepublic/analisi-TR.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/83_xtbExcel/analisi-XTB.md` |
+| Journal (not checked) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/73_tradeRepublic/analisi-TR.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/83_xtbExcel/analisi-XTB.md` |

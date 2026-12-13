@@ -3,7 +3,7 @@ title: "Phase 0 / 21 — the guided onboarding (workstream J): the foundation, R
 category: source
 source_type: plan
 date_ingested: 2026-10-12
-original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/21_onboarding/plan-phase00Onboarding.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/21_onboarding/plan-phase00Onboarding.prompt.md
 tags: [phase0, release2, workstream-j, onboarding, coachmark, settings, layout, alembic, i18n, testing]
 related:
   - features/F-105
@@ -82,7 +82,7 @@ flows, a coachmark engine, per-step progress, positions in the browser and a rep
 6. No telemetry on completion and skip.
 7. The `tools.hub` anchor is used by no guide.
 
-The developer kept the folder in `Phase_0/` on 2026-10-09 because of these open items. Round 8 had also found the
+The developer kept the folder in `Phase_1.1-1.2/` on 2026-10-09 because of these open items. Round 8 had also found the
 it/fr/es user pages without the onboarding sections; today `getting-started` and `settings/preferences` have them in
 all four languages.
 
@@ -103,10 +103,10 @@ Updated: [[features/registry]], [[domains/layout-settings]], [[features/F-004]],
 
 | Role | Path |
 |------|------|
-| Main plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/21_onboarding/plan-phase00Onboarding.prompt.md` |
-| Round 7 | `LibreFolio_developer_journal/librefolio/Release_2/phases/21_onboarding/plan-phase00OnboardingRound7-AnchorStall.prompt.md` |
-| Round 8 | `LibreFolio_developer_journal/librefolio/Release_2/phases/21_onboarding/plan-phase00OnboardingRound8-PostReview.prompt.md` |
-| Review dossier | `LibreFolio_developer_journal/librefolio/Release_2/phases/21_onboarding/onboarding-review-dossier.md` |
+| Main plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/21_onboarding/plan-phase00Onboarding.prompt.md` |
+| Round 7 | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/21_onboarding/plan-phase00OnboardingRound7-AnchorStall.prompt.md` |
+| Round 8 | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/21_onboarding/plan-phase00OnboardingRound8-PostReview.prompt.md` |
+| Review dossier | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/21_onboarding/onboarding-review-dossier.md` |
 | Registry | `backend/app/services/accounts/onboarding_service.py` |
 | Engine | `frontend/src/lib/features/onboarding/onboardingGuide.svelte.ts` |
 | Developer doc | `mkdocs_src/docs/developer/frontend/onboarding/index.md` |

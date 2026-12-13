@@ -10,7 +10,7 @@ related: [problems/esbuild-colour-minify-skips-custom-properties, problems/colou
 # Decision: Colours factored into lib/theme at pixel parity (workstream R)
 
 ## Context
-The colour programme after 1.2 (folder `Phase_1/10_colorSystem`) waits for a designer's palette. Its analysis of
+The colour programme after 1.2 (folder `phases/Phase_1.3/10_colorSystem`) waits for a designer's palette. Its analysis of
 14/10 counted, in production code outside `app.css`, **1 554 hex literals and 198 colour functions**. They were
 spread across chart scripts, sign and status ternaries, and the `<style>` blocks of tables, media and file modals. The
 same meaning carried slightly different values in different places (the loss red is `#ef4444` on price charts,
@@ -95,7 +95,7 @@ Each wave, before any commit:
 - [[features/F-007]]
 - [[problems/tailwind4-same-property-utilities-sorted-by-name]] — a trap met by the role migration (lot I1, D-T27)
 - [[problems/derived-css-properties-resolve-where-declared]] — the same roles read by the documentation
-- Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/10_colorSystem/R-colorRefactor/plan-phase00ColorRefactor.prompt.md`
+- Source: `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.3/10_colorSystem/R-colorRefactor/plan-phase00ColorRefactor.prompt.md`
 - Entered `dev_release2` on 15/10 with `893df873a`, the four lots being `95a968811`, `c97833e6f`, `9199c2178` and
   `8bae04c5c`.
 

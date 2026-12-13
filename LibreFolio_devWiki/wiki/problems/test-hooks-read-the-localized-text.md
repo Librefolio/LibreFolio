@@ -60,4 +60,4 @@ whole `component-unit` selector.
 | The gallery's check | `frontend/e2e/fixtures/galleryProviderCompare.ts` |
 | `data-operation` | `frontend/src/lib/features/assets/ProviderAssignmentSection.svelte` |
 | The repaired test | `frontend/src/lib/features/assets/AssetModal.providerLifecycle.test.ts` |
-| T's lots (T-CL, T-ISO, the repair) | `LibreFolio_developer_journal/librefolio/Release_2/phases/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |
+| T's lots (T-CL, T-ISO, the repair) | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |

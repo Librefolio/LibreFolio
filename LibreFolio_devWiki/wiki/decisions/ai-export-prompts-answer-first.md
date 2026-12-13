@@ -131,4 +131,4 @@ The AI computes units only if the user asks, saying it is not advised.
 | Order tests | `frontend/src/lib/features/ai-export/__tests__/promptRenderer.newShape.test.ts`, `frontend/src/lib/features/ai-export/__tests__/promptRenderer.librefolioTool.test.ts` |
 | Backend tool suggestions | `backend/test_scripts/test_services/test_ai_export_suggested_tools.py`, `backend/test_scripts/test_services/test_ai_export_suggested_analyses.py` |
 | Developer docs, prompt order | `mkdocs_src/docs/developer/architecture/patterns/ai_export_composition/prompt_order.md` |
-| Plan, texts, trials | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/78_aiExportPrompts/plan-phase02AiExportPrompts.prompt.md`, `.../bozze-AIX.md`, `.../prove-AIX.md` |
+| Plan, texts, trials | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/78_aiExportPrompts/plan-phase02AiExportPrompts.prompt.md`, `.../bozze-AIX.md`, `.../prove-AIX.md` |
