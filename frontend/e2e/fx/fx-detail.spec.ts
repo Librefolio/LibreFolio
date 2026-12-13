@@ -20,6 +20,8 @@ import {assetComparison, assetIdByName, pairComparison, seedChartComparisons} fr
 import {expectPairLineDrawn, expectPairLineReaches} from '../fixtures/pairLine';
 import {daysAgoIso, localIso, todayIso} from '../fixtures/dates';
 import {TEST_USER} from '../fixtures/test-users';
+import {t} from '../fixtures/i18n-data';
+import {pageLanguage} from '../fixtures/sync-overwrite';
 import {goToFxDetailPage} from './fx-helpers';
 import {createOwnedAsset, deleteOwned, type Owned} from '../assets/asset-events-owned';
 
@@ -197,7 +199,6 @@ type SyntheticAsset = {
     currency: string;
     asset_type: string;
     active: boolean;
-    has_metadata: boolean;
     provider_code: string | null;
     tx_count: number;
     tx_count_own: number;
@@ -305,7 +306,6 @@ async function installAssetFxRetryFixture(page: Page) {
         currency: 'EUR',
         asset_type: 'STOCK',
         active: true,
-        has_metadata: false,
         provider_code: null,
         tx_count: 0,
         tx_count_own: 0,
@@ -362,7 +362,6 @@ async function installAssetFxRetryFixture(page: Page) {
                     currency: peer.currency,
                     asset_type: peer.asset_type,
                     active: true,
-                    has_metadata: false,
                     provider_code: null,
                     tx_count: 0,
                     tx_count_own: 0,
@@ -553,7 +552,6 @@ async function installFxComparisonSyncFixture(page: Page) {
         currency: 'GBP',
         asset_type: 'STOCK',
         active: true,
-        has_metadata: false,
         provider_code: 'MOCKASSET',
         tx_count: 0,
         tx_count_own: 0,
@@ -564,7 +562,6 @@ async function installFxComparisonSyncFixture(page: Page) {
         currency: 'CAD',
         asset_type: 'STOCK',
         active: true,
-        has_metadata: false,
         provider_code: 'MOCKASSET',
         tx_count: 0,
         tx_count_own: 0,
@@ -1414,46 +1411,41 @@ test.describe('FX Detail Page', () => {
         const initialComparisonRequests = fixture.stats.comparisonRequests.length;
         const initialGbpRefills = fixture.stats.fxRefillsBySlug.get(gbpPeer.slug) ?? 0;
 
-        // A1 remains pending while A2 for the same slug completes. A2 then
-        // relinquishes active ownership before A3 starts: deriving A3 from the
-        // active map would reuse A1's token and recreate the classic ABA hole.
-        const oldPlan = fixture.enqueueSync('asset-aba-old', gbpPeer.slug, 'ok', true);
+        // 81 U35 — one sync per pair at a time. This test used to start three syncs of one slug on top of each other (an old one
+        // held, a middle one, a current one) to prove that a late answer never takes the slug back from a newer one. The guard
+        // makes that scenario unreachable: while A1 is in flight a second press on the same pair is refused in the browser — no
+        // request, the reader is told — so A1 stays the only owner of the slug, publishes once when it ends, and the next sync of
+        // the pair starts clean. The independent slugs below still run together.
+        const oldPlan = fixture.enqueueSync('asset-guard-old', gbpPeer.slug, 'ok', true);
         const oldResponsePromise = waitForTaggedResponse(page, '/api/v1/fx/currencies/sync', oldPlan.id);
         await activateByKeyboard(gbpSync);
         await oldPlan.entered.wait;
         assertFxSyncRequest(oldPlan.requestBody, gbpPeer.slug, fixture.range);
+        const sentWithOld = fixture.stats.syncRequests.length;
 
-        fixture.conversionFailures.delete(gbpPeer.slug);
-        const middlePlan = fixture.enqueueSync('asset-aba-middle', gbpPeer.slug, 'ok');
-        const middleResponsePromise = waitForTaggedResponse(page, '/api/v1/fx/currencies/sync', middlePlan.id);
-        const middleComparisonResponsePromise = page.waitForResponse(isComparisonResponse, {timeout: 10_000});
+        // The second press on the pair: refused here, nothing sent, the reader is told (a warning, the sync did not fail).
         await activateByKeyboard(gbpSync);
-        await middlePlan.entered.wait;
-        assertFxSyncRequest(middlePlan.requestBody, gbpPeer.slug, fixture.range);
-        const middleResponse = await middleResponsePromise;
-        expect(middleResponse.status()).toBe(200);
-        expect(await middleResponse.finished()).toBeNull();
-        expect(await middleResponse.json()).toEqual({
-            results: [
-                {
-                    pair: gbpPeer.slug,
-                    status: 'ok',
-                    points_fetched: 2,
-                    points_changed: 2,
-                    provider_used: 'MOCKFX',
-                    message: null,
-                    errors: [],
-                },
-            ],
+        await expect(page.getByTestId('toast-warning')).toHaveCount(1);
+        await dismissOwnedToast(page, 'warning');
+        expect(fixture.stats.syncRequests.length, 'a second sync of the pair went out while the first was running').toBe(sentWithOld);
+        expect(fixture.stats.unplannedSyncRequests, 'a sync nobody planned reached the backend').toBe(0);
+
+        // A1 ends and publishes once.
+        fixture.conversionFailures.delete(gbpPeer.slug);
+        const oldComparisonResponsePromise = page.waitForResponse(isComparisonResponse, {timeout: 10_000});
+        oldPlan.hold?.release();
+        const oldResponse = await oldResponsePromise;
+        expect(oldResponse.status()).toBe(200);
+        expect(await oldResponse.finished()).toBeNull();
+        expect(await oldResponse.json()).toMatchObject({
             success_count: 1,
-            date_range: fixture.range,
-            total_points_changed: 2,
+            results: [{pair: gbpPeer.slug, status: 'ok'}],
         });
         await dismissOwnedToast(page, 'success');
-        const middleComparisonResponse = await middleComparisonResponsePromise;
-        expect(middleComparisonResponse.status()).toBe(200);
-        expect(await middleComparisonResponse.finished()).toBeNull();
-        assertComparisonRequest(middleComparisonResponse.request().postDataJSON(), comparisonPeerIds, fixture.range, fixture.asset.currency);
+        const oldComparisonResponse = await oldComparisonResponsePromise;
+        expect(oldComparisonResponse.status()).toBe(200);
+        expect(await oldComparisonResponse.finished()).toBeNull();
+        assertComparisonRequest(oldComparisonResponse.request().postDataJSON(), comparisonPeerIds, fixture.range, fixture.asset.currency);
         await expect(gbpDetail).toBeVisible();
         await expect(gbpSync).toHaveCount(0);
         expect(fixture.stats.fxRefillsBySlug.get(gbpPeer.slug) ?? 0).toBe(initialGbpRefills + 1);
@@ -1485,23 +1477,6 @@ test.describe('FX Detail Page', () => {
         await activateByKeyboard(gbpSync);
         await currentPlan.entered.wait;
         assertFxSyncRequest(currentPlan.requestBody, gbpPeer.slug, fixture.range);
-
-        oldPlan.hold?.release();
-        const oldResponse = await oldResponsePromise;
-        expect(oldResponse.status()).toBe(200);
-        expect(await oldResponse.finished()).toBeNull();
-        expect(await oldResponse.json()).toMatchObject({
-            success_count: 1,
-            results: [{pair: gbpPeer.slug, status: 'ok'}],
-        });
-        // The close/open round trip is a browser-task barrier after A1's
-        // response. If A1 regains ownership, its toast and first refill are
-        // necessarily observable before this later interaction completes.
-        await cycleSignalsPanel(signalsToggle, signalsPanel);
-        await expectNoSyncToasts(page);
-        expect(fixture.stats.fxRefillsBySlug.get(gbpPeer.slug) ?? 0).toBe(beforeOldCompletion.gbpRefills);
-        expect(fixture.stats.mainPriceRequests.length).toBe(beforeOldCompletion.mainPriceRequests);
-        expect(fixture.stats.comparisonRequests.length).toBe(beforeOldCompletion.comparisonRequests);
 
         const currentComparisonResponsePromise = page.waitForResponse(isComparisonResponse, {timeout: 10_000});
         currentPlan.hold?.release();
@@ -1748,12 +1723,13 @@ test.describe('FX Detail Page', () => {
         await rangeSync.entered.wait;
         assertAssetSyncRequest(rangeSync.requestBody, fixture.peer.id, fixture.range);
         await expect(syncAssetButton).toBeDisabled();
-        await expect(syncAssetButton.locator('svg')).toHaveClass(/animate-spin/);
+        await expect(syncAssetButton).toHaveAttribute('aria-busy', 'true');
 
         // The page owns this per-peer pending state. Collapsing the section
         // destroys ChartSignalsSection; its replacement must still render the
-        // same peer action disabled and spinning. A native click() on the
-        // disabled remounted button must not admit a second request.
+        // same peer action busy (85 BTN-8: aria-busy and aria-disabled, the
+        // click dispatched and dropped by the button itself). A native click()
+        // on the busy remounted button must not admit a second request.
         await signalsToggle.click();
         await expect(signalsToggle).toHaveAttribute('aria-expanded', 'false');
         await expect(signalsPanel).toHaveCount(0);
@@ -1762,7 +1738,7 @@ test.describe('FX Detail Page', () => {
         await expect(signalsPanel).toBeVisible();
         const remountedSyncAssetButton = signalsPanel.getByTestId(`signal-sync-asset-${fixture.signal.id}`);
         await expect(remountedSyncAssetButton).toBeDisabled();
-        await expect(remountedSyncAssetButton.locator('svg')).toHaveClass(/animate-spin/);
+        await expect(remountedSyncAssetButton).toHaveAttribute('aria-busy', 'true');
         await remountedSyncAssetButton.evaluate((button) => {
             if (!(button instanceof HTMLButtonElement)) throw new Error('FX comparison Asset sync control is not a button');
             button.click();
@@ -1838,11 +1814,21 @@ test.describe('FX Detail Page', () => {
         await navigationSync.entered.wait;
         assertAssetSyncRequest(navigationSync.requestBody, fixture.peer.id, fixture.changedRange);
         await expect(syncAssetButton).toBeDisabled();
-        const comparisonsBeforeNavigationCompletion = fixture.stats.comparisonRequests.length;
+        const comparisonsBeforeNavigation = fixture.stats.comparisonRequests.length;
+        const unplannedComparisonsBeforeNavigation = fixture.stats.unplannedComparisonRequests;
 
         await navigateTo(page, '/fx');
         await expect(page).toHaveURL(/\/fx(?:\?|$)/, {timeout: 10_000});
         await expect(page.getByTestId('fx-page')).toBeVisible({timeout: 10_000});
+        // The FX list reads the same saved comparison and may ask the peer's prices once, for the range it inherits (or find them already held,
+        // as when this runs alone): its own load, not a reaction to the discarded sync. It is let in before the baseline, so the check below
+        // sees only what the completion could add.
+        await waitForSettled(page.getByTestId('fx-page'), 20_000);
+        const listComparisons = fixture.stats.comparisonRequests.slice(comparisonsBeforeNavigation);
+        expect(listComparisons.length, 'the list asks the peer at most once').toBeLessThanOrEqual(1);
+        // The list asks prices only (no events), unlike the detail page: it is the peer, over the range the detail left.
+        for (const body of listComparisons) expect(parsePriceQueries(body)).toEqual([{asset_id: fixture.peer.id, date_range: fixture.changedRange, include_price: true, include_events: false}]);
+        const comparisonsBeforeNavigationCompletion = fixture.stats.comparisonRequests.length;
         navigationSync.hold?.release();
         await navigationSync.completed.wait;
         const addPairButton = page.getByTestId('fx-add-pair-button');
@@ -1852,7 +1838,7 @@ test.describe('FX Detail Page', () => {
         await expectNoSyncToasts(page);
         expect(fixture.stats.comparisonRequests.length).toBe(comparisonsBeforeNavigationCompletion);
         expect(fixture.stats.unplannedAssetSyncRequests).toBe(0);
-        expect(fixture.stats.unplannedComparisonRequests).toBe(0);
+        expect(fixture.stats.unplannedComparisonRequests, 'only the list’s own load is unplanned').toBe(unplannedComparisonsBeforeNavigation + listComparisons.length);
     });
 
     // ========================================================================
@@ -2225,7 +2211,8 @@ test.describe('FX Detail Page', () => {
         await expect(styleToggle).toBeVisible();
         await styleToggle.click();
         await expect(stylePopover).toBeVisible();
-        await signalStyle.getByRole('button', {name: 'dashed', exact: true}).click();
+        // 85 BTN-8: a line type is a radio of its radiogroup, named in the page's language.
+        await signalStyle.getByRole('radio', {name: t(await pageLanguage(page), 'chartSettings.style.line.dashed'), exact: true}).click();
         await expect.poll(readPersistedSignalState).toMatchObject({
             assetId: String(fixture.replacementPeer.id),
             lineType: 'dashed',
@@ -3447,6 +3434,70 @@ test.describe('FB-7c FX detail: All starts at the pair first rate when the asset
         await expect(chart, 'still drawn, not failed, after the switch').toHaveAttribute('data-series-state', 'ready');
         await expect(startInput, '«All» still starts on the pair first rate after the switch').toHaveValue(PAIR_FIRST_DAY);
         await expect(page.getByTestId('toast-error'), 'no error toast was raised').toHaveCount(0);
+    });
+});
+
+// ============================================================================
+// FB-7d — the FX list says busy until its own comparison load is in
+// ============================================================================
+//
+// The list loads the asset list after its first load, and only then asks the series of the assets its cards compare.
+// Before FB-7d that load was outside `data-busy`: the page said settled, and the comparison request came after
+// (fx-detail «discards accepted FX comparison Asset sync completions…», red at 3 workers). The asset list is held here,
+// every other request of the page is let finish, and the page must still say busy; released, the comparison is asked
+// before the page says settled.
+// ============================================================================
+test.describe('FB-7d FX list: data-busy covers the asset list and the comparison it starts', () => {
+    test.describe.configure({timeout: 90_000});
+
+    test.beforeEach(async ({page}) => {
+        await login(page, TEST_USER);
+    });
+
+    // The held asset list is handed on after the test if it failed first: its routes go with the test.
+    test.afterEach(async ({page}) => {
+        await page.unrouteAll({behavior: 'ignoreErrors'});
+    });
+
+    test('the list stays busy while its asset list loads, and asks the compared asset before it says settled', async ({page}) => {
+        const fixture = await installFxComparisonSyncFixture(page);
+        const assetListEntered = createDeferredGate();
+        const assetListHold = createDeferredGate();
+        let heldRequest: Request | null = null;
+        // Registered after the fixture's own route, so it runs first; it hands the request on to the fixture once released.
+        await page.route('**/api/v1/assets/query*', async (route) => {
+            heldRequest = route.request();
+            assetListEntered.release();
+            await assetListHold.wait;
+            await route.fallback();
+        });
+        const inFlight = new Set<Request>();
+        page.on('request', (request) => {
+            if (request.url().includes('/api/')) inFlight.add(request);
+        });
+        page.on('requestfinished', (request) => inFlight.delete(request));
+        page.on('requestfailed', (request) => inFlight.delete(request));
+        const othersInFlight = () => [...inFlight].filter((request) => request !== heldRequest).length;
+
+        try {
+            await navigateTo(page, '/fx');
+            const fxPage = page.getByTestId('fx-page');
+            await expect(fxPage).toBeVisible({timeout: 15_000});
+            await assetListEntered.wait;
+            // Everything else the page asked is answered, and the page has drawn it: only the asset list is pending.
+            await expect.poll(othersInFlight, {timeout: 20_000}).toBe(0);
+            await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+            await expect.poll(othersInFlight).toBe(0);
+            expect(fixture.stats.comparisonRequests, 'precondition: no comparison before the asset list').toHaveLength(0);
+
+            await expect(fxPage, 'the page says busy while its asset list loads').toHaveAttribute('data-busy', 'true');
+        } finally {
+            assetListHold.release();
+        }
+
+        await waitForSettled(page.getByTestId('fx-page'), 20_000);
+        expect(fixture.stats.comparisonRequests, 'the compared asset is asked before the page says settled').toHaveLength(1);
+        expect(fixture.stats.comparisonRequests[0].map((query) => query.asset_id)).toEqual([fixture.peer.id]);
     });
 });
 

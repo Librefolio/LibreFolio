@@ -71,6 +71,9 @@ pages** (13,992 ids). `check-links` gave the same 95 valid links before and afte
   the English page with its links resolved to the translated targets, so an anchor that exists only in English breaks
   the strict build. Workstream Q met it on 2026-10-07, on the Tools pages, then untranslated
   ([[sources/phase00-docs-english-12-2026-10]]).
+- The other way out, used on 09/12/2026: an English-only page may link an anchor of a translated page when that
+  heading has an **explicit** anchor (`{: #routing }`), identical in the four languages. See
+  [[concepts/docs-page-split-keeps-addresses]].
 
 ## Links
 
@@ -91,4 +94,4 @@ pages** (13,992 ids). `check-links` gave the same 95 valid links before and afte
 | Site configuration the render loads | `mkdocs_src/mkdocs.yml` |
 | Validator tests | `backend/test_scripts/test_utilities/test_translation_validator.py` |
 | Link gate tests | `backend/test_scripts/test_utilities/test_docs_links_gate.py` |
-| Journal (steps 5.7 and 5.8) | `LibreFolio_developer_journal/Release_2/Phase_0/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |
+| Journal (steps 5.7 and 5.8) | `LibreFolio_developer_journal/librefolio/Release_2/phases/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |

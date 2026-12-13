@@ -1,0 +1,239 @@
+{
+  "tools": {
+    "portfolioRebalancer": {
+      "progress": {
+        "validate": "Compruebo los datos",
+        "model": "Construyo el modelo",
+        "search": "Busco el plan",
+        "verify": "Verifico las cuentas",
+        "report": "Preparo el resultado"
+      },
+      "planner": {
+        "scenario": {
+          "intro": "Reequilibras una cartera que ya tienes: el cálculo parte de las posiciones y la liquidez que aportas al plan, las tiene en cuenta y acerca el conjunto lo más posible a los pesos objetivo. Es una simulación: no se envía ninguna orden."
+        },
+        "leave": {
+          "title": "¿Salir del reequilibrador de cartera?"
+        },
+        "positions": {
+          "title": "Posiciones",
+          "help": "Lo que tienes de este activo, bróker por bróker, tal como LibreFolio lo registra hoy. El plan parte de estas cantidades: puedes cambiar una para simular otra cartera; LibreFolio no se modifica.",
+          "broker": "Bróker",
+          "quantity": "Cantidad",
+          "quantityHelp": "Las unidades del plan: tu parte de lo que custodia el bróker. Cámbiala para planificar con otra cantidad.",
+          "quantityLabel": "Cantidad de {asset} en {broker}",
+          "custody": "En custodia",
+          "custodyHelp": "Las unidades que el bróker custodia en la cuenta, y tu parte de la cuenta cuando es compartida.",
+          "share": "tu parte {share}"
+        },
+        "brokers": {
+          "cashOnly": "solo liquidez",
+          "cashOnlyHint": "Aquí ninguna orden: su liquidez cuenta en la cartera, y el plan puede moverla a los brókeres donde compra. Edítalo en el paso Liquidez.",
+          "positionsOnly": "solo posiciones",
+          "positionsOnlyHint": "Sus posiciones cuentan en la cartera, pero el plan no compra ni vende aquí ni usa su liquidez. Añádelo al plan para operar también aquí.",
+          "addToPlan": "Añadir al plan",
+          "addToPlanFailed": "No se ha podido leer el bróker: no se ha añadido nada."
+        },
+        "targets": {
+          "cashEntry": "Liquidez · {broker} · {currency}",
+          "addCash": "Añadir liquidez",
+          "addCashHelp": "La liquidez de un bróker en una divisa se convierte en una fila de los objetivos, con objetivo y límites, como un activo.",
+          "addCashNone": "Cada bróker y divisa del escenario ya tiene su liquidez.",
+          "removeCash": "Quitar la liquidez",
+          "intro": "Cómo repartir el total que entra en el plan, liquidez incluida, en porcentaje.",
+          "introTotal": "Cómo repartir el total que entra en el plan ({total}), liquidez incluida, en porcentaje.",
+          "now": "Ahora",
+          "nowHelp": "El peso de hoy de esta fila sobre el total que entra en el plan. Solo informativo: no es un objetivo.",
+          "entry": "Partida",
+          "wire": "La parte del total que entra en el plan que esta fila debe tener al final, en porcentaje. Se admiten decimales.",
+          "limitsHelp": "Mínimo y máximo del valor de esta fila al final del plan. Escribe un importe en la divisa de valoración (500) o un porcentaje del total que entra en el plan (35%). Campo vacío = ningún límite.",
+          "totalHelp": "Los objetivos reparten el total que entra en el plan, posiciones y liquidez incluidas: para calcular deben sumar exactamente 100 %. «Equilibrar todo» reescala cada objetivo manteniendo las proporciones (partes iguales si todos son 0). Marca algunas filas para reescalar solo esas. «Equilibrar al 100 %» en una fila le da lo que falta, o quita el exceso.",
+          "nowLine": "ahora {weight}",
+          "limitsGuide": {
+            "percent": "Un porcentaje: «35%» significa el 35% del total que entra en el plan.",
+            "percentTotal": "Un porcentaje: «35%» significa el 35% del total que entra en el plan, {total}."
+          },
+          "nowOtherCash": "de ello, liquidez sin fila propia: {weight}"
+        },
+        "removal": {
+          "cashEntry": "Liquidez de los objetivos {broker} · {currency}"
+        },
+        "review": {
+          "brokers": "{operative, plural, one {# bróker} other {# brókeres}}{external, plural, =0 {} one { · # cuenta externa} other { · # cuentas externas}}{held, plural, =0 {} one { · # solo con posiciones} other { · # solo con posiciones}}",
+          "assets": "{count, plural, one {# activo} other {# activos}}{positions, plural, =0 {} one { · # posición} other { · # posiciones}}{missing, plural, =0 {} other { · # sin precio}}{stale, plural, =0 {} one { · # precio no de hoy} other { · # precios no de hoy}}",
+          "targets": "{count} de {total, plural, one {# partida} other {# partidas}} con un objetivo",
+          "strategy": "{strategy} · {fidelity}",
+          "kindPosition": "Posición"
+        },
+        "summary": {
+          "positionsOnly": "Solo posiciones",
+          "entries": "Partidas"
+        },
+        "strategy": {
+          "investOnly": "Solo invertir",
+          "fidelity": {
+            "costAware": "Atento a los costes",
+            "balanced": "Equilibrado",
+            "faithful": "Fiel al objetivo",
+            "targetFirst": "El objetivo ante todo",
+            "custom": "Personalizada"
+          },
+          "investOnlyHelp": "Usa la liquidez para comprar lo que está por debajo del objetivo. No vende nada.",
+          "investAndSell": "Invertir y vender",
+          "investAndSellHelp": "También puede vender, para acercarse más al objetivo. Estima comisiones e impuestos: necesita el paso Fiscalidad.",
+          "comingSoon": "próximamente",
+          "fidelityTitle": "Fidelidad al objetivo",
+          "fidelityLead": "Cuánto vale, para ti, recolocar lo que está fuera del objetivo.",
+          "fidelityHelp": "Para recolocar el dinero fuera del objetivo, el plan gasta en comisiones como máximo lo que la tabla de abajo acepta para esa cifra. Cuanto más alta la fidelidad, más acepta gastar.",
+          "fidelityNote": {
+            "costAware": "Solo se mueve con desviaciones grandes.",
+            "balanced": "Un término medio.",
+            "faithful": "Se mueve también con desviaciones pequeñas.",
+            "targetFirst": "Paga cualquier coste con tal de acercarse."
+          },
+          "defaultBadge": "predeterminado",
+          "customSentence": "Con {reference} en el lugar equivocado acepto gastar hasta",
+          "customLabel": "Lo máximo que aceptas gastar para la fila de referencia",
+          "customInvalid": "Escribe una cifra mayor que cero.",
+          "table": {
+            "title": "Coste máximo aceptable",
+            "lead": "Lo máximo que el plan puede gastar, en comisiones e impuestos, para recolocar ese dinero. Si cuesta más, lo deja donde está.",
+            "leadTotal": "Las cifras valen para tu total de {total}.",
+            "misplaced": "Dinero en el lugar equivocado",
+            "reference": "referencia",
+            "upTo": "hasta {amount}",
+            "costAwareShort": "Atento",
+            "faithfulShort": "Fiel",
+            "customShort": "La tuya",
+            "targetFirst": "«El objetivo ante todo» no tiene máximo: primero se acerca todo lo posible y luego elige el camino que cuesta menos.",
+            "incomplete": "Las cifras aparecen cuando los campos en rojo están completos.",
+            "unavailable": "Las cifras no están disponibles ahora; el cálculo no se ve afectado.",
+            "noTotal": "Todavía no hay dinero que invertir: las cifras aparecen cuando una aportación o la liquidez puede llegar a una compra."
+          }
+        },
+        "result": {
+          "plan": {
+            "buysAt": "Compras en {broker}",
+            "sequenceHint": "Sigue los números: primero los depósitos, las transferencias y los cambios, en el orden indicado, y después las compras."
+          },
+          "allocation": {
+            "beforeShare": "Parte hoy",
+            "beforeShareHelp": "Su parte de toda la cartera hoy, liquidez incluida.",
+            "beforeValue": "Valor hoy",
+            "beforeValueHelp": "Lo que vale hoy la partida: las participaciones que tienes al precio de cotización, o la liquidez.",
+            "targetShareHelp": "La parte que elegiste para esta partida en el paso Objetivos, sobre toda la cartera.",
+            "targetValueHelp": "Lo que valdría la partida con exactamente su parte objetivo de toda la cartera de hoy.",
+            "finalShareHelp": "Su valor después del plan, como parte de toda la cartera de hoy, liquidez incluida. Lo que el plan gasta en comisiones e impuestos está en la fila «Costes y comisiones».",
+            "finalValueHelp": "Lo que vale la partida después del plan: las participaciones que tienes más las compradas, o la liquidez restante.",
+            "boughtHelp": "El valor de lo que el plan compra de este Activo, al precio de cotización: sin comisiones ni margen sobre el precio.",
+            "residualHelp": "Valor después del plan menos valor ideal: positivo si la partida acaba por encima de su parte, negativo si por debajo.",
+            "minimum": "Mínimo",
+            "minimumHelp": "El mínimo que pusiste para esta partida en el paso Objetivos: su valor después del plan no baja de él.",
+            "maximum": "Máximo",
+            "maximumHelp": "El máximo que pusiste para esta partida en el paso Objetivos: su valor después del plan no lo supera.",
+            "title": "Asignación por partida",
+            "untargetedCash": "Liquidez sin objetivo",
+            "untargetedCashHelp": "La liquidez sin objetivo propio y las aportaciones que el plan no usa. Antes del plan es todo lo que no está en un Activo ni en una liquidez con objetivo; después, lo mismo sin el dinero que el plan gasta en costes.",
+            "costs": "Costes y comisiones",
+            "costsHelp": "Lo que el plan gasta: comisiones, diferenciales de cambio, márgenes de precio, impuestos y redondeos. Nada antes del plan. Junto con la liquidez sin objetivo forma lo que no se invierte."
+          },
+          "kpi": {
+            "valueToday": "Vale hoy",
+            "valueTodayHelp": "Toda la cartera hoy: los Activos que tienes al precio de cotización, más toda la liquidez y las aportaciones elegidas para el plan.",
+            "partsAssets": "Activos",
+            "partsCash": "Liquidez",
+            "valueAfter": "Valdrá después",
+            "valueAfterHelp": "Toda la cartera después del plan: los Activos y la liquidez que queda. Es el valor de hoy menos los costes y comisiones.",
+            "valueAfterHeld": "en {assets, plural, one {# Activo} other {# Activos}} y {cash, plural, one {# línea de liquidez} other {# líneas de liquidez}}",
+            "moneyLost": "Costes y comisiones",
+            "moneyLostHelp": "Lo que te cuesta el plan: comisiones, diferenciales de cambio, márgenes sobre el precio, impuestos y redondeos. El valor de hoy menos esto es el valor después.",
+            "noLoss": "Sin costes",
+            "foreignWithholding": "Retención extranjera",
+            "largestDeviation": "Distancia máxima al objetivo",
+            "largestDeviationHelp": "Lo lejos que está de su objetivo la partida más alejada, después y antes del plan, en puntos porcentuales: la diferencia entre su parte y su parte objetivo. Cuentan los Activos y la liquidez con un objetivo; lo no invertido no.",
+            "points": "{value} puntos",
+            "beforePoints": "antes: {value} puntos",
+            "transfers": "{count, plural, one {# transferencia} other {# transferencias}}",
+            "deviationItem": "{item}: {weight} frente a {target}",
+            "beforePointsItem": "antes: {value} puntos, {item} al {weight} frente a {target}",
+            "cashItem": "Liquidez {broker} {currency}",
+            "finalCash": "Queda en liquidez",
+            "finalCashHelp": "Toda la liquidez al final del plan, en la divisa de valoración: las liquideces con y sin objetivo y las aportaciones no usadas. Debajo, divisa por divisa y cada una en la suya: cuánta había al inicio y cuánta queda."
+          },
+          "header": {
+            "score": "Puntuación {value}",
+            "scoreHelp": "La puntuación que el plan minimiza: λ × distancia en dinero + costes y comisiones. Aquí λ {lambda}, distancia en dinero {distance}, costes y comisiones {lost}.",
+            "distance": "Distancia en dinero {value}",
+            "distanceHelp": "Lo lejos que acaba la cartera de sus objetivos, en dinero: las diferencias al cuadrado de cada partida sobre toda la cartera. «El objetivo ante todo» la hace lo más pequeña posible, luego los costes y comisiones.",
+            "moneyLost": "Costes y comisiones {value}"
+          },
+          "ledger": {
+            "fields": {
+              "transfer_in": "Transferencias entrantes",
+              "transfer_out": "Transferencias salientes"
+            },
+            "help": {
+              "transfer_in": "Lo que llega a esta liquidez desde otro bróker del plan.",
+              "transfer_out": "Lo que sale de esta liquidez hacia otro bróker del plan.",
+              "funding_in": "Los depósitos de tus aportaciones en esta liquidez.",
+              "funding_out": "Siempre 0 en el Reequilibrador: el dinero pasa de un bróker a otro con transferencias, en sus propias columnas.",
+              "alwaysZeroInvestOnly": "Siempre 0 con «Solo invertir»: el plan solo compra."
+            }
+          },
+          "proof": {
+            "lambda": "λ {value}",
+            "tieBreaks": "Desempates, entre los planes igual de buenos en los objetivos de arriba",
+            "fixedOrder": "un orden fijo de activos y brókeres",
+            "sameData": "Con los mismos datos, ningún plan supera la puntuación de un plan «Óptimo demostrado», dentro del pequeño margen de cálculo del solver.",
+            "help": {
+              "status": "Si el solver cerró esta etapa. «Terminada»: demostró el mejor valor. «Sin terminar»: se detuvo en el límite de tiempo o, en un desempate, su plan se descartó porque no era mejor, en aritmética exacta, en los objetivos de arriba. Después de una etapa que se detuvo, las siguientes solo buscaron entre los planes tan buenos como el ya encontrado, así que allí incluso una brecha de 0 no demuestra nada."
+            },
+            "fixedOrderNotApplied": "El orden fijo no se pudo aplicar a este plan: puede existir un plan igual de bueno, y los mismos datos pueden dar otro distinto."
+          },
+          "badges": {
+            "help": {
+              "optimalProven": "El solver demostró que ningún plan tiene una puntuación mejor (con «El objetivo ante todo»: una distancia menor a los objetivos y, después, costes y comisiones más bajos), y la verificación exacta del plan coincide con sus cifras. Los desempates que siguen pueden haberse detenido antes: solo eligen entre planes igual de buenos. La prueba vale dentro del pequeño margen de cálculo del solver, que crece con los importes."
+            }
+          },
+          "states": {
+            "limit": {
+              "tieBreak": "El plan está demostrado como el mejor en su objetivo; el límite detuvo un desempate: puede existir un plan igual de bueno."
+            },
+            "tieBreakNotApplied": "El plan está demostrado como el mejor en su objetivo; el último desempate no se pudo aplicar: puede existir un plan igual de bueno."
+          },
+          "exposure": {
+            "scope": "Sobre toda la cartera, liquidez incluida",
+            "legendNow": "gris: hoy",
+            "legendAfter": "en color: después del plan",
+            "legendTarget": "tu objetivo",
+            "cash": "Liquidez",
+            "now": "Hoy",
+            "after": "Después del plan",
+            "target": "Objetivo",
+            "belowTarget": "Después del plan: por debajo del objetivo",
+            "aboveTarget": "Después del plan: por encima del objetivo",
+            "onTarget": "Después del plan: en línea con el objetivo",
+            "showAll": "Mostrar todos ({count})",
+            "showFewer": "Mostrar menos",
+            "title": "Exposiciones – hoy, después del plan, objetivo",
+            "help": "Cómo se reparte toda la cartera, liquidez incluida, por tipo de Activo, sector y país: hoy, después del plan y tu objetivo. La liquidez es la última fila de cada gráfico. Los gráficos no cambian el plan.",
+            "mapAbove": "Por encima del objetivo",
+            "mapBelow": "Por debajo del objetivo",
+            "mapEqual": "En línea con el objetivo"
+          }
+        },
+        "objectives": {
+          "route_priority": "Prioridad de las rutas"
+        },
+        "issues": {
+          "allocation": {
+            "bounds_min_sum_exceeds_reference": "Los mínimos suman {minimums}: más que el total que entra en el plan, {reference} (liquidez y valor estimado de las posiciones)."
+          }
+        },
+        "problems": {
+          "limitMinimumAboveTotal": "El mínimo por sí solo supera el total que entra en el plan, {reference}."
+        }
+      }
+    }
+  }
+}

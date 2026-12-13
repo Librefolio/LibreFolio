@@ -8,6 +8,8 @@
   Broker detail share the same keys, like PositionsPanel.
 -->
 <script lang="ts">
+    import LinkBadge from '$lib/components/ui/display/LinkBadge.svelte';
+    import TweenedValue from '$lib/components/ui/TweenedValue.svelte';
     import {onMount, untrack} from 'svelte';
     import {_} from '$lib/i18n';
     import {PieChart, AreaChart} from 'lucide-svelte';
@@ -20,6 +22,9 @@
     import {getUserStorage, setUserStorage} from '$lib/utils/storage';
     import {assetColorRanks as rankAssets} from './positionsSeries';
     import {sectorI18nKey} from '$lib/utils/assetTypes';
+    import DocsLink from '$lib/components/ui/DocsLink.svelte';
+    import ViewModeToggle from '$lib/components/ui/ViewModeToggle.svelte';
+    import {DIMENSION_FACE, type DimensionFace} from '$lib/features/allocation/dimensionFace';
 
     type AllocationTab = 'type' | 'sector' | 'geo' | 'asset';
     type AllocationView = 'now' | 'history';
@@ -38,16 +43,25 @@
         lockedTab?: AllocationTab;
         /** The key under which the pie / history choice is kept (per user); the default is the Dashboard's own, so a second panel keeps a choice of its own. */
         viewStorageKey?: string;
+        /** Opens the Allocation tab of the portfolio view («Analyze →» beside the title). Only the Overview passes it: another panel shows no link. */
+        onAnalyze?: () => void;
     }
 
-    let {summary, loading, displayCurrency, brokerIds, currentLanguage, allocationHistory, onRequestAllocationHistory, lockedTab, viewStorageKey}: Props = $props();
+    let {summary, loading, displayCurrency, brokerIds, currentLanguage, allocationHistory, onRequestAllocationHistory, lockedTab, viewStorageKey, onAnalyze}: Props = $props();
 
+    /** The dimension tabs, each with the face of the same dimension in the Allocation tab (86 ICONE): its icon and its name. */
     const allocationTabs = [
-        ['type', 'dashboard.typeAllocation'],
-        ['sector', 'dashboard.sectorAllocation'],
-        ['geo', 'dashboard.geoAllocation'],
-        ['asset', 'dashboard.assetAllocation'],
-    ] as const satisfies readonly [AllocationTab, string][];
+        ['type', DIMENSION_FACE.type],
+        ['sector', DIMENSION_FACE.sector],
+        ['geo', DIMENSION_FACE.geography],
+        ['asset', DIMENSION_FACE.asset],
+    ] as const satisfies readonly [AllocationTab, DimensionFace][];
+    const dimensionOptions = $derived(allocationTabs.map(([tab, face]) => ({value: tab, icon: face.icon, label: $_(face.labelKey), testId: `allocation-tab-${tab}`})));
+
+    const viewOptions = $derived([
+        {value: 'now', icon: PieChart, label: $_('dashboard.now'), testId: 'allocation-view-now'},
+        {value: 'history', icon: AreaChart, label: $_('dashboard.history'), testId: 'allocation-view-history'},
+    ]);
 
     const VIEW_STORAGE_KEY = untrack(() => viewStorageKey) ?? 'dashboard-allocation-view';
     const TAB_STORAGE_KEY = 'dashboard-allocation-tab';
@@ -150,40 +164,32 @@
 </script>
 
 <div class="lg:col-span-2 bg-lf-card text-lf-primary rounded-xl border border-lf-subtle shadow-sm shadow-lf-shadow-card p-4 flex flex-col gap-3 min-h-[380px] lg:min-h-0" data-testid="allocation-panel">
-    <div class="flex items-center justify-between">
-        <h2 class="text-sm font-semibold text-lf-secondary">{$_('dashboard.allocation')}</h2>
-        <div class="flex rounded-lg overflow-hidden border border-lf-subtle text-xs font-medium">
-            <button
-                class="px-2.5 py-1.5 transition-colors {allocationView === 'now' ? 'bg-lf-action text-lf-on-action' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                onclick={() => selectView('now')}
-                aria-pressed={allocationView === 'now'}
-                data-testid="allocation-view-now"
-                title={$_('dashboard.now')}><PieChart size={14} /></button
-            >
-            <button
-                class="px-2.5 py-1.5 transition-colors border-l border-lf-subtle {allocationView === 'history' ? 'bg-lf-action text-lf-on-action' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                onclick={() => selectView('history')}
-                aria-pressed={allocationView === 'history'}
-                data-testid="allocation-view-history"
-                title={$_('dashboard.history')}><AreaChart size={14} /></button
-            >
+    <!-- C4: «Analyze» stays at the right. When the card leaves the dimensions room, it ends their row; otherwise (and on a card
+         without dimensions) it sits in the header right before the view buttons. The layout is the CSS's alone (see the style block). -->
+    <div class="alloc-head-box">
+        <div class="alloc-head" class:alloc-head-locked={!!lockedTab}>
+            <h2 class="alloc-title min-w-0 text-sm font-semibold text-lf-secondary">{$_('dashboard.allocation')}</h2>
+            {#if onAnalyze}
+                <div class="alloc-analyze">
+                    <LinkBadge onclick={onAnalyze} testId="allocation-analyze">
+                        <PieChart size={12} aria-hidden="true" />
+                        {$_('dashboard.analyzeAllocation')}
+                    </LinkBadge>
+                </div>
+            {/if}
+            <div class="alloc-views flex shrink-0">
+                <ViewModeToggle mode={allocationView} options={viewOptions} compact groupLabel={$_('allocation.view.label')} onchange={(view) => selectView(view as AllocationView)} />
+            </div>
+            <div class="alloc-docs"><DocsLink path="user/dashboard/charts/allocation-panel/" label={$_('dashboard.docsHelp.allocation')} icon="book" size={16} testId="allocation-docs" /></div>
+
+            {#if !lockedTab}
+                <!-- The names stay beside the icons while the four fit in the row the card gives them, measured (86 ICONE). -->
+                <div class="alloc-dims">
+                    <ViewModeToggle mode={allocationTab} options={dimensionOptions} compact fitLabels groupLabel={$_('allocation.dimension.label')} testId="allocation-tabs" onchange={(tab) => selectTab(tab as AllocationTab)} />
+                </div>
+            {/if}
         </div>
     </div>
-
-    {#if !lockedTab}
-        <div class="flex rounded-lg overflow-hidden border border-lf-subtle text-xs font-medium self-start">
-            {#each allocationTabs as [tab, labelKey]}
-                <button
-                    class="px-3 py-1 transition-colors {allocationTab === tab ? 'bg-lf-action text-lf-on-action' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'} {tab !== 'type' ? 'border-l border-lf-subtle' : ''}"
-                    onclick={() => selectTab(tab)}
-                    aria-pressed={allocationTab === tab}
-                    data-testid="allocation-tab-{tab}"
-                >
-                    {$_(labelKey)}
-                </button>
-            {/each}
-        </div>
-    {/if}
 
     <div class="flex-1 min-h-0 relative">
         {#if loading || allocationHistoryLoading}
@@ -206,7 +212,7 @@
                                 <span class="min-w-0 truncate text-lf-secondary">{sliceName(slice?.name ?? '', allocationTab)}</span>
                                 <span class="shrink-0 tabular-nums">
                                     <span class="text-lf-muted" data-testid="allocation-no-shares-percent">—</span>
-                                    <span class="ml-2" data-testid="allocation-no-shares-amount">{formatCurrencyAmountPlain(parseFloat(slice?.amount ?? '0'), displayCurrency, {sensitivity: 'personal'})}</span>
+                                    <span class="ml-2" data-testid="allocation-no-shares-amount"><TweenedValue value={parseFloat(slice?.amount ?? '0')} format={(v) => formatCurrencyAmountPlain(v, displayCurrency, {sensitivity: 'personal'})} /></span>
                                 </span>
                             </li>
                         {/each}
@@ -237,3 +243,57 @@
         </p>
     {/if}
 </div>
+
+<style>
+    /* C4 (86, 01/12/2026): where «Analyze» goes, decided by the width of the card's content, never measured by script.
+       Narrow, or a card without dimensions (Positions): the header holds title, badge, view buttons and guide; the
+       dimensions take the row below. Wide: the badge ends the row of the dimensions, its right edge on the guide's.
+       The threshold, 28.5rem = 456 px, was the widest row of dimensions (French, 346 px), the gap (8 px), the view
+       buttons and the guide with their gaps (102 px, the tracks the badge shares in that row), a few px to spare.
+       Since 86 ICONE the names fold to icons when they do not fit, so no row can overflow; the widest row with icons
+       and names is 282 px (French, measured 02/12/2026 in the four languages), which would allow 25rem. Kept at
+       28.5rem so the card's layout does not change with the icons: the names have 352 px or more in the wide layout. */
+    .alloc-head-box {
+        container: alloc-head / inline-size;
+    }
+    .alloc-head {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto auto;
+        grid-template-areas:
+            'title analyze views docs'
+            'dims dims dims dims';
+        align-items: center;
+        column-gap: 0.5rem;
+        row-gap: 0.75rem;
+    }
+    .alloc-head-locked {
+        grid-template-areas: 'title analyze views docs';
+    }
+    @container alloc-head (min-width: 28.5rem) {
+        .alloc-head:not(.alloc-head-locked) {
+            grid-template-areas:
+                'title title views docs'
+                'dims dims analyze analyze';
+        }
+    }
+    .alloc-title {
+        grid-area: title;
+    }
+    .alloc-analyze {
+        grid-area: analyze;
+        justify-self: end;
+        display: flex;
+    }
+    .alloc-views {
+        grid-area: views;
+    }
+    .alloc-docs {
+        grid-area: docs;
+        display: flex;
+    }
+    /* Stretched over its area: the room `fitLabels` measures must not depend on the names it decides about (86 ICONE). */
+    .alloc-dims {
+        grid-area: dims;
+        min-width: 0;
+    }
+</style>

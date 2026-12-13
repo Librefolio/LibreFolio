@@ -1,5 +1,6 @@
 <script lang="ts">
     import {onMount} from 'svelte';
+    import {_} from '$lib/i18n';
     import {browser} from '$app/environment';
     import {goto} from '$app/navigation';
     import AnimatedBackground from '$lib/components/ui/AnimatedBackground.svelte';
@@ -108,7 +109,7 @@
 {#if checkingAuth}
     <!-- Loading while checking authentication -->
     <div class="min-h-screen flex items-center justify-center" data-testid="auth-loading">
-        <div class="text-lf-link text-xl">Loading...</div>
+        <div class="text-lf-link text-xl">{$_('common.loading')}</div>
     </div>
 {:else if $isAuthenticated && appBootstrap.state === 'blocked'}
     <OnboardingBootstrapBlock error={appBootstrap.error} onretry={retryBootstrap} onlogout={logout} />

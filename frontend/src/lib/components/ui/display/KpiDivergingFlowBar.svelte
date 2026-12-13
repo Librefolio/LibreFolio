@@ -24,12 +24,17 @@
 <script lang="ts">
     import {scrollOnOverflow} from '$lib/actions/scrollOnOverflow';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import TweenedValue from '$lib/components/ui/TweenedValue.svelte';
     import {SIGN_BAR} from '$lib/theme/toneClasses';
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
 
     interface Props {
         label: string;
         value: string;
+        /** The figure as a number: with `formatValue`, drawn by `TweenedValue` in place of `value`, so a new value moves instead of jumping. */
+        numericValue?: number;
+        /** Formats `numericValue`; required with it. */
+        formatValue?: (v: number) => string;
         tooltip?: string;
         tooltipHtml?: string;
         /** Magnitude of the right-hand (positive) side, 0-100. */
@@ -90,6 +95,8 @@
     let {
         label,
         value,
+        numericValue,
+        formatValue,
         tooltip = '',
         tooltipHtml = '',
         depositPct,
@@ -145,6 +152,14 @@
     {/if}
 {/snippet}
 
+{#snippet valueText()}
+    {#if numericValue !== undefined && formatValue}
+        <TweenedValue value={numericValue} format={formatValue} duration={700} />
+    {:else}
+        {value}
+    {/if}
+{/snippet}
+
 {#snippet track()}
     <!-- Diverging bar: left half = negative side, right half = positive side -->
     <div class="relative w-full {barHeight} flex">
@@ -166,20 +181,20 @@
         <div class="grid items-center gap-x-2 gap-y-1 text-xs grid-cols-[minmax(0,1fr)_auto] @[26rem]:grid-cols-[var(--lf-bar-columns)]" style="--lf-bar-columns: {inlineColumns}">
             <div class="min-w-0 col-start-1 row-start-1">{@render labelNode()}</div>
             <div class="col-span-2 row-start-2 @[26rem]:col-span-1 @[26rem]:col-start-2 @[26rem]:row-start-1">{@render track()}</div>
-            <span class="col-start-2 row-start-1 text-right whitespace-nowrap font-medium @[26rem]:col-start-3 {valueColor} {valueClass}" data-testid={valueTestId}>{value}</span>
+            <span class="col-start-2 row-start-1 text-right whitespace-nowrap font-medium @[26rem]:col-start-3 {valueColor} {valueClass}" data-testid={valueTestId}>{@render valueText()}</span>
         </div>
     </div>
 {:else if layout === 'inline'}
     <div class="grid items-center gap-2 text-xs" style="grid-template-columns: {inlineColumns}" data-testid={testId}>
         {@render labelNode()}
         {@render track()}
-        <span class="text-right whitespace-nowrap font-medium {valueColor} {valueClass}" data-testid={valueTestId}>{value}</span>
+        <span class="text-right whitespace-nowrap font-medium {valueColor} {valueClass}" data-testid={valueTestId}>{@render valueText()}</span>
     </div>
 {:else}
     <div class="flex flex-col gap-0.5" data-testid={testId}>
         <div class="flex items-center justify-between gap-2 text-xs">
             {@render labelNode()}
-            <span class="shrink-0 whitespace-nowrap font-medium {valueColor} {valueClass}" data-testid={valueTestId}>{value}</span>
+            <span class="shrink-0 whitespace-nowrap font-medium {valueColor} {valueClass}" data-testid={valueTestId}>{@render valueText()}</span>
         </div>
         {@render track()}
     </div>

@@ -35,13 +35,13 @@ ONBOARDING_FLOW_VERSIONS: Mapping[OnboardingFlow, int] = {
     OnboardingFlow.IMPORT_GUIDE: 1,
     OnboardingFlow.BROKER_PAGE_GUIDE: 1,
     OnboardingFlow.BROKER_GUIDE: 1,
-    OnboardingFlow.BROKER_DETAIL_GUIDE: 1,
+    OnboardingFlow.BROKER_DETAIL_GUIDE: 2,  # 2: the «Allocazione» tab step (lane 80, F2)
     OnboardingFlow.FX_PAGE_GUIDE: 1,
     OnboardingFlow.FX_GUIDE: 1,
     OnboardingFlow.FX_DETAIL_GUIDE: 1,
     OnboardingFlow.ASSET_PAGE_GUIDE: 1,
     OnboardingFlow.ASSET_GUIDE: 1,
-    OnboardingFlow.ASSET_DETAIL_GUIDE: 1,
+    OnboardingFlow.ASSET_DETAIL_GUIDE: 2,  # 2: the metadata step points at the «Profilo» tab (plan 68, E3E4b)
     OnboardingFlow.TOOLS_PAGE_GUIDE: 1,
 }
 

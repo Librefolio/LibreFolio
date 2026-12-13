@@ -2,10 +2,11 @@
     import {Info} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import {describedBy} from '$lib/components/ui/feedback/describedBy';
     import {currentLanguage} from '$lib/stores/app/language';
-    import {currencyStoreVersion, ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+    import {currencyStoreVersion, ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
     import {formatAxisDate} from '$lib/utils/core/formatAxisDate';
-    import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
+    import {formatCurrencyAmountPlain, formatCurrencyPairPlain, formatPairSlugPlain} from '$lib/utils/currency/currencyFormat';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {uiLocale} from '$lib/stores/app/uiLocale';
 
@@ -19,6 +20,7 @@
         from_currency: string;
         to_currency: string;
         days_back: number;
+        stale?: boolean;
     }
 
     interface Provenance {
@@ -78,20 +80,12 @@
         return formatAxisDate(uiLocale(), value, true);
     }
 
-    function formatCurrencyCode(code: string): string {
-        const flag = getCurrencyInfo(code).flag_emoji;
-        return flag && flag !== '🏳️' ? `${flag} ${code}` : code;
-    }
-
-    function formatFxPair(pair: string): string {
-        const [fromCurrency, toCurrency] = pair.split('/');
-        if (!fromCurrency || !toCurrency) return pair;
-        return `${formatCurrencyCode(fromCurrency)} → ${formatCurrencyCode(toCurrency)}`;
-    }
-
     function fxLines(provenance: Provenance): string[] {
         const unique = new Map(provenance.fx.filter((entry) => entry.from_currency !== entry.to_currency).map((entry) => [`${entry.from_currency}/${entry.to_currency}/${entry.rate_date}`, entry]));
-        const lines = [...unique.values()].map((entry) => `${label('dashboard.yieldOnCostFxPair', 'Conversion')}: ${formatCurrencyCode(entry.from_currency)} → ${formatCurrencyCode(entry.to_currency)} · ${label('dashboard.yieldOnCostFxRateDate', 'rate from')} ${formatDate(entry.rate_date)}`);
+        const lines = [...unique.values()].map(
+            (entry) =>
+                `${label('dashboard.yieldOnCostFxPair', 'Conversion')}: ${formatCurrencyPairPlain(entry.from_currency, entry.to_currency, 'conversion')} · ${label('dashboard.yieldOnCostFxRateDate', 'rate from')} ${formatDate(entry.rate_date)}${entry.stale ? ` · ⚠ ${labelWithValues('dashboard.yieldOnCostFxStale', 'old rate: {days} days before', {days: String(entry.days_back)})}` : ''}`,
+        );
         return lines.length > 3 ? [...lines.slice(0, 3), `… (+${lines.length - 3})`] : lines;
     }
 
@@ -114,7 +108,7 @@
         if (reason === 'missing_fx' && provenance.issue_pair && provenance.issue_date) {
             lines.push(
                 labelWithValues('dashboard.yieldOnCostReasons.missingFxDetails', 'The {pair} exchange rate required for the calculation is missing on {date}.', {
-                    pair: formatFxPair(provenance.issue_pair),
+                    pair: formatPairSlugPlain(provenance.issue_pair),
                     date: formatDate(provenance.issue_date),
                 }),
             );
@@ -133,26 +127,31 @@
         return [label('dashboard.yieldOnCostNoIncomeTitle', 'No income recorded'), label('dashboard.yieldOnCostNoIncome', 'No dividends or interest in the last year.'), periodLine(provenance)].join('\n');
     }
 
+    /** A help's first line is the button's name, the rest its description (85 BTN-9, group 2): the whole help as the
+     *  name was read in full at every focus. */
+    const nameOf = (help: string): string => help.split('\n')[0];
+    const descriptionOf = (help: string): string | undefined => help.split('\n').slice(1).join(' ') || undefined;
+
     let numericValue = $derived(Number(result.value));
     let availableText = $derived(formatPercent(numericValue, {scale: 100, signed: false}));
 </script>
 
 {#if result.status === 'available'}
     <Tooltip text={availableTooltip(result.provenance, numericValue)} position="top" maxWidth="360px" interactiveChild={true}>
-        <button type="button" class="font-medium tabular-nums text-lf-secondary" aria-label={availableTooltip(result.provenance, numericValue)} data-testid="yield-on-cost-value">
+        <button type="button" class="font-medium tabular-nums text-lf-secondary" aria-label={nameOf(availableTooltip(result.provenance, numericValue))} use:describedBy={descriptionOf(availableTooltip(result.provenance, numericValue))} data-testid="yield-on-cost-value">
             {availableText}
         </button>
     </Tooltip>
 {:else if result.status === 'no_income'}
     <Tooltip text={noIncomeTooltip(result.provenance)} position="top" maxWidth="340px" interactiveChild={true}>
-        <button type="button" class="font-medium tabular-nums text-lf-muted" aria-label={noIncomeTooltip(result.provenance)} data-testid="yield-on-cost-no-income"> - </button>
+        <button type="button" class="font-medium tabular-nums text-lf-muted" aria-label={nameOf(noIncomeTooltip(result.provenance))} use:describedBy={descriptionOf(noIncomeTooltip(result.provenance))} data-testid="yield-on-cost-no-income"> - </button>
     </Tooltip>
 {:else if result.status === 'unavailable'}
     {@const tooltip = unavailableTooltip(result.reason, result.provenance)}
     <span class="inline-flex items-center justify-end gap-1 text-lf-muted" data-testid="yield-on-cost-unavailable">
         <span aria-hidden="true">-</span>
         <Tooltip text={tooltip} position="top" maxWidth="360px" interactiveChild={true}>
-            <button type="button" class="inline-flex text-lf-warning" aria-label={tooltip} data-testid="yield-on-cost-info">
+            <button type="button" class="inline-flex text-lf-warning" aria-label={nameOf(tooltip)} use:describedBy={descriptionOf(tooltip)} data-testid="yield-on-cost-info">
                 <Info size={13} />
             </button>
         </Tooltip>

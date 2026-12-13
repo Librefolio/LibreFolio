@@ -1,7 +1,7 @@
 ---
 title: "Domain: CALCULATIONS"
 category: domain
-features: [F-056, F-057, F-058, F-107, F-110]
+features: [F-056, F-057, F-058, F-107, F-108, F-110]
 status: stable
 mkdocs: null
 ---
@@ -32,6 +32,7 @@ ledger ([[decisions/native-cash-daily-revaluation]]).
 | [[F-057]] | Currency Conversion (triangulation via FX graph) | backend | core — multi-hop cross-currency conversion | implemented |
 | [[F-058]] | ROI Calculations (TWRR + MWRR) | backend | core — portfolio return percentage computation | documented |
 | [[F-107]] | PAC allocator (a Tool: SCIP search, exact Decimal replay) | fullstack | plans purchases toward target weights; the frontend only builds the scenario and shows the result | documented |
+| [[F-108]] | Portfolio Rebalancer (a Tool on the same planner engine, with held positions) | fullstack | plans the buys that bring a held portfolio back towards its targets; buy-only in 1.4 | documented |
 | [[F-110]] | Risk engine (analytic plugins over prepared series; QuantLib and riskfolio-lib in spawned processes) | backend | computes every risk figure the Risk tabs and the Lab show | documented |
 
 ## Architecture at a glance
@@ -63,11 +64,16 @@ graph TD
   *2026-11-07 lint: the average purchase cost (WAC, the PMC/PRU of the UI) is now computed and shown everywhere by one
   function, `backend/app/services/financial_math/average_cost.py` ([[decisions/financial-math-single-average-cost]]);
   what stays deferred is the user's choice of a fiscal sale method, [[F-081]] (`planned`).*
+  *2026-12-10 (1.4 ingest): the lots analysis matches in FIFO and in LIFO in one request and the panel switches
+  between them ([[decisions/lots-fifo-and-lifo-one-request]]); F-081 is `documented`, a saved preference and SelectID
+  stay backlog.*
 - [[decisions/financial-math-one-home]] — one home for every financial calculation, moved by renames first and a cut second, guarded by an AST test (2026-10-12).
 - [[decisions/native-cash-daily-revaluation]] — foreign cash revalued every day; its exchange result is a return, never capital (2026-10-12).
 - [[decisions/pac-scip-searches-exact-replay-certifies]] and [[decisions/pac-lexicographic-fixed-l2-objective]] — the
   PAC allocator ([[F-107]]) searches with SCIP, certifies every number by an exact replay, and optimises a
-  fixed-reference L2 before anything else; it keeps its own exact engine in `services/pac_allocator/`.
+  fixed-reference L2 before anything else; it keeps its own exact engine in `services/pac_allocator/`. *Since 1.4
+  (project 67) the objective is [[decisions/planner-one-score-objective]], shared with the Portfolio Rebalancer
+  ([[F-108]]); the lexicographic decision is superseded. 2026-12-04.*
 
 ## Known problems / limitations
 
@@ -81,7 +87,7 @@ workstream J lot CP-6 (2026-10-16).*
 
 ## What comes next
 
-- [[F-081]] Fiscal Sale Method — allow users to choose FIFO / LIFO / PMC / SelectID per fiscal jurisdiction. This will be an additive change to F-056, not a rewrite.
+- [[F-081]] Fiscal Sale Method — allow users to choose FIFO / LIFO / PMC / SelectID per fiscal jurisdiction. This will be an additive change to F-056, not a rewrite. *1.4: FIFO and LIFO shipped (project 69); a saved preference and SelectID remain.*
 - [[F-091]] Multi-Worker Cache Server — if the deployment model moves to multiple hosts, the in-process cache (currently `theine` per-process) would need a Redis backend. The abstraction in `utils/runtime/cache.py` (`cache_utils.py` until 2026-10-12) makes this a provider-swap change.
 
 ## Source files

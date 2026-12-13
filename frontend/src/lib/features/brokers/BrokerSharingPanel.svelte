@@ -28,7 +28,9 @@
     import {auth} from '$lib/stores/app/auth';
     import {trySave} from '$lib/utils/trySave';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
-    import {Check, ChevronDown, Crown, Eye, Loader2, Pencil, Plus, RotateCcw, Save, Trash2, X} from 'lucide-svelte';
+    import {Check, Crown, Eye, Loader2, Pencil, Plus, RotateCcw, Save, Trash2} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import {ConfirmModal} from '$lib/components/table';
     import {getRoleIcon as _getRoleIcon, getRoleIconColor as _getRoleIconColor, getRoleShortLabel as _getRoleShortLabel} from '$lib/utils/broker/brokerRoleHelpers';
@@ -456,17 +458,17 @@
     <!-- Utility row: Reset (only when there are unsaved changes) -->
     {#if !readOnly && hasChanges}
         <div class="flex justify-end">
-            <button
-                type="button"
+            <Button
+                label={$_('brokers.sharing.undoChanges')}
+                icon={RotateCcw}
+                display="icon"
+                variant="ghost"
+                tone="warning"
                 onclick={() => {
                     accesses = JSON.parse(JSON.stringify(originalAccesses));
                 }}
-                class="p-1.5 text-lf-warning hover:bg-lf-warning-soft rounded-lg transition-colors"
-                title="Reset"
                 data-testid="sharing-reset-btn"
-            >
-                <RotateCcw size={18} />
-            </button>
+            />
         </div>
     {/if}
 
@@ -491,10 +493,7 @@
     {#if accessLoadState === 'error'}
         <div class="flex items-center justify-between gap-3 rounded-xl border border-lf-danger-line bg-lf-danger-soft p-3" data-testid="sharing-load-error-state">
             <span class="text-sm text-lf-danger-on-soft">{$_('brokers.sharing.loadFailedBlocking')}</span>
-            <button type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-lf-danger-line px-3 py-1.5 text-sm font-medium text-lf-danger-on-soft transition-colors hover:bg-lf-danger-line" data-testid="sharing-retry-load-btn" onclick={loadAccesses}>
-                <RotateCcw size={14} />
-                {$_('common.retry')}
-            </button>
+            <Button label={$_('common.retry')} icon={RotateCcw} variant="chip" tone="danger" compact onclick={loadAccesses} data-testid="sharing-retry-load-btn" />
         </div>
     {/if}
 
@@ -516,21 +515,24 @@
                         {$_('brokers.sharing.available')}: <span class="font-semibold text-lf-secondary">{formatPercent(availablePercent, {signed: false, digits: 1})}</span>
                     </div>
                     {#if canEditAccess}
-                        <button
-                            type="button"
-                            class="mt-1 pointer-events-auto inline-flex items-center justify-center w-7 h-7 rounded-full bg-lf-action text-lf-on-action hover:bg-lf-action-hover transition-colors shadow-sm"
-                            onclick={() => {
-                                showAddModal = true;
-                                selectedUserId = null;
-                                newRole = 'VIEWER';
-                                newSharePercent = 0;
-                                loadSelectableUsers();
-                            }}
-                            title={$_('brokers.sharing.addUser')}
-                            data-testid="sharing-add-user-btn"
-                        >
-                            <Plus size={16} />
-                        </button>
+                        <span class="pointer-events-auto mt-1 inline-flex">
+                            <Button
+                                label={$_('brokers.sharing.addUser')}
+                                icon={Plus}
+                                display="icon"
+                                variant="primary"
+                                size="sm"
+                                pill
+                                onclick={() => {
+                                    showAddModal = true;
+                                    selectedUserId = null;
+                                    newRole = 'VIEWER';
+                                    newSharePercent = 0;
+                                    loadSelectableUsers();
+                                }}
+                                data-testid="sharing-add-user-btn"
+                            />
+                        </span>
                     {/if}
                 </div>
             </div>
@@ -547,30 +549,26 @@
                 <p class="text-[10px] text-lf-muted mb-2">{$_('brokers.sharing.ownerDesc')}</p>
                 <div class="flex flex-col gap-2">
                     {#each owners as entry (entry.user_id)}
-                        <!-- colour: closest role, to review: owner pill on warning tint (amber = owner, kept); hover = X-line (3:1 only), avatar disc on card; alt: bg-lf-card chip-in-banner style -->
-                        <button
-                            type="button"
-                            class="flex items-center gap-2 px-3 py-1.5 bg-lf-warning-soft border border-lf-warning-line text-lf-warning-on-soft rounded-xl text-sm transition-colors w-fit {readOnly ? 'cursor-default' : 'cursor-pointer hover:bg-lf-warning-line'}"
-                            data-testid="access-entry-{entry.user_id}"
-                            disabled={!canEditAccess}
-                            onclick={() => startEdit(entry)}
-                        >
-                            <span class="w-6 h-6 rounded-full overflow-hidden shrink-0 inline-block">
-                                {#if entry.avatar_url}
-                                    <LazyImage src="{entry.avatar_url}?img_preview=48x48" alt={entry.username} circle placeholder="avatar" />
-                                {:else}
-                                    <span class="w-full h-full bg-lf-card flex items-center justify-center rounded-full">
-                                        <span class="text-[10px] font-semibold text-lf-warning-on-soft">{getAvatarInitial(entry.username)}</span>
-                                    </span>
-                                {/if}
-                            </span>
-                            <div class="min-w-0">
-                                <div class="text-lf-warning-on-soft font-medium truncate">{entry.username}</div>
-                                <div class="text-[10px] text-lf-warning-on-soft">
-                                    {getRoleShortLabel(entry.role)} · {formatPercent(Math.round(entry.share_percentage * 10000) / 100, {signed: false, digits: 1})}
+                        <!-- 85 BTN-7: the owner's pill is a `chip` in the warning tone (amber = owner): a card with the state's edge, the soft fill on hover -->
+                        <Button label={`${$_('common.edit')}: ${entry.username}`} variant="chip" tone="warning" compact class="w-fit" disabled={!canEditAccess} onclick={() => startEdit(entry)} data-testid="access-entry-{entry.user_id}">
+                            <span class="flex items-center gap-2 text-left">
+                                <span class="w-6 h-6 rounded-full overflow-hidden shrink-0 inline-block">
+                                    {#if entry.avatar_url}
+                                        <LazyImage src="{entry.avatar_url}?img_preview=48x48" alt={entry.username} circle placeholder="avatar" />
+                                    {:else}
+                                        <span class="w-full h-full bg-lf-card flex items-center justify-center rounded-full">
+                                            <span class="text-[10px] font-semibold text-lf-warning-on-soft">{getAvatarInitial(entry.username)}</span>
+                                        </span>
+                                    {/if}
+                                </span>
+                                <div class="min-w-0">
+                                    <div class="text-lf-warning-on-soft font-medium truncate">{entry.username}</div>
+                                    <div class="text-[10px] text-lf-warning-on-soft">
+                                        {getRoleShortLabel(entry.role)} · {formatPercent(Math.round(entry.share_percentage * 10000) / 100, {signed: false, digits: 1})}
+                                    </div>
                                 </div>
-                            </div>
-                        </button>
+                            </span>
+                        </Button>
                     {/each}
                 </div>
             </div>
@@ -584,30 +582,26 @@
                 <p class="text-[10px] text-lf-muted mb-2">{$_('brokers.sharing.editorDesc')}</p>
                 <div class="flex flex-col gap-2">
                     {#each editors as entry (entry.user_id)}
-                        <!-- colour: closest role, to review: editor pill on info tint (blue = editor, kept); same hover/avatar choices as owner -->
-                        <button
-                            type="button"
-                            class="flex items-center gap-2 px-3 py-1.5 bg-lf-info-soft border border-lf-info-line text-lf-info-on-soft rounded-xl text-sm transition-colors w-fit {readOnly ? 'cursor-default' : 'cursor-pointer hover:bg-lf-info-line'}"
-                            data-testid="access-entry-{entry.user_id}"
-                            disabled={!canEditAccess}
-                            onclick={() => startEdit(entry)}
-                        >
-                            <span class="w-6 h-6 rounded-full overflow-hidden shrink-0 inline-block">
-                                {#if entry.avatar_url}
-                                    <LazyImage src="{entry.avatar_url}?img_preview=48x48" alt={entry.username} circle placeholder="avatar" />
-                                {:else}
-                                    <span class="w-full h-full bg-lf-card flex items-center justify-center rounded-full">
-                                        <span class="text-[10px] font-semibold text-lf-info-on-soft">{getAvatarInitial(entry.username)}</span>
-                                    </span>
-                                {/if}
-                            </span>
-                            <div class="min-w-0">
-                                <div class="text-lf-info-on-soft font-medium truncate">{entry.username}</div>
-                                <div class="text-[10px] text-lf-info-on-soft">
-                                    {getRoleShortLabel(entry.role)} · {formatPercent(Math.round(entry.share_percentage * 10000) / 100, {signed: false, digits: 1})}
+                        <!-- 85 BTN-7: the editor's pill is a `chip` in the info tone (blue = editor) -->
+                        <Button label={`${$_('common.edit')}: ${entry.username}`} variant="chip" tone="info" compact class="w-fit" disabled={!canEditAccess} onclick={() => startEdit(entry)} data-testid="access-entry-{entry.user_id}">
+                            <span class="flex items-center gap-2 text-left">
+                                <span class="w-6 h-6 rounded-full overflow-hidden shrink-0 inline-block">
+                                    {#if entry.avatar_url}
+                                        <LazyImage src="{entry.avatar_url}?img_preview=48x48" alt={entry.username} circle placeholder="avatar" />
+                                    {:else}
+                                        <span class="w-full h-full bg-lf-card flex items-center justify-center rounded-full">
+                                            <span class="text-[10px] font-semibold text-lf-info-on-soft">{getAvatarInitial(entry.username)}</span>
+                                        </span>
+                                    {/if}
+                                </span>
+                                <div class="min-w-0">
+                                    <div class="text-lf-info-on-soft font-medium truncate">{entry.username}</div>
+                                    <div class="text-[10px] text-lf-info-on-soft">
+                                        {getRoleShortLabel(entry.role)} · {formatPercent(Math.round(entry.share_percentage * 10000) / 100, {signed: false, digits: 1})}
+                                    </div>
                                 </div>
-                            </div>
-                        </button>
+                            </span>
+                        </Button>
                     {/each}
                 </div>
             </div>
@@ -621,30 +615,26 @@
                 <p class="text-[10px] text-lf-muted mb-2">{$_('brokers.sharing.viewerDesc')}</p>
                 <div class="flex flex-col gap-2">
                     {#each viewers as entry (entry.user_id)}
-                        <!-- colour: closest role, to review: viewer pill on neutral panel; avatar bg-lf-neutral -->
-                        <button
-                            type="button"
-                            class="flex items-center gap-2 px-3 py-1.5 bg-lf-panel border border-lf-subtle text-lf-primary rounded-xl text-sm transition-colors w-fit {readOnly ? 'cursor-default' : 'cursor-pointer hover:bg-lf-hover'}"
-                            data-testid="access-entry-{entry.user_id}"
-                            disabled={!canEditAccess}
-                            onclick={() => startEdit(entry)}
-                        >
-                            <span class="w-6 h-6 rounded-full overflow-hidden shrink-0 inline-block">
-                                {#if entry.avatar_url}
-                                    <LazyImage src="{entry.avatar_url}?img_preview=48x48" alt={entry.username} circle placeholder="avatar" />
-                                {:else}
-                                    <span class="w-full h-full bg-lf-neutral flex items-center justify-center rounded-full">
-                                        <span class="text-[10px] font-semibold text-lf-secondary">{getAvatarInitial(entry.username)}</span>
-                                    </span>
-                                {/if}
-                            </span>
-                            <div class="min-w-0">
-                                <div class="text-lf-secondary font-medium truncate">{entry.username}</div>
-                                <div class="text-[10px] text-lf-muted">
-                                    {getRoleShortLabel(entry.role)} · {formatPercent(Math.round(entry.share_percentage * 10000) / 100, {signed: false, digits: 1})}
+                        <!-- 85 BTN-7: the viewer's pill is a `secondary` Button; avatar bg-lf-neutral -->
+                        <Button label={`${$_('common.edit')}: ${entry.username}`} variant="secondary" compact class="w-fit" disabled={!canEditAccess} onclick={() => startEdit(entry)} data-testid="access-entry-{entry.user_id}">
+                            <span class="flex items-center gap-2 text-left">
+                                <span class="w-6 h-6 rounded-full overflow-hidden shrink-0 inline-block">
+                                    {#if entry.avatar_url}
+                                        <LazyImage src="{entry.avatar_url}?img_preview=48x48" alt={entry.username} circle placeholder="avatar" />
+                                    {:else}
+                                        <span class="w-full h-full bg-lf-neutral flex items-center justify-center rounded-full">
+                                            <span class="text-[10px] font-semibold text-lf-secondary">{getAvatarInitial(entry.username)}</span>
+                                        </span>
+                                    {/if}
+                                </span>
+                                <div class="min-w-0">
+                                    <div class="text-lf-secondary font-medium truncate">{entry.username}</div>
+                                    <div class="text-[10px] text-lf-muted">
+                                        {getRoleShortLabel(entry.role)} · {formatPercent(Math.round(entry.share_percentage * 10000) / 100, {signed: false, digits: 1})}
+                                    </div>
                                 </div>
-                            </div>
-                        </button>
+                            </span>
+                        </Button>
                     {/each}
                 </div>
             </div>
@@ -658,27 +648,18 @@
                 </span>
                 <div class="flex items-center gap-2">
                     {#if selfEntry.role === 'EDITOR'}
-                        <button
-                            type="button"
-                            class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-lg border border-lf-input text-lf-secondary hover:bg-lf-neutral transition-colors disabled:opacity-50"
-                            disabled={selfActionBusy}
-                            onclick={() => (confirmDemoteOpen = true)}
-                            data-testid="sharing-self-demote-btn"
-                        >
-                            <Eye size={13} />
-                            {$_('brokers.sharing.demoteToViewer')}
-                        </button>
+                        <Button label={$_('brokers.sharing.demoteToViewer')} icon={Eye} size="sm" compact disabled={selfActionBusy} onclick={() => (confirmDemoteOpen = true)} data-testid="sharing-self-demote-btn" />
                     {/if}
-                    <button
-                        type="button"
-                        class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-lg border transition-colors disabled:opacity-50 {selfIsLastOwner ? 'border-lf-danger-line text-lf-danger hover:bg-lf-danger-soft' : 'border-lf-input text-lf-secondary hover:bg-lf-neutral'}"
+                    <Button
+                        label={selfIsLastOwner ? $_('brokers.sharing.leaveAndDelete') : $_('brokers.sharing.leaveBroker')}
+                        icon={Trash2}
+                        variant={selfIsLastOwner ? 'danger' : 'secondary'}
+                        size="sm"
+                        compact
                         disabled={selfActionBusy}
                         onclick={() => (confirmLeaveOpen = true)}
                         data-testid="sharing-self-leave-btn"
-                    >
-                        <Trash2 size={13} />
-                        {selfIsLastOwner ? $_('brokers.sharing.leaveAndDelete') : $_('brokers.sharing.leaveBroker')}
-                    </button>
+                    />
                 </div>
             </div>
         {/if}
@@ -687,24 +668,9 @@
         {#if !readOnly}
             <div class="flex items-center justify-end gap-3 pt-2 border-t border-lf-subtle">
                 {#if onCancel}
-                    <button class="px-4 py-2 text-sm text-lf-secondary hover:bg-lf-hover rounded-lg transition-colors" onclick={onCancel} type="button">
-                        {$_('common.cancel')}
-                    </button>
+                    <Button label={$_('common.cancel')} onclick={onCancel} />
                 {/if}
-                <button
-                    class="flex items-center gap-2 px-4 py-2 text-sm bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    data-testid="sharing-save-btn"
-                    disabled={!hasChanges || saving || accessLoadState !== 'ready'}
-                    onclick={handleSave}
-                    type="button"
-                >
-                    {#if saving}
-                        <Loader2 size={16} class="animate-spin" />
-                    {:else}
-                        <Save size={16} />
-                    {/if}
-                    {$_('common.saveConfiguration')}
-                </button>
+                <Button label={$_('common.saveConfiguration')} icon={Save} variant="primary" busy={saving} disabled={!hasChanges || accessLoadState !== 'ready'} onclick={handleSave} data-testid="sharing-save-btn" />
             </div>
         {/if}
     {/if}
@@ -744,16 +710,12 @@
                     <Plus class="text-lf-link" size={18} />
                     {$_('brokers.sharing.addUser')}
                 </h3>
-                <button
-                    class="p-1.5 text-lf-muted hover:text-lf-secondary rounded-lg transition-colors"
+                <CloseButton
                     onclick={() => {
                         showAddModal = false;
                         selectedUserId = null;
                     }}
-                    type="button"
-                >
-                    <X size={18} />
-                </button>
+                />
             </div>
 
             <!-- Body -->
@@ -774,25 +736,30 @@
                     <div class="flex items-center gap-2">
                         <span class="text-xs font-medium text-lf-muted whitespace-nowrap">{$_('brokers.sharing.role')}:</span>
                         <div class="relative">
-                            <button
-                                class="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-lf-input hover:border-lf-input-hover bg-lf-field text-lf-primary hover:bg-lf-hover"
-                                onclick={() => (showRoleDropdown = !showRoleDropdown)}
-                                type="button"
-                                data-testid="sharing-add-role-trigger"
-                            >
+                            {#snippet addRoleLeading()}
                                 <span class={getRoleIconColor(newRole)}>
                                     <NewRoleIcon size={14} />
                                 </span>
-                                {getRoleShortLabel(newRole)}
-                                <ChevronDown size={12} />
-                            </button>
+                            {/snippet}
+                            <Button
+                                label={`${$_('brokers.sharing.role')}: ${getRoleShortLabel(newRole)}`}
+                                shortLabel={getRoleShortLabel(newRole)}
+                                leading={addRoleLeading}
+                                size="sm"
+                                compact
+                                expanded={showRoleDropdown}
+                                onclick={() => (showRoleDropdown = !showRoleDropdown)}
+                                data-testid="sharing-add-role-trigger"
+                            />
                             {#if showRoleDropdown}
-                                <div class="absolute z-10 bottom-full mb-1 left-0 min-w-full w-max bg-lf-card border border-lf-raised rounded-lg shadow-lg shadow-lf-shadow py-1">
+                                <div class="absolute z-10 bottom-full mb-1 left-0 min-w-full w-max bg-lf-card border border-lf-raised rounded-lg shadow-lg shadow-lf-shadow py-1" role="listbox" aria-label={$_('brokers.sharing.role')}>
                                     {#each roleOptions as opt}
                                         {@const OptionIcon = getRoleIcon(opt.value)}
                                         <button
                                             type="button"
                                             class="w-full flex items-center gap-2 text-left px-3 py-2 text-xs hover:bg-lf-hover text-lf-secondary whitespace-nowrap"
+                                            role="option"
+                                            aria-selected={newRole === opt.value}
                                             data-testid="sharing-add-role-option-{opt.value}"
                                             onclick={() => {
                                                 newRole = opt.value;
@@ -836,26 +803,15 @@
 
             <!-- Footer -->
             <div class="flex items-center justify-end gap-2 p-4 border-t border-lf-subtle shrink-0">
-                <button
-                    class="px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-hover rounded-lg transition-colors"
+                <Button
+                    label={$_('common.cancel')}
+                    compact
                     onclick={() => {
                         showAddModal = false;
                         selectedUserId = null;
                     }}
-                    type="button"
-                >
-                    {$_('common.cancel')}
-                </button>
-                <button
-                    class="flex items-center gap-1.5 px-4 py-1.5 text-sm bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    data-testid="sharing-confirm-add"
-                    disabled={!selectedUser}
-                    onclick={handleAddUser}
-                    type="button"
-                >
-                    <Plus size={16} />
-                    {$_('brokers.sharing.addUser')}
-                </button>
+                />
+                <Button label={$_('brokers.sharing.addUser')} icon={Plus} variant="primary" compact disabled={!selectedUser} onclick={handleAddUser} data-testid="sharing-confirm-add" />
             </div>
         </div>
     </ModalBase>
@@ -871,9 +827,7 @@
                         <Pencil size={18} class="text-lf-link" />
                         {$_('common.edit')}: {editEntry.username}
                     </h3>
-                    <button type="button" onclick={cancelEdit} class="p-1.5 text-lf-muted hover:text-lf-secondary rounded-lg transition-colors">
-                        <X size={18} />
-                    </button>
+                    <CloseButton onclick={cancelEdit} />
                 </div>
 
                 <!-- Body — compact inline layout -->
@@ -899,25 +853,30 @@
 
                         <!-- Role selector -->
                         <div class="relative">
-                            <button
-                                type="button"
-                                class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded-lg border border-lf-input hover:border-lf-input-hover bg-lf-field text-lf-primary hover:bg-lf-hover"
-                                onclick={() => (showEditRoleDropdown = !showEditRoleDropdown)}
-                                data-testid="sharing-edit-role-trigger"
-                            >
+                            {#snippet editRoleLeading()}
                                 <span class={getRoleIconColor(editRole)}>
                                     <EditRoleIcon size={14} />
                                 </span>
-                                {getRoleShortLabel(editRole)}
-                                <ChevronDown size={12} />
-                            </button>
+                            {/snippet}
+                            <Button
+                                label={`${$_('brokers.sharing.role')}: ${getRoleShortLabel(editRole)}`}
+                                shortLabel={getRoleShortLabel(editRole)}
+                                leading={editRoleLeading}
+                                size="sm"
+                                compact
+                                expanded={showEditRoleDropdown}
+                                onclick={() => (showEditRoleDropdown = !showEditRoleDropdown)}
+                                data-testid="sharing-edit-role-trigger"
+                            />
                             {#if showEditRoleDropdown}
-                                <div class="absolute z-10 bottom-full mb-1 left-0 min-w-full w-max bg-lf-card border border-lf-raised rounded-lg shadow-lg shadow-lf-shadow py-1">
+                                <div class="absolute z-10 bottom-full mb-1 left-0 min-w-full w-max bg-lf-card border border-lf-raised rounded-lg shadow-lg shadow-lf-shadow py-1" role="listbox" aria-label={$_('brokers.sharing.role')}>
                                     {#each roleOptions as opt}
                                         {@const OptionIcon = getRoleIcon(opt.value)}
                                         <button
                                             type="button"
                                             class="w-full flex items-center gap-2 text-left px-3 py-2 text-xs hover:bg-lf-hover text-lf-secondary whitespace-nowrap"
+                                            role="option"
+                                            aria-selected={editRole === opt.value}
                                             data-testid="sharing-edit-role-option-{opt.value}"
                                             onclick={() => {
                                                 editError = null;
@@ -960,26 +919,20 @@
 
                 <!-- Footer -->
                 <div class="flex items-center justify-between p-4 border-t border-lf-subtle shrink-0">
-                    <button
-                        type="button"
+                    <Button
+                        label={$_('brokers.sharing.remove')}
+                        icon={Trash2}
+                        variant="danger"
+                        compact
                         onclick={() => {
                             const entry = editEntry;
                             cancelEdit();
                             if (entry) requestRemove(entry);
                         }}
-                        class="flex items-center gap-1.5 px-3 py-1.5 text-sm text-lf-danger hover:bg-lf-danger-soft rounded-lg transition-colors"
-                    >
-                        <Trash2 size={14} />
-                        {$_('brokers.sharing.remove')}
-                    </button>
+                    />
                     <div class="flex items-center gap-2">
-                        <button type="button" onclick={cancelEdit} class="px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-hover rounded-lg transition-colors">
-                            {$_('common.cancel')}
-                        </button>
-                        <button type="button" onclick={saveEdit} class="flex items-center gap-1.5 px-4 py-1.5 text-sm bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-colors" data-testid="sharing-confirm-edit">
-                            <Check size={16} />
-                            {$_('common.confirm')}
-                        </button>
+                        <Button label={$_('common.cancel')} compact onclick={cancelEdit} />
+                        <Button label={$_('common.confirm')} icon={Check} variant="primary" compact onclick={saveEdit} data-testid="sharing-confirm-edit" />
                     </div>
                 </div>
             </div>

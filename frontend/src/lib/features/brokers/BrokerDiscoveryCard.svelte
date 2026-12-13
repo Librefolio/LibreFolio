@@ -3,6 +3,7 @@
     import {_} from '$lib/i18n';
     import {Share2} from 'lucide-svelte';
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
     import {scrollOnOverflow} from '$lib/actions/scrollOnOverflow';
 
@@ -27,8 +28,6 @@
             <h3 use:scrollOnOverflow class="{overflowScrollTextClass} text-lg font-semibold text-lf-primary" title={broker.name}>{broker.name}</h3>
         </div>
 
-        <button class="p-2 text-lf-muted hover:text-lf-link hover:bg-lf-selected rounded-lg transition-colors shrink-0" data-testid="broker-share-{broker.id}" on:click={handleShare} title={$_('brokers.sharing.title')}>
-            <Share2 size={18} />
-        </button>
+        <Button label={$_('brokers.sharing.title')} icon={Share2} display="icon" variant="ghost" class="shrink-0" onclick={handleShare} data-testid="broker-share-{broker.id}" />
     </div>
 </div>

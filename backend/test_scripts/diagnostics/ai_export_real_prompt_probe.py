@@ -34,7 +34,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from backend.app.schemas.signals import SignalTemporalClass  # noqa: E402
+from backend.app.schemas.signals.vocabulary import SignalTemporalClass  # noqa: E402
 from backend.app.services.accounts.auth_service import hash_password, verify_password  # noqa: E402
 from backend.app.services.ai_export.temporal.policy import (  # noqa: E402
     BucketDetailLevel,
@@ -43,7 +43,7 @@ from backend.app.services.ai_export.temporal.policy import (  # noqa: E402
 from scripts.i18n_catalog import build as build_i18n_catalog  # noqa: E402
 
 DEFAULT_SOURCE_DB = PROJECT_ROOT / "backend" / "data" / "prod" / "sqlite" / "app.db"
-DEFAULT_OUTPUT_DIR = PROJECT_ROOT.parent / "LibreFolio_developer_journal" / "Release_2" / "Phase_0" / "01_signalMigration" / "02_aiExport" / "real_prompt_probe"
+DEFAULT_OUTPUT_DIR = PROJECT_ROOT.parent / "LibreFolio_developer_journal" / "librefolio" / "Release_2" / "Phase_0" / "01_signalMigration" / "02_aiExport" / "real_prompt_probe"
 FRONTEND_BRIDGE = PROJECT_ROOT / "frontend" / "scripts" / "run-ai-export-render-prompt-probe.mjs"
 API_PREFIX = "/api/v1"
 DEFAULT_USERS = ("alfy", "marco")
@@ -67,6 +67,8 @@ PUBLIC_CATALOG_V1_ANALYSES = (
     "portfolio.rebalancing",
     "portfolio.performance_market_drivers",
     "portfolio.fiscal_lots",
+    "portfolio.protection_strategies",
+    "portfolio.market_regime",
     "broker.review",
     "broker.performance_market_drivers",
     "broker.fiscal_lots",
@@ -92,6 +94,13 @@ COMPOSITION_COMPONENTS = (
     "instructions/contracts",
 )
 DISTRIBUTION_PERCENTILES = (10, 25, 75, 90, 95, 99)
+# 78 L10: a Portfolio export filtered on one broker, its own named case: the first single-broker Portfolio scope
+# (``broker_anon_NN``, stable order) of these selections. Its prompt opens with «Export Scope» whenever the user owns
+# another broker. Alone: ``--target-case <user>|portfolio.protection_strategies|3M|standard|broker=<display name>``.
+NAMED_FILTERED_PROMPT_RETENTION: Mapping[tuple[str, str, str], tuple[str, ...]] = {
+    ("portfolio.protection_strategies", "3M", "standard"): ("named_portfolio_protection_filtered_3m_standard",),
+}
+FILTERED_PORTFOLIO_SCOPE_PREFIX = "broker_anon_"
 NAMED_PROMPT_RETENTION: Mapping[tuple[str, str, str], tuple[str, ...]] = {
     ("portfolio.overview_and_history", "3M", "compact"): ("named_portfolio_general_3m_compact",),
     ("portfolio.overview_and_history", "3M", "standard"): ("named_portfolio_general_3m_standard",),
@@ -105,6 +114,7 @@ NAMED_PROMPT_RETENTION: Mapping[tuple[str, str, str], tuple[str, ...]] = {
     ("portfolio.rebalancing", "1Y", "standard"): ("named_portfolio_rebalancing_1y_standard",),
     ("portfolio.performance_market_drivers", "3M", "standard"): ("named_portfolio_performance_drivers_3m_standard",),
     ("portfolio.fiscal_lots", "1Y", "standard"): ("named_portfolio_fiscal_lots_1y_standard",),
+    ("portfolio.protection_strategies", "3M", "standard"): ("named_portfolio_protection_3m_standard",),
     ("broker.overview_and_history", "3M", "standard"): ("named_broker_general_3m_standard",),
     ("broker.overview_and_history", "1Y", "standard"): ("named_broker_general_1y_standard",),
     ("broker.asset_history", "3M", "standard"): ("named_broker_detailed_3m_standard",),
@@ -142,6 +152,8 @@ FINANCIAL_WITH_CONTEXT_SELECTIONS = frozenset(
         "fx.market_and_exposure",
         "portfolio.pac_planning",
         "portfolio.rebalancing",
+        "portfolio.protection_strategies",
+        "portfolio.market_regime",
         "broker.review",
         "asset.position_review",
         "fx.exposure_impact",
@@ -352,30 +364,24 @@ def _public_table_data_row_count(block: str) -> int:
     return count
 
 
-def _checklist_item_count(prompt: str, marker: str) -> int:
-    count = 0
-    for line in prompt.splitlines():
-        if marker not in line:
-            continue
-        items = line.split(marker, maxsplit=1)[1].strip().rstrip(".")
-        count += len([item for item in items.split(";") if item.strip()])
-    return count
+# One input of a LibreFolio tool in «Calcolalo in LibreFolio» (78 L4a): `  N. "<the tool's label>": …`. The quoted label
+# right after the number tells it from the path's steps (`  N. Sidebar: "Tools"`) in every language.
+_TOOL_INPUT_STEP_PATTERN = re.compile(r'^  \d+\. "[^"\n]+": ', re.MULTILINE)
 
 
-def measure_targeted_adequacy_diagnostics(selection_id: str, prompt: str) -> dict[str, object]:
-    """Small prompt-content diagnostics used only by targeted adequacy runs."""
+def measure_targeted_adequacy_diagnostics(selection_id: str, prompt: str, section_ids: Sequence[str] = ()) -> dict[str, object]:
+    """Small prompt-content diagnostics used only by targeted adequacy runs.
+
+    PAC (78 L4a): the v4 text no longer carries the question checklists the old measures counted («Capital and
+    cadence», «REQUIRED WHEN MISSING:»); the probe now measures the tool block, from the renderer's section ids and the
+    language-independent shape of its input steps. Which questions the answer asks is read in the `agy` trials only.
+    """
     if selection_id == "portfolio.pac_planning":
-        categories = [category for category in ("Capital and cadence", "Goals and horizon", "Risk preferences", "Operational constraints") if category in prompt]
         portfolio_block = _component_prompt_block(prompt, "portfolio.drawdown_summary")
         asset_block = _component_prompt_block(prompt, "portfolio.asset_drawdown_snapshot")
-        required_questions = _checklist_item_count(prompt, "REQUIRED WHEN MISSING:")
-        required_material_questions = _checklist_item_count(prompt, "REQUIRED WHEN MISSING AND MATERIAL:")
         return {
-            "question_categories": categories,
-            "question_category_count": len(categories),
-            "required_question_count": required_questions + required_material_questions,
-            "required_material_question_count": required_material_questions,
-            "optional_question_count": _checklist_item_count(prompt, "OPTIONAL WHEN MATERIAL:"),
+            "tool_section_present": "librefolio_tool" in section_ids,
+            "tool_input_step_count": len(_TOOL_INPUT_STEP_PATTERN.findall(prompt)),
             "portfolio_drawdown_rows": _public_table_data_row_count(portfolio_block),
             "asset_drawdown_rows": _public_table_data_row_count(asset_block),
             "drawdown_rows": _public_table_data_row_count(portfolio_block) + _public_table_data_row_count(asset_block),
@@ -430,7 +436,13 @@ def measure_broker_scope_diagnostics(snapshot: Mapping[str, object]) -> dict[str
     contributor_count = None
     if isinstance(performance, Mapping) and performance.get("period_contributor_broker_count") is not None:
         contributor_count = int(performance["period_contributor_broker_count"])
+    # 78 L10: the scope fact the prompt opens with when the export leaves out an owned broker
+    export_scope = snapshot.get("export_scope")
+    export_scope = export_scope if isinstance(export_scope, Mapping) else None
     return {
+        "export_scope_present": export_scope is not None,
+        "export_scope_included_broker_count": len(export_scope.get("included_broker_ids") or []) if export_scope else None,
+        "export_scope_excluded_broker_count": len(export_scope.get("excluded_brokers") or []) if export_scope else None,
         "broker_scope_refs": scope_refs,
         "scoped_broker_count": scoped_count,
         "position_broker_count": position_count,
@@ -1346,7 +1358,7 @@ def public_catalog_v1_scope(scopes: Sequence[Mapping[str, object]], selection: M
     if domain == "portfolio":
         selected = next((dict(scope) for scope in scopes if scope.get("domain") == "portfolio" and scope.get("scope_alias") == "all"), None)
         if selected is not None:
-            selected["profile_selection_reason"] = "portfolio_all_accessible_brokers"
+            selected["profile_selection_reason"] = "portfolio_all_owned_brokers"
         return selected
     if domain == "broker":
         candidates = [dict(scope) for scope in scopes if scope.get("domain") == "broker"]
@@ -1627,7 +1639,15 @@ def select_prompt_retention_reasons(entries: Sequence[Mapping[str, object]]) -> 
     """Return deduplicated named + global representative retention reasons."""
     successful = [entry for entry in entries if entry.get("status") == "ok" and isinstance(entry.get("rendered_prompt_chars"), int)]
     reasons: defaultdict[str, list[str]] = defaultdict(list)
+    filtered_named: set[str] = set()
     for entry in sorted(successful, key=stable_metric_key):
+        key = (str(entry.get("selection_id") or ""), str(entry.get("period_label") or ""), str(entry.get("detail_level") or ""))
+        if entry.get("domain") == "portfolio" and str(entry.get("scope_alias") or "").startswith(FILTERED_PORTFOLIO_SCOPE_PREFIX):
+            # 78 L10: the first filtered Portfolio prompt of the selection, once
+            for name in NAMED_FILTERED_PROMPT_RETENTION.get(key, ()):
+                if name not in filtered_named:
+                    filtered_named.add(name)
+                    reasons[stable_metric_key_text(entry)].append(name)
         named = NAMED_PROMPT_RETENTION.get(
             (
                 str(entry.get("selection_id") or ""),
@@ -2117,15 +2137,21 @@ def _readonly_connection(database_path: Path) -> sqlite3.Connection:
     return connection
 
 
-def _accessible_brokers(connection: sqlite3.Connection, user_id: int) -> list[dict[str, object]]:
-    rows = connection.execute(
-        """
+OWNED_BROKERS_SQL = """
         SELECT b.id, b.name, bua.role
         FROM broker_user_access AS bua
         JOIN brokers AS b ON b.id = bua.broker_id
-        WHERE bua.user_id = ?
+        WHERE bua.user_id = ? AND bua.role = 'OWNER' AND (bua.share_percentage IS NULL OR CAST(bua.share_percentage AS REAL) > 0)
         ORDER BY b.id
-        """,
+        """
+"""The brokers the user owns: role owner and a share above zero, the rule of `AiExportSnapshotService._owned_broker_ids`
+and of the Dashboard (78 L10b). The probe's «all» scope is the Dashboard's unfiltered portfolio, never the brokers only
+shared with the user."""
+
+
+def _owned_brokers(connection: sqlite3.Connection, user_id: int) -> list[dict[str, object]]:
+    rows = connection.execute(
+        OWNED_BROKERS_SQL,
         (user_id,),
     ).fetchall()
     return [
@@ -2353,7 +2379,7 @@ def collect_user_inventory(database_path: Path, username: str, *, minimum_fx_his
         locale = str(user["language"]).split("-", maxsplit=1)[0].lower()
         if locale not in LANGUAGE_BY_LOCALE:
             locale = "en"
-        brokers = _accessible_brokers(connection, user_id)
+        brokers = _owned_brokers(connection, user_id)
         broker_ids = [int(item["id"]) for item in brokers]
         asset_candidates = _asset_candidates(connection, broker_ids)
         ranked_assets = rank_asset_candidates(asset_candidates)
@@ -2403,7 +2429,7 @@ def collect_user_inventory(database_path: Path, username: str, *, minimum_fx_his
             **{broker_id: _scope_inventory(connection, [broker_id], snapshot_as_of=all_end) for broker_id in broker_ids},
         }
     inventory = {
-        "accessible_broker_count": len(broker_ids),
+        "owned_broker_count": len(broker_ids),
         "position_legs": len(position_rows),
         "unique_held_assets": len(held_asset_ids),
         "historical_assets": len(historical_ids),
@@ -2924,7 +2950,7 @@ def _run_case(  # noqa: C901 — flat probe step driver
                 "renderer_equivalence": rendered.get("renderer_equivalence"),
                 "manifest_checks": manifest_checks,
                 "manifest_impact": rendered.get("manifest_impact"),
-                "targeted_adequacy_diagnostics": measure_targeted_adequacy_diagnostics(str(selection["id"]), prompt),
+                "targeted_adequacy_diagnostics": measure_targeted_adequacy_diagnostics(str(selection["id"]), prompt, [str(row.get("id")) for row in section_rows]),
             }
         )
         apply_prompt_category(metric)
@@ -3689,7 +3715,7 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "--user",
         action="append",
         choices=DEFAULT_USERS,
-        help=("User alias to probe; repeatable. Default: marco for representative, " "alfy + marco for exhaustive"),
+        help=("User alias to probe; repeatable. Default: marco for representative, alfy + marco for exhaustive"),
     )
     parser.add_argument("--mode", choices=("data", "analysis"))
     parser.add_argument("--domain", choices=("portfolio", "broker", "asset", "fx"))
@@ -3706,7 +3732,7 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "--profile",
         choices=("tuning-v2", "representative", PUBLIC_CATALOG_V1_PROFILE, "exhaustive"),
         default="tuning-v2",
-        help="tuning-v2 keeps the internal tuning matrix; public-catalog-v1 runs 19 public selections × 3M/1Y × compact/standard/full",
+        help=f"tuning-v2 keeps the internal tuning matrix; public-catalog-v1 runs {len(PUBLIC_CATALOG_V1_SELECTIONS)} public selections × 3M/1Y × compact/standard/full",
     )
     parser.add_argument("--manifest-shape", choices=("legacy", "slim"), default="slim", help="Expected public technical manifest shape")
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
@@ -4123,7 +4149,7 @@ def run_probe(args: argparse.Namespace) -> int:  # noqa: C901 — sequential pro
                 "exact explicit target cases only"
                 if target_cases
                 else (
-                    "exact 19 selections x 3M/1Y x compact/standard/full; no 6M"
+                    f"exact {len(PUBLIC_CATALOG_V1_SELECTIONS)} selections x 3M/1Y x compact/standard/full; no 6M"
                     if public_catalog_v1_run
                     else ("base datasets: 3M/6M/1Y x compact/standard/full; analyses with temporal data: 3M/1Y x compact/standard/full; all_data excluded from tuning" if args.profile == "tuning-v2" else "representative or exhaustive legacy profile")
                 )
@@ -4141,7 +4167,7 @@ def run_probe(args: argparse.Namespace) -> int:  # noqa: C901 — sequential pro
         },
         "inventory": {artifact_aliases[alias]: data["inventory"] for alias, data in inventories.items()},
         "inventory_methods": {
-            "accessible_broker_count": "ALL-TIME access universe: BrokerUserAccess rows available to the probed user. It is not reduced by current positions or the selected period.",
+            "owned_broker_count": "ALL-TIME owned universe: brokers the probed user owns at a share above zero (78 L10b), the Dashboard's unfiltered portfolio. Brokers only shared with the user are left out. It is not reduced by current positions or the selected period.",
             "scoped_broker_count": "REQUEST scope: broker IDs selected for one Portfolio/Broker calculation after access validation. A scoped broker may have no current positions.",
             "position_broker_count": "AS-OF position universe: distinct brokers with current open holdings at snapshot_as_of.",
             "period_contributor_broker_count": "PERIOD-SCOPED contributor universe: distinct brokers represented by performance contribution rows in the selected period, including historical-only contributors.",
@@ -4320,15 +4346,9 @@ def run_probe(args: argparse.Namespace) -> int:  # noqa: C901 — sequential pro
         failures_payload["secret_scan"] = final_secret_scan
         write_core_artifacts()
     print(f"Run: {run_dir}")
-    print(f"Prompts measured: {sum(1 for entry in entries if entry.get('status') == 'ok')}/{len(entries)}; " f"retained: {sum(1 for entry in entries if entry.get('retained') is True)}")
+    print(f"Prompts measured: {sum(1 for entry in entries if entry.get('status') == 'ok')}/{len(entries)}; retained: {sum(1 for entry in entries if entry.get('retained') is True)}")
     print(f"Failures: {sum(1 for entry in entries if entry.get('status') == 'failed')}; skipped: {sum(1 for entry in entries if entry.get('status') == 'skipped')}")
-    print(
-        "Probe source unchanged: "
-        f"{sqlite_primary_unchanged(source_snapshot_hash_before, source_snapshot_hash_after)}; "
-        "production source unchanged: "
-        f"{sqlite_primary_unchanged(production_source_hash_before, production_source_hash_after)}; "
-        f"secret scan: {'passed' if not final_findings else 'failed'}"
-    )
+    print(f"Probe source unchanged: {sqlite_primary_unchanged(source_snapshot_hash_before, source_snapshot_hash_after)}; production source unchanged: {sqlite_primary_unchanged(production_source_hash_before, production_source_hash_after)}; secret scan: {'passed' if not final_findings else 'failed'}")
     regression_failure = args.fail_on_regression and any(item.get("regression") for item in comparisons)
     matrix_failure = public_catalog_v1_run and len(entries) != PUBLIC_CATALOG_V1_EXPECTED_CASE_COUNT
     return 2 if final_findings or not sqlite_primary_unchanged(source_snapshot_hash_before, source_snapshot_hash_after) or regression_failure or matrix_failure else 0

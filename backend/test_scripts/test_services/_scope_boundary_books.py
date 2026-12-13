@@ -67,7 +67,8 @@ async def new_user(session: AsyncSession, label: str) -> User:
 
 
 async def grant_owner(session: AsyncSession, broker: Broker, user: User) -> None:
-    """``user`` becomes an OWNER of ``broker``, share 1: the lots analysis reads the access, never the share."""
+    """``user`` becomes an OWNER of ``broker``, share 1: the lots analysis reads every broker whole unless asked for the
+    owner's share (78 Q, ``apply_ownership_share``), and at share 1 the two readings are the same."""
     session.add(BrokerUserAccess(broker_id=broker.id, user_id=user.id, role=UserRole.OWNER, share_percentage=Decimal("1")))
     await session.flush()
 

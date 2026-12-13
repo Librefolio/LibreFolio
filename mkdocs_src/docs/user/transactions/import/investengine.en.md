@@ -6,7 +6,7 @@
 
 ## 📥 How to Export
 
-Export your transaction history as **CSV** from InvestEngine and upload it in LibreFolio. For the step-by-step import flow, see the **[Import Guide](how-to.md)**.
+Export your transaction history as **CSV** from InvestEngine and upload it in LibreFolio. For the step-by-step import flow, see the **[Import Guide](how-to/index.md)**.
 
 ## 📝 Notes
 

@@ -3,7 +3,7 @@ title: "Knowledge Base: Frontend Testing (Playwright E2E)"
 category: source
 source_type: knowledge_base
 date_ingested: 2026-04-24
-original_path: LibreFolio_developer_journal/knowledge_base/07_testing_frontend.md
+original_path: LibreFolio_developer_journal/librefolio/knowledge_base/07_testing_frontend.md
 tags: [testing, frontend, playwright, e2e, coverage, gallery]
 related_features: [F-067, F-074]
 ---
@@ -33,7 +33,7 @@ Complete Playwright E2E testing guide covering: 181+ tests across 7 categories, 
 
 | Role | Path |
 |------|------|
-| Source KB file | `LibreFolio_developer_journal/knowledge_base/07_testing_frontend.md` |
+| Source KB file | `LibreFolio_developer_journal/librefolio/knowledge_base/07_testing_frontend.md` |
 | Playwright config | `frontend/playwright.config.ts` |
 | Auth helpers | `frontend/e2e/fixtures/auth-helpers.ts` |
 | DB helpers (db-helpers.ts removed 2026-08-05; clean-up now in db-cleanup.ts) | `frontend/e2e/fixtures/db-cleanup.ts` |

@@ -558,14 +558,14 @@ async function fillAdjustment(page: Page, row: {broker: Broker; asset: Asset; qu
         await expect(amount, 'no broker nor asset yet: no Auto validate has written a cost').toHaveValue('');
         await expect(manual).toBeVisible();
         await manual.click();
-        await expect(manual).toHaveAttribute('aria-pressed', 'true');
+        await expect(manual).toHaveAttribute('aria-checked', 'true');
     }
     await pickBroker(page, row.broker);
     await pickAsset(page, row.asset);
     if (!row.withoutCostBasis) await fillQuantity(page, row.quantity);
     await fillDescription(page, row.description);
     if (row.withoutCostBasis) {
-        await expect(manual, 'the receiver stays in Manual mode').toHaveAttribute('aria-pressed', 'true');
+        await expect(manual, 'the receiver stays in Manual mode').toHaveAttribute('aria-checked', 'true');
         await expect(amount, 'with no cost basis typed').toHaveValue('');
         await expect(page.getByTestId('tx-form-cost-basis-warning'), 'the form says it: Manual, positive quantity, no amount').toBeVisible();
     }

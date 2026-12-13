@@ -7,6 +7,7 @@
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
     import {Eye, CheckCircle, RefreshCw} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import DataTable from '$lib/components/table/DataTable.svelte';
     import NoticeCounts from '$lib/features/transactions/import/NoticeCounts.svelte';
     import type {ParsedFileResult} from './wizardTypes';
@@ -152,21 +153,23 @@
             </div>
             <!-- View All action cell -->
             {#if parseDone || usingCachedResults}
-                <button
-                    type="button"
-                    class="flex flex-col items-center justify-center gap-1 rounded-lg border border-lf-info-line bg-lf-info-soft hover:bg-lf-info-line text-lf-info transition-colors px-2 py-1.5"
+                <!-- Two cells of the grid: the icon over the word, as the counts beside them (the stack is the rich word). -->
+                <Button
+                    label={$t('importWizard.viewAll')}
+                    variant="chip"
+                    tone="info"
+                    size="sm"
+                    wrap
                     data-testid="import-wizard-view-all"
                     onclick={() => {
                         showAggregateDetail = true;
                     }}
                 >
-                    <Eye size={16} />
-                    <span class="text-xs font-medium">{$t('importWizard.viewAll')}</span>
-                </button>
-                <button type="button" class="flex flex-col items-center justify-center gap-1 rounded-lg border border-lf-subtle bg-lf-card hover:bg-lf-hover text-lf-muted transition-colors px-2 py-1.5" data-testid="import-wizard-reparse" onclick={handleReparse}>
-                    <RefreshCw size={16} />
-                    <span class="text-xs font-medium">{$t('importWizard.reparse')}</span>
-                </button>
+                    <span class="flex flex-col items-center gap-1"><Eye size={16} aria-hidden="true" />{$t('importWizard.viewAll')}</span>
+                </Button>
+                <Button label={$t('importWizard.reparse')} size="sm" wrap data-testid="import-wizard-reparse" onclick={handleReparse}>
+                    <span class="flex flex-col items-center gap-1"><RefreshCw size={16} aria-hidden="true" />{$t('importWizard.reparse')}</span>
+                </Button>
             {/if}
         </div>
     {/if}

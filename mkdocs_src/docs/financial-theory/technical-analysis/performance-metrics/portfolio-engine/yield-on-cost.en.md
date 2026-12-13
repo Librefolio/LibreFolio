@@ -12,7 +12,7 @@ The same asset held at two brokers therefore has two independent YOC values.
 
 !!! warning "Gross recorded income — not a tax-net return"
 
-    YOC uses only the cash amounts of asset-linked `DIVIDEND` and `INTEREST` transactions, each with its sign. A new negative amount is refused, but older rows can still hold one: such a correction lowers the income, as it does on the Dashboard. Separate `TAX` and `FEE` transactions are not subtracted, so the result must not be read as after-tax or net income performance.
+    YOC uses the cash amounts of asset-linked `DIVIDEND` and `INTEREST` transactions, each with its sign, and the value of asset-linked `REWARD` transactions (income in kind: `cost_basis_override` × quantity, in `cost_basis_currency`, converted at the reward date). A `REWARD` with no value or no currency makes the pair unavailable (`missing_fx`). A new negative amount is refused, but older rows can still hold one: such a correction lowers the income, as it does on the Dashboard. Separate `TAX` and `FEE` transactions are not subtracted, so the result must not be read as after-tax or net income performance.
 
 ---
 
@@ -30,7 +30,7 @@ Only asset-linked entries from the personal transaction ledger qualify:
 
 | Included | Excluded |
 |---|---|
-| Asset-linked `Transaction` rows of type `DIVIDEND` or `INTEREST`, whatever the sign of their cash amount | Separate `TAX`, `FEE`, and `ADJUSTMENT` transactions |
+| Asset-linked `Transaction` rows of type `DIVIDEND` or `INTEREST`, whatever the sign of their cash amount, and of type `REWARD`, counted at the value of the units received | Separate `TAX`, `FEE`, and `ADJUSTMENT` transactions |
 | The signed cash amount, currency, date, asset, and paying broker | Provider or manual `AssetEvent` income |
 | Income assigned to the exact $(a,b)$ pair | Income without an asset |
 
@@ -179,7 +179,7 @@ This one-year gate is evaluated **only when the trailing window contains no qual
 
 The calculation fails closed for any of these conditions:
 
-- income has no eligible long quantity at end of day $D_j-1$;
+- a `DIVIDEND` or `INTEREST` has no eligible long quantity at end of day $D_j-1$ (a `REWARD` in that case, such as an airdrop or a learning reward, is skipped instead: it stays out of the numerator and does not make the pair unavailable, while its value still counts in the average cost);
 - transaction or transfer replay is inconsistent;
 - linked split data is invalid or inconsistent;
 - required historical FX is missing;
@@ -195,6 +195,10 @@ A negative income is not a bad input, but it leaves no yield to show. When every
 
 YOC appears in the shared **Holdings** table used by both the Dashboard Positions tab and each broker's Positions tab:
 
+<div class="screenshot-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="positions-yoc" alt="Positions — Yield on Cost">
+</div>
+
 - visible by default immediately beside **Annualized**;
 - available values, including exact zero, are fixed to two decimal places;
 - positive values have no leading `+`;
@@ -203,7 +207,7 @@ YOC appears in the shared **Holdings** table used by both the Dashboard Position
 - an unavailable dash has an info icon whose tooltip explains the specific reason and available provenance;
 - show/hide choices are shared between Dashboard and broker views and persist across sessions.
 
-Each row remains broker-specific. In the Dashboard's multi-broker scope, two rows for the same asset can therefore show different values. See [Positions & Analysis](../../../../user/dashboard/positions.md) for the user-facing table guide.
+Each row remains broker-specific. In the Dashboard's multi-broker scope, two rows for the same asset can therefore show different values. See [Positions & Analysis](../../../../user/dashboard/positions/index.md) for the user-facing table guide.
 
 ---
 
@@ -222,6 +226,6 @@ Each row remains broker-specific. In the Dashboard's multi-broker scope, two row
 ## 🔗 Related
 
 - 📊 [Weighted Average Cost](../weighted-average-cost.md) — average-purchase-price denominator
-- 🖥️ [Dashboard Positions](../../../../user/dashboard/positions.md) — column states, formatting, and shared preference
+- 🖥️ [Dashboard Positions](../../../../user/dashboard/positions/index.md) — column states, formatting, and shared preference
 - 💰 [Dividend & Interest Transactions](../../../instruments/transaction-types/dividend-interest.md) — qualifying personal ledger entries
 - ⚙️ [Portfolio Engine](index.md) — position state and metric layer

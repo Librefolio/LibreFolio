@@ -65,6 +65,116 @@ test.describe('FX list-view bulk actions', () => {
         }
     });
 
+    // 77 SEL-B (was U8) — the selection bar sits at the top of the table; scrolled to the end, its actions come down into the
+    // table's dock and the dock never hides the last row. A short window, so the top leaves the view however few pairs there are.
+    test('the selection bar sits at the top of the table, and its actions come down into the dock at the end of the page', async ({page}) => {
+        await page.setViewportSize({width: 1280, height: 420});
+        await selectAllRows(page);
+        const top = page.getByTestId('dt-selection-top');
+        await expect(page.getByTestId('selection-toolbar')).toHaveAttribute('data-variant', 'top');
+
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        await expect(top).toHaveAttribute('data-in-view', 'false', {timeout: 5_000});
+        const dock = page.getByTestId('dt-dock');
+        await expect(dock).toHaveAttribute('data-actions', 'true');
+        await expect(page.getByTestId('selection-toolbar')).toHaveAttribute('data-variant', 'dock');
+        // The actions coming down make the page taller: scroll to its new end, where a user who keeps scrolling lands.
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        const dockBox = await dock.locator('.dt-dock').boundingBox();
+        const lastRow = await rows(page).last().boundingBox();
+        const viewport = page.viewportSize();
+        if (!dockBox || !lastRow || !viewport) throw new Error('The dock and the last row must be on screen to be measured.');
+        expect(dockBox.y + dockBox.height, 'the dock is inside the viewport').toBeLessThanOrEqual(viewport.height);
+        expect(lastRow.y + lastRow.height, 'the last row ends above the dock').toBeLessThanOrEqual(dockBox.y + 1);
+    });
+
+    // 81 U20 — the bar at the top of the table sits on its right edge: one edge the bar grows from. Its slot keeps the height
+    // it has before anything is ticked (it is empty then), so nothing jumps when the bar appears. At the three widths of the
+    // photos (a desktop, a tablet, a phone).
+    for (const width of [1280, 768, 390]) {
+        test(`the selection bar sits on the right edge of the table, in a slot that keeps its height, at ${width} px (81 U20)`, async ({page}, testInfo) => {
+            await page.setViewportSize({width, height: 900});
+            const top = page.getByTestId('dt-selection-top');
+            const rightEdge = async (target: Locator): Promise<number> => {
+                const box = await target.boundingBox();
+                if (!box) throw new Error('The element must be on screen to be measured.');
+                return box.x + box.width;
+            };
+            await expect(page.getByTestId('selection-toolbar')).toHaveCount(0);
+            await expect(top).toBeVisible();
+            // The slot in view, as a user ticking the rows sees it: out of view, the bar is the dock's by design. Before 85 BTN-0d
+            // the screenshot of the hint scrolled it there; the empty slot is not photographed, so the test says it.
+            await top.scrollIntoViewIfNeeded();
+            const edge = await rightEdge(top);
+            const emptyHeight = (await top.boundingBox())!.height;
+
+            await selectAllRows(page);
+            const bar = page.getByTestId('selection-toolbar');
+            await expect(bar).toHaveAttribute('data-variant', 'top');
+            const barHeight = (await top.boundingBox())!.height;
+            // The slot's own height, unless the bar needs more than one line (a phone).
+            expect(emptyHeight, 'the empty slot has a height').toBeGreaterThan(0);
+            if (width === 1280) expect(Math.abs(barHeight - emptyHeight), `the table does not move at the first tick (${emptyHeight} px, then ${barHeight} px)`).toBeLessThanOrEqual(2);
+            const lastAction = bar.locator(':scope > *').last();
+            expect(Math.abs((await rightEdge(lastAction)) - edge), 'the bar ends on the right edge of the table').toBeLessThanOrEqual(2);
+            await testInfo.attach(`bar-${width}`, {body: await top.screenshot(), contentType: 'image/png'});
+        });
+    }
+
+    // 85 BTN-0d: on a phone the bar at the top has no room for «Copy ▾»: it is not there, and it is in the dock, which comes
+    // up once the top is out of view. A short window, so the top leaves the view however few pairs there are.
+    test('at 390 px «Copy ▾» is not in the bar at the top, and is in the dock, on screen', async ({page}) => {
+        await page.setViewportSize({width: 390, height: 600});
+        const top = page.getByTestId('dt-selection-top');
+        // The slot in view before the tick, as a user sees it (out of view the bar is the dock's by design).
+        await top.scrollIntoViewIfNeeded();
+        await selectAllRows(page);
+        await expect(page.getByTestId('selection-toolbar')).toHaveAttribute('data-variant', 'top');
+        await expect(top).toHaveAttribute('data-in-view', 'true');
+        await expect(top.getByTestId('selection-toolbar-clear'), 'barrier: the top bar is drawn').toBeVisible();
+        await expect(page.getByTestId('selection-copy')).toBeHidden();
+
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        await expect(top).toHaveAttribute('data-in-view', 'false', {timeout: 5_000});
+        const dock = page.getByTestId('dt-dock');
+        await expect(dock).toHaveAttribute('data-actions', 'true');
+        const bar = dock.getByTestId('selection-toolbar');
+        await expect(bar).toHaveAttribute('data-variant', 'dock');
+        const copy = bar.getByTestId('selection-copy');
+        await expect(copy).toBeVisible();
+        // The actions coming down make the page taller: scroll to its new end, where a user who keeps scrolling lands.
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        const viewport = page.viewportSize()!;
+        for (const [what, target] of [
+            ['the dock’s actions', bar],
+            ['«Copy ▾»', copy],
+        ] as const) {
+            const box = await target.boundingBox();
+            if (!box) throw new Error(`${what} must be on screen to be measured.`);
+            expect(box.x, `${what}: left edge inside the viewport`).toBeGreaterThanOrEqual(0);
+            expect(box.y, `${what}: top edge inside the viewport`).toBeGreaterThanOrEqual(0);
+            expect(box.x + box.width, `${what}: right edge inside the viewport`).toBeLessThanOrEqual(viewport.width);
+            expect(box.y + box.height, `${what}: bottom edge inside the viewport`).toBeLessThanOrEqual(viewport.height);
+        }
+
+        // Back to the top: the bar again, without «Copy ▾».
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await expect(top).toHaveAttribute('data-in-view', 'true', {timeout: 5_000});
+        await expect(top.getByTestId('selection-toolbar')).toHaveAttribute('data-variant', 'top');
+        await expect(page.getByTestId('selection-copy')).toBeHidden();
+    });
+
+    // Q-SEL-17: «Sync» takes the pairs with a provider only, and says how many.
+    test('the sync action counts the pairs with a provider, the others every selected pair', async ({page}) => {
+        await selectAllRows(page);
+        const selected = Number(await page.getByTestId('selection-toolbar').getAttribute('data-selected-count'));
+        await expect(page.getByTestId('toolbar-action-delete-count')).toHaveText(String(selected));
+        await expect(page.getByTestId('toolbar-action-invert-count')).toHaveText(String(selected));
+        const syncCount = Number(await page.getByTestId('toolbar-action-sync-count').textContent());
+        expect(syncCount).toBeGreaterThan(0);
+        expect(syncCount).toBeLessThanOrEqual(selected);
+    });
+
     test('bulk sync opens the sync modal without fetching rates', async ({page}) => {
         await selectAllRows(page);
         await page.getByTestId('toolbar-action-sync').click();

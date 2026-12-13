@@ -146,6 +146,7 @@ import {connectionSecurityDocsUrl, type ConnectionLevel, type ConnectionReason, 
 import {auth} from '$lib/stores/app/auth';
 import {currentLanguage} from '$lib/stores/app/language';
 import {_ as formatMessage} from '$lib/i18n';
+import {HOVER_DELAY_MS} from '$lib/components/ui/button/pressable.svelte';
 
 /** The JSDOM instance vitest exposes in this environment: its URL is the page's `window.location`. */
 const dom = (globalThis as unknown as {jsdom: {reconfigure(settings: {url: string}): void}}).jsdom;
@@ -762,9 +763,11 @@ describe('ConnectionSecurityIndicator — closing the details: the reason, and 3
  *     (`error` | `warning` | `none`);
  *   - the dot, `connection-security-attention-dot`: inside the toggle, `aria-hidden="true"`, `data-severity` the severity,
  *     only while `attention > 0`, with the sidebar expanded and collapsed;
- *   - the toggle's accessible name while `attention > 0`: «‹level label› — ‹attention text›», expanded and collapsed, and
- *     the `title` the same when collapsed; the attention text is `$_('connectionSecurity.attention', {values: {count}})`.
- *     Without attention, today's: the level label as `aria-label` and `title` when collapsed, neither when expanded;
+ *   - the toggle's accessible name while `attention > 0`: «‹level label› — ‹attention text›», expanded and collapsed;
+ *     the attention text is `$_('connectionSecurity.attention', {values: {count}})`. Without attention, the level label,
+ *     expanded and collapsed: expanded it is the visible label too. Since 85 BTN the toggle is the standard Button, so
+ *     no `title` at all: collapsed, what a pointer gets is the name as the design system's tooltip (`role="tooltip"`),
+ *     opened by a mouse resting `HOVER_DELAY_MS` on the icon;
  *   - in the details, after the reason: `connection-security-attention-link`, an `<a href="/settings/admin/security">` whose
  *     text is the attention text, only while `attention > 0`; a click on it closes the details.
  *
@@ -811,6 +814,28 @@ describe('ConnectionSecurityIndicator — the security-attention dot (N69b)', ()
         securityStore.state.status = 'ready';
         flushSync();
         await tick();
+    }
+
+    /**
+     * What a resting mouse reads on `element`: the text of the design system's tooltip a rest of `HOVER_DELAY_MS`
+     * opens (`pressable`), `null` when none opens. The clock is faked for that rest only, `setTimeout`/`clearTimeout`
+     * alone as the countdown cases above do, so the rest is stepped, never slept. jsdom has no `PointerEvent`: a
+     * `MouseEvent` named `pointerenter` with `pointerType` set is what `pressable` reads (`Button.test.ts`).
+     */
+    async function restedTip(element: HTMLElement): Promise<string | null> {
+        vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+        try {
+            expect(document.querySelector('[role="tooltip"]'), 'premise: no tooltip is open before the rest').toBeNull();
+            const enter = new MouseEvent('pointerenter', {bubbles: false, cancelable: true, clientX: 10, clientY: 10});
+            Object.defineProperty(enter, 'pointerType', {value: 'mouse'});
+            element.dispatchEvent(enter);
+            flushSync();
+            await vi.advanceTimersByTimeAsync(HOVER_DELAY_MS);
+            flushSync();
+            return document.querySelector<HTMLElement>('[role="tooltip"]')?.textContent?.trim() ?? null;
+        } finally {
+            vi.useRealTimers();
+        }
     }
 
     /** The root's two N69b attributes, as strings. */
@@ -897,7 +922,11 @@ describe('ConnectionSecurityIndicator — the security-attention dot (N69b)', ()
         expect(attentionRoot(), 'nothing to look at').toEqual({attention: '0', severity: 'none'});
         const toggle = present('connection-security-toggle', document.body, 'presence barrier: the line is drawn');
         expect(within(toggle).queryByTestId('connection-security-attention-dot'), 'no attention, no dot').toBeNull();
-        expect([toggle.getAttribute('aria-label'), toggle.getAttribute('title')], 'expanded, as today: the visible label names it').toEqual([null, null]);
+        // 85 BTN: the toggle is the standard Button with a rich word, so its name is always its `aria-label` — expanded,
+        // the very words of the visible label — and it carries no `title`.
+        expect(toggle, 'expanded: the visible label names it').toHaveAccessibleName(present('connection-security-label', toggle).textContent?.trim() ?? '');
+        expect(toggle, 'the level label alone, no attention text').toHaveAccessibleName(levelLabel('local'));
+        expect(toggle, 'no browser tooltip').not.toHaveAttribute('title');
         const details = await openDetails();
         present('connection-security-reason', details, 'presence barrier: the details are drawn');
         expect(within(details).queryByTestId('connection-security-attention-link'), 'no attention, no link').toBeNull();
@@ -905,7 +934,9 @@ describe('ConnectionSecurityIndicator — the security-attention dot (N69b)', ()
         await rerender({collapsed: true});
 
         const collapsed = present('connection-security-toggle');
-        expect([collapsed.getAttribute('aria-label'), collapsed.getAttribute('title')], 'collapsed, as today: the level label alone').toEqual([levelLabel('local'), levelLabel('local')]);
+        expect(collapsed, 'collapsed: the level label alone is the name').toHaveAccessibleName(levelLabel('local'));
+        expect(collapsed, 'no browser tooltip').not.toHaveAttribute('title');
+        expect(await restedTip(collapsed), 'a resting mouse reads the level label alone in the tooltip').toBe(levelLabel('local'));
         expect(within(collapsed).queryByTestId('connection-security-attention-dot'), 'collapsed, no dot either').toBeNull();
     });
 
@@ -919,7 +950,8 @@ describe('ConnectionSecurityIndicator — the security-attention dot (N69b)', ()
         expect(attentionRoot(), 'only an administrator is shown the checks').toEqual({attention: '0', severity: 'none'});
         const toggle = present('connection-security-toggle', document.body, 'presence barrier: the line is drawn');
         expect(within(toggle).queryByTestId('connection-security-attention-dot'), 'a member gets no dot').toBeNull();
-        expect(toggle.getAttribute('aria-label'), 'expanded, as today: no aria-label').toBeNull();
+        expect(toggle, 'expanded: the level label names it, as the visible label does — no attention text').toHaveAccessibleName(levelLabel('local'));
+        expect(toggle, 'no browser tooltip').not.toHaveAttribute('title');
         const details = await openDetails();
         present('connection-security-reason', details, 'presence barrier: the details are drawn');
         expect(within(details).queryByTestId('connection-security-attention-link'), 'a member gets no link').toBeNull();
@@ -929,7 +961,7 @@ describe('ConnectionSecurityIndicator — the security-attention dot (N69b)', ()
     });
 
     // red until N69b
-    it('collapsed: the dot is still on the icon, and the count is in the name and in the title — one warning, the singular', async () => {
+    it('collapsed: the dot is still on the icon, and the count is in the name and in the tooltip a resting mouse reads — one warning, the singular', async () => {
         await pageWith(true, ONE_WARNING);
         const onExpand = vi.fn();
 
@@ -941,7 +973,8 @@ describe('ConnectionSecurityIndicator — the security-attention dot (N69b)', ()
         expect(present('connection-security-attention-dot', toggle, 'collapsed, the dot is still drawn'), 'the dot’s severity').toHaveAttribute('data-severity', 'warning');
         const name = `${levelLabel('local')}${SEPARATOR}${attentionText(1)}`;
         expect(toggle.getAttribute('aria-label'), 'the count is in the accessible name').toBe(name);
-        expect(toggle.getAttribute('title'), 'and in the title, the only text a pointer gets').toBe(name);
+        expect(toggle, 'no browser tooltip (85 BTN): the design system shows the name').not.toHaveAttribute('title');
+        expect(await restedTip(toggle), 'and in the tooltip, the only text a pointer gets').toBe(name);
         expect(onExpand, 'premise: nothing was clicked').not.toHaveBeenCalled();
     });
 

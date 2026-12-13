@@ -13,20 +13,18 @@
     import {zodiosApi} from '$lib/api';
     import {goBack} from '$lib/stores/app/navigationStore';
     import {formatPercent} from '$lib/utils/core/formatPercent';
-    import {ArrowLeft, ArrowRightLeft, Briefcase, Copy, Crown, ExternalLink, Eye, FileText, Pencil, Plus, RefreshCw, Share2, Trash2, Upload, Users} from 'lucide-svelte';
+    import {ArrowLeft, Briefcase, ExternalLink, Pencil, RefreshCw, Share2, Users} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import BrokerModal from '$lib/features/brokers/BrokerModal.svelte';
+    import BrokerQuotaBadge from '$lib/features/brokers/BrokerQuotaBadge.svelte';
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
     import BrokerImportFilesModal from '$lib/features/brokers/BrokerImportFilesModal.svelte';
     import BrokerSharingPanel from '$lib/features/brokers/BrokerSharingPanel.svelte';
     import PortfolioView from '$lib/features/portfolio-view/PortfolioView.svelte';
+    import PortfolioTransactionsBar from '$lib/features/portfolio-view/PortfolioTransactionsBar.svelte';
+    import PortfolioTransactionsWriterModals from '$lib/features/portfolio-view/PortfolioTransactionsWriterModals.svelte';
+    import {createTransactionsWriter} from '$lib/features/portfolio-view/transactionsWriter.svelte';
     import TransactionsTable from '$lib/features/transactions/TransactionsTable.svelte';
-    import TransactionBulkModal, {type WorkspaceIntent} from '$lib/features/transactions/bulk/TransactionBulkModal.svelte';
-    import ColumnVisibilityToggle from '$lib/components/table/ColumnVisibilityToggle.svelte';
-    import DataTableToolbar from '$lib/components/table/DataTableToolbar.svelte';
-    import {txStoreSetAll, txStoreCanEdit} from '$lib/features/transactions/txStore.svelte';
-    import {guardEditableRows} from '$lib/features/transactions/bulk/selectionGuards';
-    import type {TXReadItem} from '$lib/features/transactions/types';
-    import type {FilterValue} from '$lib/components/table/types';
     import {buildTransactionsFiltersUrl, applyTransactionColumnFilters} from '$lib/features/transactions/filterState';
     import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
@@ -35,9 +33,9 @@
     import type {Broker} from '$lib/types';
     import {safeString} from '$lib/types';
     import type {BrokerLike} from '$lib/utils/broker/brokerColors';
-    import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
     import {uiLocaleStore} from '$lib/stores/app/uiLocale';
+    import DocsLink from '$lib/components/ui/DocsLink.svelte';
 
     let {data}: {data: {brokerId: number}} = $props();
 
@@ -49,15 +47,7 @@
     let editModalOpen = $state(false);
     let importFilesModalOpen = $state(false);
 
-    /** Bulk workspace (create / import) — same engine as /transactions, pre-populated
-     *  with this page's broker (still editable, never skips a step). */
-    let bulkOpen = $state(false);
-    let bulkIntent = $state<WorkspaceIntent | undefined>(undefined);
-
-    /** The rows ticked in the Transactions tab; the bar below shows only to who can edit this broker. */
-    let txSelectedRows = $state<TXReadItem[]>([]);
     let txTable = $state<TransactionsTable | undefined>(undefined);
-    let txColumnFilters = $state<Record<string, FilterValue>>({});
 
     const canEdit = $derived(broker ? ['OWNER', 'EDITOR'].includes(safeString(broker.user_role) || '') : false);
 
@@ -80,7 +70,7 @@
      *  returns to this exact broker view (see navigationStore.goBack). */
     function transactionsPageUrl(period: {start: string | undefined; end: string | undefined}): string {
         if (!broker) return '/transactions';
-        return buildTransactionsFiltersUrl({...(applyTransactionColumnFilters({}, txColumnFilters) ?? {}), date_start: period.start, date_end: period.end, broker_id: broker.id});
+        return buildTransactionsFiltersUrl({...(applyTransactionColumnFilters({}, tx.columnFilters) ?? {}), date_start: period.start, date_end: period.end, broker_id: broker.id});
     }
 
     async function loadBroker() {
@@ -115,74 +105,14 @@
         await pageBusy.track('broker-reload', loadBroker);
     }
 
-    // ---- what writes -------------------------------------------------------------------------------------------------
+    // ---- what writes ----------------------------------------------------------------------------------------------
 
-    function openImportTransactions() {
-        bulkIntent = {action: 'import'};
-        bulkOpen = true;
-    }
-
-    function openNewTransaction() {
-        bulkIntent = {action: 'create'};
-        bulkOpen = true;
-    }
-
-    /** The bulk workspace from a selection or a row of the Transactions tab (FB-17), as the Transactions page opens it. */
-    function openBulkIntent(intent: WorkspaceIntent) {
-        bulkIntent = intent;
-        bulkOpen = true;
-    }
-
-    /** Empty both selections: the table's own (the checkboxes) and this page's (the bar). */
-    function clearTxSelection() {
-        txTable?.getTableRef()?.clearSelection();
-        txSelectedRows = [];
-    }
-
-    /** The selected rows the user can edit, with the reason shown when some or all are left out (`selectionGuards.ts`, shared with the Transactions page). */
-    function editableTxSelection(): TXReadItem[] | null {
-        return guardEditableRows(txSelectedRows, txStoreCanEdit, toasts, $_);
-    }
-
-    function editSelectedTx() {
-        if (txSelectedRows.length === 0) return;
-        const rows = editableTxSelection();
-        if (rows) openBulkIntent({action: 'edit', txIds: rows.map((r) => r.id)});
-    }
-
-    function cloneSelectedTx() {
-        if (txSelectedRows.length === 0) return;
-        openBulkIntent({action: 'clone', txIds: txSelectedRows.map((r) => r.id)});
-    }
-
-    function deleteSelectedTx() {
-        if (txSelectedRows.length === 0) return;
-        const rows = editableTxSelection();
-        if (rows) openBulkIntent({action: 'delete', txIds: rows.map((r) => r.id)});
-    }
-
-    /** The workspace saved something: the rows the selection pointed at may have changed or gone, and the page asks again. */
-    async function handleBulkCommitted() {
-        clearTxSelection();
-        await view?.refresh();
-    }
-
-    const txBulkActions = $derived([
-        {id: 'edit', icon: Pencil, label: () => $_('common.edit'), onClick: editSelectedTx},
-        {id: 'clone', icon: Copy, label: () => $_('transactions.actions.clone'), onClick: cloneSelectedTx},
-        {id: 'delete', icon: Trash2, label: () => $_('common.delete'), variant: 'danger' as const, onClick: deleteSelectedTx},
-    ]);
-
-    /** What the Transactions tab needs of a page that writes: the actions of the rows show only to who can edit this broker. */
-    const transactionsWriter = $derived({
-        hideActions: !canEdit,
-        onSelectionChange: (rows: TXReadItem[]) => (txSelectedRows = rows),
-        onEditRow: (row: TXReadItem) => openBulkIntent({action: 'edit', txIds: [row.id]}),
-        onCloneRow: (row: TXReadItem) => openBulkIntent({action: 'clone', txIds: [row.id]}),
-        onDeleteRow: (row: TXReadItem) => openBulkIntent({action: 'delete', txIds: [row.id]}),
-        onFiltersChange: (filters: Record<string, FilterValue>) => (txColumnFilters = filters),
-        // The bulk workspace reads the originals of a selected row from the store (FB-17), as the Transactions page fills it.
-        onLoaded: (mainRows: TXReadItem[], partnerRows: TXReadItem[]) => txStoreSetAll(mainRows, partnerRows),
+    /** The bulk workspace (create / import / a selection's Edit and Clone, pre-populated with this broker, still editable),
+     *  the charge flows and the selection bar: shared with the Dashboard (66 TL-13a). Only who owns or edits the broker writes. */
+    const tx = createTransactionsWriter({
+        canWrite: () => canEdit,
+        refresh: () => view?.refresh(),
+        clearTableSelection: () => txTable?.getTableRef()?.clearSelection(),
     });
 
     // ---- formatting ----------------------------------------------------------------------------------------------------
@@ -210,13 +140,25 @@
     }
 </script>
 
-<PortfolioView bind:this={view} bind:transactionsTable={txTable} scope={{kind: 'broker', brokerId: data.brokerId}} broker={panelBroker} gated={!broker} extraLoad={loadBroker} onFirstLoaded={handleFirstLoaded} {actionsBefore} {header} {gate} {infoTab} {transactionsBar} {transactionsWriter} />
+<PortfolioView
+    bind:this={view}
+    bind:transactionsTable={txTable}
+    scope={{kind: 'broker', brokerId: data.brokerId}}
+    broker={panelBroker}
+    gated={!broker}
+    extraLoad={loadBroker}
+    onFirstLoaded={handleFirstLoaded}
+    {actionsBefore}
+    {header}
+    {gate}
+    {infoTab}
+    {transactionsBar}
+    transactionsWriter={tx.writer}
+/>
 
 {#snippet header()}
     <div class="flex items-center space-x-4" use:guideAnchor={'broker.detail.header'} data-testid="broker-detail-header">
-        <button class="p-2 text-lf-muted hover:text-lf-link hover:bg-lf-selected rounded-lg transition-colors" data-testid="broker-back-button" onclick={handleBack} title={$_('common.back')}>
-            <ArrowLeft size={20} />
-        </button>
+        <Button label={$_('common.back')} icon={ArrowLeft} display="icon" variant="ghost" onclick={handleBack} data-testid="broker-back-button" />
 
         {#if broker}
             <BrokerIcon brokerId={broker.id} iconUrl={safeString(broker.icon_url)} portalUrl={safeString(broker.portal_url)} pluginCode={safeString(broker.default_import_plugin)} altText={broker.name} size="lg" />
@@ -224,19 +166,8 @@
             <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
                     {#if safeString(broker.user_role)}
-                        {@const role = safeString(broker.user_role)}
-                        <!-- colour: closest role, to review: broker role badge (owner amber, editor blue, viewer grey) on warning, info and neutral tints -->
-                        <span
-                            class="inline-flex items-center gap-1 px-2 py-1 rounded-full flex-shrink-0
-                            {role === 'OWNER' ? 'bg-lf-warning-soft text-lf-warning-on-soft' : role === 'EDITOR' ? 'bg-lf-info-soft text-lf-info-on-soft' : 'bg-lf-neutral text-lf-secondary'}"
-                            title={$_(role === 'OWNER' ? 'brokers.sharing.roleOwnerShort' : role === 'EDITOR' ? 'brokers.sharing.roleEditorShort' : 'brokers.sharing.roleViewerShort')}
-                            data-testid="broker-quota-badge"
-                        >
-                            {#if broker.user_share_percentage != null}
-                                <span class="text-xs font-medium">{formatSharePercentage(broker.user_share_percentage, $uiLocaleStore)}</span>
-                            {/if}
-                            {#if role === 'OWNER'}<Crown size={13} />{:else if role === 'EDITOR'}<Pencil size={13} />{:else}<Eye size={13} />{/if}
-                        </span>
+                        <!-- The user's share and role (the shared badge, also on the Rebalancer's positions: R1-D of project 67) -->
+                        <BrokerQuotaBadge role={safeString(broker.user_role)} share={broker.user_share_percentage != null ? formatSharePercentage(broker.user_share_percentage, $uiLocaleStore) : null} testid="broker-quota-badge" />
                     {/if}
                     <h1 class="text-2xl font-bold text-lf-primary truncate" data-testid="broker-name">{broker.name}</h1>
                 </div>
@@ -267,9 +198,7 @@
             </div>
             <h3 class="text-lg font-semibold text-lf-secondary mb-2">{$_('common.error')}</h3>
             <p class="text-lf-muted mb-4">{error}</p>
-            <button onclick={() => view?.refresh()} class="px-4 py-2 bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-colors">
-                {$_('common.retry')}
-            </button>
+            <Button label={$_('common.retry')} variant="primary" onclick={() => view?.refresh()} />
         </div>
     {:else}
         <div class="bg-lf-card rounded-xl shadow-sm shadow-lf-shadow-card p-12 text-center border border-lf-subtle">
@@ -283,53 +212,23 @@
 
 {#snippet actionsBefore({showActionLabels}: {showActionLabels: boolean})}
     {#if canEdit}
-        <button onclick={() => (editModalOpen = true)} class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap bg-lf-card border border-lf-subtle rounded-lg hover:bg-lf-hover text-lf-secondary transition-colors" data-testid="broker-edit-button">
-            <Pencil size={14} />
-            {#if showActionLabels}<span>{$_('common.edit')}</span>{/if}
-        </button>
+        <Button label={$_('common.edit')} icon={Pencil} display="auto" hideWord={!showActionLabels} size="sm" onclick={() => (editModalOpen = true)} data-testid="broker-edit-button" />
     {/if}
-    <button onclick={openInfoTab} class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap bg-lf-card border border-lf-subtle rounded-lg hover:bg-lf-hover text-lf-secondary transition-colors" data-testid="broker-share-button" title={$_('brokers.sharing.title')}>
-        <Share2 size={14} />
-        {#if showActionLabels}<span>{$_('brokers.sharing.title')}</span>{/if}
-    </button>
+    <Button label={$_('brokers.sharing.title')} icon={Share2} display="auto" hideWord={!showActionLabels} size="sm" onclick={openInfoTab} data-testid="broker-share-button" />
 {/snippet}
 
 {#snippet transactionsBar({table, period}: {table: TransactionsTable | undefined; period: {start: string | undefined; end: string | undefined}})}
-    <div class="flex flex-wrap items-center justify-between gap-2" data-testid="broker-transactions-actions">
-        <div class="flex items-center gap-2">
-            <button class="flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-all" onclick={() => (importFilesModalOpen = true)} data-testid="broker-show-import-history">
-                <FileText size={15} />
-                <span class="hidden sm:inline">{$_('brokers.showImportHistory')}</span>
-            </button>
-            <a href={transactionsPageUrl(period)} class="flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-all" title={$_('brokers.viewInTransactionsHint')} data-testid="broker-view-in-transactions">
-                <ArrowRightLeft size={15} />
-                <span class="hidden sm:inline">{$_('brokers.viewInTransactions')}</span>
-            </a>
-        </div>
-        <div class="flex items-center gap-2">
-            {#if canEdit && txSelectedRows.length > 0}
-                <DataTableToolbar selectedCount={txSelectedRows.length} bulkActions={txBulkActions} onClearSelection={clearTxSelection} />
-            {/if}
-            <ColumnVisibilityToggle tableRef={table?.getTableRef()} />
-            {#if canEdit}
-                <button class="flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-all" onclick={openImportTransactions} data-testid="broker-import-transactions">
-                    <Upload size={15} />
-                    <span class="hidden sm:inline">{$_('common.import')}</span>
-                </button>
-                <button class="flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-all" onclick={openNewTransaction} data-testid="broker-new-transaction">
-                    <Plus size={15} />
-                    <span class="hidden sm:inline">{$_('transactions.addTransaction')}</span>
-                </button>
-            {/if}
-        </div>
-    </div>
+    <PortfolioTransactionsBar {table} transactionsUrl={transactionsPageUrl(period)} canWrite={canEdit} showReports={true} onShowReports={() => (importFilesModalOpen = true)} onImport={tx.openImport} onNew={tx.openNew} />
 {/snippet}
 
 {#snippet infoTab()}
     {#if broker}
         <div class="grid grid-cols-1 xl:grid-cols-2 gap-4" data-testid="broker-info-tab">
             <div class="bg-lf-card rounded-xl shadow-sm shadow-lf-shadow-card border border-lf-subtle p-4" data-testid="broker-metadata">
-                <h3 class="font-semibold text-lf-secondary mb-3">{$_('brokers.metadata')}</h3>
+                <div class="mb-3 flex items-center justify-between gap-2">
+                    <h3 class="font-semibold text-lf-secondary">{$_('brokers.metadata')}</h3>
+                    <DocsLink path="user/brokers/info/" label={$_('brokers.docsHelp.info')} icon="book" size={16} testId="broker-metadata-docs" />
+                </div>
                 <div class="space-y-2 text-sm">
                     <div class="flex justify-between">
                         <span class="text-lf-muted">{$_('brokers.isActive')}</span>
@@ -363,10 +262,13 @@
             </div>
 
             <div class="bg-lf-card rounded-xl shadow-sm shadow-lf-shadow-card border border-lf-subtle p-4" data-testid="broker-sharing-section">
-                <h3 class="font-semibold text-lf-secondary mb-3 flex items-center gap-2">
-                    <Users size={18} class="text-lf-link" />
-                    {$_('brokers.sharing.title')}
-                </h3>
+                <div class="mb-3 flex items-center justify-between gap-2">
+                    <h3 class="font-semibold text-lf-secondary flex items-center gap-2">
+                        <Users size={18} class="text-lf-link" />
+                        {$_('brokers.sharing.title')}
+                    </h3>
+                    <DocsLink path="user/brokers/sharing/" label={$_('brokers.docsHelp.sharing')} icon="book" size={16} testId="broker-sharing-docs" />
+                </div>
                 <BrokerSharingPanel brokerId={broker.id} readOnly={safeString(broker.user_role) !== 'OWNER'} onChanged={handleUpdated} />
             </div>
         </div>
@@ -393,16 +295,7 @@
         onupdated={handleUpdated}
     />
 
-    <TransactionBulkModal
-        open={bulkOpen}
-        intent={bulkIntent}
-        defaultBrokerId={broker.id}
-        onClose={() => {
-            bulkOpen = false;
-            bulkIntent = undefined;
-        }}
-        onCommitted={handleBulkCommitted}
-    />
+    <PortfolioTransactionsWriterModals writer={tx} defaultBrokerId={broker.id} />
 
     <BrokerImportFilesModal open={importFilesModalOpen} brokerId={broker.id} brokerName={broker.name} onClose={() => (importFilesModalOpen = false)} />
 {/if}

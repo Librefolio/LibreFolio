@@ -85,7 +85,9 @@ I tre pulsanti in alto a destra del grafico:
 
 - **📏 Aggiungi misura** — confronta due punti: vedi [Misure](measures.md). **Prezzi** e **Rendimento mobile** mantengono misure separate.
 - **✏️ Modifica prezzi ed eventi** — apre l'[Editor dati](data-editor.md), solo in modalità **Prezzi**.
-- **⚙️ Estetica** — **Riempimento area**, **Colori di riferimento** (verde sopra il valore iniziale, o sopra zero in %, rosso sotto), **Linee della griglia**, **Gradiente obsoleto** (attenua i punti il cui prezzo o tasso di cambio è mantenuto da un giorno precedente) e **Scala asse Y** (**Auto**, **Includi 0** o limiti **Personalizzati**). Le candele disattivano Riempimento area, Colori di riferimento e Gradiente obsoleto.
+- **⚙️ Estetica** — **Riempimento area**, **Colori di riferimento** (verde sopra il valore iniziale, o sopra zero in %, rosso sotto), **Linee della griglia**, **Gradiente obsoleto** (attenua i punti il cui prezzo o tasso di cambio è mantenuto da un giorno precedente), **Forma delle linee** e **Scala asse Y** (**Auto**, **Includi 0** o limiti **Personalizzati**). Le candele disattivano Riempimento area, Colori di riferimento e Gradiente obsoleto.
+
+**Forma delle linee** — **Segmenti**, **Gradini** o **Curva morbida** — dà a questo grafico una forma tutta sua: vedi [Come vengono disegnate le linee](../../dashboard/charts/growth.md#line-shape).
 
 Queste impostazioni e i tuoi segnali vengono memorizzati per questo asset, in questo browser. Per modificarli per tutti gli asset contemporaneamente, usa **Impostazioni** nella [pagina Asset](../index.md): vedi [Impostazioni grafico](../../fx/chart-settings.md).
 
@@ -97,4 +99,4 @@ Queste impostazioni e i tuoi segnali vengono memorizzati per questo asset, in qu
 - 📐 **[Misure](measures.md)** — Misura le differenze di prezzo
 - 📅 **[Eventi](events.md)** — Comprendi i marcatori degli eventi
 - 📚 **[Rendimenti e tassi di crescita](../../../financial-theory/fundamentals/returns.md)** — Come vengono calcolati i rendimenti semplici, annualizzati e mobili
-- 🛠️ **[Interni del grafico](../../../developer/frontend/components/charts.md)** — Per gli sviluppatori: le due modalità, dove risiede lo stato del grafico e come la pagina si sincronizza
+- 🛠️ **[Interni del grafico](../../../developer/frontend/components/charts/index.md)** — Per gli sviluppatori: le due modalità, dove risiede lo stato del grafico e come la pagina si sincronizza

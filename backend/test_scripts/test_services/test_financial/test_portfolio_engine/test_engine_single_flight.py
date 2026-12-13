@@ -92,7 +92,7 @@ Runs in ``./dev.py test services roi-fifo-utils`` (the runner collects the whole
 ``./dev.py test services roi-fifo-utils test_engine_single_flight``.
 
 Reference: backend/app/services/financial_math/portfolio/engine.py (calculate: the single-flight after step 5b;
-_compute_uncached; _LeaderGone; _IN_FLIGHT), LibreFolio_developer_journal/Release_2/Phase_1/11_financialMath/
+_compute_uncached; _LeaderGone; _IN_FLIGHT), LibreFolio_developer_journal/librefolio/Release_2/Phase_1/11_financialMath/
 plan-phase01FinancialMath.prompt.md («MF-J45b», «MF-J45d»).
 """
 
@@ -122,17 +122,17 @@ import backend.app.services.financial_math.portfolio.engine as portfolio_engine_
 from backend.app.db.base import SQLModel  # every model, for create_all; importing backend.app.db brings the session module and its PRAGMA listener
 from backend.app.db.models import Asset, AssetType, Broker, BrokerUserAccess, FxRate, PriceHistory, Transaction, TransactionType, User, UserRole
 from backend.app.schemas.common import OpenDateRangeModel
-from backend.app.schemas.portfolio import PortfolioReportQuery
-from backend.app.services import portfolio_service as portfolio_service_module
+from backend.app.schemas.portfolio.report import PortfolioReportQuery
 from backend.app.services.ai_export.components.catalog import build_component_registry
 from backend.app.services.ai_export.components.portfolio_financial import PORTFOLIO_PERFORMANCE_COMPONENT, PORTFOLIO_POSITIONS_COMPONENT, PORTFOLIO_SUMMARY_COMPONENT
-from backend.app.services.ai_export.components.types import BuildScope, DetailLevel, Domain
+from backend.app.services.ai_export.components.types import BrokerScopeSource, BuildScope, DetailLevel, Domain
 from backend.app.services.ai_export.dependencies import BuildContext, build_bucket_plan_for_scope
 from backend.app.services.financial_math.portfolio.engine import PortfolioCalculationEngine
 from backend.app.services.financial_math.portfolio.models import DailyStates, PortfolioCalculationResult, StateSegment
 from backend.app.services.financial_math.price_marks import AssetPriceSeries
 from backend.app.services.pac_allocator.source.distribution import build_planner_current_distribution
-from backend.app.services.portfolio_service import PortfolioService
+from backend.app.services.portfolio import report as report_module
+from backend.app.services.portfolio.portfolio_service import PortfolioService
 from backend.test_scripts.test_utils import print_section, print_success
 
 EUR = "EUR"
@@ -471,9 +471,9 @@ class _BlobStores:
 def no_cached_portfolio(request):
     """No engine blob and no report crosses into or out of a test: a cached one would answer without a build."""
     portfolio_engine_module._portfolio_blob_cache.clear()
-    portfolio_service_module._portfolio_l2_cache.clear()
+    report_module._portfolio_l2_cache.clear()
     request.addfinalizer(portfolio_engine_module._portfolio_blob_cache.clear)
-    request.addfinalizer(portfolio_service_module._portfolio_l2_cache.clear)
+    request.addfinalizer(report_module._portfolio_l2_cache.clear)
 
 
 @pytest_asyncio.fixture
@@ -894,7 +894,18 @@ def _full_report_query(book: _Book) -> PortfolioReportQuery:
 
 
 def _portfolio_scope(book: _Book) -> BuildScope:
-    return BuildScope(request_id=f"j45b-{uuid4().hex[:8]}", user_id=book.user_id, domain=Domain.PORTFOLIO, detail_level=DetailLevel.STANDARD, period_start=D2, period_end=END, target_currency=EUR, broker_scope=())
+    return BuildScope(
+        request_id=f"j45b-{uuid4().hex[:8]}",
+        user_id=book.user_id,
+        domain=Domain.PORTFOLIO,
+        detail_level=DetailLevel.STANDARD,
+        period_start=D2,
+        period_end=END,
+        target_currency=EUR,
+        broker_scope=tuple(sorted(book.broker_ids.values())),
+        broker_scope_source=BrokerScopeSource.OWNED,
+        owned_broker_ids=tuple(sorted(book.broker_ids.values())),
+    )  # 78 L10b: the owned brokers, named
 
 
 class TestTheSharedResultIsNotMutatedByItsConsumers:
@@ -922,7 +933,7 @@ class TestTheSharedResultIsNotMutatedByItsConsumers:
                 target_currency=EUR,
                 issues=[],
             )
-        portfolio_service_module._portfolio_l2_cache.clear()  # the AI Export's report runs the engine again, not the L2 cache
+        report_module._portfolio_l2_cache.clear()  # the AI Export's report runs the engine again, not the L2 cache
         async with AsyncSession(book.engine, expire_on_commit=False) as session:
             scope = _portfolio_scope(book)
             context = BuildContext(build_component_registry(), request_id=scope.request_id, scope=scope, bucket_plan=build_bucket_plan_for_scope(scope), session=session)

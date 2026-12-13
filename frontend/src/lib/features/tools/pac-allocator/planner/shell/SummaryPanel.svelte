@@ -3,9 +3,13 @@
     import type {PlannerDraft} from '../draft.svelte';
     import {formatPlannerPercentUnits} from '../format';
     import {sectionCounts} from '../review';
+    import {fidelityName, strategyName} from '../strategyText';
     import type {PlannerStep} from '../types';
     import {SECTION_TITLE} from '../ui';
-    const PLANNER_KEY = 'tools.pacAllocator.planner';
+    import {getPlannerProfile, testId} from '../profile';
+
+    /** Read once, while the component is created: the Tool's profile (F1 of project 67), the PAC's when none is set. */
+    const profile = getPlannerProfile();
 
     interface Props {
         draft: PlannerDraft;
@@ -15,9 +19,7 @@
         testid?: string;
     }
 
-    let {draft, step, apiVersion, uiVersion, testid = 'pac-planner-summary'}: Props = $props();
-
-    const POLICY_FALLBACKS: Record<string, string> = {proportional: 'Proportional'};
+    let {draft, step, apiVersion, uiVersion, testid = testId('summary', profile)}: Props = $props();
 
     interface Row {
         id: string;
@@ -42,15 +44,19 @@
                     {id: 'currencies', label: $t('tools.pacAllocator.planner.summary.currencies', {default: 'Currencies'}), value: c.liquidity.currencies.join(', ') || '—'},
                 ];
             case 'brokers':
+                // The Rebalancer has no funding route (contract §5.4), and its Brokers that only hold positions; an external account
+                // (a manual account in Liquidity) it has like the PAC.
                 return [
                     {id: 'operative', label: $t('tools.pacAllocator.planner.summary.brokers', {default: 'Brokers'}), value: String(c.brokers.operative)},
+                    ...(profile.positions ? [{id: 'positions-only', label: $t('tools.portfolioRebalancer.planner.summary.positionsOnly'), value: String(c.brokers.positionsOnly)}] : []),
                     {id: 'funding-only', label: $t('tools.pacAllocator.planner.summary.fundingOnly', {default: 'Funding only'}), value: String(c.brokers.fundingOnly)},
                     {id: 'modes', label: $t('tools.pacAllocator.planner.summary.modes', {default: 'Order modes'}), value: String(c.brokers.modes)},
-                    {id: 'funding-routes', label: $t('tools.pacAllocator.planner.summary.fundingRoutes', {default: 'Funding routes'}), value: String(c.brokers.fundingRoutes)},
+                    ...(profile.fundingRoutes ? [{id: 'funding-routes', label: $t('tools.pacAllocator.planner.summary.fundingRoutes', {default: 'Funding routes'}), value: String(c.brokers.fundingRoutes)}] : []),
                 ];
             case 'assets':
                 return [
                     {id: 'assets', label: $t('tools.pacAllocator.planner.summary.assets', {default: 'Assets'}), value: String(c.assets.count)},
+                    ...(profile.positions ? [{id: 'positions', label: $t('tools.portfolioRebalancer.planner.positions.title'), value: String(c.assets.positions)}] : []),
                     {id: 'prices', label: $t('tools.pacAllocator.planner.summary.prices', {default: 'Prices'}), value: [c.assets.priced, c.assets.count].join('/'), warn: c.assets.priced < c.assets.count},
                     {id: 'stale', label: $t('tools.pacAllocator.planner.summary.stale', {default: 'Not of the day'}), value: String(c.assets.stale)},
                     {id: 'exposures', label: $t('tools.pacAllocator.planner.summary.exposures', {default: 'Exposures'}), value: [c.assets.withExposures, c.assets.count].join('/')},
@@ -67,8 +73,9 @@
                 ];
             case 'targets':
                 return [
-                    {id: 'assets', label: $t('tools.pacAllocator.planner.summary.assets', {default: 'Assets'}), value: String(c.assets.count)},
+                    profile.cashEntries === 'full' ? {id: 'entries', label: $t('tools.portfolioRebalancer.planner.summary.entries'), value: String(c.targets.entries)} : {id: 'assets', label: $t('tools.pacAllocator.planner.summary.assets', {default: 'Assets'}), value: String(c.assets.count)},
                     {id: 'total', label: $t('tools.pacAllocator.planner.summary.total', {default: 'Total (control)'}), value: draft.targetTotal === null ? '—' : formatPlannerPercentUnits(draft.targetTotal)},
+                    {id: 'limits', label: $t('tools.pacAllocator.planner.summary.limits', {default: 'With a limit'}), value: String(c.targets.limited)},
                 ];
             case 'fx':
                 return [
@@ -76,14 +83,13 @@
                     {id: 'stale', label: $t('tools.pacAllocator.planner.summary.stale', {default: 'Not of the day'}), value: String(c.fx.stale)},
                     ...(c.fx.conversions > 0 ? [{id: 'spread', label: $t('tools.pacAllocator.planner.summary.spread', {default: 'Spread'}), value: c.fx.spreadPercent ? formatPlannerPercentUnits(c.fx.spreadPercent) : '—'}] : []),
                 ];
-            case 'strategy':
+            case 'strategy': {
+                // The strategy by its Tool's name; the target fidelity in both Tools (the PAC's since SLIP-C of project 67).
                 return [
-                    {
-                        id: 'policy',
-                        label: $t('tools.pacAllocator.planner.summary.strategy', {default: 'Strategy'}),
-                        value: c.strategy.policy ? $t(`${PLANNER_KEY}.policies.${c.strategy.policy}`, {default: POLICY_FALLBACKS[c.strategy.policy] ?? c.strategy.policy}) : '—',
-                    },
+                    {id: 'policy', label: $t('tools.pacAllocator.planner.summary.strategy', {default: 'Strategy'}), value: strategyName($t, c.strategy.policy, profile.positions)},
+                    {id: 'fidelity', label: $t('tools.portfolioRebalancer.planner.strategy.fidelityTitle'), value: fidelityName($t, c.strategy.fidelity)},
                 ];
+            }
             case 'review': {
                 const facts = draft.factCounts;
                 return [

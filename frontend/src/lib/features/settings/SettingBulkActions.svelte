@@ -10,6 +10,7 @@
 <script lang="ts">
     import {_} from '$lib/i18n';
     import {RotateCcw, Save, Undo} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
 
     interface Props {
         hasChanges?: boolean;
@@ -26,16 +27,10 @@
 
 {#if !isLocked}
     {#if hasChanges}
-        <button type="button" onclick={() => onsaveAll?.()} disabled={isSaving} class="p-2 rounded-lg transition-all bg-lf-action text-lf-on-action hover:bg-lf-action-hover disabled:opacity-50" data-testid="settings-save-all" title={$_('common.saveAll')}>
-            <Save size={18} />
-        </button>
-        <button type="button" onclick={() => onundoAll?.()} class="p-2 rounded-lg transition-all bg-lf-panel text-lf-secondary hover:bg-lf-neutral" data-testid="settings-undo-all" title={$_('common.undoAll')}>
-            <Undo size={18} />
-        </button>
+        <Button label={$_('common.saveAll')} icon={Save} display="icon" variant="primary" busy={isSaving} onclick={() => onsaveAll?.()} data-testid="settings-save-all" />
+        <Button label={$_('common.undoAll')} icon={Undo} display="icon" onclick={() => onundoAll?.()} data-testid="settings-undo-all" />
     {/if}
     {#if hasNonDefaults}
-        <button type="button" onclick={() => onresetAll?.()} class="p-2 rounded-lg transition-all bg-lf-warning-soft text-lf-warning hover:bg-lf-warning-line" data-testid="settings-reset-all" title={$_('common.resetAll')}>
-            <RotateCcw size={18} />
-        </button>
+        <Button label={$_('common.resetAll')} icon={RotateCcw} display="icon" variant="ghost" tone="warning" onclick={() => onresetAll?.()} data-testid="settings-reset-all" />
     {/if}
 {/if}

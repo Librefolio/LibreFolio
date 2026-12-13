@@ -7,19 +7,20 @@
 -->
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
-    import {CheckCircle, HelpCircle, X, CircleAlert, FileText, Wrench, Info, Eye, Download, AlertTriangle} from 'lucide-svelte';
+    import {CheckCircle, HelpCircle, CircleAlert, FileText, Wrench, Info, Eye, Download, AlertTriangle} from 'lucide-svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
     import {getTransactionTypeIconUrl} from '$lib/features/transactions/transactionTypeStore';
     import {getIndexColor} from '$lib/utils/colors';
     import {resolveIssueMessage, translateFieldName} from '$lib/features/transactions/resolveValidationMessage';
-    import {resolveBrimTodoMessage} from '$lib/features/transactions/resolveBrimNotice';
+    import {formatBrimMoney, resolveBrimTodoMessage} from '$lib/features/transactions/resolveBrimNotice';
     import {sanitizeHtml} from '$lib/utils/core/sanitizeHtml';
     import BrimNoticeList from '$lib/features/transactions/import/BrimNoticeList.svelte';
     import {splitNotices} from '$lib/features/transactions/import/importNotices';
     import BrimEvidenceTable from '$lib/features/transactions/import/BrimEvidenceTable.svelte';
-    import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import {maskable} from '$lib/utils/privacy/maskable';
     import type {BrimParseResponse, BrimAssetMapping, BrimValidationIssue, BrimFieldTodo, BrimNotice} from '$lib/types';
 
@@ -182,10 +183,9 @@
     /** Plugin hints read by the fix step, with nothing to tell the user here. */
     const TODO_SILENT_KEYS: ReadonlySet<string> = new Set(['split_hint', 'compare_nominal']);
 
+    /** A money fact of a todo, written by the notices' own rule (`formatBrimMoney`: the currency's decimals, personal). */
     function todoMoney(value: unknown, code: unknown): string | null {
-        const amount = typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN;
-        if (!Number.isFinite(amount) || typeof code !== 'string' || code === '') return null;
-        return formatCurrencyAmountPlain(amount, code);
+        return formatBrimMoney(value, code);
     }
 
     /** The shared todo rule: the localised wording of the reason code, else the plugin's own message. */
@@ -234,9 +234,7 @@
             <h2 class="text-lg font-semibold text-lf-primary">
                 {title}
             </h2>
-            <button type="button" class="p-1.5 rounded-lg hover:bg-lf-hover text-lf-muted" onclick={onClose}>
-                <X size={18} />
-            </button>
+            <CloseButton onclick={onClose} />
         </div>
 
         <!-- Body -->
@@ -297,9 +295,7 @@
                     {/if}
                     <div class="mt-3 flex flex-wrap items-center gap-3 text-xs">
                         {#if onPreview}
-                            <button type="button" class="inline-flex items-center gap-1 text-lf-link hover:underline" onclick={onPreview} data-testid="parse-detail-preview-combined">
-                                <Eye size={12} />{$t('importWizard.reportSet.previewCombined')}
-                            </button>
+                            <Button label={$t('importWizard.reportSet.previewCombined')} icon={Eye} variant="link" size="sm" onclick={onPreview} data-testid="parse-detail-preview-combined" />
                         {/if}
                         <a class="inline-flex items-center gap-1 text-lf-link hover:underline" href={`/api/v1/brokers/import/files/${encodeURIComponent(parseResult.fileId)}/download`} data-testid="parse-detail-download-combined">
                             <Download size={12} />{$t('importWizard.reportSet.downloadCombined')}
@@ -402,16 +398,13 @@
             <section>
                 <h3 class="text-sm font-semibold text-lf-secondary mb-2 flex items-center gap-1.5">
                     <span>
-                        {hasBlockerTodo ? $t('importWizard.manualFieldsRequired') : $t('importWizard.manualFieldsToVerify')}
                         {#if fieldTodoEntries.length > 0}
+                            <ExplainLabel text={hasBlockerTodo ? $t('importWizard.manualFieldsRequired') : $t('importWizard.manualFieldsToVerify')} help={$t('importWizard.manualFieldsTooltip')} tipPosition="right" />
                             <span class="ml-1 text-xs font-normal {hasBlockerTodo ? 'text-lf-danger' : 'text-lf-warning'}">({fieldTodoEntries.length})</span>
+                        {:else}
+                            {hasBlockerTodo ? $t('importWizard.manualFieldsRequired') : $t('importWizard.manualFieldsToVerify')}
                         {/if}
                     </span>
-                    {#if fieldTodoEntries.length > 0}
-                        <Tooltip text={$t('importWizard.manualFieldsTooltip')} position="right" maxWidth="320px">
-                            <Info size={13} class="shrink-0 text-lf-muted hover:text-lf-secondary" />
-                        </Tooltip>
-                    {/if}
                 </h3>
                 {#if fieldTodoEntries.length > 0}
                     <ul class="space-y-1.5">
@@ -519,14 +512,10 @@
         <div class="flex items-center justify-between p-4 border-t border-lf-subtle">
             <div>
                 {#if parseResult && onPreview}
-                    <button type="button" class="flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-lg text-lf-secondary hover:bg-lf-hover transition-colors" onclick={onPreview}>
-                        <FileText size={14} />{$t('importWizard.previewFile')}
-                    </button>
+                    <Button label={$t('importWizard.previewFile')} icon={FileText} compact onclick={onPreview} />
                 {/if}
             </div>
-            <button type="button" class="px-4 py-2 text-sm rounded-lg text-lf-secondary hover:bg-lf-hover" onclick={onClose} data-testid="parse-detail-close">
-                {$t('common.close')}
-            </button>
+            <Button label={$t('common.close')} onclick={onClose} data-testid="parse-detail-close" />
         </div>
     {/if}
 </ModalBase>

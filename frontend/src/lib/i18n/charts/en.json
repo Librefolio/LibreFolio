@@ -25,7 +25,16 @@
     },
     "marketPrice": "Market Price",
     "showPercentage": "Show percentage",
-    "showAbsolute": "Show absolute"
+    "showAbsolute": "Show absolute",
+    "typeGroup": "Chart type",
+    "typeLine": "Line chart",
+    "typeLineShort": "Line",
+    "typeCandlestick": "Candlestick chart",
+    "typeCandlestickShort": "Candles",
+    "viewGroup": "Values",
+    "viewAbsoluteShort": "Abs",
+    "viewPercentageShort": "%",
+    "previewAverage": "Average"
   },
   "chartSettings": {
     "title": "Chart Settings",
@@ -44,7 +53,23 @@
     "style": {
       "color": "Color",
       "width": "Width",
-      "lineType": "Style"
+      "lineType": "Style",
+      "markerStart": "Start marker",
+      "markerEnd": "End marker",
+      "marker": {
+        "none": "No marker",
+        "arrow": "Arrow",
+        "circle": "Circle",
+        "diamond": "Diamond",
+        "rect": "Square",
+        "pin": "Pin"
+      },
+      "line": {
+        "solid": "Solid",
+        "dashed": "Dashed",
+        "dotted": "Dotted"
+      },
+      "widthPx": "{n} px"
     },
     "discardTitle": "Discard changes?",
     "discardMessage": "You have unsaved changes in chart settings. Discard them?",
@@ -94,18 +119,18 @@
       "multiplier": "Multiplier",
       "overbought": "Overbought",
       "oversold": "Oversold",
-      "histogramScale": "Histogram Scale",
       "riskFreeAnnualRate": "Risk-free annual rate",
       "comparisonAsset": "Comparison asset",
       "window": "Window",
-      "fullHistory": "Full history"
+      "fullHistory": "Full history",
+      "targetAnnualReturn": "Target annual return"
     },
     "yAxisScale": "Y-Axis Scale",
     "yAxisScaleDesc": "Primary axis range control",
     "yAxisInclude0": "Include 0",
     "tooltips": {
       "annualRate": "Annual growth rate in percent. Applied linearly or exponentially depending on the signal type.",
-      "amplitude": "Peak-to-peak oscillation range as percentage of the base value.",
+      "amplitude": "How far the wave rises above and falls below the centre line, as a percentage of the base value.",
       "period": "Memory length of the filter in days. Higher values = smoother but slower response.",
       "offset": "Vertical offset as percentage of the base value. Shifts the signal up or down.",
       "emaPeriod": "Lookback window in sessions, the days with a quote. Maps to filter coefficient $\\alpha = 2/(N+1)$. Shorter = faster reaction, longer = smoother.",
@@ -155,7 +180,9 @@
     "lineShapeDesc": "How charts join their points. Applies to this chart only.",
     "lineShapeSegments": "Segments",
     "lineShapeSteps": "Steps",
-    "lineShapeSpline": "Smooth curve"
+    "lineShapeSpline": "Smooth curve",
+    "fxRateNotFound": "No exchange rate {pair} on or before {date}: sync the rates to compare these assets",
+    "fxRateNotFoundRange": "No exchange rate {pair} for {count} days, from {first} to {last}: sync the rates to compare these assets"
   },
   "measure": {
     "pending": "Start: {startDate} ({startValue}) — click chart for end point",
@@ -167,7 +194,9 @@
       "deltaPct": "Δ %",
       "annualized": "Δ%/yr"
     },
-    "days": "{days}d"
+    "days": "{days}d",
+    "expand": "Expand",
+    "collapse": "Collapse"
   },
   "signals": {
     "groups": {
@@ -199,7 +228,8 @@
       "riskWindow": "Number of prepared daily return observations in each rolling window.",
       "riskFreeAnnualRate": "Annual effective risk-free rate used only to calculate Sharpe.",
       "comparisonAsset": "Persisted asset used as the real comparison series for beta.",
-      "riskFullHistory": "Measure drawdown against the highest peak of the entire available history, not just the visible window. Disable for a faster, window-relative view."
+      "riskFullHistory": "Measure drawdown against the highest peak of the entire available history, not just the visible window. Disable for a faster, window-relative view.",
+      "targetAnnualReturn": "Annual return the days are measured against, as for the Sortino: only the returns below it count as losses. 0 counts every loss."
     },
     "units": {
       "days": "days",
@@ -229,6 +259,10 @@
       "blocked": "Not available",
       "isMainAsset": "This is the asset of the chart",
       "alreadyCompared": "Already compared in another signal"
+    },
+    "riskFreeRate": {
+      "uses": "uses your risk-free rate: {rate}",
+      "where": "One rate for every risk page and these signals: change it under the period line of a Risk tab."
     }
   }
 }

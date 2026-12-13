@@ -20,36 +20,47 @@
     import {_ as t} from '$lib/i18n';
     import {get} from 'svelte/store';
     import {axiosInstance, zodiosApi} from '$lib/api';
-    import {ChartLine, Pencil, RefreshCw, Ruler, Settings, Shield, X} from 'lucide-svelte';
-    import AssetDataEditorSection from '$lib/components/assets/AssetDataEditorSection.svelte';
+    import {ChartLine, IdCard, Pencil, RefreshCw, Ruler, Settings, Shield} from 'lucide-svelte';
+    import {Button, CloseButton} from '$lib/components/ui/button';
+    import AssetDataEditorSection from '$lib/features/assets/AssetDataEditorSection.svelte';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import PriceChartFull from '$lib/components/charts/PriceChartFull.svelte';
     import type {EventMarker} from '$lib/components/charts/PriceChartFull.svelte';
     import ChartAestheticsSection from '$lib/components/charts/ChartAestheticsSection.svelte';
-    import ChartSignalsSection from '$lib/components/charts/ChartSignalsSection.svelte';
-    import type {SignalDataSummary} from '$lib/components/charts/ChartSignalsSection.svelte';
-    import MeasurePanel from '$lib/components/charts/MeasurePanel.svelte';
-    import AssetModal from '$lib/components/assets/AssetModal.svelte';
-    import AssetPriceSummary from '$lib/components/assets/AssetPriceSummary.svelte';
-    import {fetchSeriesRangeDelta, summaryRangeDelta} from '$lib/components/assets/detail/assetDetailRangeChange';
+    import ChartSignalsSection from '$lib/features/signals/components/ChartSignalsSection.svelte';
+    import type {SignalDataSummary} from '$lib/features/signals/components/ChartSignalsSection.svelte';
+    import MeasurePanel from '$lib/features/signals/components/MeasurePanel.svelte';
+    import AssetModal from '$lib/features/assets/AssetModal.svelte';
+    import AssetPriceSummary from '$lib/features/assets/AssetPriceSummary.svelte';
+    import {fetchSeriesRangeDelta, summaryRangeDelta} from '$lib/features/assets/detail/assetDetailRangeChange';
     import type {RangeDelta} from '$lib/utils/rangeChange';
-    import AssetChartModeToggle, {type AssetChartPrimaryMode} from '$lib/components/assets/detail/AssetChartModeToggle.svelte';
-    import AssetCalendarWindowControls from '$lib/components/assets/detail/AssetCalendarWindowControls.svelte';
-    import AssetDetailSignalsPanel from '$lib/components/assets/detail/AssetDetailSignalsPanel.svelte';
-    import AssetDetailMeasuresSection from '$lib/components/assets/detail/AssetDetailMeasuresSection.svelte';
-    import AssetDetailHeader from '$lib/components/assets/detail/AssetDetailHeader.svelte';
-    import AssetDetailMetadataPanel from '$lib/components/assets/detail/AssetDetailMetadataPanel.svelte';
-    import AssetDetailToolbarActions from '$lib/components/assets/detail/AssetDetailToolbarActions.svelte';
+    import AssetChartModeToggle, {type AssetChartPrimaryMode} from '$lib/features/assets/detail/AssetChartModeToggle.svelte';
+    import AssetCalendarWindowControls from '$lib/features/assets/detail/AssetCalendarWindowControls.svelte';
+    import AssetDetailSignalsPanel from '$lib/features/assets/detail/AssetDetailSignalsPanel.svelte';
+    import AssetDetailMeasuresSection from '$lib/features/assets/detail/AssetDetailMeasuresSection.svelte';
+    import AssetDetailHeader from '$lib/features/assets/detail/AssetDetailHeader.svelte';
+    import AssetProfileTab from '$lib/features/assets/detail/AssetProfileTab.svelte';
+    import AssetProfileEditor from '$lib/features/assets/detail/AssetProfileEditor.svelte';
+    import ProfileHistoryModal from '$lib/features/assets/profile/ProfileHistoryModal.svelte';
+    import {invalidateAssetProfile} from '$lib/features/assets/profile/profileStore';
+    import {onRealigned, profileRealign} from '$lib/features/assets/profile/profileRealign.svelte';
+    import {createProfileBulkRefresh, type ProfileBulkRefresh} from '$lib/features/assets/profile/profileBulkRefresh.svelte';
+    import ProfileRealignModal from '$lib/features/assets/profile/ProfileRealignModal.svelte';
+    import {forgetProfileOnVisit} from '$lib/features/assets/profile/profileVisit.svelte';
+    import {assetLastRead} from '$lib/features/assets/enrichers/enrichersEditState';
+    import AssetDetailToolbarActions from '$lib/features/assets/detail/AssetDetailToolbarActions.svelte';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
-    import FxPairAddModal from '$lib/components/fx/FxPairAddModal.svelte';
+    import FxPairAddModal from '$lib/features/fx/FxPairAddModal.svelte';
     import {DataQualityBanner} from '$lib/components/ui/feedback';
     import type {DataQualityIssue} from '$lib/components/ui/feedback/DataQualityBanner.svelte';
     import PageSyncModal from '$lib/components/ui/modals/PageSyncModal.svelte';
-    import AssetRiskScenariosView from '$lib/features/risk/AssetRiskScenariosView.svelte';
+    import AssetRiskTab from '$lib/features/risk/AssetRiskTab.svelte';
+    import {riskFreeRate} from '$lib/features/risk/riskFreeRateStore.svelte';
     import DateRangePicker from '$lib/components/ui/date/DateRangePicker.svelte';
     import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
     import {
         buildBackendSignalRequestPlan,
+        readsRiskFreeRate,
         getSignalProblem,
         getSignalProblemSeverity,
         getLocalSignalDefinitions,
@@ -62,55 +73,94 @@
         type SignalDefinition,
         type SignalInstanceResult,
         type SignalProblem,
-    } from '$lib/charts/signals';
-    import {DEFAULT_AXIS_SCALE, detailModesForPrimaryView, effectiveCalendarReturnWindow, normalizeAxisScaleSettings, primaryViewForDetailModes, resolveLineShape, setPairSettings, getGlobalLineShape, lineShapeFollowsGlobal, getSettingsForPair, type AxisScaleSettings} from '$lib/stores/chartSettingsStore.svelte';
+    } from '$lib/features/signals';
+    import {
+        DEFAULT_AXIS_SCALE,
+        detailModesForPrimaryView,
+        effectiveCalendarReturnWindow,
+        normalizeAxisScaleSettings,
+        primaryViewForDetailModes,
+        resolveLineShape,
+        setPairSettings,
+        getGlobalLineShape,
+        lineShapeFollowsGlobal,
+        getSettingsForPair,
+        type AxisScaleSettings,
+    } from '$lib/stores/chartSettingsStore.svelte';
     import type {LineShape} from '$lib/components/charts/lineShape';
     import {ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
-    import {invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
+    import {fetchFxRoutes, invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
+    import {loadAssetCatalogue, loadCatalogueAsset, markAssetCatalogueStale} from '$lib/stores/reference/assetStore';
+    import {extractErrorMessage} from '$lib/utils/trySave';
     import {currentLanguage} from '$lib/stores/app/language';
     import type {ViewMode, ChartType} from '$lib/components/charts/ChartToolbar.svelte';
     import type {LayoutMode} from '$lib/utils/layout/responsiveLayout.svelte';
     import PageToolbar from '$lib/components/ui/toolbar/PageToolbar.svelte';
-    import {ensureFxRangeLoaded, getFxStore} from '$lib/stores/fxStoreRegistry';
+    import {ensureFxRangeLoaded, getFxStore} from '$lib/features/fx/fxStoreRegistry';
+    import {asFxSyncBusy, fxSyncBusyFor, fxSyncBusyText, guardedFxSync} from '$lib/features/fx/fxSyncGuard.svelte';
     import {getAssetPriceStore, invalidateAssetPriceStore, apiPricesToAssetPricePoints} from '$lib/stores/assetPriceStoreRegistry';
     import {firstDateOf, forgetFirstDate, rememberFirstDate} from '$lib/stores/firstSeriesDates';
     import {hasStoredPointInRange} from '$lib/utils/sync/syncHelpers';
-    import {buildIdentifiersList} from '$lib/utils/assetTypes';
+    import {buildIdentifiersList, softIdentifiers} from '$lib/utils/assetTypes';
     import {ensureAssetProvidersCached, getAssetProviderIconUrl, getAssetProviderName, isParametricProvider, assetProvidersVersion} from '$lib/utils/providerHelpers';
     import {replaceHistoryDateRange} from '$lib/utils/url/dateRangeUrl';
-    import {buildTabUrl, getResolvedTabParam} from '$lib/utils/url/tabUrl';
+    import {buildTabUrlFromLocation, getResolvedTabParam} from '$lib/utils/url/tabUrl';
     import {todayIso} from '$lib/utils/dateOnly';
     import type {AssetDetail, ProviderAssignmentFlat} from '$lib/types';
-    import type {SignalLabelInfo} from '$lib/charts/signalLabel';
-    import {buildOverlaySignalInfoMap} from '$lib/charts/signalLabel';
-    import {ensureSignalFxPairs, fxPairSlugsOf} from '$lib/charts/comparisonSeries';
-    import {buildFxPairComparisonQuery, fxPairComparisonViews} from '$lib/charts/crossTypeCalendar';
-    import {applyComparisonAssetsData, buildComparisonSyncRange, clearComparisonAssetsData, earliestComparisonDate, type ComparisonAssetsLoadResult, collectConfiguredComparisonFxSlugs, comparisonAnswerGenerations, comparisonAnswerIsCacheable, comparisonAnswerKey, loadComparisonAssetsData} from '$lib/charts/loadComparisonData';
-    import {comparisonAssetIds as comparisonPeerAssetIds, detailPageSignalSources, parseBackendSignalResults, signalDataContextFingerprint} from '$lib/charts/chartPageSignals';
-    import {renderBackendResults, renderCalendarPairComparisons, renderLocalSignals, type SignalDataSources} from '$lib/charts/chartSignalRendering';
+    import type {SignalLabelInfo} from '$lib/components/charts/signalLabel';
+    import {buildOverlaySignalInfoMap} from '$lib/components/charts/signalLabel';
+    import {ensureSignalFxPairs, fxPairSlugsOf} from '$lib/features/signals/comparisonSeries';
+    import {buildFxPairComparisonQuery, fxPairComparisonViews} from '$lib/features/signals/crossTypeCalendar';
+    import {askMissing, forgetCalendarConversions, splitHeldComparedPairs} from '$lib/features/signals/calendarReturnAnswers';
+    import {
+        applyComparisonAssetsData,
+        buildComparisonSyncRange,
+        clearComparisonAssetsData,
+        earliestComparisonDate,
+        type ComparisonAssetsLoadResult,
+        collectConfiguredComparisonFxSlugs,
+        comparisonAnswerGenerations,
+        comparisonAnswerIsCacheable,
+        comparisonAnswerKey,
+        loadComparisonAssetsData,
+    } from '$lib/features/signals/loadComparisonData';
+    import {
+        buildChartRequestBody,
+        calendarComparisonFingerprint as chartCalendarComparisonFingerprint,
+        calendarDataFingerprint as chartCalendarDataFingerprint,
+        calendarPeerAssetIds,
+        calendarReturnRequests,
+        chartCurrencies,
+        fxPairTargetsOf,
+        heldPointsToChartPoints,
+        priceComparisonLoadFingerprint as chartPriceComparisonLoadFingerprint,
+        priceComparisonRuntimeIsAuthoritative as chartPriceComparisonRuntimeIsAuthoritative,
+    } from '$lib/features/assets/detail/assetDetailChartRequest';
+    import {comparisonAssetIds as comparisonPeerAssetIds, detailPageSignalSources, parseBackendSignalResults, signalDataContextFingerprint} from '$lib/features/signals/chartPageSignals';
+    import {renderBackendResults, renderCalendarPairComparisons, renderLocalSignals, type SignalDataSources} from '$lib/features/signals/chartSignalRendering';
     import {getStart, getEnd, setDateRange, resolveDateSentinel, isMaxSentinel} from '$lib/stores/dateRangeStore.svelte';
     import {buildAssetSyncToast, buildFxSyncToast} from '$lib/utils/sync/syncToastHelpers';
     import {COLORS} from '$lib/components/charts/lineChartHelpers';
     import {collectConfigurableSecondaryAxes} from '$lib/components/charts/chartCoreHelpers';
     import {percentageAxisLabel, priceAxisLabel, secondaryAxisLabel} from '$lib/components/charts/axisLabelHelpers';
-    import {formatSignalProblem} from '$lib/components/charts/chartSignalsHelpers';
-    import {CALENDAR_RETURN_INSTANCE_ID, CALENDAR_RETURN_SIGNAL_CODE, emptyCalendarReturnView, extractCalendarReturnView, extractCalendarReturnViewsByAsset, isCalendarReturnSignalResult, type CalendarReturnView, type CalendarReturnViewState} from '$lib/components/charts/priceChartHelpers';
-    import {assetChartAnswerForCache, assetChartAnswerKey, calendarComparisonFxFailuresFromResponse, calendarComparisonProblemsFromResponse, parseAssetPriceQueryWithSignalIsolation, preserveFactualCalendarPeersForCurrentUnavailable} from '$lib/components/assets/detail/assetDetailPriceQuery';
+    import {formatSignalProblem} from '$lib/features/signals/components/chartSignalsHelpers';
+    import {CALENDAR_RETURN_INSTANCE_ID, CALENDAR_RETURN_SIGNAL_CODE, emptyCalendarReturnView, extractCalendarReturnView, extractCalendarReturnViewsByAsset, isCalendarReturnSignalResult, type CalendarReturnView, type CalendarReturnViewState} from '$lib/features/signals/calendarReturn';
+    import {assetChartAnswerForCache, assetChartAnswerKey, calendarComparisonFxFailuresFromResponse, calendarComparisonProblemsFromResponse, parseAssetPriceQueryWithSignalIsolation, preserveFactualCalendarPeersForCurrentUnavailable} from '$lib/features/assets/detail/assetDetailPriceQuery';
     import {assetChartAnswers, clearAssetPageAnswers, comparisonSeriesAnswers} from '$lib/stores/signalResultCache';
-    import {mergeChartPointsIncremental} from '$lib/components/assets/detail/assetDetailChartPoints';
-    import {AssetDetailLive} from '$lib/components/assets/detail/assetDetailLive.svelte';
-    import {buildAssetDetailIssues, buildRequiredFxPairs, type AssetDetailIssuesInput, type RequiredFxPairInfo, type RequiredFxPairsInput} from '$lib/components/assets/detail/assetDetailFxRequirements';
-    import {displayCurrencyAfterFxPairCreated, fxPairCreateDefaults} from '$lib/components/assets/detail/assetDetailFxPair';
+    import {mergeChartPointsIncremental} from '$lib/features/assets/detail/assetDetailChartPoints';
+    import {AssetDetailLive} from '$lib/features/assets/detail/assetDetailLive.svelte';
+    import {buildAssetDetailIssues, buildRequiredFxPairs, type AssetDetailIssuesInput, type RequiredFxPairInfo, type RequiredFxPairsInput} from '$lib/features/assets/detail/assetDetailFxRequirements';
+    import {displayCurrencyAfterFxPairCreated, fxPairCreateDefaults} from '$lib/features/assets/detail/assetDetailFxPair';
     import {CALENDAR_RETURN_PRESETS, DEFAULT_CALENDAR_RETURN_WINDOW, calendarReturnRangeDays, calendarReturnWindowDays, type CalendarReturnPresetKey, type CalendarReturnWindowSelection, type CalendarReturnWindowUnit} from '$lib/components/charts/calendarReturnWindow';
-    import {prepareAiExport, type PreparedAiExport} from '$lib/features/ai-export/aiExportClipboard';
+    import {prepareAiExport, type AiExportStep, type PreparedAiExport} from '$lib/features/ai-export/aiExportClipboard';
     import type {AiExportOptionsSelection} from '$lib/features/ai-export/aiExportOptions';
     import {aiExportCatalogLoader, emptyAiExportCompatibility, type AiExportCatalogCompatibilityResult} from '$lib/features/ai-export/catalog/compatibility';
     import {buildAiExportMenuLabels, getAiExportSuccessMessages} from '$lib/features/ai-export/ui';
-    import {signalCatalogStore} from '$lib/stores/signalCatalogStore.svelte';
+    import {signalCatalogStore} from '$lib/features/signals/signalCatalogStore.svelte';
     import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
     import type {FxPairCreatedDetail, FxPairSyncCompleteDetail} from '$lib/services/fxCreationSync';
     import {buildTransactionsFiltersUrl} from '$lib/features/transactions/filterState';
-    import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
+    import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
 
     const DISABLED_AI_EXPORT_COMPATIBILITY = emptyAiExportCompatibility();
@@ -129,13 +179,9 @@
         pageAlive = false;
     });
 
-    const ASSET_DETAIL_TAB_IDS = ['overview', 'risk'] as const;
+    const ASSET_DETAIL_TAB_IDS = ['overview', 'profile', 'risk'] as const;
     type AssetDetailTabId = (typeof ASSET_DETAIL_TAB_IDS)[number];
     let activeTab = $state<AssetDetailTabId>('overview');
-    let assetDetailTabs = $derived([
-        {id: 'overview', label: $t('risk.assetDetail.overviewTab'), icon: ChartLine, testId: 'asset-detail-tab-overview'},
-        {id: 'risk', label: $t('risk.assetDetail.riskScenariosTab'), icon: Shield, testId: 'asset-detail-tab-risk', guideAnchor: 'asset.detail.risk'},
-    ]);
 
     $effect(() => {
         activeTab = getResolvedTabParam($page.url.searchParams, ASSET_DETAIL_TAB_IDS, 'overview');
@@ -149,6 +195,24 @@
     let providerAssignment = $state<ProviderAssignmentFlat | null>(null);
     // Unknown is not "manual": until the assignment request settles, Sync is merely disabled.
     let providerAssignmentLoaded = $state(false);
+    /** How many enrichers the asset has; null until known (the dot waits for it). */
+    let assetEnricherCount = $state<number | null>(null);
+    /** The asset's enrichers as `GET /assets` answers them: the asset window edits them (plan 68, E8a). */
+    let assetEnrichers = $state<{config: Record<string, any>; state: Record<string, any>; page_urls: Record<string, string>} | null>(null);
+    /** The asset's enrichers as the «Profilo» tab and «Riallinea» read them: how many and the last read; `null` not known yet. */
+    const profileEnrichers = $derived(assetEnricherCount === null ? null : {count: assetEnricherCount, lastRead: assetEnrichers ? assetLastRead(assetEnrichers.config, assetEnrichers.state) : null});
+    /** Bumped after anything that writes the profile: the «Profilo» tab reads again. */
+    let profileRefreshKey = $state(0);
+    /** «Modifica i dati» of the «Profilo» tab (plan 68, E9b2): the profile window in save mode. */
+    let profileEditOpen = $state(false);
+    /** The voice whose «Storia del dato» is open (plan 68, E6b); null when closed. */
+    let profileHistoryKey = $state<string | null>(null);
+    // The dots (plan 68, E3): «Panoramica» without a price provider, «Profilo» without an enricher — both once known.
+    let assetDetailTabs = $derived([
+        {id: 'overview', label: $t('risk.assetDetail.overviewTab'), icon: ChartLine, testId: 'asset-detail-tab-overview', dot: providerAssignmentLoaded && providerAssignment === null ? {label: $t('risk.assetDetail.overviewNoPriceProvider')} : undefined},
+        {id: 'profile', label: $t('risk.assetDetail.profileTab'), icon: IdCard, testId: 'asset-detail-tab-profile', guideAnchor: 'asset.detail.profile', dot: assetEnricherCount === 0 ? {label: $t('risk.assetDetail.profileNoEnrichers')} : undefined},
+        {id: 'risk', label: $t('risk.assetDetail.riskScenariosTab'), icon: Shield, testId: 'asset-detail-tab-risk', guideAnchor: 'asset.detail.risk'},
+    ]);
     let chartData: any[] = $state([]);
     let events: any[] = $state([]);
     let comparisonEvents = $state<Map<number, any[]>>(new Map());
@@ -246,7 +310,12 @@
     let showCalendarMeasures = $state(false);
     let showSignals = $state(false);
     let showDataEditor = $state(false);
-    let showMetadata = $state(false);
+    // The editor toggle is the guide's anchor of its step: a `Button` takes no action, so its element is bound and
+    // registered here (the target is the button itself, with its test id).
+    let editDataButton = $state<HTMLElement | undefined>(undefined);
+    $effect(() => {
+        if (editDataButton) return guideAnchors.register('asset.detail.editor', editDataButton);
+    });
 
     // Filter bar layout is now owned by PageToolbar (shared with dashboard/broker-detail/assets
     // list) — layoutMode is bound out (see bind:layoutMode below) for the one usage elsewhere on
@@ -310,19 +379,81 @@
         }));
     });
     let editModalOpen = $state(false);
+    /** This opening of the asset window starts with the enrichers' window on top (the «Profilo» tab's «Configura», E6c). */
+    let editModalEnrichers = $state(false);
 
     // Edit data — computed on-demand when modal opens (NOT $derived, to avoid effect loops)
     let editDataForModal = $state<ReturnType<typeof buildEditData>>(null);
+
+    let assetEditOpening = false;
+
+    /**
+     * Open the asset window; `withEnrichers` for this opening only, so every other way in opens it plain. Its save sends
+     * every field back, so the asset's row is asked to the server first, never taken from the session catalogue.
+     */
+    async function openAssetEdit(withEnrichers = false): Promise<void> {
+        if (assetEditOpening) return;
+        assetEditOpening = true;
+        const assetId = data.assetId;
+        const session = getClientSessionGeneration();
+        const current = () => pageAlive && data.assetId === assetId && isClientSessionCurrent(session);
+        try {
+            markAssetCatalogueStale();
+            const found = await applyCatalogueRow();
+            if (!current()) return;
+            if (!found) {
+                toasts.error($t('assetDetail.notFound', {values: {id: String(assetId)}}));
+                return;
+            }
+        } catch (e) {
+            if (current()) toasts.error(extractErrorMessage(e, $t('common.errorOccurred')));
+            return;
+        } finally {
+            assetEditOpening = false;
+        }
+        editDataForModal = buildEditData();
+        editModalEnrichers = withEnrichers;
+        editModalOpen = true;
+    }
+
+    // 87 B6: opening the page on an asset, or moving to another one, forgets that asset's profile reads — a profile
+    // written while the user was elsewhere (weekly read, read after a save, merge, another browser tab) is read again
+    forgetProfileOnVisit(() => data.assetId);
+
+    /** A read of this asset's enrichers ended: the «Profilo» tab, and the last read, follow (87 B4, B7). */
+    async function afterProfileRead(assetIds: number[]) {
+        if (!assetIds.includes(data.assetId)) return;
+        profileRefreshKey += 1;
+        await loadAssetEnrichers();
+    }
+
+    // The one «Riallinea» of the app (87 B7): the read after a save, started here or on the Asset page, ends here too
+    $effect(() => onRealigned((id) => afterProfileRead([id])));
+
+    /**
+     * «Riallinea» of the header on the «Profilo» tab (87 B4, B7, RA-1): its window, with the «Arricchitori» section,
+     * reads on «Avvia». One run per asset, kept while the page lives: a read left going on one asset never blocks the next,
+     * and a click while it reads opens the window on it again.
+     */
+    const realignRuns = new Map<number, ProfileBulkRefresh>();
+    function realignRunOf(assetId: number): ProfileBulkRefresh {
+        let run = realignRuns.get(assetId);
+        if (!run) {
+            run = createProfileBulkRefresh({after: afterProfileRead});
+            realignRuns.set(assetId, run);
+        }
+        return run;
+    }
+    const realignRun = $derived(realignRunOf(data.assetId));
+    let realignOpen = $state(false);
 
     // Cross-domain data for signals
     let allConfiguredFxSlugs: string[] = $state([]);
     let allAssets: Array<{id: number; display_name: string; icon_url?: string | null; asset_type?: string | null; currency?: string; is_benchmark?: boolean}> = $state([]);
 
-    // Classification data (loaded when has_metadata)
-    let sectorDistribution: Record<string, number> | null = $state(null);
-    let geographicDistribution: Record<string, number> | null = $state(null);
-    let shortDescription: string | null = $state(null);
-    let classificationLoaded = $state(false);
+    // The asset's enrichers, read once: the «Profilo» dot and the asset window's list. The description, the sectors and
+    // the countries are the profile's (plan 68, E9): the asset window reads them from there
+    let enrichersLoaded = $state(false);
 
     // AI export (page toolbar) — dropdown open/position handled internally by AiExportMenu
     let assetAiExportCompatibility = $state<AiExportCatalogCompatibilityResult>(DISABLED_AI_EXPORT_COMPATIBILITY);
@@ -484,10 +615,6 @@
     let assetProviderName = $derived.by(() => {
         void $assetProvidersVersion;
         return assetInfo?.provider_code ? getAssetProviderName(assetInfo.provider_code) : '';
-    });
-    let assignmentProviderName = $derived.by(() => {
-        void $assetProvidersVersion;
-        return providerAssignment?.provider_code ? getAssetProviderName(providerAssignment.provider_code) : '';
     });
     let isManualOnly = $derived(providerAssignmentLoaded && !providerAssignment);
     let isInactive = $derived(assetInfo?.active === false);
@@ -708,19 +835,17 @@
         }
     }
 
-    let identifiersList = $derived.by((): [string, string][] => {
+    /** The asset's typed identifiers other than the ISIN and the ticker, which the «Profilo» tab shows on their own rows. */
+    let otherIdentifiers = $derived.by((): [string, string][] => {
         if (!assetInfo) return [];
-        return buildIdentifiersList(assetInfo as Record<string, unknown>);
+        return buildIdentifiersList({...(assetInfo as Record<string, unknown>), identifier_isin: null, identifier_ticker: null, identifier_other: null});
     });
+    /** The free identifiers (type `OTHER`): one row of chips on the «Profilo» tab (81 U26b). */
+    let freeIdentifiers = $derived(assetInfo ? softIdentifiers(assetInfo as Record<string, unknown>) : []);
 
     let signalDefinitionsByType = $derived(new Map(signalDefinitions.map((definition) => [definition.type, definition])));
 
     let backendOverlaySignals: RenderedSignal[] = $derived(renderBackendResults(signals, signalInstanceResults, signalDefinitionsByType, lineData, viewMode, (key) => $t(key)));
-
-    let rollingRiskSignals = $derived.by(() => {
-        const riskConfigIds = new Set(signals.filter((config) => signalDefinitionsByType.get(config.signalType)?.indicatorGroup === 'risk').map((config) => config.id));
-        return backendOverlaySignals.filter((signal) => riskConfigIds.has(signal.id.split(':')[0]));
-    });
 
     // Overlay signals: the saved local signals, drawn by the one renderer with the page's data (Y-42), then the backend results.
     // A comparison reads the series its load wrote into its config; an asset that is gone is named by the signal's own
@@ -1027,41 +1152,19 @@
     }
 
     function calendarComparisonFingerprint(configs: SignalConfig[]): string {
-        return JSON.stringify(comparisonAssetIds(configs));
+        return chartCalendarComparisonFingerprint(configs, data.assetId);
     }
 
     function calendarDataFingerprint(configs: SignalConfig[], windowDays = calendarWindowDays): string {
-        return JSON.stringify({
-            assetId: data.assetId,
-            start: urlDateStart,
-            end: urlDateEnd,
-            targetCurrency: displayCurrency || assetInfo?.currency || '',
-            windowDays,
-            peers: comparisonAssetIds(configs),
-        });
+        return chartCalendarDataFingerprint(configs, {assetId: data.assetId, urlDateStart, urlDateEnd, displayCurrency, nativeCurrency: assetInfo?.currency ?? '', windowDays});
     }
 
     function priceComparisonLoadFingerprint(configs: SignalConfig[]): string {
-        return JSON.stringify({
-            peers: configs
-                .filter((config) => config.signalType === 'asset-comparison')
-                .map((config) => ({configId: config.id, assetId: Number(config.params.assetId)}))
-                .filter((peer) => Number.isSafeInteger(peer.assetId) && peer.assetId > 0 && peer.assetId !== data.assetId)
-                .sort((left, right) => left.configId.localeCompare(right.configId)),
-            start: comparisonStart,
-            end: dateEnd,
-            targetCurrency: displayCurrency || '',
-        });
+        return chartPriceComparisonLoadFingerprint(configs, {assetId: data.assetId, comparisonStart, dateEnd, displayCurrency});
     }
 
     function priceComparisonRuntimeIsAuthoritative(configs: SignalConfig[]): boolean {
-        return configs
-            .filter((config) => config.signalType === 'asset-comparison')
-            .filter((config) => {
-                const assetId = Number(config.params.assetId);
-                return Number.isSafeInteger(assetId) && assetId > 0 && assetId !== data.assetId;
-            })
-            .every((config) => Object.hasOwn(config.params, '_conversionFailed') && comparisonEvents.has(Number(config.params.assetId)));
+        return chartPriceComparisonRuntimeIsAuthoritative(configs, data.assetId, (peerId) => comparisonEvents.has(peerId));
     }
 
     async function retryBackendSignals() {
@@ -1109,10 +1212,9 @@
         comparisonEvents = new Map();
         live.resetPrice();
         seriesRangeDeltaRefresh++;
-        sectorDistribution = null;
-        geographicDistribution = null;
-        shortDescription = null;
-        classificationLoaded = false;
+        enrichersLoaded = false;
+        assetEnricherCount = null;
+        assetEnrichers = null;
         providerIconUrl = null;
 
         await Promise.all([ensureCurrenciesLoaded(get(currentLanguage)), ensureAssetProvidersCached(), loadAssetInfo(), loadProviderAssignment(), loadAssetSignalDefinitions(), loadFxPairSlugs(), loadAssetList()]);
@@ -1122,12 +1224,9 @@
         if (info?.provider_code) {
             providerIconUrl = getAssetProviderIconUrl(info.provider_code);
         }
-        // Load classification data if available
-        if (info?.has_metadata) {
-            await loadClassificationData();
-        } else {
-            classificationLoaded = true;
-        }
+        // Classification and enrichers: always read, the «Profilo» tab's dot needs the enrichers of an asset without
+        // classification too (plan 68, E3)
+        await loadAssetEnrichers();
         // Load comparison asset data after initial data is ready
         await maybeLoadComparison();
         await loadSignalFxPairs();
@@ -1229,19 +1328,31 @@
     // Data Loading
     // =========================================================================
 
+    /**
+     * The asset's row from the session catalogue, put on the page. False when the catalogue has no such asset, or when
+     * the page moved on while it was read. Throws when the catalogue cannot be read.
+     */
+    async function applyCatalogueRow(): Promise<boolean> {
+        const assetId = data.assetId;
+        const session = getClientSessionGeneration();
+        // The whole catalogue, inactive assets included: an expired or delisted instrument is filed as inactive and
+        // must still be able to open its own detail page.
+        const row = await loadCatalogueAsset(assetId);
+        if (!row || data.assetId !== assetId || !isClientSessionCurrent(session)) return false;
+        const next = {...row} as unknown as AssetDetail;
+        // The same row again is left alone: what reads the asset on screen has nothing to redo.
+        if (JSON.stringify(next) !== JSON.stringify(assetInfo)) assetInfo = next;
+        if (!displayCurrency) displayCurrency = next.currency;
+        return true;
+    }
+
     async function loadAssetInfo() {
+        const assetId = data.assetId;
+        const session = getClientSessionGeneration();
         try {
-            // Tri-state `active` omitted on purpose: an expired or delisted instrument is
-            // filed as inactive and must still be able to open its own detail page.
-            const response = await zodiosApi.list_assets_api_v1_assets_query_get({queries: {}});
-            const items = response as any[];
-            const asset = items.find((a: any) => a.id === data.assetId);
-            if (asset) {
-                assetInfo = asset as AssetDetail;
-                if (!displayCurrency) displayCurrency = asset.currency;
-            } else {
-                error = catalogueError('assetDetail.notFound');
-            }
+            const found = await applyCatalogueRow();
+            // «Not found» only for the asset and the account still on the page: a session change empties the catalogue.
+            if (!found && data.assetId === assetId && isClientSessionCurrent(session)) error = catalogueError('assetDetail.notFound');
         } catch (e: any) {
             console.error('Failed to load asset info:', e);
             error = e?.message || catalogueError('assetDetail.loadFailed');
@@ -1310,11 +1421,6 @@
      * `silent`: the reload after a price catch-up (Y5-1) — the chart and the signals on screen stay as they are, and nothing
      * says the page is busy (no `loading`, no calendar `loading`, no `signalsLoading`): it is not a load the user asked for.
      */
-    /** The `fx-pair` signals of `configs` as the FX page reads them: the pair, and whether the signal shows it inverted. */
-    function fxPairTargetsOf(configs: readonly SignalConfig[]): Array<{configId: string; pairSlug: string; inverted: boolean}> {
-        return configs.filter((config) => config.signalType === 'fx-pair' && config.params.pairSlug).map((config) => ({configId: config.id, pairSlug: String(config.params.pairSlug), inverted: Boolean(config.params._inverted)}));
-    }
-
     /**
      * FB-11: the rolling return of the FX pairs the `fx-pair` signals compare, asked of `POST /fx/currencies/convert` over the
      * period on screen and the window (`buildFxPairComparisonQuery`). Independent of the asset's own request: it never throws
@@ -1330,14 +1436,17 @@
             calendarPairViews = new Map();
             return;
         }
+        // What the session already holds is drawn at once; only the rest is asked.
+        const split = splitHeldComparedPairs(entries, (entry) => entry.request);
+        const viewsOf = (answers: ReadonlyArray<{entries: readonly (typeof entries)[number][]; answer: unknown}>) => new Map(answers.flatMap((part) => [...fxPairComparisonViews(part.answer, part.entries)]));
         try {
-            const response = await zodiosApi.convert_currency_bulk_api_v1_fx_currencies_convert_post(entries.map((entry) => entry.request));
+            const answers = await askMissing(split, (missing) => zodiosApi.convert_currency_bulk_api_v1_fx_currencies_convert_post(missing.map((entry) => entry.request)), current);
             if (!current()) return;
-            calendarPairViews = fxPairComparisonViews(response, entries);
+            calendarPairViews = viewsOf(answers);
         } catch (e) {
             if (!current()) return;
             console.error('Failed to load the rolling return of the compared FX pairs:', e);
-            calendarPairViews = new Map(entries.map((entry) => [entry.configId, emptyCalendarReturnView('error')]));
+            calendarPairViews = new Map([...viewsOf(split.held), ...split.missing.map((entry) => [entry.configId, emptyCalendarReturnView('error')] as const)]);
         }
     }
 
@@ -1360,8 +1469,7 @@
         const requestedEnd = dateEnd;
         const requestedDisplayCurrency = displayCurrency;
         const requestedNativeCurrency = assetInfo?.currency ?? '';
-        const effectiveCurrency = displayCurrency && assetInfo?.currency && displayCurrency !== assetInfo.currency ? displayCurrency : (assetInfo?.currency ?? '');
-        const targetCurrency = displayCurrency && assetInfo?.currency && displayCurrency !== assetInfo.currency ? displayCurrency : undefined;
+        const {effectiveCurrency, targetCurrency} = chartCurrencies(displayCurrency, assetInfo?.currency ?? '');
         const wantsCalendarReturn = primaryMode === 'calendar-return';
         if (wantsCalendarReturn) void loadCalendarPairComparisons(requestedSignalConfigs);
         const backendSignalConfigs = wantsCalendarReturn ? [] : requestedSignalConfigs;
@@ -1376,42 +1484,12 @@
         const requestedCalendarFingerprint = wantsCalendarReturn ? calendarDataFingerprint(requestedSignalConfigs, requestedCalendarWindow) : null;
         const retainCurrentCalendarDiagnostics = requestedCalendarFingerprint !== null && calendarSnapshotFingerprint === requestedCalendarFingerprint;
         const calendarRequestIsCurrent = () => requestedCalendarFingerprint !== null && dataRequestIsCurrent() && primaryMode === 'calendar-return' && calendarDataFingerprint(signals, calendarWindowDays) === requestedCalendarFingerprint;
-        const calendarRequests = wantsCalendarReturn
-            ? [
-                  {
-                      instance_id: CALENDAR_RETURN_INSTANCE_ID,
-                      signal_code: CALENDAR_RETURN_SIGNAL_CODE,
-                      params: {window_days: requestedCalendarWindow},
-                  },
-              ]
-            : [];
-        const calendarComparisonAssetIds = wantsCalendarReturn
-            ? [
-                  ...new Set(
-                      requestedSignalConfigs
-                          .filter((config) => config.signalType === 'asset-comparison')
-                          .map((config) => Number(config.params.assetId))
-                          .filter((assetId) => assetId > 0 && assetId !== requestedAssetId),
-                  ),
-              ]
-            : [];
+        const calendarRequests = wantsCalendarReturn ? calendarReturnRequests(requestedCalendarWindow) : [];
+        const calendarComparisonAssetIds = wantsCalendarReturn ? calendarPeerAssetIds(requestedSignalConfigs, requestedAssetId) : [];
         let pricesFromCache = false;
         // A store a catch-up marked stale that still holds points for the range (Y5-1, D3): they go on screen at once and the
         // prices are asked in background, with no loading state.
         let staleShown = false;
-        const chartPointsOf = (held: ReturnType<ReturnType<typeof getAssetPriceStore>['getRange']>['data']) =>
-            held.map((p) => ({
-                date: p.date,
-                close: p.close,
-                open: p.open,
-                high: p.high,
-                low: p.low,
-                volume: p.volume,
-                currency: p.currency,
-                original_close: p.originalClose,
-                backward_fill_info: p.backwardFillInfo ? {days_back: p.backwardFillInfo.daysBack} : null,
-            }));
-
         // FB-7b: «All» still pending, its first day unknown: the series is asked from the sentinel `min` (the server answers the asset's
         // first stored day, whatever its year) and never from a made-up start; the store cannot answer a start it does not know
         const askedFromMin = isMaxPending;
@@ -1426,7 +1504,7 @@
                     staleShown = true;
                     // A silent reload of the range already on screen leaves the chart alone; a return to the page, or another range, shows them.
                     if (!silent || chartData.length === 0) {
-                        chartData = chartPointsOf(held);
+                        chartData = heldPointsToChartPoints(held);
                         error = null;
                     }
                 }
@@ -1434,7 +1512,7 @@
             if (gaps.length === 0) {
                 // Cache hit — update chart data without loading spinner
                 const cached = store.getRange(dateStart, dateEnd).data;
-                chartData = chartPointsOf(cached);
+                chartData = heldPointsToChartPoints(cached);
                 if (chartData.length === 0 && !error) {
                     error = catalogueError('assetDetail.noData');
                 } else {
@@ -1451,25 +1529,18 @@
             }
         }
 
-        const requestBody: AssetPriceBulkQueryBody = [
-            {
-                asset_id: data.assetId,
-                date_range: {start: askedFromMin ? ('min' as const) : dateStart, end: dateEnd},
-                include_price: !pricesFromCache,
-                include_events: true,
-                target_currency: targetCurrency,
-                signals: [...requestPlan.requests, ...calendarRequests],
-            },
-            ...calendarComparisonAssetIds.map((assetId) => ({
-                asset_id: assetId,
-                // every item of the bulk shares the main one's range: the peer's own first day, when the main one asks from `min`
-                date_range: {start: askedFromMin ? ('min' as const) : dateStart, end: dateEnd},
-                include_price: false,
-                include_events: true,
-                target_currency: effectiveCurrency || undefined,
-                signals: calendarRequests,
-            })),
-        ];
+        const requestBody: AssetPriceBulkQueryBody = buildChartRequestBody({
+            assetId: data.assetId,
+            askedFromMin,
+            dateStart,
+            dateEnd,
+            includePrice: !pricesFromCache,
+            targetCurrency,
+            effectiveCurrency,
+            signals: [...requestPlan.requests, ...calendarRequests],
+            calendarRequests,
+            peerAssetIds: calendarComparisonAssetIds,
+        }) as AssetPriceBulkQueryBody;
         // N64: the same request, answered over the same price data (the generations of this asset's store and of each
         // peer's, read now), comes back from the signal cache with its events: no request, no spinner, no token (Q1).
         // Any invalidation of those stores — Refresh, a sync, a save, a catch-up marking them stale (Q2) — misses.
@@ -1601,7 +1672,7 @@
         const current = () => pageAlive && data.assetId === requestedAssetId && isClientSessionCurrent(sessionGeneration);
         if (!current()) return;
         try {
-            const response = await zodiosApi.list_routes_api_v1_fx_providers_routes_get();
+            const response = await fetchFxRoutes();
             if (!current()) return;
             const items = response.items ?? [];
             const slugSet = new Set<string>();
@@ -1620,8 +1691,8 @@
 
     async function loadAssetList() {
         try {
-            const response = await zodiosApi.list_assets_api_v1_assets_query_get({queries: {}});
-            allAssets = (response as any[]).map((a: any) => ({
+            const rows = await loadAssetCatalogue();
+            allAssets = rows.map((a) => ({
                 id: a.id,
                 display_name: a.display_name,
                 icon_url: a.icon_url ?? null,
@@ -1634,30 +1705,20 @@
         }
     }
 
-    async function loadClassificationData() {
+    async function loadAssetEnrichers() {
         try {
             const response = await zodiosApi.read_assets_bulk_api_v1_assets_get({
                 queries: {asset_ids: [data.assetId]},
             });
             const items = response as any[];
-            if (items.length > 0 && items[0].classification_params) {
-                const cp = items[0].classification_params;
-                sectorDistribution = cp.sector_area?.distribution ?? null;
-                geographicDistribution = cp.geographic_area?.distribution ?? null;
-                shortDescription = cp.short_description ?? null;
-            } else {
-                // No classification data — reset to null (prevents stale data from previous asset)
-                sectorDistribution = null;
-                geographicDistribution = null;
-                shortDescription = null;
-            }
+            // The asset's enrichers (its bindings, plan 68 B3): the «Profilo» tab's dot, and the asset window's list (E8a)
+            // 82 ENR-LINK: `page_urls`, the page of each enricher on its source, for the sources' list at the foot of the tab
+            assetEnrichers = items.length > 0 && items[0].enrichers ? {config: items[0].enrichers.config ?? {}, state: items[0].enrichers.state ?? {}, page_urls: items[0].enrichers.page_urls ?? {}} : null;
+            assetEnricherCount = items.length > 0 ? Object.keys(items[0].enrichers?.config ?? {}).length : null;
         } catch (e) {
-            console.error('Failed to load classification data:', e);
-            sectorDistribution = null;
-            geographicDistribution = null;
-            shortDescription = null;
+            console.error('Failed to load the asset enrichers:', e);
         } finally {
-            classificationLoaded = true;
+            enrichersLoaded = true;
         }
     }
 
@@ -1762,6 +1823,30 @@
         overlayDataVersion++;
     }
 
+    /**
+     * RN-21 «A» (the consultant, 18/11/2026): a signal bound to the reader's risk-free rate (`x-control: "risk_free_rate"`) is
+     * asked with the rate when the request is built, so when the reader changes the rate while the page is open (the Risk
+     * tab's field) the chart asks its signals again; a rate set on another page is read at the next mount. The answer cache
+     * is keyed on the request, so the new rate misses it and reaches the server; a chart with no such signal asks nothing.
+     * A session change (logout, another account) also changes the value read, but it is not the reader's choice and the
+     * page is leaving: it asks nothing then.
+     */
+    let chartRiskFreePercent = untrack(() => riskFreeRate.percent);
+    let chartRiskFreeSession = getClientSessionGeneration();
+    $effect(() => {
+        const percent = riskFreeRate.percent;
+        if (percent === chartRiskFreePercent) return;
+        chartRiskFreePercent = percent;
+        const session = getClientSessionGeneration();
+        if (session !== chartRiskFreeSession) {
+            chartRiskFreeSession = session;
+            return;
+        }
+        untrack(() => {
+            if (pageAlive && readsRiskFreeRate(signals, signalDefinitions)) void trackChartLoad('asset-risk-free-rate');
+        });
+    });
+
     /** N64 (Q1): the chart load under the page's busy token only when it asks the server; one the caches answer runs without. */
     function trackChartLoad(label: string, requestedSignalConfigs: SignalConfig[] = signals): Promise<void> {
         const running = loadChartData(false, requestedSignalConfigs);
@@ -1810,19 +1895,22 @@
         }
     }
 
-    function handleAssetAiExport(options: AiExportOptionsSelection): Promise<PreparedAiExport> {
+    function handleAssetAiExport(options: AiExportOptionsSelection, onstep: (step: AiExportStep) => void): Promise<PreparedAiExport> {
         if (!assetInfo) return Promise.reject(new Error('Asset is not loaded'));
-        return prepareAiExport({
-            context: {
-                domain: 'asset',
-                assetId: data.assetId,
-                snapshotAsOf: dateEnd,
-                targetCurrency: displayCurrency || assetInfo.currency,
+        return prepareAiExport(
+            {
+                context: {
+                    domain: 'asset',
+                    assetId: data.assetId,
+                    snapshotAsOf: dateEnd,
+                    targetCurrency: displayCurrency || assetInfo.currency,
+                },
+                options,
+                compatibility: assetAiExportCompatibility,
+                translate: (key) => $t(key),
             },
-            options,
-            compatibility: assetAiExportCompatibility,
-            translate: (key) => $t(key),
-        });
+            {onstep},
+        );
     }
 
     function handleAssetAiExportCopied(result: PreparedAiExport) {
@@ -1841,8 +1929,12 @@
         const requestedSignals = signals;
         const requestedSignalDataFingerprint = signalDataContextFingerprint(requestedSignals);
         invalidateAssetPriceStore(requestedAssetId);
-        // N64: Refresh asks everything again — the signal answers too, the comparisons' calendar returns included.
+        // B-8 (87 B4): Refresh reads the profile again too — the «Profilo» tab and its panels follow the key
+        invalidateAssetProfile(requestedAssetId);
+        profileRefreshKey += 1;
+        // N64: Refresh asks everything again — the signal answers too, the comparisons' calendar returns included, and the compared pairs'.
         clearAssetPageAnswers();
+        forgetCalendarConversions();
         rearmMaxPendingBeforeReload();
         const requestedUrlStart = urlDateStart;
         const requestedUrlEnd = urlDateEnd;
@@ -1874,26 +1966,30 @@
         if (current()) riskRefreshVersion += 1;
     }
 
+    /**
+     * The user's «Aggiorna». The catalogue and the configured FX routes have no time limit, so they are asked again too, in
+     * silence: a failed read keeps what the page shows.
+     */
+    async function handleUserRefresh() {
+        markAssetCatalogueStale();
+        invalidateFxRoutes();
+        await Promise.all([handleRefresh(), applyCatalogueRow().catch(() => false), loadAssetList(), loadFxPairSlugs()]);
+    }
+
     async function reloadMetadata() {
         // Mark the classification as stale immediately: `buildEditData()` reads it, so the
         // edit button must stay disabled for the whole reload, not just from the moment the
         // classification fetch starts. Otherwise reopening the modal right after a save
         // prefills it with the pre-save values.
-        classificationLoaded = false;
+        enrichersLoaded = false;
         await Promise.all([loadAssetInfo(), loadProviderAssignment()]);
         // Update provider icon if changed
         if (assetInfo?.provider_code) {
             providerIconUrl = getAssetProviderIconUrl(assetInfo.provider_code);
         }
         // Reload classification data if metadata is available (always refresh after sync)
-        if (assetInfo?.has_metadata) {
-            await loadClassificationData();
-        } else {
-            sectorDistribution = null;
-            geographicDistribution = null;
-            shortDescription = null;
-            classificationLoaded = true;
-        }
+        // Always read: the enrichers count for the «Profilo» tab's dot (plan 68, E3); no classification resets the three
+        await loadAssetEnrichers();
     }
 
     // Page sync modal state
@@ -2010,11 +2106,6 @@
 
     function activeMeasureMode(): boolean {
         return primaryMode === 'price' ? measureMode : calendarMeasureMode;
-    }
-
-    // The measure tool's violet is its identity (categorical, left legacy); only the idle look is on roles. Each branch is its own literal (G3).
-    function measureButtonClass(active: boolean): string {
-        return active ? 'bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400 ring-1 ring-violet-300 dark:ring-violet-700' : 'bg-lf-card/80 text-lf-muted hover:bg-lf-hover hover:text-lf-secondary';
     }
 
     function activeMeasuresOpen(): boolean {
@@ -2141,11 +2232,13 @@
         ]);
         const fxRequest =
             requiredFxSlugs.length > 0
-                ? zodiosApi.sync_rates_api_v1_fx_currencies_sync_post({
-                      pairs: requiredFxSlugs,
-                      start: requestedSyncRange.start,
-                      end: requestedSyncRange.end,
-                  })
+                ? guardedFxSync(requiredFxSlugs, () =>
+                      zodiosApi.sync_rates_api_v1_fx_currencies_sync_post({
+                          pairs: requiredFxSlugs,
+                          start: requestedSyncRange.start,
+                          end: requestedSyncRange.end,
+                      }),
+                  )
                 : Promise.resolve(null);
         const [assetOutcome, fxOutcome] = await Promise.allSettled([assetRequest, fxRequest]);
         // N64: a sync may have changed what a kept signal answer was computed from — this asset, a comparison peer, a
@@ -2229,7 +2322,7 @@
             }
         } else if (!silent) {
             const reason = assetOutcome.reason;
-            toasts.error('Sync failed: ' + (reason instanceof Error ? reason.message : String(reason ?? 'unknown')));
+            toasts.error($t('assets.sync.failedReason', {values: {error: reason instanceof Error ? reason.message : String(reason ?? $t('common.unknownError'))}}));
         }
 
         let fxSyncAccepted = false;
@@ -2250,14 +2343,17 @@
                     try {
                         await ensureFxRangeLoaded(slug, requestedCacheRange.start, requestedCacheRange.end);
                     } catch (error: any) {
-                        if (current() && !silent) toasts.error(`FX sync failed: ${error?.message || 'unknown'}`);
+                        if (current() && !silent) toasts.error($t('assets.sync.fxFailed', {values: {error: error?.message || $t('common.unknownError')}}));
                     }
                     if (!current()) return;
                 }
             }
         } else if (fxOutcome.status === 'rejected' && !silent) {
             const reason = fxOutcome.reason;
-            toasts.error(`FX sync failed: ${reason instanceof Error ? reason.message : String(reason ?? 'unknown')}`);
+            // One sync per pair at a time (81 U35): a pair already syncing is said as that, not as a failure.
+            const busy = asFxSyncBusy(reason);
+            if (busy) toasts.warning(fxSyncBusyText(tr, busy));
+            else toasts.error($t('assets.sync.fxFailed', {values: {error: reason instanceof Error ? reason.message : String(reason ?? $t('common.unknownError'))}}));
         }
 
         if (!current() || (!assetSyncAccepted && !fxSyncAccepted)) return;
@@ -2284,6 +2380,13 @@
     }
 
     async function handleSyncPair(slug: string) {
+        // One sync per pair at a time (81 U35): asked before the generation below is bumped, so a refused press never takes the
+        // ownership of the sync that is running; the reader is told, nothing is sent.
+        const busyNow = fxSyncBusyFor([slug]);
+        if (busyNow) {
+            toasts.warning(fxSyncBusyText(get(t), busyNow));
+            return;
+        }
         const pageAssetId = data.assetId;
         const sessionGeneration = getClientSessionGeneration();
         const requestGeneration = (fxSyncRequestGenerations.get(slug) ?? 0) + 1;
@@ -2309,11 +2412,13 @@
             signalDataContextFingerprint(signals) === requestedSignalDataFingerprint;
         fxSyncing = true;
         try {
-            const syncResponse = await zodiosApi.sync_rates_api_v1_fx_currencies_sync_post({
-                pairs: [slug],
-                start: requestedStart,
-                end: requestedEnd,
-            });
+            const syncResponse = await guardedFxSync([slug], () =>
+                zodiosApi.sync_rates_api_v1_fx_currencies_sync_post({
+                    pairs: [slug],
+                    start: requestedStart,
+                    end: requestedEnd,
+                }),
+            );
             // N64: the rates may have changed under a converted answer, even when this one finds the page moved on.
             clearAssetPageAnswers();
             if (!current()) return;
@@ -2330,7 +2435,7 @@
             try {
                 await ensureFxRangeLoaded(slug, requestedCacheStart, requestedEnd);
             } catch (error: any) {
-                if (current()) toasts.error('FX sync failed: ' + (error?.message || 'unknown'));
+                if (current()) toasts.error($t('assets.sync.fxFailed', {values: {error: error?.message || $t('common.unknownError')}}));
             }
             if (!current()) return;
             overlayDataVersion++;
@@ -2347,7 +2452,12 @@
                 overlayDataVersion++;
             }
         } catch (e: any) {
-            if (current()) toasts.error('FX sync failed: ' + (e?.message || 'unknown'));
+            const busy = asFxSyncBusy(e);
+            // One sync per pair at a time (81 U35): a pair already syncing is said as that, not as a failure.
+            if (current()) {
+                if (busy) toasts.warning(fxSyncBusyText(get(t), busy));
+                else toasts.error($t('assets.sync.fxFailed', {values: {error: e?.message || $t('common.unknownError')}}));
+            }
         } finally {
             if (requestGeneration === activeFxSyncRequests.get(slug)) {
                 activeFxSyncRequests.delete(slug);
@@ -2360,10 +2470,19 @@
         goto(`/fx/${slug}?start=${urlDateStart}&end=${urlDateEnd}`);
     }
 
-    async function handleAssetUpdated() {
+    /**
+     * The asset window saved. A save that wrote enrichers starts their read on the server (87 B5, B-7): «Riallinea» runs
+     * now, joins that read (the source is read once) and stops spinning when it ends, with its notice and the tab read
+     * again. It runs in the background of the reload, never holding it.
+     */
+    async function handleAssetUpdated(detail?: {assetId: number; enrichersSaved: boolean}) {
         editModalOpen = false;
+        if (detail?.enrichersSaved) void profileRealign.run(data.assetId, (key, values) => $t(key, {values}), {afterSave: true});
         const prevCurrency = assetInfo?.currency;
         await reloadMetadata();
+        // The asset window writes the profile too (A4): the «Profilo» tab reads again
+        invalidateAssetProfile(data.assetId);
+        profileRefreshKey += 1;
         // I.6 post-feedback: if the asset currency was changed via the wipe-on-change
         // flow, the previously-selected `displayCurrency` is now stale (still pointing
         // to the OLD asset currency). Reset it to the NEW asset.currency so the chart
@@ -2377,18 +2496,6 @@
 
     function buildEditData() {
         if (!assetInfo) return null;
-        // Build classification_params from loaded data. `short_description` is
-        // included here (bug-fix 2026-04-22): without it the edit modal opens
-        // with an empty "Description" textarea even though the DB has a value,
-        // because the modal reads `data.classification_params.short_description`.
-        const hasClassification = sectorDistribution || geographicDistribution || shortDescription;
-        const classification_params = hasClassification
-            ? {
-                  short_description: shortDescription ?? null,
-                  sector_area: sectorDistribution ? {distribution: sectorDistribution} : null,
-                  geographic_area: geographicDistribution ? {distribution: geographicDistribution} : null,
-              }
-            : null;
         return {
             id: assetInfo.id,
             display_name: assetInfo.display_name,
@@ -2398,7 +2505,6 @@
             quote_base_quantity: assetInfo.quote_base_quantity ?? 1,
             active: assetInfo.active,
             is_benchmark: assetInfo.is_benchmark,
-            classification_params,
             identifier_isin: assetInfo.identifier_isin,
             identifier_ticker: assetInfo.identifier_ticker,
             identifier_cusip: assetInfo.identifier_cusip,
@@ -2412,21 +2518,14 @@
             provider_params: providerAssignment?.provider_params ?? null,
             provider_user_url: assetInfo.user_url ?? '',
             provider_url: providerAssignment?.provider_url ?? null,
+            enrichers: assetEnrichers,
         };
     }
 
     function handleAssetDetailTabChange(tabId: string): void {
         if (!ASSET_DETAIL_TAB_IDS.includes(tabId as AssetDetailTabId)) return;
         activeTab = tabId as AssetDetailTabId;
-        void goto(buildTabUrl($page.url, tabId === 'overview' ? null : tabId), {replaceState: true, noScroll: true});
-    }
-
-    async function openSignalConfiguration(): Promise<void> {
-        setPrimaryMode('price');
-        handleAssetDetailTabChange('overview');
-        showSignals = true;
-        await tick();
-        document.querySelector('[data-testid="asset-detail-signals-toggle"]')?.scrollIntoView({behavior: 'smooth', block: 'start'});
+        void goto(buildTabUrlFromLocation(window.location.href, tabId === 'overview' ? null : tabId), {replaceState: true, noScroll: true});
     }
 </script>
 
@@ -2446,7 +2545,9 @@
     {#if error}
         <div class="bg-lf-warning-soft border border-lf-warning-line rounded-xl p-4 text-sm text-lf-warning-on-soft flex items-center gap-2">
             <span>⚠️</span> <span>{errorMessage}</span>
-            <button class="ml-auto text-xs px-2 py-1 bg-lf-warning-line/50 rounded hover:bg-lf-warning-line" onclick={() => (error = null)}>{$t('common.close')}</button>
+            <span class="ml-auto">
+                <CloseButton size="xs" tint="warning" onclick={() => (error = null)} />
+            </span>
         </div>
     {/if}
 
@@ -2512,11 +2613,8 @@
                 aiExportDisabled={assetAiExportCatalogLoading || assetAiExportCatalogFailed || !assetInfo}
                 onaiexportprepare={handleAssetAiExport}
                 onaiexportcopied={handleAssetAiExportCopied}
-                editDisabled={!assetInfo || !classificationLoaded}
-                onedit={() => {
-                    editDataForModal = buildEditData();
-                    editModalOpen = true;
-                }}
+                editDisabled={!assetInfo || !enrichersLoaded}
+                onedit={() => openAssetEdit()}
                 {syncBlocked}
                 {syncDisabledReason}
                 {syncing}
@@ -2524,7 +2622,15 @@
                 {providerAssignmentLoaded}
                 onsync={handleSync}
                 busy={pageBusy.busy}
-                onrefresh={() => void pageBusy.track('asset-refresh', () => handleRefresh())}
+                onrefresh={() => void pageBusy.track('asset-refresh', () => handleUserRefresh())}
+                realign={activeTab === 'profile'
+                    ? {
+                          enrichers: profileEnrichers,
+                          // The read after a save; the window's own read shows in the window, which a click opens again
+                          running: profileRealign.running(data.assetId),
+                          onrun: () => (realignOpen = true),
+                      }
+                    : null}
             />
         {/snippet}
     </PageToolbar>
@@ -2611,16 +2717,17 @@
                 <!-- Aesthetics panel (ABOVE chart, shown only when gear is active) -->
                 {#if showAesthetics}
                     <div data-testid="asset-detail-aesthetics-panel" class="mb-3 pb-3 border-b border-lf-subtle relative">
-                        <button class="absolute top-0 right-0 p-1 rounded-lg text-lf-muted hover:text-lf-secondary hover:bg-lf-hover transition-colors" onclick={() => (showAesthetics = false)} title={$t('common.close')}>
-                            <X size={16} />
-                        </button>
+                        <div class="absolute top-0 right-0">
+                            <CloseButton size="sm" onclick={() => (showAesthetics = false)} />
+                        </div>
                         <ChartAestheticsSection
                             colorByBaseline={settings.colorByBaseline}
                             areaFill={settings.areaFill}
                             gridLines={settings.gridLines}
                             staleGradient={settings.staleGradient}
                             lineShape={resolveLineShape(settings)}
-                            lineShapeFollowsGlobal={!settings.lineShape && lineShapeFollowsGlobal()} onlineshapechange={handleLineShapeChange}
+                            lineShapeFollowsGlobal={!settings.lineShape && lineShapeFollowsGlobal()}
+                            onlineshapechange={handleLineShapeChange}
                             axisRows={aestheticsAxisRows}
                             onchange={handleAestheticsChange}
                             onaxischange={handleAxisScaleChange}
@@ -2649,9 +2756,12 @@
                     <div class="relative">
                         <!-- Right toolbar -->
                         <div class="absolute top-0 right-0 z-20 flex items-center gap-1.5">
-                            <button
-                                data-testid="asset-detail-measure-btn"
-                                class="p-1.5 rounded-lg transition-colors {measureButtonClass(activeMeasureMode())}"
+                            <Button
+                                label={activeMeasureMode() ? $t('common.exitMeasure') : $t('common.addMeasure')}
+                                icon={Ruler}
+                                display="icon"
+                                size="sm"
+                                pressed={activeMeasureMode()}
                                 onclick={async () => {
                                     if (activeMeasureMode()) {
                                         activeMeasurePanel()?.stopMeasureMode();
@@ -2661,16 +2771,18 @@
                                         activeMeasurePanel()?.startMeasureMode();
                                     }
                                 }}
-                                title={activeMeasureMode() ? $t('common.exitMeasure') : $t('common.addMeasure')}
-                            >
-                                <Ruler size={16} />
-                            </button>
+                                data-testid="asset-detail-measure-btn"
+                            />
                             {#if primaryMode === 'price'}
-                                <!-- colour: closest role, to review: the edit toggle's active amber is a mode accent, not a warning; warning roles keep the hue (alternative: bg-lf-selected text-lf-link) -->
-                                <button
-                                    data-testid="asset-detail-editdata-btn"
-                                    use:guideAnchor={'asset.detail.editor'}
-                                    class="p-1.5 rounded-lg transition-colors {showDataEditor ? 'bg-lf-warning-soft text-lf-warning ring-1 ring-lf-warning-line' : 'bg-lf-card/80 text-lf-muted hover:bg-lf-hover hover:text-lf-secondary'}"
+                                <!-- colour: closest role, to review: the edit toggle's active amber is a mode accent, not a warning; the warning tone keeps the hue (as the editor panel it opens) -->
+                                <Button
+                                    label={showDataEditor ? $t('common.closeEditor') : $t('assetDetail.editData')}
+                                    icon={Pencil}
+                                    display="icon"
+                                    size="sm"
+                                    pressed={showDataEditor}
+                                    tone="warning"
+                                    bind:element={editDataButton}
                                     onclick={() => {
                                         if (showDataEditor) {
                                             showDataEditor = false;
@@ -2689,20 +2801,12 @@
                                             showDataEditor = true;
                                         }
                                     }}
-                                    title={showDataEditor ? $t('common.closeEditor') : $t('assetDetail.editData')}
-                                >
-                                    <Pencil size={16} />
-                                </button>
+                                    data-testid="asset-detail-editdata-btn"
+                                />
                             {/if}
-                            <!-- colour: closest role, to review: the aesthetics toggle's active emerald is a mode accent, not a success; success roles keep the hue (alternative: bg-lf-selected text-lf-link) -->
-                            <button
-                                data-testid="asset-detail-aesthetics-toggle"
-                                class="p-1.5 rounded-lg transition-colors {showAesthetics ? 'bg-lf-success-soft text-lf-success ring-1 ring-lf-success-line' : 'bg-lf-card/80 text-lf-muted hover:bg-lf-hover hover:text-lf-secondary'}"
-                                onclick={() => (showAesthetics = !showAesthetics)}
-                                title={$t('common.aesthetics')}
-                            >
-                                <Settings size={16} />
-                            </button>
+                            <!-- colour: closest role, to review: the aesthetics toggle's active emerald is a mode accent, not a success; the success tone keeps the hue (alternative: bg-lf-selected text-lf-link) -->
+                            <!-- A toggle that also discloses its panel: `aria-expanded` passed through (no ▾ beside an icon), as on the FX page. -->
+                            <Button label={$t('common.aesthetics')} icon={Settings} display="icon" size="sm" pressed={showAesthetics} tone="success" aria-expanded={showAesthetics} onclick={() => (showAesthetics = !showAesthetics)} data-testid="asset-detail-aesthetics-toggle" />
                         </div>
 
                         <PriceChartFull
@@ -2780,8 +2884,10 @@
                         {#if isManualOnly}
                             <p class="text-lf-muted mb-3">{$t('assetDetail.noDataManual')}</p>
                             <div class="flex items-center gap-2 justify-center">
-                                <button
-                                    class="px-4 py-2 text-sm bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-colors"
+                                <Button
+                                    label={$t('fxDetail.insertManually')}
+                                    icon={Pencil}
+                                    variant="primary"
                                     onclick={() => {
                                         savedPanelStates = {aesthetics: showAesthetics, measures: showMeasures, signals: showSignals};
                                         showAesthetics = false;
@@ -2789,38 +2895,20 @@
                                         showSignals = false;
                                         showDataEditor = true;
                                     }}
-                                >
-                                    <Pencil class="inline mr-1" size={14} />
-                                    {$t('fxDetail.insertManually')}
-                                </button>
-                                <button
-                                    class="px-4 py-2 text-sm bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                                    disabled={!assetInfo}
-                                    onclick={() => {
-                                        editDataForModal = buildEditData();
-                                        editModalOpen = true;
-                                    }}
-                                >
-                                    {$t('common.edit')}
-                                </button>
+                                />
+                                <Button label={$t('common.edit')} disabled={!assetInfo} onclick={() => openAssetEdit()} />
                             </div>
                         {:else if isParametric}
                             <p class="text-lf-muted mb-3">{$t('assetDetail.noDataScheduled')}</p>
-                            <button
-                                class="px-4 py-2 text-sm bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                                disabled={!assetInfo}
-                                onclick={() => {
-                                    editDataForModal = buildEditData();
-                                    editModalOpen = true;
-                                }}>{$t('common.edit')}</button
-                            >
+                            <Button label={$t('common.edit')} variant="primary" disabled={!assetInfo} onclick={() => openAssetEdit()} />
                         {:else}
                             <p class="text-lf-muted mb-3">{$t('assetDetail.noData')}</p>
                             <div class="flex items-center gap-2 justify-center">
-                                <button class="px-4 py-2 text-sm bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-colors" onclick={handleSync} disabled={syncing}>{syncing ? $t('common.syncing') : $t('assetDetail.syncPrices')}</button>
+                                <Button label={$t('assetDetail.syncPrices')} variant="primary" onclick={handleSync} />
                                 <!-- I-bis #6 — Add manually: open data editor pre-filtered on Prices tab -->
-                                <button
-                                    class="px-4 py-2 text-sm bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-colors"
+                                <Button
+                                    label={$t('assetDetail.addPricesManually')}
+                                    icon={Pencil}
                                     data-testid="asset-detail-add-prices-manually"
                                     onclick={() => {
                                         savedPanelStates = {aesthetics: showAesthetics, measures: showMeasures, signals: showSignals};
@@ -2829,10 +2917,7 @@
                                         showSignals = false;
                                         showDataEditor = true;
                                     }}
-                                >
-                                    <Pencil class="inline mr-1" size={14} />
-                                    {$t('assetDetail.addPricesManually')}
-                                </button>
+                                />
                             </div>
                         {/if}
                     </div>
@@ -2850,8 +2935,10 @@
                         <Pencil size={15} />
                         {$t('assetDetail.editData')}
                     </span>
-                    <button
-                        class="text-lf-muted hover:text-lf-secondary transition-colors"
+                    <CloseButton
+                        label={$t('common.closeEditor')}
+                        size="sm"
+                        tint="warning"
                         onclick={() => {
                             showDataEditor = false;
                             pendingPreviewSignal = null;
@@ -2862,9 +2949,8 @@
                                 savedPanelStates = null;
                             }
                         }}
-                        title={$t('common.closeEditor')}
-                        data-testid="asset-detail-editor-close">✕</button
-                    >
+                        data-testid="asset-detail-editor-close"
+                    />
                 </div>
                 <p class="px-4 pt-2 text-xs text-lf-warning-on-soft/70">
                     💡 {pageLayoutMode === 'oneColumn' ? $t('dataEditor.editorTipMobile') : $t('dataEditor.editorTipDesktop')}
@@ -2961,43 +3047,45 @@
                 />
             </div>
         </AssetDetailMeasuresSection>
-
-        <!-- ======================================================================= -->
-        <!-- Foldable Panel: Metadata & Classification -->
-        <!-- ======================================================================= -->
+    {:else if activeTab === 'profile'}
         {#if assetInfo}
-            <AssetDetailMetadataPanel
-                bind:open={showMetadata}
-                {shortDescription}
-                {providerExternalUrl}
-                {classificationLoaded}
-                {sectorDistribution}
-                {geographicDistribution}
-                {identifiersList}
-                {providerAssignment}
-                {providerIconUrl}
-                {assignmentProviderName}
-                onedit={() => {
-                    editDataForModal = buildEditData();
-                    editModalOpen = true;
-                }}
+            <AssetProfileTab
+                assetId={data.assetId}
+                assetType={assetInfo.asset_type}
+                period={{start: dateStart, end: dateEnd, all: activePreset === 'MAX'}}
+                isin={assetInfo.identifier_isin ?? null}
+                ticker={assetInfo.identifier_ticker ?? null}
+                {otherIdentifiers}
+                softIdentifiers={freeIdentifiers}
+                refreshKey={profileRefreshKey}
+                onedit={() => (profileEditOpen = true)}
+                onhistory={(key) => (profileHistoryKey = key)}
+                enrichers={profileEnrichers}
+                sources={assetEnrichers}
+                onconfigure={() => openAssetEdit(true)}
             />
+            <AssetProfileEditor bind:open={profileEditOpen} assetId={data.assetId} assetName={assetInfo.display_name} assetType={assetInfo.asset_type ?? null} onsaved={() => (profileRefreshKey += 1)} />
+            <ProfileHistoryModal
+                open={profileHistoryKey !== null}
+                assetId={data.assetId}
+                assetName={assetInfo.display_name}
+                voiceKey={profileHistoryKey}
+                refreshKey={profileRefreshKey}
+                onchanged={() => {
+                    invalidateAssetProfile(data.assetId);
+                    profileRefreshKey += 1;
+                }}
+                onclose={() => (profileHistoryKey = null)}
+            />
+            <ProfileRealignModal open={realignOpen} asset={{id: data.assetId, display_name: assetInfo.display_name, icon_url: assetInfo.icon_url}} refresh={realignRun} onclose={() => (realignOpen = false)} />
+        {:else}
+            <div class="flex min-h-48 items-center justify-center" data-testid="asset-detail-profile-loading">
+                <RefreshCw size={24} class="animate-spin text-lf-link" />
+            </div>
         {/if}
     {:else if assetInfo && displayCurrency}
         <div data-testid="asset-detail-risk-panel">
-            <AssetRiskScenariosView
-                assetId={data.assetId}
-                {dateStart}
-                {dateEnd}
-                targetCurrency={displayCurrency}
-                assetClass={assetInfo.asset_type}
-                sectorExposure={sectorDistribution}
-                geographyExposure={geographicDistribution}
-                {rollingRiskSignals}
-                refreshVersion={riskRefreshVersion}
-                onconfigure={openSignalConfiguration}
-                onsynced={handlePageSyncComplete}
-            />
+            <AssetRiskTab assetId={data.assetId} assetType={assetInfo.asset_type} parametricPrices={isParametric} {dateStart} {dateEnd} targetCurrency={displayCurrency} refreshVersion={riskRefreshVersion} onsynced={handlePageSyncComplete} />
         </div>
     {:else}
         <div class="flex min-h-48 items-center justify-center" data-testid="asset-detail-risk-loading">
@@ -3009,7 +3097,7 @@
     <!-- AssetModal for editing -->
     <!-- ======================================================================= -->
     {#if assetInfo}
-        <AssetModal bind:open={editModalOpen} editMode={true} editData={editDataForModal} onupdated={() => void pageBusy.track('asset-reload', () => handleAssetUpdated())} onclose={() => (editModalOpen = false)} />
+        <AssetModal bind:open={editModalOpen} editMode={true} editData={editDataForModal} enrichersOnOpen={editModalEnrichers} onupdated={(detail) => void pageBusy.track('asset-reload', () => handleAssetUpdated(detail))} onclose={() => (editModalOpen = false)} />
 
         <!-- FX Pair Add Modal (opened from FX warning or banner) -->
         {@const fxCreateDefaults = fxPairCreateDefaults(fxPairCreateSlug, assetInfo.currency, displayCurrency)}

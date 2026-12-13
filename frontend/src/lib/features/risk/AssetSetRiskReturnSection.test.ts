@@ -180,7 +180,7 @@
  * ⚠️ Every figure and name below was **invented while writing this file**: nothing was read off a
  * running backend. The payloads are shaped to be emittable — they satisfy the zod schemas
  * `assetSetLevels.ts` parses with (`buildAssetSetPaidRows`) and the pydantic models in
- * `backend/app/schemas/risk.py` that would have produced them: volatilities ≥ 0, falls ≤ 0, correlations
+ * `backend/app/schemas/risk/outputs.py` that would have produced them: volatilities ≥ 0, falls ≤ 0, correlations
  * in [−1, 1], and a reference that is never one of the comparison's items — though since D371 it may be
  * one of the selection, as in the `REFERENCE_SELECTED` and `REFERENCE_ALONE` mounts. They are also
  * roughly coherent with each other, so a reader can check them rather than trust them: with the zero
@@ -212,6 +212,8 @@ const scatter = vi.hoisted(() => {
         /** The linked selection's chart half, as `ScatterChart` takes it. */
         selectedId?: string | null;
         onpointclick?: (pointId: string) => void;
+        /** Where the line of the risk-free rate starts, as an annual fraction. */
+        riskFreeRate?: number;
     }
     const mounts: {testId: string | undefined; labels: StandInProps['labels']; points: {id: string; role: string | undefined}[]; live: StandInProps}[] = [];
     function ScatterChartStandIn(anchor: ChildNode, props: StandInProps): void {
@@ -227,6 +229,7 @@ const scatter = vi.hoisted(() => {
 vi.mock('$lib/components/charts/ScatterChart.svelte', () => ({default: scatter.ScatterChartStandIn}));
 
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
+import {mouseRest} from '$test/longPress';
 import {showAllRows, showAllRowsNow} from '$test/tablePaging';
 import {OVERFLOW_MARQUEE_SELECTOR} from '$lib/actions/scrollOnOverflow';
 import {schemas} from '$lib/api';
@@ -1037,17 +1040,25 @@ describe('AssetSetRiskReturnSection — the headers explain, they do not link', 
         const headerRow = l3Table().querySelector('thead tr');
         expect(headerRow).not.toBeNull();
         expect(headerRow?.querySelectorAll('a'), "a link in the header row: the documentation is the frame's manual, the header only explains").toHaveLength(0);
-        expect(document.querySelectorAll('[data-testid^="dt-header-tooltip-"]'), 'an ⓘ beside a title: DataTable draws one only for a tooltip with a URL, and these have none').toHaveLength(0);
+        expect(document.querySelectorAll('[data-testid^="dt-header-tooltip-"]'), 'an ⓘ beside a title: DataTable draws none, the help is the title itself').toHaveLength(0);
         expect(document.querySelectorAll('[data-testid^="risk-asset-set-l3-docs-"]'), 'no per-column documentation link').toHaveLength(0);
+    });
+
+    // RN-21: Sharpe and Sortino are charged the reader's risk-free rate; their helps say «above the rate» when there is one.
+    it.each(['sharpe', 'sortino'] as const)('%s: with a rate, its help counts from it', async (column) => {
+        const charged = {...COMPARISON_WITH_RATIOS, metadata: {risk_free: {annual_rate: 0.025, source: 'analytic_param', currency: 'EUR'}}} as unknown as RiskAnalyticResult;
+        mountWith({...WITH_BENCHMARK, comparison: charged});
+
+        const help = await mouseRest(screen.getByTestId(`dt-sort-${column}`));
+        expect(normalize(help.textContent)).toBe(normalize(get(_)(`${helpKey(column)}WithRate`)));
     });
 
     it.each(VALUE_COLUMNS)('%s: its title reveals the help worded from its own columnHelp key', async (column) => {
         mountWith(WITH_BENCHMARK);
 
-        // Revealed the way `DataTableHeaderTooltip.test.ts` reveals a sortable title's tooltip: a
-        // press pins it open. The press also sorts, which is not this case's subject.
-        await fireEvent.click(screen.getByTestId(`dt-sort-${column}`));
-        const help = await screen.findByRole('tooltip');
+        // Revealed as `DataTableHeaderTooltip.test.ts` reveals a sortable title's help: a resting mouse
+        // (85 BTN-9: the click sorts, and shows nothing).
+        const help = await mouseRest(screen.getByTestId(`dt-sort-${column}`));
 
         if (column === 'expectedReturn') {
             // Its title is the short name since the developer's review of 06/10/2026, so its help opens
@@ -1060,20 +1071,22 @@ describe('AssetSetRiskReturnSection — the headers explain, they do not link', 
         expect(normalize(help.textContent), `${column}: the tooltip is not the message of ${helpKey(column)}`).toBe(normalize(get(_)(helpKey(column))));
     });
 
-    it('name: the same press on its title reveals nothing — the one column without help', async () => {
+    it('name: its title carries no help — the one column without one', async () => {
         mountWith(WITH_BENCHMARK);
 
-        // Positive control: on this very mount, the press does reveal a value column's help.
-        await fireEvent.click(screen.getByTestId('dt-sort-expectedReturn'));
-        const help = await screen.findByRole('tooltip');
-        await waitFor(() => expect(help).toHaveAttribute('data-dismissable', 'true'));
-        await fireEvent.click(document.body);
-        await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+        // Positive control: on this very mount, a value column's title does carry its help, and a rest shows it.
+        expect(screen.getByTestId('dt-sort-expectedReturn'), 'barrier: a value column’s help is its description').toHaveAccessibleDescription(/\S/);
+        const open = await mouseRest(screen.getByTestId('dt-sort-expectedReturn'));
 
-        await fireEvent.click(screen.getByTestId('dt-sort-name'));
-        // The press landed — the column sorted — so the absence below is about a press that happened.
+        const name = screen.getByTestId('dt-sort-name');
+        expect(name, 'the asset column has no help of its own: no description').not.toHaveAccessibleDescription();
+        await fireEvent.click(name);
+        // The press landed — the column sorted — and opened nothing of its own.
         expect(screen.getByTestId('dt-header-name')).toHaveAttribute('data-sort', 'asc');
-        expect(screen.queryByRole('tooltip'), 'the asset column has no help of its own to show').toBeNull();
+        expect(
+            screen.queryAllByRole('tooltip').filter((tip) => tip !== open),
+            'no help of its own beside the value column’s',
+        ).toEqual([]);
     });
 
     it('expectedReturn: its title is the short name, and the full name is the column menu’s and the tooltip’s first line', async () => {
@@ -1086,8 +1099,7 @@ describe('AssetSetRiskReturnSection — the headers explain, they do not link', 
         const listed = table?.getColumnsForVisibility?.().find((column) => column.id === 'expectedReturn')?.displayName;
         expect(typeof listed === 'function' ? listed() : listed, 'the column menu must name the return in full').toBe(fullName);
 
-        await fireEvent.click(screen.getByTestId('dt-sort-expectedReturn'));
-        const help = await screen.findByRole('tooltip');
+        const help = await mouseRest(screen.getByTestId('dt-sort-expectedReturn'));
         expect((help.textContent ?? '').split('\n')[0].trim(), 'the title’s tooltip must open with the full name').toBe(fullName);
     });
 });
@@ -1236,6 +1248,15 @@ describe('AssetSetRiskReturnSection — a column sorts by the figure it draws', 
 });
 
 describe('AssetSetRiskReturnSection — the scatter', () => {
+    // RN-21: the line through the benchmark starts at the rate the answers were charged, not at 0 nor at the field.
+    it('starts the line at the rate the comparison was charged', () => {
+        const charged = {...COMPARISON, metadata: {risk_free: {annual_rate: 0.025, source: 'analytic_param', currency: 'EUR'}}} as unknown as RiskAnalyticResult;
+        mountWith({...WITH_BENCHMARK, comparison: charged});
+
+        const [mount] = scatterMounts();
+        expect(mount.live.riskFreeRate).toBe(0.025);
+    });
+
     it("labels its vertical axis with the lab's own key, risk.assetSet.levels.l3.axisReturn", () => {
         mountWith(MAIN);
 

@@ -99,21 +99,23 @@ export interface RiskControllerInputs {
     assetSetBenchmarkId?: number | null;
 }
 
+/**
+ * How a sync ended, as `PageSyncModal` reports it: `accepted` when it wrote something. The host decides on it — the
+ * Asset Detail drops its comparison overlays only on an accepted sync — so it travels from the modal to the page unchanged.
+ */
+export interface RiskSyncCompletion {
+    accepted: boolean;
+}
+
 export interface RiskControllerOptions {
-    /** Called after a sync completes and the base wave has been reloaded. */
-    onsynced?: () => void | Promise<void>;
+    /** Called after a sync completes and the base wave has been reloaded, with the sync's completion. */
+    onsynced?: (detail: RiskSyncCompletion) => void | Promise<void>;
     /**
      * Called when a refresh of a base wave already on screen fails (page cache, phase 1): the
      * figures stay up and the host tells the user, with a toast. Without it a failed refresh is
      * reported as today, through `loadError`, which the panels render in place of the levels.
      */
     onrefreshfailed?: () => void;
-    /** Called once the scenario catalogue settles, successfully or not, so a host
-     *  can seed its editors from the presets it just received. */
-    scenarioCatalogLoaded?: () => void;
-    /** Loads the scenario catalogue eagerly. The legacy asset view needs it up
-     *  front; the level panels ask for it when L4 is first opened. */
-    eagerScenarioCatalog?: boolean;
     /**
      * Adds `drawdown_summary` to the historical base wave.
      *
@@ -135,6 +137,8 @@ export interface RiskControllerOptions {
      * Sharpe have to come from the same series or the chart contradicts the cards.
      */
     includeCurrentCompositionRiskReturn?: boolean;
+    /** Adds the asset's rates scenario to the current-composition wave (RN-25): see `BaseAnalyticsContext`. */
+    includeRateShock?: boolean;
     /**
      * Adds the five per-asset analytics of the asset-set laboratory.
      *
@@ -168,6 +172,24 @@ export function baseSignature(inputs: RiskControllerInputs): string {
         // existed.
         assetSetBenchmarkId: inputs.assetSetBenchmarkId ?? undefined,
     });
+}
+
+/**
+ * The base signature without the risk-free rate (D-24): equal on both sides of a move means only the rate moved. The
+ * rate charges the Sharpe-like figures and nothing else: beta and correlation, the shock, the replay and the
+ * simulation do not read it, so their answers outlive such a move (`applyBaseSignature`).
+ */
+export function rateFreeSignature(inputs: RiskControllerInputs): string {
+    return baseSignature({...inputs, appliedRiskFreePercent: 0});
+}
+
+/**
+ * The simulation's own signature (RN-16, developer's Q4 c): it is estimated on its own history, never the page's
+ * period, so the dates take no part — a new period leaves its cone on screen. The scope and the currency change what it
+ * projects, so they drop it; so do the positions (`refreshVersion`, a sync) and its own controls.
+ */
+export function simulationSignature(inputs: RiskControllerInputs): string {
+    return JSON.stringify({scope: canonicalizeScope(inputs.scope), targetCurrency: inputs.targetCurrency});
 }
 
 type SingleOutcome = {kind: 'answered'; result: RiskAnalyticResult | null} | {kind: 'unsupported'} | {kind: 'discarded'};
@@ -304,6 +326,8 @@ export function createRiskPanelController(inputs: () => RiskControllerInputs, op
     let currentResults = $state<RiskAnalyticResult[]>([]);
 
     let comparisonResult = $state<RiskAnalyticResult | null>(null);
+    /** D-24: the comparison on screen answers the previous risk-free rate; it stays until the new answer replaces it. */
+    let comparisonStale = $state(false);
     let stressResult = $state<RiskAnalyticResult | null>(null);
     let replayResult = $state<RiskAnalyticResult | null>(null);
     let simulationResult = $state<RiskAnalyticResult | null>(null);
@@ -335,6 +359,8 @@ export function createRiskPanelController(inputs: () => RiskControllerInputs, op
      *  `loadDiscarded` states for the base wave, kept per analysis. */
     const discarded = $state<Record<OnDemandAnalysis, boolean>>({comparison: false, stress: false, replay: false, simulation: false});
     let lastBaseSignature = '';
+    let lastSimulationSignature = '';
+    let lastRateFreeSignature = '';
     /**
      * Counts how many times the base signature actually moved.
      *
@@ -368,8 +394,10 @@ export function createRiskPanelController(inputs: () => RiskControllerInputs, op
     }
 
     function setResult(analysis: OnDemandAnalysis, value: RiskAnalyticResult | null): void {
-        if (analysis === 'comparison') comparisonResult = value;
-        else if (analysis === 'stress') stressResult = value;
+        if (analysis === 'comparison') {
+            comparisonResult = value;
+            comparisonStale = false;
+        } else if (analysis === 'stress') stressResult = value;
         else if (analysis === 'replay') replayResult = value;
         else simulationResult = value;
     }
@@ -387,9 +415,10 @@ export function createRiskPanelController(inputs: () => RiskControllerInputs, op
 
     /** Invalidate every on-demand analysis. Returns which of them were in flight,
      *  so the caller can decide whether the user's intent deserves a relaunch. */
-    function discardOnDemand(): OnDemandAnalysis[] {
-        const inFlight = ON_DEMAND_ANALYSES.filter((analysis) => isLoading(analysis));
-        for (const analysis of ON_DEMAND_ANALYSES) {
+    function discardOnDemand(keep: readonly OnDemandAnalysis[] = []): OnDemandAnalysis[] {
+        const dropped = ON_DEMAND_ANALYSES.filter((analysis) => !keep.includes(analysis));
+        const inFlight = dropped.filter((analysis) => isLoading(analysis));
+        for (const analysis of dropped) {
             generations[analysis] += 1;
             setResult(analysis, null);
             setLoading(analysis, false);
@@ -434,6 +463,7 @@ export function createRiskPanelController(inputs: () => RiskControllerInputs, op
                 includeDrawdownSummary: options.includeDrawdownSummary === true,
                 includeMonthlyVar: options.includeMonthlyVar === true,
                 includeCurrentCompositionRiskReturn: options.includeCurrentCompositionRiskReturn === true,
+                includeRateShock: options.includeRateShock === true,
                 includeAssetSetLevels: options.includeAssetSetLevels === true,
                 includeAssetSetLossLevels: options.includeAssetSetLossLevels === true,
                 includeAssetSetPaidLevels: options.includeAssetSetPaidLevels === true,
@@ -588,11 +618,27 @@ export function createRiskPanelController(inputs: () => RiskControllerInputs, op
      * without a component: this is the exact seam where the answers used to be
      * discarded together with the questions.
      */
-    function applyBaseSignature(signature: string): void {
+    function applyBaseSignature(signature: string, simulation?: string, rateFree?: string): void {
         if (signature === lastBaseSignature) return;
         lastBaseSignature = signature;
         baseEpoch += 1;
-        const rerun = untrack(() => discardOnDemand());
+        // The simulation stays when only what it does not read moved — the period (RN-16).
+        const keepSimulation = simulation !== undefined && lastSimulationSignature !== '' && simulation === lastSimulationSignature;
+        if (simulation !== undefined) lastSimulationSignature = simulation;
+        // D-24: only the risk-free rate moved. Every on-demand answer stays on screen: the shock, the replay and the
+        // simulation do not read the rate, and the comparison's beta and correlation do not either. The comparison also
+        // carries the benchmark's Sharpe, charged the old rate, so it is kept as stale and asked again by its owner
+        // (`L3Benchmark`, on `baseEpoch`); an answer still in flight was asked at the old rate and is dropped.
+        const rateOnly = rateFree !== undefined && lastRateFreeSignature !== '' && rateFree === lastRateFreeSignature;
+        if (rateFree !== undefined) lastRateFreeSignature = rateFree;
+        const rerun = untrack(() => {
+            if (!rateOnly) return discardOnDemand(keepSimulation ? ['simulation'] : []);
+            generations.comparison += 1;
+            setLoading('comparison', false);
+            discarded.comparison = false;
+            if (comparisonResult) comparisonStale = true;
+            return [] as OnDemandAnalysis[];
+        });
         untrack(() => {
             // The panel opens or its scope changes: its base wave holds the page's Refresh button (Y11). The
             // on-demand analyses keep their own indicators, and a sync (`handleSynced`) reloads in background.
@@ -610,17 +656,17 @@ export function createRiskPanelController(inputs: () => RiskControllerInputs, op
             console.error('[Risk] Failed to load scenario catalog:', error);
         } finally {
             scenarioCatalogLoading = false;
-            options.scenarioCatalogLoaded?.();
         }
     }
 
-    async function handleSynced(): Promise<void> {
+    /** A reload that is not a sync's (a created FX pair) passes no completion: nothing it wrote is known, so not accepted. */
+    async function handleSynced(detail: RiskSyncCompletion = {accepted: false}): Promise<void> {
         // A sync marks the answers stale instead of forgetting them: the figures stay on screen
         // while the base wave is asked again, and the catalogs, which a sync cannot change, stay.
         markRiskStale();
         discardOnDemand();
         await loadBase(true);
-        await options.onsynced?.();
+        await options.onsynced?.(detail);
     }
 
     const allResults = $derived(
@@ -649,7 +695,8 @@ export function createRiskPanelController(inputs: () => RiskControllerInputs, op
     });
 
     $effect(() => {
-        applyBaseSignature(baseSignature(inputs()));
+        const current = inputs();
+        applyBaseSignature(baseSignature(current), simulationSignature(current), rateFreeSignature(current));
     });
 
     // A price catch-up (the bus's `{kind: 'prices'}`): what is on screen is asked again, in silence and outside `pageBusy` (Y5-1,
@@ -671,14 +718,14 @@ export function createRiskPanelController(inputs: () => RiskControllerInputs, op
         }
         if (version === lastRefreshVersion) return;
         lastRefreshVersion = version;
+        // The positions changed: the simulation projects today's composition, so its cone no longer holds (RN-16);
+        // one in flight is asked again, as a signature change does.
+        const rerun = untrack(() => discardOnDemand(ON_DEMAND_ANALYSES.filter((analysis) => analysis !== 'simulation')));
+        untrack(() => {
+            for (const analysis of rerun) void launchers.get(analysis)?.();
+        });
         untrack(() => void pageBusy.track('risk-refresh', () => loadBase(true)));
     });
-
-    if (options.eagerScenarioCatalog) {
-        $effect(() => {
-            untrack(() => void loadScenarioCatalog());
-        });
-    }
 
     return {
         get catalog() {
@@ -701,6 +748,10 @@ export function createRiskPanelController(inputs: () => RiskControllerInputs, op
         },
         get comparisonResult() {
             return comparisonResult;
+        },
+        /** D-24: the comparison on screen answers the previous risk-free rate, and is being asked again. */
+        get comparisonStale() {
+            return comparisonStale;
         },
         get stressResult() {
             return stressResult;

@@ -3,7 +3,7 @@ title: "Domain: AUTH"
 category: domain
 features: [F-001, F-002, F-003]
 status: stable
-mkdocs: "developer/architecture/access_control.md"
+mkdocs: "developer/architecture/access_control/index.md"
 ---
 
 # Domain: AUTH
@@ -105,7 +105,7 @@ Release 1.3, workstream A:
 
 | Role | Path |
 |------|------|
-| Primary mkdocs | `mkdocs_src/docs/developer/architecture/access_control.md` |
+| Primary mkdocs | `mkdocs_src/docs/developer/architecture/access_control/index.md` |
 | Auth API endpoints | `backend/app/api/v1/auth.py` |
 | Auth service | `backend/app/services/accounts/auth_service.py` |
 | User service | `backend/app/services/accounts/user_service.py` |
@@ -119,4 +119,4 @@ Release 1.3, workstream A:
 | Link pages (frontend) | `frontend/src/routes/invite/+page.svelte`, `frontend/src/routes/reset-password/+page.svelte` |
 | Initial administrator setup page | `frontend/src/routes/setup/+page.svelte` |
 | Admin dependency (`require_admin`) | `backend/app/api/v1/settings.py` |
-| Account tokens mkdocs | `mkdocs_src/docs/developer/architecture/security.md` |
+| Account tokens mkdocs | `mkdocs_src/docs/developer/architecture/security/account-tokens.md` |

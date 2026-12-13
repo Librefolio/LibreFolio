@@ -5,7 +5,7 @@
  *
  * The contract (developer decision of 28/10/2026; it replaces W5-9's badge + second input):
  *   - `tx-form-entry-mode` is a two-button selector, `…-amount` («Total») and `…-unit-price` («Unit price»), the state in
- *     `aria-pressed`. It sits INSIDE `tx-form-cash-wrap`, on the row of the amount's label, so before the amount input in
+ *     `aria-checked` (two `role="radio"` in a named `radiogroup`, 85 BTN-4). It sits INSIDE `tx-form-cash-wrap`, on the row of the amount's label, so before the amount input in
  *     the document, not under it. It exists only while the form can be edited and the type has a quantity AND an amount
  *     (BUY, SELL…): never in view mode, for a DEPOSIT / DIVIDEND (no quantity), an ADJUSTMENT (no cash) or a pair;
  *   - the form stays «amount + currency»: ONE input, `tx-form-cash-amount`. `tx-form-unit-price`,
@@ -32,7 +32,7 @@
  * the reason named, then the reason is removed and it appears. The asset is picked through the real select; the broker comes
  * from `defaultBrokerId`.
  *
- * Asserted: data-testid / data-mode / data-value / aria-pressed, and the sign hint by the text its own catalogue key
+ * Asserted: data-testid / data-mode / data-value / role + aria-checked, and the sign hint by the text its own catalogue key
  * resolves to (never a literal string: the harness runs in English today, the test would hold in any language).
  */
 
@@ -280,9 +280,13 @@ function expectNoDeadTestids(): void {
     for (const id of DEAD_TESTIDS) expect(screen.queryByTestId(id), `${id} is not part of the form any more`).toBeNull();
 }
 
-function expectPressed(which: 'total' | 'unit-price'): void {
-    expect(totalButton(), 'the Total button').toHaveAttribute('aria-pressed', which === 'total' ? 'true' : 'false');
-    expect(unitPriceButton(), 'the Unit price button').toHaveAttribute('aria-pressed', which === 'unit-price' ? 'true' : 'false');
+/** A choice of two values (85 BTN-4): two radios, `aria-checked` says which one is on; never a toggle's `aria-pressed`. */
+function expectChecked(which: 'total' | 'unit-price'): void {
+    expect(entrySelector(), 'the selector is a radiogroup').toHaveAttribute('role', 'radiogroup');
+    expect(totalButton(), 'the Total radio').toHaveAttribute('role', 'radio');
+    expect(unitPriceButton(), 'the Unit price radio').toHaveAttribute('role', 'radio');
+    expect(totalButton(), 'the Total radio').toHaveAttribute('aria-checked', which === 'total' ? 'true' : 'false');
+    expect(unitPriceButton(), 'the Unit price radio').toHaveAttribute('aria-checked', which === 'unit-price' ? 'true' : 'false');
 }
 
 /** The other value, once the form has caught up with what was typed: its meaning (`data-mode`) and its exact decimal. */
@@ -388,7 +392,7 @@ describe('TransactionFormModal — «Total / Unit price» selector (FB-16)', () 
     // (a) who gets the selector, and where it sits
     // -----------------------------------------------------------------------------------------------------------------
     describe('(a) the selector', () => {
-        it.each(['BUY', 'SELL'] as const)('a single %s has the selector inside the cash wrap, before the amount input, Total pressed by default', async (type) => {
+        it.each(['BUY', 'SELL'] as const)('a single %s has the selector inside the cash wrap, before the amount input, Total checked by default', async (type) => {
             mount(seededSingle(type));
             await screen.findByTestId('tx-form-quantity');
 
@@ -399,7 +403,7 @@ describe('TransactionFormModal — «Total / Unit price» selector (FB-16)', () 
             expect(within(selector as HTMLElement).getByTestId('tx-form-entry-mode-unit-price')).toBeInTheDocument();
             // On the row of the amount's label means above the input, not under it: the selector comes first in the document.
             expect((selector as HTMLElement).compareDocumentPosition(cashAmount()) & Node.DOCUMENT_POSITION_FOLLOWING, 'the selector precedes the amount input').toBeTruthy();
-            expectPressed('total');
+            expectChecked('total');
         });
 
         it('the form is amount + currency only: one input, and none of the replaced testids exists', async () => {
@@ -411,7 +415,7 @@ describe('TransactionFormModal — «Total / Unit price» selector (FB-16)', () 
             expectNoDeadTestids();
             expect(within(cashWrap()).getAllByRole('textbox'), 'the cash wrap holds the amount input and nothing else to type in').toHaveLength(1);
             await fireEvent.click(unitPriceButton());
-            expectPressed('unit-price');
+            expectChecked('unit-price');
             expectNoDeadTestids();
             expect(within(cashWrap()).getAllByRole('textbox'), 'Unit price adds no second input').toHaveLength(1);
         });
@@ -420,7 +424,7 @@ describe('TransactionFormModal — «Total / Unit price» selector (FB-16)', () 
             mount();
             await screen.findByTestId('tx-form-quantity');
             expect(entrySelector()).not.toBeNull();
-            expectPressed('total');
+            expectChecked('total');
         });
 
         it('a DEPOSIT has no selector and nothing derived; back to BUY the selector returns', async () => {
@@ -497,7 +501,7 @@ describe('TransactionFormModal — «Total / Unit price» selector (FB-16)', () 
             await expectDerived('unit_price', '83.4');
             expect(cashAmount(), 'the number stays as typed and editable').toHaveValue('1000.8');
             expect(cashAmount()).toBeEnabled();
-            expectPressed('total');
+            expectChecked('total');
         });
 
         it('the derived value says what it is in words that carry the exact figure', async () => {
@@ -568,7 +572,7 @@ describe('TransactionFormModal — «Total / Unit price» selector (FB-16)', () 
             await reachUnitPriceMode();
 
             await expectDerived('total', '1000.8');
-            expectPressed('unit-price');
+            expectChecked('unit-price');
             expect(cashAmount(), 'the number is the price the user wrote').toHaveValue('83.4');
             expect(cashAmount()).toBeEnabled();
             expectNoDeadTestids();
@@ -583,12 +587,12 @@ describe('TransactionFormModal — «Total / Unit price» selector (FB-16)', () 
             const written = cashAmount().value;
 
             await fireEvent.click(unitPriceButton());
-            expectPressed('unit-price');
+            expectChecked('unit-price');
             await expectDerived('total', '1000.8'); // read as a unit price: 12 × 83.4
             expect(cashAmount(), 'the text did not change, only how it is read').toHaveValue(written);
 
             await fireEvent.click(totalButton());
-            expectPressed('total');
+            expectChecked('total');
             await expectDerived('unit_price', '6.95');
             expect(cashAmount()).toHaveValue(written);
         });
@@ -656,7 +660,7 @@ describe('TransactionFormModal — «Total / Unit price» selector (FB-16)', () 
             await typeQuantity('10');
 
             await expectDerived('total', '834');
-            expectPressed('unit-price');
+            expectChecked('unit-price');
             expect(cashAmount()).toHaveValue('83.4');
         });
 
@@ -671,7 +675,7 @@ describe('TransactionFormModal — «Total / Unit price» selector (FB-16)', () 
 
             await expectDerived('unit_price', '100.08');
             expect(cashAmount()).toHaveValue('1000.8');
-            expectPressed('total');
+            expectChecked('total');
         });
 
         it('Unit price: picking the bond reads the same 83.4 on base 100 (12 / 100 × 83.4 = 10.008); back to base 1 it is 1000.8', async () => {
@@ -682,7 +686,7 @@ describe('TransactionFormModal — «Total / Unit price» selector (FB-16)', () 
             await pickAsset(BOND);
 
             await expectDerived('total', '10.008');
-            expectPressed('unit-price');
+            expectChecked('unit-price');
             expect(cashAmount()).toHaveValue('83.4');
 
             await pickAsset(ASSET);
@@ -700,7 +704,7 @@ describe('TransactionFormModal — «Total / Unit price» selector (FB-16)', () 
 
             await expectDerived('unit_price', '8340'); // 1000.8 × 100 / 12
             expect(cashAmount()).toHaveValue('1000.8');
-            expectPressed('total');
+            expectChecked('total');
         });
     });
 
@@ -1029,27 +1033,27 @@ describe('TransactionFormModal — «Total / Unit price» selector (FB-16)', () 
     // (g) opening: always on Total, with the saved total
     // -----------------------------------------------------------------------------------------------------------------
     describe('(g) every opening starts on Total with the saved total in the input', () => {
-        it('a saved BUY opened for editing: Total pressed, the saved total in the input, its unit price derived', async () => {
+        it('a saved BUY opened for editing: Total checked, the saved total in the input, its unit price derived', async () => {
             mount({mode: 'edit', items: [savedBuy()]});
             await screen.findByTestId('tx-form-quantity');
 
             expect(entrySelector()).not.toBeNull();
-            expectPressed('total');
+            expectChecked('total');
             expect(cashAmount(), 'a BUY shows its total unsigned').toHaveValue('1000.8');
             await expectDerived('unit_price', '83.4');
             expectNoDeadTestids();
         });
 
-        it('opened again after Unit price was selected: Total pressed, the saved total back in the input', async () => {
+        it('opened again after Unit price was selected: Total checked, the saved total back in the input', async () => {
             const {rerender} = mount({mode: 'edit', items: [savedBuy()], openKey: 0});
             await screen.findByTestId('tx-form-quantity');
             await fireEvent.click(unitPriceButton());
-            expectPressed('unit-price');
+            expectChecked('unit-price');
             await expectDerived('total', '12009.6');
 
             await rerender({openKey: 1});
 
-            await waitFor(() => expectPressed('total'));
+            await waitFor(() => expectChecked('total'));
             await waitFor(() => expect(cashAmount()).toHaveValue('1000.8'));
             await expectDerived('unit_price', '83.4');
         });
@@ -1058,11 +1062,11 @@ describe('TransactionFormModal — «Total / Unit price» selector (FB-16)', () 
             const {rerender} = mount({openKey: 0});
             await screen.findByTestId('tx-form-quantity');
             await fireEvent.click(unitPriceButton());
-            expectPressed('unit-price');
+            expectChecked('unit-price');
 
             await rerender({openKey: 1});
 
-            await waitFor(() => expectPressed('total'));
+            await waitFor(() => expectChecked('total'));
         });
     });
 

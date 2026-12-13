@@ -19,10 +19,12 @@
     import {_ as t} from '$lib/i18n';
     import {get} from 'svelte/store';
     import {axiosInstance, zodiosApi} from '$lib/api';
-    import {parseFxConvertWithSignalIsolation, type FxConvertAnswer} from '$lib/components/fx/fxDetailConvertQuery';
+    import {parseFxConvertWithSignalIsolation, type FxConvertAnswer} from '$lib/features/fx/fxDetailConvertQuery';
     import {canonicalCacheKey, comparisonSeriesAnswers, fxSignalAnswers} from '$lib/stores/signalResultCache';
     import {goBack} from '$lib/stores/app/navigationStore';
-    import {ArrowLeft, ArrowLeftRight, ChevronDown, Pencil, RefreshCw, RotateCw, Ruler, Settings, TrendingUp, Wrench, X} from 'lucide-svelte';
+    import {ArrowLeft, ArrowLeftRight, Pencil, Plus, RefreshCw, RotateCw, Ruler, Settings, TrendingUp, Wrench} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
     import PageSyncModal from '$lib/components/ui/modals/PageSyncModal.svelte';
@@ -31,17 +33,16 @@
     import PriceChartFull from '$lib/components/charts/PriceChartFull.svelte';
     import type {EventMarker} from '$lib/components/charts/PriceChartFull.svelte';
     import ChartAestheticsSection from '$lib/components/charts/ChartAestheticsSection.svelte';
-    import ChartSignalsSection from '$lib/components/charts/ChartSignalsSection.svelte';
-    import type {SignalDataSummary} from '$lib/components/charts/ChartSignalsSection.svelte';
-    import MeasurePanel from '$lib/components/charts/MeasurePanel.svelte';
-    import FxDataEditorSection from '$lib/components/fx/FxDataEditorSection.svelte';
-    import FxPairAddModal from '$lib/components/fx/FxPairAddModal.svelte';
-    import FxPriceSummary from '$lib/components/fx/FxPriceSummary.svelte';
+    import ChartSignalsSection from '$lib/features/signals/components/ChartSignalsSection.svelte';
+    import type {SignalDataSummary} from '$lib/features/signals/components/ChartSignalsSection.svelte';
+    import MeasurePanel from '$lib/features/signals/components/MeasurePanel.svelte';
+    import FxDataEditorSection from '$lib/features/fx/FxDataEditorSection.svelte';
+    import FxPairAddModal from '$lib/features/fx/FxPairAddModal.svelte';
+    import FxPriceSummary from '$lib/features/fx/FxPriceSummary.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import DateRangePicker from '$lib/components/ui/date/DateRangePicker.svelte';
     import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
     import {
-        backendSignalSchemas,
         buildBackendSignalRequestPlan,
         getSignalProblem,
         getLocalSignalDefinitions,
@@ -53,35 +54,37 @@
         type SignalConfig,
         type SignalDefinition,
         type SignalInstanceResult,
-    } from '$lib/charts/signals';
+    } from '$lib/features/signals';
     import {DEFAULT_AXIS_SCALE, effectiveCalendarReturnWindow, getGlobalLineShape, getSettingsForPair, lineShapeFollowsGlobal, normalizeAxisScaleSettings, resolveLineShape, setPairSettings, type AxisScaleSettings, type ChartPrimaryView} from '$lib/stores/chartSettingsStore.svelte';
     import type {LineShape} from '$lib/components/charts/lineShape';
     import {ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+    import {loadAssetCatalogue, markAssetCatalogueStale} from '$lib/stores/reference/assetStore';
     import {currentLanguage} from '$lib/stores/app/language';
     import {defaultDisplayCurrency} from '$lib/stores/app/settings';
     import type {ViewMode} from '$lib/components/charts/ChartToolbar.svelte';
-    import {apiResultsToCanonicalFxDataPoints, displayFxRate, ensureFxRangeLoaded, type FxDataPoint, getFxStore} from '$lib/stores/fxStoreRegistry';
+    import {asFxSyncBusy, fxSyncBusyFor, fxSyncBusyText, guardedFxSync, isFxPairSyncing} from '$lib/features/fx/fxSyncGuard.svelte';
+    import {apiResultsToCanonicalFxDataPoints, displayFxRate, ensureFxRangeLoaded, type FxDataPoint, getFxStore} from '$lib/features/fx/fxStoreRegistry';
     import {fetchFxPeriodChanges} from '$lib/utils/periodChanges';
     import type {RangeDelta} from '$lib/utils/rangeChange';
     import {hasStoredPointInRange} from '$lib/utils/sync/syncHelpers';
-    import {setCardInverted} from '$lib/stores/fx/fxCardInversionStore';
+    import {setCardInverted} from '$lib/features/fx/fxCardInversionStore';
     import {formatProviderText, formatSyncDetail} from '$lib/utils/providerHelpers';
     import type {LayoutMode} from '$lib/utils/layout/responsiveLayout.svelte';
     import PageToolbar from '$lib/components/ui/toolbar/PageToolbar.svelte';
     import {replaceHistoryDateRange} from '$lib/utils/url/dateRangeUrl';
-    import type {SignalLabelInfo} from '$lib/charts/signalLabel';
-    import {buildOverlaySignalInfoMap} from '$lib/charts/signalLabel';
-    import {ensureSignalFxPairs, fxPairSlugsOf} from '$lib/charts/comparisonSeries';
-    import {applyComparisonAssetsData, clearComparisonAssetsData, COMPARISON_ASSET_RUNTIME_PARAM_KEYS, earliestComparisonDate, type ComparisonAssetsLoadResult, comparisonAnswerGenerations, comparisonAnswerIsCacheable, comparisonAnswerKey, loadComparisonAssetsData} from '$lib/charts/loadComparisonData';
-    import {detailPageSignalSources} from '$lib/charts/chartPageSignals';
-    import {fxPointToLineDataPoint, renderBackendResults, renderCalendarComparisons, renderCalendarPairComparisons, renderLocalSignals, type SignalDataSources} from '$lib/charts/chartSignalRendering';
-    import {buildAssetComparisonQuery} from '$lib/charts/crossTypeCalendar';
-    import {buildFxDetailCalendarQuery, fxDetailCalendarViews} from '$lib/charts/fxDetailCalendar';
+    import type {SignalLabelInfo} from '$lib/components/charts/signalLabel';
+    import {buildOverlaySignalInfoMap} from '$lib/components/charts/signalLabel';
+    import {ensureSignalFxPairs, fxPairSlugsOf} from '$lib/features/signals/comparisonSeries';
+    import {applyComparisonAssetsData, clearComparisonAssetsData, earliestComparisonDate, type ComparisonAssetsLoadResult, comparisonAnswerGenerations, comparisonAnswerIsCacheable, comparisonAnswerKey, loadComparisonAssetsData} from '$lib/features/signals/loadComparisonData';
+    import {comparisonAssetIds, detailPageSignalSources, parseBackendSignalResults, signalDataContextFingerprint} from '$lib/features/signals/chartPageSignals';
+    import {fxPointToLineDataPoint, renderBackendResults, renderCalendarComparisons, renderCalendarPairComparisons, renderLocalSignals, type SignalDataSources} from '$lib/features/signals/chartSignalRendering';
+    import {buildAssetComparisonQuery} from '$lib/features/signals/crossTypeCalendar';
+    import {buildFxDetailCalendarQuery, fxDetailCalendarViews} from '$lib/features/signals/fxDetailCalendar';
     import {firstDateOf, forgetFirstDate, rememberFirstDate} from '$lib/stores/firstSeriesDates';
-    import AssetChartModeToggle, {type AssetChartPrimaryMode} from '$lib/components/assets/detail/AssetChartModeToggle.svelte';
-    import AssetCalendarWindowControls from '$lib/components/assets/detail/AssetCalendarWindowControls.svelte';
-    import {formatSignalProblem} from '$lib/components/charts/chartSignalsHelpers';
-    import {emptyCalendarReturnView, extractCalendarReturnViewsByAsset, type CalendarReturnView} from '$lib/components/charts/priceChartHelpers';
+    import AssetChartModeToggle, {type AssetChartPrimaryMode} from '$lib/features/assets/detail/AssetChartModeToggle.svelte';
+    import AssetCalendarWindowControls from '$lib/features/assets/detail/AssetCalendarWindowControls.svelte';
+    import {formatSignalProblem} from '$lib/features/signals/components/chartSignalsHelpers';
+    import {emptyCalendarReturnView, extractCalendarReturnViewsByAsset, type CalendarReturnView} from '$lib/features/signals/calendarReturn';
     import {CALENDAR_RETURN_PRESETS, DEFAULT_CALENDAR_RETURN_WINDOW, calendarReturnRangeDays, calendarReturnWindowDays, type CalendarReturnPresetKey, type CalendarReturnWindowSelection, type CalendarReturnWindowUnit} from '$lib/components/charts/calendarReturnWindow';
     import {getStart, getEnd, setDateRange, resolveDateSentinel, isMaxSentinel} from '$lib/stores/dateRangeStore.svelte';
     import {buildAssetSyncToast, buildFxSyncToast} from '$lib/utils/sync/syncToastHelpers';
@@ -89,22 +92,30 @@
     import {collectConfigurableSecondaryAxes} from '$lib/components/charts/chartCoreHelpers';
     import {exchangeRateAxisLabel, percentageAxisLabel, secondaryAxisLabel} from '$lib/components/charts/axisLabelHelpers';
     import AiExportMenu from '$lib/features/ai-export/AiExportMenu.svelte';
-    import {prepareAiExport, type PreparedAiExport} from '$lib/features/ai-export/aiExportClipboard';
+    import {prepareAiExport, type AiExportStep, type PreparedAiExport} from '$lib/features/ai-export/aiExportClipboard';
     import type {AiExportOptionsSelection} from '$lib/features/ai-export/aiExportOptions';
     import {aiExportCatalogLoader, emptyAiExportCompatibility, type AiExportCatalogCompatibilityResult} from '$lib/features/ai-export/catalog/compatibility';
     import {buildAiExportMenuLabels, getAiExportErrorMessage, getAiExportSuccessMessages} from '$lib/features/ai-export/ui';
-    import {signalCatalogStore} from '$lib/stores/signalCatalogStore.svelte';
+    import {fetchFxRoutes, invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
+    import {signalCatalogStore} from '$lib/features/signals/signalCatalogStore.svelte';
     import {clientSessionUserId, getClientSessionGeneration, getClientSessionUserId, isClientSessionCurrent} from '$lib/stores/app/clientSession';
-    import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
+    import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
     import {subscribeFxCreationSyncCompleted} from '$lib/services/fxCreationSync';
+    import DocsLink from '$lib/components/ui/DocsLink.svelte';
 
     const DISABLED_AI_EXPORT_COMPATIBILITY = emptyAiExportCompatibility();
 
-    /** Chart toolbar toggle at rest (measure, editor, aesthetics): the card, quiet text, a step into the page on hover. */
-    const TOOLBAR_TOGGLE_IDLE_CLASS = 'bg-lf-card/80 text-lf-muted hover:bg-lf-hover hover:text-lf-secondary';
-    /* The measure toggle keeps the violet of the measure tool (categorical: no role yet), so it lives in its own literal. */
-    const MEASURE_TOGGLE_ACTIVE_CLASS = 'bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400 ring-1 ring-violet-300 dark:ring-violet-700';
+    // The provider and editor Buttons are the guide's anchors of their steps: a component takes no action, so each
+    // registers its own element (the target is the button itself, with its test id).
+    let providerButton = $state<HTMLElement | undefined>(undefined);
+    let editButton = $state<HTMLElement | undefined>(undefined);
+    $effect(() => {
+        if (providerButton) return guideAnchors.register('fx.detail.provider', providerButton);
+    });
+    $effect(() => {
+        if (editButton) return guideAnchors.register('fx.detail.editor', editButton);
+    });
 
     // =========================================================================
     // Page data
@@ -140,6 +151,8 @@
     /** Stores either a raw message or an i18n key prefixed with `_i18n:` for reactive translation */
     let error: string | null = $state(null);
     let syncing = $state(false);
+    /** A sync of this page's pair is running (81 U35): the toolbar's Sync is off, with the reason. */
+    let pairSyncing = $derived(isFxPairSyncing(data.canonicalSlug));
 
     /** Reactively resolved error message — translates i18n keys when language changes */
     let errorMessage = $derived.by(() => {
@@ -596,11 +609,6 @@
         }
     }
 
-    function parseBackendSignalResults(value: unknown): BackendSignalResult[] {
-        if (!Array.isArray(value)) return [];
-        return value.map((item) => backendSignalSchemas.result.parse(item));
-    }
-
     type FxConvertBulkBody = Parameters<typeof zodiosApi.convert_currency_bulk_api_v1_fx_currencies_convert_post>[0];
 
     /** X-R16: the conversion read with signal isolation, as on the asset page, so an invalid signal result keeps the rates. */
@@ -623,35 +631,6 @@
                 .requests.map((request) => `${request.signal_code}:${JSON.stringify(request.params ?? {})}`)
                 .sort(),
         );
-    }
-
-    const comparisonRuntimeParamKeys = new Set<string>(COMPARISON_ASSET_RUNTIME_PARAM_KEYS);
-
-    function signalDataContextFingerprint(configs: SignalConfig[]): string {
-        return JSON.stringify(
-            configs
-                .map((config) => ({
-                    id: config.id,
-                    signalType: config.signalType,
-                    params: Object.fromEntries(
-                        Object.entries(config.params)
-                            .filter(([key]) => !comparisonRuntimeParamKeys.has(key))
-                            .sort(([left], [right]) => left.localeCompare(right)),
-                    ),
-                }))
-                .sort((left, right) => left.id.localeCompare(right.id)),
-        );
-    }
-
-    function comparisonAssetIds(configs: SignalConfig[]): number[] {
-        return [
-            ...new Set(
-                configs
-                    .filter((config) => config.signalType === 'asset-comparison')
-                    .map((config) => Number(config.params.assetId))
-                    .filter((assetId) => Number.isSafeInteger(assetId) && assetId > 0),
-            ),
-        ].sort((left, right) => left - right);
     }
 
     function comparisonLoadFingerprint(configs: SignalConfig[]): string {
@@ -1013,7 +992,7 @@
 
     async function loadProviders() {
         try {
-            const response = await zodiosApi.list_routes_api_v1_fx_providers_routes_get();
+            const response = await fetchFxRoutes();
             const items = response?.items ?? [];
 
             // Extract ALL unique configured pair slugs (for FxPair signal dropdown)
@@ -1044,17 +1023,19 @@
 
     async function loadAssetList() {
         try {
-            const response = await zodiosApi.list_assets_api_v1_assets_query_get({queries: {active: true}});
-            allAssets = (response as any[]).map((a: any) => ({
-                id: a.id,
-                display_name: a.display_name,
-                icon_url: a.icon_url ?? null,
-                asset_type: a.asset_type ?? null,
-                // N64b: a comparison series is cached over the peer's price store, named by the asset's own currency.
-                currency: a.currency ?? undefined,
-                // The comparison picker lists the benchmarks first (Y5-F4, X5-F4b).
-                is_benchmark: a.is_benchmark === true,
-            }));
+            const rows = await loadAssetCatalogue();
+            allAssets = rows
+                .filter((a) => a.active === true)
+                .map((a) => ({
+                    id: a.id,
+                    display_name: a.display_name,
+                    icon_url: a.icon_url ?? null,
+                    asset_type: a.asset_type ?? null,
+                    // N64b: a comparison series is cached over the peer's price store, named by the asset's own currency.
+                    currency: a.currency ?? undefined,
+                    // The comparison picker lists the benchmarks first (Y5-F4, X5-F4b).
+                    is_benchmark: a.is_benchmark === true,
+                }));
         } catch (e) {
             console.error('Failed to load asset list:', e);
         }
@@ -1323,6 +1304,15 @@
     // Actions
     // =========================================================================
 
+    /** The user's «Aggiorna»: the page's refresh, and the asset catalogue and the configured routes (no time limit) asked again. */
+    function handleUserRefresh() {
+        markAssetCatalogueStale();
+        void loadAssetList();
+        invalidateFxRoutes();
+        void loadProviders();
+        return handleRefresh();
+    }
+
     async function handleRefresh() {
         const slug = data.canonicalSlug;
         const base = data.urlBase;
@@ -1381,19 +1371,22 @@
         }
     }
 
-    function handleFxAiExport(options: AiExportOptionsSelection): Promise<PreparedAiExport> {
-        return prepareAiExport({
-            context: {
-                domain: 'fx',
-                baseCurrency: data.canonicalBase,
-                quoteCurrency: data.canonicalQuote,
-                snapshotAsOf: dateEnd,
-                targetCurrency: fxAiExportTargetCurrency,
+    function handleFxAiExport(options: AiExportOptionsSelection, onstep: (step: AiExportStep) => void): Promise<PreparedAiExport> {
+        return prepareAiExport(
+            {
+                context: {
+                    domain: 'fx',
+                    baseCurrency: data.canonicalBase,
+                    quoteCurrency: data.canonicalQuote,
+                    snapshotAsOf: dateEnd,
+                    targetCurrency: fxAiExportTargetCurrency,
+                },
+                options,
+                compatibility: fxAiExportCompatibility,
+                translate: (key) => $t(key),
             },
-            options,
-            compatibility: fxAiExportCompatibility,
-            translate: (key) => $t(key),
-        });
+            {onstep},
+        );
     }
 
     function handleFxAiExportCopied(result: PreparedAiExport) {
@@ -1486,13 +1479,21 @@
     }
 
     async function handleSyncPair(slug: string) {
+        // One sync per pair at a time (81 U35): asked before `syncing` is set, so a refused press leaves the running sync's alone.
+        const busyNow = fxSyncBusyFor([slug]);
+        if (busyNow) {
+            toasts.warning(fxSyncBusyText(get(t), busyNow));
+            return;
+        }
         try {
             syncing = true;
-            const response = await zodiosApi.sync_rates_api_v1_fx_currencies_sync_post({
-                pairs: [slug],
-                start: syncDateStart,
-                end: dateEnd,
-            });
+            const response = await guardedFxSync([slug], () =>
+                zodiosApi.sync_rates_api_v1_fx_currencies_sync_post({
+                    pairs: [slug],
+                    start: syncDateStart,
+                    end: dateEnd,
+                }),
+            );
             const r = (response as any)?.results?.[0];
             if (r) {
                 const tr = get(t);
@@ -1509,7 +1510,10 @@
                 overlayDataVersion++;
             }
         } catch (e: any) {
-            toasts.error($t('fxDetail.syncFailed', {values: {error: e?.message || $t('common.unknownError')}}));
+            const busy = asFxSyncBusy(e);
+            // One sync per pair at a time (81 U35): say it and make the reader wait; nothing failed.
+            if (busy) toasts.warning(fxSyncBusyText(get(t), busy));
+            else toasts.error($t('fxDetail.syncFailed', {values: {error: e?.message || $t('common.unknownError')}}));
         } finally {
             syncing = false;
         }
@@ -1625,18 +1629,17 @@
     <!-- Header: pair info + back button -->
     <!-- ======================================================================= -->
     <div class="flex items-center gap-3" data-testid="fx-detail-header" use:guideAnchor={'fx.detail.header'}>
-        <button class="p-2 rounded-lg hover:bg-lf-hover text-lf-muted transition-colors" data-testid="fx-detail-back-btn" onclick={() => goBack('/fx')} title={$t('fxDetail.backToList')}>
-            <ArrowLeft size={20} />
-        </button>
+        <Button label={$t('fxDetail.backToList')} icon={ArrowLeft} display="icon" variant="ghost" onclick={() => goBack('/fx')} data-testid="fx-detail-back-btn" />
         <div class="flex items-center gap-2" data-testid="fx-detail-pair-label">
             <span class="text-2xl">{baseFlag}</span>
             <h2 class="text-xl font-bold text-lf-primary">{displayBase}</h2>
             <span class="text-lf-muted text-lg">→</span>
             <span class="text-2xl">{quoteFlag}</span>
             <h2 class="text-xl font-bold text-lf-primary">{displayQuote}</h2>
-            <button class="p-1.5 rounded-lg hover:bg-lf-hover text-lf-muted hover:text-lf-secondary transition-colors" data-testid="fx-detail-swap-btn" onclick={handleSwapDirection} title={$t('common.swapDirection')}>
-                <ArrowLeftRight size={16} />
-            </button>
+            <Button label={$t('common.swapDirection')} icon={ArrowLeftRight} display="icon" variant="ghost" size="sm" onclick={handleSwapDirection} data-testid="fx-detail-swap-btn" />
+        </div>
+        <div class="ml-auto">
+            <DocsLink path="user/fx/detail/" label={$t('fx.docsHelp.detail')} icon="book" size={16} testId="fx-detail-docs" />
         </div>
     </div>
 
@@ -1644,7 +1647,9 @@
     {#if error}
         <div class="bg-lf-warning-soft border border-lf-warning-line rounded-xl p-4 text-sm text-lf-warning-on-soft flex items-center gap-2">
             <span>⚠️</span> <span>{errorMessage}</span>
-            <button class="ml-auto text-xs px-2 py-1 bg-lf-warning-line/50 rounded hover:bg-lf-warning-line" onclick={() => (error = null)}>{$t('common.close')}</button>
+            <span class="ml-auto">
+                <CloseButton size="xs" tint="warning" onclick={() => (error = null)} />
+            </span>
         </div>
     {/if}
 
@@ -1693,36 +1698,21 @@
                 oncopied={handleFxAiExportCopied}
                 onerror={(error) => toasts.error(getAiExportErrorMessage($t, error))}
             />
-            <button
-                class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap bg-lf-card border border-lf-subtle rounded-lg hover:bg-lf-hover text-lf-secondary transition-colors"
-                data-testid="fx-detail-provider-btn"
-                use:guideAnchor={'fx.detail.provider'}
-                onclick={() => (showProviderModal = true)}
-            >
-                <Wrench size={14} />
-                {#if showActionLabels}<span>{$t('common.providers')}</span>{/if}
-            </button>
-            <button
-                class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap bg-lf-card border border-lf-subtle rounded-lg hover:bg-lf-hover text-lf-secondary transition-colors
-                           {isManualOnly ? 'opacity-50 cursor-not-allowed' : ''}"
-                data-testid="fx-detail-sync-btn"
-                disabled={isManualOnly}
+            <Button label={$t('common.providers')} icon={Wrench} display="auto" hideWord={!showActionLabels} size="sm" bind:element={providerButton} onclick={() => (showProviderModal = true)} data-testid="fx-detail-provider-btn" />
+            <!-- One sync per pair at a time (81 U35): a pair that is syncing is off, with the reason. -->
+            <Button
+                label={$t('common.sync')}
+                icon={RotateCw}
+                display="auto"
+                hideWord={!showActionLabels}
+                size="sm"
+                reason={isManualOnly ? $t('fxDetail.syncDisabledManual') : pairSyncing ? $t('fx.sync.alreadyRunning', {values: {pairs: data.canonicalSlug.replace('-', '/')}}) : undefined}
+                reasonCode={isManualOnly ? 'manual-only' : 'pair-syncing'}
                 onclick={handleSync}
-                title={isManualOnly ? $t('fxDetail.syncDisabledManual') : ''}
-            >
-                <RotateCw size={14} />
-                {#if showActionLabels}<span>{$t('common.sync')}</span>{/if}
-            </button>
-            <button
-                class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap bg-lf-card border border-lf-subtle rounded-lg hover:bg-lf-hover text-lf-secondary transition-colors disabled:opacity-50"
-                data-testid="fx-detail-refresh-btn"
-                data-busy={pageBusy.busy ? 'true' : 'false'}
-                disabled={pageBusy.busy}
-                onclick={() => void pageBusy.track('fx-detail-refresh', handleRefresh)}
-            >
-                <RefreshCw class={pageBusy.busy ? 'animate-spin' : ''} size={14} />
-                {#if showActionLabels}<span>{$t('common.refresh')}</span>{/if}
-            </button>
+                data-testid="fx-detail-sync-btn"
+                data-syncing={pairSyncing}
+            />
+            <Button label={$t('common.refresh')} icon={RefreshCw} display="auto" hideWord={!showActionLabels} size="sm" busy={pageBusy.busy} onclick={() => void pageBusy.track('fx-detail-refresh', handleUserRefresh)} data-testid="fx-detail-refresh-btn" data-busy={pageBusy.busy ? 'true' : 'false'} />
         {/snippet}
     </PageToolbar>
 
@@ -1730,19 +1720,13 @@
     <!-- Foldable Panel: Signals (ABOVE chart, replaces old Aesthetics position) -->
     <!-- ======================================================================= -->
     <div class="bg-lf-card rounded-xl shadow-sm shadow-lf-shadow-card border border-lf-subtle">
-        <div class="relative">
-            <button type="button" class="absolute inset-0 z-0 w-full rounded-xl hover:bg-lf-hover" data-testid="fx-detail-signals-toggle" aria-expanded={showSignals} aria-label={$t('common.signals')} onclick={() => (showSignals = !showSignals)}></button>
-            <div class="relative z-10 pointer-events-none w-full flex items-center gap-1 px-2 py-1.5" data-testid="fx-detail-signals-header">
-                <span class="flex items-center gap-2 px-2 py-1 text-sm font-medium text-lf-secondary">
-                    <!-- colour: closest role, to review: the signals icon is a blue accent, not a state; info chosen, alternative text-lf-link -->
-                    <TrendingUp class="text-lf-info" size={15} />
-                    {$t('common.signals')}
-                </span>
-                <div class="flex-1"></div>
-                <span class="flex items-center px-1 py-1 text-lf-secondary" data-testid="fx-detail-signals-chevron">
-                    <ChevronDown class="transition-transform {showSignals ? 'rotate-180' : ''}" size={15} />
-                </span>
-            </div>
+        <!-- 85 BTN-7: the head is one disclosure Button as wide as the card; it draws its own ▾. -->
+        <div class="p-1.5" data-testid="fx-detail-signals-header">
+            {#snippet signalsIcon()}
+                <!-- colour: closest role, to review: the signals icon is a blue accent, not a state; info chosen, alternative text-lf-link -->
+                <TrendingUp class="text-lf-info" size={15} />
+            {/snippet}
+            <Button label={$t('common.signals')} leading={signalsIcon} variant="ghost-strong" spread class="w-full" expanded={showSignals} onclick={() => (showSignals = !showSignals)} data-testid="fx-detail-signals-toggle" />
         </div>
         {#if showSignals}
             <div data-testid="fx-detail-signals-panel" class="px-4 pb-4 border-t border-lf-subtle pt-3">
@@ -1807,10 +1791,21 @@
             <!-- Aesthetics panel (ABOVE chart, shown only when gear is active) -->
             {#if showAesthetics}
                 <div data-testid="fx-detail-aesthetics-panel" class="mb-3 pb-3 border-b border-lf-subtle relative">
-                    <button class="absolute top-0 right-0 p-1 rounded-lg text-lf-muted hover:text-lf-secondary hover:bg-lf-hover transition-colors" onclick={() => (showAesthetics = false)} title={$t('common.close')}>
-                        <X size={16} />
-                    </button>
-                    <ChartAestheticsSection colorByBaseline={settings.colorByBaseline} areaFill={settings.areaFill} gridLines={settings.gridLines} staleGradient={settings.staleGradient} lineShape={resolveLineShape(settings)} lineShapeFollowsGlobal={!settings.lineShape && lineShapeFollowsGlobal()} onlineshapechange={handleLineShapeChange} axisRows={aestheticsAxisRows} onchange={handleAestheticsChange} onaxischange={handleAxisScaleChange} />
+                    <div class="absolute top-0 right-0">
+                        <CloseButton size="sm" onclick={() => (showAesthetics = false)} />
+                    </div>
+                    <ChartAestheticsSection
+                        colorByBaseline={settings.colorByBaseline}
+                        areaFill={settings.areaFill}
+                        gridLines={settings.gridLines}
+                        staleGradient={settings.staleGradient}
+                        lineShape={resolveLineShape(settings)}
+                        lineShapeFollowsGlobal={!settings.lineShape && lineShapeFollowsGlobal()}
+                        onlineshapechange={handleLineShapeChange}
+                        axisRows={aestheticsAxisRows}
+                        onchange={handleAestheticsChange}
+                        onaxischange={handleAxisScaleChange}
+                    />
                 </div>
             {/if}
 
@@ -1835,9 +1830,12 @@
                     <!-- Right toolbar -->
                     <div class="absolute top-0 right-0 z-10 flex items-center gap-1.5">
                         {#if primaryMode === 'price'}
-                            <button
-                                data-testid="fx-detail-measure-btn"
-                                class="p-1.5 rounded-lg transition-colors {measureMode ? MEASURE_TOGGLE_ACTIVE_CLASS : TOOLBAR_TOGGLE_IDLE_CLASS}"
+                            <Button
+                                label={measureMode ? $t('common.exitMeasure') : $t('common.addMeasure')}
+                                icon={Ruler}
+                                display="icon"
+                                size="sm"
+                                pressed={measureMode}
                                 onclick={async () => {
                                     if (measureMode) {
                                         measurePanel?.stopMeasureMode();
@@ -1847,15 +1845,17 @@
                                         measurePanel?.startMeasureMode();
                                     }
                                 }}
-                                title={measureMode ? $t('common.exitMeasure') : $t('common.addMeasure')}
-                            >
-                                <Ruler size={16} />
-                            </button>
+                                data-testid="fx-detail-measure-btn"
+                            />
                             <!-- colour: closest role, to review: the editor toggle's amber is the warning tint (as the editor panel it opens); no role for a toolbar accent -->
-                            <button
-                                data-testid="fx-detail-edit-btn"
-                                use:guideAnchor={'fx.detail.editor'}
-                                class="p-1.5 rounded-lg transition-colors {showDataEditor ? 'bg-lf-warning-soft text-lf-warning-on-soft ring-1 ring-lf-warning-line' : TOOLBAR_TOGGLE_IDLE_CLASS}"
+                            <Button
+                                label={showDataEditor ? $t('common.closeEditor') : $t('fxDetail.editRates')}
+                                icon={Pencil}
+                                display="icon"
+                                size="sm"
+                                pressed={showDataEditor}
+                                tone="warning"
+                                bind:element={editButton}
                                 onclick={() => {
                                     if (showDataEditor) {
                                         showDataEditor = false;
@@ -1874,21 +1874,12 @@
                                         showDataEditor = true;
                                     }
                                 }}
-                                title={showDataEditor ? $t('common.closeEditor') : $t('fxDetail.editRates')}
-                            >
-                                <Pencil size={16} />
-                            </button>
+                                data-testid="fx-detail-edit-btn"
+                            />
                         {/if}
                         <!-- colour: closest role, to review: the aesthetics toggle's emerald is an accent, not a state; success tint chosen, alternative bg-lf-selected text-lf-link -->
-                        <button
-                            data-testid="fx-detail-aesthetics-toggle"
-                            aria-expanded={showAesthetics}
-                            class="p-1.5 rounded-lg transition-colors {showAesthetics ? 'bg-lf-success-soft text-lf-success-on-soft ring-1 ring-lf-success-line' : TOOLBAR_TOGGLE_IDLE_CLASS}"
-                            onclick={() => (showAesthetics = !showAesthetics)}
-                            title={$t('common.aesthetics')}
-                        >
-                            <Settings size={16} />
-                        </button>
+                        <!-- A toggle that also discloses its panel: `aria-expanded` passed through (no ▾ beside an icon). -->
+                        <Button label={$t('common.aesthetics')} icon={Settings} display="icon" size="sm" pressed={showAesthetics} tone="success" aria-expanded={showAesthetics} onclick={() => (showAesthetics = !showAesthetics)} data-testid="fx-detail-aesthetics-toggle" />
                     </div>
 
                     <PriceChartFull
@@ -1935,30 +1926,25 @@
                         <p class="text-lf-muted mb-3">
                             {$t('fxDetail.noDataManual')}
                         </p>
-                        <button
-                            class="px-4 py-2 text-sm bg-lf-warning text-lf-on-status rounded-lg hover:bg-lf-warning-hover transition-colors"
+                        <Button
+                            label={$t('fxDetail.insertManually')}
+                            variant="warning"
                             onclick={() => {
                                 showDataEditor = true;
                             }}
-                        >
-                            {$t('fxDetail.insertManually')}
-                        </button>
+                        />
                     {:else}
                         <p class="text-lf-muted mb-3">{$t('fxDetail.noData')}</p>
                         <div class="flex items-center gap-2 justify-center">
-                            <button class="px-4 py-2 text-sm bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-colors" onclick={handleSync}>
-                                {$t('fxDetail.syncRates')}
-                            </button>
-                            <button
-                                class="px-4 py-2 text-sm bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-colors"
-                                data-testid="fx-detail-add-rates-manually"
+                            <Button label={$t('fxDetail.syncRates')} variant="primary" reason={pairSyncing ? $t('fx.sync.alreadyRunning', {values: {pairs: data.canonicalSlug.replace('-', '/')}}) : undefined} reasonCode="pair-syncing" onclick={handleSync} />
+                            <Button
+                                label={$t('fxDetail.insertManually')}
+                                icon={Pencil}
                                 onclick={() => {
                                     showDataEditor = true;
                                 }}
-                            >
-                                <Pencil class="inline mr-1" size={14} />
-                                {$t('fxDetail.insertManually')}
-                            </button>
+                                data-testid="fx-detail-add-rates-manually"
+                            />
                         </div>
                     {/if}
                 </div>
@@ -1976,8 +1962,10 @@
                     <Pencil size={15} />
                     {$t('fxDetail.editRates')}
                 </span>
-                <button
-                    class="text-lf-muted hover:text-lf-secondary transition-colors"
+                <CloseButton
+                    label={$t('common.closeEditor')}
+                    size="sm"
+                    tint="warning"
                     onclick={() => {
                         showDataEditor = false;
                         pendingPreviewSignal = null;
@@ -1988,9 +1976,7 @@
                             savedPanelStates = null;
                         }
                     }}
-                    title={$t('common.closeEditor')}
-                    >✕
-                </button>
+                />
             </div>
             <p class="px-4 pt-2 text-xs text-lf-warning-on-soft/70">
                 💡 {pageLayoutMode === 'oneColumn' ? $t('dataEditor.editorTipMobile') : $t('dataEditor.editorTipDesktop')}
@@ -2040,30 +2026,29 @@
     <!-- ======================================================================= -->
     <div class="bg-lf-card rounded-xl shadow-sm shadow-lf-shadow-card border border-lf-subtle">
         <div class="flex items-center justify-between px-4 py-2.5">
-            <button class="flex items-center gap-2 text-sm font-medium text-lf-secondary hover:text-lf-primary transition-colors" data-testid="fx-detail-measures-toggle" onclick={() => (showMeasures = !showMeasures)}>
+            {#snippet measuresIcon()}
                 <Ruler class="text-violet-500" size={15} />
-                {$t('common.measures')}
+            {/snippet}
+            {#snippet measureActiveBadge()}
                 {#if measureMode}
                     <span class="text-[10px] px-1.5 py-0.5 bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400 rounded-full">{$t('measure.active')}</span>
                 {/if}
-                <ChevronDown class="transition-transform {showMeasures ? 'rotate-180' : ''}" size={15} />
-            </button>
-            <button
-                type="button"
-                class="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md
-                           bg-violet-50 dark:bg-violet-900/30 text-violet-600 dark:text-violet-400
-                           hover:bg-violet-100 dark:hover:bg-violet-900/50
-                           transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            {/snippet}
+            <Button label={$t('common.measures')} leading={measuresIcon} badge={measureActiveBadge} variant="ghost-strong" compact expanded={showMeasures} onclick={() => (showMeasures = !showMeasures)} data-testid="fx-detail-measures-toggle" />
+            <Button
+                label={$t('common.addMeasure')}
+                icon={Plus}
+                display="icon"
+                variant="secondary"
+                dashed
+                size="xs"
                 disabled={lineData.length < 2}
                 onclick={(e) => {
                     e.stopPropagation();
                     showMeasures = true;
                     measurePanel?.addMeasureFromChartData();
                 }}
-                title={$t('common.addMeasure')}
-            >
-                <span class="text-sm leading-none">+</span>
-            </button>
+            />
         </div>
         <!-- Single MeasurePanel instance — always mounted, hidden via CSS to preserve state -->
         <div class={showMeasures ? 'px-4 pb-4 border-t border-lf-subtle pt-3' : 'hidden'} data-testid="fx-detail-measures-panel">

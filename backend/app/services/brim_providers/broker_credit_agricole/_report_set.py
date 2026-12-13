@@ -66,6 +66,7 @@ from backend.app.services.brim_providers.broker_credit_agricole._rows import (
     read_account,
     read_securities,
 )
+from backend.app.utils.day_spans import merged_spans
 
 __all__ = ["Analysis", "describe_member", "describe_set", "detect_role"]
 
@@ -342,7 +343,7 @@ class Analysis:
                 spans.append(declared)
             elif file.row_span is not None:
                 spans.append(file.row_span)
-        return core.merge_spans(spans)
+        return merged_spans(spans)
 
     def _covered(self, day: Optional[date]) -> bool:
         return day is not None and any(start <= day <= end for start, end in self.cash_spans)
@@ -550,7 +551,7 @@ class Analysis:
     # ----------------------------------------------------------------- the shape of the set
 
     def segments(self) -> List[DateRangeModel]:
-        spans = core.merge_spans(span for span in (core.coverage(file.rows, lambda row: row.op) for file in self.securities_files) if span)
+        spans = merged_spans(span for span in (core.coverage(file.rows, lambda row: row.op) for file in self.securities_files) if span)
         return [DateRangeModel(start=start, end=end) for start, end in spans]
 
     def gaps(self) -> List[DateRangeModel]:
@@ -569,7 +570,7 @@ class Analysis:
         for hole in self.holes:
             message = f"No account export covers {hole.days.start.isoformat()} to {hole.days.end.isoformat()}: the bank's balances differ by {core.money(hole.residual)} over that period. Export the account movements for it if the bank still has them"
             corrected = hole in self.corrected_holes
-            notices.append(BRIMNotice(severity="warning", code="account_gap", message=message, context={"start": hole.days.start.isoformat(), "end": hole.days.end.isoformat(), "amount": core.money(hole.residual), "corrected": corrected}))
+            notices.append(BRIMNotice(severity="warning", code="account_gap", message=message, context={"start": hole.days.start.isoformat(), "end": hole.days.end.isoformat(), "amount": core.money(hole.residual), "currency": hole.end.currency, "corrected": corrected}))
         if self.broken or self.conflicting_days:
             first = self.broken[0].end.as_of if self.broken else self.conflicting_days[0]
             message = f"The balances stated by the account exports do not add up with their rows from {first.isoformat()}: they are only compared, never used for a correction"

@@ -1,0 +1,393 @@
+{
+  "aiExport": {
+    "panelLabel": "Options d’export IA",
+    "category": "Type d’export",
+    "exportData": "Exporter les données",
+    "requestAnalysis": "Demander une analyse",
+    "exportDataHelp": "Copie uniquement les faits LibreFolio sélectionnés, sans question ni consignes de réponse pour l’IA.",
+    "requestAnalysisHelp": "Copie les données requises avec une question ciblée, des règles de vérification et une structure de réponse.",
+    "selection": "Jeu de données ou analyse",
+    "detailLevel": "Niveau de détail",
+    "detailLevelHelp": {
+      "compact": "Mêmes données, mais les tableaux d’historique ne portent que les principaux indicateurs techniques ; périodes allant jusqu’à 30 jours pour les prix et jusqu’à 84 jours pour les indicateurs les plus lents.",
+      "standard": "Même univers de données, avec des périodes allant jusqu’à 14 jours pour les prix et jusqu’à 28 jours pour les indicateurs les plus lents.",
+      "full": "Même univers de données, avec des périodes allant jusqu’à 7 jours pour les prix et jusqu’à 14 jours pour les indicateurs les plus lents."
+    },
+    "details": {
+      "compact": "Compact",
+      "standard": "Standard",
+      "full": "Complet"
+    },
+    "period": "Période IA",
+    "periodHelp": "Période d’export indépendante se terminant à la date de l’instantané.",
+    "periodCustom": "Personnalisé",
+    "userNotes": "Votre question",
+    "userNotesPlaceholder": "Facultative. Posez votre question, ou ajoutez le contexte que l’IA doit connaître…",
+    "payloadStats": "Taille du prompt final",
+    "payloadStatsHelp": "Estimation du texte qui sera effectivement copié dans le presse-papiers.",
+    "tokenSeverity": {
+      "normal": "La taille du prompt est dans la plage habituelle.",
+      "warning": "Prompt volumineux : certains outils IA peuvent le tronquer.",
+      "large": "Prompt très volumineux : il peut dépasser les limites de l’outil IA."
+    },
+    "copy": "Copier l’export IA",
+    "preparing": "Préparation de l’export…",
+    "copyAnyway": "Copier quand même",
+    "useCompact": "Utiliser Compact",
+    "copied": "Export IA copié dans le presse-papiers :\n• {tokens} (💾 {bytes})\n• détail : {detail}",
+    "privacyNotice": "Niveau de détail : {detail}. Cet export peut contenir des données financières sensibles ; vérifiez-le avant de le partager.",
+    "catalogUnavailable": "L’export IA est indisponible. Actualisez puis réessayez.",
+    "contractMismatch": "L’export IA n’est pas synchronisé avec le serveur. Actualisez puis réessayez.",
+    "selectionNotApplicable": "Cette sélection ne s’applique pas aux données actuelles.",
+    "entityNotFound": "Les données financières demandées sont indisponibles.",
+    "sourceUnavailable": "Une source de données requise est indisponible. Réessayez plus tard.",
+    "validationFailed": "Les données d’export IA n’ont pas pu être validées. Actualisez puis réessayez.",
+    "networkFailed": "Impossible de joindre le serveur. Vérifiez la connexion puis réessayez.",
+    "clipboardUnavailable": "L’accès au presse-papiers est indisponible. Vérifiez les autorisations du navigateur.",
+    "genericFailed": "Échec de l’export IA. Réessayez.",
+    "analysis": {
+      "portfolio": {
+        "pac_planning": {
+          "display": "Plan d’investissement récurrent",
+          "description": "Planifie des investissements récurrents conditionnels à partir des données du portefeuille, du contexte de marché, des contraintes et des décisions utilisateur manquantes."
+        },
+        "rebalancing": {
+          "display": "Rééquilibrage du portefeuille",
+          "description": "Compare la composition actuelle aux objectifs fournis par l'utilisateur et encadre des parcours conditionnels de rééquilibrage."
+        },
+        "performance_market_drivers": {
+          "display": "Performance et facteurs de marché",
+          "description": "Explique ce qui a fait bouger le résultat du portefeuille sur la période, avec des actualités de marché datées pour les mouvements qui comptent."
+        },
+        "fiscal_lots": {
+          "display": "Stratégies de compensation des moins-values",
+          "description": "Étudie comment des moins-values disponibles ou proches de l’expiration pourraient compenser des gains éligibles à partir des lots FIFO économiques, après clarification du relevé fiscal officiel, du pays, du régime, des échéances et des règles applicables."
+        },
+        "protection_strategies": {
+          "display": "Stratégies de protection",
+          "description": "Évalue s'il est judicieux de protéger le portefeuille aujourd'hui et, seulement dans ce cas, avec quelle stratégie."
+        },
+        "market_regime": {
+          "display": "Régime de marché et gestion du risque",
+          "description": "Indique dans quelle phase se trouve la partie la plus exposée du portefeuille et quelle voie a le plus de sens maintenant : ne rien faire, rééquilibrer, garder des liquidités par paliers ou se couvrir."
+        }
+      },
+      "broker": {
+        "review": {
+          "display": "Revue du courtier",
+          "description": "Examine les positions, les liquidités, la concentration, la performance, les coûts, le FIFO économique et le contexte de marché compact."
+        },
+        "performance_market_drivers": {
+          "display": "Performance et facteurs de marché",
+          "description": "Explique ce qui a fait bouger le résultat du courtier sélectionné sur la période, avec des actualités de marché datées pour les mouvements qui comptent."
+        },
+        "fiscal_lots": {
+          "display": "Stratégies de compensation des moins-values",
+          "description": "Étudie comment des moins-values disponibles ou proches de l’expiration pourraient compenser des gains éligibles à partir des lots FIFO économiques du courtier, après clarification du relevé fiscal officiel, du pays, du régime, des échéances et des règles applicables."
+        }
+      },
+      "asset": {
+        "position_review": {
+          "display": "Revue de la position",
+          "description": "Examine la valeur, le coût, le P&L, le périmètre courtier, les lots économiques et le contexte de marché ciblé de la position."
+        },
+        "market_analysis": {
+          "display": "Analyse de l'actif",
+          "description": "Analyse l'historique des prix, les rendements, la tendance, le momentum, la volatilité, le repli, les événements et la couverture."
+        }
+      },
+      "fx": {
+        "exposure_impact": {
+          "display": "Impact de l’exposition FX",
+          "description": "Décrit les liens directs de liquidités et de positions avec la paire de devises à l'aide du contexte de marché et de limites explicites."
+        },
+        "pair_analysis": {
+          "display": "Analyse de la paire de devises",
+          "description": "Analyse la direction, les rendements, la tendance, le momentum, la volatilité, les événements, la couverture et le contexte macro daté de la paire."
+        }
+      }
+    },
+    "additionalData": {
+      "heading": "Données LibreFolio supplémentaires",
+      "intro": "Demandez ces exports uniquement lorsqu'ils améliorent sensiblement l'analyse.",
+      "none": "Aucun export LibreFolio supplémentaire n'est recommandé.",
+      "what": "Contenu",
+      "why": "Pourquoi cela peut aider",
+      "necessityLabel": "Nécessité",
+      "path": "Parcours LibreFolio",
+      "recommended": "Paramètres recommandés",
+      "steps": {
+        "openLibreFolio": "Ouvrez LibreFolio",
+        "page": "Page",
+        "feature": "Fonction",
+        "exportType": "Type d'export",
+        "dataset": "Jeu de données",
+        "period": "Période",
+        "detail": "Détail"
+      },
+      "period": {
+        "3m": "3 mois",
+        "6m": "6 mois",
+        "1y": "1 an",
+        "maximum_available": "Période maximale disponible"
+      },
+      "necessity": {
+        "required": "Obligatoire",
+        "optional": "Facultatif"
+      },
+      "reason": {
+        "deeperTechnical": "Utilisez-le lorsque l'historique technique complet et tous les signaux disponibles sont réellement nécessaires.",
+        "positionContext": "Utilisez-le lorsque la position réelle, le coût, la valeur, le P&L, le périmètre du courtier ou le rôle FIFO de l'actif comptent.",
+        "directExposure": "Utilisez-le lorsque l'exposition directe de trésorerie ou de position à la paire FX est pertinente."
+      }
+    },
+    "tokenUnit": "jetons",
+    "dataset": {
+      "portfolio": {
+        "overview_and_history": {
+          "display": "Portefeuille et évolution",
+          "description": "Composition, positions, liquidités, performance, flux, revenus, coûts enregistrés, synthèse FIFO économique, contexte de marché compact par actif, repli et provenance."
+        },
+        "asset_history": {
+          "display": "Historique des actifs du portefeuille",
+          "description": "Prix, rendements, indicateurs, états, événements, ampleur, couverture et provenance détaillés par actif."
+        },
+        "overview": {
+          "display": "Vue d’ensemble du portefeuille",
+          "description": "Résumé, toutes les positions, allocations, liquidités, sémantique et provenance."
+        },
+        "performance_flows": {
+          "display": "Performance et flux du portefeuille",
+          "description": "Performance, contributeurs, flux, revenus, frais, impôts et rapprochement."
+        },
+        "technical_summary": {
+          "display": "Synthèse technique du portefeuille",
+          "description": "Couverture technique, ampleur agrégée et synthèse des événements récents sans historique complet par actif."
+        },
+        "asset_snapshot": {
+          "display": "Aperçu des actifs du portefeuille",
+          "description": "Aperçu uniforme et concis par actif avec rendements récents, tendance, momentum, volatilité et dernier événement."
+        },
+        "asset_comparison": {
+          "display": "Comparaison des actifs du portefeuille",
+          "description": "Comparaison de marché uniforme par actif avec couverture, ampleur et événements structurels sélectionnés."
+        },
+        "drawdown_context": {
+          "display": "Contexte de Repli du Portefeuille",
+          "description": "Repli courant et maximal par rapport au pic, déterministe, avec dates de l'épisode, statut de récupération, base de calcul et couverture pour l'ensemble du portefeuille (TWRR)."
+        },
+        "income_evidence": {
+          "display": "Preuves de revenus du portefeuille",
+          "description": "Chronologie datée des revenus enregistrés avec couverture de conversion par devise ; aucune prévision de coupons ou d’intérêts courus futurs."
+        },
+        "technical": {
+          "display": "Données techniques du portefeuille",
+          "description": "Prix, rendements, indicateurs, largeur, états et événements pour toutes les positions éligibles."
+        },
+        "fifo": {
+          "display": "Lots FIFO du portefeuille",
+          "description": "Résumé FIFO, tous les lots ouverts/partiels et ceux clôturés pendant la période IA."
+        },
+        "all_data": {
+          "display": "Toutes les données du portefeuille",
+          "description": "Union dédupliquée de tous les jeux de données applicables au portefeuille."
+        },
+        "risk_evidence": {
+          "display": "Éléments de Risque du Portefeuille",
+          "description": "Mesures de risque déterministes sur les positions actuelles, sur une fenêtre allant jusqu'à 12 mois qui ne dépend pas de la période IA : où le risque se concentre, la perte d'un mauvais mois et les paires de positions qui évoluent ensemble, avec fenêtre mesurée, couverture et exclusions."
+        },
+        "volatility_evidence": {
+          "display": "Éléments de Volatilité du Portefeuille",
+          "description": "La volatilité récente du portefeuille et de chacune des positions actuelles à côté de celle d'une longue fenêtre allant jusqu'à 12 mois, toutes deux annualisées par le moteur de risque, avec l'intervalle mesuré et les observations de chaque fenêtre et les cotations des positions."
+        }
+      },
+      "broker": {
+        "overview_and_history": {
+          "display": "Courtier et évolution",
+          "description": "Positions, liquidités, concentration, performance, flux, coûts, synthèse FIFO économique, contexte de marché compact par actif, repli et provenance du courtier."
+        },
+        "asset_history": {
+          "display": "Historique des actifs du courtier",
+          "description": "Prix, rendements, indicateurs, états, événements, ampleur, couverture et provenance détaillés pour les actifs du courtier."
+        },
+        "overview": {
+          "display": "Vue d’ensemble du courtier",
+          "description": "Résumé du courtier, toutes les positions, allocation, concentration et provenance."
+        },
+        "performance_flows": {
+          "display": "Performance et flux du courtier",
+          "description": "Performance, contributeurs, flux, revenus, coûts et rapprochement."
+        },
+        "technical_summary": {
+          "display": "Synthèse technique du courtier",
+          "description": "Couverture technique et ampleur agrégée uniquement dans le périmètre du courtier."
+        },
+        "asset_comparison": {
+          "display": "Comparaison des actifs du courtier",
+          "description": "Comparaison uniforme des actifs du courtier avec contexte de marché, ampleur et événements structurels."
+        },
+        "drawdown_context": {
+          "display": "Contexte de Repli du Courtier",
+          "description": "Repli courant et maximal par rapport au pic, déterministe, avec dates de l'épisode, statut de récupération, base de calcul et couverture pour le périmètre du courtier sélectionné (TWRR)."
+        },
+        "concentration_evidence": {
+          "display": "Preuves de concentration du courtier",
+          "description": "Concentration par position, type d’actif, secteur, géographie et devise, avec comparaison optionnelle sur l’ensemble du portefeuille ; la couverture et la liquidité inconnues sont signalées, non supposées."
+        },
+        "cost_efficiency_evidence": {
+          "display": "Preuves d’efficacité des coûts du courtier",
+          "description": "État des frais enregistrés avec dénominateurs de rotation et d’activité ajustés à la quote-part et disponibilité des ratios ; les données manquantes restent indisponibles, jamais nulles."
+        },
+        "technical": {
+          "display": "Données techniques du courtier",
+          "description": "Indicateurs, largeur, états et événements limités au courtier."
+        },
+        "fifo": {
+          "display": "Lots FIFO du courtier",
+          "description": "Tous les lots FIFO applicables dans le périmètre du courtier sélectionné."
+        },
+        "all_data": {
+          "display": "Toutes les données du courtier",
+          "description": "Union dédupliquée de tous les jeux de données applicables au courtier."
+        }
+      },
+      "asset": {
+        "position_and_history": {
+          "display": "Position et historique (complet)",
+          "description": "Vos positions sur cet actif — coût, valeur, P&L, performance, lots économiques — plus contexte de marché compact, repli et provenance. L'export complet."
+        },
+        "market_history": {
+          "display": "Historique de marché uniquement (sans positions)",
+          "description": "Prix, rendements, indicateurs, états, événements, repli, couverture et provenance — données de marché uniquement, sans positions. L'export léger."
+        },
+        "overview": {
+          "display": "Vue d’ensemble de l’actif",
+          "description": "Identité, instantané de marché actuel, périmètre de position et provenance."
+        },
+        "position_performance": {
+          "display": "Performance de la position sur l’actif",
+          "description": "Positions par courtier, coût, valeur, P&L, performance et détails de lots applicables."
+        },
+        "position_context": {
+          "display": "Contexte de la position sur l'actif",
+          "description": "Contexte de marché ciblé de la position avec historique limité, états techniques, volatilité et événements récents."
+        },
+        "drawdown_context": {
+          "display": "Contexte de Repli de l'Actif",
+          "description": "Repli courant et maximal par rapport au pic, déterministe, avec dates de l'épisode, statut de récupération et couverture, calculé dans la devise de prix native de l'actif (base prix uniquement)."
+        },
+        "market_technical": {
+          "display": "Données de marché et techniques de l’actif",
+          "description": "Périodes OHLC/rendement, indicateurs, états et événements."
+        },
+        "all_data": {
+          "display": "Toutes les données de l’actif",
+          "description": "Union dédupliquée de tous les jeux de données applicables à l’actif."
+        }
+      },
+      "fx": {
+        "market_and_exposure": {
+          "display": "Change, évolution et exposition",
+          "description": "Données actuelles de la paire, contexte compact de marché et de timing, exposition directe et provenance."
+        },
+        "market_history": {
+          "display": "Historique et données techniques du taux de change",
+          "description": "OHLC du taux, rendements, volatilité, indicateurs, états, événements, couverture et provenance de conversion."
+        },
+        "overview": {
+          "display": "Vue d’ensemble de la paire FX",
+          "description": "Identité de la paire, taux actuel, chemin de conversion et provenance."
+        },
+        "market_context": {
+          "display": "Contexte de marché FX",
+          "description": "Contexte ciblé de taux, rendement, volatilité, tendance, événements et couverture de l'historique source."
+        },
+        "conversion_timing_context": {
+          "display": "Contexte de timing de conversion FX",
+          "description": "Contexte de timing non prédictif : position dans la plage observée, rendements observés et volatilité réalisée, couverture ou obsolescence de la source ; montant, échéance, spread et frais non inclus et aucune prévision."
+        },
+        "market_technical": {
+          "display": "Données de marché et techniques FX",
+          "description": "OHLC du taux, rendements, volatilité, indicateurs, états et événements."
+        },
+        "direct_exposure": {
+          "display": "Exposition FX directe",
+          "description": "Liens directs base/cotation avec liquidités et positions, avec provenance des conversions."
+        },
+        "all_data": {
+          "display": "Toutes les données FX",
+          "description": "Union dédupliquée de tous les jeux de données FX applicables."
+        }
+      }
+    },
+    "tooManyPriceDays": "Cette exportation lirait trop de jours de prix. Choisissez une période plus courte.",
+    "replyInstructions": {
+      "dataReceived": "Données reçues, je suis prêt à entendre vos questions."
+    },
+    "noOwnedBrokers": "Vous ne possédez aucun courtier : cette sélection lit vos positions et vos liquidités, et celles des courtiers partagés avec vous ne sont pas incluses.",
+    "tool": {
+      "heading": "Calculez-le dans LibreFolio",
+      "intro": "Le nombre d’unités et les ordres se calculent avec l’outil de LibreFolio, qui utilise un moteur mathématique d’optimisation et tient compte à la fois des frais, des ordres minimaux, des conversions de devises et des arrondis. Indiquez ce parcours à l’utilisateur, avec les valeurs de votre plan à la place des descriptions. Un calcul fait dans la conversation est déconseillé : ne le faites que si l’utilisateur le demande, en le précisant.",
+      "when": "Quand l’utiliser",
+      "steps": {
+        "sidebar": "Barre latérale",
+        "card": "Carte"
+      },
+      "inputs": "Ce qu’il faut faire, étape par étape",
+      "returns": "Ce qu’il renvoie",
+      "pacAllocator": {
+        "when": "pour répartir de l’argent nouveau entre plusieurs actifs. Il part d’un portefeuille vide : ce que l’utilisateur détient déjà n’est pas compté.",
+        "steps": {
+          "scenario": "la {currency}, dans laquelle les montants sont comparés et résumés.",
+          "liquidity": "d’où vient l’argent : {contribution} avec le montant de la mensualité, {fromBrokers} pour les liquidités déjà présentes chez les courtiers, ou {external}. Les sources peuvent se combiner.",
+          "brokers": "les courtiers chez lesquels le plan peut acheter, avec leurs frais et leurs modes d’ordre. LibreFolio ne les enregistre pas : c’est l’utilisateur qui les saisit.",
+          "assets": "les actifs que le plan peut acheter. Le prix {auto} est le dernier prix enregistré dans LibreFolio.",
+          "routing": "quel courtier peut acheter quel actif (en général {allowAll}).",
+          "targets": "le pourcentage de ce versement pour chaque actif. Le total doit faire 100 %.",
+          "fx": "n’apparaît que si des taux de change sont nécessaires. Chaque taux reste en général sur {auto}, le dernier enregistré dans LibreFolio. Quand un courtier peut payer un actif avec des liquidités dans une autre devise, il y a aussi le spread de conversion : un pourcentage de chaque montant converti, qui part de 0.",
+          "strategy": "{proportional} : achats uniquement, elle ne vend rien.",
+          "review": "une dernière vérification, puis {calculate}."
+        },
+        "returns": "les ordres à saisir, courtier par courtier (en unités ou en montant), les coûts, l’argent qui reste non investi et, pour chaque actif, le poids atteint à côté de sa cible. C’est une simulation : aucun ordre n’est envoyé."
+      },
+      "portfolioRebalancer": {
+        "when": "pour rapprocher de ses cibles un portefeuille déjà investi. Il part de ce que l’utilisateur détient aujourd’hui, plus les liquidités qu’il choisit. Aujourd’hui il achète seulement : il ne vend rien.",
+        "steps": {
+          "scenario": "la {currency}, dans laquelle les montants sont comparés et résumés.",
+          "liquidity": "les liquidités que le plan peut utiliser : {fromBrokers} pour les liquidités déjà présentes chez les courtiers, {contribution} pour de l’argent nouveau, ou {external}. Les sources peuvent se combiner.",
+          "brokers": "les courtiers chez lesquels le plan peut acheter, avec leurs frais et la façon dont chacun prend les ordres. LibreFolio ne les enregistre pas : c’est l’utilisateur qui les saisit.",
+          "assets": "les actifs du plan. Sous chaque actif, le tableau {positions} montre ce que l’utilisateur en détient, courtier par courtier, tel que LibreFolio l’enregistre aujourd’hui : le plan part de ces quantités. Le prix {auto} est le dernier prix enregistré dans LibreFolio.",
+          "routing": "quel courtier peut acheter quel actif (en général {allowAll}).",
+          "targets": "le poids cible de chaque actif et des liquidités, en pourcentage du total qui entre dans le plan : les positions d’aujourd’hui plus les liquidités choisies.",
+          "fx": "n’apparaît que si des taux de change sont nécessaires. Chaque taux reste en général sur {auto}, le dernier enregistré dans LibreFolio. Quand un courtier peut payer un actif avec des liquidités dans une autre devise, il y a aussi le spread de conversion : un pourcentage de chaque montant converti, qui part de 0.",
+          "strategy": "{investOnly} : il achète avec les liquidités ce qui est sous la cible et ne vend rien. Puis la {fidelity}, c’est-à-dire ce que vaut le fait de se rapprocher de la cible par rapport à ce que cela coûte : {costAware} dépense peu pour se rapprocher, {balanced} se situe entre les deux, {faithful} se rapproche même si cela coûte plus, {targetFirst} atteint d’abord le portefeuille le plus proche possible et ne réduit les coûts qu’ensuite. Une valeur personnalisée est aussi possible.",
+          "review": "une dernière vérification, puis {calculate}."
+        },
+        "returns": "chaque actif et chaque poste de liquidités avant le plan, à sa cible et après, en montant et en pourcentage ; les étapes dans l’ordre où les exécuter ; l’argent que le plan perd, poste par poste. C’est une simulation : aucun ordre n’est envoyé."
+      },
+      "shortIntro": "Pour passer de la voie choisie aux chiffres, LibreFolio propose ces outils et cette analyse. Indiquez à l’utilisateur, sous le nom écrit ici, seulement celui dont la voie choisie a besoin ; si elle n’en a besoin d’aucun, n’en indiquez aucun.",
+      "analysisPointer": {
+        "portfolio": {
+          "protection_strategies": "Cette analyse indique si une couverture est nécessaire maintenant et, seulement dans ce cas, laquelle et de quelle taille. Elle se trouve dans {page}, {feature}."
+        }
+      }
+    },
+    "copyReady": "Copier le texte prêt",
+    "clipboardNotFocused": "Le texte est prêt, mais le navigateur ne l'a pas copié car la fenêtre n'était pas active. Appuyez sur « Copier le texte prêt ».",
+    "progress": "Exportation en cours",
+    "step": {
+      "request": "Calcul des données sur le serveur…",
+      "render": "Rédaction du texte…",
+      "copy": "Copie dans le presse-papiers…"
+    },
+    "acceptance": {
+      "title": "Attention",
+      "line1": "Avec ce prompt, LibreFolio demandera à l'IA de votre choix de vous fournir des suggestions financières, en lui donnant aussi les données objectives de votre portefeuille.",
+      "line2": "Nous ne sommes pas des conseillers financiers et nous n'avons aucun moyen de contrôler ce que l'IA vous suggérera.",
+      "line3Strong": "Utilisez ce prompt à votre discrétion",
+      "line3": "{strong} : nous ne sommes pas responsables des éventuelles erreurs de l'IA.",
+      "accept": "J’accepte, copier l’export IA"
+    },
+    "detailLevelUnsupported": "Cet export n’a pas ce niveau de détail"
+  }
+}

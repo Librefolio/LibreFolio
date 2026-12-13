@@ -1,6 +1,6 @@
 """A BRIM parse is stale when a setting of its plugin changed since it was drawn (CP12, W5-8).
 
-``brim_provider._build_file_info_from_metadata`` already marks a parse stale when the plugin's version moved. A setting that
+``storage._build_file_info_from_metadata`` already marks a parse stale when the plugin's version moved. A setting that
 changes the output (the order of day and month of the generic CSV) must say the same, or the user reads yesterday's dates.
 That cannot be decided there: it is synchronous and knows no user, while the values a parse would receive depend on who looks
 (the instance's and that user's own). So the file routes call ``apply_settings_staleness`` on the infos they return.
@@ -13,10 +13,10 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from backend.app.schemas.brim import BRIMFileInfo
-from backend.app.services.brim.brim_provider import BRIMFileStatus
+from backend.app.schemas.brim import BRIMFileInfo, BRIMFileStatus
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.app.services.plugin_settings.contract import BoundSettings
+from backend.app.services.plugin_settings.groups import plugin_groups
 from backend.app.services.plugin_settings.resolver import settings_changed_since
 from backend.app.services.plugin_settings.runtime import bound_settings_for
 
@@ -35,9 +35,10 @@ async def apply_settings_staleness(files: Iterable[BRIMFileInfo], user_id: int |
             continue
         plugin_class = BRIMProviderRegistry.get_plugin(code)
         fields = getattr(plugin_class, "settings_fields", ())
-        if not fields:
+        groups = plugin_groups(plugin_class) if plugin_class is not None else ()
+        if not fields and not groups:
             continue
         if code not in current:
             current[code] = await bound_settings_for(BRIMProviderRegistry, code, user_id=user_id)
-        if settings_changed_since(info.parsed_settings_fingerprint, current[code], fields):
+        if settings_changed_since(info.parsed_settings_fingerprint, current[code], fields, groups):
             info.parse_is_stale = True

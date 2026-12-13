@@ -44,13 +44,15 @@ one, `ETF` and `CROWDFUND`; their plain values stay selectable as the residual f
 An unknown value resolves to itself, never to `OTHER`, so a new enum value stays visible and the enum gate complains.
 The analysis of D-K3 expected the allocation pie to file `CROWDFUND_REAL_ESTATE` under Real estate (by content); the
 charts moved to the family view afterwards, so at HEAD it sits in the Crowdfund group. No chart groups by content.
+The «Allocazione» tab (project 80) **filters** by content but still **draws** by family: see
+[[decisions/allocation-filter-by-content-own-endpoint]].
 
 **Provider comparison (R18, step 17).** When a provider proposes a type for an existing asset, a proposal that only
 names the family of the stored subtype (`ETF` against `ETF_STOCK` — Borsa Italiana says `ETF` for all of ETFplus)
 counts as agreement, not as a difference (`isFamilyOnlyProposal`); a refinement (`ETF` → `ETF_STOCK`) is still
 offered. When the identifier chooser and the metadata comparison would ask the same question, the comparison waits
 while the chooser is open, drops the row the chooser answered, and does not open at all if nothing is left
-(`decideComparison`, `components/assets/providerComparisonQueue.ts`).
+(`decideComparison`, `features/assets/providerComparisonQueue.ts`).
 
 ## Gates
 
@@ -76,7 +78,7 @@ K-21, K-22 (AssetModal: reuse prompt over the provider comparison, a wasted cata
 | Generic tree select | `frontend/src/lib/components/ui/select/TreeSelect.svelte` |
 | Tree select logic | `frontend/src/lib/components/ui/select/treeSelect.ts` |
 | Form wrapper | `frontend/src/lib/components/ui/select/AssetTypeSelect.svelte` |
-| Signals adapter | `frontend/src/lib/components/charts/SignalTreeSelect.svelte` |
+| Signals adapter | `frontend/src/lib/features/signals/components/SignalTreeSelect.svelte` |
 | Tiered ranking | `frontend/src/lib/components/ui/select/optionFilter.ts` |
 | Composite icons script | `scripts/compose_asset_type_icons.py` |
 | Composite icons | `frontend/static/icons/asset-types/crowdfunding-real-estate.png` |
@@ -85,5 +87,5 @@ K-21, K-22 (AssetModal: reuse prompt over the provider comparison, a wasted cata
 | Stress shocks | `backend/app/services/risk/scenario_catalog/built_in/hypothetical/global_risk_off.yml` |
 | Frontend gate | `frontend/src/lib/utils/__tests__/assetTypeTables.test.ts` |
 | Scenario coverage gate | `backend/test_scripts/test_services/test_risk_scenario_catalog.py` |
-| Analysis (D-K1 … D-K5) | `LibreFolio_developer_journal/Release_2/phases/25_taxonomySelect/analysis-phase00TaxonomySelect.md` |
-| Plan | `LibreFolio_developer_journal/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelect.prompt.md` |
+| Analysis (D-K1 … D-K5) | `LibreFolio_developer_journal/librefolio/Release_2/phases/25_taxonomySelect/analysis-phase00TaxonomySelect.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelect.prompt.md` |

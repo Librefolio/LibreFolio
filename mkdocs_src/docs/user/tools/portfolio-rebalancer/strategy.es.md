@@ -1,0 +1,67 @@
+# 🧠 3. Estrategia y cálculo
+
+Cuánto puede gastar el plan para acercarse a los objetivos, la última comprobación antes del cálculo y qué hace el motor con ello.
+
+## 💱 Cambio (solo cuando sea necesario)
+
+Lo mismo que en el PAC: un tipo de cambio por par de divisas, **Auto** o **Manual**, un **Spread de conversión**, la comprobación de coherencia entre tipos de cambio y la regla de redondeo. Consulta [Cambio](../pac-allocator/fx.md) en el asignador PAC.
+
+## 🧠 Estrategia {: #strategy }
+
+Se muestran dos estrategias:
+
+- **Solo invertir**: usa el efectivo para comprar lo que está por debajo del objetivo. No vende nada. Es la única estrategia disponible hoy.
+- **Invertir y vender**: se muestra, marcada como *próximamente* y aún no se puede seleccionar.
+
+Debajo de ellas eliges la **Fidelidad al objetivo**, con las mismas cinco opciones que en el PAC: **Atento a los costes**, **Equilibrado** (la opción predeterminada), **Fiel al objetivo**, **El objetivo ante todo** y **Personalizada**.
+
+Entre todos los planes que respetan tu configuración, el cálculo elige el que tiene la puntuación más baja
+
+$$
+J = \lambda\,\frac{D}{F} + C
+$$
+
+- $F$ es el total que entra en el plan, la base de los objetivos.
+- $D$ es la distancia a los objetivos, considerando cada activo, cada entrada de efectivo y la parte del total que no acaba en ninguno de los dos:
+
+    $$
+    D = \sum_i \big(V_i - w_i\,F\big)^2 + \sum_c \big(K_c - w_c\,F\big)^2 + N^2,
+    \qquad N = F - \sum_i V_i - \sum_c K_c
+    $$
+
+    donde $V_i$ es el valor del activo $i$ después del plan (las unidades que tienes
+    más las compradas, al precio de cotización, sin comisiones ni margen sobre el precio), $K_c$
+    el efectivo que queda en la entrada de efectivo $c$, ambos en la divisa de valoración, y $N$
+    lo que no acaba en ninguna fila con objetivo: efectivo sin entrada, aportaciones no
+    utilizadas y el dinero que gasta el plan. Así, gastar dinero nunca acerca
+    el plan a los objetivos.
+
+- $C$ es **Costes y comisiones**: lo que te cuesta el plan, es decir, comisiones, spreads de cambio de divisas, márgenes sobre el precio y redondeo.
+- $\lambda$ viene de la fidelidad: $1/4$ para **Atento a los costes**, $1$ para **Equilibrado**, $4$ para **Fiel al objetivo** y, para **Personalizada**, el valor calculado a partir de la cifra que escribas. **El objetivo ante todo** no tiene $\lambda$: el plan primero hace que $D$ sea lo más pequeño posible y, después, entre esos planes, $C$.
+
+La tabla **Coste máximo aceptable** convierte la fidelidad en dinero, como en el PAC, pero sobre $F$: la línea que hay encima dice *Las cifras valen para tu total de* seguido de $F$. Cada fila es una cantidad de dinero en el lugar equivocado $d$: la fila de **referencia** es la cifra redonda más cercana al $5\%$ de $F$, elegida como en el PAC, y las otras filas son una quinta parte, la mitad y el doble de esta. Cada celda es lo máximo que el plan puede gastar para devolver ese dinero a donde los objetivos quieren que esté:
+
+$$
+\frac{2\,\lambda\,d^2}{F}
+$$
+
+Si devolverlo cuesta más, el plan deja el dinero donde está. Por tanto, la tabla no es un presupuesto que el plan gaste: es el precio por encima del cual el plan prefiere la desviación al coste. **El objetivo ante todo** no tiene columna, porque no tiene máximo. Con **Personalizada**, la cifra que escribas es la celda de la fila de referencia.
+
+Entre los planes con la misma puntuación, el cálculo prefiere el menor número de operaciones (órdenes, depósitos, transferencias y cambios de divisas), después la suma más pequeña de los números de **Prioridad** de las rutas que usa el plan y, por último, un orden fijo de activos y brókers.
+
+## ✅ Revisión, copias y la espera
+
+El paso **Revisión**, la forma en que se marcan y se releen los valores copiados y el panel **Cálculo en curso** funcionan como en el PAC: consulta [Revisión](../pac-allocator/strategy.md#review), [Valores copiados o escritos](../pac-allocator/index.md#copied-or-typed-values) y [Mientras calcula](../pac-allocator/strategy.md#while-it-calculates) en el asignador PAC. Antes de un cálculo, las posiciones que copiaste y no modificaste se releen desde LibreFolio, igual que los precios, los tipos de cambio y los saldos; una posición copiada que LibreFolio ya no tiene se lee como cerrada, a cero. Una cantidad que hayas modificado se mantiene tal como la escribiste.
+
+## 🧮 Qué hace el motor de cálculo
+
+El motor es el del asignador PAC, con tus posiciones dentro. Sus tres propiedades también se cumplen aquí: compra según los incrementos de cada bróker, sus cifras publicadas proceden de aritmética exacta y nunca presenta un plan no demostrado como óptimo.
+
+Cada cálculo ejecuta **tres búsquedas**, cada una con su propio punto de partida aleatorio. Un plan se marca como **Óptimo demostrado** solo cuando al menos dos de ellas cerraron su búsqueda en el mismo mejor valor; de lo contrario, el mejor plan encontrado se publica como **Óptimo local**. Del mismo modo, **Inviabilidad demostrada** requiere dos búsquedas que hayan llegado a ese veredicto. Cada búsqueda tiene un límite de tiempo, hoy 30 segundos. En un servidor con menos de tres procesadores utilizables, las búsquedas se ejecutan por turnos, por lo que la espera puede ser mayor.
+
+---
+
+<nav class="lf-step-nav" markdown>
+[← 2. Rutas y objetivos](routing-targets.md){ .lf-step-nav__prev }
+[4. Leer el resultado →](result.md){ .lf-step-nav__next }
+</nav>

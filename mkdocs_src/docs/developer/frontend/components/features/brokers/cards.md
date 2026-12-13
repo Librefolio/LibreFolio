@@ -15,7 +15,7 @@ graph LR
 
 ---
 
-## 🏦 BrokerCard
+## 🏦 BrokerCard {: #brokercard }
 
 `BrokerCard.svelte` shows one accessible broker. The whole card is a link to its detail page
 (`<a href="/brokers/{id}">`).
@@ -40,7 +40,7 @@ graph LR
 - **Footer** — *{n} asset(s)* (`assetCount`) and *{n} currency(ies)* (the number of cash balances)
 - **Closed accounts**: a broker whose `is_active` is `false` (**Account Active** off) is dimmed
   (`class:opacity-60`). The portfolio figures still include it; the PAC allocator flags it with
-  `allocation.broker_inactive` (`portfolio_allocation_source.py`)
+  `allocation.broker_inactive` (`backend/app/services/pac_allocator/source/entities.py`)
 
 ### 📋 Props
 
@@ -55,11 +55,11 @@ graph LR
 
 The list page asks one report for all the accessible brokers (`fetchReport(brokerIds, …,
 targetCurrency, …)`, without the history series), so the figures follow the portfolio engine's
-Owner-share scaling: see [Access Control](../../../../architecture/access_control.md).
+Owner-share scaling: see [Access Control](../../../../architecture/access_control/broker_roles.md).
 
 ---
 
-## 🔍 BrokerDiscoveryCard
+## 🔍 BrokerDiscoveryCard {: #brokerdiscoverycard }
 
 `BrokerDiscoveryCard.svelte` shows a broker that the user cannot access (`user_role` is `null`
 in `brokerStore`), under *Other Existing Brokers*. It is not a link: it shows only the icon, the

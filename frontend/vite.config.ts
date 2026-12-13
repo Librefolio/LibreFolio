@@ -3,6 +3,7 @@ import {defineConfig, createLogger} from 'vite';
 import {execSync} from 'child_process';
 import istanbul from 'vite-plugin-istanbul';
 import {designerLabEnabled, designerLabPlugin} from './scripts/designer-lab/vite-plugin.mjs';
+import {withCoverageDataAsJson} from './scripts/coverage/coverage-data-as-json.mjs';
 
 /**
  * The version the app shows (sidebar, changelog): LF_APP_VERSION when it is set, otherwise git describe.
@@ -67,19 +68,25 @@ logger.warn = (msg, opts) => {
  * nothing. The guard against that is `.coverage-instrumented`, written only
  * after a build that really carried the flag, plus the fixture's warning when
  * `window.__coverage__` turns out to be absent.
+ *
+ * `withCoverageDataAsJson` writes each module's coverage data as one JSON
+ * string: as an object literal it held the client build above its 8 GB heap
+ * (11/12/2026, `scripts/coverage/coverage-data-as-json.mjs`).
  */
 const coverageInstrumentation =
     process.env.COVERAGE_INSTRUMENT === '1'
         ? [
-              istanbul({
-                  include: 'src/**/*',
-                  // The Designer Lab is debug tooling: it would only add never-run files to the coverage.
-                  exclude: ['src/lib/dev/designer-lab/**', 'src/routes/designer-lab/**'],
-                  extension: ['.js', '.ts', '.svelte'],
-                  requireEnv: false,
-                  forceBuildInstrument: true,
-                  checkProd: false,
-              }),
+              withCoverageDataAsJson(
+                  istanbul({
+                      include: 'src/**/*',
+                      // The Designer Lab is debug tooling: it would only add never-run files to the coverage.
+                      exclude: ['src/lib/dev/designer-lab/**', 'src/routes/designer-lab/**'],
+                      extension: ['.js', '.ts', '.svelte'],
+                      requireEnv: false,
+                      forceBuildInstrument: true,
+                      checkProd: false,
+                  }),
+              ),
           ]
         : [];
 
@@ -94,12 +101,16 @@ export default defineConfig(({mode, command}) => ({
     },
     build: {
         // Debug mode: sourcemaps + no minify for easy debugging
-        // Instrumented builds keep their sourcemaps: without them the coverage
-        // cannot be mapped back to the sources anyone reads.
+        // Instrumented builds keep the transforms' sourcemaps: istanbul stores
+        // them in each file's coverage data (`inputSourceMap`), and the report
+        // maps the counters back to the sources through them. They write no
+        // bundle sourcemaps (`output.sourcemap` below): nothing reads them, and
+        // the JSON-written coverage data no longer matches istanbul's own map.
         sourcemap: mode === 'development' || process.env.COVERAGE_INSTRUMENT === '1',
         minify: mode === 'development' ? false : 'esbuild',
         rollupOptions: {
             output: {
+                ...(process.env.COVERAGE_INSTRUMENT === '1' ? {sourcemap: false} : {}),
                 manualChunks: (id) => {
                     // Split large dependencies into separate chunks
                     if (id.includes('node_modules')) {

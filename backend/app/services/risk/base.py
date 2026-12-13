@@ -17,24 +17,12 @@ from pydantic import BaseModel
 from pydantic_core import to_jsonable_python
 
 from backend.app.schemas.common import DateRangeModel
-from backend.app.schemas.portfolio import DataQualityReport
-from backend.app.schemas.risk import (
-    PreparedAssetSeriesSet,
-    RiskAnalyticOutput,
-    RiskCatalogDefinition,
-    RiskCompositionPolicy,
-    RiskErrorCode,
-    RiskExcludedAsset,
-    RiskFreeReference,
-    RiskHistoricalReplayAudit,
-    RiskHistoricalReplayExclusionReason,
-    RiskMode,
-    RiskOutputKind,
-    RiskReturnBasis,
-    RiskSamplingStrategy,
-    RiskScopeKind,
-    RiskWarning,
-)
+from backend.app.schemas.portfolio.data_quality import DataQualityReport
+from backend.app.schemas.risk.outputs import RiskAnalyticOutput
+from backend.app.schemas.risk.results import RiskExcludedAsset, RiskHistoricalReplayAudit, RiskWarning
+from backend.app.schemas.risk.scope import RiskCatalogDefinition
+from backend.app.schemas.risk.series import PreparedAssetSeriesSet, RiskFreeReference
+from backend.app.schemas.risk.vocabulary import RiskCompositionPolicy, RiskErrorCode, RiskHistoricalReplayExclusionReason, RiskMode, RiskOutputKind, RiskReturnBasis, RiskSamplingStrategy, RiskScopeKind
 
 _ANALYTIC_CODE_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
 
@@ -77,10 +65,11 @@ class RiskUnavailableError(ValueError):
 # answers RESOURCE_LIMIT, without a remedy nobody has checked. A refusal is built by `resource_limit_error()` alone, so
 # the remedies the backend can name are exactly the values of this table.
 REMEDY_BY_METRIC: dict[str, str] = {
-    "portfolio_cells": "paths_or_horizon",
-    "stochastic_cells": "paths_or_horizon",
-    "history_cells": "period",
-    "observations": "period",
+    # RN-16: the paths fall to the fewest that fit before a simulation is refused (Q5 a), so the cure left is a
+    # shorter horizon; and the history keeps the most recent observations that fit (Q4 c), so `history_cells` and
+    # `observations` — defences a user never reaches — name no remedy: no period the user picks moves them.
+    "portfolio_cells": "horizon",
+    "stochastic_cells": "horizon",
     "assets": "positions",
     "sobol_dimension": "horizon_or_sampling",
     "price_item_days": "period_or_assets",
@@ -95,6 +84,15 @@ def resource_limit_error(message: str, *, metric: str, actual: int, limit: int, 
     if remedy is not None:
         details["remedy"] = remedy
     return RiskUnavailableError(message, code=RiskErrorCode.RESOURCE_LIMIT, details=details)
+
+
+@dataclass(frozen=True, slots=True)
+class RiskSimulationHistoryContext:
+    """The simulation's history (RSK-SIM1, P-7): the window it could draw its days from — all the common history of its
+    participants, the default — and whether the user chose a period of their own inside it."""
+
+    available: DateRangeModel
+    chosen: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,12 +114,21 @@ class RiskHistoricalReplayContext:
 
 @dataclass(frozen=True, slots=True)
 class RiskAssetClassification:
-    """Canonical classification inputs consumed by hypothetical stress."""
+    """Canonical classification inputs consumed by hypothetical stress, and the duration the rates scenario reads."""
 
     asset_class: str
     sector_exposures: Optional[Mapping[str, float]] = None
     geography_exposures: Optional[Mapping[str, float]] = None
     metadata_error: Optional[str] = None
+    # RN-25: the profile's modified duration holding the analysis day, the day it was read and its source; the rates
+    # scenario reads them. None when the profile has none, or none readable.
+    modified_duration: Optional[float] = None
+    modified_duration_read_on: Optional[date] = None
+    modified_duration_source: Optional[str] = None
+    # D1d: when the duration is the profile's «now», the day it was last confirmed and whether that is more than 30 days
+    # ago («non aggiornato»); None and False when the analysis day is held by an older reading.
+    modified_duration_confirmed_on: Optional[date] = None
+    modified_duration_stale: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -162,6 +169,7 @@ class RiskExecutionContext:
     composition_as_of: Optional[date] = None
     sliced_asset_ids: tuple[int, ...] = ()
     historical_replay: Optional[RiskHistoricalReplayContext] = None
+    simulation_history: Optional[RiskSimulationHistoryContext] = None
     asset_classifications: Mapping[int, RiskAssetClassification] = field(default_factory=dict)
     geography_groups: Mapping[str, frozenset[str]] = field(default_factory=dict)
 

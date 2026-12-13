@@ -20,22 +20,31 @@
   current value is never dropped: the trigger shows it whatever its verdict or the filters, and the
   list marks it current, in the blocked section if it is ineligible.
 
+  Single mode may carry one action of the caller's at the foot of the list (`createLabel` with
+  `onCreateNew`, `AssetSelect`'s pair): the transaction form's «New asset» (RN-12). Without both,
+  nothing is drawn.
+
   The panel keeps the caller's order (`assetSelectOrder` is `AssetSelect`'s, for a caller that wants
   it). Its own test ids all start with `testId`, so two pickers on a page never share one.
+
+  The action buttons are the standard `Button` (85 BTN-2c): the filters' clear, select/deselect visible, cancel
+  (`{testId}-cancel`), confirm, and the «create new» footer (`spread` + `truncate`: its word sits left and cuts).
 -->
 <script lang="ts">
     import {untrack, type Snippet} from 'svelte';
-    import {AlertTriangle, Check, ChevronDown, Coins, Layers, Lock, Search, X} from 'lucide-svelte';
+    import {AlertTriangle, Check, ChevronDown, Coins, Layers, Lock, Plus, Search, X} from 'lucide-svelte';
 
     import {scrollOnOverflow} from '$lib/actions/scrollOnOverflow';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import {pressable, type PressableOptions} from '$lib/components/ui/button/pressable.svelte';
     import {_ as t} from '$lib/i18n';
     import {currentLanguage} from '$lib/stores/app/language';
     import {currencyStoreVersion, ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
     import {assetTypeBadgeClass, assetTypeBadgeDotClass, getAssetTypeIconUrl} from '$lib/utils/assetTypes';
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
 
-    import {applyFilters, assetScope, assetSearchText, pickerRows, toggleVisibleRows, visibleRowsAllChecked, type PickerAsset, type PickerSection, type PickerVerdict, type SelectionFilters} from './assetPicker';
+    import {applyFilters, assetScope, READABLE_PANEL_WIDTH, assetSearchText, pickerRows, toggleVisibleRows, visibleRowsAllChecked, type PickerAsset, type PickerSection, type PickerVerdict, type SelectionFilters} from './assetPicker';
     import CheckMenu, {type CheckMenuItem} from './CheckMenu.svelte';
     import {filterOptions, firstSelectable, isSelectable, stepSelectable} from './optionFilter';
     import SelectPopover from './SelectPopover.svelte';
@@ -67,7 +76,7 @@
         value?: number | null;
         /** Single: a new choice. */
         onchange?: (assetId: number) => void;
-        /** Single: titled groups, as `AssetSelect` has them. */
+        /** Single: titled groups, ahead of the panel's own (who holds the asset). */
         sections?: readonly PickerSection[];
         /** Single: title of the assets no section claimed, shown only under a titled section. */
         restLabel?: string;
@@ -77,6 +86,10 @@
         /** Single: the dropdown's side and minimum width, as `SearchSelect`'s. */
         dropdownPosition?: 'top' | 'bottom' | 'auto';
         dropdownMinWidth?: number;
+        /** Single: the label of an action at the foot of the list, as `AssetSelect`'s «New asset». Drawn only with `onCreateNew`. */
+        createLabel?: string;
+        /** Single: the foot action, pressed. The list closes first; nothing is chosen. */
+        onCreateNew?: () => void;
     }
 
     let {
@@ -100,6 +113,8 @@
         disabled = false,
         dropdownPosition = 'auto',
         dropdownMinWidth = 280,
+        createLabel = '',
+        onCreateNew,
     }: Props = $props();
 
     let open = $state(false);
@@ -115,6 +130,28 @@
     let triggerFocusedAt = 0;
     /** When the dropdown last closed: a touch's late click must not open it again. */
     let lastClosedAt = 0;
+    /** Pointer type of the last press inside the single picker; a key press inside it clears it (as `SearchSelect`). */
+    let lastPointerType = '';
+    /** Whether the last close came from a touch or pen press: the only close a ghost click can follow. */
+    let closedByTouch = false;
+    let singleRoot = $state<HTMLDivElement>();
+
+    $effect(() => {
+        const root = singleRoot;
+        if (!root) return;
+        const onPointerDown = (event: PointerEvent) => {
+            lastPointerType = event.pointerType ?? '';
+        };
+        const onKeyDown = () => {
+            lastPointerType = '';
+        };
+        root.addEventListener('pointerdown', onPointerDown, true);
+        root.addEventListener('keydown', onKeyDown, true);
+        return () => {
+            root.removeEventListener('pointerdown', onPointerDown, true);
+            root.removeEventListener('keydown', onKeyDown, true);
+        };
+    });
 
     const listboxId = `asset-picker-listbox-${Math.random().toString(36).substring(2, 9)}`;
 
@@ -248,7 +285,7 @@
         })),
     );
 
-    /** `AssetSelect`'s sections: each asset joins the first section that takes it; empty sections print no title; the rest is titled only under a titled section. */
+    /** The sections, as `AssetSelect` had them: each asset joins the first section that takes it; empty sections print no title; the rest is titled only under a titled section. */
     function sectioned(options: SelectOption[]): SelectOption[] {
         const all = [...(sections ?? []), ...scopeSections];
         if (!options.some((option) => !option.header && all.some((section) => section.match(assetOf(option))))) return options;
@@ -288,15 +325,22 @@
 
     function openSingle(): void {
         if (disabled) return;
-        // A touch's late click right after a close must not reopen it.
-        if (Date.now() - lastClosedAt < 200) return;
+        // A touch's late click right after a close must not reopen it; a mouse or keyboard close never blocks the
+        // next opening, as in `SearchSelect` (a form picks one asset after another at once).
+        if (closedByTouch && Date.now() - lastClosedAt < 200) return;
         open = true;
     }
 
     function closeSingle(): void {
         open = false;
         lastClosedAt = Date.now();
+        closedByTouch = lastPointerType === 'touch' || lastPointerType === 'pen';
         triggerRef?.focus();
+    }
+
+    function createNew(): void {
+        closeSingle();
+        onCreateNew?.();
     }
 
     function toggleSingle(): void {
@@ -398,6 +442,18 @@
         });
     });
 
+    /**
+     * The ⚠ of a row speaks to the mouse (`Tooltip insideControl`: its click is the row's); the row itself gives the same
+     * texts to the finger (long press), the keyboard and a screen reader (85 BTN-0c, D16).
+     */
+    function rowTip(asset: PickerAsset, verdict: PickerVerdict | undefined): PressableOptions {
+        return {label: asset.display_name, help: verdict?.level === 'warning' ? verdict.texts.join('\n') : undefined, partTips: true, wordVisible: () => true};
+    }
+
+    /** Single mode: the option the arrows stand on. The focus stays in the search, so a screen reader reads it — its
+     *  description included — through `aria-activedescendant` (85 BTN-0c, D16). */
+    let activeOptionId = $derived(mode === 'single' && open && isSelectable(listed[highlightedIndex]) ? `${listboxId}-${highlightedIndex}` : undefined);
+
     /** A filter can take the highlighted row away: the highlight moves to one that is there. */
     $effect(() => {
         if (listed.length === 0 || isSelectable(listed[highlightedIndex])) return;
@@ -416,6 +472,7 @@
             class="w-full rounded-md border border-lf-input bg-lf-field py-1.5 pl-8 pr-2 text-sm text-lf-primary placeholder:text-lf-placeholder hover:border-lf-input-hover focus:border-lf-focus focus:ring-1 focus:ring-lf-focus"
             placeholder={placeholderText}
             onkeydown={handleSearchKeydown}
+            aria-activedescendant={activeOptionId}
             data-testid="{testId}-search"
         />
     </div>
@@ -446,10 +503,7 @@
             floating={mode === 'single'}
         />
         {#if filtersActive}
-            <button type="button" class="ml-auto inline-flex items-center gap-0.5 text-[11px] text-lf-link hover:underline" onclick={clearFilters} data-testid="{testId}-filters-clear">
-                <X size={11} />
-                {$t('assetPicker.filters.clear')}
-            </button>
+            <Button label={$t('assetPicker.filters.clear')} icon={X} variant="link" size="xs" dense class="ml-auto" onclick={clearFilters} data-testid="{testId}-filters-clear" />
         {/if}
     </div>
 {/snippet}
@@ -474,14 +528,15 @@
 
 {#snippet warningMark(asset: PickerAsset, verdict: PickerVerdict | undefined)}
     {#if verdict?.level === 'warning'}
-        <Tooltip text={verdict.texts.join(' · ')} position="left" interactiveChild>
+        <Tooltip text={verdict.texts.join(' · ')} position="left" insideControl>
             <span class="inline-flex text-lf-warning" data-testid="{testId}-warning-{asset.id}"><AlertTriangle size={13} /></span>
         </Tooltip>
     {/if}
 {/snippet}
 
 {#if mode === 'multi'}
-    <SelectPopover bind:open testId="{testId}-panel" panelClass="w-96">
+    <!-- 24rem, and 32rem from `lg`: the names readable beside the badges (testlist 03/12), the phone unchanged. -->
+    <SelectPopover bind:open testId="{testId}-panel" panelClass="w-96 lg:w-[32rem]">
         {#snippet trigger(popover)}
             {@render customTrigger?.(popover)}
         {/snippet}
@@ -495,15 +550,15 @@
             <div class="max-h-80 overflow-y-auto">
                 {#if rows.length > 0}
                     <div class="flex items-center justify-between px-3 pt-2 text-[11px] text-lf-muted">
-                        <button
-                            type="button"
-                            class="text-lf-link hover:underline disabled:opacity-40 disabled:hover:no-underline"
+                        <Button
+                            label={allChecked ? $t('assetPicker.deselectVisible') : $t('assetPicker.selectVisible')}
+                            variant="link"
+                            size="xs"
+                            dense
                             disabled={allChecked && !visibleIds.some((id) => checked.includes(id))}
                             onclick={() => (checked = toggleVisibleRows(checked, visibleIds, room))}
                             data-testid="{testId}-toggle-visible"
-                        >
-                            {allChecked ? $t('assetPicker.deselectVisible') : $t('assetPicker.selectVisible')}
-                        </button>
+                        />
                         <span class="tabular-nums">{rows.length}</span>
                     </div>
                     <div class="p-1" role="listbox" aria-multiselectable="true">
@@ -514,6 +569,7 @@
                                 type="button"
                                 role="option"
                                 aria-selected={on}
+                                use:pressable={rowTip(asset, verdict)}
                                 class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-lf-secondary hover:bg-lf-hover disabled:cursor-not-allowed disabled:opacity-40"
                                 disabled={!on && full}
                                 onclick={() => toggleRow(asset.id)}
@@ -566,16 +622,14 @@
             {/if}
 
             <div class="flex items-center justify-end gap-2 border-t border-lf-subtle p-2">
-                <button type="button" class="rounded-md px-2.5 py-1 text-xs text-lf-secondary hover:bg-lf-hover" onclick={close}>{$t('common.cancel')}</button>
-                <button type="button" class="rounded-md bg-lf-action px-2.5 py-1 text-xs font-medium text-lf-on-action hover:bg-lf-action-hover disabled:opacity-40" disabled={checked.length === 0} onclick={confirm} data-testid="{testId}-confirm">
-                    {$t('assetPicker.confirm', {values: {count: checked.length}})}
-                </button>
+                <Button label={$t('common.cancel')} variant="ghost-strong" size="sm" onclick={close} data-testid="{testId}-cancel" />
+                <Button label={$t('assetPicker.confirm', {values: {count: checked.length}})} variant="primary" size="sm" disabled={checked.length === 0} onclick={confirm} data-testid="{testId}-confirm" />
             </div>
         {/snippet}
     </SelectPopover>
 {:else}
-    <div class="relative w-full text-lf-primary" data-testid={testId}>
-        <SelectPopover bind:open rootClass="relative block w-full" testId="{testId}-panel" placement={{position: dropdownPosition, minWidth: dropdownMinWidth}}>
+    <div bind:this={singleRoot} class="relative w-full text-lf-primary" data-testid={testId}>
+        <SelectPopover bind:open rootClass="relative block w-full" testId="{testId}-panel" placement={{position: dropdownPosition, minWidth: dropdownMinWidth, readableWidth: READABLE_PANEL_WIDTH}}>
             {#snippet trigger(popover)}
                 {#if customTrigger}
                     {@render customTrigger(popover)}
@@ -640,6 +694,8 @@
                                     type="button"
                                     role="option"
                                     aria-selected={asset.id === value}
+                                    id="{listboxId}-{index}"
+                                    use:pressable={rowTip(asset, verdict)}
                                     class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-lf-secondary transition-colors {index === highlightedIndex ? 'bg-lf-selected' : 'hover:bg-lf-hover'}"
                                     onclick={() => choose(option)}
                                     onmouseenter={() => (highlightedIndex = index)}
@@ -702,6 +758,14 @@
                         {/if}
                     {/if}
                 </div>
+
+                <!-- The caller's own action at the foot (RN-12: the transaction form's «New asset»), as SearchSelect's sticky footer. -->
+                {#if createLabel && onCreateNew}
+                    <!-- `spread` + `truncate` (85 BTN): the word sits left and cuts; the row's padding is on the wrapper. -->
+                    <div class="shrink-0 border-t border-lf-subtle px-4 py-2.5">
+                        <Button label={createLabel} icon={Plus} variant="link" truncate spread class="w-full" onclick={createNew} data-testid="{testId}-create-new" />
+                    </div>
+                {/if}
             {/snippet}
         </SelectPopover>
     </div>

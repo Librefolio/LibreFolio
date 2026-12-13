@@ -9,15 +9,17 @@
  * happens in a user's portfolio». Its value (a dividend per share, a price adjustment) is the
  * same for every holder, so it is public, as EventCreateMiniModal's success toast already is.
  * A transaction linked to an event shows that value in its Links column, in two places, both
- * built by `eventTooltipText`: the `aria-label` of the event dot and the tooltip the dot opens
- * (TxLinksCell's `eventTooltip` prop). Both must keep their digits with privacy on.
+ * built by `eventTooltipText`: the description of the event dot (the standard Button's `help`,
+ * its `aria-describedby`, 85 BTN-3) and the bubble the dot opens, under its short name. Both must
+ * keep their digits with privacy on.
  *
  * Positive control, in the same mount and through the same toggle: the transaction's own cash
  * amount is a TOTAL — money the user moved — so it must be masked with privacy on and clear
  * with privacy off. Without it, "the event value stays visible" would be just as true of a table
  * that never re-rendered on the toggle. A second personal control sits in the same Links
- * column: the tooltip of a linked FX conversion names the two cash amounts of the pair
- * (`fmtCash`), which stay masked — a fix that made the whole column public is caught there.
+ * column: the help (description) of a linked FX conversion's 🔗 names the two cash amounts of
+ * the pair (`fmtCash`), which stay masked — a fix that made the whole column public is caught
+ * there.
  *
  * How the two tests tell a regression apart:
  *   - an event value left `personal` fails the first test at its first toggle (off → on) and the
@@ -30,12 +32,13 @@
  *
  * Selection. Rows by `tr[data-row-id="tx-<id>"]` (DataTable's row handle) and cells by the
  * handles the table itself publishes: `tx-cash-cell-<id>`, `tx-event-dot-<id>`,
- * `tx-link-icon-<id>`. The tooltip is opened through the keyboard (Enter on its trigger), which
- * opens it at once — a click on the dot is swallowed by the table's capture-phase handler by
- * design, and a hover opens only after a delay. Its trigger is a toggle, so it is pressed only
- * while no tooltip is open. The Tooltip portals its body to `document.body`, so the body is
- * found as the one open tooltip of the document: nothing else here opens one, and the event
- * date it must carry proves it is the event's.
+ * `tx-link-icon-<id>`. The dot's bubble is opened by a focus brought by Tab, which shows it at
+ * once — a click on the dot is swallowed by the table's capture-phase handler by design, and a
+ * hover opens only after a delay. It is opened only while no bubble is open, so once open it
+ * stays open across the toggles and its text must follow the flag in place. The bubble is
+ * portaled to `document.body`, so it is found as the one open tooltip of the document: nothing
+ * else here opens one, and the event date it must carry proves it is the event's. A description
+ * is read from the hidden text its `aria-describedby` points at, lines kept.
  *
  * Nothing here reads translated text. The event label's first line is "<emoji> <translated type
  * name> · <date>": only the date is asserted there, as a control that the label is the event's
@@ -202,16 +205,26 @@ function openTooltips(): HTMLElement[] {
 }
 
 /**
- * The event dot's tooltip, opened if it is not open yet. Its trigger toggles, so it is pressed
- * only while no tooltip is open; Enter opens it at once (a hover would open it after a delay).
- * Nothing else in these tests opens a tooltip, so the one open body is the event's — and the
- * event-date control in `expectStep` checks that it is.
+ * The description of an element: the hidden texts its `aria-describedby` points at (a standard
+ * Button's `help`), lines kept. '' when it has none.
+ */
+function descriptionOf(element: HTMLElement): string {
+    const ids = (element.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+    return ids.map((id) => document.getElementById(id)?.textContent ?? '').join('\n');
+}
+
+/**
+ * The event dot's bubble, opened if it is not open yet: a focus brought by Tab (the key first)
+ * shows it at once (a hover would open it after a delay). Opened only while no bubble is open,
+ * so a bubble left open by the previous step is read as it is now. Nothing else in these tests
+ * opens a tooltip, so the one open body is the event's — and the event-date control in
+ * `expectStep` checks that it is.
  */
 async function openEventTooltip(): Promise<HTMLElement> {
     if (openTooltips().length === 0) {
-        const trigger = eventDot().closest<HTMLElement>('[role="button"]');
-        if (!trigger) throw new Error('the event dot sits in no tooltip trigger');
-        await fireEvent.keyDown(trigger, {key: 'Enter'});
+        await fireEvent.keyDown(document, {key: 'Tab'});
+        eventDot().focus();
+        flushSync();
     }
     const bodies = openTooltips();
     if (bodies.length !== 1) throw new Error(`${bodies.length} tooltips open, expected exactly the event dot's`);
@@ -239,18 +252,19 @@ async function expectStep(step: string, privacyOn: boolean): Promise<void> {
     expect(cash, `${step} — positive control: the cash amount of tx #${DIVIDEND_TX.id} (personal) ${privacyOn ? 'is masked' : 'is in the clear'}`).toBe(privacyOn ? CASH_MASKED : cashClear);
     if (privacyOn) expect(cash, `${step} — positive control: the masked cash shows no digit`).not.toMatch(/\d/);
 
-    // Second personal control, same column: the FX pair tooltip's two cash amounts.
-    const fxLabel = norm(screen.getByTestId(`tx-link-icon-${FX_GIVER.id}`).getAttribute('aria-label'));
+    // Second personal control, same column: the FX pair 🔗's help (its description) names the two cash amounts.
+    const fxLabel = norm(descriptionOf(screen.getByTestId(`tx-link-icon-${FX_GIVER.id}`)));
     expect(fxLabel, `${step} — personal control: the linked FX pair's cash amounts ${privacyOn ? 'are masked' : 'are in the clear'}`).toContain(privacyOn ? FX_PAIR_MASKED : fxPairClear);
     if (privacyOn) expect(fxLabel, `${step} — personal control: the FX pair tooltip shows no digit`).not.toMatch(/\d/);
 
-    // The subject: the event value is public, in the dot's aria-label and in the tooltip it opens.
-    const ariaLabel = eventDot().getAttribute('aria-label') ?? '';
+    // The subject: the event value is public, in the dot's description and in the bubble it opens.
+    expect(eventDot().getAttribute('aria-label') ?? '', `${step} — control: the long text is the description, not the name`).not.toContain(EVENT.date);
+    const description = descriptionOf(eventDot());
     const tooltipText = (await openEventTooltip()).textContent ?? '';
-    expect(ariaLabel, `${step} — control: the dot's aria-label is the event's own (it carries the event date)`).toContain(EVENT.date);
+    expect(description, `${step} — control: the dot's description is the event's own (it carries the event date)`).toContain(EVENT.date);
     expect(tooltipText, `${step} — control: the tooltip is the event's own (it carries the event date)`).toContain(EVENT.date);
-    expect({ariaLabel: eventAmountLine(ariaLabel), tooltip: eventAmountLine(tooltipText)}, `${step} — the linked asset event's value is public (asset events are not portfolio money): digits and currency as with privacy off`).toEqual({ariaLabel: eventValueClear, tooltip: eventValueClear});
-    expect(ariaLabel, `${step} — no placeholder in the event dot's aria-label`).not.toContain(P);
+    expect({description: eventAmountLine(description), tooltip: eventAmountLine(tooltipText)}, `${step} — the linked asset event's value is public (asset events are not portfolio money): digits and currency as with privacy off`).toEqual({description: eventValueClear, tooltip: eventValueClear});
+    expect(description, `${step} — no placeholder in the event dot's description`).not.toContain(P);
     expect(tooltipText, `${step} — no placeholder in the event tooltip`).not.toContain(P);
 }
 

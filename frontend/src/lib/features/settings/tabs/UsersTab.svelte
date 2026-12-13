@@ -16,6 +16,7 @@ Every action reloads the tab: the backend decides, the tab shows its answer.
     import {zodiosApi} from '$lib/api';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {currentUser} from '$lib/stores/app/auth';
+    import {invalidateUserDirectory} from '$lib/stores/reference/userDirectory';
     import {SimpleSelect} from '$lib/components/ui/select';
     import {instanceConfig} from '$lib/features/instance/instanceConfig.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
@@ -28,6 +29,8 @@ Every action reloads the tab: the backend decides, the tab shows its answer.
     import {accountErrorText, describeAccountError} from '../users/accountErrors';
     import {lockedByEnv, refreshRegistrationConfig, registrationModeOptions, saveRegistrationMode, REGISTRATION_VARIABLE, type RegistrationMode} from '../registrationMode';
     import type {AccountLink, AccountsUsage, AdminAccount, UserAction} from '../users/types';
+    import DocsLink from '$lib/components/ui/DocsLink.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
 
     type Confirmable = 'deactivate' | 'cancel-setup' | 'promote' | 'demote' | 'sign-out' | 'restart-guides';
     type Pending = {kind: Confirmable; account: AdminAccount} | {kind: 'revoke-link'; link: AccountLink} | {kind: 'registration-open'};
@@ -114,6 +117,10 @@ Every action reloads the tab: the backend decides, the tab shows its answer.
     });
     // The backend's order: a closed registration refuses an invitation before the limit is counted
     const inviteBlocked = $derived<'registration-disabled' | 'limit' | null>(registrationClosed ? 'registration-disabled' : full ? 'limit' : null);
+    /** Why «Invite» is off, shown at its first tap or focus (the same words as the line under the header). */
+    const inviteBlockedText = $derived(
+        inviteBlocked === 'registration-disabled' ? (registrationLocked ? $_('settings.usersTab.invite.blockedLocked', {values: {variable: 'LIBREFOLIO_REGISTRATION'}}) : $_('settings.usersTab.invite.blocked')) : inviteBlocked === 'limit' ? $_('settings.usersTab.limitBanner') : undefined,
+    );
     const confirmCopy = $derived.by(() => {
         if (pending === null) {
             return null;
@@ -163,6 +170,8 @@ Every action reloads the tab: the backend decides, the tab shows its answer.
     async function perform(action: string, detail: Record<string, unknown>, call: () => Promise<unknown>, event: string, toastMessage?: string) {
         try {
             await call();
+            // The directory lists the active accounts only: an action on one may change it.
+            invalidateUserDirectory();
             notify(toastMessage ? {name: event, detail, toast: {variant: 'success', message: toastMessage}} : {name: event, detail});
         } catch (e) {
             const error = describeAccountError(e);
@@ -314,19 +323,9 @@ Every action reloads the tab: the backend decides, the tab shows its answer.
                         testId="users-registration-mode"
                     />
                 </div>
-                <button class="inline-flex items-center gap-1.5 rounded-md border border-lf-input px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-hover disabled:cursor-not-allowed disabled:opacity-50" data-testid="users-reload-button" disabled={busy} onclick={() => void load()} type="button">
-                    <RefreshCw class="h-4 w-4" />{$_('common.refresh')}
-                </button>
-                <button
-                    class="inline-flex items-center gap-1.5 rounded-md bg-lf-action px-3 py-1.5 text-sm font-medium text-lf-on-action hover:bg-lf-action-hover disabled:cursor-not-allowed disabled:opacity-50"
-                    data-disabled-reason={inviteBlocked ?? undefined}
-                    data-testid="users-invite-button"
-                    disabled={inviteBlocked !== null}
-                    onclick={() => (inviteOpen = true)}
-                    type="button"
-                >
-                    <UserPlus class="h-4 w-4" />{$_('settings.usersTab.invite.button')}
-                </button>
+                <Button label={$_('common.refresh')} icon={RefreshCw} compact {busy} onclick={() => void load()} data-testid="users-reload-button" />
+                <Button label={$_('settings.usersTab.invite.button')} icon={UserPlus} variant="primary" compact reason={inviteBlockedText} reasonCode={inviteBlocked ?? undefined} onclick={() => (inviteOpen = true)} data-testid="users-invite-button" />
+                <DocsLink path="admin/users/" label={$_('settings.docsHelp.users')} icon="book" size={16} testId="users-docs" />
             </div>
         </div>
         <p class="mt-1 text-xs text-lf-muted">{$_('settings.usersTab.usageHint')}</p>

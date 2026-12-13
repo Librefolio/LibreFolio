@@ -31,10 +31,20 @@ frontend/e2e/
     ├── transactions-table.spec.ts    # Read-view: pairs, ghost rows, GoTo, actions
     ├── tx-broker-access.spec.ts      # Broker dropdown, hidden broker lock, edit visibility, enum filters
     ├── tx-paired-edit.spec.ts        # Clone INTEREST, paired edit payload, flat mode adjacency
-    └── tx-tooltips.spec.ts           # Linked pair tooltips: favicon, bold name, SVG role icon
+    └── tx-tooltips.spec.ts           # Linked pair 🔗: name, help with the partner broker and its role in words
 ```
 
 ## Run Commands
+
+> **Scope of a run (developer decision, 11/11/2026).** A workstream runs only the suites of the files it touched and
+> their direct neighbours: the runner actions for those files, Vitest of those files, the E2E of the pages it changed,
+> `front check` after a move. Never `all-backend`, `all-frontend` or a whole category for a checkpoint: the coordinator
+> runs the full suites on the merged result, and only once enough changes have piled up across several subsystems
+> since the previous full run. A red found after a merge is fixed then: testing everything every time costs hours
+> and rarely finds a bug that the targeted suites missed. Only runs that start the shared backend or Playwright take
+> `flock /tmp/librefolio-heavy.lock`; pure pytest and Vitest do not. Docs runs (`mkdocs build`, `check-links`,
+> `translate-validate`: about 2 min and 550 MB) take their own lock, `/tmp/librefolio-docs.lock`, one at a time.
+
 
 ```bash
 # By domain
@@ -92,7 +102,7 @@ Tests are organized **per concern**, not monolithically per page. Each spec file
 | `transactions-table.spec.ts` | Read-view: pair adjacency, links, actions | Core display |
 | `tx-broker-access.spec.ts` | Broker dropdown, hidden lock, edit btn, filters | Bug 1, 3, 10, 13 |
 | `tx-paired-edit.spec.ts` | Clone INTEREST, paired edit payload, flat mode | Bug 2, 6, 7, 14 |
-| `tx-tooltips.spec.ts` | Linked pair tooltip HTML: favicon, name, role SVG | Bug 8 |
+| `tx-tooltips.spec.ts` | Linked pair 🔗 help: partner broker and role in words, «no access» for a hidden broker | Bug 8 |
 
 **New test files** should follow this pattern: `tx-{concern}.spec.ts`.
 
@@ -104,7 +114,7 @@ Tests are organized **per concern**, not monolithically per page. Each spec file
 - **Never skip for missing mock data**: if data is needed, it must exist in `populate_mock_data.py`. Use `throw new Error(...)` pointing to the seeding script instead.
 - **Reserve `test.skip()` only for infrastructure conditions** (e.g. mobile-only test on desktop project)
 - **Mobile awareness**: handle hamburger menu with `openMobileMenu()`
-- **Login via helper**: always use `login()` from `auth-helpers.ts`
+- **Login via helper**: always use `login()` from `auth-helpers.ts`. It reuses the session this worker already holds for that user (no form, no `POST /auth/login`); a spec about what the sign-in's own answer carries — the saved language and theme, the donation popup, an intercepted `POST /auth/login` — uses `loginWithForm()`
 - **Mock data**: tests rely on `populate_mock_data.py` — all asymmetric access pairs use tag `access-test`
 - **Request interception**: use `page.waitForRequest()` to verify commit payloads (Bug 14 pattern)
 
@@ -257,17 +267,17 @@ the product does not expose. Publish it.
 rendered conditionally on data that arrives asynchronously, its absence means
 **two different things** — the feature is unsupported, or the fetch hasn't landed.
 Waiting for the section to appear therefore asks *"has the network finished?"*
-while looking like it asks *"is this supported?"*. `RiskAnalysisPanel` hides every
+while looking like it asks *"is this supported?"*. `RiskLevelsPanel` hides every
 section behind a capability catalog and now publishes `data-catalog="pending|ready"`;
 the spec waits on that, and a section still missing afterwards is a real red.
 
 ```ts
 // ✘ green at 1 worker, red at 4 — and the red looks like a broken feature
-await expect(page.getByTestId('risk-comparison-controls')).toBeVisible({timeout: 12_000});
+await expect(page.getByTestId('risk-level-2')).toBeVisible({timeout: 12_000});
 
 // ✔ ask whether the gate has opened, then assert on what's behind it
-await expect(page.getByTestId('risk-analysis-panel')).toHaveAttribute('data-catalog', 'ready');
-await expect(page.getByTestId('risk-comparison-controls')).toBeVisible();
+await expect(page.getByTestId('risk-levels-panel')).toHaveAttribute('data-catalog', 'ready');
+await expect(page.getByTestId('risk-level-2')).toBeVisible();
 ```
 
 ### 5. Never assert on translated text

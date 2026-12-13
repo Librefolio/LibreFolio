@@ -2,7 +2,7 @@
 
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,12 +21,13 @@ from backend.app.schemas.assets.assets import (
     FABulkAssetPatchResponse,
     FAinfoResponse,
 )
-from backend.app.schemas.assets.metadata import (
-    FAAssetMetadataResponse,
-    FAClassificationParams,
-)
+from backend.app.schemas.assets.enrichers import FAAssetEnrichers
+from backend.app.schemas.assets.metadata import FAAssetMetadataResponse
 from backend.app.services.assets.base import AssetSourceError
 from backend.app.services.assets.crud import AssetCRUDService
+from backend.app.services.enrichers.bindings import AssetEnricherRow, load_enrichers
+from backend.app.services.enrichers.pages import page_urls
+from backend.app.services.enrichers.refresh import refresh_in_background
 
 logger = get_logger(__name__)
 
@@ -41,13 +42,14 @@ crud_router = APIRouter()
 @crud_router.post("", response_model=FABulkAssetCreateResponse, status_code=201, tags=["FA CRUD"])
 async def create_assets_bulk(
     assets: List[FAAssetCreateItem],
+    background: BackgroundTasks,
     session: AsyncSession = Depends(get_session_generator),
     _current_user: User = Depends(get_current_user),
 ):
     """
     Create multiple assets in bulk (partial success allowed).
 
-    Creates asset records with optional classification metadata.
+    Creates asset records, with their enrichers and profile values when given (plan 68).
     Provider assignment can be done separately via POST /assets/provider.
 
     **Request Example**:
@@ -58,9 +60,10 @@ async def create_assets_bulk(
         "currency": "USD",
         "asset_type": "STOCK",
         "icon_url": "https://example.com/aapl.png",
-        "classification_params": {
-          "sector": "Technology",
-          "geographic_area": {"USA": "1.0"}
+        "profile": {
+          "description": "Consumer electronics",
+          "sector": {"Technology": "1"},
+          "geography": {"USA": "1"}
         }
       }
     ]
@@ -83,20 +86,60 @@ async def create_assets_bulk(
     ```
     """
     try:
-        return await AssetCRUDService.create_assets_bulk(assets, session)
+        response = await AssetCRUDService.create_assets_bulk(assets, session, user_id=_current_user.id)
+        # The first read of the created assets that have enrichers, after the answer (plan 68 §3.5)
+        background.add_task(refresh_in_background, [result.asset_id for result, item in zip(response.results, assets, strict=True) if result.success and result.asset_id is not None and item.enrichers], engine=session.bind)
+        return response
     except Exception as e:
         logger.exception(f"Error in bulk asset creation: {e}")
         raise HTTPException(status_code=500, detail="Internal error while creating assets") from e
 
 
-@crud_router.patch("", response_model=FABulkAssetPatchResponse, tags=["FA CRUD"])
-async def patch_assets_bulk(
+async def _run_asset_patch(assets: List[FAAssetPatchItem], session: AsyncSession, *, commit: bool, user_id: int | None) -> FABulkAssetPatchResponse:
+    """Shared by ``PATCH /assets`` and ``POST /assets/validate``: one service, ``commit`` tells the save from the dry run."""
+    try:
+        return await AssetCRUDService.patch_assets_bulk(assets, session, commit=commit, user_id=user_id)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception(f"Error in bulk asset patch (commit={commit}): {e}")
+        raise HTTPException(status_code=500, detail="Internal error while updating assets") from e
+
+
+@crud_router.post("/validate", response_model=FABulkAssetPatchResponse, tags=["FA CRUD"])
+async def validate_assets_patch(
     assets: List[FAAssetPatchItem],
     session: AsyncSession = Depends(get_session_generator),
     _current_user: User = Depends(get_current_user),
 ):
     """
-    Update multiple assets in bulk (partial success allowed).
+    Check a bulk asset update without saving anything (dry run of ``PATCH /assets``).
+
+    Same payload and same service as the PATCH: every item is checked, then applied inside the transaction, and the
+    transaction is **always rolled back** (the prices and events a currency change would remove stay; no provider cache
+    is touched). Answers 200 with ``committed=false`` whether or not there are issues; a malformed JSON is a 422.
+
+    **Response Fields**:
+    - `issues`: blocking problems (the PATCH would save nothing). Every `results[i].success` is then false.
+    - `warnings`: remarks that never block (e.g. `assetFamilyChange`)
+    - `results`: with no issue, what the PATCH would save, per item (`updated_fields`)
+    """
+    return await _run_asset_patch(assets, session, commit=False, user_id=_current_user.id)
+
+
+@crud_router.patch("", response_model=FABulkAssetPatchResponse, tags=["FA CRUD"])
+async def patch_assets_bulk(
+    assets: List[FAAssetPatchItem],
+    background: BackgroundTasks,
+    session: AsyncSession = Depends(get_session_generator),
+    _current_user: User = Depends(get_current_user),
+):
+    """
+    Update multiple assets in bulk: all or nothing.
+
+    Every item is checked before anything is written. If any item has an issue, nothing is saved: the answer is 200
+    with `committed=false`, the issue(s), and every `results[i].success` false. Otherwise all items are saved in one
+    transaction (`committed=true`). `POST /assets/validate` runs the same checks and never saves.
 
     **Merge Logic**:
     - Field present (even if None): UPDATE or BLANK value
@@ -108,35 +151,35 @@ async def patch_assets_bulk(
       {
         "asset_id": 1,
         "display_name": "Apple Inc. - Updated",
-        "classification_params": {
-          "sector": "Technology",
-          "short_description": "New description"
+        "profile": {
+          "description": "New description",
+          "sector": {"Technology": "1"}
         }
       },
       {
         "asset_id": 2,
-        "classification_params": null,
+        "profile": {"description": null},
         "active": false
       }
     ]
     ```
 
-    **Classification Params Optimization**:
-    - If None: Clears metadata (DB column set to NULL)
-    - If present: Only non-null subfields saved to DB (JSON optimization)
+    **Profile**: the description, the countries and the sectors are voices of the asset profile (plan 68): a value is
+    written by the caller, `null` leaves the voice empty on purpose, an absent voice is untouched. The old
+    `classification_params` is refused (422).
 
     **Response Fields**:
-    - `updated_fields`: List of field names actually changed
+    - `committed`: true only when every item was saved
+    - `issues`: blocking problems (`assetNotFound`, `indexWithTransactions`, `assetNameTaken`, `patchFailed`)
+    - `warnings`: remarks that never block (`assetFamilyChange`)
+    - `updated_fields`: the fields written, old and new (every field sent, even when the value does not change)
     - Per-item success/failure status
     """
-    try:
-        response = await AssetCRUDService.patch_assets_bulk(assets, session)
-        return response
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.exception(f"Error in bulk asset patch: {e}")
-        raise HTTPException(status_code=500, detail="Internal error while updating assets") from e
+    response = await _run_asset_patch(assets, session, commit=True, user_id=_current_user.id)
+    if response.committed:
+        # The enrichers just set are read after the answer (plan 68 §3.5)
+        background.add_task(refresh_in_background, [patch.asset_id for patch in assets if "enrichers" in patch.model_fields_set and patch.enrichers], engine=session.bind)
+    return response
 
 
 @crud_router.get("/query", response_model=List[FAinfoResponse], tags=["FA CRUD"])
@@ -177,7 +220,6 @@ async def list_assets(
 
     **Response Fields**:
     - `provider_code`: Provider code string if assigned (e.g. 'yfinance'), null otherwise
-    - `has_metadata`: True if asset has classification metadata
     - `identifier`: Asset identifier (ticker, ISIN, etc.) if provider assigned
     - `identifier_type`: Type of identifier (TICKER, ISIN, UUID, OTHER)
 
@@ -304,6 +346,13 @@ async def merge_assets(
 
 
 # Bulk read endpoint
+def _asset_enrichers(row: AssetEnricherRow | None, pages: dict[str, str]) -> FAAssetEnrichers | None:
+    """The asset's enrichers as ``GET /assets`` shows them (plan 68, B3), with each one's page (82 ENR-LINK); None when it has no row."""
+    if row is None:
+        return None
+    return FAAssetEnrichers(config=row.config, state=row.state, updated_at=row.updated_at, page_urls=pages)
+
+
 @crud_router.get("", response_model=List[FAAssetMetadataResponse], tags=["FA CRUD"])
 async def read_assets_bulk(
     asset_ids: List[int] = Query(..., description="List of asset IDs to read"),
@@ -311,11 +360,11 @@ async def read_assets_bulk(
     _current_user: User = Depends(get_current_user),
 ):
     """
-    Bulk read assets with classification metadata (preserves request order).
+    Bulk read assets (preserves request order).
 
-    Fetches basic asset information along with parsed classification_params
-    for multiple assets in a single request. Assets not found are silently
-    skipped.
+    Fetches basic asset information, its provider and its enrichers for multiple assets in a single request. Assets not
+    found are silently skipped. The description, the countries and the sectors are read from the asset profile
+    (`POST /assets/profile/query`).
 
     **Request query**:
     ```json
@@ -331,13 +380,6 @@ async def read_assets_bulk(
         "identifier": "AAPL",
         "currency": "USD",
         "asset_type": "stock",
-        "classification_params": {
-          "sector": "Technology",
-          "short_description": "Consumer electronics",
-          "geographic_area": {
-            "USA": "1.0000"
-          }
-        },
         "provider_code": null
       },
       {
@@ -346,21 +388,10 @@ async def read_assets_bulk(
         "identifier": "VOO",
         "currency": "USD",
         "asset_type": "etf",
-        "classification_params": {
-          "geographic_area": {
-            "USA": "1.0000"
-          }
-        },
         "provider_code": "yfinance"
       }
     ]
     ```
-
-    **Classification Params**:
-    - Parsed from JSON stored in database
-    - May be null if no metadata set
-    - Geographic area contains ISO-3166-A3 codes
-    - Weights are Decimal strings (4 decimal places)
 
     Args:
         asset_ids: Bulk read request with list of asset IDs
@@ -389,24 +420,14 @@ async def read_assets_bulk(
         ).where(AssetProviderAssignment.asset_id.in_(asset_ids))
         provider_result = await session.execute(provider_stmt)
         provider_map = {row[0]: row[1] for row in provider_result.fetchall()}
+        enricher_rows = await load_enrichers(session, asset_ids)
+        enricher_pages = await page_urls({asset_id: row.config for asset_id, row in enricher_rows.items()})
 
         responses = []
         for asset_id in asset_ids:
             asset = asset_map.get(asset_id)
             if not asset:
                 continue
-
-            # Parse classification params
-            classification_params = None
-            if asset.classification_params:
-                try:
-                    classification_params = FAClassificationParams.model_validate_json(asset.classification_params)
-                except Exception as e:
-                    logger.exception(
-                        f"Failed to parse classification_params for asset {asset.id}: {e}",
-                        extra={"asset_id": asset.id, "error": str(e)},
-                    )
-                    # Skip invalid JSON
 
             responses.append(
                 FAAssetMetadataResponse(
@@ -416,8 +437,8 @@ async def read_assets_bulk(
                     icon_url=asset.icon_url,
                     asset_type=asset.asset_type,
                     quote_base_quantity=asset.quote_base_quantity,
-                    classification_params=classification_params,
                     provider_code=provider_map.get(asset.id),
+                    enrichers=_asset_enrichers(enricher_rows.get(asset.id), enricher_pages.get(asset.id, {})),
                 )
             )
 

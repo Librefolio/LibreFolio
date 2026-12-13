@@ -31,8 +31,6 @@ see the plan's Phase 0 AI Export refinement, "shared technical wave" section.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from decimal import Decimal
-from statistics import pstdev
 
 from backend.app.services.ai_export.components.envelope import SectionEnvelope
 from backend.app.services.ai_export.components.resources import FxRateSeriesResource
@@ -53,16 +51,19 @@ from backend.app.services.ai_export.components.technical_shared import (
     build_indicator_table_payloads,
     build_price_buckets,
     coherent_price_currency,
+    history_publication,
     latest_point_value,
     load_asset_price_results,
     load_fx_rate_series,
     load_fx_technical_bundle,
     load_series_gaps,
     observations_to_rate_points,
+    observed_returns,
     price_result_to_close_points,
     price_series_gap,
     price_series_seed,
     rate_series_seed,
+    return_volatility,
     signal_results_to_discrete_events,
 )
 from backend.app.services.ai_export.components.types import Domain, PeriodBehavior
@@ -134,13 +135,15 @@ async def _build_asset_indicators(context: BuildContext, dependencies: Mapping[s
     price_results = await load_asset_price_results(context)
     result = price_results.by_asset_id.get(scope.asset_id)
     signals = result.signals if result is not None else ()
-    indicators = build_indicator_table_payloads(signals, context)
-    return SingleTargetIndicatorsPayload(indicators=indicators)
+    publication = history_publication(fx=False, detail_level=scope.detail_level)
+    indicators = build_indicator_table_payloads(publication.listed_results(signals), context)
+    return SingleTargetIndicatorsPayload(indicators=indicators, compact_unlisted_instance_ids=publication.compact_unlisted_instance_ids)
 
 
 ASSET_INDICATORS_SPEC = ComponentSpec(
     component_id="asset.indicators",
-    version=1,
+    # 78 L7: at Compact the reduced history Signal set, and the instances it does not list
+    version=2,
     domains=frozenset({Domain.ASSET}),
     output_model=SingleTargetIndicatorsPayload,
     builder=_build_asset_indicators,
@@ -161,17 +164,20 @@ async def _build_asset_states_events(context: BuildContext, dependencies: Mappin
     price_results = await load_asset_price_results(context)
     result = price_results.by_asset_id.get(scope.asset_id)
     signals = result.signals if result is not None else ()
+    publication = history_publication(fx=False, detail_level=scope.detail_level)
     events = signal_results_to_discrete_events(
         signals,
         entity_id=f"asset:{scope.asset_id}",
         asset_id=scope.asset_id,
+        publication=publication,
     )
-    return build_events_payload(events, context)
+    return build_events_payload(events, context, publication=publication)
 
 
 ASSET_STATES_EVENTS_SPEC = ComponentSpec(
     component_id="asset.states_events",
-    version=1,
+    # 78 L7: at Compact only the events of the listed instances, and the unlisted instances that carry events
+    version=2,
     domains=frozenset({Domain.ASSET}),
     output_model=TechnicalEventsPayload,
     builder=_build_asset_states_events,
@@ -224,22 +230,16 @@ FX_RATE_OHLC_SPEC = ComponentSpec(
 
 def _daily_return_points(rate_series: FxRateSeriesResource, *, start, end) -> tuple[ContinuousMultiOutputPoint, ...]:
     """Return changes between genuine FX observations, excluding carry-forward."""
-    observations = tuple(observation for observation in rate_series.observations if (not observation.backward_filled and observation.actual_date == observation.requested_date))
-    points: list[ContinuousMultiOutputPoint] = []
-    for previous, current in zip(observations, observations[1:], strict=False):
-        if previous.rate == 0:
-            continue
-        pct_change = current.rate / previous.rate - Decimal(1)
-        points.append(ContinuousMultiOutputPoint(date=current.requested_date, values={"return": pct_change}))
-    return slice_to_requested_period(tuple(points), start, end)
+    observed = tuple((observation.requested_date, observation.rate) for observation in rate_series.observations if (not observation.backward_filled and observation.actual_date == observation.requested_date))
+    points = tuple(ContinuousMultiOutputPoint(date=day, values={"return": change}) for day, change in observed_returns(observed))
+    return slice_to_requested_period(points, start, end)
 
 
 def _build_return_volatility_buckets(points: Sequence[ContinuousMultiOutputPoint], plan: BucketPlan) -> tuple[ReturnVolatilityBucket, ...]:
     aggregates = aggregate_continuous_multi_output(points, plan)
     buckets: list[ReturnVolatilityBucket] = []
     for aggregate in aggregates:
-        bucket_returns = [float(point.values["return"]) for point in points if aggregate.bucket.contains(point.date)]
-        volatility = pstdev(bucket_returns) if len(bucket_returns) >= 2 else None
+        volatility = return_volatility([point.values["return"] for point in points if aggregate.bucket.contains(point.date)])
         buckets.append(
             ReturnVolatilityBucket(
                 start_date=aggregate.bucket.start_date,
@@ -272,7 +272,7 @@ async def _build_fx_returns_volatility(context: BuildContext, dependencies: Mapp
 
 FX_RETURNS_VOLATILITY_SPEC = ComponentSpec(
     component_id="fx.returns_volatility",
-    version=1,
+    version=2,
     domains=frozenset({Domain.FX}),
     output_model=FxReturnsVolatilityPayload,
     builder=_build_fx_returns_volatility,
@@ -288,13 +288,15 @@ FX_RETURNS_VOLATILITY_SPEC = ComponentSpec(
 
 async def _build_fx_indicators(context: BuildContext, dependencies: Mapping[str, SectionEnvelope]) -> SingleTargetIndicatorsPayload:
     bundle = await load_fx_technical_bundle(context)
-    indicators = build_indicator_table_payloads(bundle.signal_results, context)
-    return SingleTargetIndicatorsPayload(indicators=indicators)
+    publication = history_publication(fx=True, detail_level=context.scope.detail_level if context.scope is not None else None)
+    indicators = build_indicator_table_payloads(publication.listed_results(bundle.signal_results), context)
+    return SingleTargetIndicatorsPayload(indicators=indicators, compact_unlisted_instance_ids=publication.compact_unlisted_instance_ids)
 
 
 FX_INDICATORS_SPEC = ComponentSpec(
     component_id="fx.indicators",
-    version=1,
+    # 78 L7: at Compact the reduced history Signal set, and the instances it does not list
+    version=2,
     domains=frozenset({Domain.FX}),
     output_model=SingleTargetIndicatorsPayload,
     builder=_build_fx_indicators,
@@ -313,16 +315,19 @@ async def _build_fx_states_events(context: BuildContext, dependencies: Mapping[s
     scope = context.scope
     assert scope is not None and scope.base_currency is not None and scope.quote_currency is not None
     bundle = await load_fx_technical_bundle(context)
+    publication = history_publication(fx=True, detail_level=scope.detail_level)
     events = signal_results_to_discrete_events(
         bundle.signal_results,
         entity_id=f"fx:{scope.base_currency}/{scope.quote_currency}",
+        publication=publication,
     )
-    return build_events_payload(events, context)
+    return build_events_payload(events, context, publication=publication)
 
 
 FX_STATES_EVENTS_SPEC = ComponentSpec(
     component_id="fx.states_events",
-    version=1,
+    # 78 L7: at Compact only the events of the listed instances, and the unlisted instances that carry events
+    version=2,
     domains=frozenset({Domain.FX}),
     output_model=TechnicalEventsPayload,
     builder=_build_fx_states_events,

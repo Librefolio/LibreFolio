@@ -14,7 +14,7 @@ If LibreFolio helps you manage your investments better, consider supporting deve
 
 Every donation — no matter how small — helps cover development tools, testing infrastructure, and motivates continued improvement.
 
-Inside LibreFolio, the same coffee link sits next to buttons that share the project on X, Reddit, Facebook, Instagram, and TikTok with a ready-made message: you find them in **Settings → About**, under **Support LibreFolio**, and in the donation popup that appears now and then after you sign in. See [Support LibreFolio in the app](../user/settings/about.md#support-librefolio) for how sharing works — nothing is ever published for you.
+Inside LibreFolio, the same coffee link sits next to buttons that share the project on X, Reddit, Facebook, Instagram, and TikTok with a ready-made message: you find them in **Settings → About**, under **Support LibreFolio**, and in the donation popup that appears now and then after you sign in. See [Support LibreFolio in the app](../user/settings/about/support.md#support-librefolio) for how sharing works — nothing is ever published for you.
 
 ---
 
@@ -28,13 +28,13 @@ LibreFolio uses a [Registry & Plugin System](../developer/architecture/patterns/
 
 | Type | Guide | What it does |
 |------|-------|-------------|
-| 📥 **BRIM** | [BRIM Plugin Guide](../developer/architecture/patterns/brim_plugin_guide.md) | Import transactions from a new broker (CSV/Excel) |
-| 📈 **Asset** | [Asset Plugin Guide](../developer/architecture/patterns/asset_plugin_guide.md) | Fetch prices from a new data source |
+| 📥 **BRIM** | [BRIM Plugin Guide](../developer/architecture/patterns/brim_plugin_guide/index.md) | Import transactions from a new broker (CSV/Excel) |
+| 📈 **Asset** | [Asset Plugin Guide](../developer/architecture/patterns/asset_plugin_guide/index.md) | Fetch prices from a new data source |
 | 💱 **FX** | [FX Plugin Guide](../developer/architecture/patterns/fx_plugin_guide.md) | Add a new exchange rate provider |
-| 📊 **Technical Signals** | [Signal Plugin Guide](../developer/architecture/patterns/signal_plugin_guide.md) | Add backend indicators with schema-driven parameters, outputs, thresholds, and chart styling |
+| 📊 **Technical Signals** | [Signal Plugin Guide](../developer/architecture/patterns/signal_plugin_guide/index.md) | Add backend indicators with schema-driven parameters, outputs, thresholds, and chart styling |
 
 * **If you are not a developer**: You can request a new plugin using our [Plugin Request Form](https://github.com/Librefolio/LibreFolio/issues/new?template=plugin_request.yml). In addition to the request details, you must provide anonymized examples of the broker report file (e.g. CSV or Excel) so we can understand the format.
-* **If you are a developer**: You can implement the plugin directly. Start with the [Registry & Plugin System Guide](../developer/architecture/patterns/registry_pattern.md), then follow the relevant guide above — including the [Signal Plugin Guide](../developer/architecture/patterns/signal_plugin_guide.md) for new technical indicators.
+* **If you are a developer**: You can implement the plugin directly. Start with the [Registry & Plugin System Guide](../developer/architecture/patterns/registry_pattern.md), then follow the relevant guide above — including the [Signal Plugin Guide](../developer/architecture/patterns/signal_plugin_guide/index.md) for new technical indicators.
 
 ### :art: UI/UX Ideas
 

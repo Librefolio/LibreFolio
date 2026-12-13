@@ -1,7 +1,9 @@
 <script lang="ts">
+    import {untrack} from 'svelte';
     import {_ as t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import type {RiskAnalyticResult, RiskScope} from '$lib/features/risk/riskStore.svelte';
-    import {createRiskPanelController, discardedErrorCodes, LEVEL_ON_DEMAND_ANALYSES} from '$lib/features/risk/riskPanelController.svelte';
+    import {createRiskPanelController, discardedErrorCodes, LEVEL_ON_DEMAND_ANALYSES, type RiskSyncCompletion} from '$lib/features/risk/riskPanelController.svelte';
     import {setTweenHydration} from '$lib/components/ui/TweenedValue.svelte';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {assetStoreVersion, getAssetInfo} from '$lib/stores/reference/assetStore';
@@ -12,6 +14,7 @@
     import {withWholeBroker} from '../riskRequest';
 
     import L1HowMuchItHurts from './L1HowMuchItHurts.svelte';
+    import HowItMoves from './HowItMoves.svelte';
     import L2Diversification from './L2Diversification.svelte';
     import L3Benchmark from './L3Benchmark.svelte';
     import L3RiskAdjusted from './L3RiskAdjusted.svelte';
@@ -26,8 +29,14 @@
     import {levelErrorHealth, partialNotice} from './partialNotice';
     import RiskPartialNotice from './RiskPartialNotice.svelte';
     import {selectKpiWave} from './l3Helpers';
-    import {resultByCode, DAILY_VAR_INSTANCE, MONTHLY_VAR_INSTANCE} from '../riskAnalysisHelpers';
+    import {resultByCode, resultByInstance, DAILY_VAR_INSTANCE, MONTHLY_VAR_INSTANCE} from '../riskAnalysisHelpers';
+    import {buildMoveFigures, moveLead, semiDeviationPerimeterDiffers} from '../moveFigures';
     import {formatPercent} from '$lib/utils/core/formatPercent';
+    import {riskFreeRate} from '../riskFreeRateStore.svelte';
+    import {goto} from '$app/navigation';
+    import {buildTabUrlFromLocation} from '$lib/utils/url/tabUrl';
+    import L4Rates from './l4/L4Rates.svelte';
+    import {rateShockAvailability} from './l4/scenarioHelpers';
 
     /**
      * The four levels of risk, as one component.
@@ -64,27 +73,29 @@
          * What the scope is worth, so L1 can put money beside every percentage.
          *
          * Must be the value of **this scope**, not of whatever the page happens to
-         * be showing elsewhere. Dashboard's own summary follows its broker filter
-         * while this panel is deliberately unfiltered, so the two disagree exactly
-         * when a filter is on — pass `null` rather than a number from a different
-         * question. A missing amount is a blank; a mismatched one is a wrong
-         * answer that reads as a right one.
+         * be showing elsewhere. The Dashboard asks over the brokers of the summary
+         * on screen (RSK-F), so the summary's net worth is this scope's; a host
+         * whose figures answer another scope passes `null` instead. A missing
+         * amount is a blank; a mismatched one is a wrong answer that reads as a
+         * right one.
          */
         scopeValue?: number | null;
         /** Asset ids in scope, seeding the names and the scenario editors. */
         assetIds?: number[];
         refreshVersion?: number;
-        onsynced?: () => void | Promise<void>;
+        onsynced?: (detail: RiskSyncCompletion) => void | Promise<void>;
+        /** One asset's type (the Asset Detail): a bond without a duration says so in its «What if…?» (RN-25). */
+        assetType?: string | null;
     }
 
-    let {scope, dateStart, dateEnd, targetCurrency, title = '', subtitle = '', wholeBroker = false, internalSubset = false, scopeValue = null, assetIds = [], refreshVersion = 0, onsynced}: Props = $props();
+    let {scope, dateStart, dateEnd, targetCurrency, title = '', subtitle = '', wholeBroker = false, internalSubset = false, scopeValue = null, assetIds = [], refreshVersion = 0, onsynced, assetType = null}: Props = $props();
 
-    // The risk-free rate the KPI wave is seeded with. Held here rather than in
-    // the controller because it is a user-facing setting, not a fetch concern.
-    let appliedRiskFreePercent = $state(0);
+    // The reader's risk-free rate (RN-21): one value for every risk page, read from its store. A change is a new
+    // question: the controller's signature carries it, so the answers that read it are asked again.
+    let appliedRiskFreePercent = $derived(riskFreeRate.percent);
 
     const controller = createRiskPanelController(() => ({scope: withWholeBroker(scope, wholeBroker), dateStart, dateEnd, targetCurrency, appliedRiskFreePercent, refreshVersion}), {
-        onsynced: () => onsynced?.(),
+        onsynced: (detail) => onsynced?.(detail),
         // Page cache: a failed refresh of the figures on screen keeps them, and says so.
         onrefreshfailed: () => toasts.error($t('risk.states.loadFailed')),
         // L1 is the only consumer of these two, and both are opt-in so that
@@ -107,7 +118,11 @@
         // The two perimeters can disagree by more than half their own value —
         // which is exactly why the card reads the perimeter from the payload and
         // prints it, instead of anyone assuming which one is on screen.
-        includeCurrentCompositionRiskReturn: true,
+        // One asset draws no L3 (81 U29), so it does not ask for what only L3 reads. The kind of scope never changes while
+        // the panel is mounted (the page remounts it), so reading it once is the intent.
+        includeCurrentCompositionRiskReturn: untrack(() => scope.kind !== 'asset'),
+        // RN-25: the asset's rates scenario rides in the same wave; the catalogue offers it on one asset only.
+        includeRateShock: true,
     });
     // Cards served from the risk cache appear at their value instead of counting up from 0.
     setTweenHydration(() => controller.hydratedFromCache);
@@ -115,11 +130,16 @@
     let historicalResults = $derived(controller.historicalResults);
     let currentResults = $derived(controller.currentResults);
     let contributionResult = $derived(resultByCode(currentResults, 'risk_contribution'));
-    // `correlation` is requested in the historical wave (`riskAnalysisHelpers:240`)
+    /** The asset's rates scenario (RN-25): the tool, a bond's missing duration, or nothing. */
+    let rateShockResult = $derived(resultByCode(currentResults, 'rate_shock'));
+    let rates = $derived(rateShockAvailability(rateShockResult, assetType));
+    // `correlation` is requested in the historical wave (`buildBaseAnalytics` in `riskAnalysisHelpers.ts`)
     // and was resolved and handed to nobody. It is not a datum to ask for: it is
     // one already paid for and thrown away.
     let correlationResult = $derived(resultByCode(historicalResults, 'correlation'));
     let initialLoading = $derived(controller.initialLoading);
+    /** The Asset Detail's x-ray (RN-17): only the levels and tools that have meaning on one asset. */
+    let oneAsset = $derived(scope.kind === 'asset');
     let loadError = $derived(controller.loadError);
 
     // Each level discloses only the measurements it actually renders. The filter
@@ -135,13 +155,18 @@
     const L1_LABELS = {[DAILY_VAR_INSTANCE]: 'risk.levels.l1.rows.day', [MONTHLY_VAR_INSTANCE]: 'risk.levels.l1.rows.month'};
 
     let l1Results = $derived(historicalResults.filter((result) => L1_CODES.includes(result.analytic_code)));
+    // «How does it move?» (RN-18) reads L1's own answers — the KPI, the 30-day VaR's best window, the drawdown summary —
+    // and asks nothing of its own; so it declares nothing either: what failed is said once, in L1's frame.
+    let moveFigures = $derived(buildMoveFigures(resultByCode(historicalResults, 'historical_kpi'), resultByInstance(historicalResults, MONTHLY_VAR_INSTANCE), resultByCode(historicalResults, 'drawdown_summary')));
+    let moveHeadline = $derived(moveLead(moveFigures, $t));
     // L3 declares what it draws (F2b): the benchmark comparison, the KPI of the wave
     // `L3RiskAdjusted` picks — the current composition's when it came back, through
     // the same `selectKpiWave` — and the current composition's risk/return scatter.
     // It used to declare the *historical* KPI while drawing the other one, so the
     // notice missed two measurements that had lost the same holdings.
     let l3Kpi = $derived(resultByCode(selectKpiWave(currentResults, historicalResults).results, 'historical_kpi'));
-    let l3Results = $derived([controller.comparisonResult, l3Kpi, resultByCode(currentResults, 'asset_risk_return')]);
+    // One asset draws no L3 (81 U29): nothing of it is declared there.
+    let l3Results = $derived(oneAsset ? [] : [controller.comparisonResult, l3Kpi, resultByCode(currentResults, 'asset_risk_return')]);
     // L3's own KPI is named for what L3 shows from it: in L3, "historical risk
     // metrics" — its catalogue name — would be false. Not when it is L1's
     // historical one, drawn by L3 only as a fallback: that keeps L1's name.
@@ -203,12 +228,13 @@
      * L4's three steps, for the same reason as the three levels above — and it
      * was the only section without them.
      *
-     * `schemas/risk.py:1056` forbids an `unavailable` or `failed` result from
-     * carrying an output, so the `{#if output}` each step renders on is not
-     * *probably* empty on that branch: it is empty **by contract**. Without this
-     * the reader asks for a simulation, the spinner stops, and nothing appears —
-     * no figure and no cause. Reachable today with no exotic input at all: a busy
-     * worker, a timeout, a series too short.
+     * `RiskAnalyticResult.validate_status_payload` (`schemas/risk/results.py`)
+     * forbids an `unavailable` or `failed` result from carrying an output, so
+     * the `{#if output}` each step renders on is not *probably* empty on that
+     * branch: it is empty **by contract**. Without this the reader asks for a
+     * simulation, the spinner stops, and nothing appears — no figure and no
+     * cause. Reachable today with no exotic input at all: a busy worker, a
+     * timeout, a series too short.
      *
      * Naming the step and its state is all that is offered. A timeout is not a
      * question the reader can answer, so no remedy is promised — but it is still
@@ -254,6 +280,8 @@
      * came from what actually happened.
      */
     let backtest = $derived(backtestDeclared(historicalResults));
+    // RN-18b: the semi-deviation's swing and L3's volatility differ only when they read two series.
+    let moveSwingDiffers = $derived(semiDeviationPerimeterDiffers({oneAsset, backtest, l3Perimeter: selectKpiWave(currentResults, historicalResults).perimeter}));
 
     /**
      * The benchmark's name, resolved where every other name already is.
@@ -324,7 +352,9 @@
 </script>
 
 <div class="space-y-4 text-lf-primary" data-testid="risk-levels-panel" data-scope={scope.kind} data-catalog={controller.catalogState} data-busy={initialLoading ? 'true' : 'false'}>
-    <RiskPanelHeader {controller} {title} {subtitle} {internalSubset} {assetIds} {dateStart} {dateEnd} {targetCurrency} />
+    <!-- One asset: the Asset Detail toolbar holds the page's one Refresh (Y11, decision 48), so the header draws no sync of its own;
+         its docs icon opens the Asset Detail's own page, in the asset's words (RN-17 c). -->
+    <RiskPanelHeader {controller} {title} {subtitle} {internalSubset} {assetIds} {dateStart} {dateEnd} {targetCurrency} showActions={!oneAsset} {oneAsset} riskFreeRate={oneAsset} />
 
     {#if backtest}
         <p class="rounded-lg border border-lf-warning-line bg-lf-warning-soft px-3 py-2 text-xs text-lf-warning-on-soft" data-testid="risk-backtest-notice">
@@ -342,18 +372,30 @@
             <L1HowMuchItHurts {historicalResults} {scopeValue} currency={targetCurrency} loading={initialLoading} />
         </RiskLevelSection>
 
-        <RiskLevelSection level={2} title={$t('risk.levels.l2.title')} lead={l2Lead} testId="risk-level-2" docsPath="financial-theory/technical-analysis/risk-metrics/" health={levelErrorHealth(l2Health)} errorCodes={l2Errors} metadata={l2Metadata}>
-            <L2Diversification {contributionResult} {correlationResult} {assetNames} loading={initialLoading} />
+        <!-- RN-18 (Q21 c, Q22 a): the positive twin of L1, the same block on every surface. No health of its own: its answers
+             are L1's, and a second amber frame would repeat L1's word for word. -->
+        <RiskLevelSection level="move" title={$t('risk.levels.move.title')} lead={moveHeadline} testId="risk-level-move" docsPath="financial-theory/technical-analysis/risk-metrics/">
+            <HowItMoves figures={moveFigures} {scopeValue} currency={targetCurrency} loading={initialLoading} perimeterDiffers={moveSwingDiffers} />
         </RiskLevelSection>
 
-        {#snippet l3Actions()}
-            <ColumnVisibilityToggle tableRef={l3Table} />
-        {/snippet}
+        <!-- One asset (RN-17): nothing to diversify — correlation and risk contribution do not declare the asset scope. -->
+        {#if !oneAsset}
+            <RiskLevelSection level={2} title={$t('risk.levels.l2.title')} lead={l2Lead} testId="risk-level-2" docsPath="financial-theory/technical-analysis/risk-metrics/" health={levelErrorHealth(l2Health)} errorCodes={l2Errors} metadata={l2Metadata}>
+                <L2Diversification {contributionResult} {correlationResult} {assetNames} loading={initialLoading} />
+            </RiskLevelSection>
+        {/if}
 
-        <RiskLevelSection level={3} title={$t('risk.levels.l3.title')} testId="risk-level-3" docsPath="financial-theory/technical-analysis/risk-metrics/" health={levelErrorHealth(l3Health)} errorCodes={l3Errors} metadata={l3Metadata} actions={l3Table ? l3Actions : undefined}>
-            <L3Benchmark {controller} riskFreePercent={appliedRiskFreePercent} period={{start: dateStart, end: dateEnd}} currency={targetCurrency} />
-            <L3RiskAdjusted bind:tableRef={l3Table} {historicalResults} {currentResults} {assetNames} {assetIcons} {appliedRiskFreePercent} comparisonResult={controller.comparisonResult} {benchmarkName} loading={initialLoading} />
-        </RiskLevelSection>
+        <!-- One asset: no benchmark level (81 U29, developer): one asset beside one reference is not a table worth drawing. The rate field then sits under the period line, where L1's semi-deviation still reads it. -->
+        {#if !oneAsset}
+            {#snippet l3Actions()}
+                <ColumnVisibilityToggle tableRef={l3Table} />
+            {/snippet}
+
+            <RiskLevelSection level={3} title={$t('risk.levels.l3.title')} testId="risk-level-3" docsPath="financial-theory/technical-analysis/risk-metrics/" health={levelErrorHealth(l3Health)} errorCodes={l3Errors} metadata={l3Metadata} actions={l3Table ? l3Actions : undefined}>
+                <L3Benchmark {controller} riskFreePercent={appliedRiskFreePercent} period={{start: dateStart, end: dateEnd}} currency={targetCurrency} />
+                <L3RiskAdjusted bind:tableRef={l3Table} {historicalResults} {currentResults} {assetNames} {assetIcons} comparisonResult={controller.comparisonResult} {benchmarkName} loading={initialLoading} />
+            </RiskLevelSection>
+        {/if}
 
         <!-- Closed until asked for, and the scenario catalogue is fetched on that
              first open only: reopening a drawer is not a change of question, so
@@ -370,12 +412,12 @@
             metadata={l4Metadata}
             onfirstopen={() => controller.loadScenarioCatalog()}
         >
-            <L4WhatIf {controller}>
+            <L4WhatIf {controller} rates={rates === 'tool' ? ratesTool : undefined} notes={rates === 'missing' ? ratesMissing : undefined}>
                 {#snippet replay()}
-                    <L4Replay {controller} {assetNames} currency={targetCurrency} {dateStart} {dateEnd} />
+                    <L4Replay {controller} {assetNames} currency={targetCurrency} {dateStart} {dateEnd} {scopeValue} />
                 {/snippet}
                 {#snippet shock()}
-                    <L4Shock {controller} {assetNames} currency={targetCurrency} />
+                    <L4Shock {controller} {assetNames} currency={targetCurrency} withoutTypeShock={oneAsset} {scopeValue} />
                 {/snippet}
                 {#snippet simulation()}
                     <L4Simulation {controller} {dateEnd} />
@@ -384,3 +426,14 @@
         </RiskLevelSection>
     {/if}
 </div>
+
+{#snippet ratesTool()}
+    <L4Rates result={rateShockResult} currency={targetCurrency} {scopeValue} />
+{/snippet}
+{#snippet ratesMissing()}
+    <!-- RN-25: on a bond the reader expects the tool; an empty box would read as «it does not exist». -->
+    <p class="text-xs text-lf-muted" data-testid="risk-l4-rates-missing">
+        {$t('risk.levels.l4.ratesMissing')}
+        <Button label={$t('risk.levels.l4.ratesMissingLink')} variant="link" size="sm" onclick={() => goto(buildTabUrlFromLocation(window.location.href, 'profile'), {noScroll: true})} data-testid="risk-l4-rates-missing-profile" />
+    </p>
+{/snippet}

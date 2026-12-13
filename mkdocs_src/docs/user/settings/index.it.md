@@ -2,18 +2,31 @@
 
 Il pannello Impostazioni di LibreFolio ti consente di personalizzare l'applicazione e, se sei un amministratore, di gestire la configurazione globale.
 
+<div class="lf-screenshot-carousel" data-carousel="settings-tabs" data-carousel-interval="3000" data-show-titles="true">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="settings" data-name="profile" data-title="Profilo"
+         alt="La scheda Profilo, bloccata: l'avatar, i campi Nome utente ed Email, la data di creazione dell'account e il blocco Sicurezza con Cambia password ed Elimina account">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="settings" data-name="user-preferences" data-title="Preferenze"
+         alt="La scheda Preferenze: Visualizzazione, Valuta, Aspetto e Introduzione a sinistra, poi Lingua, Valuta predefinita, Tema, Forma della linea e la scheda Introduzione e guide">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="settings" data-name="plugins" data-title="Plugin"
+         alt="La scheda Plugin: il menu delle famiglie a sinistra, il campo di ricerca e le fonti di ogni famiglia">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="settings" data-name="about" data-title="Informazioni"
+         alt="La scheda Informazioni: il logo e la versione di LibreFolio, la descrizione del progetto e le schede Sito web ufficiale, Repository GitHub e Licenza">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="settings" data-name="global-settings" data-title="Amministrazione"
+         alt="Impostazioni globali, la prima scheda di Amministrazione: le categorie a sinistra, ogni impostazione con il suo valore">
+</div>
+
 Tutti gli utenti hanno quattro schede; gli amministratori hanno anche il gruppo **Amministrazione**, che raccoglie le schede dell'istanza:
 
-- 👤 **[Profilo](profile.md)** — Nome utente, email, avatar, password ed eliminazione dell'account.
+- 👤 **[Profilo](profile/index.md)** — Nome utente, email, avatar, password ed eliminazione dell'account.
 - 🎛️ **[Preferenze](preferences.md)** — Lingua, valuta di base e tema.
-- 🧩 **[Plugin](plugins.md)** — Cosa richiedono le fonti dei prezzi e dei tassi di cambio: le tue preferenze di ricerca e le impostazioni dell'istanza, che solo gli amministratori modificano.
-- ℹ️ **[Informazioni](about.md)** — Informazioni sulla licenza, numeri di versione, plugin installati e changelog integrato nell'app.
+- 🧩 **[Plugin](plugins/index.md)** — Cosa richiedono le fonti dei prezzi e dei tassi di cambio: le tue preferenze di ricerca e le impostazioni dell'istanza, che solo gli amministratori modificano.
+- ℹ️ **[Informazioni](about/index.md)** — Informazioni sulla licenza, numeri di versione, plugin installati e changelog integrato nell'app.
 - 🗂️ **Amministrazione** — Le schede dell'istanza, solo per gli amministratori, sulla destra della barra, su schermi ampi:
-    - ⚙️ **[Impostazioni globali](../../admin/settings.md)** — Configurazione a livello di istanza, che si applica a ogni utente.
-    - 👥 **[Utenti](../../admin/users.md)** — Gli account dell'istanza, gli inviti e i link per reimpostare la password.
-    - 💾 **[Backup](../../admin/cli_backup.md#backup)** — I dati dell'intera istanza in un unico archivio, da scaricare.
-    - ✉️ **[Email](../../admin/email.md#email-tab)** — Se LibreFolio può inviare email e consente di inviare un'email di prova.
-    - 🛡️ **Sicurezza** — Come è configurata l'istanza, e cosa richiede attenzione per primo: vedi «Sicurezza» in [Impostazioni globali](../../admin/settings.md).
+    - ⚙️ **[Impostazioni globali](../../admin/settings/index.md)** — Configurazione a livello di istanza, che si applica a ogni utente.
+    - 👥 **[Utenti](../../admin/users/index.md)** — Gli account dell'istanza, gli inviti e i link per reimpostare la password.
+    - 💾 **[Backup](../../admin/backup_restore/create_app.md#settings-backup)** — I dati dell'intera istanza in un unico archivio, creato e scaricato dall'app.
+    - ✉️ **[Email](../../admin/email/email_tab.md#email-tab)** — Se LibreFolio può inviare email e consente di inviare un'email di prova.
+    - 🛡️ **Sicurezza** — Come è configurata l'istanza, e cosa richiede attenzione per primo: vedi «Sicurezza» in [Impostazioni globali](../../admin/settings/index.md).
 
 ---
 

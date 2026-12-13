@@ -23,7 +23,7 @@
  *
  * The component is loaded lazily: while it does not exist each test fails on its own, naming the file.
  */
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import type {Component} from 'svelte';
 import {readable, writable} from 'svelte/store';
 import {fireEvent, render, screen} from '$test/component';
@@ -38,7 +38,7 @@ vi.mock('$lib/i18n', () => {
         return `${key}(${listed.join(', ')})`;
     };
     const translator = readable(shown);
-    return {_: translator, t: translator, locale: writable('en')};
+    return {_: translator, t: translator, locale: writable('en'), DEFAULT_LOCALE: 'en'};
 });
 vi.mock('$lib/features/transactions/events/AssetEventPicker.svelte', async () => ({default: (await import('$test/harness/AssetEventPickerStub.svelte')).default}));
 
@@ -96,6 +96,13 @@ async function mountRow(entry: Entry) {
     return render(Row, {props: {entry, onCreate, onLink, onGoto}});
 }
 
+// The first transform of the row is cold, and since 85 BTN-4 its graph holds the standard Button (pressable, the shared
+// tooltip): it runs here, in a hook with its own budget, the way AnalyzeStep.test.ts and GapFixStep.test.ts load theirs,
+// instead of inside the first test's 5 s. A missing module is still reported by each test, through `loadRow`.
+beforeAll(async () => {
+    await loadRow().catch(() => undefined);
+}, 60_000);
+
 beforeEach(() => {
     onCreate.mockReset();
     onLink.mockReset();
@@ -123,6 +130,19 @@ describe('PossibleSplitRow — what the row says', () => {
         await mountRow(entryOf());
 
         expect(screen.getByTestId('possible-split-row').textContent ?? '').toContain(`${KEY}.quantityAdded`);
+    });
+});
+
+describe('PossibleSplitRow — the shares written without trailing zeros (66 IMP-AMT)', () => {
+    it('writes the shares added, held before and the rounding as numbers, never as sent', async () => {
+        await mountRow(entryOf({addedQuantity: '12.500000', heldBefore: '1000.000000', ratio: '2.97', suggestedRatio: '3', roundingDelta: '0.200000'}));
+
+        const row = screen.getByTestId('possible-split-row').textContent ?? '';
+        expect(row).toContain('quantity=12.5)');
+        expect(row).toContain('held=1,000, ratio=');
+        expect(row).toContain('delta=0.2,');
+        expect(row).not.toContain('12.500000');
+        expect(row).not.toContain('1000.000000');
     });
 });
 

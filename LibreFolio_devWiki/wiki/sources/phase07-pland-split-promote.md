@@ -3,7 +3,7 @@ title: "Phase 07 — PlanD-D1D2: Split/Promote Full Stack"
 category: source
 source_type: plan
 date_ingested: 2026-06-30
-original_path: LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/PlanD-D1D2/README.md
+original_path: LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/PlanD-D1D2/README.md
 tags: [phase07, transactions, split, promote, batch-pipeline, backend, frontend, centralized-payload]
 related:
   - decisions/batch-only-split-promote
@@ -43,10 +43,10 @@ This source group covers the archived sub-plan bundle for split and promote oper
 
 | Role | Path |
 |------|------|
-| Sub-plan index | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/PlanD-D1D2/README.md` |
-| Backend D1 | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/PlanD-D1D2/plan-PlanD1_BackendBatchSuggest.prompt.md` |
-| Frontend D2 | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/PlanD-D1D2/plan-PlanD2_FrontendSplitPromoteUI.prompt.md` |
-| Payload centralization | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/PlanD-D1D2/plan-CentralizePayloadCommit.prompt.md` |
+| Sub-plan index | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/PlanD-D1D2/README.md` |
+| Backend D1 | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/PlanD-D1D2/plan-PlanD1_BackendBatchSuggest.prompt.md` |
+| Frontend D2 | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/PlanD-D1D2/plan-PlanD2_FrontendSplitPromoteUI.prompt.md` |
+| Payload centralization | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/PlanD-D1D2/plan-CentralizePayloadCommit.prompt.md` |
 | Transaction schemas | `backend/app/schemas/transactions/transactions.py` |
 | Transaction service | `backend/app/services/transactions/transaction_service.py` |
 | Payload helpers (FE) | `frontend/src/lib/features/transactions/txPayloadHelpers.ts` |

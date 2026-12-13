@@ -17,12 +17,15 @@
       even during edits. That lets two destructive-looking choices compete for
       the same dirty value, so the shared rule is the safer majority rule.
 
-  Test ids and titles are preserved exactly because the component tests and E2E
-  selectors address these buttons by that public contract.
+  Test ids are preserved exactly because the component tests and E2E selectors
+  address these buttons by that public contract. Since project 85 they are the
+  standard `Button`: the old `title` is now the name (`aria-label`, the tooltip),
+  and Save shows `busy` while a write runs.
 -->
 <script lang="ts">
     import {_} from '$lib/i18n';
     import {RotateCcw, Save, Undo} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
 
     interface Props {
         isModified?: boolean;
@@ -40,17 +43,11 @@
 {#if !isLocked}
     <div class="flex items-center space-x-1 text-lf-primary">
         {#if isModified}
-            <button type="button" onclick={() => onsave?.()} disabled={isSaving} class="p-1.5 bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-colors disabled:opacity-50" data-testid="setting-save" title={$_('common.save')}>
-                <Save size={14} />
-            </button>
-            <button type="button" onclick={() => onundo?.()} class="p-1.5 bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-colors" data-testid="setting-undo" title={$_('common.undo')}>
-                <Undo size={14} />
-            </button>
+            <Button label={$_('common.save')} icon={Save} display="icon" variant="primary" size="sm" busy={isSaving} onclick={() => onsave?.()} data-testid="setting-save" />
+            <Button label={$_('common.undo')} icon={Undo} display="icon" size="sm" onclick={() => onundo?.()} data-testid="setting-undo" />
         {/if}
         {#if isNonDefault && !isModified}
-            <button type="button" onclick={() => onreset?.()} class="p-1.5 bg-lf-warning-soft text-lf-warning rounded-lg hover:bg-lf-warning-line transition-colors" data-testid="setting-reset" title={$_('common.reset')}>
-                <RotateCcw size={14} />
-            </button>
+            <Button label={$_('common.reset')} icon={RotateCcw} display="icon" variant="ghost" tone="warning" size="sm" onclick={() => onreset?.()} data-testid="setting-reset" />
         {/if}
     </div>
 {/if}

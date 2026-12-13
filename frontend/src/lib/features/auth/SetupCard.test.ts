@@ -155,10 +155,13 @@ function blockedShown(): string {
     return screen.queryByTestId('setup-blocked')?.textContent?.trim() ?? '';
 }
 
-/** Whether the card offers a submit the user can press: drawn, and enabled. */
+/**
+ * Whether the card offers a submit the user can press: drawn, and enabled. Enabled in both forms the standard `Button`
+ * uses (project 85): no native `disabled`, and no `aria-disabled` — which `busy` sets while a setup is in flight.
+ */
 function submitOffered(): boolean {
     const button = screen.queryByTestId('setup-submit') as HTMLButtonElement | null;
-    return button !== null && !button.disabled;
+    return button !== null && !button.disabled && button.getAttribute('aria-disabled') !== 'true';
 }
 
 /** An axios-shaped refusal carrying `response.status` and `response.data.detail`. */

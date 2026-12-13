@@ -57,8 +57,8 @@ $$
 r_{\mathrm{ann}}=(1+r_{\mathrm{net}})^{365/d}-1
 $$
 
-La ventana comienza en la primera transacción que afecta al lote: compra, venta, ajuste o transferencia. Se suprimen los valores correspondientes a períodos inferiores a 30 días. Las definiciones completas están en [Rentabilidad anualizada neta](net-annualized-return.md).
+La ventana comienza en la primera transacción que afecta al lote: compra, venta, ajuste, transferencia o recompensa (REWARD). Se suprimen los valores correspondientes a períodos inferiores a 30 días. Las definiciones completas están en [Rentabilidad anualizada neta](net-annualized-return.md).
 
 ## ⚠️ El defecto: dilución por flujos de efectivo
 
-El ROI simple sigue siendo sensible al importe y al momento en que se añade capital. Si añades una aportación elevada después de que ya se hayan producido ganancias, el ratio puede caer aunque el valor de mercado no lo haya hecho. Usa [P&L período](period-pnl.md), [TWRR](twrr.md) y [MWRR](mwrr.md) para separar el beneficio absoluto, la rentabilidad de la estrategia y la rentabilidad del inversor ponderada por el dinero.
+El ROI simple sigue siendo sensible al importe y al momento en que se añade capital. Si añades una aportación elevada después de que ya se hayan producido ganancias, el ratio puede caer aunque el valor de mercado no lo haya hecho. Usa [P&L período](period-pnl/index.md), [TWRR](twrr.md) y [MWRR](mwrr.md) para separar el beneficio absoluto, la rentabilidad de la estrategia y la rentabilidad del inversor ponderada por el dinero.

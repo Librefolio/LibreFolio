@@ -46,11 +46,47 @@
         activeAsset: {currency?: string | null; display_name?: string | null} | null | undefined;
         displayCurrency: string;
         onAnalyze: (assetId: number) => void;
+        /** The allocation card's «Analyze» badge (86, C1). */
+        onAnalyzeAllocation?: () => void;
         onCloseAnalysis: () => void;
         refreshVersion: number;
+        /** The lots panel synced rates or added a pair from its banner (project 69, L4): the view's report is asked again. */
+        onLotsRatesChanged?: () => void;
+        /** «Globale / Broker» (project 74): the grouping on screen, whether the switch is shown, and the user's choice. */
+        grouping: PanelProps['grouping'];
+        groupingAvailable: boolean;
+        onGroupingChange: PanelProps['onGroupingChange'];
     }
 
-    let {testId, snapshot, brokers, brokerIds, canAsk, assetsHref, onRequestContribution, positionsSeries, positionsSeriesLoading, positionsSeriesFailed, onRequestPositionsSeries, positionsRolling, onRequestPositionsRolling, rollingSelection, rollingAutoPreset, onRollingSelectionChange, activeAssetId, activeAsset, displayCurrency, onAnalyze, onCloseAnalysis, refreshVersion}: Props = $props();
+    let {
+        testId,
+        snapshot,
+        brokers,
+        brokerIds,
+        canAsk,
+        assetsHref,
+        onRequestContribution,
+        positionsSeries,
+        positionsSeriesLoading,
+        positionsSeriesFailed,
+        onRequestPositionsSeries,
+        positionsRolling,
+        onRequestPositionsRolling,
+        rollingSelection,
+        rollingAutoPreset,
+        onRollingSelectionChange,
+        activeAssetId,
+        activeAsset,
+        displayCurrency,
+        onAnalyze,
+        onAnalyzeAllocation,
+        onCloseAnalysis,
+        refreshVersion,
+        onLotsRatesChanged,
+        grouping,
+        groupingAvailable,
+        onGroupingChange,
+    }: Props = $props();
 
     const summaryLoading = $derived(snapshot.reportLoading && !snapshot.summary);
 </script>
@@ -66,6 +102,7 @@
         {brokers}
         {onRequestContribution}
         {onAnalyze}
+        {onAnalyzeAllocation}
         analyzedAssetId={activeAssetId}
         portfolioHistory={snapshot.history}
         {brokerIds}
@@ -80,6 +117,10 @@
         {rollingSelection}
         {rollingAutoPreset}
         {onRollingSelectionChange}
+        {grouping}
+        {groupingAvailable}
+        {onGroupingChange}
+        groupedSummary={snapshot.groupedSummary}
     />
     <LotsAnalysisPanel
         open={activeAssetId != null}
@@ -91,5 +132,6 @@
         onClose={onCloseAnalysis}
         ready={canAsk}
         {refreshVersion}
+        onRatesChanged={onLotsRatesChanged}
     />
 </div>

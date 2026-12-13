@@ -4,6 +4,8 @@
     import type {RiskBenchmarkState} from '$lib/features/risk/riskBenchmarkStore.svelte';
 
     import BenchmarkSelect from '../BenchmarkSelect.svelte';
+    import RiskFreeRateField from '../RiskFreeRateField.svelte';
+    import {riskFreeParameters} from '../riskFreeRate';
 
     /**
      * The one benchmark L3 measures against, on every page at once.
@@ -61,7 +63,6 @@
      * exactly once per question, which is the number of times the question changed.
      */
     let askedFor = $state<string | null>(null);
-
     $effect(() => {
         controller.registerLauncher('comparison', run);
     });
@@ -87,7 +88,8 @@
         // A persisted benchmark that needed a click on every page load would make
         // the persistence worth nothing: the reader would re-choose the same
         // reference twice per visit, and the two pages would disagree in between.
-        if (askedFor !== key && ready && !controller.comparisonResult) {
+        // D-24: a comparison kept across a change of the risk-free rate alone is on screen and stale: asked again too.
+        if (askedFor !== key && ready && (!controller.comparisonResult || controller.comparisonStale)) {
             askedFor = key;
             void run();
         }
@@ -128,9 +130,9 @@
         // guard is here and not only in the effect: nothing but a confirmed choice is asked.
         //
         // The two rates are `historical_kpi`'s (`riskAnalysisHelpers`), so the benchmark's Sharpe
-        // and Sortino stand beside the portfolio's on one footing. They are two because Sortino
-        // measures against a target return (the MAR), not against the risk-free rate.
-        await controller.runGuarded('comparison', () => (benchmarkState !== 'set' || selected === null ? null : {code: 'comparison', mode: 'current_composition', parameters: {comparison_asset_id: selected, risk_free_annual_rate: riskFreePercent / 100, target_annual_return: 0}}));
+        // and Sortino stand beside the portfolio's on one footing: two parameters, one value, the
+        // reader's risk-free rate (RN-21, Q9 bis: one threshold for every «excess» measure).
+        await controller.runGuarded('comparison', () => (benchmarkState !== 'set' || selected === null ? null : {code: 'comparison', mode: 'current_composition', parameters: {comparison_asset_id: selected, ...riskFreeParameters(riskFreePercent)}}));
     }
 
     /**
@@ -152,9 +154,14 @@
 <!-- `data-benchmark-id` is the choice in force, `data-benchmark-state` how far the picker got
      confirming it: republished from the picker, because the rest of this page and its tests
      read L3's benchmark here. -->
-<div class="flex items-center gap-2" data-testid="risk-l3-benchmark" data-benchmark-id={selected ?? ''} data-benchmark-state={benchmarkState}>
-    <span class="shrink-0 text-xs text-lf-muted">{$t('risk.levels.l3.benchmark')}</span>
-    <div class="min-w-0 max-w-xs flex-1">
-        <BenchmarkSelect bind:value={selected} bind:state={benchmarkState} measuredAssetIds={[]} {period} {currency} boxClass="w-full" testid="risk-l3-benchmark-select" onchange={choose} />
+<div class="flex flex-wrap items-center gap-x-4 gap-y-2" data-testid="risk-l3-benchmark" data-benchmark-id={selected ?? ''} data-benchmark-state={benchmarkState}>
+    <!-- TL-E: on a phone the picker ends at the row's right edge, as the rate below it does. -->
+    <div class="flex w-full min-w-0 items-center justify-between gap-2 sm:w-auto sm:justify-start" data-testid="risk-l3-benchmark-compare">
+        <span class="shrink-0 text-xs text-lf-muted">{$t('risk.levels.l3.benchmark')}</span>
+        <div class="min-w-0 w-64 max-w-full">
+            <BenchmarkSelect bind:value={selected} bind:state={benchmarkState} measuredAssetIds={[]} {period} {currency} boxClass="w-full" testid="risk-l3-benchmark-select" onchange={choose} />
+        </div>
     </div>
+    <!-- The rate sits beside the reference it is read with (81 U25): both set how the rows below are measured. -->
+    <RiskFreeRateField class="" />
 </div>

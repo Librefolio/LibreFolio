@@ -1,7 +1,7 @@
 <!--
   How the plan was proven (R9.8). Outcome, proof and stop are three tiles with the badges of the
   header and their explanations; the exact values of the objectives are cards in cascade order,
-  with the «?» of Strategy (R11.10); the solver stages in floating point stay on `DataTable`. The
+  each name explaining itself with the help of Strategy (R11.10, R1); the solver stages in floating point stay on `DataTable`. The
   final tie-break is described, not coded.
 -->
 <script lang="ts">
@@ -11,22 +11,23 @@
     import type {ColumnDef} from '$lib/components/table/types';
     import ToolExecutionMetrics from '$lib/features/tools/components/ToolExecutionMetrics.svelte';
     import type {ToolBatchMetrics, ToolItemMetrics} from '$lib/features/tools/contracts';
-    import {formatObjectiveValue, formatPlannerPlainDecimal, type CurrencyDigits} from '../format';
-    import {OBJECTIVE_FALLBACKS, OBJECTIVE_HELP_FALLBACKS, OBJECTIVE_TIPS} from '../policies';
-    import type {PacReadyResult} from '../types';
+    import {exactDisplay, formatExactMoneyPlain, formatObjectiveValue, formatPlannerPlainDecimal, type CurrencyDigits} from '../format';
+    import {isTieBreak, objectiveNameKey} from '../policies';
+    import type {PlannerReadyResult, RebalancerSolution} from '../types';
     import {HINT, ICON_BUBBLE, TILE, TILE_LABEL} from '../ui';
     import BackendTimingBar from './BackendTimingBar.svelte';
-    import {resultBadges} from './model';
+    import {fixedOrderNotApplied, moneyLostHelpKey, proofStatusHelpKey, resultBadges} from './model';
     import ResultBadgeTip from './ResultBadgeTip.svelte';
     import ResultCell, {type ResultCellContent} from './ResultCell.svelte';
-    import {withHelpCues} from '../shared/columnHelp';
-    import HelpTip from '../shared/HelpTip.svelte';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import TableColumns from '../shared/TableColumns.svelte';
+    import {getPlannerProfile, storageKey, testId} from '../profile';
 
-    const PLANNER_KEY = 'tools.pacAllocator.planner';
+    /** Read once, while the component is created: the Tool's profile (F1 of project 67), the PAC's when none is set. */
+    const profile = getPlannerProfile();
 
     interface Props {
-        result: PacReadyResult;
+        result: PlannerReadyResult;
         metrics: ToolItemMetrics;
         batch: ToolBatchMetrics;
         digits: CurrencyDigits;
@@ -37,29 +38,45 @@
     const KEY = 'tools.pacAllocator.planner.result.proof';
     const STATUS_FALLBACKS = {finished: 'finished', unfinished: 'unfinished', infeasible: 'infeasible'} as const;
     const STATUS_VARIANTS = {finished: 'success', unfinished: 'warning', infeasible: 'error'} as const;
+    const STATUS_HELP_FALLBACK =
+        'Whether the solver closed this stage. Finished: it proved the best value. Unfinished: it stopped at the time limit, or, for a tie-break, its plan was set aside because it was no better, in exact arithmetic, on the objectives above. After a stage that stopped, the later ones only searched among plans as good as the one already found, so a gap of 0 there proves nothing.';
     const HELP_FALLBACKS = {
-        status: 'Whether the solver closed this stage. Finished: it proved the best value. Unfinished: it stopped at a limit. After a stage that stopped, the later ones only searched among plans as good as the one already found, so a gap of 0 there proves nothing.',
         primal: 'The value of the best plan the solver found for this stage.',
         dual: 'The bound the solver proved for this stage: none of the plans it searched can do better. From the second stage on, it searched only among plans as good as the chosen one on the stages above.',
         absoluteGap: 'Distance between the two values. A gap of 0 proves the best value only when the stage is finished.',
         relativeGap: 'The same distance, as a fraction of the value.',
     } as const;
 
-    type Stage = PacReadyResult['solver_evidence']['stages'][number];
+    type Stage = PlannerReadyResult['solver_evidence']['stages'][number];
     let stagesTable = $state<DataTable<Stage>>();
 
     const proof = $derived(result.proof);
     const solver = $derived(result.solver_evidence);
-    const badges = $derived(resultBadges(result));
+    const badges = $derived(resultBadges(result, digits));
     const outcomeBadges = $derived(badges.filter((badge) => badge.id === 'availability' || badge.id === 'validation'));
     const proofBadge = $derived(badges.find((badge) => badge.id === 'proof'));
     const stopBadge = $derived(badges.find((badge) => badge.id === 'stop'));
     const objectives = $derived('primary_solution' in result ? result.primary_solution.objectives : null);
+    /** The objective cards: the objective (the score, or the distance and the money lost), its tie-breaks named below them
+     * (F4a of project 67, step 6; the PAC's too since A2b, SLIP-D3). */
+    const objectiveCards = $derived(objectives ? objectives.stages.filter((stage) => !isTieBreak(stage.objective_code)) : []);
+    const tieBreaks = $derived(objectives ? objectives.stages.filter((stage) => isTieBreak(stage.objective_code)) : []);
+    /** The score and its parts (contract §6.6), on the score's card: the PAC's too since A2b (SLIP-D3b of project 67). */
+    const score = $derived('primary_solution' in result ? (result.primary_solution as unknown as RebalancerSolution).score : null);
+    const scoreMoney = (value: Parameters<typeof formatExactMoneyPlain>[0]) => formatExactMoneyPlain(value, {digits});
+    /** The objectives the solver closed at the optimum: the witness, without the tie-breaks. */
+    const closedObjectives = $derived(proof.kind === 'optimal_proven' ? proof.witness.objective_codes.filter((code) => !isTieBreak(code)).length : 0);
+    /** The fixed order could not be applied (SLIP-P of project 67): its own line, instead of `proof.sameData` (D-7). */
+    const notApplied = $derived(fixedOrderNotApplied(result));
+    const R = 'tools.portfolioRebalancer.planner.result';
     const stages = $derived(solver.stages);
     const engines = $derived([...new Set(stages.map((stage) => [stage.engine, stage.version].join(' ')))]);
     const scopes = $derived([...new Set(stages.map((stage) => stage.scope))]);
 
-    const objectiveName = (code: string) => $t(`${PLANNER_KEY}.objectives.${code}`, {default: OBJECTIVE_FALLBACKS[code] ?? code});
+    const objectiveName = (code: string) => {
+        const name = objectiveNameKey(code, profile.text);
+        return $t(name.key, {default: name.fallback});
+    };
     const cell = (content: ResultCellContent) => ({type: 'custom' as const, component: ResultCell, props: {cell: content}});
     const help = (key: keyof typeof HELP_FALLBACKS) => () => $t(`${KEY}.help.${key}`, {default: HELP_FALLBACKS[key]});
     // On a phone (the table's own 768 px breakpoint) the stages table follows the Review step's scheme (Y-9): each column is fluid down to a
@@ -87,60 +104,51 @@
         return $t(`${KEY}.scopes.${scope}`, {default: scope === 'global' ? 'all plans' : 'only plans as good as the one found'});
     }
 
-    interface ObjectiveHelp {
-        help: string;
-        math: boolean;
-        spoken?: string;
+    /** The help of an objective card's name. The money lost carries the help of its Tool's costs tile, which says it holds taxes and
+     * rounding too (D-5, TL-5c; SLIP-D3b of project 67); the score names its parts below its value. */
+    function objectiveHelp(code: string): string {
+        return code === 'wealth_loss' ? $t(moneyLostHelpKey(profile.text)) : '';
     }
 
-    /** The «?» of an objective card: the longer explanation of Strategy where there is one, otherwise its one-line help. */
-    function objectiveHelp(code: string): ObjectiveHelp {
-        const tip = OBJECTIVE_TIPS[code];
-        if (tip) return {help: $t(tip.key, {default: tip.fallback}), math: tip.math ?? false, spoken: tip.spoken ? $t(tip.spoken.key, {default: tip.spoken.fallback}) : undefined};
-        return {help: OBJECTIVE_HELP_FALLBACKS[code] ? $t(`${PLANNER_KEY}.objectiveHelp.${code}`, {default: OBJECTIVE_HELP_FALLBACKS[code]}) : '', math: false};
-    }
-
-    const stageColumns = $derived.by((): ColumnDef<Stage>[] =>
-        withHelpCues<Stage>([
-            {
-                id: 'objective',
-                header: () => $t(`${KEY}.objective`, {default: 'Objective'}),
-                type: 'custom',
-                sortable: false,
-                filterable: false,
-                pinned: 'left',
-                minWidth: phone.current ? 110 : 200,
-                cell: (stage) => cell({type: 'label', text: objectiveName(stage.objective_code), sequence: stage.ordinal, testid: 'pac-planner-solver-stage', attrs: {'data-objective': stage.objective_code, 'data-status': stage.status}}),
-            },
-            {
-                id: 'status',
-                header: () => $t(`${KEY}.status`, {default: 'Status'}),
-                headerTooltip: help('status'),
-                type: 'text',
-                sortable: false,
-                filterable: false,
-                minWidth: phone.current ? 80 : undefined,
-                cell: (stage) => ({type: 'badge', text: $t(`${KEY}.statuses.${stage.status}`, {default: STATUS_FALLBACKS[stage.status]}), variant: STATUS_VARIANTS[stage.status]}),
-            },
-            ...(scopes.length > 1
-                ? [
-                      {
-                          id: 'scope',
-                          header: () => $t(`${KEY}.scope`, {default: 'Scope'}),
-                          type: 'text',
-                          sortable: false,
-                          filterable: false,
-                          hiddenByDefault: phone.current,
-                          cell: (stage: Stage) => scopeText(stage.scope),
-                      } satisfies ColumnDef<Stage>,
-                  ]
-                : []),
-            numberColumn('primal', $t(`${KEY}.primal`, {default: 'Primal'}), (stage) => ({type: 'solver', value: stage.primal, unit: stage.unit, digits}), help('primal'), true),
-            numberColumn('dual', $t(`${KEY}.dual`, {default: 'Dual'}), (stage) => ({type: 'solver', value: stage.dual, unit: stage.unit, digits}), help('dual'), true),
-            numberColumn('absoluteGap', $t(`${KEY}.absoluteGap`, {default: 'Abs. gap'}), (stage) => ({type: 'solver', value: stage.absolute_gap, unit: stage.unit, digits}), help('absoluteGap'), true),
-            numberColumn('relativeGap', $t(`${KEY}.relativeGap`, {default: 'Rel. gap'}), (stage) => formatPlannerPlainDecimal(stage.relative_gap), help('relativeGap')),
-        ]),
-    );
+    const stageColumns = $derived.by((): ColumnDef<Stage>[] => [
+        {
+            id: 'objective',
+            header: () => $t(`${KEY}.objective`, {default: 'Objective'}),
+            type: 'custom',
+            sortable: false,
+            filterable: false,
+            pinned: 'left',
+            minWidth: phone.current ? 110 : 200,
+            cell: (stage) => cell({type: 'label', text: objectiveName(stage.objective_code), sequence: stage.ordinal, testid: testId('solver-stage', profile), attrs: {'data-objective': stage.objective_code, 'data-status': stage.status}}),
+        },
+        {
+            id: 'status',
+            header: () => $t(`${KEY}.status`, {default: 'Status'}),
+            headerTooltip: () => $t(proofStatusHelpKey(), {default: STATUS_HELP_FALLBACK}),
+            type: 'text',
+            sortable: false,
+            filterable: false,
+            minWidth: phone.current ? 80 : undefined,
+            cell: (stage) => ({type: 'badge', text: $t(`${KEY}.statuses.${stage.status}`, {default: STATUS_FALLBACKS[stage.status]}), variant: STATUS_VARIANTS[stage.status]}),
+        },
+        ...(scopes.length > 1
+            ? [
+                  {
+                      id: 'scope',
+                      header: () => $t(`${KEY}.scope`, {default: 'Scope'}),
+                      type: 'text',
+                      sortable: false,
+                      filterable: false,
+                      hiddenByDefault: phone.current,
+                      cell: (stage: Stage) => scopeText(stage.scope),
+                  } satisfies ColumnDef<Stage>,
+              ]
+            : []),
+        numberColumn('primal', $t(`${KEY}.primal`, {default: 'Primal'}), (stage) => ({type: 'solver', value: stage.primal, unit: stage.unit, digits}), help('primal'), true),
+        numberColumn('dual', $t(`${KEY}.dual`, {default: 'Dual'}), (stage) => ({type: 'solver', value: stage.dual, unit: stage.unit, digits}), help('dual'), true),
+        numberColumn('absoluteGap', $t(`${KEY}.absoluteGap`, {default: 'Abs. gap'}), (stage) => ({type: 'solver', value: stage.absolute_gap, unit: stage.unit, digits}), help('absoluteGap'), true),
+        numberColumn('relativeGap', $t(`${KEY}.relativeGap`, {default: 'Rel. gap'}), (stage) => formatPlannerPlainDecimal(stage.relative_gap), help('relativeGap')),
+    ]);
 
     const TABLE_PROPS = {
         enableSorting: false,
@@ -156,10 +164,10 @@
     } as const;
 </script>
 
-<div class="space-y-4 text-sm" data-testid="pac-planner-proof" data-proof={proof.kind} data-solver={solver.kind}>
+<div class="space-y-4 text-sm" data-testid={testId('proof', profile)} data-proof={proof.kind} data-solver={solver.kind}>
     <!-- R11.10: the badges of the header, one tile per question, each with its explanation. -->
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="pac-planner-proof-facts">
-        <div class="{TILE} space-y-2" data-testid="pac-planner-proof-outcome">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid={testId('proof-facts', profile)}>
+        <div class="{TILE} space-y-2" data-testid={testId('proof-outcome', profile)}>
             <p class={TILE_LABEL}>{$t(`${KEY}.outcome`, {default: 'Outcome'})}</p>
             <div class="flex flex-wrap gap-1.5">
                 {#each outcomeBadges as badge (badge.id)}
@@ -168,28 +176,28 @@
             </div>
         </div>
 
-        <div class="{TILE} space-y-2" data-testid="pac-planner-proof-kind">
+        <div class="{TILE} space-y-2" data-testid={testId('proof-kind', profile)}>
             <p class={TILE_LABEL}>{$t(`${KEY}.proof`, {default: 'Proof'})}</p>
             {#if proofBadge}
                 <div class="flex flex-wrap gap-1.5"><ResultBadgeTip badge={proofBadge} /></div>
             {/if}
             {#if proof.kind === 'optimal_proven'}
-                <p class={HINT} data-testid="pac-planner-proof-witness">
+                <p class={HINT} data-testid={testId('proof-witness', profile)} data-closed={closedObjectives}>
                     {$t(`${KEY}.solverWitness`, {
                         default: '{objectives, plural, one {# objective of the cascade} other {# objectives of the cascade}} closed at the optimum by the solver',
-                        values: {objectives: proof.witness.objective_codes.length},
+                        values: {objectives: closedObjectives},
                     })}
                 </p>
             {:else if proof.kind === 'not_proven'}
                 <!-- Not proven: either a stage is still open, or every stage closed but the final exact check contradicted the solver's bounds; the badge help says which. -->
-                <p class="{HINT} first-letter:uppercase" data-testid="pac-planner-proof-reason">
+                <p class="{HINT} first-letter:uppercase" data-testid={testId('proof-reason', profile)} data-reason={proof.reason_code}>
                     {$t(`tools.pacAllocator.planner.result.proof.reasons.${proof.reason_code}`, {default: 'an exact proof was not established'})}
                 </p>
             {/if}
             <!-- Infeasibility proven: the witness is the badge's own explanation, and the state notice above says it in full. -->
         </div>
 
-        <div class="{TILE} space-y-2" data-testid="pac-planner-proof-stop">
+        <div class="{TILE} space-y-2" data-testid={testId('proof-stop', profile)}>
             <p class={TILE_LABEL}>{$t(`${KEY}.stop`, {default: 'Stop'})}</p>
             {#if stopBadge}
                 <div class="flex flex-wrap gap-1.5"><ResultBadgeTip badge={stopBadge} /></div>
@@ -198,46 +206,70 @@
     </div>
 
     {#if objectives}
-        <div class="space-y-2 border-t border-lf-subtle pt-3" data-testid="pac-planner-objectives">
+        <div class="space-y-2 border-t border-lf-subtle pt-3" data-testid={testId('objectives', profile)}>
             <p class="font-medium text-lf-primary">{$t(`${KEY}.exactObjectives`, {default: 'Exact objective values (backend, Decimal)'})}</p>
-            <!-- R11.10: one card per objective, in cascade order, with the «?» of Strategy. -->
+            <!-- R11.10: one card per objective, in cascade order, its name explaining itself with the help of Strategy. -->
             <ol class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {#each objectives.stages as stage (stage.objective_code)}
+                {#each objectiveCards as stage (stage.objective_code)}
                     {@const tip = objectiveHelp(stage.objective_code)}
-                    <li class="{TILE} flex items-start gap-3" data-testid="pac-planner-objective" data-objective={stage.objective_code}>
+                    <li class="{TILE} flex items-start gap-3" data-testid={testId('objective', profile)} data-objective={stage.objective_code}>
                         <span class="{ICON_BUBBLE} text-xs font-semibold" aria-hidden="true">{stage.ordinal}</span>
                         <div class="min-w-0 flex-1">
                             <div class="flex flex-wrap items-center gap-0.5 font-medium text-lf-primary">
-                                <span>{objectiveName(stage.objective_code)}</span>
-                                {#if tip.help}
-                                    <HelpTip label={objectiveName(stage.objective_code)} help={tip.help} math={tip.math} spoken={tip.spoken} testid="pac-planner-objective-help" />
+                                {#if tip}
+                                    <ExplainLabel text={objectiveName(stage.objective_code)} help={tip} testId={testId('objective-help', profile)} />
+                                {:else}
+                                    <span>{objectiveName(stage.objective_code)}</span>
                                 {/if}
                             </div>
-                            <p class="mt-1 break-words text-lg font-semibold tabular-nums text-lf-primary" data-testid="pac-planner-objective-value">
+                            <p class="mt-1 break-words text-lg font-semibold tabular-nums text-lf-primary" data-testid={testId('objective-value', profile)}>
                                 {formatObjectiveValue(stage.value, stage.unit, digits)}
                             </p>
+                            {#if score && stage.objective_code === 'plan_score' && score.distance_weight && score.distance_per_wealth}
+                                <!-- The score's three parts: J = λ × distance + money lost (contract §6.6), each a published field; in both Tools. -->
+                                <ul class="{HINT} mt-1 space-y-0.5 tabular-nums">
+                                    <li data-part="distance_weight">{$t(`${R}.proof.lambda`, {default: 'λ {value}', values: {value: formatPlannerPlainDecimal(exactDisplay(score.distance_weight).text)}})}</li>
+                                    <li data-part="distance_per_wealth">{$t(`${R}.header.distance`, {default: 'Distance in money {value}', values: {value: scoreMoney(score.distance_per_wealth)}})}</li>
+                                    <li data-part="wealth_loss" class="flex items-center gap-1">
+                                        <ExplainLabel text={$t(`${R}.header.moneyLost`, {default: 'Costs and fees {value}', values: {value: scoreMoney(score.wealth_loss)}})} help={$t(moneyLostHelpKey(profile.text))} />
+                                    </li>
+                                </ul>
+                            {/if}
                         </div>
                     </li>
                 {/each}
             </ol>
-            <p class={HINT} data-testid="pac-planner-proof-tie-break">
-                <span class="font-medium">{$t(`${PLANNER_KEY}.strategy.tieBreakTitle`, {default: 'Final tie-break'})}</span> ·
-                {$t(`${PLANNER_KEY}.strategy.tieBreak`, {
-                    default: 'If a tie is still left, a fixed order of Assets and Brokers decides. A search that ends by itself always gives the same plan for the same data; one stopped by a time or node limit may give a different plan.',
-                })}
-            </p>
+            <!-- The tie-breaks, named in the cascade's order, then the fixed order (B2, D4; the PAC's too since A2b, SLIP-D3). -->
+            <div class="{HINT} space-y-1" data-testid={testId('proof-tie-break', profile)}>
+                <p><span class="font-medium">{$t(`${R}.proof.tieBreaks`, {default: 'Tie-breaks, among the plans as good on the objectives above'})}</span></p>
+                <ol class="list-inside list-decimal">
+                    {#each tieBreaks as stage (stage.objective_code)}
+                        <li data-objective={stage.objective_code}>{objectiveName(stage.objective_code)}</li>
+                    {/each}
+                    <li data-objective="fixed_order">{$t(`${R}.proof.fixedOrder`, {default: 'a fixed order of Assets and Brokers'})}</li>
+                </ol>
+                <p data-fixed-order={notApplied ? 'not_applied' : 'applied'}>
+                    {#if notApplied}
+                        {$t(`${R}.proof.fixedOrderNotApplied`, {default: 'The fixed order could not be applied to this plan: an equally good plan may exist, and the same data may give a different one.'})}
+                    {:else}
+                        {$t(`${R}.proof.sameData`, {
+                            default: "With the same data, no plan beats the score of a «Proven optimal» plan, within the solver's small calculation margin.",
+                        })}
+                    {/if}
+                </p>
+            </div>
         </div>
     {/if}
 
-    <div class="space-y-2 border-t border-lf-subtle pt-3" data-testid="pac-planner-solver">
+    <div class="space-y-2 border-t border-lf-subtle pt-3" data-testid={testId('solver', profile)}>
         <div class="flex flex-wrap items-center gap-2">
             <p class="font-medium text-lf-primary">
                 {[$t(`${KEY}.solverStages`, {default: 'Solver stages'}), $t(`${KEY}.reportedFloating`, {default: 'reported in floating point'}), ...engines, ...(scopes.length === 1 ? [scopeText(scopes[0])] : [])].join(' · ')}
             </p>
-            <TableColumns table={stagesTable} testid="pac-planner-solver-stages-columns" />
+            <TableColumns table={stagesTable} testid={testId('solver-stages-columns', profile)} />
         </div>
-        <div data-testid="pac-planner-solver-stages">
-            <DataTable bind:this={stagesTable} data={stages} columns={stageColumns} getRowId={(stage) => String(stage.stage)} storageKey="pac-planner-result-solver-stages" {...TABLE_PROPS} />
+        <div data-testid={testId('solver-stages', profile)}>
+            <DataTable bind:this={stagesTable} data={stages} columns={stageColumns} getRowId={(stage) => String(stage.stage)} storageKey={storageKey('result-solver-stages', profile)} {...TABLE_PROPS} />
         </div>
     </div>
 

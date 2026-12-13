@@ -35,9 +35,13 @@
         onchange?: (value: string) => void;
         /** Compact mode: single-line display, smaller height to match standard inputs */
         compact?: boolean;
+        /** Stable selector forwarded to SearchSelect (`-trigger`, `-search` on its parts). */
+        testId?: string;
+        /** The accessible name of the trigger, when no visible label gives it one (a table cell). */
+        ariaLabel?: string;
     }
 
-    let {value = $bindable(''), excludedCountries, placeholder = '', disabled = false, maxVisibleItems = 6, dropdownPosition = 'auto', onchange, compact = false}: Props = $props();
+    let {value = $bindable(''), excludedCountries, placeholder = '', disabled = false, maxVisibleItems = 6, dropdownPosition = 'auto', onchange, compact = false, testId, ariaLabel}: Props = $props();
 
     let allCountriesLocal: CountryInfo[] = $state([]);
     let internalLoading = $state(true);
@@ -84,7 +88,7 @@
     }
 </script>
 
-<SearchSelect bind:value {compact} {disabled} {dropdownPosition} inlineSearch={true} loading={internalLoading} {maxVisibleItems} onchange={handleChange} options={countryOptions} placeholder={placeholder || $_('assets.distribution.addCountry')}>
+<SearchSelect bind:value {ariaLabel} {compact} {disabled} {dropdownPosition} inlineSearch={true} loading={internalLoading} {maxVisibleItems} onchange={handleChange} options={countryOptions} {testId} placeholder={placeholder || $_('assets.distribution.addCountry')}>
     {#snippet item(option)}
         <div class="flex items-center space-x-2 min-w-0">
             {#if option.icon}

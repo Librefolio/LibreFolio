@@ -59,5 +59,5 @@ risponde — si passa al successivo; la coppia fallisce solo quando falliscono t
 
 - ➕ **[Aggiunta di una coppia](../add-pair.md)** — Scoperta completa dei percorsi (percorsi diretti + a catena)
 - 🔄 **[Sincronizzazione](../sync.md)** — Come la sincronizzazione utilizza i provider configurati
-- 🔌 **[Provider FX](../providers/index.md)** — Guida utente e dettagli su ciascun provider (ECB, FED, BOE, SNB)
+- 🔌 **[Provider FX](../providers/index.md)** — Guida utente e dettagli su ciascun provider
 - 🧮 **Per gli sviluppatori: [Algoritmo della catena FX](../../../developer/frontend/fx-chain-algorithm.md)** — Come vengono trovati e calcolati i percorsi a catena

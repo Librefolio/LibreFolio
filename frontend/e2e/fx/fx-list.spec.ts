@@ -12,7 +12,7 @@ import {IntlMessageFormat} from 'intl-messageformat';
 import {expect, test, type Locator, type Page, type Request} from '../fixtures/playwright';
 import {login} from '../fixtures/auth-helpers';
 import {TEST_USER} from '../fixtures/test-users';
-import {waitForSettled} from '../fixtures/app-events';
+import {eventSeq, waitForEvent, waitForSettled} from '../fixtures/app-events';
 import {daysAgoIso, todayIso} from '../fixtures/dates';
 import {t as catalogueText} from '../fixtures/i18n-data';
 import {maximisePageSize} from '../fixtures/paging';
@@ -1180,15 +1180,14 @@ function catalogueSentence(lang: string, key: string, values: Record<string, num
  * split — a single pair, or the last level. The list then says so in an error toast: the catalogue's
  * `common.bulkRefusal.tooManyDays`, with the budget the refusal carries and no count (the convert's may be a bound) —
  * whether the whole list was loading (`fetchAllPairSeries`) or one pair (`fetchPairSeries`, the row's own refresh).
- * Any other failure stays as it was: logged, the cards falling back to what is cached, and no toast.
+ * Any other failure is no refusal: it is logged, the cards keep the rates they have, and a load nobody asked for says
+ * nothing; after a reload the user asked for («Reload All», a sync, a card's reload) the page says that the rates could
+ * not be reloaded (`fx.rates.reload-failed`, an error toast), without the refusal's budget sentence.
  *
  * Observed through the network: the refusals and the plain failure are the stubs'. The list is loaded over about two
  * months ending on a known day in the past, as in X-R53; a fresh page holds no rate, so every pair is asked, the seeded
  * EUR/USD among them — read, never written. The sentence is the catalogue's, formatted for the page's language: never a
  * translation written here.
- *
- * Red today: `loadFxRatesAndSignalsBulk` throws the refusal on, and both catches of the page only log it. The guard is
- * red with them: its first step is the refused load's toast, the proof that the page's error toasts are observed at all.
  */
 test.describe('FX list — a bulk rate request refused as too large says so (X-R58)', () => {
     // A ceiling, never a delay: each test loads the list's waves — pairs, rates refused or not, period changes — and the
@@ -1274,7 +1273,7 @@ test.describe('FX list — a bulk rate request refused as too large says so (X-R
         }
     });
 
-    test('a plain 500 on the same request shows no error toast: any other failure stays as it was', async ({page}) => {
+    test('a plain 500 on «Reload All» is no refusal: one error toast says the rates were not reloaded, without the budget sentence', async ({page}) => {
         const range = {start: daysAgoIso(70), end: daysAgoIso(10)};
         const failures: string[] = [];
         let answer: 'refusal' | 'server error' = 'refusal';
@@ -1298,8 +1297,7 @@ test.describe('FX list — a bulk rate request refused as too large says so (X-R
             const fxPage = page.getByTestId('fx-page');
             const errorToasts = page.getByTestId('toast-error');
 
-            // Presence first: the refused load's toast proves that the page's error toasts are observed here, so the absence
-            // at the end is the page's doing, not a slot nobody reads. Dismissed, it leaves none.
+            // The refused load's toast first, then dismissed: whatever error toast is on screen afterwards is the reload's.
             await expect(errorToasts, 'the refused load must say so in an error toast — the list only logged it').toHaveCount(1, {timeout: 10_000});
             await errorToasts.getByTestId('toast-dismiss').click();
             await expect(errorToasts, 'the toast is dismissed: no error toast is left').toHaveCount(0);
@@ -1308,14 +1306,21 @@ test.describe('FX list — a bulk rate request refused as too large says so (X-R
             answer = 'server error';
             const refreshAll = page.getByTestId('fx-refresh-all-button');
             await expect(refreshAll).toBeEnabled();
+            const since = await eventSeq(page);
             await refreshAll.click();
             await expect.poll(() => serverErrors, {message: 'the refresh never asked the rates again', timeout: 10_000}).toBeGreaterThan(0);
-            // The refresh is over: whatever the page does with the failure, it has done — an error toast lasts 15 s.
+            // Read as soon as the page has said it: an error toast lasts 15 s.
+            await waitForEvent(page, 'fx.rates.reload-failed', {since});
+            await expect(errorToasts, 'the failed reload is said, in one error toast').toHaveCount(1);
+            const refusal = catalogueSentence(await pageLanguage(page), BULK_TOO_MANY_DAYS_KEY, {max: REFUSED_DAYS.max_item_days});
+            await expect(errorToasts, 'a plain 500 is no refusal: the toast does not carry the refusal’s budget sentence').not.toContainText(refusal);
+
             await expect(refreshAll, 'the refresh is over').toHaveAttribute('data-busy', 'false', {timeout: 20_000});
             await waitForSettled(fxPage, 20_000);
             expect(failures, 'the refusal and the failure reached the page').toEqual([]);
-
-            await expect(errorToasts, 'a plain 500 is no refusal: the page logs it and shows no toast, as before X-R58').toHaveCount(0);
+            // Counted in the event ring, which does not expire as a toast does: the whole reload said it once.
+            const said = await page.evaluate((after) => ((window as unknown as {__lf?: {events?: Array<{seq: number; name: string}>}}).__lf?.events ?? []).filter((event) => event.seq > after && event.name === 'fx.rates.reload-failed').length, since);
+            expect(said, 'one «Reload All», said once').toBe(1);
         } finally {
             await page.unrouteAll({behavior: 'ignoreErrors'}).catch(() => undefined);
         }
@@ -1380,6 +1385,42 @@ test.describe('FX list — a card draws its saved comparisons (Y-41)', () => {
     });
 });
 
+test.describe('FX list — a compared asset is drawn in the rolling-return view (FB-11)', () => {
+    test.describe.configure({timeout: 60_000});
+
+    test.beforeEach(async ({page}) => {
+        await login(page, TEST_USER);
+    });
+
+    test('two cards compare the same asset: one price request for the list, each card draws its line', async ({page}) => {
+        await goToFxPage(page);
+        const appleId = await assetIdByName(page, 'Apple Inc.');
+        await seedChartComparisons(page, [
+            ['EUR-USD', [assetComparison('e2e-fb11-asset-a', appleId)]],
+            ['EUR-GBP', [assetComparison('e2e-fb11-asset-b', appleId)]],
+        ]);
+
+        await goToFxPage(page);
+        await waitForSettled(page.getByTestId('fx-page'), 20_000);
+
+        const asked: Array<Array<{asset_id?: number}>> = [];
+        page.on('request', (request) => {
+            if (request.method() !== 'POST' || new URL(request.url()).pathname !== '/api/v1/assets/prices/query') return;
+            if ((request.postData() ?? '').includes('ASSET_CALENDAR_ROLLING_RETURN')) asked.push((request.postDataJSON() as Array<{asset_id?: number}>) ?? []);
+        });
+        await page.getByTestId('fx-global-view-calendar-return').click();
+        await waitForSettled(page.getByTestId('fx-page'), 20_000);
+
+        await expect(page.getByTestId('fx-card-EUR-USD'), 'the asset is drawn in the rolling-return view').toHaveAttribute('data-overlay-count', '1', {timeout: 15_000});
+        await expect(page.getByTestId('fx-card-EUR-GBP')).toHaveAttribute('data-overlay-count', '1', {timeout: 15_000});
+        expect(asked, 'one price request for the whole list, not one per card').toHaveLength(1);
+        expect(
+            asked[0].map((item) => item.asset_id),
+            'it asks the shared asset once',
+        ).toEqual([appleId]);
+    });
+});
+
 /**
  * FX list — the grid toolbar: an icon for the absolute view, a tooltip on settings, sync all and refresh all (Y5-F1).
  *
@@ -1427,19 +1468,31 @@ test.describe('FX list — the grid toolbar: the Absolute icon and the action to
         await expect(percentage).toHaveAttribute('aria-pressed', 'false');
     });
 
+    // 85 BTN-7: no Tooltip wraps these buttons any more. What each one does is the standard Button's `help`: the
+    // button's description (`aria-describedby`) and, under its name, the design system's tooltip on a resting mouse.
     for (const action of [
-        {name: 'settings', wrapper: 'fx-chart-settings-tooltip', button: 'fx-chart-settings-button'},
-        {name: 'sync all', wrapper: 'fx-sync-all-tooltip', button: 'fx-sync-all-button'},
-        {name: 'refresh all', wrapper: 'fx-refresh-tooltip', button: 'fx-refresh-all-button'},
+        {name: 'settings', button: 'fx-chart-settings-button'},
+        {name: 'sync all', button: 'fx-sync-all-button'},
+        {name: 'refresh all', button: 'fx-refresh-all-button'},
     ]) {
-        test(`the ${action.name} button is wrapped in a tooltip that opens on hover with a rendered text`, async ({page}) => {
+        test(`the ${action.name} button explains itself in a tooltip that opens on hover with a rendered text`, async ({page}) => {
             await goToFxPage(page);
             await page.getByTestId('view-mode-grid').click();
             await waitForSettled(page.getByTestId('fx-page'), 20_000);
 
-            const wrapper = page.getByTestId(action.wrapper);
-            const button = wrapper.getByTestId(action.button);
-            await expect(button, `the ${action.name} button sits inside ${action.wrapper}`).toBeVisible({timeout: 10_000});
+            const button = page.getByTestId(action.button);
+            await expect(button, `the ${action.name} button is drawn`).toBeVisible({timeout: 10_000});
+            await expect(button, 'a title attribute is a browser tooltip, not the design system').not.toHaveAttribute('title');
+            await expect(button, 'its help is its description for a screen reader').toHaveAttribute('aria-describedby', /\S/);
+            const help = (
+                await button.evaluate((element) =>
+                    (element.getAttribute('aria-describedby') ?? '')
+                        .split(/\s+/)
+                        .map((id) => (id ? (document.getElementById(id)?.textContent ?? '') : ''))
+                        .join(' '),
+                )
+            ).trim();
+            expect(help, 'the description is a rendered text').not.toBe('');
 
             // No tooltip of another control is open when this one is hovered.
             await page.mouse.move(0, 0);
@@ -1452,6 +1505,7 @@ test.describe('FX list — the grid toolbar: the Absolute icon and the action to
             expect(text, 'the tooltip says something').not.toBe('');
             expect(text.startsWith('sharedResource.'), `the tooltip is a rendered text, not the key "${text}"`).toBe(false);
             expect(looksLikeRawKey(text), `the tooltip is a rendered text, not the key "${text}"`).toBe(false);
+            expect(text, 'the tooltip carries the help the button is described by').toContain(help);
         });
     }
 
@@ -1463,8 +1517,8 @@ test.describe('FX list — the grid toolbar: the Absolute icon and the action to
             await page.getByTestId('view-mode-grid').click();
             await waitForSettled(page.getByTestId('fx-page'), 20_000);
 
-            const wrapper = page.getByTestId('fx-global-view-' + view + '-tooltip');
-            const button = wrapper.getByTestId('fx-global-view-' + view);
+            // 85 BTN-7: the Tooltip wrapper is gone; the Button shows its own name on a resting mouse (`role="tooltip"`).
+            const button = page.getByTestId('fx-global-view').getByTestId('fx-global-view-' + view);
             await expect(button).toBeVisible({timeout: 10_000});
             expect(await button.getAttribute('title'), 'a title attribute is a browser tooltip, not the design system').toBeNull();
 
@@ -1503,7 +1557,7 @@ test.describe('FX list — the grid toolbar: the Absolute icon and the action to
         await page.getByTestId('view-mode-grid').click();
         await waitForSettled(page.getByTestId('fx-page'), 20_000);
 
-        const button = page.getByTestId('fx-chart-settings-tooltip').getByTestId('fx-chart-settings-button');
+        const button = page.getByTestId('fx-chart-settings-button');
         await expect(button).toBeVisible({timeout: 10_000});
         await button.hover();
         await button.click();
@@ -1573,6 +1627,9 @@ async function fb7bResetPair(page: Page, quote: string, moment: 'precondition' |
     expect(probe.status(), `${moment}: no EUR-${quote} rate is stored, so converting ${quote} today must fail, got ${await probe.text()}`).toBe(404);
 }
 
+/** Who a reserved quote belongs to: one per test, two for FB-7c (its known pair and the pair new to the session). */
+type QuoteOwner = 'allStart' | 'minRequest' | 'secondVisit' | 'knownPair' | 'newcomer';
+
 fb7bTest.describe('FB-7b FX list: All starts at the first stored rate', () => {
     // A ceiling, never a delay: a sign-in, an API seeding and the page loads each test waits for by name.
     fb7bTest.describe.configure({timeout: 60_000});
@@ -1588,12 +1645,12 @@ fb7bTest.describe('FB-7b FX list: All starts at the first stored rate', () => {
      * or catalogue of the worktree (grep of frontend/e2e, frontend/src/lib/i18n, backend/test_scripts and scripts): not the
      * ones the FX detail's FB-7b, the sync or the provider-editor tests reserve either.
      */
-    const QUOTE: Readonly<Record<string, Readonly<Record<'allStart' | 'minRequest' | 'secondVisit', string>>>> = {
-        desktop: {allStart: 'XAF', minRequest: 'YER', secondVisit: 'MDL'},
-        mobile: {allStart: 'SYP', minRequest: 'SHP', secondVisit: 'MRU'},
+    const QUOTE: Readonly<Record<string, Readonly<Record<QuoteOwner, string>>>> = {
+        desktop: {allStart: 'XAF', minRequest: 'YER', secondVisit: 'MDL', knownPair: 'FJD', newcomer: 'GNF'},
+        mobile: {allStart: 'SYP', minRequest: 'SHP', secondVisit: 'MRU', knownPair: 'KMF', newcomer: 'MVR'},
     };
 
-    function quoteFor(owner: 'allStart' | 'minRequest' | 'secondVisit'): string {
+    function quoteFor(owner: QuoteOwner): string {
         const project = fb7bTest.info().project.name;
         const quote = QUOTE[project]?.[owner];
         if (!quote) throw new Error(`No currency is reserved for the FB-7b list ${owner} test on project "${project}": reserve one that sorts after EUR and that no seed, spec or test uses`);
@@ -1749,5 +1806,125 @@ fb7bTest.describe('FB-7b FX list: All starts at the first stored rate', () => {
             onList.filter((ask) => ask.start === 'min'),
             'the first day is remembered for the session: the list does not ask the pair from min again',
         ).toEqual([]);
+    });
+
+    // FB-7c (the coordinator's triage, 18/11): a pair new to the session must not send every pair back to `min`. Between the
+    // two visits a second pair appears, as a neighbouring spec's pair does on the shared database: the known pair is not
+    // asked from min again, the newcomer is. Deterministic: the newcomer is created here, not hoped for from a neighbour.
+    //
+    // The configured routes are read once per session (rule E1), so a pair somebody else created shows only after
+    // «Aggiorna», «Reload All» or a browser reload. The way away is therefore the Brokers page, whose «Aggiorna» turns the
+    // routes old and keeps the first days the session knows; «Reload All» and a reload would forget the very memory under
+    // test. Only a price catch-up (`{kind: 'prices'}`) would forget it behind the test's back: the test server runs no
+    // scheduler, so none is expected, and one the server announces is named in the red it may cause.
+    fb7bTest('FB-7c a pair new to the session is asked from min, and the known pair is not asked from min again', async ({page, ownedFxQuotes}) => {
+        const known = quoteFor('knownPair');
+        const newcomer = quoteFor('newcomer');
+        await seedOldRatePair(page, ownedFxQuotes, known);
+        const asks: Array<PairAsk & {quote: string}> = [];
+        page.on('request', (request) => {
+            for (const quote of [known, newcomer]) asks.push(...pairAsksFor(request, quote, page.url()).map((ask) => ({...ask, quote})));
+        });
+        const catchUps = new Set<string>();
+        page.on('response', (response) => {
+            const state = response.headers()['x-librefolio-price-refresh'];
+            if (state) catchUps.add(state);
+        });
+        // The app's own reads of the configured routes (`page.request`, which seeds the pairs, is not seen here).
+        let routeReads = 0;
+        page.on('request', (request) => {
+            if (request.method() === 'GET' && new URL(request.url()).pathname === FB7B_FX_ROUTES_PATH) routeReads += 1;
+        });
+        await openListOnAll(page);
+        await ownCard(page, known);
+        await expectFromOnOrBefore(page, FIRST_RATE_DAY, 'first visit: «All» starts on the oldest first rate');
+
+        // Away, in-app; the newcomer appears meanwhile, and the Brokers page's «Aggiorna» turns the session's routes old.
+        await page.getByTestId('nav-brokers').click();
+        await expect(page).toHaveURL(/\/brokers(?:[?#]|$)/, {timeout: 15_000});
+        await expect(page.getByTestId('fx-page'), 'the list really unmounted').toHaveCount(0);
+        await seedOldRatePair(page, ownedFxQuotes, newcomer);
+        const brokersRefresh = page.getByTestId('brokers-refresh');
+        await expect(brokersRefresh, 'the Brokers page is idle: a busy button takes no click').toHaveAttribute('data-busy', 'false', {timeout: 20_000});
+        const readsBeforeRefresh = routeReads;
+        await brokersRefresh.click();
+        await expect(brokersRefresh, '«Aggiorna» is over').toHaveAttribute('data-busy', 'false', {timeout: 20_000});
+
+        // Back, in-app.
+        const mark = asks.length;
+        await page.goBack();
+        await expect(page, 'back on the list, still on «All»').toHaveURL(/\/fx\?.*start=min/, {timeout: 15_000});
+        const list = page.getByTestId('fx-page');
+        await expect(list).toBeVisible({timeout: 15_000});
+        await waitForSettled(list, 30_000);
+        await ownCard(page, known);
+        await expect.poll(() => routeReads, {message: 'precondition: after «Aggiorna» the session read the configured routes again', timeout: 10_000}).toBeGreaterThan(readsBeforeRefresh);
+        await ownCard(page, newcomer);
+        await expectFromOnOrBefore(page, FIRST_RATE_DAY, 'second visit: «All» still starts on the oldest first rate');
+
+        const onList = asks.slice(mark).filter((ask) => new URL(ask.pageUrl).pathname === '/fx');
+        expect(
+            onList.filter((ask) => ask.quote === newcomer && ask.start === 'min'),
+            'precondition: the pair new to the session is asked from min',
+        ).not.toEqual([]);
+        const announced = catchUps.size > 0 ? ` — the server announced a price catch-up during this test (${[...catchUps].join(', ')}): one that updates something forgets every first day, and would explain this red` : '';
+        expect(
+            onList.filter((ask) => ask.quote === known && ask.start === 'min'),
+            `the known pair is not asked from min again because another pair is new${announced}`,
+        ).toEqual([]);
+        expect(
+            onList.flatMap((ask) => ask.requestStarts).filter((start) => start === PLACEHOLDER_START),
+            `no item of the second visit asks from the ${PLACEHOLDER_START} placeholder`,
+        ).toEqual([]);
+    });
+});
+
+/**
+ * 81 U35 — one sync per FX pair at a time (testlist 7.2): while a pair is syncing, every control that would start another
+ * sync of it is off and says why, and nothing is sent twice. The sync's answer is held by the test, so «while it syncs» is a
+ * state the test owns, not a race; the answer is an empty result, enough to end the sync.
+ */
+test.describe('FX list — one sync per pair at a time (81 U35)', () => {
+    const PAIR = 'EUR-USD';
+
+    test.beforeEach(async ({page}) => {
+        await login(page, TEST_USER);
+    });
+
+    test('a pair that is syncing has its button off, with the reason; «Sync all» cannot start over it; both come back when it ends', async ({page}) => {
+        let release!: () => void;
+        const gate = new Promise<void>((resolve) => (release = resolve));
+        let sent = 0;
+        await page.route('**/api/v1/fx/currencies/sync', async (route) => {
+            sent++;
+            await gate;
+            await route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({results: [], success_count: 0, errors: [], date_range: {start: daysAgoIso(30), end: todayIso()}, total_points_changed: 0})});
+        });
+        await goToFxPage(page);
+        await page.getByTestId('view-mode-grid').click();
+        const button = page.getByTestId(`fx-pair-sync-${PAIR}`);
+        await expect(button, `premise: ${PAIR} is syncable and idle`).toBeEnabled({timeout: 10_000});
+
+        await button.click();
+
+        await expect.poll(() => sent, {message: 'the sync never went out', timeout: 10_000}).toBe(1);
+        await expect(button, 'the pair that is syncing still offers a sync').toBeDisabled();
+        await expect(button).toHaveAttribute('data-syncing', 'true');
+        await expect(button, 'the button is off with no reason').toHaveAttribute('data-disabled-reason', 'pair-syncing');
+        // 85: a Button has no `title`; the reason shows in its tooltip at the click, and the click is dropped. An off
+        // Button is `aria-disabled`, which Playwright's actionability waits out: `force` sends the click it must drop.
+        await button.click({force: true});
+        await expect(page.getByRole('tooltip'), 'the reason does not name the pair').toContainText('EUR/USD');
+
+        // «Sync all» covers the pair: the window opens, Start is off and says why.
+        await page.getByTestId('fx-sync-all-button').click();
+        await expect(page.getByTestId('sync-modal-start')).toBeDisabled({timeout: 10_000});
+        await expect(page.getByTestId('sync-modal-blocked')).toContainText('EUR/USD');
+        await page.getByTestId('sync-modal-close').click();
+        expect(sent, 'a second sync of the pair went out').toBe(1);
+
+        release();
+        await expect(button, 'the pair never came back').toBeEnabled({timeout: 15_000});
+        await expect(button).toHaveAttribute('data-syncing', 'false');
     });
 });

@@ -4,22 +4,23 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict
 
-from backend.app.schemas.risk import (
-    RiskDrawdownOutput,
-    RiskDrawdownPoint,
-    RiskDrawdownRecoveryStatus,
-    RiskErrorCode,
-    RiskMode,
-    RiskOutputKind,
-    RiskReturnBasis,
-    RiskScopeKind,
-    RiskWarning,
-)
-from backend.app.services.provider_registry import register_plugin
-from backend.app.services.risk.analytic_helpers import require_primary_returns
+from backend.app.schemas.risk.outputs import RiskDrawdownOutput, RiskDrawdownPoint
+from backend.app.schemas.risk.results import RiskWarning
+from backend.app.schemas.risk.vocabulary import RiskDrawdownRecoveryStatus, RiskErrorCode, RiskMode, RiskOutputKind, RiskReturnBasis, RiskScopeKind
+from backend.app.services.platform.provider_registry import register_plugin
+from backend.app.services.risk.analytic_helpers import rally_and_depth_fields, require_primary_returns
 from backend.app.services.risk.base import RiskAnalytic, RiskComputation, RiskExecutionContext, RiskSeriesInputs, RiskUnavailableError
 from backend.app.services.risk.metrics import drawdown_episodes
 from backend.app.services.risk.registry import RiskAnalyticRegistry
+
+#: The label of the series the drawdown was measured on. A sliced portfolio in historical mode reads today's weights
+#: replayed over past returns (`risk/results.py`, Q-C1): neither one asset's closes nor the portfolio's TWRR, so it is
+#: named as `historical_kpi` names it. An asset's closes keep `price_only_close`, the label AI Export reads.
+_CALCULATION_BASIS: dict[RiskReturnBasis | None, str] = {
+    RiskReturnBasis.TWRR: "historical_twrr",
+    RiskReturnBasis.CURRENT_COMPOSITION_BACKTEST: "current_composition_backtest",
+    RiskReturnBasis.PRICE_ONLY: "price_only_close",
+}
 
 
 class DrawdownSummaryParams(BaseModel):
@@ -35,7 +36,8 @@ class DrawdownSummaryAnalytic(RiskAnalytic):
     # 1.2.0 (P19, CP-13a) — numbers unchanged; the payload additionally carries
     # maximum_drawdown_trough_to_peak_ratio, and remaining_to_peak_ratio is null for a total loss,
     # announced by the non-degrading warning total_loss_no_recovery.
-    algorithm_version = "1.2.0"
+    # 1.3.0 (RN-14) — the twins of the episode: the largest rally, dated, and «below the peak, on average» (ADD).
+    algorithm_version = "1.3.0"
     name_i18n_key = "risk.analytics.drawdownSummary.name"
     description_i18n_key = "risk.analytics.drawdownSummary.description"
     output_kind = RiskOutputKind.DRAWDOWN
@@ -61,7 +63,7 @@ class DrawdownSummaryAnalytic(RiskAnalytic):
             dates=dates,
             baseline_date=baseline,
         )
-        calculation_basis = "historical_twrr" if context.primary_return_basis == RiskReturnBasis.TWRR else "price_only_close"
+        calculation_basis = _CALCULATION_BASIS.get(context.primary_return_basis, "price_only_close")
         # ``report.drawdowns`` spans (baseline, *dates); the baseline entry is always
         # 0.0 by construction, so the dated series drops it, as RiskComparisonPoint does.
         underwater_series = [RiskDrawdownPoint(date=observed, drawdown=min(0.0, value)) for observed, value in zip(dates, report.drawdowns[1:], strict=True)]
@@ -97,6 +99,7 @@ class DrawdownSummaryAnalytic(RiskAnalytic):
                 calculation_basis=calculation_basis,
                 return_basis=context.primary_return_basis,
                 underwater_series=underwater_series,
+                **rally_and_depth_fields(returns, report.drawdowns, baseline_date=baseline, dates=dates),
             ),
             method=calculation_basis,
             return_basis=context.primary_return_basis,

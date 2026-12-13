@@ -3,8 +3,8 @@ title: "Domain: EMAIL"
 category: domain
 features: []
 status: implemented
-mkdocs: "developer/backend/email.md"
-related: [domains/auth, decisions/link-tokens-in-the-url-fragment, problems/generated-client-widens-nullable-scalar, problems/openapi-zod-discriminator-type-erasure, problems/mutation-restore-keeps-old-mtime-skips-frontend-rebuild]
+mkdocs: "developer/backend/email/index.md"
+related: [domains/auth, decisions/link-tokens-in-the-url-fragment, problems/generated-client-widens-nullable-scalar, problems/openapi-zod-discriminator-type-erasure, problems/mutation-restore-keeps-old-mtime-skips-frontend-rebuild, decisions/email-change-waits-for-confirmation]
 ---
 
 # Domain: EMAIL
@@ -33,7 +33,10 @@ What it sends — six kinds of email, with texts in English, Italian, French and
   real now. A new account — every one but the instance's first — waits, inactive, until its owner opens a 24-hour link
   on `/verify-email`; meanwhile the login, given the right password, answers 403 `EMAIL_NOT_VERIFIED` and offers
   **Send the link again**.
-- **A notice to the old address** when an account's email changes: no link, and nothing of the new address (N62).
+- **A notice to the old address** when a change is requested from Profile (1.4) and when an account's email changes: no
+  link, and nothing of the new address (N62).
+- **A Profile email change waits for confirmation** (1.4, project 71): with links usable, the new address counts only
+  after a signed-in click on the 24-hour link sent to it — [[decisions/email-change-waits-for-confirmation]].
 - **The setup link of the initial administrator**: when LibreFolio creates the administrator from
   `LIBREFOLIO_ADMIN_EMAIL` and generates the link itself, workstream A's `deliver_setup_link()` (lot A7a) writes it to
   the log once and emails it with `build_admin_setup()` when email works; a link from a token supplied from outside is not
@@ -267,7 +270,7 @@ Mostly from the plan's «⚠️ Fuori pista» notes (plan 08), each with its sec
   error. It now reads `isAxiosError()`, as the other callers do (backlog E-3).
 - **A `<` in a catalogue** («Correzione fuori lotto», during E3: a red of E2 that T found in `dev_release2`): the
   example `LibreFolio <noreply@example.com>` broke the i18n markup gate, which forbids `<` in translations; reworded
-  in the four languages. Lesson: a lot that touches `lib/i18n/email/` also runs `front-utility core-unit`.
+  in the four languages. Lesson: a lot that touches `lib/features/email/i18n/` also runs `front-utility core-unit`.
 - **A warning on every self-hosted email change** («E4.1»): with email off — the default — every change would have
   logged a WARNING; now an `info` line, and the warning only for email set but unusable.
 - **The E2E slot overran** («E4b.6»): the runner rebuilds the frontend when a file of `frontend/src` is newer than the
@@ -284,7 +287,7 @@ The developer configured Gmail on a server from the guide; the test email arrive
   `multipart/related`), with an alternative text so the email reads without images. A `data:` image is blocked by
   Gmail, and a link to the site would need `LIBREFOLIO_PUBLIC_URL` (`5befc3137`).
 - **«`LIBREFOLIO_PUBLIC_URL` is not set» says what to do.** The developer read it as a contradiction: the test email
-  had arrived with his address. It is not one: the test email uses the browser's address (the request's host), while
+  had arrived with their address. It is not one: the test email uses the browser's address (the request's host), while
   emailed links come only from `LIBREFOLIO_PUBLIC_URL`, because a request's host is written by whoever sends it
   (decision 45, above). The notice in the Email tab, and the finding in the Security tab, now show an example built
   from the address the administrator is using (`LIBREFOLIO_PUBLIC_URL=https://<that address>` in `.env`, then restart)
@@ -295,10 +298,18 @@ The developer configured Gmail on a server from the guide; the test email arrive
   a recent `.env`, or added to an old one).
 
 Also in this lot, the developer asked to reformat the admin manual with more line breaks, more code blocks and much less
-text, **in Italian only** for his review, before translating by hand: an exception to «English is the source» that he
+text, **in Italian only** for their review, before translating by hand: an exception to «English is the source» that they
 decided for this round (commits `edcb7d0d1`, `3c645b292`, `6ff1b3056`, «Italian only, for review»). Until the other
 languages follow, `translate-validate` reports structural differences between the Italian and the other languages of
 those pages: expected.
+
+## Release 1.4: the verified Profile change (project 71, block 2 and lot E)
+
+`services/accounts/email_change.py` sits beside `instance_owner.py`; a Profile link is the one with
+`created_by_user_id` = the account, the owner's host link has none, so neither flow touches the other. Since 1.4 a
+password change, a reset and a deactivation revoke a pending change too. «Account links» marks Profile changes
+revocable. The owner's flow keeps ending every session; the Profile flow keeps the confirming browser signed in.
+Details, limits and failure policy: [[decisions/email-change-waits-for-confirmation]].
 
 ## What comes next
 
@@ -328,8 +339,8 @@ those pages: expected.
 
 | Role | Path |
 |------|------|
-| Primary mkdocs (developer) | `mkdocs_src/docs/developer/backend/email.md` |
-| Administrator's guide | `mkdocs_src/docs/admin/email.en.md` |
+| Primary mkdocs (developer) | `mkdocs_src/docs/developer/backend/email/index.md` |
+| Administrator's guide | `mkdocs_src/docs/admin/email/index.en.md` |
 | Contract rule 4 (texts the client generator does not escape) | `mkdocs_src/docs/developer/api/overview.md` |
 | Configuration accessors, `EmailConfigError` | `backend/app/config/email.py` |
 | SMTP transport | `backend/app/services/email/smtp.py` |
@@ -355,7 +366,7 @@ those pages: expected.
 | The `LIBREFOLIO_PUBLIC_URL` example (E9) | `frontend/src/lib/features/email/publicUrlExample.ts` |
 | The logo sent inline (E9) | `backend/app/services/email/templates/logo.png` |
 | Verification page | `frontend/src/routes/verify-email/+page.svelte` |
-| i18n source `email` | `frontend/src/lib/i18n/email/` |
+| i18n source `email` | `frontend/src/lib/features/email/i18n/` |
 | Forgot-password card hosting the form (A's file) | `frontend/src/lib/features/auth/ForgotPasswordCard.svelte` |
 | «Send by email» in the link-share registry (A's file) | `frontend/src/lib/features/settings/users/linkShareActions.ts` |
 | Address probe reused by the Email tab (A's file) | `frontend/src/lib/features/settings/users/addressProbe.ts` |
@@ -366,6 +377,9 @@ those pages: expected.
 | Guard on the generated client's texts (E-5) | `backend/test_scripts/test_schemas/test_openapi_client_text.py` |
 | E2E | `frontend/e2e/settings/email-tab.spec.ts`, `frontend/e2e/settings/email-send-link.spec.ts`, `frontend/e2e/auth-email-verification.spec.ts`, `frontend/e2e/auth-forgot-password-email.spec.ts` |
 | Test-lane environment, C-96 (H's file) | `scripts/cli_base.py` |
-| Journal plan of workstream E | `LibreFolio_developer_journal/Release_2/Phase_1/08_email/plan-phase01Email.prompt.md` |
-| Backlog, section «E · Email (fase 01)» | `LibreFolio_developer_journal/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
-| Developer decisions 44 and 45 | `LibreFolio_developer_journal/Release_2/Phase_1/decisioni-analisi-20261014.md` |
+| Journal plan of workstream E | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/08_email/plan-phase01Email.prompt.md` |
+| Backlog, section «E · Email (fase 01)» | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
+| Developer decisions 44 and 45 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/decisioni-analisi-20261014.md` |
+| Profile email change | `backend/app/services/accounts/email_change.py` |
+| Change link page | `frontend/src/routes/confirm-email-change/+page.svelte` |
+| Profile email change API tests | `backend/test_scripts/test_api/test_profile_email_change_api.py` |

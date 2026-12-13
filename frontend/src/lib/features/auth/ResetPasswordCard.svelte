@@ -9,6 +9,7 @@
     import {Lock} from 'lucide-svelte';
     import {zodiosApi} from '$lib/api';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import PasswordInput from '$lib/components/ui/input/PasswordInput.svelte';
     import PasswordStrength from '$lib/components/ui/input/PasswordStrength.svelte';
@@ -88,8 +89,6 @@
             <PasswordInput autocomplete="new-password" bind:value={confirmPassword} disabled={loading} icon={Lock} id="reset-password-confirm" name="confirm-password" placeholder={$_('auth.confirmPassword')} testId="reset-password-confirm" />
         </div>
 
-        <button class="w-full bg-lf-action text-lf-on-action font-bold py-3 rounded-lg shadow-md hover:bg-lf-action-hover transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed mt-2" data-testid="reset-password-submit" disabled={loading} type="submit">
-            {loading ? $_('common.loading') : $_('auth.resetPassword.submit')}
-        </button>
+        <Button label={$_('auth.resetPassword.submit')} variant="primary" size="lg" type="submit" busy={loading} busyLabel={$_('common.loading')} class="mt-2" data-testid="reset-password-submit" />
     </form>
 </AuthCard>

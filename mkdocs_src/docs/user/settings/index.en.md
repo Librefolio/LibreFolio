@@ -2,18 +2,31 @@
 
 LibreFolio's Settings panel lets you personalise the application and, if you are an administrator, manage global configuration.
 
+<div class="lf-screenshot-carousel" data-carousel="settings-tabs" data-carousel-interval="3000" data-show-titles="true">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="settings" data-name="profile" data-title="Profile"
+         alt="The Profile tab, locked: the avatar, the Username and Email fields, the Account Created date, and the Security block with Change Password and Delete Account">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="settings" data-name="user-preferences" data-title="Preferences"
+         alt="The Preferences tab: Display, Currency, Appearance and Onboarding on the left, then Language, Default Currency, Theme, Line shape and the Onboarding and guides card">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="settings" data-name="plugins" data-title="Plugins"
+         alt="The Plugins tab: the menu of families on the left, the search field and the sources of each family">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="settings" data-name="about" data-title="About"
+         alt="The About tab: the LibreFolio logo and version, the project description and the Official Website, GitHub Repository and License cards">
+    <img class="gallery-img lf-screenshot-carousel-item" data-category="settings" data-name="global-settings" data-title="Administration"
+         alt="Global Settings, the first tab of Administration: the categories on the left, every setting with its value">
+</div>
+
 Everyone has four tabs; administrators also have the **Administration** group, which gathers the tabs of the instance:
 
-- 👤 **[Profile](profile.md)** — Username, email, avatar, password, and account deletion.
+- 👤 **[Profile](profile/index.md)** — Username, email, avatar, password, and account deletion.
 - 🎛️ **[Preferences](preferences.md)** — Language, base currency, and theme.
-- 🧩 **[Plugins](plugins.md)** — What the price and exchange-rate sources ask for: your own search preferences, and the instance's settings, which only administrators change.
-- ℹ️ **[About](about.md)** — License info, version numbers, installed plugins, and the in-app changelog.
+- 🧩 **[Plugins](plugins/index.md)** — What the price and exchange-rate sources ask for: your own search preferences, and the instance's settings, which only administrators change.
+- ℹ️ **[About](about/index.md)** — License info, version numbers, installed plugins, and the in-app changelog.
 - 🗂️ **Administration** — The tabs of the instance, for administrators only, on the right of the bar on a wide screen:
-    - ⚙️ **[Global Settings](../../admin/settings.md)** — Instance-wide configuration, which applies to every user.
-    - 👥 **[Users](../../admin/users.md)** — The accounts of the instance, invitations and password-reset links.
-    - 💾 **[Backup](../../admin/cli_backup.md#backup)** — The data of the whole instance in one archive, to download.
-    - ✉️ **[Email](../../admin/email.md#email-tab)** — Whether LibreFolio can send emails, and a test email.
-    - 🛡️ **Security** — How the instance is configured, with what needs attention first: see «Security» in [Global Settings](../../admin/settings.md).
+    - ⚙️ **[Global Settings](../../admin/settings/index.md)** — Instance-wide configuration, which applies to every user.
+    - 👥 **[Users](../../admin/users/index.md)** — The accounts of the instance, invitations and password-reset links.
+    - 💾 **[Backup](../../admin/backup_restore/create_app.md#settings-backup)** — The data of the whole instance in one archive, made and downloaded from the app.
+    - ✉️ **[Email](../../admin/email/email_tab.md#email-tab)** — Whether LibreFolio can send emails, and a test email.
+    - 🛡️ **Security** — How the instance is configured, with what needs attention first: see «Security» in [Global Settings](../../admin/settings/index.md).
 
 ---
 

@@ -53,6 +53,8 @@ from types import ModuleType
 
 import pytest
 
+from backend.app.services.pac_allocator.numeric import ExactRatio as R
+
 WEIGHTS_MODULE = "backend.app.services.financial_math.weights"
 
 CENT = Decimal("0.01")
@@ -455,3 +457,82 @@ class TestMFC2Divergence:
         percents = _weights().slice_percents(amounts)
         assert list(percents) == list(amounts)
         assert all(value is None for value in percents.values()), f"expected None for every slice, got {percents}"
+
+
+def _largest(items, total):
+    """The deviation alone, as ``largest_weight_deviation_at`` gives it (None without a share)."""
+    found = _weights().largest_weight_deviation_at(items, total)
+    return None if found is None else found[0]
+
+
+class TestLargestWeightDeviation:
+    """``largest_weight_deviation_at(items, total)[0]``: ``max |value / total − target|`` over the items, in the caller's
+    number type (X14 of project 67: the Rebalancer's largest deviation from the target, before and after the plan)."""
+
+    def test_t4_before_and_after_in_exact_ratios(self) -> None:
+        # T4 (specifica §11): F = 10 000, targets 50/50; before B is 4 800 (2 points off), after 4 995 (1/20 of a point).
+        total = R(10_000)
+        assert _largest([(R(5_000), R(1, 2)), (R(4_800), R(1, 2))], total) == R(1, 50)
+        assert _largest([(R(5_000), R(1, 2)), (R(4_995), R(1, 2))], total) == R(1, 2_000)
+
+    def test_decimal_and_signs(self) -> None:
+        assert _largest([(Decimal("30"), Decimal("0.1")), (Decimal("70"), Decimal("0.9"))], Decimal("100")) == Decimal("0.2")
+        # A cash item may end below zero (a top-up): the distance is still a magnitude.
+        assert _largest([(Decimal("-1"), Decimal("0"))], Decimal("100")) == Decimal("0.01")
+
+    def test_no_items_and_no_total(self) -> None:
+        assert _largest([], Decimal("100")) == Decimal("0")
+        assert _largest([(Decimal("1"), Decimal("0"))], Decimal("0")) is None
+        assert _largest([(Decimal("1"), Decimal("0"))], Decimal("-5")) is None
+
+
+class TestLargestWeightDeviationAt:
+    """``largest_weight_deviation_at(items, total)``: the largest deviation and the position of the item that reaches it,
+    the first one on a tie, none when no item is off its target (the Rebalancer's «which entry», X14 of project 67)."""
+
+    def test_t4_names_b_before_and_after(self) -> None:
+        total = R(10_000)
+        assert _weights().largest_weight_deviation_at([(R(5_000), R(1, 2)), (R(4_800), R(1, 2))], total) == (R(1, 50), 1)
+        assert _weights().largest_weight_deviation_at([(R(5_000), R(1, 2)), (R(4_995), R(1, 2))], total) == (R(1, 2_000), 1)
+
+    def test_a_tie_names_the_first_item(self) -> None:
+        # Two items and nothing uninvested: 60 % against 50 % and 40 % against 50 %, the same ten points each way.
+        assert _weights().largest_weight_deviation_at([(Decimal("60"), Decimal("0.5")), (Decimal("40"), Decimal("0.5"))], Decimal("100")) == (Decimal("0.1"), 0)
+
+    def test_no_item_off_its_target_names_none(self) -> None:
+        assert _weights().largest_weight_deviation_at([(Decimal("50"), Decimal("0.5")), (Decimal("50"), Decimal("0.5"))], Decimal("100")) == (Decimal("0"), None)
+        assert _weights().largest_weight_deviation_at([], Decimal("100")) == (Decimal("0"), None)
+        assert _weights().largest_weight_deviation_at([(Decimal("1"), Decimal("0"))], Decimal("0")) is None
+
+
+class TestEffectiveNumberOfPositions:
+    """RN-15 (developer's Q8 a, 16/11/2026): N_eff = 10 000 ÷ the Herfindahl index of ``concentration``, in points, over
+    the weights renormalized on their own sum — the one home of the formula, which ``risk/acquired.py`` used to copy."""
+
+    @staticmethod
+    def _effective(weights: Sequence[float]) -> float | None:
+        value = _weights().effective_number_of_positions({index: Decimal(weight) for index, weight in enumerate(weights)})
+        return None if value is None else float(value)
+
+    def test_it_is_ten_thousand_over_the_herfindahl_index_in_points(self):
+        weights = [0.5, 0.3, 0.15, 0.05]
+        _, herfindahl_points = _weights().concentration(Decimal(weight) * 100 for weight in weights)
+
+        assert self._effective(weights) == pytest.approx(2.73972602739726, abs=1e-12)
+        assert self._effective(weights) == pytest.approx(10000.0 / float(herfindahl_points), abs=1e-12)
+
+    @pytest.mark.parametrize("count", [1, 4, 10, 37])
+    def test_equal_weights_give_the_count_itself(self, count):
+        assert self._effective([1.0 / count] * count) == pytest.approx(count, abs=1e-9)
+
+    def test_the_weights_are_taken_over_their_own_sum_so_what_is_not_among_them_leaves_the_denominator(self):
+        """Cash, a position without a price: not given, not counted — N_eff never exceeds the weights given."""
+        assert self._effective([0.25, 0.25]) == pytest.approx(2.0, abs=1e-12)
+        assert self._effective([0.5, 0.5]) == pytest.approx(2.0, abs=1e-12)
+        assert self._effective([0.24919719587288608, 0.15911534301518165]) <= 2.0
+
+    def test_none_without_a_weight_of_value_and_a_negative_weight_refused(self):
+        assert self._effective([0.0, 0.0]) is None
+        assert self._effective([]) is None
+        with pytest.raises(ValueError):
+            self._effective([0.5, -0.2])

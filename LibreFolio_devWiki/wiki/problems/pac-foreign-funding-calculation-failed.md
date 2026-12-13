@@ -74,4 +74,4 @@ and the conversion is planned at the triangle — [[decisions/pac-rounding-again
 | Report | `backend/app/services/pac_allocator/planner_report.py` |
 | Adaptive display | `frontend/src/lib/features/tools/pac-allocator/planner/format.ts` |
 | Planner and normalizer tests | `backend/test_scripts/test_services/test_pac_planner_planner.py`, `backend/test_scripts/test_services/test_pac_planner_normalize.py` |
-| FX fix plan (row 15) | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacFxConversionFix.prompt.md` |
+| FX fix plan (row 15) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacFxConversionFix.prompt.md` |

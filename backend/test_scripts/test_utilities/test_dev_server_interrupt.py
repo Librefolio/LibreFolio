@@ -940,3 +940,51 @@ def test_cmd_server_under_coverage_still_execs_coverage_run(monkeypatch, tmp_pat
     (argv,) = execs
     assert argv[argv.index("coverage") + 1] == "run" and argv[argv.index("-m") + 1] == "uvicorn", f"cmd_server --coverage must exec coverage run -m uvicorn: {argv}"
     print_success("os.execvpe(coverage run -m uvicorn)")
+
+
+def healthcheck_seconds(argv: list[str]) -> str | None:
+    """The value of ``--timeout-worker-healthcheck`` in a uvicorn argv, or None when the flag is absent (uvicorn's 5 s)."""
+    return argv[argv.index("--timeout-worker-healthcheck") + 1] if "--timeout-worker-healthcheck" in argv else None
+
+
+@pytest.mark.parametrize("coverage", [False, True], ids=["test-server", "test-server-coverage"])
+def test_a_test_server_with_several_workers_waits_a_minute_before_it_kills_a_slow_one(monkeypatch, tmp_path, coverage):
+    """93-TRAIN-9: a test server of several workers gives a worker 60 s to answer the supervisor's healthcheck.
+
+    uvicorn's supervisor pings each worker and SIGKILLs one that does not answer within ``--timeout-worker-healthcheck``
+    (5 s by default). On a loaded box — the release coverage run, instrumented build, coverage server and three Playwright
+    workers in one 9 GB scope — the server stalled 10–30 s three times, and each time a worker was killed in the middle of
+    the requests it was serving: the FX detail page's chart load was never answered, its ``data-busy`` stayed true and
+    ``fx-destructive`` went red, with eight tests of its serial block not run. A killed worker under coverage also writes
+    no ``.coverage.<pid>``: what it measured is lost. A test server waits out the stall instead.
+
+    Asserts, for ``server --test --workers 2`` with and without ``--coverage``, ``--timeout-worker-healthcheck 60`` on the
+    uvicorn command. Red before the fix: the flag is absent.
+    """
+    print_section(f"93-TRAIN-9: server --test --workers 2{' --coverage' if coverage else ''}: healthcheck of 60 s")
+    launches: list[ServerLaunch] = []
+    execs: list[list[str]] = []
+
+    run_cmd_server(monkeypatch, tmp_path, launches=None if coverage else launches, execs=execs if coverage else None, test=True, coverage=coverage, workers="2")
+
+    (argv,) = execs if coverage else [launch.cmd for launch in launches]
+    assert argv[argv.index("--workers") + 1] == "2", f"premise: the server runs two workers: {argv}"
+    assert healthcheck_seconds(argv) == "60", f"a test server of several workers must wait 60 s before killing a slow worker, not {healthcheck_seconds(argv) or 'uvicorn default 5'} s: {argv}"
+    print_success("--timeout-worker-healthcheck 60")
+
+
+def test_a_production_server_keeps_uvicorns_healthcheck(monkeypatch, tmp_path):
+    """93-TRAIN-9: ``server --workers 2`` (production) keeps uvicorn's 5 s healthcheck: a hung worker there is restarted soon.
+
+    Asserts no ``--timeout-worker-healthcheck`` on the uvicorn command of a production server of two workers.
+    Green before and after the fix: a guard that the longer wait stays a test server's.
+    """
+    print_section("93-TRAIN-9: server --workers 2 (production): uvicorn's healthcheck")
+    launches: list[ServerLaunch] = []
+
+    run_cmd_server(monkeypatch, tmp_path, launches=launches, test=False, workers="2")
+
+    (launch,) = launches
+    assert launch.cmd[launch.cmd.index("--workers") + 1] == "2", f"premise: the server runs two workers: {launch.cmd}"
+    assert healthcheck_seconds(launch.cmd) is None, f"a production server keeps uvicorn's healthcheck: {launch.cmd}"
+    print_success("no --timeout-worker-healthcheck")

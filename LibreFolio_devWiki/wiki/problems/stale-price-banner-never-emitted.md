@@ -53,7 +53,7 @@ reports partial portfolio results while a filtered asset is stale.
 
 ## Residuals
 
-- **K-24** (assigned): `developer/frontend/data-quality-banner.md` still says "All 5 codes can appear together"
+- **K-24** (assigned): `developer/frontend/data-quality-banner/index.md` still says "All 5 codes can appear together"
   (`:234`); the user Dashboard page says manual assets are "valued at purchase cost", while the engine uses the last
   trade price.
   *Closed on 2026-10-09 (workstream Q, S23, train 27): both sentences are corrected (lint 2026-10-12).*
@@ -64,10 +64,10 @@ reports partial portfolio results while a filtered asset is stale.
 
 | Role | Path |
 |------|------|
-| The D8 rule, `stale_prices_dto` | `backend/app/services/portfolio_service.py` |
+| The D8 rule, `stale_prices_dto` | `backend/app/services/portfolio/portfolio_service.py` |
 | `valuation_stale`, `STALE_PRICE` issue and CTA | `backend/app/services/financial_math/portfolio/daily_state.py`, `backend/app/services/financial_math/portfolio/data_quality.py` |
 | Threshold (7 days) | `backend/app/services/platform/data_quality_thresholds.py` |
-| `StalePriceAsset`, `DataQualityStatus` derivation | `backend/app/schemas/portfolio.py` |
+| `StalePriceAsset`, `DataQualityStatus` derivation | `backend/app/schemas/portfolio/` |
 | Risk: stale assets → partial results | `backend/app/services/risk/data_quality.py`, `backend/app/services/risk/results.py` |
 | Current price write-back | `backend/app/services/assets/price_query.py` |
 | Mock provider refusal | `backend/app/services/asset_source_providers/mockprov/plugin.py` |
@@ -78,5 +78,5 @@ reports partial portfolio results while a filtered asset is stale.
 | Service tests (`TestStalePriceDataQuality`) | `backend/test_scripts/test_services/test_financial/test_portfolio_service.py` |
 | Pure test (CTA) | `backend/test_scripts/test_services/test_financial/test_portfolio_engine/test_data_quality_report.py` |
 | E2E | `frontend/e2e/portfolio/stale-price-banner.spec.ts` |
-| Doc (K-24 debt) | `mkdocs_src/docs/developer/frontend/data-quality-banner.md` |
-| Plan (step 13, item 9) | `LibreFolio_developer_journal/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep13DevNotesFixes.prompt.md` |
+| Doc (K-24 debt) | `mkdocs_src/docs/developer/frontend/data-quality-banner/index.md` |
+| Plan (step 13, item 9) | `LibreFolio_developer_journal/librefolio/Release_2/phases/25_taxonomySelect/plan-phase00TaxonomySelectStep13DevNotesFixes.prompt.md` |

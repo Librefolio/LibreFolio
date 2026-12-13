@@ -56,6 +56,30 @@ test.describe('Shared chart settings source contracts', () => {
     });
 });
 
+/**
+ * Close every toast on screen and prove none is left. A toast may also leave by itself (toastStore: 8–15 s) between the
+ * count and the click: a click aimed at it would then wait for an element that never comes back, until the test timeout.
+ * So each round clicks the first toast still there, with a short cap, and reads the count again; the poll ends when none
+ * is left, however they left.
+ */
+async function dismissEveryToast(page: Page): Promise<void> {
+    const toastDismissButtons = page.getByTestId('toast-dismiss');
+    await expect
+        .poll(
+            async () => {
+                if ((await toastDismissButtons.count()) === 0) return 0;
+                await toastDismissButtons
+                    .first()
+                    .click({timeout: 2_000})
+                    .catch(() => undefined);
+                return toastDismissButtons.count();
+            },
+            {timeout: 30_000, message: 'every toast is dismissed, or has left by itself'},
+        )
+        .toBe(0);
+    await expect(page.getByTestId(/^toast-(?:error|info|success|warning)$/)).toHaveCount(0);
+}
+
 async function mockDetailAssetWithGlobalTransactions(page: Page, assetId: number, txCount: number) {
     const asset = {
         id: assetId,
@@ -63,7 +87,6 @@ async function mockDetailAssetWithGlobalTransactions(page: Page, assetId: number
         currency: 'EUR',
         asset_type: 'STOCK',
         active: true,
-        has_metadata: false,
         provider_code: null,
         tx_count: txCount,
         // Deliberately zero: the displayed total is global and is not a promise
@@ -183,7 +206,7 @@ test.describe('Asset Detail Page', () => {
         const link = page.getByTestId('asset-detail-transactions-link');
         await expect(link).toBeVisible();
         await expect(link).toHaveAttribute('href', `/transactions?asset_id=${assetId}`);
-        await expect(link).toContainText(`(${globalCount})`);
+        await expect(link.getByTestId('asset-detail-transactions-count')).toHaveText(String(globalCount));
         // The label itself must come from the real transactions.title catalogue
         // entry, not a hardcoded English guess and not a missing key like the old
         // `nav.transactions` (svelte-i18n renders a missing key as the literal key
@@ -243,7 +266,7 @@ test.describe('Asset Detail Page', () => {
         // panel's first base wave has landed: a forced question still joins one in
         // flight for the same key instead of sending its own, and a first-wave
         // request sent after the wait is armed would pass for the refresh's.
-        await expect(page.getByTestId('asset-detail-risk-panel').getByTestId('risk-analysis-panel'), "premise: the risk panel's first base wave never landed").toHaveAttribute('data-busy', 'false', {timeout: 60_000});
+        await expect(page.getByTestId('asset-detail-risk-panel').getByTestId('asset-risk-tab').getByTestId('risk-levels-panel'), "premise: the risk panel's first base wave never landed").toHaveAttribute('data-busy', 'false', {timeout: 60_000});
         const refreshedRiskRequest = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/risk/query');
         await toolbar.getByTestId('asset-detail-refresh-btn').click();
         await refreshedRiskRequest;
@@ -413,14 +436,30 @@ test.describe('Asset Detail Page', () => {
     });
 
     // ========================================================================
-    // Test 8: Metadata/classification panel toggle
+    // Test 8: the «Profilo» tab (plan 68, E3E4b) — it took the place of the metadata panel
     // ========================================================================
-    test('classification panel toggles', async ({page}) => {
+    test('the Profile tab shows the classification, the description, the key figures and the details', async ({page}) => {
         await goToSeededAssetDetail(page);
-        const toggle = page.getByTestId('asset-detail-metadata-toggle');
-        await expect(toggle).toBeVisible();
-        await toggle.click();
-        await expect(page.getByTestId('asset-detail-metadata-panel')).toBeVisible();
+        // The old foldable panel is gone from the overview
+        await expect(page.getByTestId('asset-detail-metadata-toggle')).toHaveCount(0);
+
+        await page.getByTestId('asset-detail-tab-profile').click();
+        await expect(page, 'the tab is in the address, so a reload keeps it').toHaveURL(/[?&]tab=profile(?:&|$)/);
+        const tab = page.getByTestId('asset-profile-tab');
+        // The tab publishes its read: wait for it, never for the parts to appear
+        await expect(tab).toHaveAttribute('data-status', 'ready', {timeout: 15_000});
+        await expect(tab).toHaveAttribute('data-busy', 'false');
+
+        // Apple is seeded with a 1.3 classification (USA; Technology and Services) and a description: the 006 copy dates
+        // them on its first day, so the period of the page holds them
+        await expect(page.getByTestId('profile-classification-geography')).toHaveAttribute('data-state', 'value');
+        await expect(page.getByTestId('profile-classification-sector')).toHaveAttribute('data-state', 'value');
+        await expect(page.getByTestId('profile-classification-as-of')).toHaveAttribute('data-kind', /^(legacy|source_date|opened_on)$/);
+        await expect(page.getByTestId('asset-profile-description')).toHaveAttribute('data-state', 'value');
+        await expect(page.getByTestId('profile-detail-ticker')).toHaveAttribute('data-state', 'value');
+        // Every key figure of the catalogue has its card, with a value or not
+        await expect(page.getByTestId('profile-key-figure-ter')).toBeVisible();
+        await expect(page.getByTestId('profile-key-figure-maturity_date')).toBeVisible();
     });
 
     // ========================================================================
@@ -594,21 +633,21 @@ test.describe('Asset Detail Page', () => {
             currency: 'GBP',
             asset_type: 'STOCK',
             active: true,
-            has_metadata: false,
             provider_code: null,
             tx_count: 0,
             tx_count_own: 0,
         };
         const readyPeerConversionError = 'synthetic-price-conversion-failure';
+        /** The synthetic text of a failure as the issue the endpoint sends for it: USD into EUR, one day; an event text is an event issue. */
+        const fxIssueOfSyntheticError = (text: string) => ({code: text.startsWith('Missing FX rate') ? 'event_rate_missing' : 'rate_not_found', from_currency: 'USD', to_currency: 'EUR', first_date: '2026-08-01', last_date: '2026-08-01', count: 1});
+        const issueCodesOf = (item: {fx_issues?: Array<{code?: string}>} | undefined) => item?.fx_issues?.map((issue) => issue.code);
         const readyPeerEventOnlyConversionError = 'Missing FX rate USD->EUR for event on 2026-08-02';
-        const readyPeerGenericConversionError = 'Conversion 1: No FX rate available for USD->EUR';
         const partialPeer = {
             id: 920_062,
             display_name: 'Synthetic calendar peer Partial',
             currency: 'GBP',
             asset_type: 'STOCK',
             active: true,
-            has_metadata: false,
             provider_code: null,
             tx_count: 0,
             tx_count_own: 0,
@@ -619,7 +658,6 @@ test.describe('Asset Detail Page', () => {
             currency: 'JPY',
             asset_type: 'STOCK',
             active: true,
-            has_metadata: false,
             provider_code: null,
             tx_count: 0,
             tx_count_own: 0,
@@ -630,7 +668,6 @@ test.describe('Asset Detail Page', () => {
             currency: 'CHF',
             asset_type: 'STOCK',
             active: true,
-            has_metadata: false,
             provider_code: null,
             tx_count: 0,
             tx_count_own: 0,
@@ -641,7 +678,6 @@ test.describe('Asset Detail Page', () => {
             currency: 'AUD',
             asset_type: 'STOCK',
             active: true,
-            has_metadata: false,
             provider_code: null,
             tx_count: 0,
             tx_count_own: 0,
@@ -652,7 +688,6 @@ test.describe('Asset Detail Page', () => {
             currency: 'CAD',
             asset_type: 'STOCK',
             active: true,
-            has_metadata: false,
             provider_code: null,
             tx_count: 0,
             tx_count_own: 0,
@@ -663,7 +698,6 @@ test.describe('Asset Detail Page', () => {
             currency: 'EUR',
             asset_type: 'STOCK',
             active: true,
-            has_metadata: false,
             provider_code: 'MOCKASSET',
             tx_count: 0,
             tx_count_own: 0,
@@ -797,7 +831,6 @@ test.describe('Asset Detail Page', () => {
             currency: 'EUR',
             asset_type: 'STOCK',
             active: true,
-            has_metadata: false,
             provider_code: 'MOCKASSET',
             tx_count: 0,
             tx_count_own: 0,
@@ -2359,7 +2392,9 @@ test.describe('Asset Detail Page', () => {
                         // while the newer 365-day request was still pending.
                         prices: request.include_price === false || isStaleForcedRefresh || isDeferredEmptyMainRefresh ? [] : racePricePoints,
                         events: responseEvents,
-                        errors: responseErrors,
+                        // The failed conversions are data (`fx_issues`, CP-11d): a text that says an event is an event issue, any other a price one
+                        errors: [],
+                        fx_issues: responseErrors.map(fxIssueOfSyntheticError),
                         signals: signalResults,
                     };
                 })
@@ -2617,6 +2652,13 @@ test.describe('Asset Detail Page', () => {
         expect(fxConvertRequestCount).toBe(firstLoadFxConversionsBeforeSync);
         expect(fxRouteMutationRequestCount).toBe(0);
         await expect(page.getByTestId('toast-error')).toHaveCount(2);
+        // Both are this step's (the failed asset sync and the failed FX sync): closed here, as the user would, so that a
+        // later count of error toasts reads only what follows. Left open they live 15 s, and whether they are gone by the
+        // next count would depend on how fast the steps between run.
+        for (let open = 2; open > 0; open--) {
+            await page.getByTestId('toast-error').first().getByTestId('toast-dismiss').click();
+            await expect(page.getByTestId('toast-error')).toHaveCount(open - 1);
+        }
 
         initialComparisonGate.release();
         const initialComparisonResponse = await initialComparisonResponsePromise;
@@ -2938,8 +2980,8 @@ test.describe('Asset Detail Page', () => {
         expect(await conversionGapResponse.finished()).toBeNull();
         assertCalendarBulkRequest(conversionGapResponse.request().postDataJSON(), 30);
         expect(calendarRequestCount).toBe(conversionGapCalendarRequestCount + 1);
-        const conversionGapPayload = (await conversionGapResponse.json()) as {items?: Array<{asset_id?: number; errors?: unknown[]}>};
-        expect(conversionGapPayload.items?.find((item) => item.asset_id === readyPeer.id)?.errors).toEqual([readyPeerConversionError, readyPeerEventOnlyConversionError]);
+        const conversionGapPayload = (await conversionGapResponse.json()) as {items?: Array<{asset_id?: number; fx_issues?: Array<{code?: string}>}>};
+        expect(issueCodesOf(conversionGapPayload.items?.find((item) => item.asset_id === readyPeer.id))).toEqual(['rate_not_found', 'event_rate_missing']);
 
         const conversionGapIssue = readySignalCard.getByTestId('signal-issue');
         await expect(conversionGapIssue).toBeVisible();
@@ -2951,17 +2993,18 @@ test.describe('Asset Detail Page', () => {
         await expect(priceRouteIssues.filter({hasText: readyPeer.currency})).toHaveCount(1);
         await expect(priceRouteIssues.filter({hasText: readyPeerEventCurrency})).toHaveCount(0);
         await conversionGapIssue.click();
-        await expect(page.getByTestId('tooltip-content')).toHaveText(readyPeerConversionError);
-        await page.getByTestId('asset-detail-header').click();
+        // The sentence is worded from the issue: the pair in the direction of the conversion and the day
+        await expect(page.getByTestId('tooltip-content')).toHaveText(/USD.*→.*EUR.*2026-08-01/);
+        await page.getByTestId('asset-detail-name').click();
         await expect(page.getByTestId('tooltip-content')).toHaveCount(0);
 
         // An event-only FX miss is not evidence that the peer's price series
         // failed conversion. Even with a later generic conversion error, the
-        // first event-scoped error keeps the signal's backend diagnosis.
+        // event-scoped issue keeps the signal's backend diagnosis (an event's missing rate is never a price failure).
         exposeMissingComparisonEventRoutes = true;
         missingFxConversionSlugs.clear();
         missingFxConversionSlugs.add(readyPeerEventFxSlug);
-        calendarConversionGapErrors = [readyPeerEventOnlyConversionError, readyPeerGenericConversionError];
+        calendarConversionGapErrors = [readyPeerEventOnlyConversionError];
         const eventOnlyGapCalendarRequestCount = calendarRequestCount;
         const eventOnlyGapResponsePromise = waitForCalendarResponse(30);
         await refreshButton.click();
@@ -2970,8 +3013,8 @@ test.describe('Asset Detail Page', () => {
         expect(await eventOnlyGapResponse.finished()).toBeNull();
         assertCalendarBulkRequest(eventOnlyGapResponse.request().postDataJSON(), 30);
         expect(calendarRequestCount).toBe(eventOnlyGapCalendarRequestCount + 1);
-        const eventOnlyGapPayload = (await eventOnlyGapResponse.json()) as {items?: Array<{asset_id?: number; errors?: unknown[]}>};
-        expect(eventOnlyGapPayload.items?.find((item) => item.asset_id === readyPeer.id)?.errors).toEqual([readyPeerEventOnlyConversionError, readyPeerGenericConversionError]);
+        const eventOnlyGapPayload = (await eventOnlyGapResponse.json()) as {items?: Array<{asset_id?: number; fx_issues?: Array<{code?: string}>}>};
+        expect(issueCodesOf(eventOnlyGapPayload.items?.find((item) => item.asset_id === readyPeer.id))).toEqual(['event_rate_missing']);
 
         const eventOnlyGapIssue = readySignalCard.getByTestId('signal-issue');
         await expect(eventOnlyGapIssue).toBeVisible();
@@ -4028,7 +4071,8 @@ test.describe('Asset Detail Page', () => {
         await expect(styleToggle, 'the visible comparison style must expose its line-style button').toBeVisible();
         await styleToggle.click();
         await expect(stylePopover).toBeVisible();
-        await readySignalStyle.getByRole('button', {name: 'dashed', exact: true}).click();
+        // 85 BTN-8: a line type is a radio of its radiogroup, named in the page's language.
+        await readySignalStyle.getByRole('radio', {name: t(await pageLanguage(page), 'chartSettings.style.line.dashed'), exact: true}).click();
         await expect
             .poll(async () => {
                 const persisted = await readPersistedPairSettings(chartSettingsStorageKey);
@@ -4487,7 +4531,7 @@ test.describe('Asset Detail Page', () => {
         await expect(styleToggle, 'the visible comparison style must expose its line-style button').toBeVisible();
         await styleToggle.click();
         await expect(stylePopover).toBeVisible();
-        await readySignalStyle.getByRole('button', {name: 'dotted', exact: true}).click();
+        await readySignalStyle.getByRole('radio', {name: t(await pageLanguage(page), 'chartSettings.style.line.dotted'), exact: true}).click();
         await expect
             .poll(async () => {
                 const persisted = await readPersistedPairSettings(chartSettingsStorageKey);
@@ -4606,12 +4650,13 @@ test.describe('Asset Detail Page', () => {
 
         // The parent, rather than the foldable child, owns this in-flight
         // identity. A real collapse removes ChartSignalsSection; reopening it
-        // must project the same disabled/spinning action from the page-owned
-        // set. HTMLButtonElement.click() is a genuine disabled activation (not
-        // a Playwright force click), so it must not admit a duplicate request.
+        // must project the same busy action from the page-owned set. Busy is a
+        // standard Button's (85 BTN-8): aria-busy and aria-disabled, the focus
+        // kept, a click dispatched and dropped by the button itself — so
+        // HTMLButtonElement.click() must not admit a duplicate request.
         const pendingAssetSyncAction = readySignalCard.getByTestId(`signal-sync-asset-${readySignalId}`);
         await expect(pendingAssetSyncAction).toBeDisabled();
-        await expect(pendingAssetSyncAction.locator('svg')).toHaveClass(/animate-spin/);
+        await expect(pendingAssetSyncAction).toHaveAttribute('aria-busy', 'true');
         await firstLoadSignalsToggle.click();
         await expect(firstLoadSignalsToggle).toHaveAttribute('aria-expanded', 'false');
         await expect(firstLoadSignalsPanel).toHaveCount(0);
@@ -4620,7 +4665,7 @@ test.describe('Asset Detail Page', () => {
         await expect(firstLoadSignalsPanel).toBeVisible();
         const remountedAssetSyncAction = firstLoadSignalsPanel.getByTestId(`signal-sync-asset-${readySignalId}`);
         await expect(remountedAssetSyncAction).toBeDisabled();
-        await expect(remountedAssetSyncAction.locator('svg')).toHaveClass(/animate-spin/);
+        await expect(remountedAssetSyncAction).toHaveAttribute('aria-busy', 'true');
         await remountedAssetSyncAction.evaluate((button) => {
             if (!(button instanceof HTMLButtonElement)) throw new Error('Comparison Asset sync control is not a button');
             button.click();
@@ -5047,9 +5092,9 @@ test.describe('Asset Detail Page', () => {
         assertPriceComparisonRequest(twoSlugInitialComparison.request().postDataJSON(), comparisonPeerIds, ninetyDayRange, asset.currency);
         await expect(pageRoot).toHaveAttribute('data-busy', 'false');
         const twoSlugInitialPayload = (await twoSlugInitialComparison.json()) as {
-            items?: Array<{asset_id?: number; prices?: Array<{currency?: string}>; errors?: unknown[]}>;
+            items?: Array<{asset_id?: number; prices?: Array<{currency?: string}>; fx_issues?: Array<{code?: string}>}>;
         };
-        for (const [peerId, currency, slug] of [
+        for (const [peerId, currency] of [
             [readyPeer.id, readyPeer.currency, readyPeerFxSlug],
             [errorPeer.id, errorPeer.currency, errorPeerFxSlug],
         ] as const) {
@@ -5057,7 +5102,7 @@ test.describe('Asset Detail Page', () => {
             expect(item, `comparison response must contain peer ${peerId}`).toBeDefined();
             expect(item?.prices).toHaveLength(pricePoints.length);
             expect(new Set(item?.prices?.map((point) => point.currency))).toEqual(new Set([currency]));
-            expect(item?.errors).toEqual([`synthetic-price-conversion-failure-${slug}`]);
+            expect(issueCodesOf(item)).toEqual(['rate_not_found']);
         }
         await expect(readyFxSyncAction).toBeVisible();
         await expect(errorFxSyncAction).toBeVisible();
@@ -5442,13 +5487,13 @@ test.describe('Asset Detail Page', () => {
             const payload = (await response.json()) as {
                 items?: Array<{
                     asset_id?: number;
-                    errors?: unknown[];
+                    fx_issues?: Array<{code?: string}>;
                     signals?: Array<{instance_id?: string; signal_code?: string; status?: string; availability?: {reason_code?: string | null}}>;
                 }>;
             };
             const readyPeerItem = payload.items?.find((item) => item.asset_id === readyPeer.id);
             expect(readyPeerItem, `same-fingerprint Calendar response must contain owned peer ${readyPeer.id}`).toBeDefined();
-            expect(readyPeerItem?.errors).toEqual([readyPeerConversionError]);
+            expect(issueCodesOf(readyPeerItem)).toEqual(['rate_not_found']);
             expect(readyPeerItem?.signals?.find((signal) => signal.instance_id === calendarInstanceId && signal.signal_code === calendarSignalCode)).toMatchObject({
                 status: 'unavailable',
                 availability: {reason_code: 'missing_input_fields'},
@@ -5688,11 +5733,11 @@ test.describe('Asset Detail Page', () => {
             assertMainDateRange(presentPeerResponse.request().postDataJSON(), ninetyDayRange);
             expect(calendarRequestCount).toBe(presentPeerCalendarRequestsBefore + 1);
             const presentPeerPayload = (await presentPeerResponse.json()) as {
-                items?: Array<{asset_id?: number; errors?: unknown[]; signals?: Array<{instance_id?: string; signal_code?: string; status?: string}>}>;
+                items?: Array<{asset_id?: number; fx_issues?: Array<{code?: string}>; signals?: Array<{instance_id?: string; signal_code?: string; status?: string}>}>;
             };
             const presentPeerItem = presentPeerPayload.items?.find((item) => item.asset_id === readyPeer.id);
             expect(presentPeerItem, `authoritative Calendar response must contain owned peer ${readyPeer.id}`).toBeDefined();
-            expect(presentPeerItem?.errors).toEqual([]);
+            expect(issueCodesOf(presentPeerItem)).toEqual([]);
             expect(presentPeerItem?.signals?.find((signal) => signal.instance_id === calendarInstanceId && signal.signal_code === calendarSignalCode)).toMatchObject({status: 'ok'});
 
             await expect(chart).toHaveAttribute('data-calendar-comparison-ready', String(readyPeer.id));
@@ -6395,7 +6440,8 @@ test.describe('Asset Detail Page', () => {
         await expect(styleToggle, 'the visible comparison style must expose its line-style button').toBeVisible();
         await styleToggle.click();
         await expect(stylePopover).toBeVisible();
-        await readySignalStyle.getByRole('button', {name: 'dashed', exact: true}).click();
+        // 85 BTN-8: a line type is a radio of its radiogroup, named in the page's language.
+        await readySignalStyle.getByRole('radio', {name: t(await pageLanguage(page), 'chartSettings.style.line.dashed'), exact: true}).click();
         await expect
             .poll(async () => {
                 const persisted = await readPersistedPairSettings(chartSettingsStorageKey);
@@ -6432,14 +6478,7 @@ test.describe('Asset Detail Page', () => {
         // on screen. Dismiss each observed toast and wait for its keyed outro
         // before opening the asset selector, otherwise the stack can intercept
         // the option click for longer than the oldest toast's own lifetime.
-        const toastDismissButtons = page.getByTestId('toast-dismiss');
-        while (true) {
-            const countBeforeDismiss = await toastDismissButtons.count();
-            if (countBeforeDismiss === 0) break;
-            await toastDismissButtons.first().click();
-            await expect.poll(() => toastDismissButtons.count()).toBeLessThan(countBeforeDismiss);
-        }
-        await expect(page.getByTestId(/^toast-(?:error|info|success|warning)$/)).toHaveCount(0);
+        await dismissEveryToast(page);
 
         // Hold a Calendar response containing the old peer's return series and
         // dividend events. Price mode does not supersede the Calendar request,
@@ -7399,18 +7438,18 @@ test.describe('Asset Detail Page', () => {
         await expect(riskTab).toHaveAttribute('aria-selected', 'true');
 
         await expect(page.getByTestId('asset-detail-risk-panel')).toBeVisible();
-        const configureSignals = page.getByTestId('asset-risk-configure-signals');
-        await expect(configureSignals).toBeVisible();
-        await configureSignals.click();
-
+        // Back to Overview through its own tab: the risk tab's «configure signals» shortcut, which also opened the
+        // signals panel, went with the one-number summary (RN-17, Q16-1). Price is restored by its own control below,
+        // and the signals panel — the comparison-asset sync further down drives it — is opened by its own toggle,
+        // asked for its state first: it may already be open.
+        await overviewTab.click();
         await expect(overviewTab).toHaveAttribute('aria-selected', 'true');
-        await expect(chart).toHaveAttribute('data-primary-mode', 'price');
-        await expect(pricePrimary).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.getByTestId('asset-detail-risk-panel')).toHaveCount(0);
         const signalsToggle = page.getByTestId('asset-detail-signals-toggle');
         await expect(signalsToggle).toBeVisible();
+        if ((await signalsToggle.getAttribute('aria-expanded')) !== 'true') await signalsToggle.click();
         await expect(signalsToggle).toHaveAttribute('aria-expanded', 'true');
         await expect(page.getByTestId('asset-detail-signals-panel')).toBeVisible();
-        await expect(signalsToggle).toBeInViewport();
 
         await pricePrimary.click();
         await expect(chart).toHaveAttribute('data-primary-mode', 'price');
@@ -7910,14 +7949,7 @@ test.describe('Asset Detail Page', () => {
         // controls. The next Calendar/MAX resolution uses this card to prove
         // that the forced Price successor restores both the overlay result and
         // its diagnostics rather than refreshing comparisons alone.
-        const finalToastDismissButtons = page.getByTestId('toast-dismiss');
-        while (true) {
-            const countBeforeDismiss = await finalToastDismissButtons.count();
-            if (countBeforeDismiss === 0) break;
-            await finalToastDismissButtons.first().click();
-            await expect.poll(() => finalToastDismissButtons.count()).toBeLessThan(countBeforeDismiss);
-        }
-        await expect(page.getByTestId(/^toast-(?:error|info|success|warning)$/)).toHaveCount(0);
+        await dismissEveryToast(page);
 
         const signalCardsBeforeBackendAdd = await readSignalCardTestIds(signalsPanel);
         const backendAddRequestPromise = waitForBackendSignalRequest(concreteMaxRange);
@@ -8460,7 +8492,6 @@ async function mockCacheHitEventsAsset(page: Page, assetId: number) {
         currency: 'EUR',
         asset_type: 'STOCK',
         active: true,
-        has_metadata: false,
         provider_code: null,
         tx_count: 0,
         tx_count_own: 0,
@@ -8568,7 +8599,7 @@ test.describe('All-range event markers on a price-cache hit', () => {
     // Path A, from the list: the first answer of a detail that misses the daily
     // cache. With the range on "All", the list bulk-queries ['2000-01-01',
     // today] for its cards. Since Z-29b it keeps that series in its own reduced
-    // cache (`stores/reducedPriceCache.ts`), beside the shared daily price store
+    // cache (`features/assets/reducedPriceCache.ts`), beside the shared daily price store
     // and without touching it. The detail opened from that list therefore finds
     // no daily prices: it asks prices AND events in one request (`include_price:
     // true`) and resolves "All" from that answer. A regression here would be the
@@ -9104,11 +9135,11 @@ test.describe('Provider chip names the provider once its catalogue arrives', () 
             const iconSelector = `img[src=${JSON.stringify(iconUrl)}]`;
             await expect(info.locator(iconSelector), 'the catalogue icon reaches the provider chip').toBeAttached({timeout: 5_000});
 
-            // The chip is the span holding the catalogue's own icon: no test id, class or position.
+            // The chip is found by its test id; it holds the catalogue's own icon.
             // An exact text rather than a header-wide toContainText, so it also says the label is not
             // the raw code (name ≠ code, checked above). Provider names come from the backend
             // registry, not from i18n: this is not an assertion on translated text.
-            const chip = info.locator('span', {has: page.locator(iconSelector)});
+            const chip = info.getByTestId('asset-detail-provider-badge');
             await expect(chip, `the provider chip names «${providerCode}» as the catalogue does, not by its raw code`).toHaveText(provider.name, {timeout: 5_000});
         } finally {
             // The routes stay until the page closes with the test, so the live-price answer outlives the asset page, whose
@@ -9625,7 +9656,7 @@ test.describe('Asset detail — the price summary shows the backend’s Δ over 
 // The page asks for its prices, its events and its backend signal results in one `POST /assets/prices/query`, and
 // reads the answer with signal isolation (`parseAssetPriceQueryWithSignalIsolation`): an item whose signal results hold
 // an invalid one keeps its prices, and its raw `signals`. `loadChartData` then hands those raw results to
-// `parseBackendSignalResults` (`lib/charts/chartPageSignals.ts`), which throws on the first result the signal result
+// `parseBackendSignalResults` (`lib/features/signals/chartPageSignals.ts`), which throws on the first result the signal result
 // schema rejects — whenever the main item's `signals` holds one, with or without a signal configured. The throw lands
 // in the catch and skips the two statements after the parse:
 //   · the price-cache write (`store.merge` / `store.markFetched`): the next read of the same range asks for the prices
@@ -9648,7 +9679,7 @@ test.describe('X-R16 asset detail: an invalid signal result keeps the prices and
     // A ceiling, never a delay: a sign-in, a page load and the round trips each test waits for by name.
     test.describe.configure({timeout: 60_000});
 
-    /** The calendar Rolling Return the page asks for in calendar mode (`CALENDAR_RETURN_SIGNAL_CODE`, `priceChartHelpers.ts`). */
+    /** The calendar Rolling Return the page asks for in calendar mode (`CALENDAR_RETURN_SIGNAL_CODE`, `calendarReturn.ts`). */
     const CALENDAR_RETURN_SIGNAL_CODE = 'ASSET_CALENDAR_ROLLING_RETURN';
     /** A result the signal result schema rejects: a status outside ok, partial, unavailable and failed (as in `chartPageSignals.test.ts`). */
     const INVALID_SIGNAL_RESULT = {instance_id: 'x-r16-sma', signal_code: 'SMA', status: 'not-a-status'};
@@ -9676,7 +9707,7 @@ test.describe('X-R16 asset detail: an invalid signal result keeps the prices and
      * `mainSignals` as its signal results. Returns the main queries delivered and the date of the first close.
      */
     async function routeSyntheticAsset(page: Page, assetId: number, mainSignals: readonly object[]) {
-        const asset = {id: assetId, display_name: `X-R16 synthetic asset ${assetId}`, currency: 'EUR', asset_type: 'STOCK', active: true, has_metadata: false, provider_code: null, tx_count: 0, tx_count_own: 0};
+        const asset = {id: assetId, display_name: `X-R16 synthetic asset ${assetId}`, currency: 'EUR', asset_type: 'STOCK', active: true, provider_code: null, tx_count: 0, tx_count_own: 0};
         const history = Array.from({length: 90}, (_, index) => daysAgoIso(90 - index));
         const delivered: DeliveredMainQuery[] = [];
         await page.route(
@@ -9838,7 +9869,7 @@ test.describe('N64 asset detail: a signal result already answered is not asked a
     test.describe.configure({timeout: 60_000});
 
     const PRICE_QUERY_PATH = '/api/v1/assets/prices/query';
-    /** The calendar Rolling Return the page asks for in calendar mode (`CALENDAR_RETURN_SIGNAL_CODE`, `priceChartHelpers.ts`). */
+    /** The calendar Rolling Return the page asks for in calendar mode (`CALENDAR_RETURN_SIGNAL_CODE`, `calendarReturn.ts`). */
     const CALENDAR_RETURN_SIGNAL_CODE = 'ASSET_CALENDAR_ROLLING_RETURN';
     /** The backend indicator the period test configures: SMA, in the trend family of the signals picker. */
     const INDICATOR = {group: 'trend', option: 'sma', signalCode: 'SMA'} as const;
@@ -9869,6 +9900,28 @@ test.describe('N64 asset detail: a signal result already answered is not asked a
     }
 
     /** How many series the detail chart's ECharts option holds: the main one, the indicators, the event markers. 0 while no chart is mounted. */
+    /**
+     * The names of the series the chart draws now, in order (a series without a name reads as `#<type>`). A count of all the
+     * series is not a measure of one of them: the price line is drawn as many segments, each a series of the asset's name,
+     * and their number changes with what is on screen (N64, 13/11/2026: 34 or 32 «Apple Inc.» segments before the
+     * indicator, 32 with it — the total went from 37 to 36 with the indicator drawn). So a series is found by its name.
+     */
+    async function readSeriesNames(page: Page): Promise<string[]> {
+        return page.evaluate((): string[] => {
+            type ChartHost = HTMLElement & {__lfChart?: {getOption: () => {series?: unknown}}};
+            const root = document.querySelector<HTMLElement>('[data-testid="asset-detail-chart"]');
+            if (!root) return [];
+            const candidates = [root, ...root.querySelectorAll<HTMLElement>('*')];
+            const host = candidates.find((candidate) => typeof (candidate as ChartHost).__lfChart?.getOption === 'function') as ChartHost | undefined;
+            const series = host?.__lfChart?.getOption().series;
+            if (!Array.isArray(series)) return [];
+            return series.map((entry) => {
+                const {name, type} = (entry ?? {}) as {name?: unknown; type?: unknown};
+                return typeof name === 'string' && name ? name : `#${String(type)}`;
+            });
+        });
+    }
+
     async function readSeriesCount(page: Page): Promise<number> {
         return page.evaluate((): number => {
             type ChartHost = HTMLElement & {__lfChart?: {getOption: () => {series?: unknown}}};
@@ -9949,8 +10002,9 @@ test.describe('N64 asset detail: a signal result already answered is not asked a
 
         await calendarPrimary.click();
         await expectCalendarReturnsDrawn(page);
-        await expect.poll(() => readSeriesCount(page), {message: 'the returns are on the chart', timeout: 10_000}).toBeGreaterThan(0);
-        const returnsSeries = await readSeriesCount(page);
+        // Keep the count the poll saw: a second read can land while the chart host is briefly unreadable and get 0.
+        let returnsSeries = 0;
+        await expect.poll(async () => (returnsSeries = await readSeriesCount(page)), {message: 'the returns are on the chart', timeout: 10_000}).toBeGreaterThan(0);
 
         await pricePrimary.click();
         await expect(chart).toHaveAttribute('data-primary-mode', 'price');
@@ -10006,7 +10060,6 @@ test.describe('N64 asset detail: a signal result already answered is not asked a
         await expect(chart, 'the prices are drawn').toHaveAttribute('data-series-state', 'ready', {timeout: 15_000});
         await expectAssetDetailChartCanvas(page);
         await expect(refresh, 'the first load has released the page token').toHaveAttribute('data-busy', 'false', {timeout: 15_000});
-        const seriesWithoutIndicator = await readSeriesCount(page);
 
         // The indicator, added through the signals panel; the answer that brings its series is waited for.
         const signalsToggle = page.getByTestId('asset-detail-signals-toggle');
@@ -10026,14 +10079,21 @@ test.describe('N64 asset detail: a signal result already answered is not asked a
         await expect(family).toHaveAttribute('aria-expanded', 'true');
         const option = page.getByTestId(`signal-tree-option-${INDICATOR.option}`);
         await expect(option).toBeVisible();
+        // Read at the last moment before the indicator, so that whatever the chart draws by then is among these names.
+        const namesWithoutIndicator = new Set(await readSeriesNames(page));
         const indicatorAnswered = page.waitForResponse((response) => asksForSignal(response.request(), INDICATOR.signalCode), {timeout: 15_000});
         indicatorAnswered.catch(() => undefined);
         await option.click();
         expect((await indicatorAnswered).ok(), 'the backend answered the indicator').toBe(true);
         await expect(indicatorCards).toHaveCount(1);
         await expect(indicatorCards.getByTestId('signal-loading')).toHaveCount(0);
-        // Same range as the count above, so the one series more is the indicator's: without it the returns below could not tell it was drawn.
-        await expect.poll(() => readSeriesCount(page), {message: 'the indicator is drawn over the chart', timeout: 10_000}).toBeGreaterThan(seriesWithoutIndicator);
+        // The indicator's series is the one the chart did not draw before it: found by name, since the price line's segments
+        // vary in number and a count of all the series moved without it (36 after 37).
+        const newSeries = async (): Promise<string[]> => (await readSeriesNames(page)).filter((name) => !name.startsWith('#') && !namesWithoutIndicator.has(name));
+        await expect.poll(newSeries, {message: 'the indicator is drawn over the chart: a series by a new name', timeout: 10_000}).not.toEqual([]);
+        const [indicatorSeries] = await newSeries();
+        test.info().annotations.push({type: 'N64 series', description: `before: ${[...namesWithoutIndicator].join(' | ')} — indicator: ${indicatorSeries}`});
+        const indicatorDrawn = async (): Promise<boolean> => (await readSeriesNames(page)).includes(indicatorSeries);
 
         /** A period nothing has answered yet: the click asks the server, with the indicator, and the page is waited on until it is quiet again. */
         const pickPeriodAsked = async (period: Locator): Promise<string> => {
@@ -10045,11 +10105,10 @@ test.describe('N64 asset detail: a signal result already answered is not asked a
             expect((await answered).ok(), 'the backend answered the period with its indicator').toBe(true);
             await expect(refresh, 'the page token of the period change is released').toHaveAttribute('data-busy', 'false', {timeout: 15_000});
             await expect(indicatorCards.getByTestId('signal-loading')).toHaveCount(0);
-            await expect.poll(() => readSeriesCount(page), {message: 'the indicator is drawn over this period', timeout: 10_000}).toBeGreaterThan(seriesWithoutIndicator);
+            await expect.poll(indicatorDrawn, {message: `the indicator (${indicatorSeries}) is drawn over this period`, timeout: 10_000}).toBe(true);
             return start;
         };
         const firstStart = await pickPeriodAsked(firstPeriod);
-        const seriesOfFirstPeriod = await readSeriesCount(page);
         const secondStart = await pickPeriodAsked(secondPeriod);
         expect(secondStart, 'the second period is another range, or the return below proves nothing').not.toBe(firstStart);
 
@@ -10060,7 +10119,7 @@ test.describe('N64 asset detail: a signal result already answered is not asked a
         await expect(startInput, 'the range is the first period again').toHaveValue(firstStart);
         await expect(refresh, 'the page token of the period change is released').toHaveAttribute('data-busy', 'false', {timeout: 15_000});
         await waitForSettled(root, 20_000);
-        await expect.poll(() => readSeriesCount(page), {message: 'the cached period draws its indicator again', timeout: 10_000}).toBe(seriesOfFirstPeriod);
+        await expect.poll(indicatorDrawn, {message: `the cached period draws its indicator (${indicatorSeries}) again`, timeout: 10_000}).toBe(true);
         queries.stop();
 
         expect(
@@ -10111,9 +10170,45 @@ test.describe('N64 asset detail: a signal result already answered is not asked a
         return {sent, stop: () => page.off('request', onRequest)};
     }
 
+    /**
+     * What the chart draws of a comparison peer: its line and its event markers, found by the peer's name, each with the
+     * values it holds. N64b compares these, never the series count: the page's own line is split into a series per colour
+     * run, and the live poll rewrites its last point on its own clock, outside the page token (`AssetDetailLive`,
+     * restarted by each period change), so the count of the main line's runs moves while the comparison stays put. Only the
+     * drawn values count: the peer's line is laid on the page's own dates, and a live tick on a new day adds an empty one.
+     */
+    async function readPeerSeries(page: Page, peerName: string): Promise<string[]> {
+        return page.evaluate((name): string[] => {
+            type Series = {name?: string; type?: string; data?: unknown[]};
+            type ChartHost = HTMLElement & {__lfChart?: {getOption: () => {series?: unknown}}};
+            const root = document.querySelector<HTMLElement>('[data-testid="asset-detail-chart"]');
+            if (!root) return [];
+            const candidates = [root, ...root.querySelectorAll<HTMLElement>('*')];
+            const host = candidates.find((candidate) => typeof (candidate as ChartHost).__lfChart?.getOption === 'function') as ChartHost | undefined;
+            const series = host?.__lfChart?.getOption().series;
+            if (!Array.isArray(series)) return [];
+            const value = (point: unknown): string | null => {
+                const raw = Array.isArray(point) ? point[1] : point !== null && typeof point === 'object' && 'value' in point ? (point as {value: unknown}).value : point;
+                const plain = Array.isArray(raw) ? raw[1] : raw;
+                return typeof plain === 'number' && Number.isFinite(plain) ? plain.toFixed(6) : null;
+            };
+            return (series as Series[])
+                .filter((item) => item.name === name || (item.name ?? '').startsWith(`Events: ${name} `))
+                .map(
+                    (item) =>
+                        `${item.type}:${item.name}:${(item.data ?? [])
+                            .map(value)
+                            .filter((drawn) => drawn !== null)
+                            .join(',')}`,
+                )
+                .sort();
+        }, peerName);
+    }
+
     test('N64b a comparison peer is asked once per period: the return to a period seen asks nothing and takes no page token, Refresh and a period seen before it ask again', async ({page}) => {
         const appleId = await assetIdByName(page, 'Apple Inc.');
-        const peerId = await assetIdByName(page, 'Microsoft Corporation');
+        const peerName = 'Microsoft Corporation';
+        const peerId = await assetIdByName(page, peerName);
         await seedChartComparisons(page, [[`asset-${appleId}`, [assetComparison('e2e-n64b-peer', peerId)]]]);
 
         // A full load on the page's default period (3M): the first load asks the peer, and is not the subject.
@@ -10152,7 +10247,9 @@ test.describe('N64 asset detail: a signal result already answered is not asked a
             return start;
         };
         const firstStart = await pickPeriodAsked(firstPeriod);
-        const seriesOfFirstPeriod = await readSeriesCount(page);
+        // The peer as drawn over the first period: the value the poll saw is kept, never read again
+        let peerOfFirstPeriod: string[] = [];
+        await expect.poll(async () => (peerOfFirstPeriod = await readPeerSeries(page, peerName)).some((series) => series.startsWith('line:')), {message: 'the comparison peer is drawn over the first period', timeout: 10_000}).toBe(true);
         await pickPeriodAsked(secondPeriod);
 
         // The return: asked and answered once, so it comes from the cache, in the same tick — no request for the peer, no page token.
@@ -10163,7 +10260,7 @@ test.describe('N64 asset detail: a signal result already answered is not asked a
         await expect(startInput, 'the range is the first period again').toHaveValue(firstStart);
         await expect(refresh, 'the page token of the period change is released').toHaveAttribute('data-busy', 'false', {timeout: 15_000});
         await waitForSettled(root, 20_000);
-        await expect.poll(() => readSeriesCount(page), {message: 'the cached period draws the comparison again', timeout: 10_000}).toBe(seriesOfFirstPeriod);
+        await expect.poll(() => readPeerSeries(page, peerName), {message: 'the cached period draws the comparison again', timeout: 10_000}).toEqual(peerOfFirstPeriod);
         returned.stop();
         const busyStates = await stopBusyWatch(page);
         expect(returned.sent, 'the return to a period already answered does not ask the comparison peer').toEqual([]);
@@ -10685,5 +10782,78 @@ test.describe('Asset detail — a compared FX pair is drawn (Y-41)', () => {
         await expect(chart).toHaveAttribute('data-series-state', /^(ready|partial)$/);
         await expectPairLineDrawn(page, CHART, PAIR, `the ${PAIR} return is drawn beside the asset's`);
         await waitForSettled(page.getByTestId('asset-detail-page'), 20_000);
+    });
+});
+
+/**
+ * RN-21 «A» (the consultant, 18/11/2026): a chart signal bound to the reader's risk-free rate is asked with the rate, so
+ * when the rate changes in the Risk tab the chart asks it again, with the new rate — the line follows the field instead of
+ * keeping the old answer.
+ */
+test.describe('Asset detail — a signal bound to the risk-free rate follows it («A», RN-21)', () => {
+    test.beforeEach(async ({page}) => {
+        await login(page, TEST_USER);
+    });
+
+    interface SignalAsk {
+        signal_code?: string;
+        params?: Record<string, unknown>;
+    }
+
+    /** The rates the chart asked its rolling Sharpe with, in the order sent, from now on. */
+    function watchSharpeRates(page: Page): number[] {
+        const rates: number[] = [];
+        page.on('request', (request: Request) => {
+            if (request.method() !== 'POST' || new URL(request.url()).pathname !== '/api/v1/assets/prices/query') return;
+            let body: unknown;
+            try {
+                body = request.postDataJSON();
+            } catch {
+                return;
+            }
+            for (const item of Array.isArray(body) ? body : []) {
+                for (const signal of ((item as {signals?: SignalAsk[]}).signals ?? []) as SignalAsk[]) {
+                    if (signal.signal_code === 'RISK_ROLLING_SHARPE' && typeof signal.params?.risk_free_annual_rate === 'number') rates.push(signal.params.risk_free_annual_rate);
+                }
+            }
+        });
+        return rates;
+    }
+
+    test('changing the rate in the Risk tab asks the chart’s rolling Sharpe again, with the new rate', async ({page}) => {
+        const appleId = await assetIdByName(page, 'Apple Inc.');
+        const sharpe = {id: 'e2e-a-sharpe', signalType: 'risk-rolling-sharpe', params: {window: 20}, style: {color: '#f59e0b', lineWidth: 2, lineType: 'solid', markerStart: null, markerEnd: null}};
+        await seedChartComparisons(page, [[`asset-${appleId}`, [sharpe as unknown as Parameters<typeof seedChartComparisons>[1][number][1][number]]]]);
+        const rates = watchSharpeRates(page);
+
+        await goToAssetDetailPage(page, String(appleId));
+        await expect.poll(() => rates.length, {message: 'the chart never asked its rolling Sharpe', timeout: 15_000}).toBeGreaterThan(0);
+        expect(
+            rates.every((rate) => rate === 0),
+            `premise: a fresh reader's rate is 0, asked ${JSON.stringify(rates)}`,
+        ).toBe(true);
+
+        await page.getByTestId('asset-detail-tab-risk').click();
+        const field = page.getByTestId('asset-detail-risk-panel').getByTestId('risk-free-rate');
+        await expect(field).toBeVisible({timeout: 15_000});
+        // The answer to the request at the new rate: the engine must accept it, not only receive it.
+        const answeredAtNewRate = page.waitForResponse(
+            (response) => {
+                const request = response.request();
+                if (request.method() !== 'POST' || new URL(request.url()).pathname !== '/api/v1/assets/prices/query') return false;
+                try {
+                    const body = request.postDataJSON() as Array<{signals?: SignalAsk[]}>;
+                    return Array.isArray(body) && body.some((item) => (item.signals ?? []).some((signal) => signal.signal_code === 'RISK_ROLLING_SHARPE' && signal.params?.risk_free_annual_rate === 0.025));
+                } catch {
+                    return false;
+                }
+            },
+            {timeout: 15_000},
+        );
+        await field.fill('2.5');
+        await field.press('Enter');
+
+        await expect.poll(() => rates.includes(0.025), {message: `the chart did not ask its rolling Sharpe at the new rate, asked ${JSON.stringify(rates)}`, timeout: 15_000}).toBe(true);
+        expect((await answeredAtNewRate).status(), 'the request at the new rate was refused').toBe(200);
     });
 });

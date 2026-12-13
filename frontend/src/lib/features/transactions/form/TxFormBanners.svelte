@@ -6,7 +6,9 @@
 -->
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
+    import {RefreshCw} from 'lucide-svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {resolveIssueMessage, type ResolverContext} from '$lib/features/transactions/resolveValidationMessage';
     import {sanitizeHtml} from '$lib/utils/core/sanitizeHtml';
     import type {ValidationIssue} from './txFormTypes';
@@ -91,19 +93,7 @@
                     {#if issue.code === 'wacFxUnavailable'}
                         <li data-testid="tx-form-issue" data-code={issue.code} class="flex flex-wrap items-center gap-1.5">
                             <span>{$t('transactions.errors.wacFxUnavailable')}</span>
-                            <button
-                                type="button"
-                                class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded
-                                    bg-lf-selected text-lf-link hover:bg-lf-checked/20
-                                    transition-colors"
-                                onclick={handleSyncFx}
-                                data-testid="tx-form-sync-fx-link"
-                            >
-                                <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                                    ><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></svg
-                                >
-                                {$t('transactions.errors.wacFxUnavailableSyncLink')}
-                            </button>
+                            <Button label={$t('transactions.errors.wacFxUnavailableSyncLink')} icon={RefreshCw} variant="chip" tone="warning" size="sm" compact onclick={handleSyncFx} data-testid="tx-form-sync-fx-link" />
                             <span>{$t('transactions.errors.wacFxUnavailableOrManual')}</span>
                         </li>
                     {:else}
@@ -129,9 +119,7 @@
         <div class="flex flex-wrap items-center gap-2" data-testid="tx-form-pre-floor" data-pending={preFloorPending ? 'true' : 'false'}>
             <span class="min-w-0 flex-1 text-sm">⚠ {$t('transactions.form.preFloorDate.message', {values: {date: preFloorDates.join(', ')}})}</span>
             {#if onConfirmPreFloor && preFloorPending}
-                <button type="button" class="shrink-0 rounded bg-lf-selected px-2 py-1 text-xs font-medium text-lf-link hover:bg-lf-checked/20 transition-colors" onclick={onConfirmPreFloor} data-testid="tx-form-pre-floor-confirm">
-                    {$t('transactions.form.preFloorDate.confirm')}
-                </button>
+                <Button label={$t('transactions.form.preFloorDate.confirm')} variant="chip" tone="warning" size="sm" compact onclick={onConfirmPreFloor} data-testid="tx-form-pre-floor-confirm" />
             {/if}
         </div>
     </InfoBanner>

@@ -15,6 +15,7 @@
     import {onMount} from 'svelte';
     import {ExternalLink, LifeBuoy, TriangleAlert} from 'lucide-svelte';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {zodiosApi} from '$lib/api';
     import {currentLanguage} from '$lib/stores/app/language';
     import AnimatedBackground from '$lib/components/ui/AnimatedBackground.svelte';
@@ -56,7 +57,7 @@
 
     /** The page of the recovery, in the interface language (the docs' rule: English at the root): the CLI's section for an
      *  unreadable state. The owner's account (`owner_assignment`) has no guide: no «Guide» button there. */
-    const docsHref = $derived(`/mkdocs/${$currentLanguage && $currentLanguage !== 'en' ? `${$currentLanguage}/` : ''}admin/cli_backup/#backup-pending-unreadable`);
+    const docsHref = $derived(`/mkdocs/${$currentLanguage && $currentLanguage !== 'en' ? `${$currentLanguage}/` : ''}admin/cli_backup/pending/#backup-pending-unreadable`);
 
     async function defaultFetchInterrupted(): Promise<boolean | undefined> {
         return (await zodiosApi.get_instance_config_api_v1_system_instance_get()).restore_interrupted;
@@ -120,9 +121,7 @@
                     <LifeBuoy class="h-4 w-4" aria-hidden="true" />
                 </a>
             {/if}
-            <button type="button" class="rounded-lg bg-lf-action px-4 py-2 text-sm font-medium text-lf-on-action hover:bg-lf-action-hover" onclick={() => onretry()} data-testid="instance-restore-interrupted-retry">
-                {$_('instance.awaitingRestore.retry')}
-            </button>
+            <Button label={$_('common.tryAgain')} variant="primary" onclick={() => onretry()} data-testid="instance-restore-interrupted-retry" />
         </div>
     </div>
 </div>

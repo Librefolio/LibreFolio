@@ -144,6 +144,12 @@ Both entries, with ``--log-file`` or without, call ``_snapshot_log_dir_db`` once
 the body, inside the log's tee when there is one, and let the body's exception through.
 Pure: H-26's ``entry_steps`` (every seam closed, the entry's steps recorded), a
 ``tee_output`` that only records, and a body answering 0 or raising ``H30BodyCrash``.
+
+The campaign-timer regression (project 71, after step 3.10) pins that each invocation times itself. The campaign file had
+ONE slot for the start of the running invocation, shared by every invocation of the checkout: one started while another
+was running took the slot and, ending, cleared it, so the first one ended without a start, recorded nothing, and its
+closing note read the other one's seconds («This invocation: 3s» after an hour). Pure: the campaign file in ``tmp_path``,
+``time.monotonic`` stood in, ``_timed_run`` itself, two invocations interleaved in one process.
 """
 
 from __future__ import annotations
@@ -169,7 +175,7 @@ from scripts.test_runner import _backend_db as backend_db
 from scripts.test_runner import _backend_services as backend_services
 from scripts.test_runner import _backend_utils as backend_utils
 from scripts.test_runner import _cli as runner_cli
-from scripts.test_runner import _common, _consolidate, _executor, _frontend_common, _frontend_utility, _inventory, _scheduler
+from scripts.test_runner import _common, _consolidate, _executor, _frontend_common, _frontend_utility, _inventory, _run_cache, _scheduler
 from scripts.test_runner._consolidate_backend import CONSOLIDATABLE, _junit_results
 from scripts.test_runner._registry import TEST_REGISTRY
 
@@ -2809,6 +2815,7 @@ class TestRunnerBuildsTheFrontendLikeTheTestServer:
         monkeypatch.setattr(_frontend_common, "auto_build_frontend", fake_auto_build)
         monkeypatch.setattr(dev, "cmd_fe_build", fake_cmd_fe_build)
         monkeypatch.setattr(_frontend_common, "_SETUP_DONE", set())
+        monkeypatch.setattr(_frontend_common, "_BUILD_FAILED", set())
         monkeypatch.chdir(tmp_path)  # the build kind marker is written below the working directory
         return asked
 
@@ -2818,13 +2825,95 @@ class TestRunnerBuildsTheFrontendLikeTheTestServer:
         assert [call["debug"] for call in asked_builds["auto"]] == [True]
         assert asked_builds["built"] == [True]
 
-    def test_the_server_that_follows_finds_the_build_of_its_own_mode(self, monkeypatch):
+    def test_a_failed_build_is_not_retried_by_the_next_category(self, asked_builds, monkeypatch):
+        """11/12/2026: the instrumented build ran out of memory, and every E2E category built it again, sixteen times;
+        each category opens a new setup scope, but the sources are the same, so the build fails the same way."""
+        monkeypatch.setattr(dev, "cmd_fe_build", lambda args: asked_builds["built"].append(args.debug) or 1)
+
+        assert _frontend_common._ensure_frontend_build() is False
+        _frontend_common.reset_setup_scope()
+        assert _frontend_common._ensure_frontend_build() is False
+
+        assert len(asked_builds["built"]) == 1
+
+    def test_a_verified_instrumented_build_gets_its_marker(self, asked_builds, monkeypatch, tmp_path):
+        monkeypatch.setattr(_common, "_COVERAGE_JS", True)
+        monkeypatch.setattr(_frontend_common, "_bundle_is_instrumented", lambda: True)
+
+        assert _frontend_common._ensure_frontend_build() is True
+
+        assert (tmp_path / "frontend" / "build" / ".coverage-instrumented").exists()
+
+    def test_an_instrumented_build_without_counters_fails_once(self, asked_builds, monkeypatch, tmp_path):
+        """A build that announces instrumentation and carries no counters stops the run, and is not built again."""
+        monkeypatch.setattr(_common, "_COVERAGE_JS", True)
+        monkeypatch.setattr(_frontend_common, "_bundle_is_instrumented", lambda: False)
+
+        assert _frontend_common._ensure_frontend_build() is False
+        _frontend_common.reset_setup_scope()
+        assert _frontend_common._ensure_frontend_build() is False
+
+        assert len(asked_builds["built"]) == 1
+        assert not (tmp_path / "frontend" / "build" / ".coverage-instrumented").exists()
+
+    def test_the_server_that_follows_finds_the_build_of_its_own_mode(self, monkeypatch, tmp_path):
         """The server's ``auto_build_frontend(debug=True)`` rebuilds on a mode mismatch only: after the runner's build the marker says debug."""
+        monkeypatch.setattr(dev, "FRONTEND_INSTRUMENTED_MARKER", tmp_path / "absent")  # never the checkout's build
         monkeypatch.setattr(dev, "_read_frontend_build_mode_marker", lambda: True)
         monkeypatch.setattr(dev, "cmd_fe_build", lambda args: pytest.fail("the server rebuilt a build of its own mode"))
         monkeypatch.setattr("scripts.cli_base.check_frontend_needs_build", lambda: False)
 
         assert dev.auto_build_frontend(debug=True) is None
+
+    @pytest.mark.parametrize(("coverage_js", "rebuilt"), [pytest.param(None, [True], id="gallery-or-manual-server"), pytest.param("1", [], id="js-coverage-run")])
+    def test_outside_a_js_coverage_run_the_server_replaces_an_instrumented_build(self, monkeypatch, tmp_path, coverage_js, rebuilt):
+        """An instrumented build left by a coverage run says debug in its mode marker, so the gallery and a manual
+        ``dev.py server --test`` served it as theirs; a run that collects JS coverage (``COVERAGE_JS=1``) keeps it."""
+        marker = tmp_path / ".coverage-instrumented"
+        marker.write_text("this build is istanbul-instrumented; do not ship it\n")
+        monkeypatch.setattr(dev, "FRONTEND_INSTRUMENTED_MARKER", marker)
+        monkeypatch.setattr(dev, "_read_frontend_build_mode_marker", lambda: True)
+        monkeypatch.setattr("scripts.cli_base.check_frontend_needs_build", lambda: False)
+        built: list = []
+        monkeypatch.setattr(dev, "cmd_fe_build", lambda args: built.append(args.debug) or 0)
+        if coverage_js is None:
+            monkeypatch.delenv("COVERAGE_JS", raising=False)
+        else:
+            monkeypatch.setenv("COVERAGE_JS", coverage_js)
+
+        dev.auto_build_frontend(debug=True)
+
+        assert built == rebuilt
+
+
+class TestEachInvocationTimesItself:
+    """The campaign records every invocation with its own seconds, whatever else ran meanwhile in the same checkout."""
+
+    def test_interleaved_invocations_each_record_their_own_seconds(self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture, tmp_path: Path) -> None:
+        """An hour-long invocation (``front-fx``) during which a three-second one (``utils``) starts and ends: both are
+        recorded, each with its own seconds, and each closing note names its own duration."""
+        monkeypatch.setattr(_run_cache, "_CAMPAIGN_FILE", tmp_path / ".campaign.json")
+        monkeypatch.setattr(_run_cache, "DURATIONS_FILE", tmp_path / "durations.json")
+        clock = iter([100.0, 200.0, 203.0, 3700.0])
+        monkeypatch.setattr(_run_cache.time, "monotonic", lambda: next(clock))
+        notes: dict[str, str] = {}
+
+        def short() -> int:
+            return 0
+
+        def long() -> int:
+            capsys.readouterr()
+            runner_cli._timed_run(SimpleNamespace(category="utils", fresh_run=False, resume=False, run_status=False), short)
+            notes["utils"] = capsys.readouterr().out
+            return 0
+
+        runner_cli._timed_run(SimpleNamespace(category="front-fx", fresh_run=True, resume=False, run_status=False), long)
+        notes["front-fx"] = capsys.readouterr().out
+
+        runs = {run["label"]: run["seconds"] for run in json.loads((tmp_path / ".campaign.json").read_text(encoding="utf-8"))["runs"]}
+        assert runs == {"utils": 3.0, "front-fx": 3600.0}, runs
+        assert "This invocation: 3s" in notes["utils"]
+        assert "This invocation: 1h 00m 00s" in notes["front-fx"], notes["front-fx"]
 
 
 if __name__ == "__main__":

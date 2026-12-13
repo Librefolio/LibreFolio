@@ -26,7 +26,7 @@ the administrators' routes of ``instance.py``.
   answers 401 ``backup_panel_unauthorized`` with ``WWW-Authenticate: Bearer``; the jobs are never reached.
 - PANEL-013..017, with the token, the panel's own jobs and nothing else. The start asks for a run of origin ``panel``,
   without a password (B4: the panel never encrypts) (202, its first state). The poll, the download and the deletion read
-  the job first, and a job of another origin (``ui``, ``cli``, ``pre-restore``) answers exactly as a job that does not
+  the job first, and a job of another origin (``ui``, ``cli``) answers exactly as a job that does not
   exist, 404 ``backup_job_not_found``: its archive is never read, the job never deleted. The calls: start →
   start_backup("panel"); poll → get_job; download → get_job, job_archive; delete → get_job, delete_job. The download is
   the archive's exact bytes, ``application/zip``, an attachment under its name, ``Cache-Control: no-store``. A running job
@@ -47,8 +47,8 @@ the administrators' routes of ``instance.py``.
 - PANEL-023 (B-8), a start refused while the panel's own job runs (``BackupBusyError.running``, a job of origin
   ``panel``): 409 ``backup_busy`` whose detail names that job, exactly ``{code, message, job_id, origin: panel}``, the
   message as before; the id is one the panel follows (its poll answers that job, running).
-- PANEL-024 (B-8), a guard become contract: a start refused while a job the panel cannot see runs (``ui``, ``cli``,
-  ``pre-restore``), or with no job read: the detail stays exactly ``{code, message}``, no ``job_id`` nor ``origin``. A
+- PANEL-024 (B-8), a guard become contract: a start refused while a job the panel cannot see runs (``ui``, ``cli``),
+  or with no job read: the detail stays exactly ``{code, message}``, no ``job_id`` nor ``origin``. A
   job of another origin is as invisible in a refusal as at its poll (PANEL-015). The refusal is built as PANEL-018's,
   its ``running`` set on it: the test does not depend on how the constructor takes it.
 - PANEL-025..027 (lot L3), what a job's view tells of its archive. ``InstanceBackupJob`` gains ``file_sha256`` (64
@@ -734,7 +734,7 @@ async def test_the_token_from_its_file_opens_the_routes_and_the_variable_wins(ap
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("origin", ["ui", "cli", "pre-restore"])
+@pytest.mark.parametrize("origin", ["ui", "cli"])
 async def test_a_job_of_another_origin_is_invisible_to_the_panel(app, monkeypatch, service, origin):
     """PANEL-015: with the right token, a job the panel did not start answers the poll, the download and the deletion
     exactly as a job that does not exist, 404 ``backup_job_not_found``: only the job is read, never its archive, and it
@@ -964,10 +964,10 @@ async def test_a_panel_start_refused_while_its_own_job_runs_names_that_job(app, 
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("origin", ["ui", "cli", "pre-restore", pytest.param(None, id="no-job-read")])
+@pytest.mark.parametrize("origin", ["ui", "cli", pytest.param(None, id="no-job-read")])
 async def test_a_panel_start_refused_while_a_job_it_cannot_see_runs_names_no_job(app, monkeypatch, service, origin):
-    """PANEL-024 (B-8), a guard become contract: a start refused while a job of another origin runs (the Backup tab's,
-    the command line's, a pre-restore backup), or with no job read, names none: 409, ``detail`` exactly ``{code:
+    """PANEL-024 (B-8), a guard become contract: a start refused while a job of another origin runs (the Backup tab's or
+    the command line's), or with no job read, names none: 409, ``detail`` exactly ``{code:
     backup_busy, message}``, no ``job_id`` nor ``origin``. The panel sees only its own jobs (PANEL-015), in a refusal
     too."""
     token = a_token()

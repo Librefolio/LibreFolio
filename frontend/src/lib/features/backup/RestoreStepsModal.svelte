@@ -9,9 +9,10 @@
 -->
 <script lang="ts">
     import type {Snippet} from 'svelte';
-    import {ArchiveRestore, ShieldAlert, X} from 'lucide-svelte';
+    import {ArchiveRestore, ShieldAlert} from 'lucide-svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import {_} from '$lib/i18n';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import type {RestoreFlowController} from './restoreFlow.svelte';
     import RestoreFlowSteps from './RestoreFlowSteps.svelte';
 
@@ -49,16 +50,7 @@
                     {/if}
                 </div>
             </div>
-            <button
-                class="rounded-lg p-1 text-lf-muted hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:cursor-not-allowed disabled:opacity-50"
-                type="button"
-                aria-label={$_('common.close')}
-                data-testid="{testIdPrefix}-close"
-                disabled={locked}
-                onclick={requestClose}
-            >
-                <X size={18} aria-hidden="true" />
-            </button>
+            <CloseButton disabled={locked} onclick={requestClose} data-testid="{testIdPrefix}-close" />
         </header>
 
         <p class="flex items-start gap-2 rounded-lg border border-lf-danger-line bg-lf-danger-soft p-3 text-sm text-lf-danger-on-soft" data-testid="{testIdPrefix}-replace-notice">

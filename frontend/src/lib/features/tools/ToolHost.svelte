@@ -5,6 +5,7 @@
     import {afterNavigate} from '$app/navigation';
     import {AlertTriangle, ArrowLeft, LoaderCircle, RefreshCw} from 'lucide-svelte';
     import {t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
@@ -253,18 +254,7 @@
                         {$t('tools.documentationUnavailable', {default: 'Documentation link unavailable'})}
                     </span>
                 {/if}
-                <button
-                    type="button"
-                    onclick={requestReload}
-                    disabled={busy || pageBusy.busy || !account.authenticated}
-                    data-busy={pageBusy.busy ? 'true' : 'false'}
-                    class="inline-flex items-center gap-2 rounded-lg border border-lf-input bg-lf-card px-3 py-2 text-sm font-medium text-lf-secondary hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:cursor-not-allowed disabled:opacity-50"
-                    aria-label={$t('common.refresh')}
-                    data-testid="tool-host-refresh"
-                >
-                    <RefreshCw size={16} aria-hidden="true" class={pageBusy.busy ? 'animate-spin' : ''} />
-                    <span class="hidden sm:inline">{$t('common.refresh')}</span>
-                </button>
+                <Button label={$t('common.refresh')} icon={RefreshCw} display="auto" hideWordBelow="sm" busy={pageBusy.busy} disabled={busy || !account.authenticated} data-busy={pageBusy.busy ? 'true' : 'false'} data-testid="tool-host-refresh" onclick={requestReload} />
             </div>
         </div>
         {#if descriptor}
@@ -300,9 +290,7 @@
         <div class="space-y-3 rounded-xl border border-lf-danger-line bg-lf-danger-soft p-5 text-lf-danger-on-soft" role="alert" data-testid="tool-host-error" data-error-code={error.code}>
             <h2 class="font-semibold">{$t('common.error')}</h2>
             <p class="text-sm">{$t(errorCopy.key, {default: errorCopy.fallback})}</p>
-            <button type="button" onclick={retry} class="rounded-lg border border-current px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2" data-testid={errorStage === 'component' && binding ? 'tool-retry-interface' : 'tool-retry-catalog'}>
-                {$t('common.retry')}
-            </button>
+            <Button variant="chip" tone="danger" label={$t('common.retry')} data-testid={errorStage === 'component' && binding ? 'tool-retry-interface' : 'tool-retry-catalog'} onclick={retry} />
         </div>
     {:else if phase === 'unavailable' && unavailable && unavailableCopy}
         <div class="space-y-3 rounded-xl border border-lf-warning-line bg-lf-warning-soft p-5 text-lf-warning-on-soft" role="status" data-testid="tool-host-unavailable" data-reason={unavailable}>

@@ -161,14 +161,38 @@ lsof -nP -iTCP:<YOUR_PORT> -sTCP:LISTEN
 Your lane keeps your data apart from the others, not your CPU: many sessions run on the
 same laptop.
 
-- **Heavy runs only in a slot.** `all-backend`, a whole category, an E2E block or the
-  gallery need a slot from the coordinator, with a cut-off time. Ask for it with the list
-  of runs and their expected duration, and say when the slot is free again.
+- **Run what you touched, never the whole** (developer decision, 11/11/2026). A checkpoint carries the suites of the
+  files you changed and their direct neighbours: the runner actions for those files, Vitest of those files, the E2E of
+  the pages you touched, `front check` after a move. Never `all-backend`, `all-frontend` or a whole category: the
+  coordinator runs the full suites on the merged result, once enough changes have piled up across subsystems. A red
+  found after the merge is fixed then.
+- **Your checkpoint is light; the coordinator's train is the heavy test** (developer decision, 02/12/2026). A lot no
+  longer queues its own heavy verification: the coordinator merges every ready lot into a train and runs one macro test
+  when the heavy lock frees, then sends each red to the lane that owns the files.
+  - You still prove red-then-green: the new test fails before the code and passes after, with single-file pytest or a
+    single Vitest file (`--maxWorkers=1`), outside the lock.
+  - Outside the lock you run only light checks: ruff/black, Prettier, `git diff --check`, `i18n check`, JSON validity,
+    `check-orphans` when you add a test file.
+  - No `front check`, wide Vitest, E2E or gallery per lot. Write in the note the E2E actions and gallery sections the
+    train must run for your lot.
+  - Deliver «CHECKPOINT READY (light)». A red the train finds comes back to you with the log; fix it as a small lot.
+  - Exceptions, under the lock: an E2E you need to develop or debug a behaviour, and photos for a mockup.
+- **The heavy lock is for the server.** A targeted run that starts the shared backend or Playwright goes under
+  `flock /tmp/librefolio-heavy.lock`; pure pytest and Vitest do not. Docs runs (`mkdocs build`, `check-links`,
+  `translate-validate`) take their own lock, `/tmp/librefolio-docs.lock`, one at a time. The gallery still needs a slot from
+  the coordinator, with a cut-off time. If a wait passes one hour, tell the coordinator.
 - **Light checks wait for the load.** `front check`, single test files, linters and docs
-  builds run only while the 1-minute load (`sysctl -n vm.loadavg`) is below 50.
+  builds run only while the 1-minute load (`cut -d' ' -f1 /proc/loadavg`) is below 50.
 - **A timeout under load is not yet a verdict.** Use `test-triage` and re-run alone at
   normal load before calling a red product or flaky.
 - Keep scripts and logs in your session folder, not `/tmp`: a reboot wipes `/tmp`.
+- **Test temp files go to disk, not `/tmp`** (developer decision, 11/11/2026). `/tmp` is a 7.8 GB RAM disk and stays so.
+  Run every test command (`dev.py test`, pytest, Vitest, Playwright, `mkdocs gallery`) with
+  `TMPDIR=~/.cache/librefolio-test-tmp/<lane-name>` (create it first): pytest's basetemp, Playwright and Node write there.
+  `dev.py test`, `server --test` and `mkdocs gallery` set it by themselves (`~/.cache/librefolio-test-tmp/<port>`, WT-T1);
+  set it by hand only for pytest, Vitest or Playwright run directly. pytest keeps `tmp_path` of failed tests only.
+  Locks and the small lane data directory stay in `/tmp`. Delete your subfolder when your lane ends; the coordinator,
+  when space runs short, deletes the subfolders no process holds open, oldest first.
 
 ### Real data
 
@@ -184,7 +208,7 @@ plan and backlog lines there, never run Git in it, and list the files you touche
 checkpoint: the coordinator commits them.
 
 Create the approved plan at the full path supplied in the kickoff, normally:
-`../LibreFolio_developer_journal/Release_2/Phase_0/<NN_area>/...`.
+`../LibreFolio_developer_journal/librefolio/Release_2/Phase_0/<NN_area>/...`.
 
 After every completed step, immediately update the plan:
 
@@ -197,7 +221,7 @@ Do not wait until the end. The plan is the durable recovery point if context res
 
 ### Post-release backlog index
 
-`../LibreFolio_developer_journal/Release_2/Phase_0/BACKLOG_POST_1.2.md` is the single index of
+`../LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` is the single index of
 the work left after the release. When a checkpoint leaves something for later — a residual,
 a defect found outside the scope, a follow-up — add one line to **your own workstream's
 section** in the same checkpoint: `- **ID · title** — weight; origin (who, date). Details:

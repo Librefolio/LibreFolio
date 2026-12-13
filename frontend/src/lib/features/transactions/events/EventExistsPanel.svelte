@@ -9,6 +9,7 @@
 -->
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {getEventTypeOptions, EVENT_TYPES_ALL} from '$lib/features/transactions/events/eventTypes';
     import {existingAmountText, type ExistingEvent} from './eventSaveError';
@@ -59,23 +60,17 @@
                 {#if event.is_auto}
                     <p class="text-xs text-lf-muted" data-testid="event-exists-provider-note">{$t('events.exists.providerNotEditable')}</p>
                 {/if}
-                <div class="flex justify-end gap-2">
+                <div class="flex flex-wrap justify-end gap-2">
                     {#if !event.is_auto}
-                        <button type="button" class="rounded-lg border border-lf-input px-3 py-1.5 text-sm text-lf-secondary transition-colors hover:bg-lf-hover" data-testid="event-exists-edit" onclick={() => onedit(event)}>
-                            {$t('events.exists.edit')}
-                        </button>
+                        <Button label={$t('events.exists.edit')} variant="secondary" compact data-testid="event-exists-edit" onclick={() => onedit(event)} />
                     {/if}
-                    <button type="button" class="rounded-lg bg-lf-action px-3 py-1.5 text-sm text-lf-on-action transition-colors hover:bg-lf-action-hover" data-testid="event-exists-use" onclick={() => onuse(event)}>
-                        {$t('events.exists.use')}
-                    </button>
+                    <Button label={$t('events.exists.use')} variant="primary" compact data-testid="event-exists-use" onclick={() => onuse(event)} />
                 </div>
             </li>
         {/each}
     </ul>
 
     <div class="flex justify-end">
-        <button type="button" class="rounded-lg px-3 py-1.5 text-sm text-lf-secondary transition-colors hover:bg-lf-hover" data-testid="event-exists-cancel" onclick={oncancel}>
-            {$t('common.cancel')}
-        </button>
+        <Button label={$t('common.cancel')} variant="secondary" compact data-testid="event-exists-cancel" onclick={oncancel} />
     </div>
 </div>

@@ -85,7 +85,7 @@ const SRC = resolve(process.cwd(), 'src');
  * The redundancy would be worse than noise — deleting one of those entries to expose
  * it to the gate again would then have no effect at all.
  */
-const SAFE_CALL = /formatCurrencyAmountPlain|formatCurrencyAmountHtml|formatCurrencyCodeHtml|formatCurrencyCode\b|formatScopedCurrencyAmount\b|formatCurrencyAmount\b|maskable\(|maskFormattedNumber\(/;
+const SAFE_CALL = /formatCurrencyAmountPlain|formatCurrencyAmountHtml|formatCurrencyAmountNumber|formatCurrencyCodeHtml|formatCurrencyCode\b|formatCurrencyAmount\b|maskable\(|maskFormattedNumber\(/;
 const FORM_A = /style\s*:\s*['"]currency['"]/;
 const TEMPLATE_LITERAL = /`[^`]*`/g;
 const INTERPOLATION = /\$\{([^}]*)\}/g;
@@ -226,6 +226,24 @@ const REGISTRY: Site[] = [
         snippet: "return new Intl.NumberFormat('en', {style: 'currency', currency: currencyCode}).resolvedOptions().maximumFractionDigits ?? 2;",
         status: 'not-money',
         why: 'cldrCurrencyDigits: reads resolvedOptions().maximumFractionDigits for the arrow step of PAC planner money inputs and renders nothing — the same form-A false positive as snapshotDataRenderer. Every planner amount leaves through formatCurrencyAmountPlain/Html in the same file.',
+    },
+    {
+        file: 'lib/features/dashboard/YieldOnCostCell.svelte',
+        snippet: "`${label('dashboard.yieldOnCostFxPair', 'Conversion')}: ${formatCurrencyPairPlain(entry.from_currency, entry.to_currency, 'conversion')} · ${label('dashboard.yieldOnCostFxRateDate', 'rate from')} ${formatDate(entry.rate_date)}${entry.stale ? `",
+        status: 'not-money',
+        why: 'A line of the Yield on Cost tooltip naming the conversion a figure used (the currency pair and the date of its rate) and, when the rate is old, how many days before. It matches form B through the pair helper beside the date and the day count; no amount is written, and an FX rate would be public anyway.',
+    },
+    {
+        file: 'lib/features/risk/AssetSetRiskPanel.svelte',
+        snippet: '`${catalogueKey}|${dateStart}|${dateEnd}|${targetCurrency}|${pricesSyncedGeneration}`',
+        status: 'not-money',
+        why: 'eligibilityQuestion: the key of the eligibility question the Risk Lab is asking (list, period, currency code, accepted syncs), compared with the key the last answer was for. It matches form B because targetCurrency (a currency token) sits beside pricesSyncedGeneration, a counter of accepted syncs that NUMERIC_TOKEN reads as a price; it is never rendered, and no amount is in it.',
+    },
+    {
+        file: 'lib/features/transactions/import/pairCellHtml.ts',
+        snippet: '`<span class="inline-flex items-center gap-0.5 text-xs text-violet-600 dark:text-violet-400" data-testid="import-tx-pair-rate">${formatCurrencyPairHtml(info.base, info.quote, \'conversion\')}<span class="font-mono">@ ${formatFixed(info.impliedRate, 4)}</span></span>`',
+        status: 'not-money',
+        why: "The rate two imported amounts imply (|to| / |from|), written beside its currency pair. It is a rate (a ratio of two amounts), not an amount, and says nothing of the user's holdings; the two amounts it comes from are rendered elsewhere, through the channel.",
     },
     {
         file: 'lib/components/charts/PriceChartFull.svelte',

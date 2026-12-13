@@ -12,16 +12,18 @@
   Uses Svelte 5 runes.
 -->
 <script lang="ts">
-    import {onDestroy} from 'svelte';
-    import {Clock, Info, RefreshCw, SkipForward, Timer, X} from 'lucide-svelte';
+    import {onDestroy, type Snippet} from 'svelte';
+    import {Clock, RefreshCw, SkipForward} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import {_ as t} from '$lib/i18n';
     import type {SyncResult, SyncSection} from '$lib/utils/sync/syncHelpers';
     import {formatTime, syncRequestTimeoutMs} from '$lib/utils/sync/syncHelpers';
 
-    import {numericArrows} from '$lib/actions/numericArrows';
+    import SyncTimeoutField from './SyncTimeoutField.svelte';
     interface Props {
         open: boolean;
         dateStart: string;
@@ -43,9 +45,36 @@
         zIndex?: number;
         /** Max width token passed to ModalBase (default max-w-md) */
         maxWidth?: string;
+        /** Why starting is off right now (a pair of the sync is already syncing, 81 U35): the Start button is off and says it. */
+        startBlockedReason?: string | null;
+        /** A section of the caller's own under the sync's: it is no `SyncSection` (87 A5: the assets' enrichers). */
+        below?: Snippet;
+        /** How much work `below` has (87 B7): Start is on when the sync or `below` has some. */
+        belowCount?: number;
+        /** Called when Start starts the sync, so `below` starts with it (87 B7); never by a retry. */
+        onstart?: () => void;
     }
 
-    let {open = $bindable(), dateStart, dateEnd, title, description, testId, headerIcon: HeaderIcon = RefreshCw, headerIconBg = 'bg-lf-warning-soft', headerIconColor = 'text-lf-warning', sections, onsynced, onclose, zIndex = 50, maxWidth = 'max-w-md'}: Props = $props();
+    let {
+        open = $bindable(),
+        dateStart,
+        dateEnd,
+        title,
+        description,
+        testId,
+        headerIcon: HeaderIcon = RefreshCw,
+        headerIconBg = 'bg-lf-warning-soft',
+        headerIconColor = 'text-lf-warning',
+        sections,
+        onsynced,
+        onclose,
+        zIndex = 50,
+        maxWidth = 'max-w-md',
+        startBlockedReason = null,
+        below,
+        belowCount = 0,
+        onstart,
+    }: Props = $props();
 
     // =========================================================================
     // State
@@ -249,6 +278,7 @@
     /** Sync all sections in parallel */
     async function handleSyncAll() {
         const epoch = session;
+        onstart?.();
         syncing = true;
         error = null;
         isTimeout = false;
@@ -357,9 +387,7 @@
                 {title}
             </h2>
         </div>
-        <button class="p-1.5 rounded-lg hover:bg-lf-hover text-lf-muted hover:text-lf-secondary transition-colors" data-testid="sync-modal-dismiss" onclick={onclose}>
-            <X size={18} />
-        </button>
+        <CloseButton onclick={onclose} data-testid="sync-modal-dismiss" />
     </div>
 
     <!-- Body. `data-timeout` publishes the one piece of state that is otherwise
@@ -397,22 +425,7 @@
 
         <!-- Timeout setting -->
         {#if !hasResults || failedItems.length > 0 || isTimeout}
-            <div class="flex items-center gap-2 text-xs text-lf-muted">
-                <Timer size={13} class="shrink-0" />
-                <span>{$t('fx.sync.timeout') ?? 'Timeout'}:</span>
-                <input
-                    type="number"
-                    use:numericArrows
-                    min="10"
-                    max="600"
-                    step="10"
-                    bind:value={timeoutSec}
-                    disabled={syncing}
-                    data-testid="sync-modal-timeout"
-                    class="w-16 px-1.5 py-0.5 text-xs text-center rounded border border-lf-input hover:border-lf-input-hover focus:border-lf-focus bg-lf-field text-lf-primary disabled:opacity-50"
-                />
-                <span>sec</span>
-            </div>
+            <SyncTimeoutField bind:value={timeoutSec} disabled={syncing} testId="sync-modal-timeout" />
         {/if}
 
         <!-- Progress bar during sync. `data-remaining` is the countdown in
@@ -440,15 +453,8 @@
         {#if hasResults}
             <!-- Retry all failed button -->
             {#if failedItems.length > 1 && !syncing}
-                <button
-                    class="flex items-center gap-1.5 w-full px-3 py-1.5 text-xs font-medium rounded-lg transition-colors
-                        {allFailuresPartial ? 'bg-lf-warning-soft text-lf-warning-on-soft hover:bg-lf-warning-line' : 'bg-lf-danger-soft text-lf-danger-on-soft hover:bg-lf-danger-line'}"
-                    data-testid="sync-modal-retry-failed"
-                    onclick={handleRetryFailed}
-                >
-                    <SkipForward size={13} />
-                    {$t('fx.sync.retryFailed', {values: {n: failedItems.length}})}
-                </button>
+                <!-- 85 BTN-R: a retry beside the results is the chip of their state (partial: warning; failed: danger). -->
+                <Button label={$t('fx.sync.retryFailed', {values: {n: failedItems.length}})} icon={SkipForward} variant="chip" tone={allFailuresPartial ? 'warning' : 'danger'} size="sm" class="w-full" onclick={handleRetryFailed} data-testid="sync-modal-retry-failed" />
             {/if}
 
             <!-- Per-section results -->
@@ -490,42 +496,38 @@
                         {$t('fx.sync.synced') ?? 'Synced'}
                         {successCount}/{allResults.length}
                         ·
-                        <span>{totalPointsFetched}↓</span>
-                        <Tooltip text={$t('fx.sync.tooltipFetched')} position="top">
-                            <Info size={12} class="text-lf-muted hover:text-lf-link cursor-help transition-colors" />
-                        </Tooltip>
-                        <span>{totalPointsChanged}Δ</span>
-                        <Tooltip text={$t('fx.sync.tooltipChanged')} position="top">
-                            <Info size={12} class="text-lf-muted hover:text-lf-link cursor-help transition-colors" />
-                        </Tooltip>
+                        <ExplainLabel text="{totalPointsFetched}↓" name={$t('fx.sync.fetchedName', {values: {n: totalPointsFetched}})} help={$t('fx.sync.tooltipFetched')} />
+                        <ExplainLabel text="{totalPointsChanged}Δ" name={$t('fx.sync.changedName', {values: {n: totalPointsChanged}})} help={$t('fx.sync.tooltipChanged')} />
                     </span>
                 </InfoBanner>
             </div>
         {/if}
+
+        {@render below?.()}
     </div>
 
     <!-- Footer -->
+    {#if startBlockedReason}
+        <p class="px-6 pb-2 text-xs text-lf-warning" data-testid="sync-modal-blocked">{startBlockedReason}</p>
+    {/if}
     <div class="flex justify-end gap-2 px-6 py-4 border-t border-lf-subtle">
-        <button class="px-4 py-2 text-sm font-medium bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-colors" data-testid="sync-modal-close" onclick={onclose}>
-            {hasResults || isTimeout ? ($t('common.close') ?? 'Close') : ($t('common.cancel') ?? 'Cancel')}
-        </button>
+        <Button label={hasResults || isTimeout ? $t('common.close') : $t('common.cancel')} variant="secondary" onclick={onclose} data-testid="sync-modal-close" />
         {#if !hasResults || failedItems.length > 0}
-            <button
-                class="flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-colors disabled:opacity-50"
+            <!-- 85 BTN-R: `busy` while the sync runs (the spinner and the busy word); a blocked start says why at a tap, the line
+                 above says it to everyone. -->
+            <Button
+                label={failedItems.length > 0 && hasResults ? $t('fx.sync.retryFailed', {values: {n: failedItems.length}}) : $t('fx.sync.start')}
+                busyLabel={$t('common.syncing')}
+                icon={RefreshCw}
+                variant="primary"
+                busy={syncing}
+                disabled={itemCount + belowCount === 0 || !!startBlockedReason}
+                reason={startBlockedReason || undefined}
+                reasonCode="start-blocked"
+                onclick={hasResults && failedItems.length > 0 ? handleRetryFailed : handleSyncAll}
                 data-busy={syncing}
                 data-testid="sync-modal-start"
-                onclick={hasResults && failedItems.length > 0 ? handleRetryFailed : handleSyncAll}
-                disabled={syncing || itemCount === 0}
-            >
-                <RefreshCw size={15} class={syncing ? 'animate-spin' : ''} />
-                {#if failedItems.length > 0 && hasResults}
-                    {$t('fx.sync.retryFailed', {values: {n: failedItems.length}})}
-                {:else if syncing}
-                    {$t('common.syncing') ?? 'Syncing...'}
-                {:else}
-                    {$t('fx.sync.start') ?? 'Start Sync'}
-                {/if}
-            </button>
+            />
         {/if}
     </div>
 </ModalBase>

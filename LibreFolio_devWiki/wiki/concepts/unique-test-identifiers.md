@@ -103,4 +103,4 @@ Recorded here as an option, **not** as something that has been done.
 | Frontend stable credentials | `frontend/e2e/fixtures/test-users.ts` |
 | Isolation classes / scheduler | `scripts/test_runner/_inventory.py`, `scripts/test_runner/_scheduler.py` |
 | Per-worker environment | `scripts/test_runner/_executor.py` — `_worker_env()` |
-| Source KB file | `LibreFolio_developer_journal/knowledge_base/06_testing_backend.md` |
+| Source KB file | `LibreFolio_developer_journal/librefolio/knowledge_base/06_testing_backend.md` |

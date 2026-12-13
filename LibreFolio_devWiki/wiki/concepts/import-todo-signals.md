@@ -41,6 +41,9 @@ Backend BRIM plugins emit `field_todos` inside `BRIMParseResponse` for each row 
 - A stock merger/spin-off where the cost basis of the new position is unknown
 - A transaction with a date ambiguity
 - A fee or tax that can't be attributed to a specific position
+- A REWARD whose file gives no value (Bitvavo, CoinTracking, the Generic CSV, Revolut X): the `reward_value` todo on
+  `cost_basis_override` (`_brim_io.py`), filled by hand or by the bulk «Fill from price history»:
+  [[decisions/reward-income-in-kind]].
 
 ## Lifecycle in the Import Wizard
 
@@ -69,6 +72,6 @@ Backend BRIM plugins emit `field_todos` inside `BRIMParseResponse` for each row 
 | Parse merge (`field_todos` → `ImportTodo`) | `frontend/src/lib/features/transactions/import/importMerge.ts` |
 | Todo clearing | `frontend/src/lib/features/transactions/bulk/bulkTodos.ts` |
 | BRIM API schemas | `backend/app/schemas/brim.py` |
-| BRIM parse API | `backend/app/api/v1/brokers.py` |
+| BRIM parse API | `backend/app/api/v1/brokers/` |
 | Coinbase plugin (example) | `backend/app/services/brim_providers/broker_coinbase/plugin.py` |
 | mkdocs (transaction draft) | `mkdocs_src/docs/developer/frontend/state/transaction-draft.md` |

@@ -3,6 +3,10 @@
     "pacAllocator": {
       "name": "Asignador PAC",
       "description": "Planifica las compras que acercan al máximo una nueva inversión a su asignación objetivo, en participaciones enteras o importes, sin enviar órdenes."
+    },
+    "portfolioRebalancer": {
+      "name": "Reequilibrador de cartera",
+      "description": "Lleva una cartera ya invertida hacia sus objetivos comprando con tu liquidez y tus aportaciones, estimando las comisiones. No envía órdenes."
     }
   }
 }

@@ -12,7 +12,6 @@
     "bytes": "B",
     "cancel": "Annulla",
     "cash": "Contante",
-    "classification": "Classificazione",
     "clear": "Pulisci",
     "clearAll": "Deseleziona Tutti",
     "close": "Chiudi",
@@ -30,7 +29,6 @@
     "custom": "Personalizzato",
     "date": "Data",
     "delete": "Elimina",
-    "deleteSelected": "Elimina Selezionati",
     "deleting": "Eliminazione...",
     "detail": "Dettaglio",
     "discard": "Scarta",
@@ -146,7 +144,21 @@
       },
       "tooManyItems": "Non è stato salvato nulla: il server accetta al massimo {max, number} valori per salvataggio, e questo ne conteneva {count, number}. Salvali in più parti."
     },
-    "errorWithRequestId": "{message} (codice: {requestId})"
+    "errorWithRequestId": "{message} (codice: {requestId})",
+    "selectionActions": "Azioni sulla selezione",
+    "moveUp": "Sposta su",
+    "moveDown": "Sposta giù",
+    "removeTag": "Rimuovi {tag}",
+    "showSuggestions": "Mostra suggerimenti",
+    "deselect": "Deseleziona",
+    "guide": "Guida",
+    "aboutLabel": "Informazioni su {label}",
+    "note": "Nota",
+    "warning": "Avviso",
+    "switchOn": "SÌ",
+    "switchOff": "NO",
+    "clipboardSizeK": "({count}K caratteri)",
+    "tryAgain": "Riprova"
   },
   "csvImport": {
     "title": "Importa dati CSV",
@@ -285,7 +297,9 @@
     "resolvingStart": "Ricerca…",
     "openCalendar": "Apri il calendario",
     "formatHint": "Scrivi la data oppure scegliela dal calendario. Formati accettati: 2026-08-07, 2026/8/7, 7-8-2026, 7.8.2026 — l’anno va scritto per esteso.",
-    "invalidDate": "Inserisci una data valida e disponibile."
+    "invalidDate": "Inserisci una data valida e disponibile.",
+    "previousMonth": "Mese precedente",
+    "nextMonth": "Mese successivo"
   },
   "error": {
     "pageNotFound": "Pagina Non Trovata",
@@ -331,7 +345,9 @@
       "skippedSuffix": "saltato",
       "failedDefault": "fallito",
       "noChanges": "Nessun nuovo dato (già aggiornato)",
-      "manualOnly": "solo manuale"
+      "manualOnly": "solo manuale",
+      "historyStarts": "La fonte ha prezzi solo dal {date}: i giorni prima si caricano a mano con Importa CSV, nell'editor dei prezzi dell'asset.",
+      "historyStartsMany": "{count, plural, one {# asset} other {# asset}}: la fonte ha prezzi solo da un giorno più recente. I giorni prima si caricano a mano con Importa CSV, nell'editor dei prezzi di ciascun asset."
     }
   },
   "sectors": {
@@ -347,7 +363,7 @@
     "Telecommunication": "Telecomunicazioni",
     "Utilities": "Servizi pubblici",
     "Other": "Altro",
-    "Unknown": "Non classificato",
+    "Unknown": "Senza dato",
     "Liquidity": "Liquidità",
     "CorporateBonds": "Obbligazioni societarie",
     "GovernmentBonds": "Titoli di Stato"
@@ -361,7 +377,8 @@
     "syncAllHint": "Chiede ai fornitori di dati i dati nuovi e li salva in LibreFolio.",
     "refreshAllHint": "Ricarica quello che vedi da LibreFolio, senza interrogare i fornitori di dati.",
     "viewGrid": "Mostra come schede",
-    "viewTable": "Mostra come tabella"
+    "viewTable": "Mostra come tabella",
+    "viewMode": "Vista"
   },
   "table": {
     "columns": "Colonne",
@@ -378,7 +395,25 @@
     },
     "confirmBulkAction": "Sei sicuro di voler eseguire questa azione su",
     "filterLabel": "Filtro",
-    "resetLayout": "Ripristina disposizione"
+    "resetLayout": "Ripristina disposizione",
+    "copyCell": "Copia cella",
+    "copyRow": "Copia riga",
+    "cellCopied": "Cella copiata",
+    "rowCopied": "Riga copiata",
+    "copyFailed": "Impossibile copiare negli appunti",
+    "showSelectedOnly": "Mostra solo i selezionati",
+    "rowsCopied": "{count, plural, one {# riga copiata} other {# righe copiate}}",
+    "copy": "Copia",
+    "copyRowsN": "{count, plural, one {Copia # riga} other {Copia # righe}}",
+    "copyRowsWithHeaderN": "{count, plural, one {Copia # riga con intestazione} other {Copia # righe con intestazione}}",
+    "rowNotSelectable": "Non selezionabile",
+    "previousPage": "Pagina precedente",
+    "nextPage": "Pagina successiva",
+    "pageN": "Pagina {page}",
+    "currentPage": "Pagina corrente",
+    "selectAllOnPage": "Seleziona tutto in questa pagina",
+    "selectRow": "Seleziona la riga",
+    "toggle": "Attiva o disattiva"
   },
   "date": {
     "today": "Oggi",
@@ -391,9 +426,7 @@
     },
     "theme": {
       "switchToDark": "Passa al tema scuro",
-      "switchToLight": "Passa al tema chiaro",
-      "dark": "Tema scuro",
-      "light": "Tema chiaro"
+      "switchToLight": "Passa al tema chiaro"
     }
   },
   "assetPicker": {

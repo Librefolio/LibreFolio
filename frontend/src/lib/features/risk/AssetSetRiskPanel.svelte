@@ -69,15 +69,16 @@
      * telling the page when there is nothing to sync.
      */
     import {onDestroy, untrack} from 'svelte';
-    import {AlertTriangle, Briefcase, CheckCheck, ChevronDown, FlipHorizontal, Info, RefreshCw, Square, Wallet, X} from 'lucide-svelte';
+    import {AlertTriangle, Briefcase, CheckCheck, FlipHorizontal, RefreshCw, Square, Wallet, X} from 'lucide-svelte';
 
     import {goto} from '$app/navigation';
     import {_ as t} from '$lib/i18n';
-    import {zodiosApi} from '$lib/api';
-    import FxPairAddModal from '$lib/components/fx/FxPairAddModal.svelte';
+    import FxPairAddModal from '$lib/features/fx/FxPairAddModal.svelte';
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
     import {DataQualityBanner} from '$lib/components/ui/feedback';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import SelectPopover from '$lib/components/ui/select/SelectPopover.svelte';
     import PageSyncModal from '$lib/components/ui/modals/PageSyncModal.svelte';
     import {singleValue} from '$lib/features/risk/riskTypes';
@@ -85,7 +86,8 @@
     import {assetStoreVersion, ensureAssetsLoaded, getAssetInfo} from '$lib/stores/reference/assetStore';
     import {brokerStoreVersion, ensureBrokersLoaded, getAccessibleBrokers} from '$lib/stores/reference/brokerStore';
     import {ensureFxRoutesLoaded, fxRoutesVersion, getConfiguredPairSlugs} from '$lib/stores/reference/fxRoutesStore';
-    import {invalidateRisk} from '$lib/features/risk/riskStore.svelte';
+    import {invalidateRisk, queryEligibility, RISK_DISCARD_ATTEMPTS} from '$lib/features/risk/riskStore.svelte';
+    import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
     import {mergeQualityIssues} from '$lib/features/risk/riskPanelController.svelte';
     import AssetSetCorrelationSection from './AssetSetCorrelationSection.svelte';
     import AssetSetComparisonLevels from './AssetSetComparisonLevels.svelte';
@@ -98,9 +100,12 @@
     import type {RiskBenchmarkState} from '$lib/features/risk/riskBenchmarkStore.svelte';
     import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
     import {applyBulkAction, labBenchmarkId, labL3Waits, MAX_SELECTED_ASSETS, readPersistedSelection, resolveInitialSelectionWithSource, writePersistedSelection, type BulkAction, type SelectionSource} from './assetSetSelection';
-    import {dayFormatter, describeEligibility, eligibilityBatches, EMPTY_VERDICTS, fitPeriodOffer, isSelectable, mergeEligibilityAnswers, type DayRange, type EligibilityView, type EligibilityVerdicts} from './eligibility';
+    import {dayFormatter, describeEligibility, EMPTY_VERDICTS, fitPeriodOffer, isSelectable, type DayRange, type EligibilityView, type EligibilityVerdicts} from './eligibility';
     import {addPairSides, buildSyncTargets, labQualityAction} from './syncTargets';
+    import RiskPeriodLine from './levels/RiskPeriodLine.svelte';
+    import RiskFreeRateField from './RiskFreeRateField.svelte';
     import {uiLocale} from '$lib/stores/app/uiLocale';
+    import DocsLink from '$lib/components/ui/DocsLink.svelte';
 
     interface AssetOption {
         id: number;
@@ -163,6 +168,14 @@
      */
     let syncOpen = $state(false);
     let syncGeneration = $state(0);
+    /**
+     * RN-03 (F2): the accepted syncs only, apart from `syncGeneration`, which a reload raises too.
+     * A sync can bring prices in, and a verdict follows the prices (D378): both eligibility
+     * questions below carry this count, so a sync asks the engine again. A reload syncs nothing
+     * and changes no verdict; were it to ask again, the verdicts would be unsettled meanwhile, and
+     * with a benchmark chosen L3° waits for settled verdicts (`labL3Waits`) by being unmounted.
+     */
+    let pricesSyncedGeneration = $state(0);
     let syncTargets = $derived.by(() => {
         void $assetStoreVersion;
         void $fxRoutesVersion;
@@ -204,6 +217,7 @@
             await onsynced?.();
         } finally {
             invalidateRisk();
+            pricesSyncedGeneration += 1;
             syncGeneration += 1;
         }
     }
@@ -252,16 +266,29 @@
             .join(','),
     );
     /**
-     * The eligibility question the page is asking now — list, period, currency — or `null`
+     * The eligibility question the page is asking now — list, period, currency, and the accepted
+     * syncs so far (`pricesSyncedGeneration`) — or `null`
      * while there is none yet (the page's list still loading, no period). The selection is
      * restored before the list arrives, so "nothing to ask yet" is not an answer: L3° keeps
      * waiting for the list and its verdicts rather than asking with a benchmark that might
      * prove unmeasurable (`labL3Waits`).
      */
-    let eligibilityQuestion = $derived(catalogueKey && dateStart ? `${catalogueKey}|${dateStart}|${dateEnd}|${targetCurrency}` : null);
+    let eligibilityQuestion = $derived(catalogueKey && dateStart ? `${catalogueKey}|${dateStart}|${dateEnd}|${targetCurrency}|${pricesSyncedGeneration}` : null);
     /** The question the last answer — or failure — was for. A failure settles it too: no verdict means selectable. */
     let eligibilityAnsweredFor = $state<string | null>(null);
     let eligibilitySettled = $derived(eligibilityQuestion !== null && eligibilityAnsweredFor === eligibilityQuestion);
+    /**
+     * RN-09 (C-23): the sections are mounted once a first verdict is in — an answer or a failure —
+     * and stay mounted after it. A section's controller asks the moment it exists
+     * (`RiskControllerHost`), and the lab leaves out of every request what the engine rules out
+     * (`analysedIds`); mounted before the first verdict, each section asked about the whole
+     * selection and again about the admitted part: two requests at every opening, the first one
+     * drawn for a moment. Later questions (a new period, a sync) keep the sections mounted: L3°
+     * waits for them through `labL3Waits` when a benchmark is chosen. A question not asked yet because
+     * the page's list is still loading is waited for too: the selection is restored before the list
+     * arrives. Only with no period is there no question to wait for.
+     */
+    let eligibilityKnown = $derived(eligibilityAnsweredFor !== null || !dateStart);
 
     $effect(() => {
         const ids = catalogueKey ? catalogueKey.split(',').map(Number) : [];
@@ -277,16 +304,26 @@
         return () => clearTimeout(timer);
     });
 
-    /** One question to the engine for a set of ids, split in the batches it accepts. */
-    async function requestEligibility(ids: number[], period: {start: string; end: string}, currency: string): Promise<EligibilityVerdicts> {
-        const answers = await Promise.all(eligibilityBatches(ids).map((batch) => zodiosApi.asset_eligibility_api_v1_risk_eligibility_post({asset_ids: batch, date_range: {start: period.start, end: period.end || null}, target_currency: currency})));
-        return mergeEligibilityAnswers(answers);
+    /**
+     * One question to the engine for a set of ids, through the risk store: asked once per session while its answer is
+     * fresh (`queryEligibility`). The store answers `null` when `invalidateRisk()` discarded the question under way —
+     * «Reload All» on this tab, which changes no question here, so nobody else would ask again: it is asked again, a
+     * bounded number of times. `null` after a session change: that answer belongs to nobody on screen.
+     */
+    async function requestEligibility(ids: number[], period: {start: string; end: string}, currency: string): Promise<EligibilityVerdicts | null> {
+        const session = getClientSessionGeneration();
+        for (let attempt = 0; attempt < RISK_DISCARD_ATTEMPTS; attempt += 1) {
+            const answer = await queryEligibility(ids, period, currency);
+            if (!isClientSessionCurrent(session)) return null;
+            if (answer) return answer;
+        }
+        throw new Error('The eligibility answer kept being discarded');
     }
 
     async function loadEligibility(generation: number, question: string, ids: number[], period: {start: string; end: string}, currency: string): Promise<void> {
         try {
             const next = await requestEligibility(ids, period, currency);
-            if (generation !== eligibilityGeneration) return;
+            if (next === null || generation !== eligibilityGeneration) return;
             verdicts = next;
             eligibilityFailed = false;
         } catch (error) {
@@ -322,6 +359,8 @@
         const ids = selectionKey ? selectionKey.split(',').map(Number) : [];
         const period = {start: dateStart, end: dateEnd};
         const currency = targetCurrency;
+        // Asked again after an accepted sync, like the catalogue's question (RN-03).
+        void pricesSyncedGeneration;
         const generation = ++selectionEligibilityGeneration;
         if (ids.length === 0 || !period.start) {
             selectionVerdicts = EMPTY_VERDICTS;
@@ -330,7 +369,7 @@
         const timer = setTimeout(async () => {
             try {
                 const next = await requestEligibility(ids, period, currency);
-                if (generation === selectionEligibilityGeneration) selectionVerdicts = next;
+                if (next !== null && generation === selectionEligibilityGeneration) selectionVerdicts = next;
             } catch (error) {
                 if (generation !== selectionEligibilityGeneration) return;
                 console.error('[Risk] Eligibility of the selection unavailable:', error);
@@ -691,8 +730,6 @@
         {action: 'none', icon: Square, key: 'selectNone'},
         {action: 'invert', icon: FlipHorizontal, key: 'invert'},
     ];
-
-    const QUICK_BUTTON = 'inline-flex items-center gap-1.5 rounded-lg border border-lf-subtle px-2.5 py-1 text-xs font-medium text-lf-secondary hover:bg-lf-hover disabled:opacity-40';
 </script>
 
 {#snippet chip(asset: AssetOption, verdict: EligibilityView | undefined)}
@@ -707,18 +744,22 @@
         data-reasons={verdict?.codes.join(' ') ?? ''}
     >
         {#snippet trailing()}
-            <button
-                class="rounded-full p-0.5 hover:bg-lf-hover"
+            <Button
+                label={$t('common.remove')}
+                icon={X}
+                display="icon"
+                variant="ghost"
+                tint="current"
+                size="xs"
+                dense
+                pill
                 onclick={(event) => {
                     // Removing is not asking why: the click must not also pin the chip's tooltip.
                     event.stopPropagation();
                     removeAsset(asset.id);
                 }}
-                aria-label={$t('common.remove')}
                 data-testid="risk-remove-asset-{asset.id}"
-            >
-                <X size={11} />
-            </button>
+            />
         {/snippet}
     </AssetChip>
 {/snippet}
@@ -732,22 +773,21 @@
             <div class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-lf-warning-line bg-lf-warning-soft px-3 py-2 text-xs text-lf-warning-on-soft" data-testid="risk-fit-period-banner" data-recoverable={fitOffer.recoverable.length}>
                 <AlertTriangle size={14} class="shrink-0" />
                 <span class="min-w-0 flex-1">{$t('risk.assetSet.fitPeriod.banner', {values: {count: fitOffer.recoverable.length}})}</span>
-                <Tooltip text={$t('risk.assetSet.fitPeriod.hint', {values: {names: fitNames}})} position="bottom" maxWidth="360px" interactiveChild>
-                    <button
-                        type="button"
-                        class="rounded-md border border-lf-warning-line bg-lf-card px-2.5 py-1 font-medium text-lf-warning-on-soft hover:bg-lf-warning-soft"
-                        onclick={(event) => {
-                            // Not up to the Tooltip wrapper: its click would pin the hint over the page.
-                            event.stopPropagation();
-                            if (fitOffer) onfitperiod?.(fitOffer.range);
-                        }}
-                        data-testid="risk-fit-period-button"
-                        data-start={fitOffer.range.start}
-                        data-end={fitOffer.range.end}
-                    >
-                        {$t('risk.assetSet.fitPeriod.button', {values: {start: fitDay(fitOffer.range.start), end: fitDay(fitOffer.range.end)}})}
-                    </button>
-                </Tooltip>
+                <!-- 85 BTN: the hint is the button's help (rest, long press, focus); no Tooltip around it. -->
+                <Button
+                    label={$t('risk.assetSet.fitPeriod.button', {values: {start: fitDay(fitOffer.range.start), end: fitDay(fitOffer.range.end)}})}
+                    help={$t('risk.assetSet.fitPeriod.hint', {values: {names: fitNames}})}
+                    variant="chip"
+                    tone="warning"
+                    size="sm"
+                    compact
+                    onclick={() => {
+                        if (fitOffer) onfitperiod?.(fitOffer.range);
+                    }}
+                    data-testid="risk-fit-period-button"
+                    data-start={fitOffer.range.start}
+                    data-end={fitOffer.range.end}
+                />
             </div>
         {/if}
         <!-- Row 1 — what goes on the table: three quick actions and the holdings command, then
@@ -757,40 +797,40 @@
         <div class="flex flex-wrap items-center gap-2">
             <div class="flex flex-wrap items-center gap-2" data-testid="risk-asset-set-bulk-actions">
                 {#each BULK_ACTIONS as { action, icon: Icon, key } (action)}
-                    <button type="button" class={QUICK_BUTTON} onclick={() => runBulkAction(action)} disabled={assets.length === 0 || (action === 'all' && atCapacity) || (action === 'none' && selectedAssetIds.length === 0)} data-testid="risk-bulk-{action}">
-                        <Icon size={13} />
-                        {$t(`risk.assetSet.bulk.${key}`)}
-                    </button>
+                    <Button label={$t(`risk.assetSet.bulk.${key}`)} icon={Icon} size="sm" compact onclick={() => runBulkAction(action)} disabled={assets.length === 0 || (action === 'all' && atCapacity) || (action === 'none' && selectedAssetIds.length === 0)} data-testid="risk-bulk-{action}" />
                 {/each}
 
                 <SelectPopover bind:open={presetOpen} testId="risk-broker-filter-dropdown" panelClass="w-64">
                     {#snippet trigger({open, toggle})}
-                        <button type="button" class={QUICK_BUTTON} aria-expanded={open} onclick={toggle} disabled={brokerAssetsLoading} data-testid="risk-broker-filter-button">
-                            {#if brokerAssetsLoading}
-                                <RefreshCw size={13} class="animate-spin text-lf-link" data-testid="risk-broker-filter-loading" />
-                            {:else}
-                                <Briefcase size={13} />
-                            {/if}
-                            {$t('risk.assetSet.bulk.mine')}
-                            <ChevronDown size={12} class="transition-transform {open ? 'rotate-180' : ''}" />
-                        </button>
+                        <!-- The spinner keeps its own test id (`leading`): the specs wait on it. -->
+                        <Button label={$t('risk.assetSet.bulk.mine')} size="sm" compact expanded={open} onclick={toggle} disabled={brokerAssetsLoading} data-testid="risk-broker-filter-button">
+                            {#snippet leading()}
+                                {#if brokerAssetsLoading}
+                                    <RefreshCw size={14} class="animate-spin text-lf-link" data-testid="risk-broker-filter-loading" />
+                                {:else}
+                                    <Briefcase size={14} />
+                                {/if}
+                            {/snippet}
+                        </Button>
                     {/snippet}
                     {#snippet children()}
                         <p class="border-b border-lf-subtle px-3 py-2 text-[11px] leading-snug text-lf-muted">{$t('risk.assetSet.preset.hint')}</p>
                         <div class="p-1">
-                            <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] font-medium text-lf-secondary hover:bg-lf-hover" onclick={() => choosePreset(null)} data-testid="risk-broker-option-mine">
-                                <span class="flex h-6 w-6 shrink-0 items-center justify-center"><Wallet size={15} class="text-lf-link" /></span>
-                                {$t('risk.assetSet.preset.allMine')}
-                            </button>
+                            <Button label={$t('risk.assetSet.preset.allMine')} variant="ghost-strong" size="sm" spread class="w-full" onclick={() => choosePreset(null)} data-testid="risk-broker-option-mine">
+                                {#snippet leading()}
+                                    <span class="flex h-6 w-6 shrink-0 items-center justify-center"><Wallet size={15} class="text-lf-link" /></span>
+                                {/snippet}
+                            </Button>
                         </div>
                         {#if brokers.length > 0}
                             <p class="border-t border-lf-subtle px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-lf-muted">{$t('risk.assetSet.preset.byBroker')}</p>
                             <div class="max-h-60 overflow-y-auto p-1 pt-0">
                                 {#each brokers as broker (broker.id)}
-                                    <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-lf-secondary hover:bg-lf-hover" onclick={() => choosePreset(broker.id)} data-testid="risk-broker-option-{broker.id}">
-                                        <BrokerIcon brokerId={broker.id} iconUrl={broker.icon_url ?? null} portalUrl={broker.portal_url ?? null} pluginCode={broker.default_import_plugin ?? null} altText={broker.name} size="sm" />
-                                        <span class="min-w-0 flex-1 truncate">{broker.name}</span>
-                                    </button>
+                                    <Button label={broker.name} variant="ghost-strong" size="sm" spread truncate class="w-full" onclick={() => choosePreset(broker.id)} data-testid="risk-broker-option-{broker.id}">
+                                        {#snippet leading()}
+                                            <BrokerIcon brokerId={broker.id} iconUrl={broker.icon_url ?? null} portalUrl={broker.portal_url ?? null} pluginCode={broker.default_import_plugin ?? null} altText={broker.name} size="sm" />
+                                        {/snippet}
+                                    </Button>
                                 {/each}
                             </div>
                         {/if}
@@ -803,6 +843,7 @@
                     {$t('risk.assetSet.selectedCount', {values: {selected: analysedIds.length, total: candidates.length}})}
                 </span>
             </Tooltip>
+            <DocsLink path="user/assets/correlation/" label={$t('risk.docsHelp.assetSet')} icon="book" size={16} testId="risk-asset-set-docs" />
         </div>
 
         {#if brokerLoadFailed}
@@ -844,18 +885,23 @@
          on the Dashboard (the developer's review, 06/10). Only «What did each of these pay?»
          uses the benchmark, for beta, correlation and its dot. The help stays beside it. -->
     {#snippet benchmarkPicker()}
-        <div class="mb-4 flex flex-wrap items-center gap-2" data-testid="risk-asset-set-benchmark-row">
-            <span class="shrink-0 text-xs text-lf-muted">{$t('risk.levels.l3.benchmark')}</span>
-            <Tooltip text={$t('risk.assetSet.benchmark.help')} position="bottom" maxWidth="320px">
-                <span class="inline-flex text-lf-muted" data-testid="risk-asset-set-benchmark-help"><Info size={14} aria-hidden="true" /></span>
-            </Tooltip>
-            <div class="min-w-0 max-w-xs flex-1">
-                <BenchmarkSelect bind:value={benchmarkValue} bind:state={benchmarkState} verdicts={eligibilityView} boxClass="w-full" testid="risk-asset-set-benchmark" />
+        <div class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2" data-testid="risk-asset-set-benchmark-row">
+            <!-- TL-E: on a phone the label and its help on the left, the picker at the row's right edge, as on the Dashboard. -->
+            <div class="flex w-full min-w-0 items-center justify-between gap-2 sm:w-auto sm:justify-start">
+                <!-- R1 (85 BTN-9): the words explain themselves; the help's test id moves to them. -->
+                <ExplainLabel class="shrink-0 text-xs text-lf-muted" text={$t('risk.levels.l3.benchmark')} help={$t('risk.assetSet.benchmark.help')} tipPosition="bottom" testId="risk-asset-set-benchmark-help" />
+                <div class="min-w-0 w-64 max-w-full">
+                    <BenchmarkSelect bind:value={benchmarkValue} bind:state={benchmarkState} verdicts={eligibilityView} boxClass="w-full" testid="risk-asset-set-benchmark" />
+                </div>
             </div>
+            <!-- The rate sits beside the reference it is read with (81 U25), as in L3 of Dashboard and Broker. -->
+            <RiskFreeRateField class="" />
         </div>
     {/snippet}
 
-    {#if analysedIds.length > 0}
+    {#if analysedIds.length > 0 && eligibilityKnown}
+        <!-- The period and the currency the sections below are measured on (RN-11): the line the levels' header uses. -->
+        <RiskPeriodLine {dateStart} {dateEnd} currency={targetCurrency} />
         <DataQualityBanner issues={qualityIssues} mode="grouped" onaction={(action, target) => handleQualityAction(action, target)} />
         <RiskPartialNotice partial={notice.partial} reasons={notice.reasons} />
         <AssetSetCorrelationSection bind:this={correlationSection} assetIds={analysedIds} assetLabels={selectionLabels} assetTypes={selectionTypes} {dateStart} {dateEnd} {targetCurrency} refreshVersion={syncGeneration} />
@@ -875,6 +921,10 @@
         <AssetSetReplaySection bind:this={replaySection} assetIds={analysedIds} assetLabels={selectionLabels} {dateStart} {dateEnd} {targetCurrency} refreshVersion={syncGeneration} />
     {:else if seeding}
         <div class="rounded-xl border border-lf-subtle bg-lf-card p-8 text-center" data-testid="risk-asset-set-seeding">
+            <RefreshCw size={20} class="mx-auto animate-spin text-lf-link" />
+        </div>
+    {:else if analysedIds.length > 0}
+        <div class="rounded-xl border border-lf-subtle bg-lf-card p-8 text-center" data-testid="risk-asset-set-eligibility-pending">
             <RefreshCw size={20} class="mx-auto animate-spin text-lf-link" />
         </div>
     {:else}

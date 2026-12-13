@@ -99,7 +99,7 @@ def utils_container_registry(verbose: bool = False, test_names: list = None) -> 
 def utils_served_content_types(verbose: bool = False, test_names: list = None) -> bool:
     """Test that uploaded content reaches the browser only as types that cannot run."""
     print_section("Utils: Served Content Types")
-    print_info("Testing: backend/app/api/v1/uploads.py (serve_file text preview), backend/app/api/v1/brokers.py (download_file)")
+    print_info("Testing: backend/app/api/v1/uploads.py (serve_file text preview), backend/app/api/v1/brokers/files.py (download_file)")
     print_info("Tests: text preview always text/plain with nosniff; broker reports inline only for safe types with download=false, attachment otherwise; nosniff on every report")
     cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_served_content_types.py", test_names)
     return run_command(cmd, "Served content type tests", verbose=verbose)
@@ -168,6 +168,15 @@ def utils_cooldown(verbose: bool = False, test_names: list = None) -> bool:
     return run_command(cmd, "Cooldown tests", verbose=verbose)
 
 
+def utils_pacing(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the minimum interval between two calls per key, which every enricher keeps at module level (plan 68, C5)."""
+    print_section("Utils: Pacing")
+    print_info("Testing: backend/app/utils/runtime/pacing.py")
+    print_info("Tests: first call free, a second inside the interval waits what is left, independent keys and pacers, threads spaced (fake clock, no sleeps)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_pacing.py", test_names)
+    return run_command(cmd, "Pacing tests", verbose=verbose)
+
+
 def utils_provider_core_cache(verbose: bool = False, test_names: list = None) -> bool:
     """Test provider core cache & thread isolation infrastructure."""
     print_section("Utils: Provider Core Cache & Thread Isolation")
@@ -208,7 +217,7 @@ def utils_js_cache_fail_loud(verbose: bool = False, test_names: list = None) -> 
     """Test update_js_cache fail-loud contract (I1)."""
     print_section("Utils: JS Cache Fail-Loud")
     print_info("Testing: scripts/update_js_cache.py")
-    print_info("Tests: hard failure (no cache) vs soft keep (cached), partial font subsets, exit codes")
+    print_info("Tests: hard failure (no cache) vs soft keep (cached), partial font subsets, exit codes, the 'LF Emoji' subset (range, used emoji, pinned source, rebuild on change), --only")
     cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_update_js_cache.py", test_names)
     return run_command(cmd, "JS cache fail-loud tests", verbose=verbose)
 
@@ -249,6 +258,51 @@ def utils_gallery_webp(verbose: bool = False, test_names: list = None) -> bool:
     return run_command(cmd, "Gallery WebP tests", verbose=verbose)
 
 
+def utils_png_to_webp(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the Docker stage that turns the default avatars into WebP (lane 84)."""
+    print_section("Utils: PNG to WebP (Docker avatars stage)")
+    print_info("Testing: scripts/docker/png_to_webp.py")
+    print_info("Tests: PNG become WebP under the same names and are deleted, a broken PNG / empty or missing folder fails the build, alpha kept, run as a script")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_png_to_webp.py", test_names)
+    return run_command(cmd, "PNG to WebP tests", verbose=verbose)
+
+
+def utils_docs_minify_html(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the hook that removes Material's indentation from the built pages (lane 84-C)."""
+    print_section("Utils: Docs minify HTML")
+    print_info("Testing: mkdocs_src/hooks/minify_html.py, and a sample of the built site (when there is one)")
+    print_info("Tests: the same DOM before and after, pre/code/kbd/textarea/script/style and the inside of a tag untouched, idempotent, not run for serve or in the nested language build")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_docs_minify_html.py", test_names)
+    return run_command(cmd, "Docs minify HTML tests", verbose=verbose)
+
+
+def utils_docs_developer_english_only(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the hook that builds the developer manual once, in English (lane 84-E)."""
+    print_section("Utils: Docs developer English only")
+    print_info("Testing: mkdocs_src/hooks/developer_english_only.py, and a copy of a few real pages (when the site is built)")
+    print_info("Tests: copies become redirects, links go to the English pages, sitemap and hreflang stop naming them, a translated page stays, idempotent")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_docs_developer_english_only.py", test_names)
+    return run_command(cmd, "Docs developer English only tests", verbose=verbose)
+
+
+def utils_docs_shared_nav(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the hook that writes the documentation menu once per language (lane 84-D)."""
+    print_section("Utils: Docs shared navigation")
+    print_info("Testing: mkdocs_src/hooks/shared_nav.py, docs/javascripts/nav-enhance.js (its contract), and a copy of real pages (when the site is built)")
+    print_info("Tests: Material's pruning rule, the shared menu with paths from the root, the round trip gives every page the menu it had, 404 and serve untouched")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_docs_shared_nav.py", test_names)
+    return run_command(cmd, "Docs shared navigation tests", verbose=verbose)
+
+
+def utils_docs_absolute_hreflang(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the hook that makes the hreflang alternates of the documentation absolute and keeps the site path (lane 84, DW-2)."""
+    print_section("Utils: Docs absolute hreflang")
+    print_info("Testing: mkdocs_src/hooks/absolute_hreflang.py, and the alternates of the built site (when it is built)")
+    print_info("Tests: a relative alternate is resolved from its page and keeps /LibreFolio/, absolute and root-relative ones stay, the other links are not touched, no site_url leaves the page, every alternate of the built site is under the site address")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_docs_absolute_hreflang.py", test_names)
+    return run_command(cmd, "Docs absolute hreflang tests", verbose=verbose)
+
+
 def utils_docs_mermaid_colours(verbose: bool = False, test_names: list = None) -> bool:
     """Test that a Mermaid node with its own fill also sets its text colour (E9C)."""
     print_section("Utils: Docs Mermaid Colours")
@@ -285,6 +339,22 @@ def utils_dev_cli_docker(verbose: bool = False, test_names: list = None) -> bool
     return run_command(cmd, "dev.py docker tests", verbose=verbose)
 
 
+def utils_dev_cli_node_heap(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that dev.py's frontend jobs get Node's heap raised (svelte-check, the builds, check)."""
+    print_section("Utils: dev.py frontend jobs and Node's heap")
+    print_info("Testing: scripts/cli_base.py node_heap_env, NODE_HEAP_MB; dev.py cmd_fe_build, cmd_fe_check")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_dev_cli_node_heap.py", test_names)
+    return run_command(cmd, "dev.py node heap tests", verbose=verbose)
+
+
+def utils_dev_cli_build_typecheck(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a plain frontend build type-checks the app's code only, and a debug or CI build the whole project (SC-1)."""
+    print_section("Utils: dev.py frontend build and its type check")
+    print_info("Testing: dev.py cmd_fe_build, build_typecheck_tsconfig; frontend/tsconfig.app.json; package.json check")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_dev_cli_build_typecheck.py", test_names)
+    return run_command(cmd, "dev.py build type check tests", verbose=verbose)
+
+
 def utils_gate_i18n_usage(verbose: bool = False, test_names: list = None) -> bool:
     """Test the i18n three-verdict classifier (used / not verified / dead)."""
     print_section("Utils: i18n Usage Gate")
@@ -306,8 +376,8 @@ def utils_gate_i18n_catalog(verbose: bool = False, test_names: list = None) -> b
 def utils_gate_plugin_layout(verbose: bool = False, test_names: list = None) -> bool:
     """Test the plugin layout gate: every first-party plugin is a folder, reached through its plugin module."""
     print_section("Utils: Plugin Layout Gate")
-    print_info("Testing: backend/app/services/{brim_providers,asset_source_providers,fx_providers,risk_plugins,signal_plugins,tool_plugins}/, imports and strings of backend/app, backend/test_scripts, scripts, dev.py")
-    print_info("Tests: <name>/__init__.py (docstring only) + <name>/plugin.py, no single-module plugin, no import or string reaching a plugin package instead of its plugin module")
+    print_info("Testing: backend/app/services/{brim_providers,asset_source_providers,fx_providers,risk_plugins,signal_plugins,tool_plugins,enricher_providers}/, imports and strings of backend/app, backend/test_scripts, scripts, dev.py")
+    print_info("Tests: <name>/__init__.py (docstring only) + <name>/plugin.py, no single-module plugin, no import or string reaching a plugin package instead of its plugin module, no plugin importing another plugin of any family")
     cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_plugin_layout_gate.py", test_names)
     return run_command(cmd, "Plugin layout gate tests", verbose=verbose)
 
@@ -315,7 +385,7 @@ def utils_gate_plugin_layout(verbose: bool = False, test_names: list = None) -> 
 def utils_gate_plugin_i18n_ownership(verbose: bool = False, test_names: list = None) -> bool:
     """Test the plugin i18n ownership gate: each plugin's keys live in its own i18n/ fragment."""
     print_section("Utils: Plugin i18n Ownership Gate")
-    print_info("Testing: the spaces and keys the BRIM, asset, FX, signal, risk and tool registries publish, against the catalogue sources scripts/i18n_catalog.py reads")
+    print_info("Testing: the spaces and keys the BRIM, asset, FX, signal, risk, tool and enricher registries publish, against the catalogue sources scripts/i18n_catalog.py reads")
     print_info("Tests: R1 fragment keys in their plugin's space, R2 declared keys of an exclusive space in its fragment, R3 no fragment key in another plugin's space or declared by another plugin, R4 every key under an exclusive space in its fragment (tools aside)")
     cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_plugin_i18n_ownership_gate.py", test_names)
     return run_command(cmd, "Plugin i18n ownership gate tests", verbose=verbose)
@@ -324,7 +394,7 @@ def utils_gate_plugin_i18n_ownership(verbose: bool = False, test_names: list = N
 def utils_gate_event_loop_io(verbose: bool = False, test_names: list = None) -> bool:
     """Test the event-loop gate: no API async handler calls a synchronous BRIM file-store function directly."""
     print_section("Utils: Event Loop BRIM I/O Gate")
-    print_info("Testing: backend/app/api/v1/**/*.py against the synchronous functions of backend/app/services/brim/brim_provider.py")
+    print_info("Testing: backend/app/api/v1/**/*.py against the synchronous functions of backend/app/services/brim/ (storage, combined_files, parsing, candidates, duplicates)")
     print_info("Tests: a direct call in an async def is flagged; asyncio.to_thread(fn, ...), nested def/lambda bodies, awaited coroutines and sync handlers are not; every import form is followed; the scan reaches the store's importers")
     cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_event_loop_brim_io_gate.py", test_names)
     return run_command(cmd, "Event loop BRIM I/O gate tests", verbose=verbose)
@@ -445,12 +515,21 @@ def utils_dev_designer_lab_banner(verbose: bool = False, test_names: list = None
 
 
 def utils_coverage_combine(verbose: bool = False, test_names: list = None) -> bool:
-    """Test that coverage parts renamed or landing late are still combined, that run directories never pile up, that an empty finished part is dropped, and that a failed combine is a red pass."""
+    """Test that coverage parts renamed or landing late are still combined, that run directories never pile up, that an empty finished part and an abandoned 0-byte part are dropped, and that a failed combine is a red pass."""
     print_section("Utils: Coverage Combine")
     print_info("Testing: scripts/test_runner/_coverage.py (combine_coverage_dir, _finalize_coverage), _executor.py (combine_coverage), _cli.py (parallel pass verdict), _suites.py (_clean_coverage_dirs)")
-    print_info("Tests: part renamed while coverage starts, part landing after coverage's listing, shared-backend parts in the cwd, failed combine turns the pass red, run directories, --cov-clean-backend on parts/, empty finished parts")
+    print_info("Tests: part renamed while coverage starts, part landing after coverage's listing, shared-backend parts in the cwd, failed combine turns the pass red, run directories, --cov-clean-backend on parts/, empty finished parts, abandoned 0-byte parts")
     cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_coverage_combine.py", test_names)
     return run_command(cmd, "Coverage combine tests", verbose=verbose)
+
+
+def utils_coverage_quotable(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the runner's quotable-coverage plumbing, step by step (release 1.4, project 71, block 3)."""
+    print_section("Utils: Coverage Quotable")
+    print_info("Testing: scripts/test_runner/_cli.py (_finish_coverage, _add_run_flags, _prepare_args)")
+    print_info("Tests: both entries of the runner finish coverage through one function, the run flags are registered once for both parsers, the arguments are prepared first")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_coverage_quotable.py", test_names)
+    return run_command(cmd, "Coverage quotable tests", verbose=verbose)
 
 
 def utils_translation_code_blocks(verbose: bool = False, test_names: list = None) -> bool:
@@ -505,6 +584,15 @@ def utils_docs_theme_tokens(verbose: bool = False, test_names: list = None) -> b
     print_info("Tests: the derived roles are declared under the docs' dark scheme too, the dark block still follows them, a moved derived block stops the build")
     cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_docs_theme_tokens.py", test_names)
     return run_command(cmd, "Docs theme tokens tests", verbose=verbose)
+
+
+def utils_docs_flags_font(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the MkDocs hook that publishes the app's 'LF Flags' and 'LF Emoji' faces and their two fonts to the docs site."""
+    print_section("Utils: Docs Flags Font")
+    print_info("Testing: mkdocs_src/hooks/lf_flags_font.py (transform, on_pre_build) on frontend/static/lf-flags.css, and the site's font stacks")
+    print_info("Tests: both font urls made relative, both fonts copied as they are, a missing or wrong font stops the build, a second build rewrites nothing, dev.py refreshes the emoji font, mkdocs.yml/.gitignore wiring, no emoji font or Google Fonts")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_docs_flags_font.py", test_names)
+    return run_command(cmd, "Docs flags font tests", verbose=verbose)
 
 
 def utils_docs_search_split(verbose: bool = False, test_names: list = None) -> bool:
@@ -694,6 +782,15 @@ Tests for utility modules and helper functions:
     )
     add_test(
         cat,
+        "pacing",
+        utils_pacing,
+        name="Pacing",
+        desc="Pacer (plan 68, C5): at least interval_seconds between two calls of one key, counted by SlidingWindowLimiter(1, interval): the first call of a key does not wait, a second inside the interval waits what is left, one after it does not; independent keys; two pacers never wait for each other; threads calling at once are spaced by the interval; the interval must be positive",
+        # PURE: no lane DB, no server, no environment read; an injected fake clock and sleep, threads of its own, no real waiting.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "container-registry",
         utils_container_registry,
         name="Container Registry",
@@ -747,6 +844,51 @@ Tests for utility modules and helper functions:
     )
     add_test(
         cat,
+        "png-to-webp",
+        utils_png_to_webp,
+        name="PNG to WebP (Docker avatars)",
+        desc="scripts/docker/png_to_webp.py, run by the avatars-webp stage of the Dockerfile: the default avatars become WebP (quality 85) under the same names and the PNG are deleted so none reaches the image; a broken PNG, an empty folder or a missing folder fails the build; the repository keeps the full-size PNG",
+        # Throwaway PNG folders in tmp_path, Pillow only: no DB, no server, no network, no repo writes.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "docs-minify-html",
+        utils_docs_minify_html,
+        name="Docs minify HTML",
+        desc="mkdocs_src/hooks/minify_html.py: after the build every page loses Material's indentation and blank lines (387 → 242 MB of HTML) and keeps the same DOM; whitespace stays inside pre, code, kbd, textarea, script, style and inside a tag; idempotent; skipped for serve and for the nested per-language build; a sample of the built site (when there is one) is the same DOM",
+        # Strings and files in tmp_path, the built site read only: no DB, no server, no network, no repo writes.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "docs-developer-english-only",
+        utils_docs_developer_english_only,
+        name="Docs developer English only",
+        desc="mkdocs_src/hooks/developer_english_only.py: after the build the copies of the English-only developer manual under it/fr/es become redirect pages to the English page (113 MB of HTML saved), the links of the other pages lead straight to the English pages, sitemap.xml(.gz) and the hreflang alternates stop naming the copies; a page with a <name>.<lang>.md source stays; idempotent; skipped for serve and the nested per-language build",
+        # Trees in tmp_path and a copy of a few real pages (read only): no DB, no server, no network, no repo writes.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "docs-shared-nav",
+        utils_docs_shared_nav,
+        name="Docs shared navigation",
+        desc="mkdocs_src/hooks/shared_nav.py: after the build each page keeps the menu Material draws for a pruned navigation (the branch of the page whole, every other group one link to its first page) and the whole menu of the language is written once, javascripts/nav/nav.<lang>.<hash>.js, read by nav-enhance.js before Material starts; the round trip (the script's algorithm in Python, same keys) gives every page the menu it had, on a synthetic site and on a copy of real pages; a group the shared menu does not hold stays whole; 404.html and serve untouched; the menu comes before the code in the file; the hook is registered",
+        # Trees in tmp_path and a copy of a few real pages (read only): no DB, no server, no network, no repo writes.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "docs-absolute-hreflang",
+        utils_docs_absolute_hreflang,
+        name="Docs absolute hreflang",
+        desc="mkdocs_src/hooks/absolute_hreflang.py: the alternates Material writes are relative to their page (../it/user/ on user/) or start with a slash (the home pages); each becomes an absolute address resolved from its page, so the site's path (/LibreFolio/) is kept (resolved from site_url alone, ../it/user/ led to https://host/it/user/, outside the site, and the English alternate of every page led to the home); an already absolute one and a root-relative one stay; the order of the attributes does not matter and the canonical and RSS links are not touched; without a site_url the page is untouched; idempotent; on a built site every alternate of every page (404 aside) leads to a page of the site in the language it names and the English developer pages name no translation (needs a mkdocs build made after the fix: a site built before it is red by design)",
+        # Strings and the hook loaded by path; the built-site check only reads: no DB, no server, no network, no repo writes.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "docs-mermaid-colours",
         utils_docs_mermaid_colours,
         name="Docs Mermaid Colours",
@@ -776,6 +918,24 @@ Tests for utility modules and helper functions:
     )
     add_test(
         cat,
+        "dev-cli-node-heap",
+        utils_dev_cli_node_heap,
+        name="dev.py frontend jobs and Node's heap",
+        desc="svelte-check, the vite builds and front check run with NODE_OPTIONS --max-old-space-size=NODE_HEAP_MB unless the caller set a limit; the test runner reads the same constant",
+        # dev.py loaded in-process with its commands stood in for: no build, no Node, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "dev-cli-build-typecheck",
+        utils_dev_cli_build_typecheck,
+        name="dev.py frontend build and its type check",
+        desc="a plain front build runs svelte-check on tsconfig.app.json (the app without its tests); --debug, CI or GITHUB_ACTIONS and front check run it on the whole project; tsconfig.app.json is tsconfig.json less the test files",
+        # dev.py loaded in-process with its commands stood in for: no build, no Node, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "dev-cli-docker",
         utils_dev_cli_docker,
         name="dev.py docker commands and the image contract",
@@ -791,7 +951,7 @@ Tests for utility modules and helper functions:
         "js-cache-fail-loud",
         utils_js_cache_fail_loud,
         name="JS Cache Fail-Loud (I1)",
-        desc="update_js_cache: undownloadable+uncached resource or partial font subsets → hard failure → exit 1; cached copy → exit 0; consumer-scoped narrowing (a docs-only asset does not fail a frontend build, an unknown attribution still does); js companions (MathJax fonts): names from the cached script, fetched beside the CDN URL even when the script is up to date, refreshed on script change, --force or a missing record; a missing file with no cached copy → hard failure; only pattern-matching stale files removed; Mermaid pinned (exact version, sha256: a body with another hash is refused, nothing replaced, hard failure of the docs build; entries without sha256 unchanged) and served locally (overrides/main.html writes the vendored copy then mermaid-early.js before Material's bundle, early script pinned to the same version, a classic script whose only dynamic import is the ELK layout, no mermaid.mjs, not in extra_javascript; the ELK layout of Mermaid vendored from the npm tarball of an exact version compatible with Mermaid 11, served only if its SRI hash is the pinned one, only the minified ESM build written, stale files removed, registered by the early script before Mermaid draws) (H6-3, M-22, E9C); the diagram zoom (diagram-zoom.js: classic script with no import, fetch or address, no word of the private repository, opens the shadow roots with mode open, four languages; overrides/main.html writes its stylesheet and script in the same mermaid condition as mermaid-early.js; neither listed in extra_javascript nor extra_css) (H6-4)",
+        desc="update_js_cache: undownloadable+uncached resource or partial font subsets → hard failure → exit 1; cached copy → exit 0; consumer-scoped narrowing (a docs-only asset does not fail a frontend build, an unknown attribution still does); js companions (MathJax fonts): names from the cached script, fetched beside the CDN URL even when the script is up to date, refreshed on script change, --force or a missing record; a missing file with no cached copy → hard failure; only pattern-matching stale files removed; Mermaid pinned (exact version, sha256: a body with another hash is refused, nothing replaced, hard failure of the docs build; entries without sha256 unchanged) and served locally (overrides/main.html writes the vendored copy then mermaid-early.js before Material's bundle, early script pinned to the same version, a classic script whose only dynamic import is the ELK layout, no mermaid.mjs, not in extra_javascript; the ELK layout of Mermaid vendored from the npm tarball of an exact version compatible with Mermaid 11, served only if its SRI hash is the pinned one, only the minified ESM build written, stale files removed, registered by the early script before Mermaid draws) (H6-3, M-22, E9C); the diagram zoom (diagram-zoom.js: classic script with no import, fetch or address, no word of the private repository, opens the shadow roots with mode open, four languages; overrides/main.html writes its stylesheet and script in the same mermaid condition as mermaid-early.js; neither listed in extra_javascript nor extra_css) (H6-4); the 'LF Emoji' subset (emoji-subset): the face's unicode-range read from lf-flags.css holds no digit, #, *, (c), (r), (tm), arrow, shape or flag; the used emoji collected from app, plugins, offline page, guide and changelogs (tests, node_modules, vendor skipped); built from the pinned source (sha256) only when the set changes, nothing downloaded otherwise; a mismatching or failed download keeps a cached file, and with none is a hard failure of the frontend; --only checks just the named resources",
         # tmp_path + monkeypatched network only: no DB, no server, no repo writes.
         isolation="pure",
     )
@@ -841,7 +1001,7 @@ Tests for utility modules and helper functions:
         "gate-plugin-layout",
         utils_gate_plugin_layout,
         name="Plugin Layout Gate",
-        desc="Every first-party plugin is a folder <family>/<name>/ holding __init__.py (its docstring and nothing else) and plugin.py, in the six families the app's registries declare (brim, asset, FX, risk, signal, tool), plugin being the module discovery loads; no family keeps a plugin as a single module and none is empty; no import in backend/app, backend/test_scripts, scripts or dev.py reaches a plugin's package instead of its plugin module or a _helper beside it, relative and lazy imports included, and no string names one (patch targets, logger names, __module__)",
+        desc="Every first-party plugin is a folder <family>/<name>/ holding __init__.py (its docstring and nothing else) and plugin.py, in the seven families the app's registries declare (brim, asset, FX, risk, signal, tool, enricher), plugin being the module discovery loads; no family keeps a plugin as a single module and none is empty; no import in backend/app, backend/test_scripts, scripts or dev.py reaches a plugin's package instead of its plugin module or a _helper beside it, relative and lazy imports included, and no string names one (patch targets, logger names, __module__); no plugin imports another plugin of any family (its own folder, its family's root _helpers, the core and libraries only)",
         # ast and filesystem reads of the repository's sources, never imported; the control
         # cases build their trees under tmp_path. No DB, no server, no network, no writes
         # outside tmp_path.
@@ -861,7 +1021,7 @@ Tests for utility modules and helper functions:
         "gate-event-loop-io",
         utils_gate_event_loop_io,
         name="Event Loop BRIM I/O Gate",
-        desc="No async def under backend/app/api/v1 calls a synchronous function of backend/app/services/brim/brim_provider.py (its top-level defs and their aliases) directly: such I/O runs on the event loop and must go through await asyncio.to_thread(fn, ...); a reference handed to to_thread, the body of a nested def or lambda, an awaited coroutine of the module and a sync handler are allowed; every import form is followed (from-import, import as, plain, relative, lazy, a function imported by name); the detector is proven both ways on in-memory sources, and the scan must reach an API module that imports the store",
+        desc="No async def under backend/app/api/v1 calls a synchronous function of the BRIM store modules in backend/app/services/brim/ (its top-level defs and their aliases) directly: such I/O runs on the event loop and must go through await asyncio.to_thread(fn, ...); a reference handed to to_thread, the body of a nested def or lambda, an awaited coroutine of the module and a sync handler are allowed; every import form is followed (from-import, import as, plain, relative, lazy, a function imported by name); the detector is proven both ways on in-memory sources, and the scan must reach an API module that imports the store",
         # ast and filesystem reads of the repository's sources, never imported; the control
         # cases are in-memory strings. No DB, no server, no network, no writes.
         isolation="pure",
@@ -930,7 +1090,7 @@ Tests for utility modules and helper functions:
         "test-server-preparation",
         utils_test_server_preparation,
         name="Test Server Preparation",
-        desc="dev.py server --build-only runs exactly the server's pre-bind steps in today's order and mode (the frontend in debug under --test, through cmd_fe_build with --rebuild, then MkDocs, then the non-strict JS cache) and returns their exit code without checking the port, running a command or exec'ing uvicorn, and the runner's prerequisites command is such a run; front build and api client check frontend/node_modules/.bin first (openapi-zod-client, svelte-check, vite; the API client only its generator, symlinks or shim files) and exit 1 naming the missing tools and npm ci before any npm or npx call; SharedTestServer.start() checks the port, then runs python -u dev.py server --test --build-only in the foreground with its output visible and in order on a pipe (its own stdout and stderr flushed right after its info line) and the runner's environment, never the coverage wiring the server gets, and only then spawns the backend and starts STARTUP_TIMEOUT: a build longer than the timeout still starts, a failed build (False, or an exit code it names) spawns nothing, an occupied port builds nothing; mkdocs gallery runs the same step after its database step and port check and before Playwright, with Playwright's environment (LF_APP_VERSION and --test-port included), exits 1 when it fails, and --list builds nothing; without --workers the gallery runs 60% of the CPUs (rounded, the count read at each call) as browser workers, at least one (an explicit --workers wins), and sizes its server from them; the shared backend's stdout and stderr go to one file, shared-backend.log in the run's --log-dir (DEVNULL as before without one, the terminal under verbose), stderr merged, PYTHONUNBUFFERED=1, the runner's handle closed after the spawn, emptied by the instance's first start and appended to by a restart; a start that fails (an exit during startup, or STARTUP_TIMEOUT) prints the path and the last 30 lines that start wrote, read from at most the last 64 KiB, or (no output); log_tail() returns whole lines after an offset; a real one-line child started through exec_unmasked.py proves its stderr lands in the file",
+        desc="dev.py server --build-only runs exactly the server's pre-bind steps in today's order and mode (the frontend in debug under --test, through cmd_fe_build with --rebuild, then MkDocs, then the non-strict JS cache) and returns their exit code without checking the port, running a command or exec'ing uvicorn, and the runner's prerequisites command is such a run; front build and api client check frontend/node_modules/.bin first (openapi-zod-client, svelte-check, vite; the API client only its generator, symlinks or shim files) and exit 1 naming the missing tools and npm ci before any npm or npx call; SharedTestServer.start() checks the port, then runs python -u dev.py server --test --build-only in the foreground with its output visible and in order on a pipe (its own stdout and stderr flushed right after its info line) and the runner's environment, never the coverage wiring the server gets, and only then spawns the backend and starts STARTUP_TIMEOUT: a build longer than the timeout still starts, a failed build (False, or an exit code it names) spawns nothing, an occupied port builds nothing; a run with a server makes its one frontend build first in _run_passes (ensure_run_build), before the exclusive setups, the shared backend and any pass, of the kind it needs (instrumented, COVERAGE_INSTRUMENT=1, under JS coverage; debug otherwise), replaces a build of the other kind left by an earlier run, and its categories (each a new setup scope) build nothing; a failed build ends the run there with rc 1, and a run without a server (services, db, utils) builds no frontend; mkdocs gallery runs the same step after its database step and port check and before Playwright, with Playwright's environment (LF_APP_VERSION and --test-port included), exits 1 when it fails, and --list builds nothing; without --workers the gallery runs 60% of the CPUs (rounded, the count read at each call) as browser workers, at least one (an explicit --workers wins), and sizes its server from them; the shared backend's stdout and stderr go to one file, shared-backend.log in the run's --log-dir (DEVNULL as before without one, the terminal under verbose), stderr merged, PYTHONUNBUFFERED=1, the runner's handle closed after the spawn, emptied by the instance's first start and appended to by a restart; a start that fails (an exit during startup, or STARTUP_TIMEOUT) prints the path and the last 30 lines that start wrote, read from at most the last 64 KiB, or (no output); log_tail() returns whole lines after an offset; a real one-line child started through exec_unmasked.py proves its stderr lands in the file",
         # Fakes only, but for one case: the seams of dev.py and _server.py monkeypatched, every real process and
         # signal forbidden, node_modules/.bin layouts under tmp_path; --list reads frontend/e2e/gallery.spec.ts.
         # The case (H-12) starts one one-line Python child through the real exec_unmasked.py: only that argv may
@@ -1006,6 +1166,15 @@ Tests for utility modules and helper functions:
     )
     add_test(
         cat,
+        "coverage-quotable",
+        utils_coverage_quotable,
+        name="Coverage Quotable",
+        desc="The runner's quotable-coverage plumbing (project 71, block 3), one class per step; step 3.1: both entries (dev.py test and python -m scripts.test_runner) finish coverage through one _finish_coverage(success) -> int that finalizes the Python and the JS coverage asked, even after a red, and returns the exit code; the run flags are registered once by _add_run_flags for both parsers, with the same destinations and defaults and the deprecated --cov-clean-frontend alias; _prepare_args(args) runs first in both entries and changes nothing yet",
+        # PURE: no DB, no server, no network, no subprocess: the runner's passes and finalizers are stood in for with monkeypatch; _cli.py is read as source text.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "translation-equivalence",
         utils_translation_equivalence,
         name="Translation Equivalence",
@@ -1052,6 +1221,16 @@ Tests for utility modules and helper functions:
         name="Docs Theme Tokens",
         desc="The lf_theme_tokens MkDocs hook publishes the app's colour roles to the docs site: the dark block keyed on Material's dark scheme, and the derived roles (--lf-link and the others that name another role) declared under that scheme too, so they follow it instead of keeping the light values computed on :root; the dark block still follows them; a token file whose derived block moved stops the build",
         # Reads frontend/src/lib/theme/tokens.css and transforms it in memory. No DB, no server, no network, no writes.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "docs-flags-font",
+        utils_docs_flags_font,
+        name="Docs Flags Font",
+        desc="The lf_flags_font MkDocs hook publishes the app's 'LF Flags' and 'LF Emoji' faces (frontend/static/lf-flags.css) and its own copies of their two fonts (the Noto flags subset, WOFF2; the emoji subset, WOFF) into the docs: each font address becomes relative (../fonts/…) with a banner first and nothing else changed, a face holding one zero or two times is refused; the fonts are copied byte for byte; a missing face, a missing font (the message names ./dev.py cache js) or a font of the wrong format stops the build and publishes nothing; a second build rewrites nothing (mkdocs serve does not loop); dev.py copy_docs_assets fills the whole cache when the flags are missing, else refreshes only lf-emoji; mkdocs.yml lists the hook and the face, .gitignore ignores the outputs; extra.css and the language selector name no emoji font and no Google Fonts, Material's stacks start with 'LF Flags', 'LF Emoji'",
+        # Hook path constants monkeypatched into tmp_path; reads the app face, mkdocs.yml, extra.css, the selector JS and
+        # git check-ignore. No DB, no server, no network, no writes outside tmp_path.
         isolation="pure",
     )
     add_test(

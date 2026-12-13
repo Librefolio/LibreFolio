@@ -12,15 +12,16 @@
 <script lang="ts">
     import {_} from '$lib/i18n';
     import {onMount, untrack} from 'svelte';
-    import {goto} from '$app/navigation';
-    import {ExternalLink, Layers} from 'lucide-svelte';
-    import type {ColumnDef, RowAction} from '$lib/components/table/types';
+    import {assetRowActions} from './assetActions';
+    import type {ColumnDef} from '$lib/components/table/types';
     import DataTable from '$lib/components/table/DataTable.svelte';
     import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
     import YieldOnCostCell from './YieldOnCostCell.svelte';
+    import TweenedCell from '$lib/components/table/TweenedCell.svelte';
     import {ensureAssetsLoaded, getAssetInfo} from '$lib/stores/reference/assetStore';
     import type {BrokerLike} from '$lib/utils/broker/brokerColors';
-    import {makePositionKey} from '$lib/utils/core/positionKey';
+    import {makePositionKey} from '$lib/features/dashboard/positionKey';
+    import BrokerBadgeStack from '$lib/components/ui/display/BrokerBadgeStack.svelte';
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import {priceFractionDigits} from '$lib/utils/core/formatFixed';
     import {maskableQuantity} from '$lib/utils/privacy/maskable';
@@ -40,6 +41,8 @@
         asset_type: string;
         broker_id?: number | (number | null)[] | null;
         broker_name?: string | (string | null)[] | null;
+        /** The brokers the row stands for (project 74): several for an asset summed over them («Globale»). */
+        broker_ids?: number[];
         quantity?: string | (string | null)[] | null;
         wac_per_unit?: string | (string | null)[] | null;
         current_price?: string | (string | null)[] | null;
@@ -86,6 +89,7 @@
         asset_type: string;
         broker_id?: number | null;
         broker_name?: string | null;
+        broker_ids?: number[];
     }
 
     interface Props {
@@ -120,6 +124,8 @@
         brokerId: number | null;
         brokerName: string;
         broker: BrokerLike | null;
+        /** «Globale» (project 74): the brokers of a row summed over several; one or none otherwise. */
+        brokers: BrokerLike[];
         currentValue: number | null;
         navWeight: number | null;
         unrealizedPnl: number | null;
@@ -160,22 +166,26 @@
         return tableRef;
     }
 
+    /**
+     * A figure that moves to its new value after a refresh (86 ANIM step 2, `TweenedCell`). Its colour and its sign follow
+     * the new value; a new display currency is another figure, so it jumps. Digits of one width (`tabular-nums`), so it does
+     * not shake while it moves.
+     */
+    function figureCell(value: number, format: (shown: number) => string, classes = '') {
+        return {type: 'custom' as const, component: TweenedCell, props: {value, format, jumpKey: displayCurrency, class: `tabular-nums ${classes}`}};
+    }
+
     function signedAmountCell(value: number | null) {
         if (value == null) return '—';
         const classes = value > 0 ? SIGN_TEXT.portfolio.gain : value < 0 ? SIGN_TEXT.portfolio.loss : SIGN_TEXT.portfolio.zero;
-        return {
-            type: 'html' as const,
-            html: `<span class="font-medium ${classes}">${escapeHtml(formatCurrencyAmountPlain(value, displayCurrency, {showSign: value !== 0}))}</span>`,
-        };
+        const showSign = value !== 0;
+        return figureCell(value, (shown) => formatCurrencyAmountPlain(shown, displayCurrency, {showSign}), `font-medium ${classes}`);
     }
 
     function percentChangeCell(value: number | null) {
         if (value == null) return '—';
         const classes = value >= 0 ? SIGN_TEXT.portfolio.gain : SIGN_TEXT.portfolio.loss;
-        return {
-            type: 'html' as const,
-            html: `<span class="font-medium ${classes}">${formatPercent(value, {scale: 100})}</span>`,
-        };
+        return figureCell(value, (shown) => formatPercent(shown, {scale: 100}), `font-medium ${classes}`);
     }
 
     /** A position quantity, up to the 10 decimals a quantity keeps (C-97c); masked under privacy (D5′), an em dash when absent. */
@@ -183,15 +193,20 @@
         return value == null ? '—' : maskableQuantity(value.toLocaleString(uiLocale(), {minimumFractionDigits: 0, maximumFractionDigits: 10}));
     }
 
-    /** A price per unit, public: the decimals its first 4 significant digits need, at least 2, so a price under a cent is not 0.00 (C-97c). */
-    function formatUnitPrice(value: number): string {
+    /** A price per unit, public: the decimals its first 4 significant digits need, at least 2, so a price under a cent is not 0.00 (C-97c). The decimals are the new price's, kept while it moves. */
+    function unitPriceCell(value: number) {
         const {min, max} = priceFractionDigits(value);
-        return formatCurrencyAmountPlain(value, displayCurrency, {minFraction: min, maxFraction: max, sensitivity: 'public'});
+        return figureCell(value, (shown) => formatCurrencyAmountPlain(shown, displayCurrency, {minFraction: min, maxFraction: max, sensitivity: 'public'}));
     }
 
     function label(key: string, fallback: string): string {
         const translated = $_(key);
         return translated === key ? fallback : translated;
+    }
+
+    /** The brokers of a row's `broker_ids` (project 74), as the panel knows them; an unknown one by its id. */
+    function brokersOf(ids: number[] | undefined, brokerMap: Map<number, BrokerLike>): BrokerLike[] {
+        return (ids ?? []).map((id) => brokerMap.get(id) ?? {id, name: `#${id}`});
     }
 
     /** The yield of a row that has none: the table reads a status, and this one says there is nothing to show. */
@@ -212,8 +227,15 @@
                     assetName: holding.asset_name,
                     assetType: holding.asset_type,
                     brokerId,
-                    brokerName: safeString(holding.broker_name) || broker?.name || '—',
+                    brokerName:
+                        safeString(holding.broker_name) ||
+                        broker?.name ||
+                        brokersOf(holding.broker_ids, brokerMap)
+                            .map((entry) => entry.name)
+                            .join(' · ') ||
+                        '—',
                     broker,
+                    brokers: brokersOf(holding.broker_ids, brokerMap),
                     currentValue,
                     // The backend's weight as it is (W7): null reads «—», never value / NAV computed here.
                     navWeight: safeDecimal(holding.nav_weight_percent),
@@ -250,6 +272,7 @@
                 brokerId,
                 brokerName: position.broker_name || (brokerId == null ? null : (brokerMap.get(brokerId)?.name ?? null)) || '—',
                 broker: brokerId == null ? null : (brokerMap.get(brokerId) ?? null),
+                brokers: brokersOf(position.broker_ids, brokerMap),
                 currentValue: null,
                 navWeight: null,
                 unrealizedPnl: null,
@@ -304,7 +327,10 @@
             sortable: true,
             getValue: (row) => row.brokerName,
             cell: (row) => {
-                const broker = row.broker;
+                // «Globale» (project 74): the brokers of an asset summed over several, as icons
+                if (row.brokers.length > 1) return {type: 'custom', component: BrokerBadgeStack, props: {brokers: row.brokers, countLabel: $_('dashboard.groupBy.brokerCount', {values: {count: row.brokers.length}})}};
+                // A «Globale» row of one broker names it in `broker_ids` only (project 74): its badge as a per-broker row's
+                const broker = row.broker ?? row.brokers[0] ?? null;
                 if (!broker && row.brokerId == null) return '—';
                 return {
                     type: 'custom',
@@ -396,7 +422,6 @@
                 displayName: () => label('dashboard.yieldOnCostDisplayName', 'Yield on Cost (YOC)'),
                 headerTooltip: () => label('dashboard.yieldOnCostTooltip', 'Compares gross dividends and interest recorded over the last year with the average purchase price (WAC).'),
                 headerTooltipUrl: '/mkdocs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/yield-on-cost/',
-                headerTooltipLinkMode: 'gesture',
                 type: 'number',
                 align: 'right',
                 width: 120,
@@ -425,7 +450,7 @@
                 resizable: true,
                 sortable: true,
                 getValue: (row) => row.currentValue ?? 0,
-                cell: (row) => (row.currentValue == null ? '—' : formatCurrencyAmountPlain(row.currentValue, displayCurrency)),
+                cell: (row) => (row.currentValue == null ? '—' : figureCell(row.currentValue, (shown) => formatCurrencyAmountPlain(shown, displayCurrency))),
             },
             {
                 id: 'weight',
@@ -438,7 +463,7 @@
                 resizable: true,
                 sortable: true,
                 getValue: (row) => row.navWeight ?? 0,
-                cell: (row) => formatPercent(row.navWeight, {signed: false, digits: 1}),
+                cell: (row) => (row.navWeight == null ? formatPercent(row.navWeight, {signed: false, digits: 1}) : figureCell(row.navWeight, (shown) => formatPercent(shown, {signed: false, digits: 1}))),
             },
             {
                 id: 'quantity',
@@ -469,7 +494,7 @@
                 // on purpose: the row also carried `quantity`, visible by D5, and
                 // quantity × price reconstructs `value`. D5′ masks the quantity beside it,
                 // so the reason is gone, and a market price is not patrimony.
-                cell: (row) => (row.price == null ? '—' : formatUnitPrice(row.price)),
+                cell: (row) => (row.price == null ? '—' : unitPriceCell(row.price)),
             },
             {
                 id: 'pmc',
@@ -485,7 +510,7 @@
                 hiddenByDefault: true,
                 getValue: (row) => row.wacPerUnit ?? 0,
                 // The WAC per unit is admissible (product owner, 2026-09-22); masked only while the quantity was visible.
-                cell: (row) => (row.wacPerUnit == null ? '—' : formatUnitPrice(row.wacPerUnit)),
+                cell: (row) => (row.wacPerUnit == null ? '—' : unitPriceCell(row.wacPerUnit)),
             },
             {
                 id: 'oldest-open-lot',
@@ -507,10 +532,6 @@
     });
 
     let tableEmptyMessage = $derived($_('dashboard.noPositions') || 'No holdings at the selected date');
-
-    function goToAssetDetail(row: DisplayRow) {
-        void goto(`/assets/${row.assetId}`);
-    }
 
     // Row selection (Y5-2). `appliedKeys` is what the table holds; `syncingSelection` mutes the
     // callback while the parent's `selectedKeys` are pushed in, so a sync never echoes back.
@@ -547,20 +568,7 @@
         appliedKeys = validKeys;
     });
 
-    const rowActions: RowAction<DisplayRow>[] = [
-        {
-            id: 'view-asset',
-            icon: ExternalLink,
-            label: () => $_('brokers.lots.viewAsset') || 'View Asset',
-            onClick: (row) => goToAssetDetail(row),
-        },
-        {
-            id: 'analyze-lots',
-            icon: Layers,
-            label: () => $_('brokers.lots.analyze') || 'Analyze Lots',
-            onClick: (row) => onAnalyze?.(row.assetId),
-        },
-    ];
+    const rowActions = assetRowActions<DisplayRow>({t: (key) => $_(key), assetIdOf: (row) => row.assetId, onAnalyze: () => onAnalyze});
 </script>
 
 <div data-testid="exposure-table" bind:this={tableWrapperEl}>

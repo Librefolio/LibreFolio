@@ -49,6 +49,9 @@ deduced. The gap only decides when the question is asked.
   legs): the user lists the charges they can name, and the trade leg is the remainder. The user can only move money
   **between** legs, never into or out of the import. On a purchase the trade leg is smaller than the row; on a sale
   the credit is already net, so the trade leg is larger.
+  *2026-11-20 (project 66, P1b):* the FEE/TAX legs of the split are born linked to the trade leg (`splitLegRows` in
+  `importChargeNames.ts`). Danske Bank now splits a commission by itself when quantity × price explains the sum (P2c);
+  the hint stays only when it does not — [[decisions/linked-charge-import-linking]].
 - The repair step (`FixFlaggedStep.svelte`) offers three kinds of charge — fee, tax, accrued interest — and books a tax
   as `TAX` and the other two as `FEE`.
 - **Accrued interest is a `FEE`, not an `INTEREST`**: an `INTEREST` row must carry positive cash
@@ -82,4 +85,4 @@ deduced. The gap only decides when the question is asked.
 | Hints, Crédit Agricole (since plugin 2.0.0, `d0be8c7f2`) | `backend/app/services/brim_providers/broker_credit_agricole/_booking.py` |
 | Hints, Danske Bank | `backend/app/services/brim_providers/broker_danske_bank/plugin.py` |
 | `INTEREST` cash rule | `backend/app/schemas/transactions/transactions.py` |
-| Plan | `LibreFolio_developer_journal/Release_2/phases/06_betaTestingReportAndFixing/plan-phase00BrimCreditAgricoleTrades.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/06_betaTestingReportAndFixing/plan-phase00BrimCreditAgricoleTrades.prompt.md` |

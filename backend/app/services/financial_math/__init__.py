@@ -25,8 +25,11 @@ Modules:
   currencies, the pool after every movement, the unit cost each movement carried, and the
   conversions that could not be made.
 * ``native_cash`` — every broker's cash in the currencies it was recorded in: the balances,
-  their value in the report currency on any day, and the period flows by type and position; the first
+  their value in the report currency on any day, and the period flows by type and position (income in kind, a
+  REWARD, as a flow only, never a balance); the first
   day a broker's balance in a currency ends below zero.
+* ``income`` — the income of a transaction in its own currency: a DIVIDEND's or INTEREST's cash, a REWARD's value
+  on receipt (income in kind, no cash), unknown when the value is missing; the income types every reader takes.
 * ``change_days`` — the days something can change on: the days a reading of an FX pair can differ from
   the day before, the days a reading really changes on a calendar, and days with the day after each.
 * ``ledger_totals`` — the control totals of the transaction ledger, with no price, rate or
@@ -48,6 +51,8 @@ Modules:
 * ``fx_rates`` — the orientation of a stored FX rate: a pair read from source to destination,
   either way; and the unit rates a calculation reads by day, kept as steps and answered on the asked days only
   (``AskedDayRates``, P3).
+* ``fees`` — the broker fee formula, ``fixed + clamp(rate * notional, floor, cap)`` and nothing for a zero
+  notional, generic on the number type (``Decimal``, ``Fraction``, the PAC's exact rational).
 * ``interest`` — the time fraction between two dates under a day count convention (ACT/365, ACT/360, ACT/ACT,
   30/360), simple interest and daily compounding over a span in closed form: the primitives the Scheduled
   Investment provider builds its accrual on.
@@ -55,10 +60,15 @@ Modules:
   same-day trade average (for an asset with nothing else yet, an incoming transfer's cost, as an
   estimate), or the last observation carried forward.
 * ``yield_on_cost`` — Yield on Cost of holdings, replayed from the transaction ledger.
+* ``bond_duration`` — a bond's first-order price change for a move of its yield, from its modified duration
+  (−D_mod × Δy), which the rates scenario of an asset's «What if…?» reads.
+* ``series_steps`` — series as steps: one point per stretch of days with no change, the value of a day and the steps
+  of a list of changes, for the report, lots and positions series and every backend reader of them.
 * ``splits`` — the ADJUSTMENT rows linked to a SPLIT asset event, loaded with one query, the ids
   an average-cost replay marks as a rescale, and the rule for a usable split ratio.
 * ``weights`` — a part's share of a total (none on a total at or below zero), the slices of an
-  allocation (none on a sum at or below zero), gross weights, and concentration (largest weight, Herfindahl index).
+  allocation (none on a sum at or below zero), gross weights, concentration (largest weight, Herfindahl index), and
+  the effective number of positions (10 000 over the index of the weights renormalized on their own sum).
 * ``holding_window`` — how long a position has been held at its broker: the oldest lot still
   open and a closed position's flight time, from its quantity stream (a split rescales the lots).
 * ``fifo`` — FIFO lots: custody fragments, closures, transfers, and the allocation of
@@ -66,7 +76,8 @@ Modules:
 * ``portfolio`` — the daily portfolio state (NAV, capital, P&L, per-broker contributions)
   and the views derived from it (``models``, ``classifier``, ``daily_state`` — with the price of an
   asset on a day as the replay values it, ``AssetMarks`` on the engine's result —,
-  ``derived_views``, ``data_quality``, ``period``, ``contributions``, ``engine``).
+  ``derived_views``, ``data_quality``, ``period``, ``contributions``, ``asset_groups``, ``allocation_view`` — the
+  «Allocazione» tab's filtered allocation —, ``engine``).
 * ``lots`` — the math of the lots analysis: price lookups, conversions (a closure's legs,
   each at its own date), economic events, lot histories and average cost lines (``prices``, ``conversions``, ``economic_events``,
   ``histories``, ``average_cost_lines``).

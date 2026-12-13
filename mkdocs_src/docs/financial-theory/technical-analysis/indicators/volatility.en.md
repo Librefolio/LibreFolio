@@ -8,6 +8,10 @@ Volatility indicators measure the **dispersion** of price around its recent path
 
 None of these indicators tell you whether the price will go up or down. They tell you **how much it might move**, which is essential for position sizing, stop-loss placement and detecting the calm-before-the-storm "squeeze" pattern that often precedes a breakout.
 
+**As filters**, they are envelope detectors: the movement is first made sign-free — a true range, a squared deviation,
+a highest high and lowest low — and then smoothed or windowed, so the output follows the amplitude of the price wave
+and ignores its direction.
+
 ---
 
 ## 📋 Indicators in This Category

@@ -60,6 +60,7 @@ const BROKER_DETAIL_STEPS = [
     area('broker.detail.header', 'broker-detail-header'),
     cursor('broker.detail.overview', 'broker-tab-panoramica'),
     cursor('broker.detail.positions', 'broker-tab-posizioni'),
+    cursor('broker.detail.allocation', 'broker-tab-allocazione'),
     cursor('broker.detail.transactions', 'broker-tab-transazioni'),
     cursor('broker.detail.info', 'broker-tab-info'),
 ];
@@ -73,7 +74,7 @@ const ASSET_DETAIL_STEPS = [
     area('asset.detail.header', 'asset-detail-header'),
     area('asset.detail.chart', 'asset-detail-chart'),
     cursor('asset.detail.editor', 'asset-detail-editdata-btn'),
-    cursor('asset.detail.metadata', 'asset-detail-metadata-toggle'),
+    cursor('asset.detail.metadata', 'asset-detail-tab-profile'),
     cursor('asset.detail.risk', 'asset-detail-tab-risk'),
 ];
 

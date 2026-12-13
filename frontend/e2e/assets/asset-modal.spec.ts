@@ -12,7 +12,7 @@ import {expect, test, type Page} from '../fixtures/playwright';
 import {login} from '../fixtures/auth-helpers';
 import {TEST_USER} from '../fixtures/test-users';
 import {waitForSettled} from '../fixtures/app-events';
-import {API_BASE, goToAssetDetailPage, goToAssetsPage, openCreateAssetModal, openEditAssetModal} from './assets-helpers';
+import {API_BASE, goToAssetDetailPage, goToAssetsPage, openCreateAssetModal, openEditAssetModal, openProfilePanels} from './assets-helpers';
 import {uniqueSuffix, uniqueToken} from '../fixtures/unique';
 import {daysAgoIso, todayIso} from '../fixtures/dates';
 import {INSTANCE_CONFIG_PATH} from '../fixtures/instance-config';
@@ -250,9 +250,10 @@ test.describe('Asset Modal', () => {
     // ========================================================================
     test('edit modal shows additional fields (currency, type)', async ({page}) => {
         await goToAssetsPage(page);
-        const firstCard = page.locator('[data-testid^="asset-card-"]').first();
-        await expect(firstCard).toBeVisible({timeout: 5_000});
-        await firstCard.click();
+        // The seeded Apple, found by its name: a neighbour adding an asset changes what is first.
+        const appleCard = page.locator('[data-testid^="asset-card-"]').filter({hasText: /Apple/i}).first();
+        await expect(appleCard).toBeVisible({timeout: 5_000});
+        await appleCard.click();
         await expect(page.getByTestId('asset-detail-page')).toBeVisible({timeout: 10_000});
 
         // Open edit modal
@@ -267,12 +268,7 @@ test.describe('Asset Modal', () => {
         await expect(nameInput).not.toHaveValue('', {timeout: 3000});
 
         // Should have currency selector (combobox or select with currency code)
-        const hasCurrency = await form
-            .locator('[role="combobox"], select')
-            .first()
-            .isVisible()
-            .catch(() => false);
-        expect(hasCurrency).toBeTruthy();
+        await expect(form.locator('[role="combobox"], select').first()).toBeVisible({timeout: 5_000});
 
         await page.getByTestId('asset-modal-cancel').click();
     });
@@ -373,15 +369,18 @@ test.describe('NR — Sector dropdown emoji (Bug E)', () => {
         await goToAssetsPage(page);
         await openCreateAssetModal(page);
 
-        // Expand "More Info" section to reveal classification editors
-        await page.getByTestId('asset-modal-more-info').click();
-        await expect(page.getByTestId('distribution-editor-sector')).toBeVisible({timeout: 3000});
+        // The sectors are the profile's (plan 68, E9): their editor is a panel of the profile window
+        await page.getByTestId('asset-modal-profile-row').click();
+        const profileWindow = page.getByTestId('profile-edit-modal');
+        await expect(profileWindow).toBeVisible({timeout: 10_000});
+        await openProfilePanels(profileWindow, 'sector');
+        const sectorEditor = profileWindow.getByTestId('distribution-editor-sector');
+        await expect(sectorEditor).toBeVisible({timeout: 10_000});
 
         // Add a sector entry to make the SectorSearchSelect appear
-        await page.getByTestId('distribution-add-sector').click();
+        await sectorEditor.getByTestId('distribution-add-sector').click();
 
         // The sector cell in the new row is a SectorSearchSelect combobox
-        const sectorEditor = page.getByTestId('distribution-editor-sector');
         const combobox = sectorEditor.getByRole('combobox').first();
         await expect(combobox).toBeVisible({timeout: 3000});
 
@@ -402,8 +401,7 @@ test.describe('NR — Sector dropdown emoji (Bug E)', () => {
         const trimmed = firstOptionText.trim();
         const firstCodePoint = trimmed.codePointAt(0) ?? 0;
         expect(firstCodePoint).toBeGreaterThan(127); // Not a plain ASCII character
-
-        await page.getByTestId('asset-modal-cancel').click();
+        // Nothing was kept nor saved: the open listbox and the two windows go with the page
     });
 });
 
@@ -485,9 +483,9 @@ test.describe('NR — Sync on create with provider (Bug K)', () => {
         await page.getByTestId(`provider-option-${provider!.code}`).click();
 
         const identifier = page.getByTestId('provider-identifier');
-        if (await identifier.isVisible().catch(() => false)) {
-            await identifier.fill('E2E-BUGK');
-        }
+        // The provider chosen above is a parametric-less one (asserted at its pick): it always asks for an identifier.
+        await expect(identifier).toBeVisible({timeout: 5_000});
+        await identifier.fill('E2E-BUGK');
 
         // Save is gated on a passing connection test whenever a provider is set
         // (AssetModal.svelte:1212), so the gate is driven rather than bypassed.
@@ -670,9 +668,8 @@ test.describe('NR — Sync on create with provider (Bug K)', () => {
                 await page.getByTestId('provider-code-select-button').click();
                 await page.getByTestId(`provider-option-${target!.code}`).click();
                 const identifier = page.getByTestId('provider-identifier');
-                if (await identifier.isVisible().catch(() => false)) {
-                    await identifier.fill('E2E-PARAM');
-                }
+                await expect(identifier).toBeVisible({timeout: 5_000});
+                await identifier.fill('E2E-PARAM');
                 await page.getByTestId('provider-test-config').click();
                 await expect(page.getByTestId('asset-modal-provider-status')).toHaveAttribute('data-status', 'passed', {timeout: 20_000});
             };
@@ -901,7 +898,7 @@ test.describe('NR — Sync on create with provider (Bug K)', () => {
             await openEditAssetModal(page);
             await expect(
                 page.getByTestId('asset-benchmark-toggle'),
-                'the edit form must reopen with the stored flag. AssetModal.loadAssetData() already reads `data.is_benchmark`, so an "off" here means the CALLER never put the field into editData — neither buildEditData() in routes/(app)/assets/[id]/+page.svelte nor loadAssetEditData() in lib/components/assets/assetEditData.ts copies it. That is not cosmetic: saveEdit() sends `is_benchmark: isBenchmark` on every PATCH, so editing anything at all about a benchmark asset silently un-benchmarks it.',
+                'the edit form must reopen with the stored flag. AssetModal.loadAssetData() already reads `data.is_benchmark`, so an "off" here means the CALLER never put the field into editData — neither buildEditData() in routes/(app)/assets/[id]/+page.svelte nor loadAssetEditData() in lib/features/assets/assetEditData.ts copies it. That is not cosmetic: saveEdit() sends `is_benchmark: isBenchmark` on every PATCH, so editing anything at all about a benchmark asset silently un-benchmarks it.',
             ).toHaveAttribute('aria-checked', 'true');
         } finally {
             // The id is only known once half one has read it back, so a failure
@@ -1265,8 +1262,10 @@ async function routeSearchBoundary(page: Page, {supportUrl, found, profile}: {su
     // The real list, through `page.request`, which no page route reaches.
     const listed = await page.request.get(PROVIDER_LIST_PATH);
     expect(listed.ok(), `GET ${PROVIDER_LIST_PATH} answered ${listed.status()}`).toBe(true);
-    const searchable = ((await listed.json()) as Array<{code: string; supports_search?: boolean}>)
-        .filter((provider) => provider.supports_search === true && provider.code !== 'mockprov')
+    // Searchable and configured, as the search selects them by default (N3a): a provider still to configure (CoinGecko
+    // without its key, project 76) is switched off before any search
+    const searchable = ((await listed.json()) as Array<{code: string; supports_search?: boolean; configured?: boolean}>)
+        .filter((provider) => provider.supports_search === true && provider.configured !== false && provider.code !== 'mockprov')
         .map((provider) => provider.code)
         .sort();
     if (searchable.length < 2) throw new Error(`F21 needs two searchable providers besides mockprov, one made premium and one left community; this backend lists ${JSON.stringify(searchable)}`);

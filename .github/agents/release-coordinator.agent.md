@@ -42,7 +42,7 @@ permettendogli di lavorare al massimo».
 This is the global rule of `.github/copilot-instructions.md` («Git: local yes, remote
 only the developer») applied to coordination. Children still never mutate history.
 
-The journal is a separate local repository, `../LibreFolio_developer_journal/` (see «Developer Journal & Plan
+The journal is a separate local repository, `../LibreFolio_developer_journal/librefolio/`, this app's folder of the journal repository (see «Developer Journal & Plan
 Methodology» in `CLAUDE.md`). You commit it too, on `main`, by explicit path, when you verify a delivery: a
 delivery's snapshot covers its plan file there as well as the files in its worktree.
 
@@ -123,7 +123,7 @@ letters followed by ` - `, for example `F - Asset data`, `G - BRIM extraction` o
 - the sessions of every coordinator, active or archived (`list_sessions_and_chats`);
 - the section headings of `Release_2/Phase_0/BACKLOG_POST_1.2.md`;
 - the ID prefixes already used in the backlog and the journal
-  (`grep -rE '\b<CODE>-?[0-9]' ../LibreFolio_developer_journal`);
+  (`grep -rE '\b<CODE>-?[0-9]' ../LibreFolio_developer_journal/librefolio`);
 - the codes the developer or the designer use for questions and decisions (for
   example `N1`–`N6`, `Q2`–`Q13`, `GR1`–`GR5`).
 
@@ -254,9 +254,14 @@ at load 78 failed five green tests with 30 s `ReadTimeout`s that passed alone.
   E2E block, the gallery. Each coordinator owns a fixed number of slots, agreed between
   coordinators (1.3: two for the release, one for colour). A child runs heavy work only
   inside a slot you granted, with a cut-off time, and tells you when the slot is free.
+- **Full suites are yours, and rare** (developer decision, 11/11/2026). Children run only the suites of the files
+  they touched. You run `all-backend` / `all-frontend` on the merged result once enough changes have piled up across
+  several subsystems since the previous full run: not at every merge. A red found after a merge is fixed then; a
+  change that is broad by nature (a column type on every model, a move across the whole backend) earns a full run of
+  its own side before its merge. Docs builds do not take the heavy lock.
 - **Light checks wait for the load.** `front check`, single unit files, Vitest of a few
   files, ruff/black/Prettier, docs builds: only while the 1-minute load
-  (`sysctl -n vm.loadavg`) is below 50, so that they never starve a running slot.
+  (`cut -d' ' -f1 /proc/loadavg`) is below 50, so that they never starve a running slot.
 - **A slot idle for more than 30 minutes goes to the other coordinator** for that time.
 - **Machine-wide pauses** (a gallery block, a release image build) stop every lane;
   announce start and end to the children.
@@ -265,6 +270,10 @@ at load 78 failed five green tests with 30 s `ReadTimeout`s that passed alone.
 - **Is a suite alive?** Read the runner's own log and its port, not `ps` alone: the
   runner, its server and its workers are separate processes, and a stopped run can leave
   a worker behind.
+- **Test temp files live in `~/.cache/librefolio-test-tmp/<lane>`, not `/tmp`** (developer decision, 11/11/2026; a full
+  `all-backend` leaves ~3.8 GB of pytest basetemp and filled the 7.8 GB RAM `/tmp` twice). Children run tests with that
+  `TMPDIR` and delete their subfolder at the end; when space runs short you delete the subfolders no process holds open
+  (`lsof +D`), oldest first. Your own full runs use `~/.cache/librefolio-test-tmp/coordinator`.
 - Scripts, logs and slot helpers live in session folders, not `/tmp`: a reboot wipes
   `/tmp`. Lane data directories in `/tmp` are fine, because the runner recreates them.
 

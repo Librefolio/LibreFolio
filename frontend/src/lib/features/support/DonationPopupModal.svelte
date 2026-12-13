@@ -16,6 +16,7 @@
     import {_} from '$lib/i18n';
     import {Coffee} from 'lucide-svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {donationPopup} from '$lib/stores/app/donationPopupStore.svelte';
     import SupportActions from '$lib/features/support/SupportActions.svelte';
     import SocialShareModal from '$lib/features/support/SocialShareModal.svelte';
@@ -75,9 +76,7 @@
 
     <!-- Footer: exactly 1 button; the coffee action above also closes the popup -->
     <div class="flex flex-col gap-2 border-t border-lf-subtle bg-lf-card px-6 py-4 shrink-0">
-        <button type="button" class="flex-1 rounded-lg bg-lf-panel px-4 py-2.5 text-sm font-medium text-lf-secondary transition-colors hover:bg-lf-neutral" onclick={handleLater} data-testid="donation-popup-later">
-            {$_('donationPopup.laterButton')}
-        </button>
+        <Button label={$_('donationPopup.laterButton')} size="lg" onclick={handleLater} data-testid="donation-popup-later" />
     </div>
 </ModalBase>
 

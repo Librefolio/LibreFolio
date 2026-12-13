@@ -95,18 +95,18 @@ section «🔁 Import flow & asset identity (post-beta)», line «Instrument uni
 
 | Role | Path |
 |------|------|
-| Similarity engine | `frontend/src/lib/utils/assetSimilarity.ts` |
-| Grouping and overrides | `frontend/src/lib/utils/assetGrouping.ts` |
-| Identifier ordering | `frontend/src/lib/utils/assetIdentifiers.ts` |
+| Similarity engine | `frontend/src/lib/features/assets/assetSimilarity.ts` |
+| Grouping and overrides | `frontend/src/lib/features/assets/assetGrouping.ts` |
+| Identifier ordering | `frontend/src/lib/features/assets/identifierQuestions.ts` |
 | Unify step | `frontend/src/lib/features/transactions/import/AssetGroupStep.svelte` |
-| Primary chooser | `frontend/src/lib/components/assets/IdentifierPrimaryChooser.svelte` |
-| Merge dialog | `frontend/src/lib/components/assets/AssetMergeModal.svelte` |
+| Primary chooser | `frontend/src/lib/features/assets/IdentifierPrimaryChooser.svelte` |
+| Merge dialog | `frontend/src/lib/features/assets/AssetMergeModal.svelte` |
 | Picker (D4) | `frontend/src/lib/components/ui/select/AssetSelect.svelte` |
 | Duplicate notice in the wizard | `frontend/src/lib/features/transactions/import/importResolutionHelpers.ts` |
 | Candidate search | `backend/app/services/brim/brim_provider.py` |
 | Merge endpoint | `backend/app/api/v1/assets/crud.py` |
 | Merge service | `backend/app/services/assets/crud.py` |
 | Merge tests | `backend/test_scripts/test_db/test_asset_merge.py` |
-| Plan | `LibreFolio_developer_journal/Release_2/phases/06_betaTestingReportAndFixing/plan-phase00AssetIdentityAndIdentifiers.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/06_betaTestingReportAndFixing/plan-phase00AssetIdentityAndIdentifiers.prompt.md` |
 | Developer docs | `mkdocs_src/docs/developer/frontend/components/features/asset-identity.md` |
-| User docs | `mkdocs_src/docs/user/assets/create-edit.en.md` |
+| User docs | `mkdocs_src/docs/user/assets/create-edit/index.en.md` |

@@ -49,7 +49,7 @@ are surfaced via `DataQualityBanner`, reading the now-populated `data_quality` f
 | [[F-100]] | Yield on Cost (YOC) per position | fullstack | display — trailing-year income per eligible unit in the positions | documented |
 | [[F-111]] | Risk tab of the Dashboard and broker pages (L1–L4) | frontend | display — four progressive risk questions; the simulation rung stays beta | documented |
 | [[F-112]] | Risk Lab of Asset Global | frontend | display — compares a selection of assets | documented |
-| [[F-113]] | Risk tab of Asset Detail (legacy, beta) | frontend | display — one asset's risk; to be rebuilt after 1.2 | implemented |
+| [[F-113]] | Risk tab of Asset Detail (the levels on one asset) | frontend | display — one asset's risk, money on your position (RN-17, 1.4) | implemented |
 
 ## Architecture at a glance
 
@@ -83,6 +83,9 @@ graph TD
   separate concepts with separate data sources and no shared toggle.
 - **All calculations in backend** (see [[concepts/backend-only-calculations]]) — the frontend receives
   pre-computed KPI/chart values; it never performs financial calculations.
+- [[decisions/dashboard-global-view-sum-of-brokers]] — 1.4 (#80): Positions «Global / Broker». A Global row is the sum
+  of its brokers, ratios come from the sums, and a sale keeps the selling broker's cost; `group_by=asset` on
+  `POST /portfolio/report`.
 
 ## Known problems / limitations
 
@@ -117,10 +120,10 @@ Later ideas:
 | Dashboard page (mounts `PortfolioView`) | `frontend/src/routes/(app)/dashboard/+page.svelte` |
 | Page body shared with the broker page | `frontend/src/lib/features/portfolio-view/PortfolioView.svelte` |
 | API endpoint | `backend/app/api/v1/portfolio_api.py` |
-| Service | `backend/app/services/portfolio_service.py` |
+| Service | `backend/app/services/portfolio/portfolio_service.py` |
 | Engine | `backend/app/services/financial_math/portfolio/engine.py` |
 | ROI utilities | `backend/app/services/financial_math/returns.py` |
 | Frontend store | `frontend/src/lib/stores/portfolio/portfolioStore.svelte.ts` |
 | Positions panel | `frontend/src/lib/features/dashboard/PositionsPanel.svelte` |
-| Archived M1/M2 plans | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/` |
-| Archived M3 plans (Broker UI v2 + chart resolution) | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/` |
+| Archived M1/M2 plans | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/` |
+| Archived M3 plans (Broker UI v2 + chart resolution) | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/` |

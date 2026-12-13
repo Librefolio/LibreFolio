@@ -414,6 +414,174 @@ test.describe('Settings › Plugins — read only', () => {
 });
 
 // =============================================================================
+// 1b. The menu (project 76, S1b): «All», «To configure» and the families, on the real page
+// =============================================================================
+
+test.describe('Settings › Plugins — the menu (76 S1b)', () => {
+    test('a family shows its plugins alone and its count is the forms shown; on a phone the «Category» dropdown does the same', async ({page}) => {
+        await login(page, TEST_USER);
+        const tab = await openPluginsTab(page);
+        const forms = tab.locator('[data-testid^="plugin-settings-form-"]');
+        const sections = tab.getByTestId('plugin-settings-family');
+        /** The forms shown are as many as the entry's count says: the count read from the page, never a fixed number. */
+        const countIsShown = async (entry: Locator) => {
+            const count = Number(await entry.getAttribute('data-count'));
+            expect(count, `${await entry.getAttribute('data-testid')}: a count`).toBeGreaterThan(0);
+            await expect(forms).toHaveCount(count);
+        };
+
+        const all = tab.getByTestId('plugin-settings-category-all');
+        await expect(all, '«All» is the first choice').toHaveAttribute('aria-selected', 'true');
+        await countIsShown(all);
+
+        const prices = tab.getByTestId('plugin-settings-category-asset');
+        await prices.click();
+        await expect(prices).toHaveAttribute('aria-selected', 'true');
+        await expect(sections.and(tab.locator('[data-family="asset"]')), 'the price sources are shown').toHaveCount(1);
+        await expect(tab.locator('[data-testid="plugin-settings-family"]:not([data-family="asset"])'), 'no other family').toHaveCount(0);
+        await countIsShown(prices);
+
+        // A phone: the sidebar hides, the «Category» dropdown above the page chooses
+        await page.setViewportSize({width: 375, height: 812});
+        await expect(tab.getByRole('navigation'), 'the sidebar is the desktop’s').toBeHidden();
+        await tab.getByTestId('plugin-settings-mobile-category-trigger').click();
+        const menu = tab.getByTestId('plugin-settings-mobile-category-menu');
+        await expect(menu).toBeVisible();
+        const rates = menu.getByTestId('plugin-settings-mobile-category-fx');
+        const ratesCount = Number(await rates.getAttribute('data-count'));
+        await rates.click();
+        await expect(menu, 'a choice closes the dropdown').toBeHidden();
+        await expect(tab.locator('[data-testid="plugin-settings-family"]:not([data-family="fx"])'), 'only the exchange-rate sources').toHaveCount(0);
+        await expect(forms).toHaveCount(ratesCount);
+    });
+});
+
+// =============================================================================
+// 1d. The search (project 76, S2b): the developer's examples, on the real catalogue
+// =============================================================================
+
+test.describe('Settings › Plugins — the search (76 S2b)', () => {
+    test('«swiss» finds the SNB by its description; «gecko daily limit» finds the CoinGecko account alone; the counts follow', async ({page}) => {
+        await login(page, TEST_ADMIN);
+        const tab = await openPluginsTab(page);
+        const search = tab.getByTestId('plugin-settings-search');
+        const forms = tab.locator('[data-testid^="plugin-settings-form-"]');
+        const all = tab.getByTestId('plugin-settings-category-all');
+
+        await search.fill('swiss');
+        await expect(tab.locator('[data-testid="plugin-settings-family"][data-family="fx"]').getByTestId('plugin-settings-form-SNB'), 'the SNB, named «Swiss National Bank»').toBeVisible();
+        await expect(forms).toHaveCount(Number(await all.getAttribute('data-count')));
+
+        // Every word in the same card: the reader «CoinGecko» has no limit of its own, its account (the group) has
+        // 81 U37: «All» lists the plugins only, so a search that finds the account alone has no card there and offers «Shared».
+        await search.fill('gecko daily limit');
+        await expect(tab.getByTestId('plugin-settings-no-matches'), '«All» has no card for the account').toBeVisible();
+        await expect(tab.getByTestId('plugin-settings-family'), '«All» draws no section for it').toHaveCount(0);
+        await expect(all, '«All» counts plugins, not groups').toHaveAttribute('data-count', '0');
+        await expect(tab.getByTestId('plugin-settings-category-group'), 'the account is the one result, under «Shared»').toHaveAttribute('data-count', '1');
+        await expect(tab.getByTestId('plugin-settings-category-asset'), 'the family stays in the menu, with 0').toHaveAttribute('data-count', '0');
+        await tab.getByTestId('plugin-settings-search-shared').click();
+        await expect(tab.locator('[data-testid="plugin-settings-family"][data-family="group"]').getByTestId('plugin-settings-form-coingecko')).toBeVisible();
+        await expect(tab.locator('[data-testid="plugin-settings-family"]:not([data-family="group"])'), 'the reader is not shown').toHaveCount(0);
+
+        // Back to «All»; a typo finds nothing (no tolerance, the developer's rule)
+        await all.click();
+        await search.fill('geko');
+        await expect(tab.getByTestId('plugin-settings-no-matches')).toBeVisible();
+        await expect(forms).toHaveCount(0);
+
+        await search.fill('');
+        await expect(forms).toHaveCount(Number(await all.getAttribute('data-count')));
+    });
+});
+
+// =============================================================================
+// 1e. The address (project 76, S2c): ?family= and ?q=
+// =============================================================================
+
+test.describe('Settings › Plugins — the address (76 S2c)', () => {
+    test('a link with ?family=fx&q=swiss opens the page filtered; a choice is a step of the history, Back returns', async ({page}) => {
+        await login(page, TEST_USER);
+        await navigateTo(page, '/settings/plugins?family=fx&q=swiss');
+        const tab = page.getByTestId('plugin-settings-tab');
+        await waitForSettled(tab);
+
+        await expect(tab.getByTestId('plugin-settings-category-fx')).toHaveAttribute('aria-selected', 'true');
+        await expect(tab.getByTestId('plugin-settings-search')).toHaveValue('swiss');
+        await expect(tab.locator('[data-testid="plugin-settings-family"][data-family="fx"]').getByTestId('plugin-settings-form-SNB')).toBeVisible();
+
+        await tab.getByTestId('plugin-settings-category-all').click();
+        await expect(page).toHaveURL(/\/settings\/plugins\?q=swiss$/);
+        await page.goBack();
+        await expect(page).toHaveURL(/\/settings\/plugins\?family=fx&q=swiss$/);
+        await expect(tab.getByTestId('plugin-settings-category-fx'), 'Back brings the choice back').toHaveAttribute('aria-selected', 'true');
+        await expect(tab.getByTestId('plugin-settings-search')).toHaveValue('swiss');
+    });
+});
+
+// =============================================================================
+// 1c. The «Calls» boxes by the width of their card (project 76, S1c; the developer, 19/11)
+// =============================================================================
+
+test.describe('Settings › Plugins — the «Calls» boxes follow their card (76 S1c)', () => {
+    /** Each window's box of justETF's «Calls» block: the box, its window name, its count and its limit's input. */
+    async function calls(page: Page) {
+        const block = page.getByTestId('plugin-settings-form-justetf').getByTestId('plugin-settings-calls');
+        await expect(block.getByTestId('plugin-settings-calls-input'), 'an administrator edits the five limits').toHaveCount(5);
+        return block.getByTestId('plugin-settings-calls-window').evaluateAll((boxes) =>
+            boxes.map((box) => {
+                const rect = (element: Element | null) => {
+                    const r = element!.getBoundingClientRect();
+                    return {left: r.left, top: r.top, right: r.right, bottom: r.bottom};
+                };
+                return {
+                    window: box.getAttribute('data-window'),
+                    box: rect(box),
+                    name: rect(box.firstElementChild),
+                    count: rect(box.querySelector('[data-testid="plugin-settings-calls-count"]')),
+                    input: rect(box.querySelector('[data-testid="plugin-settings-calls-input"]')),
+                };
+            }),
+        );
+    }
+    type Box = Awaited<ReturnType<typeof calls>>[number];
+    const sameRow = (a: {top: number; bottom: number}, b: {top: number; bottom: number}) => a.top < b.bottom && b.top < a.bottom;
+    /** How many boxes share the first box's row, then the next, …: the grid's rows. */
+    const rows = (boxes: Box[]) => {
+        const out: number[] = [];
+        let top = Number.NaN;
+        for (const box of boxes) {
+            if (Math.abs(box.box.top - top) <= 2) out[out.length - 1] += 1;
+            else {
+                out.push(1);
+                top = box.box.top;
+            }
+        }
+        return out;
+    };
+    /** A box as wide as its card's grid allows: the count on the window's row, the limit below. */
+    const countBesideNameLimitBelow = (box: Box) => sameRow(box.name, box.count) && box.count.left > box.name.right && box.input.top >= box.name.bottom - 1;
+    /** One row: the window, the count, the limit. */
+    const allOnOneRow = (box: Box) => sameRow(box.name, box.count) && sameRow(box.name, box.input) && box.input.left > box.count.left;
+
+    test('desktop five in a row; beside the menu at 768 three and two; on a phone one per row, all on its line', async ({page}) => {
+        await login(page, TEST_ADMIN);
+        await openPluginsTab(page);
+
+        await expect.poll(async () => rows(await calls(page)), {message: '1280: five boxes in a row'}).toEqual([5]);
+        for (const box of await calls(page)) expect(countBesideNameLimitBelow(box), `1280 ${box.window}: the count on the window's row, the limit below — ${JSON.stringify(box)}`).toBe(true);
+
+        await page.setViewportSize({width: 768, height: 1024});
+        await expect.poll(async () => rows(await calls(page)), {message: '768, the menu beside the card: three, then two'}).toEqual([3, 2]);
+        for (const box of await calls(page)) expect(countBesideNameLimitBelow(box), `768 ${box.window} — ${JSON.stringify(box)}`).toBe(true);
+
+        await page.setViewportSize({width: 390, height: 844});
+        await expect.poll(async () => rows(await calls(page)), {message: '390: one box per row'}).toEqual([1, 1, 1, 1, 1]);
+        for (const box of await calls(page)) expect(allOnOneRow(box), `390 ${box.window}: the window, the count and the limit on one line — ${JSON.stringify(box)}`).toBe(true);
+    });
+});
+
+// =============================================================================
 // 2–3. «Configure» on mockprov, from the asset dialog
 // =============================================================================
 
@@ -454,7 +622,9 @@ test.describe('«Configure» on mockprov, from the asset dialog', () => {
         const tokenInput = token.getByTestId('plugin-setting-secret-input');
         const tokenState = token.getByTestId('plugin-setting-secret-state');
         await expect(tokenInput, 'a secret is never prefilled').toHaveValue('');
-        await expect(tokenInput, 'nor offered a saved password').toHaveAttribute('autocomplete', 'new-password');
+        // 81 U39: a masked text field, never a password field (see the administrator's test below): nothing offers to save it.
+        await expect(tokenInput, 'a token is a masked text field, not a password field').toHaveAttribute('type', 'text');
+        await expect(tokenInput, 'nor offered a saved password').toHaveAttribute('autocomplete', 'off');
         await expect(form.getByTestId('plugin-settings-save'), 'nothing typed yet').toBeDisabled();
 
         // Saved: a number and a secret.
@@ -514,7 +684,12 @@ test.describe('«Configure» on mockprov, from the asset dialog', () => {
         const keyState = apiKey.getByTestId('plugin-setting-secret-state');
         await expect(apiKey).toHaveAttribute('data-source', 'none');
         await expect(keyInput, 'a secret is never prefilled').toHaveValue('');
-        await expect(keyInput, 'nor offered a saved password').toHaveAttribute('autocomplete', 'new-password');
+        // 81 U39: the key is not an account's password. A real password field would make the browser offer to save one, under the
+        // user name it takes from the field before; a masked text field is offered nothing.
+        await expect(keyInput, 'a key is a masked text field, not a password field').toHaveAttribute('type', 'text');
+        await expect(keyInput).toHaveAttribute('data-masked', 'true');
+        await expect(keyInput, 'nor offered a saved password').toHaveAttribute('autocomplete', 'off');
+        await expect(form.locator('input[type="password"]'), 'no real password field in the settings form').toHaveCount(0);
 
         // Saved.
         const secret = `e2e-api-key-${uniqueSuffix()}`;
@@ -554,6 +729,46 @@ test.describe('«Configure» on mockprov, from the asset dialog', () => {
         await expect(keyState, 'an unset secret its writer may write shows its field, no state').toHaveCount(0);
         const cleared = await readPlugin(page.request, MOCKPROV);
         expect(cleared.fields.get('api_key')).toMatchObject({source: 'none', is_set: false});
+    });
+});
+
+// =============================================================================
+// 2b. «Configure» shows the shared settings group the plugin reads (project 76, lot G3)
+// =============================================================================
+
+test.describe('«Configure» on mockprov — its shared settings group', () => {
+    test('the dialog shows the `mock` group form below mockprov’s, and mockprov’s form has the «in group» row for it', async ({page, owned}) => {
+        await login(page, TEST_USER);
+        const assetId = await mockprovAsset(page, owned, TEST_USER);
+
+        const {modal, form} = await openMockprovConfigure(page, assetId);
+
+        // The group the plugin reads (the test-only `mock`, listed only when named) is shown where the key would be missing.
+        const wrapper = modal.locator('[data-testid="plugin-settings-modal-group"][data-group="mock"]');
+        await expect(wrapper, 'the dialog loads and draws the group mockprov names').toBeVisible({timeout: 10_000});
+        const groupForm = wrapper.getByTestId('plugin-settings-form-mock');
+        await expect(groupForm).toBeVisible();
+        await expect(groupForm).toHaveAttribute('data-family', 'group');
+        await expect(setting(groupForm, 'tier'), 'the group declares its own fields').toBeVisible();
+        await expect(modal.getByTestId('plugin-settings-modal-group'), 'only the group mockprov reads').toHaveCount(1);
+
+        const row = form.locator('[data-testid="plugin-settings-in-group"][data-group="mock"]');
+        await expect(row, 'mockprov’s form says it reads the group').toBeVisible();
+        await expect(row.getByTestId('plugin-settings-open-group'), 'the group is in this dialog: a button brings it into view').toBeVisible();
+        await row.getByTestId('plugin-settings-open-group').click();
+        await expect(groupForm.getByRole('heading', {level: 4}), 'the focus moves to the group’s heading').toBeFocused();
+    });
+
+    test('Settings › Plugins never lists the test-only `mock` group, and mockprov’s form is not there either', async ({page}) => {
+        await login(page, TEST_USER);
+        const tab = await openPluginsTab(page);
+
+        // A shipped group is listed (project 76, P1: `coingecko`): the barrier that the groups' section is drawn — under «Shared» (81 U37)
+        await tab.getByTestId('plugin-settings-category-group').click();
+        const groups = tab.locator('[data-testid="plugin-settings-family"][data-family="group"]');
+        await expect(groups.getByTestId('plugin-settings-form-coingecko'), 'barrier: a shipped group is listed').toBeVisible({timeout: 10_000});
+        await expect(tab.getByTestId(`plugin-settings-form-${MOCKPROV}`)).toHaveCount(0);
+        await expect(tab.getByTestId('plugin-settings-form-mock'), 'the test-only group is listed only when named').toHaveCount(0);
     });
 });
 

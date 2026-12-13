@@ -13,80 +13,96 @@
      *
      * Svelte 5 runes throughout.
      */
-    import {onDestroy, onMount, tick} from 'svelte';
+    import {onDestroy, onMount, tick, untrack} from 'svelte';
     import {onPricesCaughtUp} from '$lib/features/price-refresh/onPricesCaughtUp';
     import {goto} from '$app/navigation';
     import {page} from '$app/stores';
     import {_ as t} from '$lib/i18n';
     import {zodiosApi, axiosInstance} from '$lib/api';
-    import {BarChart3, CalendarSync, ChartLine, Check, Network, Plus, RefreshCw, RotateCw, Search, Settings, Trash2, X} from 'lucide-svelte';
+    import {BarChart3, CalendarSync, ChartLine, Check, Network, Pencil, Plus, RefreshCw, RotateCw, Search, Settings, Trash2} from 'lucide-svelte';
     import PageBackButton from '$lib/components/layout/PageBackButton.svelte';
-    import AssetCard from '$lib/components/assets/AssetCard.svelte';
-    import type {AssetRow} from '$lib/components/assets/AssetTable.svelte';
-    import AssetTable from '$lib/components/assets/AssetTable.svelte';
-    import AssetBrowseOrder from '$lib/components/assets/AssetBrowseOrder.svelte';
+    import AssetCard from '$lib/features/assets/AssetCard.svelte';
+    import type {AssetRow} from '$lib/features/assets/AssetTable.svelte';
+    import AssetTable from '$lib/features/assets/AssetTable.svelte';
+    import type DataTable from '$lib/components/table/DataTable.svelte';
+    import AssetBrowseOrder from '$lib/features/assets/AssetBrowseOrder.svelte';
     import {fetchCurrentPrices, computeDirection, livePollFailure, livePollOutcome, type LivePriceResult} from '$lib/services/livePriceService';
     import type {LivePriceDirection} from '$lib/services/livePriceService';
     import {startActivePolling, type ActivePolling, type ActivePollingState} from '$lib/features/live-updates/activePolling';
     import {ASSET_LIST_LIVE_INTERVAL_MS} from '$lib/features/live-updates/cadence';
     import LiveUpdatesStatus from '$lib/features/live-updates/LiveUpdatesStatus.svelte';
-    import AssetSyncModal from '$lib/components/assets/AssetSyncModal.svelte';
-    import AssetModal from '$lib/components/assets/AssetModal.svelte';
+    import AssetSyncModal from '$lib/features/assets/AssetSyncModal.svelte';
+    import {profileRealign} from '$lib/features/assets/profile/profileRealign.svelte';
+    import {refreshIfEnriched} from '$lib/features/assets/profile/profileEnrichers';
+    import AssetModal from '$lib/features/assets/AssetModal.svelte';
     import {entityDetailLinkHtml} from '$lib/utils/core/entityLink';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
-    import {loadAssetEditData, type AssetEditData} from '$lib/components/assets/assetEditData';
+    import {loadAssetEditData, type AssetEditData} from '$lib/features/assets/assetEditData';
     import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
     import {extractErrorMessage} from '$lib/utils/trySave';
-    import AssetMergeModal from '$lib/components/assets/AssetMergeModal.svelte';
-    import {invalidateAfterMutation} from '$lib/stores/reference/assetStore';
+    import AssetMergeModal from '$lib/features/assets/AssetMergeModal.svelte';
+    import {invalidateAfterMutation, loadAssetCatalogue, markAssetCatalogueStale} from '$lib/stores/reference/assetStore';
     import ViewModeToggle from '$lib/components/ui/ViewModeToggle.svelte';
     import ColumnVisibilityToggle from '$lib/components/table/ColumnVisibilityToggle.svelte';
     import DataTableToolbar from '$lib/components/table/DataTableToolbar.svelte';
+    import {selectionToolbarActions} from '$lib/components/table/selectionActions';
+    import type {BulkAction} from '$lib/components/table/types';
+    import AssetBulkEditModal from '$lib/features/assets/bulk/AssetBulkEditModal.svelte';
+    import type {BulkAsset} from '$lib/features/assets/bulk/assetBulkEdit';
     import DateRangePicker from '$lib/components/ui/date/DateRangePicker.svelte';
-    import ChartSettingsModal from '$lib/components/charts/ChartSettingsModal.svelte';
+    import ChartSettingsModal from '$lib/features/signals/components/ChartSettingsModal.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
     import type {AssetCreateSyncResult} from '$lib/utils/sync/syncHelpers';
+    import {historyStartsNote} from '$lib/utils/sync/syncToastHelpers';
     import type {ChartPrimaryView, ChartSettings} from '$lib/stores/chartSettingsStore.svelte';
     import {effectiveCalendarReturnWindow, getGlobalSettings, getSettingsForPair, getSettingsVersion, setGlobalSettings, setItemPrimaryView, setPairSettings, setScopePrimaryView} from '$lib/stores/chartSettingsStore.svelte';
-    import {CALENDAR_RETURN_INSTANCE_ID, CALENDAR_RETURN_SIGNAL_CODE, emptyCalendarReturnView, extractCalendarReturnView, type CalendarReturnView} from '$lib/components/charts/priceChartHelpers';
+    import {CALENDAR_RETURN_INSTANCE_ID, CALENDAR_RETURN_SIGNAL_CODE, emptyCalendarReturnView, extractCalendarReturnView, type CalendarReturnView} from '$lib/features/signals/calendarReturn';
     import {calendarReturnRangeDays, calendarReturnWindowDays} from '$lib/components/charts/calendarReturnWindow';
-    import {formatSignalProblem} from '$lib/components/charts/chartSignalsHelpers';
+    import {formatSignalProblem} from '$lib/features/signals/components/chartSignalsHelpers';
     import {CurrencySearchSelect} from '$lib/components/ui/select';
-    import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
+    import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
+    import {Button, ButtonGroup, CloseButton} from '$lib/components/ui/button';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
     import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
     import PageToolbar from '$lib/components/ui/toolbar/PageToolbar.svelte';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import AssetSetRiskPanel from '$lib/features/risk/AssetSetRiskPanel.svelte';
+    import {assetListRiskKey, loadAssetListRisk, type AssetListRiskFigures, type AssetListRiskQuery} from '$lib/features/risk/assetListRisk';
+    import {riskFreeRate} from '$lib/features/risk/riskFreeRateStore.svelte';
+    import {fetchRiskCatalog, markRiskStale} from '$lib/features/risk/riskStore.svelte';
     import {getFixedDropdownPosition} from '$lib/utils/layout/dropdownPosition';
     import {gotoDateRange} from '$lib/utils/url/dateRangeUrl';
     import {todayIso} from '$lib/utils/dateOnly';
-    import {buildBackendSignalRequestPlan, getLocalSignalDefinitions, mapSignalInstanceResults, SignalResultState, type RenderedSignal, type SignalConfig, type SignalDefinition, type SignalInstanceResult} from '$lib/charts/signals';
-    import {fxPointToLineDataPoint, renderBackendResults, renderCalendarComparisons, renderLocalSignals, type SignalDataSources} from '$lib/charts/chartSignalRendering';
+    import {buildBackendSignalRequestPlan, getLocalSignalDefinitions, mapSignalInstanceResults, readsRiskFreeRate, SignalResultState, type RenderedSignal, type SignalConfig, type SignalDefinition, type SignalInstanceResult} from '$lib/features/signals';
+    import {fxPointToLineDataPoint, renderBackendResults, renderCalendarComparisons, renderCalendarPairComparisons, renderLocalSignals, type SignalDataSources} from '$lib/features/signals/chartSignalRendering';
     import {getStart, getEnd, setDateRange, resolveDateSentinel, isMaxSentinel} from '$lib/stores/dateRangeStore.svelte';
     import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
-    import {createPairSlug, ensureFxRangeLoaded, getFxStore} from '$lib/stores/fxStoreRegistry';
+    import {createPairSlug, ensureFxRangeLoaded, getFxStore} from '$lib/features/fx/fxStoreRegistry';
     import {invalidateAssetPriceStore} from '$lib/stores/assetPriceStoreRegistry';
-    import {reducedPrices, type ReducedEntry} from '$lib/stores/reducedPriceCache';
-    import type {DerivedBase} from '$lib/utils/assetPriceDerived';
+    import {reducedPrices, type ReducedEntry} from '$lib/features/assets/reducedPriceCache';
+    import type {DerivedBase} from '$lib/features/assets/assetPriceDerived';
     import {buildReducedQuery, cardsOfAnotherStep, comparisonTargetFrom, comparisonTargetIds, estimateEntryDays, signalBaseData, type CardQueryInput} from '$lib/utils/reducedPriceQuery';
     import {DEFAULT_COMPACT_PLOT_WIDTH_PX, compactMaxPoints, type ChartResolution} from '$lib/components/charts/timeSeriesAggregation';
     import {fetchAssetPeriodChanges, PeriodChangesLedger, visiblePeriodColumns, type PeriodDeltas, type PeriodSpec} from '$lib/utils/periodChanges';
     import {assetRangeDelta, rangeStartFor, type RangeDelta} from '$lib/utils/rangeChange';
     import {processPriceItemsInParallel} from '$lib/workers/priceProcessingPool';
-    import {TargetSampleLoader, type TargetSampleRequest} from '$lib/utils/targetSampleLoader';
+    import {TargetSampleLoader, type TargetSampleRequest} from '$lib/features/assets/targetSampleLoader';
     import {MIN_START, sendBulkBatches} from '$lib/api/bulkBatches';
+    import {buildFxPairComparisonQuery, buildListFxPairComparisonQuery, estimateListFxPairDays, fxPairComparisonViews, listFxPairComparisonViews} from '$lib/features/signals/crossTypeCalendar';
+    import {askMissing, forgetCalendarConversions, splitHeldComparedPairs} from '$lib/features/signals/calendarReturnAnswers';
+    import {fxPairTargetsOf} from '$lib/features/assets/detail/assetDetailChartRequest';
     import {firstDateOf, forgetFirstDate, isFirstDateKnown, rememberFirstDate, rememberNoSeries} from '$lib/stores/firstSeriesDates';
     import {bulkRefusalMessage} from '$lib/api/bulkRefusal';
     import type {ProcessedAssetResult} from '$lib/workers/priceProcessing.worker';
-    import {signalCatalogStore} from '$lib/stores/signalCatalogStore.svelte';
+    import {fetchFxRoutes, invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
+    import {signalCatalogStore} from '$lib/features/signals/signalCatalogStore.svelte';
     import {defaultDisplayCurrency} from '$lib/stores/app/settings';
-    import {matchesAssetLifecycle, orderAssetsByLifecycle} from '$lib/components/assets/assetLifecycle';
+    import {matchesAssetLifecycle, orderAssetsByLifecycle} from '$lib/features/assets/assetLifecycle';
     import {buildTabUrl, getResolvedTabParam} from '$lib/utils/url/tabUrl';
     import {buildTransactionsFiltersUrl} from '$lib/features/transactions/filterState';
     import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
+    import DocsLink from '$lib/components/ui/DocsLink.svelte';
 
     // =========================================================================
     // Types
@@ -103,6 +119,8 @@
         /** Eligible as a comparison benchmark: the comparison picker lists these first (Y5-F4). */
         is_benchmark?: boolean;
         quote_base_quantity?: number | null;
+        /** The user's own link for the asset (notes, a dashboard): read by the bulk edit. */
+        user_url?: string | null;
         tx_count?: number;
         /** A positive quantity is held **now** in a broker the user owns (Risk, `FAinfoResponse`). */
         held_by_me?: boolean;
@@ -131,19 +149,43 @@
     let error = $state<string | null>(null);
     // F15 round-2 — one AssetTable per usage panel (own / others / watched).
     // Column layout is mirrored live across the three; pagination stays independent.
-    let assetTableRefs: Record<string, AssetTable | undefined> = $state({});
+    // The DataTable of each panel, registered by the tables themselves (`registerTable`): one entry per table instance, taken away by that
+    // instance alone. The entries live in a plain Map, not in `$state`: a panel that re-mounts registers its new table while the old one is
+    // still being torn down, and a read-modify-write of reactive state in those phases lost entries. `tablesVersion` only says «it changed».
+    type PanelTable = {panelId: string; table: DataTable<AssetRow>};
+    const panelTables = new Map<symbol, PanelTable>();
+    let tablesCounter = 0;
+    let tablesVersion = $state(0);
+    function registerPanelTable(panelId: string, table: DataTable<AssetRow>): () => void {
+        const key = Symbol(panelId);
+        panelTables.set(key, {panelId, table});
+        tablesVersion = ++tablesCounter;
+        return () => {
+            panelTables.delete(key);
+            tablesVersion = ++tablesCounter;
+        };
+    }
+    /** The tables that exist now, in the order of the panels: the first one drives the column menu, the others follow it. */
+    let liveTableRefs = $derived.by(() => {
+        void tablesVersion;
+        const entries = [...panelTables.values()];
+        return (['own', 'others', 'analysis'] as const).flatMap((id) => entries.filter((entry) => entry.panelId === id).map((entry) => entry.table));
+    });
     let panelSelections: Record<string, AssetRow[]> = $state({});
     let selectedAssetRows = $derived(Object.values(panelSelections).flat());
 
     /** Mirror a live column resize onto the sibling tables. */
     function mirrorColumnResize(sourcePanel: string, columnId: string, width: number) {
         for (const pid of ['own', 'others', 'analysis']) {
-            if (pid !== sourcePanel) assetTableRefs[pid]?.getTableRef()?.setColumnWidth(columnId, width);
+            if (pid !== sourcePanel) for (const entry of panelTables.values()) if (entry.panelId === pid) entry.table.setColumnWidth(columnId, width);
         }
     }
 
+    /** Bumped to tell every AssetTable to drop its selection: a table does not depend on a ref the page holds. */
+    let clearSelectionToken = $state(0);
+
     function clearAllTableSelections() {
-        for (const ref of Object.values(assetTableRefs)) ref?.getTableRef()?.clearSelection();
+        clearSelectionToken++;
         panelSelections = {};
     }
     /** Set of asset IDs currently syncing (for per-card/row rotating icon) */
@@ -166,6 +208,9 @@
 
     // Bulk delete confirmation dialog
     let bulkDeleteDialogOpen = $state(false);
+    // Bulk edit of the selected assets (lane 65): a snapshot of the selection taken when the pencil is pressed.
+    let bulkEditOpen = $state(false);
+    let bulkEditAssets = $state<BulkAsset[]>([]);
     let deletingAssets = $state<AssetRow[]>([]);
     let bulkDeleteResults = $state<{label: string; success: boolean; detail?: string; action?: {href: string; label: string; testId?: string}}[]>([]);
 
@@ -174,6 +219,8 @@
     /** The card or row Sync waiting for the user's yes: the prices already stored in its range, and the manual ones (X-R61). */
     let syncConfirm = $state<{asset: any; stored: number; manual: number} | null>(null);
     let syncModalAssets = $state<AssetInfo[]>([]);
+    /** The assets of the «Profilo» section: an asset without a price provider may have enrichers (87, A5). */
+    let syncModalProfileAssets = $state<AssetInfo[]>([]);
 
     // Asset modal (create/edit)
     let assetModalOpen = $state(false);
@@ -271,6 +318,10 @@
         void getSettingsVersion();
         return getGlobalSettings('assets').primaryView;
     });
+    /** The rolling return of the FX pairs each card in the rolling-return view compares (FB-11), by card and `fx-pair` signal id. */
+    let calendarPairsByCard: Map<number, Map<string, CalendarReturnView>> = $state(new Map());
+    const calendarPairRequestOfCard = new Map<number, number>();
+    let calendarPairSeq = 0;
     /** The rolling return of each card in the rolling-return view, and its comparisons' (Y-40), by card. */
     let calendarByCard = $state(new Map<number, {own: CalendarReturnView; targets: Map<number, CalendarReturnView>}>());
 
@@ -306,9 +357,27 @@
     // card's rounded-corner bounds. Same technique dashboard's broker-filter/AI-export
     // dropdowns already use.
     let typeFilterOpen = $state(false);
-    let typeFilterTriggerEl = $state<HTMLButtonElement | null>(null);
+    let typeFilterTriggerEl = $state<HTMLElement>();
     let typeFilterPanelEl = $state<HTMLDivElement | null>(null);
     let typeFilterDropdownPosition = $state({left: 8, top: 8});
+
+    // The guide's anchors on standard buttons (`Button` takes no action: its element is bound and registered here).
+    let addButtonEl = $state<HTMLElement>();
+    let emptyAddButtonEl = $state<HTMLElement>();
+    let syncAllButtonEl = $state<HTMLElement>();
+    let labSyncButtonEl = $state<HTMLElement>();
+    $effect(() => {
+        if (addButtonEl) return guideAnchors.register('asset.page.add', addButtonEl);
+    });
+    $effect(() => {
+        if (emptyAddButtonEl) return guideAnchors.register('assets.add', emptyAddButtonEl);
+    });
+    $effect(() => {
+        if (syncAllButtonEl) return guideAnchors.register('asset.page.sync', syncAllButtonEl);
+    });
+    $effect(() => {
+        if (labSyncButtonEl) return guideAnchors.register('asset.page.sync', labSyncButtonEl);
+    });
 
     // Chart settings modal (D4)
     let settingsModalOpen = $state(false);
@@ -546,7 +615,7 @@
     async function positionTypeFilterDropdown() {
         await tick();
         if (!typeFilterOpen) return;
-        typeFilterDropdownPosition = getFixedDropdownPosition(typeFilterTriggerEl, typeFilterPanelEl, 'start');
+        typeFilterDropdownPosition = getFixedDropdownPosition(typeFilterTriggerEl ?? null, typeFilterPanelEl, 'start');
     }
 
     function toggleTypeFilterDropdown() {
@@ -591,34 +660,63 @@
     // Data Loading
     // =========================================================================
 
-    async function loadAssets() {
-        loading = true;
+    /** A catalogue row as the list holds it: the asset's own fields, without its prices. */
+    function catalogueFields(item: any) {
+        return {
+            id: item.id,
+            display_name: item.display_name,
+            currency: item.currency,
+            icon_url: item.icon_url ?? null,
+            asset_type: item.asset_type ?? null,
+            is_benchmark: item.is_benchmark === true,
+            quote_base_quantity: item.quote_base_quantity ?? 1,
+            user_url: item.user_url ?? null,
+            provider_code: item.provider_code ?? null,
+            active: item.active ?? true,
+            tx_count: item.tx_count ?? 0,
+            held_by_me: item.held_by_me ?? false,
+            held_by_others: item.held_by_others ?? false,
+        };
+    }
+
+    /**
+     * «Aggiorna»: the rows' own fields asked again (the catalogue has no time limit); each row keeps what it shows until
+     * its prices replace it. A failed read keeps the list as it is.
+     */
+    async function rereadCatalogueRows() {
+        markAssetCatalogueStale();
+        try {
+            const items = (await loadAssetCatalogue()) as any[];
+            const shown = new Map(assets.map((a) => [a.id, a]));
+            assets = items.map((item: any) => ({...(shown.get(item.id) ?? {lastPrice: null, chartData: [], loadingPrices: true}), ...catalogueFields(item)}));
+        } catch {
+            // The API client has already written the failure; the prices are asked anyway.
+        }
+    }
+
+    /**
+     * `soft`: a reload after the user's own write (create, edit, merge). The list stays on screen and the rows
+     * keep their last price until the second wave replaces it, so the page does not blank to a spinner (N-1).
+     */
+    async function loadAssets(opts?: {soft?: boolean}) {
+        const previousRows = opts?.soft ? new Map(assets.map((a) => [a.id, a])) : null;
+        if (!opts?.soft) loading = true;
         error = null;
         try {
-            const response = await zodiosApi.list_assets_api_v1_assets_query_get({
-                queries: {},
-            });
-            const items = response as any[];
+            const items = (await loadAssetCatalogue()) as any[];
 
-            assets = items.map((item: any) => ({
-                id: item.id,
-                display_name: item.display_name,
-                currency: item.currency,
-                icon_url: item.icon_url ?? null,
-                asset_type: item.asset_type ?? null,
-                is_benchmark: item.is_benchmark === true,
-                quote_base_quantity: item.quote_base_quantity ?? 1,
-                provider_code: item.provider_code ?? null,
-                active: item.active ?? true,
-                tx_count: item.tx_count ?? 0,
-                held_by_me: item.held_by_me ?? false,
-                held_by_others: item.held_by_others ?? false,
-                lastPrice: null,
-                chartData: [],
-                // Born already waiting for wave 2, so the row draws its own
-                // skeleton the instant it appears instead of a bare empty cell.
-                loadingPrices: true,
-            }));
+            assets = items.map((item: any) => {
+                const kept = previousRows?.get(item.id);
+                return {
+                    ...catalogueFields(item),
+                    lastPrice: kept?.lastPrice ?? null,
+                    chartData: kept?.chartData ?? [],
+                    // Born already waiting for wave 2, so the row draws its own
+                    // skeleton the instant it appears instead of a bare empty cell.
+                    // A soft reload keeps the row's last price on screen instead.
+                    loadingPrices: kept ? false : true,
+                };
+            });
         } catch (e: any) {
             console.error('Failed to load assets:', e);
             error = e?.message || 'Failed to load assets';
@@ -647,11 +745,17 @@
      * has any price data yet. The earliest date of an asset is the first day of its fill (`base`):
      * on a sampled series its first point is the end of the first bucket (Z-29b).
      */
-    /** An asset's prices changed (a sync, a refresh, a merge): the daily cache and the cards' sampled one forget it. */
+    /**
+     * An asset's prices changed (a sync, a refresh, a merge): the daily cache and the cards' sampled one forget it, and the risk columns
+     * ask again (RN-23; one load per batch of calls, the effect runs once).
+     */
     function invalidateAssetPrices(assetId: number) {
         invalidateAssetPriceStore(assetId);
         reducedPrices.invalidateAsset(assetId);
+        // A refresh or a sync asks the rolling returns of the compared pairs again too.
+        forgetCalendarConversions();
         targetSampleLoader.reset();
+        refreshRiskColumns();
     }
 
     /** The first day of a card's series on screen: its fill's first day, else its first point. */
@@ -731,8 +835,111 @@
         onPricesCaughtUp(async () => {
             if (fxPairSlugs.length > 0) void loadFxRateData();
             await fetchAllPriceData(true);
+            refreshRiskColumns();
         }),
     );
+
+    // =========================================================================
+    // RN-23 — the risk columns of the table: each asset measured alone, over the page's period, in its currency, at the reader's
+    // risk-free rate (`assetListRisk.ts`): the same figure as that asset's Risk tab with the same settings.
+    // =========================================================================
+    let riskFigures = $state<Map<number, AssetListRiskFigures>>(new Map());
+    /** `idle` outside the table, `loading` while the current question is asked, `ready` once it is answered: `data-risk-columns`. */
+    let riskColumnsState = $state<'idle' | 'loading' | 'ready'>('idle');
+    /** Bumped after a sync or a price catch-up: the same question is asked again (its answers were marked stale). */
+    let riskRefresh = $state(0);
+    /** The question in flight; a row of an older one never lands. Not reactive: only the loader reads it. */
+    let riskQuestion = '';
+    /** The period, currency and rate the figures on screen answer (`assetListRiskKey`). */
+    let shownRiskQuestion = '';
+    let riskQuery = $derived<AssetListRiskQuery | null>(isMaxPending || !$defaultDisplayCurrency ? null : {start: dateStart, end: dateEnd, currency: $defaultDisplayCurrency, riskFreePercent: riskFreeRate.percent});
+    // A text, not the array: `assets` changes identity at every price load, and the list of ids only when the list does.
+    let riskAssetKey = $derived(
+        assets
+            .map((asset) => asset.id)
+            .sort((left, right) => left - right)
+            .join(','),
+    );
+
+    function refreshRiskColumns(): void {
+        markRiskStale();
+        riskRefresh += 1;
+    }
+
+    async function loadRiskColumns(query: AssetListRiskQuery, assetIds: number[], refresh: number): Promise<void> {
+        const question = `${assetListRiskKey(query)} [${assetIds.join(',')}] #${refresh}`;
+        const sameFigures = shownRiskQuestion === assetListRiskKey(query);
+        riskQuestion = question;
+        shownRiskQuestion = assetListRiskKey(query);
+        // Another period, currency or rate: the old figures are another question's, gone at once. A new list or a refresh keeps them
+        // on screen until each row's new answer lands.
+        if (!sameFigures) riskFigures = new Map();
+        riskColumnsState = 'loading';
+        try {
+            const catalog = await fetchRiskCatalog();
+            if (riskQuestion !== question) return;
+            await loadAssetListRisk(assetIds, query, catalog, {
+                stillWanted: () => riskQuestion === question,
+                onRow: (assetId, figures) => {
+                    riskFigures = new Map(riskFigures).set(assetId, figures);
+                },
+            });
+        } catch {
+            // The catalogue could not be read: the cells stay «…» until the next question; the API client logged the failure (H-60).
+        } finally {
+            if (riskQuestion === question) riskColumnsState = 'ready';
+        }
+    }
+
+    // Only the table shows them: the card grid asks nothing, and a question in flight stops when the table goes.
+    $effect(() => {
+        const query = riskQuery;
+        const assetKey = riskAssetKey;
+        const refresh = riskRefresh;
+        if (viewMode !== 'list') {
+            untrack(() => {
+                riskQuestion = '';
+                riskColumnsState = 'idle';
+            });
+            return;
+        }
+        if (!query || assetKey === '') {
+            // «All» still resolving its first day, or no asset: no question, and no figures of an older one left on screen.
+            untrack(() => {
+                riskQuestion = '';
+                shownRiskQuestion = '';
+                riskFigures = new Map();
+                riskColumnsState = 'idle';
+            });
+            return;
+        }
+        untrack(() => void loadRiskColumns(query, assetKey.split(',').map(Number), refresh));
+    });
+
+    /**
+     * RN-21 «A2»: a card's signal bound to the reader's risk-free rate (`x-control: "risk_free_rate"`) is asked with the rate
+     * when the card's request is built. The lab, on this page's correlation tab, has the rate field: when the reader changes
+     * the rate there, the cards whose signals read it ask again (those in the rolling-return view ask no such signal), so
+     * none keeps a line at the old rate. A rate set on another page is read at the next load. A session change (logout,
+     * another account) also changes the value read, but it is not the reader's choice and the page is leaving: it asks
+     * nothing then. The risk columns follow the rate on their own (it is part of their question).
+     */
+    let cardsRiskFreePercent = untrack(() => riskFreeRate.percent);
+    let cardsRiskFreeSession = getClientSessionGeneration();
+    $effect(() => {
+        const percent = riskFreeRate.percent;
+        if (percent === cardsRiskFreePercent) return;
+        cardsRiskFreePercent = percent;
+        const session = getClientSessionGeneration();
+        if (session !== cardsRiskFreeSession) {
+            cardsRiskFreeSession = session;
+            return;
+        }
+        untrack(() => {
+            const only = new Set(assets.filter((asset) => cardPrimaryView(asset.id) !== 'calendar-return' && readsRiskFreeRate(getSettingsForPair(`asset-${asset.id}`, 'assets').signals, signalDefinitions)).map((asset) => asset.id));
+            if (only.size > 0) void pageBusy.track('assets-risk-free-rate', () => fetchPriceSeries(only));
+        });
+    });
 
     /** The Δ columns of every listed asset up to the end of the range, and each card's Δ over the range, from the backend (X-R53, X-R59). */
     async function loadPeriodChanges(silent = false) {
@@ -817,25 +1024,95 @@
         return {state: view.state, points: view.points, problemCode: view.problem?.code ?? null, problemMessage};
     }
 
-    /** A card's comparisons in the rolling-return view: their targets' returns (V-5 a), drawn as the detail draws them. */
+    /** A card's comparisons in the rolling-return view: their targets' returns (V-5 a), drawn as the detail draws them, the compared FX pairs' too (FB-11). */
     function cardCalendarOverlays(assetId: number): RenderedSignal[] {
+        const settings = getSettingsForPair(`asset-${assetId}`, 'assets');
         const views = calendarByCard.get(assetId)?.targets;
-        if (!views) return [];
         const target = (id: number) => {
             const asset = assets.find((item) => item.id === id);
             return asset ? {displayName: asset.display_name, iconUrl: asset.icon_url, assetType: asset.asset_type} : null;
         };
-        return renderCalendarComparisons(getSettingsForPair(`asset-${assetId}`, 'assets').signals, views, target, (id) => $t('chartSettings.signals.assetFallback', {values: {id: String(id)}}), assetId);
+        const assetLines = views ? renderCalendarComparisons(settings.signals, views, target, (id) => $t('chartSettings.signals.assetFallback', {values: {id: String(id)}}), assetId) : [];
+        const pairViews = calendarPairsByCard.get(assetId);
+        return pairViews ? [...assetLines, ...renderCalendarPairComparisons(settings.signals, pairViews)] : assetLines;
+    }
+
+    /**
+     * FB-11 follow-up: the rolling return of the FX pairs the cards in that view compare, asked of `POST /fx/currencies/convert` in one
+     * request for the whole list (the batches the caps need), apart from the cards' own request. Never throws: a failure marks each
+     * compared pair of the cards `error`; an answer the page has moved past, or a session that ended, is dropped.
+     */
+    async function fetchCalendarPairs(only?: ReadonlySet<number>) {
+        void getSettingsVersion();
+        const sessionGeneration = getClientSessionGeneration();
+        const requestId = ++calendarPairSeq;
+        const rangeStart = isMaxPending ? MIN_START : dateStart;
+        const cards: Array<{cardKey: string; start: string; end: string; windowDays: number; pairTargets: ReturnType<typeof fxPairTargetsOf>}> = [];
+        const next = new Map(calendarPairsByCard);
+        for (const asset of assets) {
+            if (only && !only.has(asset.id)) continue;
+            const settings = getSettingsForPair(`asset-${asset.id}`, 'assets');
+            if (settings.primaryView !== 'calendar-return') {
+                next.delete(asset.id);
+                continue;
+            }
+            const pairTargets = fxPairTargetsOf(settings.signals);
+            if (pairTargets.length === 0) {
+                next.delete(asset.id);
+                continue;
+            }
+            calendarPairRequestOfCard.set(asset.id, requestId);
+            cards.push({cardKey: String(asset.id), start: rangeStart, end: dateEnd, windowDays: calendarReturnRequest(settings, dateStart, dateEnd).params.window_days, pairTargets});
+        }
+        calendarPairsByCard = next;
+        if (cards.length === 0) return;
+
+        // What the session already holds is drawn at once; only the rest is asked.
+        const split = splitHeldComparedPairs(buildListFxPairComparisonQuery(cards), (entry) => entry.request);
+        const settle = (byCard: Map<string, Map<string, CalendarReturnView>>) => {
+            if (sessionGeneration !== getClientSessionGeneration() || !isClientSessionCurrent(sessionGeneration)) return;
+            const settled = new Map(calendarPairsByCard);
+            for (const card of cards) {
+                const id = Number(card.cardKey);
+                if (calendarPairRequestOfCard.get(id) !== requestId) continue;
+                settled.set(id, byCard.get(card.cardKey) ?? new Map());
+            }
+            calendarPairsByCard = settled;
+        };
+        if (split.missing.length === 0) {
+            settle(listFxPairComparisonViews(split.held));
+            return;
+        }
+        try {
+            const outcome = await sendBulkBatches(
+                split.missing,
+                (entry) => estimateListFxPairDays(entry, todayIso()),
+                (batch) => zodiosApi.convert_currency_bulk_api_v1_fx_currencies_convert_post(batch.map((entry) => entry.request)),
+            );
+            if (outcome.failed) console.error('Failed to fetch the compared FX pairs of the cards:', outcome.error);
+            const answers = outcome.answers.map(({batch, answer}) => ({entries: batch.items, answer}));
+            if (isClientSessionCurrent(sessionGeneration)) split.keep(answers);
+            settle(listFxPairComparisonViews([...split.held, ...answers]));
+        } catch (requestError) {
+            console.error('Failed to fetch the compared FX pairs of the cards:', requestError);
+            const byCard = listFxPairComparisonViews(split.held);
+            for (const {cardKey, configId} of split.missing.flatMap((entry) => entry.owners)) byCard.set(cardKey, (byCard.get(cardKey) ?? new Map()).set(configId, emptyCalendarReturnView('error')));
+            settle(byCard);
+        }
     }
 
     /**
      * The prices and backend signals of the cards (Z-29b). Each card asks for the series its plot takes, one point a day, a
      * week or a month (`max_points` from its measured width; `utils/reducedPriceQuery.ts`), and each comparison target for
-     * the same buckets (`sample_like`). Only what the reduced cache (`stores/reducedPriceCache.ts`) does not hold, or holds
+     * the same buckets (`sample_like`). Only what the reduced cache (`features/assets/reducedPriceCache.ts`) does not hold, or holds
      * for another step or stale, is asked; the answers go to the cache and the cards draw them as they are. `only` limits it
      * to some cards: a settings change reloads its own card, a width that changes the step its own.
      */
     async function fetchPriceSeries(only?: ReadonlySet<number>, silent = false) {
+        await Promise.all([fetchOwnPriceSeries(only, silent), fetchCalendarPairs(only)]);
+    }
+
+    async function fetchOwnPriceSeries(only?: ReadonlySet<number>, silent = false) {
         if (assets.length === 0) return;
         void getSettingsVersion();
 
@@ -1147,18 +1424,27 @@
         });
     }
 
-    /** Each card's Δ over the range comes with its quote (`range_start`), so price, chart and Δ agree on the latest information. */
-    function applyLiveRangeDeltas(results: LivePriceResult[]) {
-        const next = new Map(rangeDeltas);
-        let changed = false;
+    /**
+     * Each card's Δ over the range comes with its quote (`range_start`), so price, chart and Δ agree on the latest information.
+     * The quote's Δ is a one-key answer of the range ledger, begun when it is applied: a full answer asked before it and
+     * landing later keeps it, a full request asked after it replaces it (T8-FIX).
+     */
+    function applyLiveRangeDeltas(results: LivePriceResult[], rangeStart: string, rangeEnd: string) {
+        const answer = new Map<number, RangeDelta>();
         for (const result of results) {
             if (result.rangeChange == null) continue;
             const delta = assetRangeDelta(result.rangeChange);
             if (delta.abs === null && delta.pct === null) continue;
-            next.set(result.assetId, delta);
-            changed = true;
+            answer.set(result.assetId, delta);
         }
-        if (changed) rangeDeltas = next;
+        if (answer.size === 0) return;
+        const ticket = rangeDeltaLedger.begin(rangeKey(rangeStart, rangeEnd), false);
+        try {
+            const next = rangeDeltaLedger.settle(ticket, rangeDeltas, answer);
+            if (next !== null) rangeDeltas = next;
+        } finally {
+            rangeDeltaLedger.end(ticket);
+        }
     }
 
     /** Fetch live current prices for all assets (fire-and-forget, non-blocking); the outcome spaces the next poll (Z7). */
@@ -1185,7 +1471,7 @@
             // An answer for another range (the user moved while it was in flight) is not applied to this one.
             if (askedStart === dateStart && askedEnd === dateEnd) {
                 applyLiveHeads(results);
-                if (rangeStart !== null) applyLiveRangeDeltas(results);
+                if (rangeStart !== null) applyLiveRangeDeltas(results, askedStart, askedEnd);
             }
             return livePollOutcome(results);
         } catch (e: any) {
@@ -1237,26 +1523,39 @@
         if (r && (!r.errors || r.errors.length === 0)) {
             const fetched = r.points_fetched ?? 0;
             const changed = (r.inserted_count ?? 0) + (r.updated_count ?? 0);
+            const note = historyStartsNote(r, $t);
             toasts.success(
                 $t('assets.sync.toastOk', {
                     values: {name: linkCreatedAsset ? entityDetailLinkHtml({kind: 'asset', id: asset.id}, asset.display_name) : escapeHtml(asset.display_name), fetched, changed},
-                }),
+                }) + (note ? `\n${note}` : ''),
             );
         } else {
+            const note = historyStartsNote(r, $t);
             toasts.error(
                 $t('assets.sync.toastFailed', {
                     values: {name: asset.display_name},
-                }) + (r?.errors?.[0] ? ': ' + r.errors[0] : ''),
+                }) +
+                    (r?.errors?.[0] ? ': ' + r.errors[0] : '') +
+                    (note ? `\n${note}` : ''),
             );
         }
     }
 
     /** A new asset is listed at once; with a provider, its card shows the one sync AssetModal runs for it (O-20). */
-    async function handleAssetCreated(assetId: number, detail?: {syncing: boolean}) {
+    async function handleAssetCreated(assetId: number, detail?: {syncing: boolean; enrichersSaved: boolean}) {
         if (detail?.syncing) syncingAssetIds = new Set([...syncingAssetIds, assetId]);
+        realignAfterSave(assetId, detail?.enrichersSaved);
         // A reload after the user's own write: it holds the page's Refresh button (Y11). The sync that follows has
         // the card's indicator, and the reload after it (`handleCreatedAssetSynced`) does not hold the button (P3).
-        await pageBusy.track('assets-reload', () => loadAssets());
+        await pageBusy.track('assets-reload', () => loadAssets({soft: true}));
+    }
+
+    /**
+     * A save of the asset window that wrote enrichers (creation or edit) starts their read on the server: «Riallinea»
+     * runs now, as on the asset page (87 B5, B7), with its notice; it joins that read, and the asset page hears its end.
+     */
+    function realignAfterSave(assetId: number, enrichersSaved: boolean | undefined) {
+        if (enrichersSaved) void profileRealign.run(assetId, (key, values) => $t(key, {values}), {afterSave: true});
     }
 
     /** The one sync of a new asset ended (AssetModal, O-20): its toast, then the price data again. */
@@ -1299,8 +1598,18 @@
         if (pending) await runSyncAsset(pending.asset);
     }
 
+    /** The card's or row's Sync: the prices and, when the asset has some, its enrichers, together (87 B7); the card
+     * spins until both have ended, and each tells how it went with its own notice. */
     async function runSyncAsset(asset: any) {
         syncingAssetIds = new Set([...syncingAssetIds, asset.id]);
+        try {
+            await Promise.all([runSyncAssetPrices(asset), refreshIfEnriched(asset.id, (key, values) => $t(key, {values}))]);
+        } finally {
+            syncingAssetIds = new Set([...syncingAssetIds].filter((id) => id !== asset.id));
+        }
+    }
+
+    async function runSyncAssetPrices(asset: any) {
         try {
             const response = await zodiosApi.sync_prices_bulk_api_v1_assets_prices_sync_post([
                 {
@@ -1320,14 +1629,13 @@
                     ': ' +
                     (e?.message || 'unknown'),
             );
-        } finally {
-            syncingAssetIds = new Set([...syncingAssetIds].filter((id) => id !== asset.id));
         }
     }
 
     /** Open sync modal for all assets that have a provider */
     function handleSyncAllAssets() {
         syncModalAssets = assets.filter((a) => !!a.provider_code);
+        syncModalProfileAssets = assets;
         syncModalOpen = true;
     }
 
@@ -1403,16 +1711,56 @@
     // Bulk Actions (table selection)
     // =========================================================================
 
-    function handleBulkSyncAssets() {
-        syncModalAssets = selectedAssetRows.filter((r) => !!r.provider_code);
+    function handleBulkSyncAssets(rows: AssetRow[] = selectedAssetRows) {
+        syncModalAssets = rows.filter((r) => !!r.provider_code);
+        syncModalProfileAssets = rows;
         syncModalOpen = true;
     }
 
-    async function handleBulkRefreshAssets() {
-        for (const a of assets) invalidateAssetPrices(a.id);
+    /** «Reload» on the selected assets only (Q-SEL-10): their cached prices go, the others are kept, as a row's own Reload does. */
+    async function handleBulkRefreshAssets(rows: AssetRow[] = selectedAssetRows) {
+        for (const row of rows) invalidateAssetPrices(row.id);
         rearmMaxPendingBeforeReload();
         await pageBusy.track('assets-bulk-refresh', () => fetchAllPriceData());
         clearAllTableSelections();
+    }
+
+    /**
+     * 77 SEL-B: the page's fixed panel (Q-SEL-7: the selection spans the three tables, so it stays a page panel, with no
+     * bar at their top), through the rule of every table: each action with the number of assets it acts on. «Sync» takes
+     * the assets with a provider only, and is not there when none has one (Q-SEL-17).
+     */
+    let assetSelectionActions = $derived<BulkAction<AssetRow>[]>([
+        {id: 'edit', icon: Pencil, label: () => $t('assets.bulkEdit.action', {values: {count: selectedAssetRows.length}}), shortLabel: () => $t('common.edit'), primary: true, onClick: () => handleBulkEditAssets()},
+        {id: 'sync', icon: RotateCw, label: () => $t('common.sync'), appliesTo: (row) => !!row.provider_code, onClick: (rows) => handleBulkSyncAssets(rows)},
+        {id: 'refresh', icon: RefreshCw, label: () => $t('common.refresh'), onClick: (rows) => handleBulkRefreshAssets(rows)},
+        {id: 'delete', icon: Trash2, label: () => $t('common.delete'), variant: 'danger', onClick: () => handleBulkDeleteAssets()},
+    ]);
+    let assetToolbarActions = $derived(selectionToolbarActions(assetSelectionActions, selectedAssetRows));
+
+    /** The selected assets, in the order of the selection, as the list holds them now. */
+    function selectedBulkAssets() {
+        const byId = new Map(assets.map((a) => [a.id, a]));
+        return selectedAssetRows
+            .map((row) => byId.get(row.id))
+            .filter((a): a is AssetState => a !== undefined)
+            .map((a) => ({id: a.id, display_name: a.display_name, asset_type: a.asset_type, active: a.active, is_benchmark: a.is_benchmark, quote_base_quantity: a.quote_base_quantity, icon_url: a.icon_url, user_url: a.user_url}));
+    }
+
+    /** The pencil: the selected assets, in the order of the selection, as the list holds them now. */
+    function handleBulkEditAssets() {
+        bulkEditAssets = selectedBulkAssets();
+        bulkEditOpen = true;
+    }
+
+    /**
+     * The bulk edit saved (all or nothing): drop the cached rows and reload the list. The modal stays open on its summary
+     * and the rows stay selected, so the same assets can be edited again: the modal gets the reloaded values.
+     */
+    async function handleBulkEditSaved(saved: {ids: number[]}) {
+        invalidateAfterMutation(saved.ids);
+        await pageBusy.track('assets-reload', () => loadAssets({soft: true}));
+        if (bulkEditOpen) bulkEditAssets = selectedBulkAssets();
     }
 
     function handleBulkDeleteAssets() {
@@ -1450,7 +1798,7 @@
                 };
             });
         } catch (e: any) {
-            toasts.error('Delete failed: ' + (e?.message || 'unknown'));
+            toasts.error($t('assets.delete.bulkFailed', {values: {error: e?.message || $t('common.unknownError')}}));
             bulkDeleteDialogOpen = false;
             deletingAssets = [];
             clearAllTableSelections();
@@ -1555,7 +1903,23 @@
             const asset = assets.find((item) => item.id === id);
             return asset ? {displayName: asset.display_name, iconUrl: asset.icon_url, assetType: asset.asset_type} : null;
         };
-        return {points: own.points, overlays: renderCalendarComparisons(configs, views, target, (id) => $t('chartSettings.signals.assetFallback', {values: {id: String(id)}}), cardId)};
+        // FB-11: the compared FX pairs, asked as the cards ask them (one conversion each); a failure leaves them out of the preview.
+        const pairEntries = buildFxPairComparisonQuery({start: dateStart, end: dateEnd, windowDays, pairTargets: fxPairTargetsOf(configs)});
+        let pairLines: RenderedSignal[] = [];
+        if (pairEntries.length > 0) {
+            try {
+                const sessionGeneration = getClientSessionGeneration();
+                const answers = await askMissing(
+                    splitHeldComparedPairs(pairEntries, (entry) => entry.request),
+                    (missing) => zodiosApi.convert_currency_bulk_api_v1_fx_currencies_convert_post(missing.map((entry) => entry.request)),
+                    () => isClientSessionCurrent(sessionGeneration),
+                );
+                pairLines = renderCalendarPairComparisons(configs, new Map(answers.flatMap((part) => [...fxPairComparisonViews(part.answer, part.entries)])));
+            } catch (pairError) {
+                console.error('Failed to fetch the compared FX pairs of the preview:', pairError);
+            }
+        }
+        return {points: own.points, overlays: [...renderCalendarComparisons(configs, views, target, (id) => $t('chartSettings.signals.assetFallback', {values: {id: String(id)}}), cardId), ...pairLines]};
     }
 
     function handleCardSettings(asset: {id: number}) {
@@ -1566,7 +1930,7 @@
     /** Load FX pair slugs and their rate data for cross-domain signal resolution */
     async function loadFxPairSlugs() {
         try {
-            const response = await zodiosApi.list_routes_api_v1_fx_providers_routes_get();
+            const response = await fetchFxRoutes();
             const items = (response as any)?.items || [];
             const slugSet = new Set<string>();
             for (const item of items) {
@@ -1704,10 +2068,10 @@
      * whether what it is looking at is final.
      */
     // The cards' rolling returns are a load wave too (Y-40): `data-busy` holds until they are in.
-    let busy = $derived(loading || assetEditLoading || periodChangesLoading || assets.some((a) => a.loadingPrices) || [...calendarByCard.values()].some((entry) => entry.own.state === 'loading'));
+    let busy = $derived(loading || assetEditLoading || periodChangesLoading || riskColumnsState === 'loading' || assets.some((a) => a.loadingPrices) || [...calendarByCard.values()].some((entry) => entry.own.state === 'loading'));
 </script>
 
-<div class="space-y-6 text-lf-primary" aria-busy={busy} data-busy={busy ? 'true' : 'false'} data-live-updates={liveUpdatesState} data-testid="assets-page">
+<div class="space-y-6 text-lf-primary" aria-busy={busy} data-busy={busy ? 'true' : 'false'} data-live-updates={liveUpdatesState} data-risk-columns={riskColumnsState} data-testid="assets-page">
     <!-- Header: Title left, ViewModeToggle + Add Asset right. Round 14.1 bugfix: `lg:` is a
          VIEWPORT breakpoint (1024px) — wraps unconditionally below that width regardless of
          whether the actual header row has room. Plain `flex-wrap` reacts to the row's OWN
@@ -1732,12 +2096,9 @@
         <div class="flex flex-wrap items-center gap-2 justify-end ml-auto">
             {#if viewMode === 'list' && selectedAssetRows.length > 0}
                 <DataTableToolbar
+                    variant="floating"
                     selectedCount={selectedAssetRows.length}
-                    bulkActions={[
-                        {id: 'sync', icon: RotateCw, label: () => $t('common.sync'), onClick: () => handleBulkSyncAssets()},
-                        {id: 'refresh', icon: RefreshCw, label: () => $t('common.refresh'), onClick: () => handleBulkRefreshAssets()},
-                        {id: 'delete', icon: Trash2, label: () => $t('common.delete'), variant: 'danger', onClick: () => handleBulkDeleteAssets()},
-                    ]}
+                    bulkActions={assetToolbarActions}
                     onClearSelection={() => {
                         clearAllTableSelections();
                     }}
@@ -1754,22 +2115,22 @@
                         >
                             {getCurrencyInfo(currency).flag_emoji}
                             {currency}
-                            <button
-                                class="hover:text-lf-danger transition-colors"
+                            <CloseButton
+                                label={$t('common.removeTag', {values: {tag: currency}})}
+                                size="xs"
+                                tint="warning"
                                 onclick={(e) => {
                                     e.stopPropagation();
                                     filterCurrencies = new Set([...filterCurrencies].filter((c) => c !== currency));
-                                }}>×</button
-                            >
+                                }}
+                            />
                         </span>
                     {/each}
                 </div>
             {/if}
             <ViewModeToggle bind:mode={viewMode} storageKey="assetsViewMode" />
-            <button class="flex items-center gap-1.5 px-3 py-2 text-sm bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-colors whitespace-nowrap" data-testid="assets-add-button" use:guideAnchor={'asset.page.add'} onclick={handleAddAsset}>
-                <Plus size={16} />
-                {$t('assets.modal.title')}
-            </button>
+            <Button label={$t('assets.modal.title')} icon={Plus} variant="primary" bind:element={addButtonEl} data-testid="assets-add-button" onclick={handleAddAsset} />
+            <DocsLink path="user/assets/" label={$t('assets.docsHelp.list')} icon="book" size={16} testId="assets-docs" />
         </div>
     </div>
 
@@ -1844,28 +2205,10 @@
                              lines up as a column with Row 2 in every language. On phones
                              (oneColumn) it shares the row with Search and keeps that column only
                              while its labels fit half the row (lot 51, R-1). -->
-                        <div class="flex {pillWidthClass} rounded-lg border border-lf-subtle overflow-hidden" data-testid="assets-active-filter">
-                            <button
-                                type="button"
-                                class="flex-1 px-3 py-1.5 text-xs font-medium border-r border-lf-subtle transition-colors whitespace-nowrap
-                                       {filterShowActive ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                                data-testid="assets-active-toggle"
-                                aria-pressed={filterShowActive}
-                                onclick={() => (filterShowActive = !filterShowActive)}
-                            >
-                                {$t('assets.showActive')}
-                            </button>
-                            <button
-                                type="button"
-                                class="flex-1 px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap
-                                       {filterShowInactive ? 'bg-lf-warning text-lf-on-status' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                                data-testid="assets-inactive-toggle"
-                                aria-pressed={filterShowInactive}
-                                onclick={() => (filterShowInactive = !filterShowInactive)}
-                            >
-                                {$t('assets.showInactive')}
-                            </button>
-                        </div>
+                        <ButtonGroup label={$t('common.status')} class={pillWidthClass} data-testid="assets-active-filter">
+                            <Button label={$t('assets.showActive')} size="sm" class="flex-1" pressed={filterShowActive} data-testid="assets-active-toggle" onclick={() => (filterShowActive = !filterShowActive)} />
+                            <Button label={$t('assets.showInactive')} size="sm" class="flex-1" pressed={filterShowInactive} tone="warning" data-testid="assets-inactive-toggle" onclick={() => (filterShowInactive = !filterShowInactive)} />
+                        </ButtonGroup>
                     </div>
 
                     <!-- Row 2: Currency dropdown + Type multi-select + Reset. Round 15: swapped
@@ -1897,27 +2240,20 @@
                              <div> does (unlike e.g. the Search <input> above, which already needs
                              its own explicit w-full for the same reason) — w-full here makes the
                              VISIBLE button (border/background) actually reach the wrapper's 176px,
-                             not just the invisible wrapper box. justify-between then spreads the
-                             label/chevron across that width instead of leaving them bunched left. -->
+                             not just the invisible wrapper box. `spread` (85) then puts the word at
+                             the left and the chevron at the right edge instead of leaving them bunched. -->
                         <div class="relative {filterWidthClass}">
-                            <button
-                                bind:this={typeFilterTriggerEl}
-                                class="flex items-center justify-between gap-1.5 w-full px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors min-w-0
-                                       {filterTypes.size > 0 ? 'bg-lf-info-soft text-lf-info-on-soft border-lf-info-line' : 'bg-lf-card text-lf-secondary border-lf-subtle hover:bg-lf-hover'}"
+                            <Button
+                                label={filterTypes.size > 0 ? `${$t('common.type')} (${filterTypes.size})` : $t('assets.allTypes')}
+                                size="sm"
+                                truncate
+                                expanded={typeFilterOpen}
+                                spread
+                                class="w-full"
+                                bind:element={typeFilterTriggerEl}
                                 data-testid="assets-type-filter"
                                 onclick={toggleTypeFilterDropdown}
-                            >
-                                <span class="truncate">
-                                    {#if filterTypes.size > 0}
-                                        {$t('common.type')} ({filterTypes.size})
-                                    {:else}
-                                        {$t('assets.allTypes')}
-                                    {/if}
-                                </span>
-                                <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
-                                </svg>
-                            </button>
+                            />
 
                             {#if typeFilterOpen}
                                 <!-- svelte-ignore a11y_interactive_supports_focus -->
@@ -1931,25 +2267,29 @@
                                         if (e.key === 'Escape') typeFilterOpen = false;
                                     }}
                                     role="listbox"
+                                    aria-multiselectable="true"
+                                    aria-label={$t('common.type')}
                                     tabindex="0"
                                     data-type-filter-panel
                                 >
                                     <!-- Select All / Clear All buttons -->
                                     <div class="flex gap-2 px-2.5 py-2 border-b border-lf-subtle">
-                                        <button
-                                            type="button"
-                                            class="flex-1 px-2 py-1 text-[11px] font-medium border border-lf-subtle rounded bg-lf-panel text-lf-secondary hover:bg-lf-neutral hover:text-lf-primary transition-colors"
+                                        <Button
+                                            label={$t('common.selectAll')}
+                                            size="xs"
+                                            class="flex-1"
                                             onclick={() => {
                                                 filterTypes = new Set(availableTypes);
-                                            }}>{$t('common.selectAll')}</button
-                                        >
-                                        <button
-                                            type="button"
-                                            class="flex-1 px-2 py-1 text-[11px] font-medium border border-lf-subtle rounded bg-lf-panel text-lf-secondary hover:bg-lf-neutral hover:text-lf-primary transition-colors"
+                                            }}
+                                        />
+                                        <Button
+                                            label={$t('common.clearAll')}
+                                            size="xs"
+                                            class="flex-1"
                                             onclick={() => {
                                                 filterTypes = new Set();
-                                            }}>{$t('common.clearAll')}</button
-                                        >
+                                            }}
+                                        />
                                     </div>
                                     <!-- Option list -->
                                     <div class="max-h-52 overflow-y-auto border border-lf-subtle mx-2.5 my-2 rounded-md">
@@ -1957,9 +2297,12 @@
                                             <!-- The per-type testid is the only handle a test has on these rows: the
                                                  row carries a shared icon (the six ETF subtypes all draw etf.png by
                                                  design) and a translated label, so neither identifies a type. Same
-                                                 convention as column-visibility-item-{id} and provider-option-{code}. -->
+                                                 convention as column-visibility-item-{id} and provider-option-{code}.
+                                                 A pick in the listbox, not an action: an option with its selected state. -->
                                             <button
                                                 type="button"
+                                                role="option"
+                                                aria-selected={filterTypes.has(typeVal)}
                                                 data-testid="assets-type-filter-option-{typeVal}"
                                                 class="flex items-center gap-2 w-full px-2 py-1.5 text-left text-[13px] text-lf-secondary hover:bg-lf-hover transition-colors cursor-pointer"
                                                 onclick={() => {
@@ -1989,9 +2332,7 @@
 
                         <!-- Reset filters -->
                         {#if hasActiveFilters}
-                            <button class="p-1.5 rounded-md hover:bg-lf-hover text-lf-muted hover:text-lf-danger transition-colors" onclick={clearFilters} title={$t('fx.filter.resetFilters')}>
-                                <X size={16} />
-                            </button>
+                            <CloseButton label={$t('fx.filter.resetFilters')} size="sm" onclick={clearFilters} />
                         {/if}
                     </div>
                 </div>
@@ -2004,142 +2345,150 @@
                      chart settings drive the grid's cards, which this tab does not show, so they
                      leave; the sync and the reload act on the lab's selection. The sync is the
                      lab's own modal (prices and the rates that convert them), opened from here so
-                     the page has one sync button instead of two side by side. -->
-                <Tooltip text={$t('risk.assetSet.syncSelectionHint')} position="bottom" interactiveChild>
-                    <button
-                        class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap bg-lf-card border border-lf-subtle rounded-lg hover:bg-lf-hover text-lf-secondary transition-colors disabled:opacity-50 disabled:hover:bg-lf-card"
-                        onclick={(event) => {
-                            // Not up to the Tooltip wrapper: its click pins the hint for thirty
-                            // seconds, which would float over the modal this button opens.
-                            event.stopPropagation();
-                            labPanel?.openSync();
-                        }}
-                        disabled={!labPanel || !labCanSync}
-                        data-testid="risk-sync-button"
-                        use:guideAnchor={'asset.page.sync'}
-                    >
-                        <RotateCw size={14} />
-                        {#if showActionLabels}<span>{$t('sharedResource.syncSelection')}</span>{/if}
-                    </button>
-                </Tooltip>
-                <Tooltip text={$t('risk.assetSet.reloadHint')} position="bottom" interactiveChild>
-                    <button
-                        class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap bg-lf-card border border-lf-subtle rounded-lg hover:bg-lf-hover text-lf-secondary transition-colors disabled:opacity-50 disabled:hover:bg-lf-card"
-                        onclick={(event) => {
-                            event.stopPropagation();
-                            labPanel?.reload();
-                        }}
-                        disabled={!labPanel || pageBusy.busy}
-                        data-busy={pageBusy.busy ? 'true' : 'false'}
-                        data-testid="risk-reload-button"
-                    >
-                        <RefreshCw class={pageBusy.busy ? 'animate-spin' : ''} size={14} />
-                        {#if showActionLabels}<span>{$t('sharedResource.refreshAll')}</span>{/if}
-                    </button>
-                </Tooltip>
+                     the page has one sync button instead of two side by side. The hints are the
+                     buttons' own `help` (rule 13, R2): a rest of the mouse, a long press or Tab. -->
+                <Button
+                    label={$t('sharedResource.syncSelection')}
+                    help={$t('risk.assetSet.syncSelectionHint')}
+                    icon={RotateCw}
+                    display="auto"
+                    hideWord={!showActionLabels}
+                    size="sm"
+                    tipPosition="bottom"
+                    disabled={!labPanel || !labCanSync}
+                    bind:element={labSyncButtonEl}
+                    data-testid="risk-sync-button"
+                    onclick={(event) => {
+                        event.stopPropagation();
+                        labPanel?.openSync();
+                    }}
+                />
+                <Button
+                    label={$t('sharedResource.refreshAll')}
+                    help={$t('risk.assetSet.reloadHint')}
+                    icon={RefreshCw}
+                    display="auto"
+                    hideWord={!showActionLabels}
+                    size="sm"
+                    tipPosition="bottom"
+                    disabled={!labPanel}
+                    busy={pageBusy.busy}
+                    data-busy={pageBusy.busy ? 'true' : 'false'}
+                    data-testid="risk-reload-button"
+                    onclick={(event) => {
+                        event.stopPropagation();
+                        labPanel?.reload();
+                    }}
+                />
             {:else}
                 <!-- Top-left: ColumnVisibility in table mode, Abs/% toggle in grid mode -->
                 {#if viewMode === 'list'}
-                    <ColumnVisibilityToggle tableRef={assetTableRefs['own']?.getTableRef()} additionalTableRefs={[assetTableRefs['others']?.getTableRef(), assetTableRefs['analysis']?.getTableRef()].filter((r) => r != null)} showLabel={showActionLabels} />
+                    <ColumnVisibilityToggle tableRef={liveTableRefs[0]} additionalTableRefs={liveTableRefs.slice(1)} showLabel={showActionLabels} />
                 {:else}
                     <!-- The cards' view (Y-40): absolute, percent, rolling return -->
-                    <div class="flex rounded-lg border border-lf-subtle overflow-hidden" data-testid="assets-global-view" data-view={globalPrimaryView}>
-                        <Tooltip text={$t('chart.showAbsolute')} position="bottom" interactiveChild wrapperClass="flex-1" testId="assets-global-view-absolute-tooltip">
-                            <button
-                                type="button"
-                                class="w-full inline-flex items-center justify-center px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors {globalPrimaryView === 'absolute' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                                data-testid="assets-global-view-absolute"
-                                aria-pressed={globalPrimaryView === 'absolute'}
-                                aria-label={$t('chart.showAbsolute')}
-                                onclick={(event) => {
-                                    event.stopPropagation();
-                                    handleListPrimaryView('absolute');
-                                }}
-                            >
-                                <ChartLine size={14} />
-                            </button>
-                        </Tooltip>
-                        <Tooltip text={$t('chart.showPercentage')} position="bottom" interactiveChild wrapperClass="flex-1" testId="assets-global-view-percentage-tooltip">
-                            <button
-                                type="button"
-                                class="w-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors {globalPrimaryView === 'percentage' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                                data-testid="assets-global-view-percentage"
-                                aria-pressed={globalPrimaryView === 'percentage'}
-                                aria-label={$t('chart.showPercentage')}
-                                onclick={(event) => {
-                                    event.stopPropagation();
-                                    handleListPrimaryView('percentage');
-                                }}
-                            >
-                                %
-                            </button>
-                        </Tooltip>
-                        <Tooltip text={$t('signals.riskRollingReturn.name')} position="bottom" interactiveChild wrapperClass="flex-1" testId="assets-global-view-calendar-return-tooltip">
-                            <button
-                                type="button"
-                                class="w-full inline-flex items-center justify-center px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors {globalPrimaryView === 'calendar-return' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                                data-testid="assets-global-view-calendar-return"
-                                aria-pressed={globalPrimaryView === 'calendar-return'}
-                                aria-label={$t('signals.riskRollingReturn.name')}
-                                onclick={(event) => {
-                                    event.stopPropagation();
-                                    handleListPrimaryView('calendar-return');
-                                }}
-                            >
-                                <CalendarSync size={14} />
-                            </button>
-                        </Tooltip>
-                    </div>
+                    <!-- Each segment names itself (a rest of the mouse, a long press, Tab); the % is its short word. -->
+                    <ButtonGroup label={$t('assets.chartView')} class="w-full" data-testid="assets-global-view" data-view={globalPrimaryView}>
+                        <Button
+                            label={$t('chart.showAbsolute')}
+                            icon={ChartLine}
+                            display="icon"
+                            size="sm"
+                            class="flex-1"
+                            tipPosition="bottom"
+                            pressed={globalPrimaryView === 'absolute'}
+                            data-testid="assets-global-view-absolute"
+                            onclick={(event) => {
+                                event.stopPropagation();
+                                handleListPrimaryView('absolute');
+                            }}
+                        />
+                        <Button
+                            label={$t('chart.showPercentage')}
+                            shortLabel="%"
+                            size="sm"
+                            class="flex-1"
+                            tipPosition="bottom"
+                            pressed={globalPrimaryView === 'percentage'}
+                            data-testid="assets-global-view-percentage"
+                            onclick={(event) => {
+                                event.stopPropagation();
+                                handleListPrimaryView('percentage');
+                            }}
+                        />
+                        <Button
+                            label={$t('signals.riskRollingReturn.name')}
+                            icon={CalendarSync}
+                            display="icon"
+                            size="sm"
+                            class="flex-1"
+                            tipPosition="bottom"
+                            pressed={globalPrimaryView === 'calendar-return'}
+                            data-testid="assets-global-view-calendar-return"
+                            onclick={(event) => {
+                                event.stopPropagation();
+                                handleListPrimaryView('calendar-return');
+                            }}
+                        />
+                    </ButtonGroup>
                 {/if}
-                <!-- Settings. The three buttons say what they do in a delayed tooltip (Y5-F1); a click is theirs, so
-                     it stops before the tooltip's own click, which would pin the hint over the window it opens. -->
-                <Tooltip text={$t('sharedResource.settingsHint')} position="bottom" interactiveChild testId="assets-chart-settings-tooltip">
-                    <button
-                        class="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap bg-lf-card border border-lf-subtle rounded-lg hover:bg-lf-hover text-lf-secondary transition-colors"
-                        onclick={(event) => {
-                            event.stopPropagation();
-                            handleGlobalSettings();
-                        }}
-                        data-testid="assets-chart-settings-button"
-                    >
-                        <Settings size={14} />
-                        {#if showActionLabels}<span>{$t('sharedResource.settings')}</span>{/if}
-                    </button>
-                </Tooltip>
-                <!-- Sync All -->
-                <Tooltip text={$t('sharedResource.syncAllHint')} position="bottom" interactiveChild testId="assets-sync-all-tooltip">
-                    <button
-                        class="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap bg-lf-card border border-lf-subtle rounded-lg hover:bg-lf-hover text-lf-secondary transition-colors"
-                        onclick={(event) => {
-                            event.stopPropagation();
-                            handleSyncAllAssets();
-                        }}
-                        data-testid="assets-sync-all-button"
-                        use:guideAnchor={'asset.page.sync'}
-                    >
-                        <RotateCw size={14} />
-                        {#if showActionLabels}<span>{$t('sharedResource.syncAll')}</span>{/if}
-                    </button>
-                </Tooltip>
-                <!-- Refresh All -->
-                <Tooltip text={$t('sharedResource.refreshAllHint')} position="bottom" interactiveChild testId="assets-refresh-tooltip">
-                    <button
-                        class="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap bg-lf-card border border-lf-subtle rounded-lg hover:bg-lf-hover text-lf-secondary transition-colors disabled:opacity-50"
-                        data-testid="assets-refresh-button"
-                        data-busy={pageBusy.busy ? 'true' : 'false'}
-                        disabled={pageBusy.busy}
-                        onclick={(event) => {
-                            event.stopPropagation();
-                            for (const a of assets) invalidateAssetPrices(a.id);
-                            rearmMaxPendingBeforeReload();
-                            void pageBusy.track('assets-refresh', () => fetchAllPriceData());
-                            refreshLivePricesNow();
-                        }}
-                    >
-                        <RefreshCw class={pageBusy.busy ? 'animate-spin' : ''} size={14} />
-                        {#if showActionLabels}<span>{$t('sharedResource.refreshAll')}</span>{/if}
-                    </button>
-                </Tooltip>
+                <!-- Settings, Sync All, Refresh All. Each says what it does in its own `help` (Y5-F1; rule 13, R2): a
+                     rest of the mouse, a long press or Tab; the name joins it while the word is hidden. -->
+                <Button
+                    label={$t('sharedResource.settings')}
+                    help={$t('sharedResource.settingsHint')}
+                    icon={Settings}
+                    display="auto"
+                    hideWord={!showActionLabels}
+                    size="sm"
+                    class="w-full"
+                    tipPosition="bottom"
+                    data-testid="assets-chart-settings-button"
+                    onclick={(event) => {
+                        event.stopPropagation();
+                        handleGlobalSettings();
+                    }}
+                />
+                <Button
+                    label={$t('sharedResource.syncAll')}
+                    help={$t('sharedResource.syncAllHint')}
+                    icon={RotateCw}
+                    display="auto"
+                    hideWord={!showActionLabels}
+                    size="sm"
+                    class="w-full"
+                    tipPosition="bottom"
+                    bind:element={syncAllButtonEl}
+                    data-testid="assets-sync-all-button"
+                    onclick={(event) => {
+                        event.stopPropagation();
+                        handleSyncAllAssets();
+                    }}
+                />
+                <Button
+                    label={$t('sharedResource.refreshAll')}
+                    help={$t('sharedResource.refreshAllHint')}
+                    icon={RefreshCw}
+                    display="auto"
+                    hideWord={!showActionLabels}
+                    size="sm"
+                    class="w-full"
+                    tipPosition="bottom"
+                    busy={pageBusy.busy}
+                    data-busy={pageBusy.busy ? 'true' : 'false'}
+                    data-testid="assets-refresh-button"
+                    onclick={(event) => {
+                        event.stopPropagation();
+                        for (const a of assets) invalidateAssetPrices(a.id);
+                        rearmMaxPendingBeforeReload();
+                        void pageBusy.track('assets-refresh', async () => {
+                            await rereadCatalogueRows();
+                            await fetchAllPriceData();
+                        });
+                        invalidateFxRoutes();
+                        void loadFxPairSlugs();
+                        refreshLivePricesNow();
+                    }}
+                />
             {/if}
         {/snippet}
     </PageToolbar>
@@ -2185,9 +2534,7 @@
     {:else if error}
         <div class="bg-lf-danger-soft border border-lf-danger-line rounded-xl p-6 text-center">
             <p class="text-lf-danger-on-soft">{error}</p>
-            <button class="mt-3 px-4 py-2 text-sm bg-lf-danger-solid text-lf-on-danger-solid rounded-lg hover:bg-lf-danger-hover transition-colors" onclick={loadAssets}>
-                {$t('common.retry')}
-            </button>
+            <Button label={$t('common.retry')} variant="danger-solid" class="mt-3" onclick={() => loadAssets()} />
         </div>
     {:else if filteredAssets.length === 0}
         <!-- Empty state -->
@@ -2198,10 +2545,7 @@
             {#if assets.length === 0}
                 <h3 class="text-lg font-semibold text-lf-secondary mb-2">{$t('assets.empty.noAssets')}</h3>
                 <p class="text-lf-muted mb-4">{$t('assets.empty.noAssetsDesc')}</p>
-                <button class="px-4 py-2 bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-colors" use:guideAnchor={'assets.add'} onclick={handleAddAsset}>
-                    <Plus size={16} class="inline mr-1" />
-                    {$t('assets.modal.title')}
-                </button>
+                <Button label={$t('assets.modal.title')} icon={Plus} variant="primary" bind:element={emptyAddButtonEl} onclick={handleAddAsset} />
             {:else}
                 <h3 class="text-lg font-semibold text-lf-secondary mb-2">{$t('common.noMatchesTitle')}</h3>
                 <p class="text-lf-muted">{$t('assets.empty.noMatchesDesc')}</p>
@@ -2266,8 +2610,9 @@
         <!-- Table View — F15 round-2: three stacked tables (yours / other users' /
              watched). Column widths, order and visibility stay in sync across the
              three (width via mirrorColumnResize, order/visibility via the toggle's
-             additionalTableRefs); pagination is independent per table. -->
-        <div class="space-y-6">
+             additionalTableRefs); pagination is independent per table. Their pagers rise above the page's fixed selection
+             panel while it shows (Q-SEL-7, `--lf-pager-lift`); a dialog is not in here. -->
+        <div class="space-y-6" style="--lf-pager-lift: var(--lf-selbar-space, 0px)">
             {#each assetPanels as panel (panel.id)}
                 {#if panel.items.length > 0}
                     <section data-testid="assets-table-panel-{panel.id}">
@@ -2278,20 +2623,23 @@
                             <p class="text-[11px] text-lf-muted">{$t(`assets.panels.${panel.id}Hint`)}</p>
                         </header>
                         <AssetTable
-                            bind:this={assetTableRefs[panel.id]}
+                            registerTable={registerPanelTable}
                             data={tableRows.filter((r) => r.txScope === panel.id)}
                             loading={false}
                             {visiblePeriods}
                             {livePriceMap}
+                            {riskFigures}
                             dateStart={urlDateStart}
                             dateEnd={urlDateEnd}
                             storageKey="assetsTable-{panel.id}"
                             browseSegment={panel.id}
+                            onedit={handleEditAsset}
                             onsync={handleSyncAsset}
                             onrefresh={handleRefreshAsset}
                             ondelete={handleDeleteAsset}
                             onmerge={handleMergeAsset}
                             onColumnResize={(colId, w) => mirrorColumnResize(panel.id, colId, w)}
+                            {clearSelectionToken}
                             onselectionchange={(rows) => {
                                 panelSelections = {...panelSelections, [panel.id]: rows};
                             }}
@@ -2304,6 +2652,7 @@
 </div>
 
 <AssetBrowseOrder view={viewMode} panels={assetPanels} />
+<AssetBulkEditModal open={bulkEditOpen} assets={bulkEditAssets} onclose={() => (bulkEditOpen = false)} onsaved={handleBulkEditSaved} />
 <!-- Chart Settings Modal (D4) -->
 <ChartSettingsModal
     axisContext={settingsTargetId ? (assets.find((asset) => asset.id === Number(settingsTargetId))?.currency ?? '—') : $t('common.preview')}
@@ -2380,6 +2729,7 @@
 <!-- Asset Sync Modal -->
 <AssetSyncModal
     assets={syncModalAssets}
+    profileAssets={syncModalProfileAssets}
     bind:open={syncModalOpen}
     {dateEnd}
     dateStart={syncDateStart}
@@ -2403,7 +2753,10 @@
     linkCreatedAsset
     oncreated={handleAssetCreated}
     onsynced={handleCreatedAssetSynced}
-    onupdated={() => void pageBusy.track('assets-reload', () => loadAssets())}
+    onupdated={(detail) => {
+        realignAfterSave(detail.assetId, detail.enrichersSaved);
+        void pageBusy.track('assets-reload', () => loadAssets({soft: true}));
+    }}
     onclose={() => {
         assetModalOpen = false;
         assetTourPreview = false;
@@ -2419,7 +2772,7 @@
     sourceAsset={mergingAsset ? {id: mergingAsset.id, display_name: mergingAsset.display_name} : null}
     onmerged={async () => {
         if (mergingAsset) invalidateAfterMutation(mergingAsset.id);
-        await pageBusy.track('assets-reload', () => loadAssets());
+        await pageBusy.track('assets-reload', () => loadAssets({soft: true}));
     }}
     onclose={() => {
         mergeModalOpen = false;

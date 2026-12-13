@@ -56,6 +56,8 @@ const scatter = vi.hoisted(() => {
         points: readonly {id: string; role?: string}[];
         testId?: string;
         selectedId?: string | null;
+        /** Where the line of the risk-free rate starts, as an annual fraction. */
+        riskFreeRate?: number;
         onpointclick?: (pointId: string) => void;
     }
     const mounts: {testId: string | undefined; live: StandInProps}[] = [];
@@ -71,6 +73,7 @@ const scatter = vi.hoisted(() => {
 vi.mock('$lib/components/charts/ScatterChart.svelte', () => ({default: scatter.ScatterChartStandIn}));
 
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
+import {mouseRest} from '$test/longPress';
 import {_} from '$lib/i18n';
 import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
 import L3RiskAdjusted from './L3RiskAdjusted.svelte';
@@ -145,7 +148,6 @@ const BASE: Props = {
     benchmarkName: null,
     assetNames: ASSET_NAMES,
     assetIcons: new Map([[1, '/icons/asset-types/stock.png']]),
-    appliedRiskFreePercent: 2,
 };
 const WITH_UNHELD: Props = {...BASE, comparisonResult: COMPARISON_UNHELD, benchmarkName: BENCHMARK_NAME};
 const WITH_HELD: Props = {...BASE, comparisonResult: COMPARISON_HELD, benchmarkName: ASSET_NAMES[2]};
@@ -265,6 +267,28 @@ afterEach(() => {
 });
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
+
+// RN-21: the line starts at the rate the answer was charged (`metadata.risk_free`), not at a value read beside it — so a
+// page whose rate just changed never draws the old answer's dots under the new rate's line.
+describe('L3RiskAdjusted — the line starts at the rate of the answer', () => {
+    const charged = (rate: number): RiskAnalyticResult => ({...RISK_RETURN, metadata: {mode: 'current_composition', risk_free: {annual_rate: rate, source: 'analytic_param', currency: 'EUR'}}}) as unknown as RiskAnalyticResult;
+
+    it('reads the risk/return answer’s own rate', () => {
+        mount({...BASE, currentResults: [charged(0.03), CURRENT_KPI]});
+        expect(handedToScatter().riskFreeRate).toBe(0.03);
+    });
+
+    it('on the fallback to the history, reads the rate of the KPI the cards show', () => {
+        const charged = {...HISTORICAL_KPI, metadata: {...((HISTORICAL_KPI as {metadata?: object}).metadata ?? {}), risk_free: {annual_rate: 0.025, source: 'analytic_param', currency: 'EUR'}}} as unknown as RiskAnalyticResult;
+        mount({...BASE, historicalResults: [charged], currentResults: []});
+        expect(screen.getByTestId('risk-l3')).toHaveAttribute('data-risk-free-rate', '0.025');
+    });
+
+    it('starts at 0 when the answer names no rate', () => {
+        mount(BASE);
+        expect(handedToScatter().riskFreeRate).toBe(0);
+    });
+});
 
 describe('L3RiskAdjusted — the four cards are the portfolio’s row now', () => {
     it('draws the table, and none of the cards that used to stand above it', () => {
@@ -445,8 +469,8 @@ describe('L3RiskAdjusted — the columns', () => {
         const listed = columns?.find((column) => column.id === 'expectedReturn')?.displayName;
         expect(typeof listed === 'function' ? listed() : listed, 'the column menu names the return in full').toBe(fullName);
 
-        await fireEvent.click(screen.getByTestId('dt-sort-expectedReturn'));
-        const help = await screen.findByRole('tooltip');
+        // 85 BTN-9: a click on a sortable title sorts and shows nothing; a resting mouse shows its help.
+        const help = await mouseRest(screen.getByTestId('dt-sort-expectedReturn'));
         expect((help.textContent ?? '').split('\n')[0].trim(), 'the tooltip opens with the full name, on its own line').toBe(fullName);
         expect(normalize(help.textContent)).toBe(normalize(t('risk.levels.l3.table.namedHelp', {name: fullName, help: t('risk.assetSet.levels.l3.columnHelp.expectedReturn')})));
     });
@@ -548,5 +572,109 @@ describe('L3RiskAdjusted — the notes under the chart, one idea per line (T10)'
         expect(lines).toHaveLength(6);
         expect(lines[4]).toHaveAttribute('data-anchor', 'portfolio');
         expect(normalize(lines[4].textContent)).toBe(normalize(t('risk.levels.l3.scatter.notes.line')));
+    });
+});
+
+const ASSET_RISK_RETURN = result(
+    'base-current_composition-asset_risk_return',
+    'asset_risk_return',
+    {kind: 'risk_return', portfolio_volatility: 0.139, portfolio_expected_annual_return: 0.128, cash_weight: 0, excluded_weight: 0, items: [{asset_id: 1, weight: 1, volatility: 0.139, expected_annual_return: 0.128}]},
+    'current_composition',
+);
+
+// The portfolio's words: the title with its perimeter, the line through the portfolio. (The single asset draws no L3 any
+// more: 81 U29.)
+describe('L3RiskAdjusted — the portfolio’s words', () => {
+    it('titles the table with its perimeter, and runs the line through the portfolio', () => {
+        mount({historicalResults: [HISTORICAL_KPI], currentResults: [ASSET_RISK_RETURN, CURRENT_KPI], comparisonResult: null} as Props);
+
+        expect(normalize(screen.getByTestId('risk-l3-title').textContent)).toBe(normalize(`${t('risk.levels.l3.scatter.title')} · ${t('risk.levels.l3.perimeter.current_composition')}`));
+        expect(normalize(screen.getByTestId('risk-l3-scatter-line').textContent)).toBe(normalize(t('risk.levels.l3.scatter.notes.line')));
+    });
+});
+
+// RN-18b (the consultant's texts, 17/11/2026): L3's Portfolio row says its perimeter — today's holdings — beside the
+// block «How does it move?», which reads the period as lived. Pinned on the shipped English catalogue.
+describe('L3RiskAdjusted — the Portfolio row says its perimeter', () => {
+    it('names the row «Portfolio, today’s holdings» in English, through its own key', () => {
+        mount({historicalResults: [HISTORICAL_KPI], currentResults: [ASSET_RISK_RETURN, CURRENT_KPI], comparisonResult: null} as Props);
+
+        expect(t('risk.levels.l3.scatter.portfolio')).toBe("Portfolio, today's holdings");
+        expect(normalize(within(rowById('ref-portfolio')).getByTestId('risk-l3-row-ref-name').textContent)).toBe(normalize(t('risk.levels.l3.scatter.portfolio')));
+    });
+});
+
+describe('L3RiskAdjusted — the Portfolio row names the perimeter its figures have', () => {
+    it('on the fallback to the historical KPI, the row is the plain «Portfolio», as the title says «on the real history»', () => {
+        mount({historicalResults: [HISTORICAL_KPI], currentResults: [], comparisonResult: null} as Props);
+
+        expect(normalize(within(rowById('ref-portfolio')).getByTestId('risk-l3-row-ref-name').textContent)).toBe(normalize(t('risk.levels.l3.scatter.portfolioName')));
+        expect(t('risk.levels.l3.scatter.portfolioName')).not.toBe(t('risk.levels.l3.scatter.portfolio'));
+    });
+});
+
+/**
+ * D-24 (developer, 25/11/2026): a new risk-free rate moves the Sharpe-like figures, and the reader sees the old number
+ * stay and then move to the new one, as the Dashboard's figures do after «Aggiorna»; a figure the rate does not touch
+ * never moves; with `prefers-reduced-motion` the number jumps.
+ */
+describe('L3RiskAdjusted — the figures move to their new value (D-24)', () => {
+    /** The same question at a new rate: the KPI and the benchmark's Sharpe change, nothing else. */
+    const NEW_RATE_KPI = result('base-current_composition-historical_kpi', 'historical_kpi', {kind: 'kpi', volatility: 0.142, sharpe: 0.95, sortino: 1.4}, 'current_composition');
+
+    function mountLive(initial: Props): {set: (next: Partial<Props>) => Promise<void>} {
+        let current = {...initial};
+        const {rerender} = render(L3RiskAdjusted, {props: current});
+        return {
+            set: async (next) => {
+                current = {...current, ...next};
+                await rerender(current);
+                await tick();
+            },
+        };
+    }
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('keeps the old number on screen, then reaches the new one; an unchanged figure never moves', async () => {
+        const {set} = mountLive(WITH_UNHELD);
+        expect(normalize(cellOf('ref-portfolio', 'sharpe').textContent), 'a figure counted up from zero on its first draw').toBe(PORTFOLIO_DRAWN.sharpe);
+        const volatility = cellOf('ref-portfolio', 'volatility');
+        const seen = new Set<string>();
+        const observer = new MutationObserver(() => seen.add(normalize(volatility.textContent)));
+        observer.observe(volatility, {subtree: true, characterData: true, childList: true});
+
+        await set({currentResults: [RISK_RETURN, NEW_RATE_KPI]});
+        expect(normalize(cellOf('ref-portfolio', 'sharpe').textContent), 'the new figure replaced the old one at once').not.toBe('0.95');
+        await waitFor(() => expect(normalize(cellOf('ref-portfolio', 'sharpe').textContent)).toBe('0.95'), {timeout: 3000});
+        // Each figure runs its own tween: under load the Sortino may land a few frames after the Sharpe
+        await waitFor(() => expect(normalize(cellOf('ref-portfolio', 'sortino').textContent)).toBe('1.40'), {timeout: 3000});
+        // The benchmark's beta and correlation are still there, and the volatility never showed another number
+        expect(normalize(cellOf('ref-portfolio', 'beta').textContent)).toBe(PORTFOLIO_DRAWN.beta);
+        observer.disconnect();
+        expect(
+            [...seen].filter((text) => text !== PORTFOLIO_DRAWN.volatility),
+            'an unchanged figure trembled',
+        ).toEqual([]);
+    });
+
+    it('a hidden column moves no figure: the cells handed to another column jump to it', async () => {
+        const bound = mount(WITH_UNHELD);
+        await waitFor(() => expect(bound.tableRef).toBeDefined());
+        bound.tableRef!.toggleColumnVisibilityById('sortino');
+        await tick();
+        // At once, not after a tween: the Sortino cell's place now shows the Sharpe, and it is the Sharpe's figure
+        expect(normalize(cellOf('ref-portfolio', 'sharpe').textContent)).toBe(PORTFOLIO_DRAWN.sharpe);
+        expect(normalize(cellOf('ref-portfolio', 'beta').textContent)).toBe(PORTFOLIO_DRAWN.beta);
+    });
+
+    it('jumps to the new number when the reader asked for less motion', async () => {
+        vi.stubGlobal('matchMedia', (query: string) => ({matches: query.includes('reduce'), media: query, addEventListener: () => {}, removeEventListener: () => {}}));
+        const {set} = mountLive(WITH_UNHELD);
+        await set({currentResults: [RISK_RETURN, NEW_RATE_KPI]});
+        await tick();
+        expect(normalize(cellOf('ref-portfolio', 'sharpe').textContent)).toBe('0.95');
     });
 });

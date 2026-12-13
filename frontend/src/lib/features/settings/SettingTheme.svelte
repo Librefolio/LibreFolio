@@ -7,6 +7,7 @@
     import {_} from '$lib/i18n';
     import SettingActions from './SettingActions.svelte';
     import PreferenceSourceBadge from '$lib/components/ui/PreferenceSourceBadge.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
 
     // Props
     export let value: 'light' | 'dark' | 'auto' = 'auto';
@@ -72,18 +73,7 @@
         <!-- Radio buttons - wrap on mobile if needed -->
         <div class="flex flex-wrap gap-2">
             {#each themeOptions as option}
-                <button
-                    type="button"
-                    data-testid="setting-theme-option-{option.value}"
-                    aria-pressed={value === option.value ? 'true' : 'false'}
-                    on:click={() => selectTheme(option.value)}
-                    disabled={isLocked}
-                    class="px-3 sm:px-4 py-2 text-sm border rounded-lg transition-all
-                        {value === option.value ? 'border-lf-checked bg-lf-selected text-lf-link' : 'border-lf-input text-lf-secondary hover:border-lf-input-hover'}
-                        {isLocked ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}"
-                >
-                    {$_(option.labelKey)}
-                </button>
+                <Button label={$_(option.labelKey)} pressed={value === option.value} reason={isLocked ? $_('settings.global.lockedReason') : undefined} reasonCode={isLocked ? 'locked' : undefined} onclick={() => selectTheme(option.value)} data-testid="setting-theme-option-{option.value}" />
             {/each}
         </div>
     </div>

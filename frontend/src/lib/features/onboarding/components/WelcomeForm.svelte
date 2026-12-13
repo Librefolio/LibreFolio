@@ -7,6 +7,7 @@
     import SettingCurrency from '$lib/features/settings/SettingCurrency.svelte';
     import SettingSelect from '$lib/features/settings/SettingSelect.svelte';
     import {LogOut} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import type {SelectOption} from '$lib/components/ui/select';
     import type {WelcomeCopy, WelcomeDraft} from '$lib/features/onboarding/welcome';
 
@@ -64,25 +65,9 @@
                     {copy.avatarHint}
                 </p>
                 <div class="mt-3 flex flex-wrap gap-2">
-                    <button
-                        type="button"
-                        class="rounded-lg border border-lf-input px-3 py-2 text-sm text-lf-secondary hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:opacity-50"
-                        disabled={busy}
-                        onclick={onavatarrequest}
-                        data-testid="welcome-avatar-choose"
-                    >
-                        {copy.chooseAvatar}
-                    </button>
+                    <Button label={copy.chooseAvatar} disabled={busy} onclick={onavatarrequest} data-testid="welcome-avatar-choose" />
                     {#if avatarUrl}
-                        <button
-                            type="button"
-                            class="rounded-lg px-3 py-2 text-sm text-lf-danger hover:bg-lf-danger-soft hover:text-lf-danger-on-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-danger disabled:opacity-50"
-                            disabled={busy}
-                            onclick={onavatarclear}
-                            data-testid="welcome-avatar-clear"
-                        >
-                            {copy.removeAvatar}
-                        </button>
+                        <Button label={copy.removeAvatar} variant="danger" disabled={busy} onclick={onavatarclear} data-testid="welcome-avatar-clear" />
                     {/if}
                 </div>
             </div>
@@ -111,17 +96,8 @@
     </section>
 
     <div class="flex items-center justify-between gap-3">
-        <button type="button" class="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-lf-secondary hover:bg-lf-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:opacity-50" disabled={busy} onclick={onskip} data-testid="welcome-skip">
-            <LogOut size={16} />
-            {copy.skip}
-        </button>
-        <button
-            type="submit"
-            class="rounded-lg bg-lf-action px-5 py-2.5 text-sm font-medium text-lf-on-action hover:bg-lf-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lf-focus disabled:cursor-not-allowed disabled:opacity-50"
-            disabled={busy}
-            data-testid="welcome-continue"
-        >
-            {copy.continue}
-        </button>
+        <!-- The skip line is long in every language: on a phone it breaks on lines, so «Continue» stays on screen. -->
+        <Button label={copy.skip} icon={LogOut} variant="ghost-strong" wrap disabled={busy} onclick={onskip} data-testid="welcome-skip" />
+        <Button label={copy.continue} variant="primary" type="submit" disabled={busy} data-testid="welcome-continue" />
     </div>
 </form>

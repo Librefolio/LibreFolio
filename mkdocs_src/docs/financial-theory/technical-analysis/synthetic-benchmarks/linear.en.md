@@ -25,16 +25,19 @@ In practice, the difference between linear and compound growth widens dramatical
 ## 🔢 Mathematical Formula
 
 $$
-y(t) = y_0 \cdot (1 + r \cdot t)
+y(t) = y_0 \cdot (1 + o + r \cdot t)
 $$
 
 where:
 
-- $y_0$ is the starting value (first data point of the chart),
+- $y_0$ is the starting value (the first point of the base series shown on the chart),
+- $o$ is the **Offset**, as a decimal (e.g. 0.05 for 5%): a vertical shift expressed as a fraction of $y_0$,
 - $r$ is the annual growth rate (expressed as a decimal, e.g. 0.07 for 7%),
-- $t$ is time in years from the start.
+- $t$ is time in years from the first point, computed as the calendar days elapsed divided by a fixed 365 (Actual/365 Fixed); no other day count convention is applied.
 
-This is equivalent to the **simple interest** formula $A = P(1 + rt)$, where $t$ is expressed in years using the applicable [Day Count Convention](../../fundamentals/day-count.md).
+With $o = 0$ this is the **simple interest** formula $A = P(1 + rt)$.
+
+In percentage view the line is drawn as $(o + r \cdot t) \times 100$.
 
 ---
 

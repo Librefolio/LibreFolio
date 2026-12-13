@@ -51,5 +51,5 @@ Une synchronisation essaie les routes de haut en bas. Si l'une échoue — par e
 
 - ➕ **[Ajouter une paire](../add-pair.md)** — Découverte complète des routes (routes directes + en chaîne)
 - 🔄 **[Synchronisation](../sync.md)** — Comment la synchronisation utilise les fournisseurs configurés
-- 🔌 **[Fournisseurs FX](../providers/index.md)** — Guide d'utilisation et détails sur chaque fournisseur (ECB, FED, BOE, SNB)
+- 🔌 **[Fournisseurs FX](../providers/index.md)** — Guide d'utilisation et détails sur chaque fournisseur
 - 🧮 **Pour les développeurs : [Algorithme de chaîne FX](../../../developer/frontend/fx-chain-algorithm.md)** — Comment les routes en chaîne sont trouvées et calculées

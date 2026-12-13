@@ -26,7 +26,7 @@ Use these transactions when cash arrives in your broker account as yield from an
 - **Dividend**: Income from equity (stocks, distributing ETFs).
 - **Interest**: Income from fixed-income instruments (bonds, savings accounts, P2P loans, crowdfunding).
 
-*Do not use these for return of principal (e.g., bond maturity settlement).*
+*Do not use these for return of principal (e.g., bond maturity settlement).* A yield paid in **units of an asset** instead of cash (staking, an airdrop) is a [Reward](reward.md).
 
 ---
 
@@ -39,7 +39,7 @@ Use these transactions when cash arrives in your broker account as yield from an
 | **Scope** | Global — affects the asset price | Personal — affects your portfolio |
 | **Example** | "Apple declared $0.25/share" | "I received $12.50 from my 50 shares" |
 | **Recorded by** | Provider or manual (Data Editor) | Broker report (BRIM import) |
-| **Chart impact** | Diamond marker (◆) on price chart | Not visible on chart |
+| **Chart impact** | Triangle marker (▲) on price chart | Not visible on chart |
 
 ### Dividend Amount
 
@@ -83,7 +83,7 @@ The withheld amount is typically recorded as a separate `TAX` transaction in Lib
 
 - 💰 **[Dividend Events](../asset-events/dividend.md)** — How dividends affect asset prices
 - 📈 **[Interest Events](../asset-events/interest.md)** — Accrual and coupon mechanics
-- 🔬 **[FIFO Lot Analysis](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.md#income-allocation-across-lots)** — How income is allocated pro-rata across open lots
+- 🔬 **[FIFO Lot Analysis](../../technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/income-allocation.md#income-allocation-across-lots)** — How income is allocated pro-rata across open lots
 - 💰 **[Taxation](../../fundamentals/taxation.md)** — Tax treatment of yield
 - 🏛️ **[Bonds](../asset-types/bonds.md)** — The primary interest-bearing asset
 - 📈 **[Stocks](../asset-types/stocks.md)** — The primary dividend-paying asset class

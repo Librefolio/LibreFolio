@@ -7,11 +7,13 @@
   toolbar's own overflow never clips it; an outside click, a resize or a scroll closes or moves it.
 
   It owns nothing of the selection: it shows `selectedIds` and tells the view the next set through `onselect`.
+  The brokers are options of a multi-select list (`role="option"` + `aria-selected`, as `CheckMenu`).
 -->
 <script lang="ts">
     import {onMount, tick} from 'svelte';
     import {_} from '$lib/i18n';
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
+    import {Button} from '$lib/components/ui/button';
     import {getBrokerRole} from '$lib/stores/reference/brokerStore';
     import {getRoleIcon, getRoleIconColor} from '$lib/utils/broker/brokerRoleHelpers';
     import {getFixedDropdownPosition} from '$lib/utils/layout/dropdownPosition';
@@ -102,16 +104,23 @@
         <div bind:this={panelEl} class="fixed z-50 w-56 bg-lf-card border border-lf-raised rounded-lg shadow-lg shadow-lf-shadow overflow-hidden" style:left={`${position.left}px`} style:top={`${position.top}px`} data-broker-filter-panel>
             <!-- Select All / Deselect All -->
             <div class="flex gap-2 px-2.5 py-2 border-b border-lf-subtle">
-                <button type="button" class="flex-1 px-2 py-1 text-[11px] font-medium border border-lf-subtle rounded bg-lf-panel text-lf-secondary hover:bg-lf-neutral transition-colors" onclick={() => onselect(brokers.map((b) => b.id))}>{$_('common.selectAll')}</button>
-                <button type="button" class="flex-1 px-2 py-1 text-[11px] font-medium border border-lf-subtle rounded bg-lf-panel text-lf-secondary hover:bg-lf-neutral transition-colors" onclick={() => onselect([])}>{$_('common.clearAll')}</button>
+                <Button size="xs" class="flex-1" label={$_('common.selectAll')} onclick={() => onselect(brokers.map((b) => b.id))} />
+                <Button size="xs" class="flex-1" label={$_('common.clearAll')} onclick={() => onselect([])} />
             </div>
             <!-- Broker list -->
-            <div class="max-h-52 overflow-y-auto mx-2.5 my-2 space-y-0.5">
+            <div class="max-h-52 overflow-y-auto mx-2.5 my-2 space-y-0.5" role="listbox" aria-multiselectable="true" aria-label={$_('brokers.title')}>
                 {#each brokers as broker (broker.id)}
                     {@const isSelected = selectedIds.includes(broker.id)}
                     {@const role = getBrokerRole(broker.id)}
                     {@const RoleIcon = role ? getRoleIcon(role) : null}
-                    <button type="button" class="flex items-center gap-2 w-full px-2 py-1.5 text-left text-[13px] rounded hover:bg-lf-hover transition-colors {isSelected ? 'text-lf-link' : 'text-lf-secondary'}" onclick={() => toggleBroker(broker.id)} data-testid="broker-filter-item-{broker.id}">
+                    <button
+                        type="button"
+                        class="flex items-center gap-2 w-full px-2 py-1.5 text-left text-[13px] rounded hover:bg-lf-hover transition-colors {isSelected ? 'text-lf-link' : 'text-lf-secondary'}"
+                        role="option"
+                        aria-selected={isSelected}
+                        onclick={() => toggleBroker(broker.id)}
+                        data-testid="broker-filter-item-{broker.id}"
+                    >
                         <BrokerIcon brokerId={broker.id} iconUrl={broker.icon_url} portalUrl={broker.portal_url} pluginCode={broker.default_import_plugin} altText={broker.name} size={16} />
                         <span class="flex-1 truncate">{broker.name}</span>
                         {#if RoleIcon}

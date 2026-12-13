@@ -15,6 +15,11 @@ The export covers **that broker only**, in the currency the page shows, with the
 page's date range as the export date. You can export any broker you can open, including one
 shared with you.
 
+The broker is counted **whole**, as its page shows it: on a broker you co-own, the amounts, the
+positions and the lots are the whole broker's, not your share. Your role and your share are in the
+data, and the AI is told to apply your share only when your own part is needed. The
+[Dashboard export](portfolio.md) counts your share instead.
+
 ---
 
 ## 📤 Export Data
@@ -30,16 +35,40 @@ shared with you.
 
 | Analysis | What the AI does |
 | :--- | :--- |
-| **Broker Review** | Reviews holdings, cash, concentration, performance, costs and the economic FIFO summary, with market context |
-| **Broker Performance & Market Drivers** | Explains the broker's result and researches dated market drivers for every asset it holds: use an AI that can search the web |
-| **Capital-Loss Offset Strategies** | Explores how available or expiring tax losses might offset gains, using this broker's FIFO lots |
+| **Broker Review** | Reviews holdings, cash, concentration, performance, costs and the economic FIFO summary, with market context, in fixed sections |
+| **Broker Performance & Market Drivers** | Explains what drove the broker's result in the period, with dated news it verifies on the web for the movements that matter: use an AI that can search the web |
+| **Capital-Loss Offset Strategies** | Shows what this broker's FIFO lots hold for your tax losses, asks what it needs, then compares the ways forward |
 
-??? note "🧾 Capital-Loss Offset Strategies — have your tax facts at hand"
+**Broker Performance & Market Drivers** and **Capital-Loss Offset Strategies** answer in the short
+shape described in the [overview](index.md#short-answers): the answer first, in about a page, then
+a few follow-up questions worth asking.
 
-    FIFO lots are LibreFolio's economic calculation, not your legal tax position. Before comparing
-    paths, the AI asks for your tax residence and regime, the account type, your official tax-loss
-    inventory with amounts and expiry dates, and whether balances held at other brokers can be
-    combined. It never suggests a trade just for tax reasons.
+??? note "🧾 Capital-Loss Offset Strategies — it asks first, then compares"
+
+    Your tax losses come from you, never from the data: a loss realized in LibreFolio may already
+    be used, may have expired, or may not count for tax. The AI is told not to guess your country
+    or tax regime from your currency, your brokers or your language.
+
+    - **Without your tax losses**, the first reply is short: what this broker's lots show, a map
+      of the holdings that matter, and up to five questions: your country of tax residence and
+      regime; each loss still usable, with its amount, expiry and broker; what you want from them;
+      holdings that must not be sold; sales already planned this year.
+    - **With them**, it looks up on the web the rules of your country that decide the answer,
+      each with its source and date, and compares the ways forward: let the losses expire,
+      realize gains to use them, or realize losses on purpose when that is your aim.
+
+    This export holds this broker only: your lots, gains and losses at other brokers are not in
+    it. The AI says so, and asks whether your losses sit at this broker, since in many regimes a
+    loss meets a gain only at the same intermediary.
+
+    **Transfers look like trades here.** A lot that came from another broker opens on the
+    transfer day, and one that left is closed at that day's value. The AI is warned of this: when
+    the data shows transfers, it says that some opening dates and realized results may be
+    transfers, and asks you which.
+
+    FIFO lots are LibreFolio's economic calculation, not your legal tax position: the AI calls a
+    holding a candidate, never deductible, and tells you to confirm the rules with your broker or
+    an adviser.
 
 ---
 

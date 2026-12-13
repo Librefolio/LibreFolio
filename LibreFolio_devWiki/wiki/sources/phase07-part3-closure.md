@@ -3,11 +3,11 @@ type: source
 title: "Phase 07 — Part 3 Closure: Blocco I decisions + I-bis issues + Blocco H implementation"
 category: source
 source_type: plan
-original_path: LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte3/plan-phase07-transaction-Part3_1_Closure.md
+original_path: LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte3/plan-phase07-transaction-Part3_1_Closure.md
 date_ingested: 2026-04-24
 date_updated: 2026-04-25
 git_hash: a61b0dfa
-path: LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte3/plan-phase07-transaction-Part3_1_Closure.md
+path: LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte3/plan-phase07-transaction-Part3_1_Closure.md
 status: "✅ DONE"
 related:
   - decisions/price-currency-hard-reject
@@ -145,5 +145,5 @@ without requiring a page reload.
 | Asset source (wipe logic) | `backend/app/services/assets/currency_change.py` |
 | Schemas (common FxBackwardFillInfo) | `backend/app/schemas/common.py` |
 | Scheduled investment provider | `backend/app/services/asset_source_providers/scheduled_investment/plugin.py` |
-| Asset currency change modal | `frontend/src/lib/components/assets/AssetCurrencyChangeModal.svelte` |
+| Asset currency change modal | `frontend/src/lib/features/assets/AssetCurrencyChangeModal.svelte` |
 | Navigation store | `frontend/src/lib/stores/app/navigationStore.ts` |

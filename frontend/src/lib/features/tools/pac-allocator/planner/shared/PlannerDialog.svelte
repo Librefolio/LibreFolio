@@ -1,7 +1,6 @@
 <script lang="ts">
     import type {Snippet} from 'svelte';
-    import {X} from 'lucide-svelte';
-    import {t} from '$lib/i18n';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
 
     interface Props {
@@ -26,9 +25,7 @@
     <div class="flex min-h-0 flex-1 flex-col text-lf-primary" data-testid="{testid}-panel">
         <header class="flex shrink-0 items-start justify-between gap-3 border-b border-lf-subtle px-5 py-4">
             <h2 id={titleId} class="min-w-0 break-words text-base font-semibold text-lf-primary">{title}</h2>
-            <button type="button" class="rounded p-1 text-lf-muted hover:bg-lf-hover hover:text-lf-primary focus-visible:outline-2 focus-visible:outline-lf-focus" aria-label={$t('common.close', {default: 'Close'})} data-testid="{testid}-close" onclick={onclose}>
-                <X size={18} aria-hidden="true" />
-            </button>
+            <CloseButton data-testid="{testid}-close" onclick={onclose} />
         </header>
         <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 text-sm text-lf-primary">
             {@render children()}

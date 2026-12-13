@@ -3,7 +3,7 @@ title: "Phase 07 Part 4 Round 6 Plan C2 Round 2 — Fix Regressions + MockFX + A
 category: source
 source_type: plan
 date_ingested: 2026-05-30
-original_path: LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/plan-phase07-transaction-Part4_Round6_PlanC2Round2_FixRegressionsAndMockFX.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/plan-phase07-transaction-Part4_Round6_PlanC2Round2_FixRegressionsAndMockFX.prompt.md
 tags: [phase07, transactions, mockfx, auto-populate, fx-fallback, distribution-editor, balance-walk, contextual-validate, docker, e2e, testing]
 related:
   - sources/phase07-part4-round6-planc2-bugfix-pair-validation
@@ -87,14 +87,14 @@ i18n keys + balance walk tests (8/8 pass) + FormModal context-aware validate + D
 | FX pair page | `frontend/src/routes/(app)/fx/[pair]/+page.svelte` |
 | FX service (errors fix) | `backend/app/services/fx/sync.py` |
 | dev.py (build order) | `dev.py` |
-| AssetModal (data-testid) | `frontend/src/lib/components/assets/AssetModal.svelte` |
+| AssetModal (data-testid) | `frontend/src/lib/features/assets/AssetModal.svelte` |
 | Test asset source | `backend/test_scripts/test_services/test_asset_source.py` |
 | Test FX sync (MOCKFX) | `backend/test_scripts/test_api/test_fx_sync.py` |
 | E2E asset classification | `frontend/e2e/assets/asset-classification.spec.ts` |
 | Balance walk tests | `backend/test_scripts/test_api/test_tx_balance_walk.py` |
 | FormModal (contextual validate) | `frontend/src/lib/features/transactions/form/TransactionFormModal.svelte` |
 | BulkModal (getBulkContext) | `frontend/src/lib/features/transactions/bulk/TransactionBulkModal.svelte` |
-| FxPairAddModal (RotateCw fix) | `frontend/src/lib/components/fx/FxPairAddModal.svelte` |
+| FxPairAddModal (RotateCw fix) | `frontend/src/lib/features/fx/FxPairAddModal.svelte` |
 | Dockerfile + entrypoint.sh | `Dockerfile`, `entrypoint.sh` |
 | Test runner frontend asset | `scripts/test_runner/_frontend_asset.py` |
 | Test runner frontend tx | `scripts/test_runner/_frontend_transaction.py` |

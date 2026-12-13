@@ -12,6 +12,8 @@
     import {onDestroy, onMount, untrack} from 'svelte';
     import {t} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
+    import {importPluginCatalogue} from '$lib/stores/reference/pluginCatalogues';
+    import {loadUserDirectory} from '$lib/stores/reference/userDirectory';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {clientSessionUserId, getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
@@ -22,17 +24,13 @@
     import {safeNumber, safeString} from '$lib/types';
     // Generate a consistent color based on broker id for visual distinction
     // Uses shared golden-ratio color utility
-    import {getIndexColor, getStringColor} from '$lib/utils/colors';
-    import {fileAvatarInitialColor} from '$lib/theme/drawnColors';
-    import {chartRoles} from '$lib/theme/roleColors';
-    import {isDarkTheme} from '$lib/theme/themeMode';
+    import {getIndexColor} from '$lib/utils/colors';
     import {getBrokerIconCandidates} from '$lib/utils/broker/brokerHelpers';
     import {canPreviewFileData} from '$lib/utils/files/filePreview';
     import {getCachedPreview} from '$lib/stores/files/imagePreviewCache';
-    import {escapeHtml} from '$lib/utils/core/escapeHtml';
+    import {initialAvatarDataUrl} from '$lib/utils/files/initialAvatar';
     import {writeTextToClipboard} from '$lib/utils/clipboard';
     import FileSetBadges from '$lib/features/files/FileSetBadges.svelte';
-    import {getCachedPlugins, setCachedPlugins} from '$lib/components/ui/select/ImportPluginSelect.svelte';
     import {fileSetBadges, setRequest, setsOfFiles, type FileSetBadgeContext, type ReportSetGroup, type SetPluginInfo, type SetPreviewState} from '$lib/features/transactions/import/importReportSets';
     import type {BrimPlugin, BrimSetPreview} from '$lib/types';
 
@@ -54,9 +52,15 @@
         onSelectionChange?: (selectedIds: string[]) => void;
         /** Static files: called with the scope a file should get (share with everyone, or make personal) */
         onScopeChange?: (file: UploadedFile, scope: UploadScope) => void;
+        /**
+         * 77 SEL-A/B: the actions of the shared selection panel (the bar at the top of the table, the dock at its bottom).
+         * Given, the table draws them after its own «Download» (Q-SEL-10: the multiple download, unreachable until now);
+         * absent, nothing changes (the page or the window draws its own bar).
+         */
+        selectionActions?: BulkAction<FileData>[];
     }
 
-    let {files, type, onDelete, onPreview, onDeleteMultiple, brokers, showBrokerColumn = true, initialFilters, onFiltersChange, onSelectionChange, onScopeChange}: Props = $props();
+    let {files, type, onDelete, onPreview, onDeleteMultiple, brokers, showBrokerColumn = true, initialFilters, onFiltersChange, onSelectionChange, onScopeChange, selectionActions}: Props = $props();
 
     interface SearchUser {
         id: number;
@@ -101,11 +105,7 @@
     async function loadSetPlugins() {
         const generation = getClientSessionGeneration();
         try {
-            let plugins = getCachedPlugins();
-            if (!plugins) {
-                plugins = ((await zodiosApi.list_plugins_api_v1_brokers_import_plugins_get()) as BrimPlugin[] | undefined) ?? [];
-                setCachedPlugins(plugins);
-            }
+            const plugins = ((await importPluginCatalogue.load()) as BrimPlugin[] | undefined) ?? [];
             if (!alive || !isClientSessionCurrent(generation)) return;
             setPlugins = plugins as unknown as SetPluginInfo[];
         } catch {
@@ -162,15 +162,38 @@
         alive = false;
     });
 
+    /** The uploaders of the files on screen. */
+    let uploaderIds = $derived([...new Set(files.map(getUploaderId).filter((id): id is number => id !== null))]);
+    const isUnnamed = (id: number) => id !== 0 && !userLookup.has(id);
+
+    // Files that arrive after the directory, from somebody it does not name: it is worth asking about them.
+    $effect(() => {
+        const ids = uploaderIds;
+        untrack(() => {
+            if (userLookupState === 'ready' && ids.some(isUnnamed)) void loadUsers();
+        });
+    });
+
+    function nameUploaders(response: Awaited<ReturnType<typeof loadUserDirectory>>) {
+        userLookup = new Map((response.items ?? []).map((user) => [user.id, {id: user.id, username: user.username, avatar_url: safeString(user.avatar_url)}]));
+    }
+
+    /** The session's user directory, asked once more when an uploader on screen is not in it. */
     async function loadUsers() {
         const generation = getClientSessionGeneration();
+        const current = () => alive && isClientSessionCurrent(generation);
         try {
-            const response = await zodiosApi.search_users_endpoint_api_v1_users_search_get({queries: {q: ''}});
-            if (!alive || !isClientSessionCurrent(generation)) return;
-            userLookup = new Map((response.items ?? []).map((user) => [user.id, {id: user.id, username: user.username, avatar_url: safeString(user.avatar_url)}]));
+            const held = await loadUserDirectory();
+            if (!current()) return;
+            nameUploaders(held);
+            if (uploaderIds.some(isUnnamed)) {
+                const response = await loadUserDirectory(uploaderIds);
+                if (!current()) return;
+                nameUploaders(response);
+            }
             userLookupState = 'ready';
         } catch (error) {
-            if (!alive || !isClientSessionCurrent(generation)) return;
+            if (!current()) return;
             userLookupState = 'error';
             notify({
                 name: 'files.uploaders.failed',
@@ -182,16 +205,6 @@
 
     function appendPreviewSuffix(url: string, size: string): string {
         return url.includes('?') ? `${url}&img_preview=${size}` : `${url}?img_preview=${size}`;
-    }
-
-    function buildAvatarDataUrl(label: string, seed: string): string {
-        const initial = (label.trim().charAt(0) || '?').toUpperCase();
-        const bg = getStringColor(seed).text;
-        // An SVG data URL cannot follow a `var()`: the initial is the role that reads best on this disc, read when the
-        // avatar is built. Its two candidates are near-black and near-white in both themes.
-        const fg = fileAvatarInitialColor(chartRoles(isDarkTheme()), bg);
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="16" fill="${bg}"/><text x="16" y="21" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="700" fill="${fg}">${escapeHtml(initial)}</text></svg>`;
-        return `data:image/svg+xml,${encodeURIComponent(svg)}`;
     }
 
     function getUploaderId(file: FileData): number | null {
@@ -206,7 +219,7 @@
                 key: '__none__',
                 label,
                 searchText: label,
-                avatarCandidates: [buildAvatarDataUrl(label, 'uploader:none')],
+                avatarCandidates: [initialAvatarDataUrl(label, 'uploader:none')],
                 sortLabel: label,
             };
         }
@@ -214,7 +227,7 @@
         const uploader = userLookup.get(uploaderId);
         // User 0 is no account: it is what the installation itself uploaded (the icons), so it reads «System», not «User #0».
         const label = uploader?.username ?? (uploaderId === 0 ? $t('uploads.systemUploader') : `${$t('common.user')} #${uploaderId}`);
-        const avatarCandidates = uploader?.avatar_url ? [appendPreviewSuffix(uploader.avatar_url, '32x32'), buildAvatarDataUrl(label, `uploader:${uploaderId}`)] : [buildAvatarDataUrl(label, `uploader:${uploaderId}`)];
+        const avatarCandidates = uploader?.avatar_url ? [appendPreviewSuffix(uploader.avatar_url, '32x32'), initialAvatarDataUrl(label, `uploader:${uploaderId}`)] : [initialAvatarDataUrl(label, `uploader:${uploaderId}`)];
         return {
             key: String(uploaderId),
             label,
@@ -647,6 +660,10 @@
                 id: 'download',
                 icon: Download,
                 label: () => $t('uploads.download'),
+                // 81 U21: a download of many files starts only after the user says yes (the list shows which).
+                requireConfirm: true,
+                confirmMessage: (count) => $t('uploads.confirmBulkDownload.message', {values: {n: count}}),
+                confirmText: () => $t('uploads.download'),
                 onClick: (selectedFiles) => {
                     selectedFiles.forEach((file, index) => {
                         setTimeout(() => {
@@ -692,7 +709,8 @@
 <div data-testid="files-table-{type}" data-users-state={userLookupState} data-busy={userLookupState === 'loading'} aria-busy={userLookupState === 'loading'}>
     <DataTable
         bind:this={dataTableRef}
-        {bulkActions}
+        bulkActions={selectionActions ? [...bulkActions.filter((action) => action.id === 'download'), ...selectionActions] : bulkActions}
+        selectionPanel={selectionActions !== undefined}
         {columns}
         data={files}
         emptyMessage={$t('uploads.noFiles')}

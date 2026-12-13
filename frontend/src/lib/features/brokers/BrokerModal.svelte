@@ -4,7 +4,9 @@
      */
     import {_} from '$lib/i18n';
     import {onDestroy} from 'svelte';
-    import {AlertTriangle, X} from 'lucide-svelte';
+    import {AlertTriangle} from 'lucide-svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import BrokerForm from './BrokerForm.svelte';
     import {zodiosApi} from '$lib/api';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
@@ -16,6 +18,7 @@
     import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
     import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
+    import {toDraft, type OperatingProfileDocument, type ProfileDraft} from './profile/brokerOperatingProfile';
 
     interface Props {
         isOpen?: boolean;
@@ -47,6 +50,12 @@
     let error: string | null = $state(null);
     let formTouched = $state(false);
     let showDiscardConfirm = $state(false);
+    /**
+     * The broker's operating profile (P2 of project 67, D8 b): read here at an edit opening, handed to the form in a prop of
+     * its own (never through `initialData`), and sent back only when the panel changed it.
+     */
+    let profileDraft = $state.raw<ProfileDraft | null>(null);
+    let profileState = $state<'idle' | 'loading' | 'ready' | 'failed'>('idle');
     let openingContext: string | null = null;
     let openingEpoch = 0;
     let alive = true;
@@ -61,7 +70,26 @@
         formTouched = false;
         showDiscardConfirm = false;
         loading = false;
+        profileDraft = null;
+        profileState = 'idle';
+        if (isOpen && mode === 'edit' && brokerId && !tourPreview) void readProfile(brokerId, openingEpoch);
     });
+
+    /** Reads the broker for its operating profile; an answer for another opening, or another account session, is dropped. */
+    async function readProfile(id: number, epoch: number): Promise<void> {
+        const sessionGeneration = getClientSessionGeneration();
+        const isCurrent = () => alive && epoch === openingEpoch && isClientSessionCurrent(sessionGeneration);
+        profileState = 'loading';
+        try {
+            const broker = (await zodiosApi.get_broker_api_v1_brokers__broker_id__get({params: {broker_id: id}})) as {operating_profile?: OperatingProfileDocument | null};
+            if (!isCurrent()) return;
+            profileDraft = toDraft(broker.operating_profile ?? null);
+            profileState = 'ready';
+        } catch {
+            // The form stays usable; the profile is neither shown nor sent, so the stored one stays as it is.
+            if (isCurrent()) profileState = 'failed';
+        }
+    }
 
     onDestroy(() => {
         alive = false;
@@ -101,6 +129,7 @@
             is_active: boolean;
             opened_at?: string;
             initial_balances?: Array<{code: string; amount: number}>;
+            operating_profile?: OperatingProfileDocument | null;
         }>,
     ) {
         if (tourPreview) return;
@@ -167,6 +196,8 @@
                                 allow_asset_shorting: event.detail.allow_asset_shorting,
                                 is_active: event.detail.is_active,
                                 opened_at: event.detail.opened_at || null,
+                                // Only when the panel changed it (D5): the key absent keeps the stored profile.
+                                ...('operating_profile' in event.detail ? {operating_profile: event.detail.operating_profile as never} : {}),
                             },
                             {params: {broker_id: brokerId}},
                         ),
@@ -245,9 +276,7 @@
             <h2 class="text-xl font-semibold text-lf-primary" data-testid="broker-modal-title" use:guideAnchor={'broker.modal'}>
                 {mode === 'create' ? $_('brokers.addBroker') : $_('brokers.editBroker')}
             </h2>
-            <button type="button" class="p-2 text-lf-muted hover:text-lf-secondary hover:bg-lf-hover rounded-lg transition-colors disabled:opacity-50" disabled={loading} onclick={handleClose} aria-label={$_('common.close')} data-testid="broker-modal-close">
-                <X size={20} />
-            </button>
+            <CloseButton disabled={loading} onclick={handleClose} data-testid="broker-modal-close" />
         </div>
 
         <!-- Error message -->
@@ -256,7 +285,7 @@
         <!-- Form (scrollable area with sticky footer inside) -->
         <div class="overflow-y-auto flex-1 min-h-0 scrollbar-hidden">
             <div class="p-4 pb-0">
-                <BrokerForm {initialData} {loading} {mode} {tourPreview} on:cancel={handleClose} on:submit={handleSubmit} />
+                <BrokerForm {initialData} {loading} {mode} {tourPreview} operatingProfile={profileDraft} operatingProfileState={profileState} on:cancel={handleClose} on:submit={handleSubmit} on:profilechange={handleFormChange} />
             </div>
         </div>
     </div>
@@ -277,12 +306,8 @@
             {$_('brokers.discardChangesWarning')}
         </p>
         <div class="flex justify-end gap-3">
-            <button type="button" class="px-4 py-2 text-lf-secondary hover:bg-lf-hover rounded-lg transition-colors" onclick={cancelDiscard} data-testid="broker-modal-continue-editing">
-                {$_('common.continueEditing')}
-            </button>
-            <button type="button" class="px-4 py-2 bg-lf-warning text-lf-on-status rounded-lg hover:bg-lf-warning-hover transition-colors" onclick={confirmDiscard} data-testid="broker-modal-discard">
-                {$_('common.discardAndClose')}
-            </button>
+            <Button label={$_('common.continueEditing')} variant="secondary" onclick={cancelDiscard} data-testid="broker-modal-continue-editing" />
+            <Button label={$_('common.discardAndClose')} variant="warning" onclick={confirmDiscard} data-testid="broker-modal-discard" />
         </div>
     </div>
 </ModalBase>

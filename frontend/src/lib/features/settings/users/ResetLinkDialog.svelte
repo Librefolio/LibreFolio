@@ -8,6 +8,7 @@ for it stop working), then shares it through LinkShare.
     import {zodiosApi} from '$lib/api';
     import {notify} from '$lib/stores/app/notify.svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import LinkShare from './LinkShare.svelte';
     import {accountErrorText, describeAccountError, type AccountError} from './accountErrors';
 
@@ -75,20 +76,14 @@ for it stop working), then shares it through LinkShare.
                 </p>
             {/if}
             <div class="flex justify-end gap-2">
-                <button class="rounded-md border border-lf-input bg-lf-card px-3 py-1.5 text-sm text-lf-secondary hover:bg-lf-hover" data-testid="users-reset-cancel" onclick={onClose} type="button">
-                    {$_('common.cancel')}
-                </button>
-                <button class="rounded-md bg-lf-action px-3 py-1.5 text-sm font-medium text-lf-on-action hover:bg-lf-action-hover disabled:cursor-not-allowed disabled:opacity-50" data-testid="users-reset-create" disabled={creating} onclick={create} type="button">
-                    {$_('settings.usersTab.reset.create')}
-                </button>
+                <Button label={$_('common.cancel')} compact onclick={onClose} data-testid="users-reset-cancel" />
+                <Button label={$_('settings.usersTab.reset.create')} variant="primary" compact busy={creating} onclick={create} data-testid="users-reset-create" />
             </div>
         {:else}
             <p class="text-sm text-lf-secondary">{$_('settings.usersTab.reset.ready', {values: {username: account.username}})}</p>
             <LinkShare context={{username: account.username, userId: account.id}} expiresAt={created.expires_at} path={created.path} purpose="password_reset" url={created.url ?? null} />
             <div class="flex justify-end">
-                <button class="rounded-md bg-lf-action px-3 py-1.5 text-sm font-medium text-lf-on-action hover:bg-lf-action-hover" data-testid="users-reset-close" onclick={onClose} type="button">
-                    {$_('settings.usersTab.done')}
-                </button>
+                <Button label={$_('settings.usersTab.done')} variant="primary" compact onclick={onClose} data-testid="users-reset-close" />
             </div>
         {/if}
     </div>

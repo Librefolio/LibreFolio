@@ -7,10 +7,12 @@ Test IDs:
 - SET-001 to SET-004: User Settings
 - SET-A11-01 to SET-A11-07: a stored interface preference the app does not know (lots A-11 and UIP, per key), in-process on a private database
 - SET-UIP-01 to SET-UIP-12: ui_preferences merge, size cap, defaults, default_chart_line_shape (lot UIP)
+- SET-UIP-13: two PUTs of different ui_preferences keys sent together keep both (lot PREF-SRV, smoke)
 - GSET-001 to GSET-007: Global Settings (GSET-001, 002, 002c: who reads them, A6d — any signed-in user,
   nobody without a valid session)
 """
 
+import asyncio
 import uuid
 import zoneinfo
 from collections.abc import AsyncIterator, Callable
@@ -2458,6 +2460,30 @@ class TestUserUiPreferencesMerge:
         assert answer.status_code == 200 and answer.json()["ui_preferences"] == {}, f"{answer.status_code} {answer.text}"
         assert await _stored_ui_preferences_text(theme_instance, account.user_id) is None, "the new row must hold NULL"
         print_success("✓ NULL")
+
+    @pytest.mark.asyncio
+    async def test_parallel_puts_of_different_keys_keep_both(self, theme_instance: _ThemeInstance):
+        """SET-UIP-13 (lot PREF-SRV, smoke): two PUTs sent together, one setting ``theme``, the other ``chart_line_shape``, both keep their key.
+
+        A smoke test, not a proof: the two requests interleave as the event loop schedules them, so the lost update it
+        guards against shows here only when both reads happen before either write. The deterministic cases are
+        ``TestConcurrentUpdateUserSettings`` in test_settings_service.py.
+        """
+        print_section("SET-UIP-13: two PUTs at once, different keys: both kept")
+        account, cookie = await self._signed_in_account(theme_instance)
+
+        theme_put, shape_put = await asyncio.gather(
+            _theme_request(theme_instance, "PUT", "/settings/user", cookie=cookie, json={"ui_preferences": {"theme": "dark"}}),
+            _theme_request(theme_instance, "PUT", "/settings/user", cookie=cookie, json={"ui_preferences": {"chart_line_shape": "spline"}}),
+        )
+
+        assert theme_put.status_code == 200, f"{theme_put.status_code} {theme_put.text}"
+        assert shape_put.status_code == 200, f"{shape_put.status_code} {shape_put.text}"
+        stored = await _stored_ui_preferences_text(theme_instance, account.user_id)
+        assert stored == '{"chart_line_shape":"spline","theme":"dark"}', f"both keys must stay; stored {stored}"
+        reread = await _theme_request(theme_instance, "GET", "/settings/user", cookie=cookie)
+        assert reread.json()["ui_preferences"] == {"theme": "dark", "chart_line_shape": "spline"}
+        print_success("✓ both keys kept")
 
 
 class TestDefaultChartLineShapeSetting:

@@ -84,6 +84,27 @@ It is worth separating beta from correlation, because they are easily conflated.
 
 ---
 
+## 🎛️ Signal Processing Equivalent — A One-Tap System Identification {: #signal-processing-equivalent }
+
+Treat the benchmark's returns as the input of a system and the asset's returns as its output. The best single gain
+$g$ that maps one onto the other, $R_a \approx c + g\,R_b$ plus noise, in the least-squares sense, is the
+cross-covariance over the auto-covariance of the input:
+
+$$
+g = \frac{\mathrm{Cov}(R_a, R_b)}{\mathrm{Var}(R_b)} = \beta
+$$
+
+Beta is therefore a **one-tap Wiener filter**: the gain of the system at zero lag, estimated without any delay term.
+The chart signal **Rolling Beta** re-estimates that gain over each rectangular window of $w$ observations (90 by
+default), so the line shows how the coupling between the two series changes over time.
+
+- **Only the instantaneous coupling is seen.** An asset that follows the benchmark one observation late has a
+  response at lag one, which a one-tap estimate cannot represent: its beta reads low although the two move together.
+- **A benchmark that does not move leaves nothing to identify.** With no input energy in the window, the gain has no
+  value there.
+
+---
+
 ## ⚠️ Limitations {: #limitations }
 
 !!! warning "Every figure here inherits its benchmark"

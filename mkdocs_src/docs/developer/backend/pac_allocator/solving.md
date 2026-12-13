@@ -1,0 +1,188 @@
+# 🔍 Solving and Proof
+
+After the model is compiled ([Pipeline](pipeline.md)), SCIP searches and its status is the proof; exact arithmetic
+certifies every number that is published.
+
+---
+
+## 5️⃣ Solve {: #solve }
+
+`solver.solve_policy_program` runs the cascade of one model with SCIP (`ENGINE_NAME = "SCIP"`). A stage is solved, its
+optimum is pinned as a hard constraint, and the next stage runs on that face. It re-arms `limits/time` before each stage
+from the remaining budget. Behaviours that matter:
+
+- **It decides nothing about proof.** It returns a candidate plus SCIP's floating facts (statuses, bounds, gaps) in
+  report vocabulary (`reported_infeasible`, never `infeasibility_proven`).
+- **A pin never sits below the exact value** of the best plan so far: a stage is frozen at the larger of SCIP's value
+  and the exact value, plus a relative slack `STAGE_PIN_RELATIVE_SLACK = 1e-12`. An integral stage (`route_priority`,
+  `operation_count`, every `tie:*`) is pinned exactly.
+- **A tie-break never worsens what precedes it.** A plan found at a tie-break stage replaces the best one only if the
+  stages before it are no worse in exact arithmetic.
+- **A limit does not end the search.** Stage 1 holds back a reserve (10 % of the budget, capped at 3 s). When a stage
+  stops on a limit with a plan, the plan is pinned and the later stages run inside the pins, each reported `unfinished`
+  on the `incumbent_face`. If stage 1 stops on the clock with no plan, the reserve pays one more attempt.
+- **A contradiction is flagged** as `anomaly` when the returned plan's exact value strays from a finished stage's
+  reported bound beyond SCIP's tolerance (`BOUND_CHECK_TOLERANCE = 1e-6`); `proof.py` then refuses `optimal_proven`.
+- **SCIP failing inside a stage** raises `SolverStageError` before any plan is held. After one, the stage reads
+  `solver_error` and the result carries the warning `allocation.solver_numerical_error`.
+- **The seed** of a run is set as `randomization/randomseedshift` and published among the settings of the solver
+  evidence; with no seed SCIP keeps its own.
+- `DEFAULT_SOLVER_TIME_BUDGET_SECONDS = 3.5` holds only for callers with no window to claim (tests, probes); the Tool
+  always passes its run limit.
+
+---
+
+## 6️⃣ Seeded runs {: #seeded-runs }
+
+Every request is planned **three times**, each run the whole single-run path with its own seed. The merge publishes one
+of them (`plan_exact_scenario`, `seed_runs.run_seeds`, `proof.merge_seeded_runs`).
+
+- **Seeds**: three fresh random ones per request (`seed_runs.fresh_seeds`), unless the caller fixes them. In test mode
+  only, `LIBREFOLIO_PLANNER_SEEDS` may fix them, or say `single` for one run with SCIP's own seed
+  (`backend/app/config/planner.py`). Fewer than two seeds is one run in the caller's process, whose own proof stands.
+- **Processes**: each run is a child process (forked where the platform allows it), never more at once than the usable
+  CPUs. The first wave has the whole run limit; a later run starts when one ends, with the smaller of the limit and the
+  time left in the window.
+- **Runs with no result**: a run past its budget and grace is stopped, and counts as a run with no result, as does a run
+  that crashes or has no time left to start.
+- **«Impossible» needs two**: after a run answers «infeasible, proven», the next one starts even with no time left, with
+  a short budget of its own. So one CPU never turns a lone «impossible» into a failure on every retry.
+
+The merge may only downgrade a run's own verdict, never upgrade it (`merge_seeded_runs`):
+
+1. If any run published a plan of the prudent model, only those count, and the lowest first-stage value wins. If at
+   least two **closed** runs agree with it (within `SEED_AGREEMENT_FACTOR` × the engine's band), the published plan is
+   proven. Otherwise a plan that had proven itself is published with `allocation.proof_not_confirmed`.
+2. Else any plan of the wide model: the lowest, never proven.
+3. Else «infeasible, proven» when at least two runs say so; else «no plan» from a run that found none. A single
+   «impossible» with nothing else is inconclusive and, like every run failing, raises `SeededRunsFailedError`.
+
+A plan not proven but bounded by two runs carries a **margin** (`proof.seeded_margin`, `NotProvenProof.margin`): how
+far below the published plan the best plan can still be. It is the published value less the second-highest usable
+lower bound of the runs, posted up to the currency's minor unit.
+
+!!! example "A margin"
+
+    Three runs, none closed, reach 12.40, 12.40 and 12.55 EUR, with lower bounds 12.10, 12.25 and 12.30. 12.40 is
+    published, not proven, with a margin of 12.40 − 12.25 = 0.15 EUR.
+
+---
+
+## 7️⃣ Replay and rounding {: #replay }
+
+`evaluate_exact_candidate` is **always on the path** and its verdict is final. SCIP's incumbent is a floating proposal,
+and nothing is published until exact arithmetic has re-derived it. The replay walks the decision vector and posts the
+movements to Broker × currency ledgers (`ledger.py`): funding in/out, transfers in/out, FX debit/credit, buy debit, buy
+fee. Per order:
+
+- the measure is `order_step × quanta`; for a whole-quantity capability that is the quantity and the cash is
+  `quantity × execution price`; for an amount capability the cash is the amount and the quantity is
+  `amount / execution price`;
+- the execution price is `mid · (1 + execution_margin_rate)` for a buy (`evaluation/scenario.order_prices`);
+- the fee is `financial_math.fees.calculate_fee(notional=cash, …)`; cash and fee are posted rounded.
+
+<span id="rounding"></span>
+
+!!! note "Rounding against the plan"
+
+    Every posting rounds **once**, on its exact final amount, **against the plan**: a credit posts its floor and a debit
+    its ceiling on the currency's minor unit (`_PLAN_ROUNDING` in `ledger.py`). `fx_credit` and `gross_sell_credit`
+    floor; `buy_debit`, `buy_fee`, `sell_fee` and the two tax families ceiling.
+
+    `initial_selected`, `funding_in`, `funding_out`, `fx_debit`, `transfer_in` and `transfer_out` are exact flows. Each
+    adjustment lies in `[0, q)`, so rounding never creates value. Since a sum of floors is at most the floor of the sum,
+    splitting a movement never pays. `ledger._validate_posting` rejects a posting with the wrong rule.
+
+### 🪙 Rounding top-ups
+
+One deficit is tolerated. `evaluator.rounding_top_ups` classifies a non-feasible replay. The plan is published with one
+**rounding top-up** per pool ("this Broker/currency needs D more") when both hold:
+
+- the only violations are `SPENDABLE_CASH_NONNEGATIVE` and codes it explains (`FX_SOURCE_CASH`,
+  `NO_SHORT_OR_LEVERAGE`, `ROUNDING_BOUND`);
+- each negative pool is short by at most *N × minor unit*, N being the pool's postings that carry a quantum.
+
+Anything else raises `ExactReplayRejectedError`, which fails the run (see
+[Failures and the log](tool_envelope.md#failures)); messages name rules and pools, never amounts. Two refusals are
+answered «no plan» instead (`ready_no_incumbent`): the plan the solver held only for want of another (`_refused_plan`,
+logged), and a plan of the wide model the replay refuses.
+
+!!! example "A top-up"
+
+    A Broker's EUR pool carries three rounded postings (a buy debit, its fee, a conversion credit) and ends at
+    −0.02 EUR after rounding. Three postings allow up to 0.03 EUR, so the plan is published with a top-up «EUR on this
+    Broker needs 0.02 more».
+
+### 📏 Cash limits missed by rounding
+
+A plan of the wide model may end a cash cell beyond its limit because its postings round against the plan. The limit is
+read on the cell's cash once its rounding top-ups are added (`evaluator.cash_limit_overshoots`).
+
+- A miss of at most one minor unit per rounded posting of the cell is published, not proven
+  (`allocation.limits_leave_no_rounding_room`).
+- That cell carries the warning `allocation.cash_limit_exceeded_by_rounding`
+  (`issues.cash_limit_exceeded_by_rounding_issue`), naming the miss in the cell's currency.
+- A larger miss, or an Asset limit missed, is a replay refusal.
+
+---
+
+## 8️⃣ Proof {: #proof }
+
+`proof.conclude_with_solver` is the only place that reads a proof out of one run's SCIP statuses:
+
+| Conclusion | When |
+|---|---|
+| `optimal_proven` | every stage before the tie-breaks closed `optimal`, no anomaly, and the published candidate is SCIP's own; a tie-break left open does not downgrade it, and the witness names the stages that closed |
+| `infeasibility_proven` | the first, still-global stage closed `infeasible`, and nothing is published; a prudent model's «infeasible» is never published as such, only the wide model's |
+| `not_proven` | everything else: a limit, an anomaly, a candidate that is not SCIP's, or any plan of the wide model |
+
+A `solver_status` proof means what SCIP means by `optimal` and `infeasible`, within the tolerances the evidence
+publishes (`numerics/feastol`, `limits/gap`). The merge then applies the rule of two ([Seeded runs](#seeded-runs)).
+
+`not_proven` carries one of three reason codes:
+
+- `allocation.exact_proof_not_established`: a limit or an anomaly;
+- `allocation.limits_leave_no_rounding_room`: a plan of the wide model;
+- `allocation.proof_not_confirmed`: a run that proved its plan alone.
+
+### 🚫 Doing nothing is a plan too
+
+One check stands between SCIP and `infeasibility_proven`. If the exact replay accepts the do-nothing candidate, SCIP's
+verdict is contradicted: `SolverInfeasibilityContradictedError` is raised, which fails the run.
+
+- **The rule** (docstring of `plan_exact_scenario`): without limits, doing nothing is always a valid plan, so whether
+  the limits caused an infeasible model is known without searching again.
+- **The test** `test_zero_plan_passes_the_replay_without_limits` (`test_pac_planner_planner.py`) pins it for the PAC
+  only: it replays the do-nothing plan over every case and grid variant of the PAC reference corpus.
+- In the Rebalancer the replay also checks `REBALANCER_NONEMPTY` (holdings worth more than zero,
+  `evaluation/facts.py`).
+
+**The limits on infeasible.** When a run proves the scenario infeasible and the request carries limits, the result
+names every entry that carries one: one warning `allocation.bounds_unsatisfiable` per entry
+(`issues.bounds_unsatisfiable_issue`). The planner keeps the same list as `PlanReport.limited_entries`. No second search
+says which limit is the cause, and a search that only ran out of time (`ready_no_incumbent`) names none.
+
+The exhaustive oracle (`backend/test_scripts/test_services/_pac_exhaustive_oracle.py`) is a **test instrument**:
+production never reaches it.
+
+---
+
+## 9️⃣ Report {: #report }
+
+The projection computes no economics: every figure already exists, exact, on the evaluation. Both Tools assemble one
+common solution form (`planner._solution_parts`):
+
+- **`planner_report.py`** builds the rows both Tools share: deposits, conversions, buy orders, ledger, rounding
+  top-ups, accounting, costs, plan accounts, objectives, solver evidence, stop reason.
+- **The PAC's own rows**: `build_cash_rows` (its cash entries with a limit) and `build_exposure_rows` (exposures of the
+  invested value: the one arithmetic in the projection, aggregating quantities the solve already decided).
+- **`rebalancer_report.py`** builds the items on `R` (`build_rebalancer_asset_rows`, `build_uninvested_row`), the
+  transfers and the score (`build_score`: `D`, `D/R`, `C`, `J`, the largest deviation before and after, the
+  tie-breaks' status). For the Rebalancer it adds its cash items and the exposures of the whole portfolio with its
+  cash. Since both Tools share the form, the PAC's solution uses these builders too.
+- **`plan_sequence.py`** renumbers the steps in an order the balances can follow (`_executable_steps`). A plan replayed
+  in its numbers never takes a balance below zero and ends at the ledger's final balances, or
+  `PlanNotExecutableError` is raised.
+- **The tax lists are empty**: no plan sells.
+- **`wire_numbers.py`** turns an `ExactRatio` into a `finite_decimal` when it terminates in base 10 and keeps an
+  `exact_ratio` otherwise: never lossy, one spelling per value.

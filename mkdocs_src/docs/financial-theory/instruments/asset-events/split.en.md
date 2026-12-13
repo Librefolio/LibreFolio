@@ -94,6 +94,15 @@ In LibreFolio, a `SPLIT` event is recorded with:
 
 Split events appear as **markers on the chart** and help explain sudden price discontinuities. When using **adjusted prices** from providers like Yahoo Finance, the split is already factored into the price data.
 
+### Effect on the portfolio
+
+A split **redistributes a position's existing cost over a new quantity**: the total cost stays the same, the number of shares changes. In the transaction ledger it is carried by `ADJUSTMENT` transactions linked to the `SPLIT` event, and those rows never add or remove cost or capital.
+
+- **One shared reading.** The portfolio engine, the average-cost (WAC) replays, the lots analysis, Yield on Cost and the broker summary all recognise these rows through one shared module, so they agree on what a split does.
+- **Valid ratio.** The ratio must be a finite number above zero; a split with any other ratio cannot be used.
+- **No purchase cost needed.** An incoming linked `ADJUSTMENT` with no cost is a rescale of the position, not an acquisition, so it needs no purchase cost.
+- **Protected from edits.** While such cost-free incoming adjustments exist, the event store refuses to change the type of that `SPLIT` or to delete it: without the split they would be acquisitions of unknown cost.
+
 ---
 
 ## 🔗 Related

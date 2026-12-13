@@ -2,7 +2,7 @@
 /**
  * BrokerTile (P2): a Broker as a tile pressed to choose it — props in, DOM and callbacks out.
  *
- * The tile is a button with `aria-pressed`; a Broker the user cannot read from is disabled and says why under its name; the optional
+ * The tile is a tick of a list, `role="checkbox"` with `aria-checked` (67 BTN-1: a choice is not a button); a Broker the user cannot read from is disabled and says why under its name; the optional
  * `detail` is drawn under the name. Read through test ids and ARIA states, never through the translated text.
  */
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
@@ -21,17 +21,18 @@ const broker = (patch: Partial<ScopeBroker> = {}): ScopeBroker => ({id: 7, name:
 const tile = () => screen.getByTestId('t-check');
 
 describe('BrokerTile', () => {
-    it('is a button that says whether it is pressed', () => {
+    it('is a checkbox that says whether it is ticked', () => {
         render(BrokerTile, {broker: broker(), pressed: true, testid: 't', ontoggle: () => {}});
         expect(tile().tagName).toBe('BUTTON');
-        expect(tile().getAttribute('aria-pressed')).toBe('true');
+        expect(tile().getAttribute('role')).toBe('checkbox');
+        expect(tile().getAttribute('aria-checked')).toBe('true');
         expect(tile().getAttribute('data-pressed')).toBe('true');
     });
 
-    it('asks for the opposite state when pressed', async () => {
+    it('asks for the opposite state when clicked', async () => {
         const ontoggle = vi.fn();
         render(BrokerTile, {broker: broker(), pressed: false, testid: 't', ontoggle});
-        expect(tile().getAttribute('aria-pressed')).toBe('false');
+        expect(tile().getAttribute('aria-checked')).toBe('false');
         await fireEvent.click(tile());
         expect(ontoggle).toHaveBeenCalledWith(true);
     });

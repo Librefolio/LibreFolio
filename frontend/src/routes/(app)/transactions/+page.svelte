@@ -4,6 +4,7 @@
     import {goto, replaceState} from '$app/navigation';
     import {page} from '$app/stores';
     import {_} from '$lib/i18n';
+    import {notify} from '$lib/stores/app/notify.svelte';
     import {Plus, Upload, Pencil, Copy, Trash2, RefreshCw, Link2, Unlink} from 'lucide-svelte';
     import PageBackButton from '$lib/components/layout/PageBackButton.svelte';
 
@@ -16,27 +17,36 @@
     import {ensurePluginIconsLoaded, getBrokerIconHtmlById} from '$lib/utils/broker/brokerHelpers';
     import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
     import {currentLanguage} from '$lib/stores/app/language';
-    import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
+    import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
     import {findPromoteMatch, ensureTypesLoaded, typesVersion} from '$lib/features/transactions/transactionTypeStore';
     import type {BrokerLike} from '$lib/utils/broker/brokerColors';
     import type {FilterValue} from '$lib/components/table/types';
     import PromoteMergeModal from '$lib/features/transactions/bulk/PromoteMergeModal.svelte';
     import TransactionActionModal from '$lib/features/transactions/TransactionActionModal.svelte';
+    import TxChargesActionModal from '$lib/features/transactions/TxChargesActionModal.svelte';
+    import {txRowRef} from '$lib/features/transactions/chargeLinkRules';
+    import {createChargesLinkFlow} from '$lib/features/transactions/chargesLinkFlow.svelte';
+    import {createChargesUnlinkFlow} from '$lib/features/transactions/chargesUnlinkFlow.svelte';
+    import {createChargesDeleteFlow} from '$lib/features/transactions/chargesDeleteFlow.svelte';
     import EventReconciliationModal from '$lib/features/transactions/EventReconciliationModal.svelte';
     import TransactionBulkModal from '$lib/features/transactions/bulk/TransactionBulkModal.svelte';
     import TransactionFormModal from '$lib/features/transactions/form/TransactionFormModal.svelte';
     import TransactionsTable from '$lib/features/transactions/TransactionsTable.svelte';
     import {resolveFormItemsForView, type FormModalItems} from '$lib/features/transactions/resolveFormItems';
-    import {loadPartnerRows, loadEventTooltipMap} from '$lib/features/transactions/loadTransactionRows';
-    import DataTableToolbar from '$lib/components/table/DataTableToolbar.svelte';
+    import {ageTransactionsList, heldTransactionsList, readTransactionsList, type TransactionsList} from '$lib/features/transactions/transactionsListCache';
+    import {withRequestId} from '$lib/api/requestIdMessage';
+    import type {BulkAction} from '$lib/components/table/types';
     import ColumnVisibilityToggle from '$lib/components/table/ColumnVisibilityToggle.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
+    import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
+    import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import {canEditBroker, canEditPaired} from '$lib/stores/reference/brokerStore';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
     import {getBrokerRole} from '$lib/stores/reference/brokerStore';
-    import {txStoreSetAll, txStoreGet, txStoreCanEdit} from '$lib/features/transactions/txStore.svelte';
+    import {txStoreSetAll, txStoreGet, txStoreCanEdit, txStoreAddExtras, txStoreInvalidate} from '$lib/features/transactions/txStore.svelte';
     import {guardEditableRows} from '$lib/features/transactions/bulk/selectionGuards';
     import {promoteNotesDiverge} from '$lib/features/transactions/bulk/promoteHelpers';
     import {invalidate as invalidatePortfolioCache} from '$lib/stores/portfolio/portfolioStore.svelte';
@@ -51,6 +61,16 @@
     // =========================================================================
     // State
     // =========================================================================
+
+    /** The onboarding guide's two header steps (85 BTN-4): anchored on the Buttons themselves. */
+    let importButtonEl = $state<HTMLElement | undefined>(undefined);
+    let addButtonEl = $state<HTMLElement | undefined>(undefined);
+    $effect(() => {
+        if (importButtonEl) return guideAnchors.register('transactions.page.import', importButtonEl);
+    });
+    $effect(() => {
+        if (addButtonEl) return guideAnchors.register('transactions.page.add', addButtonEl);
+    });
 
     let mainRows = $state<TXReadItem[]>([]);
     let partnerRows = $state<TXReadItem[]>([]);
@@ -119,16 +139,6 @@
     // Data loading
     // =========================================================================
 
-    async function loadMainRows(): Promise<TXReadItem[]> {
-        // Architectural decision (Round 1.2 / W28): the backend always returns
-        // the full set of transactions visible to the current user. Filtering,
-        // sorting and pagination happen 100% client-side via DataTable. This
-        // keeps the network surface minimal and the URL filter state
-        // purely presentational. No limit/offset — we pull everything.
-        const res = (await zodiosApi.query_transactions_api_v1_transactions_get({} as never)) as TXReadItem[];
-        return res ?? [];
-    }
-
     async function loadBrokers(): Promise<void> {
         // Sourced from the shared brokerStore cache. `ensureBrokersLoaded` is
         // a no-op after the first successful load (until invalidated); the
@@ -143,31 +153,74 @@
     /** «Relink events» (N68): the transactions without their asset event, with the event of the same day to link. */
     let reconcileOpen = $state(false);
 
-    async function reload(opts?: {soft?: boolean}): Promise<void> {
+    /** The rows on screen are known old (PERF-5): the session's list, whose refresh has not been applied. Seen, not
+     *  acted on: the commit has no precondition on the row, so an edit opened on an old one would write it back. */
+    let listStale = $state(false);
+    /** A request that will replace them is on the way. */
+    let refreshing = $state(false);
+    /** Only the latest request lands: an older one answering late changes nothing. */
+    let listRequest = 0;
+    let pageAlive = true;
+
+    /** `old`: the list is only looked at. `txStore`, which the editors read their rows from (the Bulk's «Search and add»,
+     *  its «Open», the import's comparison), then holds none of it: they ask the server by id instead. */
+    function showList(list: TransactionsList, old = false): void {
+        mainRows = list.main;
+        partnerRows = list.partners;
+        eventTooltipMap = list.eventTooltipMap;
+        // Populate txStore (single source of truth for modals).
+        if (old) txStoreInvalidate();
+        else txStoreSetAll(list.main, list.partners);
+    }
+
+    /** `soft`: after a save, the rows stay on screen; `background`: they were drawn from the session's list, and a
+     *  failure keeps them and says so. */
+    async function reload(opts?: {soft?: boolean; background?: boolean}): Promise<void> {
         const sessionGeneration = getClientSessionGeneration();
-        if (!opts?.soft) loading = true;
+        const request = ++listRequest;
+        if (!opts?.soft && !opts?.background) loading = true;
+        refreshing = listStale;
         error = null;
         // Any soft reload means a transaction mutation succeeded — bust the portfolio cache.
         if (opts?.soft) invalidatePortfolioCache();
         try {
-            // Stage 1: main filtered rows.
-            const main = await loadMainRows();
-            if (!isClientSessionCurrent(sessionGeneration)) return;
-            mainRows = main;
-
-            // Stage 2: partners + tooltip + asset hydration in parallel.
-            const [partner, tooltipMap] = await Promise.all([loadPartnerRows(main), loadEventTooltipMap(main), ensureAssetsLoaded()]);
-            if (!isClientSessionCurrent(sessionGeneration)) return;
-            partnerRows = partner;
-            eventTooltipMap = tooltipMap;
-
-            // Populate txStore (single source of truth for modals).
-            txStoreSetAll(main, partner);
+            const [list] = await Promise.all([readTransactionsList(), ensureAssetsLoaded()]);
+            // A page already left draws nothing: the table on screen now owns `txStore`. The session's list has the answer.
+            if (request !== listRequest || !pageAlive || !isClientSessionCurrent(sessionGeneration)) return;
+            showList(list);
+            listStale = false;
         } catch (e) {
-            error = e instanceof Error ? e.message : String(e);
+            if (request !== listRequest) return;
+            if (!opts?.background) error = e instanceof Error ? e.message : String(e);
+            else if (pageAlive && isClientSessionCurrent(sessionGeneration)) sayListNotRefreshed(e);
         } finally {
-            loading = false;
+            if (request === listRequest) {
+                loading = false;
+                refreshing = false;
+            }
         }
+    }
+
+    function sayListNotRefreshed(failure: unknown): void {
+        notify({name: 'tx.list.reload-failed', detail: {}, toast: {variant: 'error', message: withRequestId($_, $_('transactions.reloadFailed'), failure)}});
+    }
+
+    /** The list at mount (PERF-5, rule E1): what the session holds is drawn at once, and the server is asked only when
+     *  that may have changed. */
+    async function openList(): Promise<void> {
+        if (!heldTransactionsList()) return reload();
+        try {
+            await ensureAssetsLoaded();
+        } catch {
+            return reload();
+        }
+        if (!pageAlive) return;
+        const held = heldTransactionsList();
+        if (!held) return reload();
+        listStale = !held.current;
+        showList(held.list, listStale);
+        loading = false;
+        if (listStale) await reload({background: true});
     }
 
     // =========================================================================
@@ -186,7 +239,7 @@
         // The first load holds the page's Refresh button (Y11): the reference lists, then the transactions.
         await pageBusy.track('tx-first-load', async () => {
             await Promise.all([ensureTypesLoaded(), loadBrokers(), ensureCurrenciesLoaded($currentLanguage)]);
-            await reload();
+            await openList();
         });
         urlInitialized = true;
         onboardingGuide.maybeStartContextual('transactions_page_guide');
@@ -240,6 +293,8 @@
     let formOpen = $state(false);
     let formMode = $state<'create' | 'edit' | 'view'>('create');
     let formItems = $state<FormModalItems | null>(null);
+    /** Project 66 (F3): the transaction the user came from with «Open», highlighted in the form. */
+    let formHighlightId = $state<number | null>(null);
     let highlightDrivenViewTxId = $state<number | null>(null);
     let lastHighlightParam = $state<string | null>(null);
     let highlightConsumeSeq = 0;
@@ -281,15 +336,16 @@
         return guardEditableRows(rows, txStoreCanEdit, toasts, $_);
     }
 
-    function onEditBulk() {
-        if (selectedRows.length === 0) return;
-        const rows = guardViewerOnly(selectedRows);
-        if (!rows) return;
-        openBulk({action: 'edit', txIds: rows.map((r) => r.id)});
+    /** Edit the rows the panel hands (the ones the user can edit, 77 SEL-B); the guard stays as a net. */
+    function onEditBulk(rows: TXReadItem[] = selectedRows) {
+        if (rows.length === 0) return;
+        const editable = guardViewerOnly(rows);
+        if (!editable) return;
+        openBulk({action: 'edit', txIds: editable.map((r) => r.id)});
     }
-    function onCloneBulk() {
-        if (selectedRows.length === 0) return;
-        openBulk({action: 'clone', txIds: selectedRows.map((r) => r.id)});
+    function onCloneBulk(rows: TXReadItem[] = selectedRows) {
+        if (rows.length === 0) return;
+        openBulk({action: 'clone', txIds: rows.map((r) => r.id)});
     }
     function handleFormCommitted() {
         formOpen = false;
@@ -328,11 +384,28 @@
     // Bulk delete → reuse BulkModal with initialStatus: 'delete' (B23 Step 1-2)
     // =========================================================================
 
-    async function onBulkDelete() {
-        if (selectedRows.length === 0) return;
-        const editableRows = guardViewerOnly(selectedRows);
+    async function onBulkDelete(rows: TXReadItem[] = selectedRows) {
+        if (rows.length === 0) return;
+        const editableRows = guardViewerOnly(rows);
         if (!editableRows) return;
-        openBulk({action: 'delete', txIds: editableRows.map((r) => r.id)});
+        await startDelete(editableRows);
+    }
+
+    // =========================================================================
+    // 66 F6 — a parent with charges: the V1 panel («Keep the charges» / «Delete all») before the Bulk
+    // =========================================================================
+
+    /**
+     * Delete `rows` through the Bulk, as today; when a parent among them has charges left out of the selection, the V1
+     * panel asks first (`chargesDeleteFlow.svelte.ts`, shared with the broker's Transactions tab).
+     */
+    const chargesDelete = createChargesDeleteFlow({
+        openBulk: (intent) => openBulk(intent),
+        onReadFailed: () => toasts.error($_('transactions.chargesDelete.loadFailed') || 'Could not read the charges of this transaction'),
+    });
+
+    function startDelete(rows: TXReadItem[]): Promise<void> {
+        return chargesDelete.start(rows);
     }
 
     // =========================================================================
@@ -368,8 +441,13 @@
         });
     });
 
+    /** 66 C22: a pair the linked charges of a row forbid (rule 6) is offered off, with the reason; the backend stays the
+     *  defence (`chargesBlockParentType`). The one place the off state is born: to drop it, return null here. */
+    let promoteChargesHolder = $derived(promoteMatch ? (selectedRows.find((row) => (row.charges_count ?? 0) > 0) ?? null) : null);
+    let promoteHint = $derived(promoteChargesHolder ? $_('transactions.promote.chargesBlock', {values: {type: $_(`transactions.types.${promoteChargesHolder.type}`) || promoteChargesHolder.type, ref: txRowRef(promoteChargesHolder.id, null, $_)}}) : '');
+
     function onPromotePair() {
-        if (selectedRows.length !== 2 || !promoteMatch) return;
+        if (selectedRows.length !== 2 || !promoteMatch || promoteChargesHolder) return;
         const a = selectedRows[0];
         const b = selectedRows[1];
         promoteTarget = {
@@ -413,6 +491,52 @@
                 }),
         };
     }
+
+    // =========================================================================
+    // 66 F6 — «Link the charges» from the selection bar (Z): one parent + N charges, saved after the confirmation
+    // =========================================================================
+
+    const chargesLink = createChargesLinkFlow({
+        selection: () => selectedRows,
+        onLinked: async () => {
+            clearSelection();
+            await pageBusy.track('tx-reload', () => reload({soft: true}));
+        },
+        issueContext: () => issueContext(),
+    });
+
+    /** 66 TL-9 — «Unlink the charges» from the selection bar: the selected linked charges, saved after the confirmation. */
+    const chargesUnlink = createChargesUnlinkFlow({
+        onUnlinked: async () => {
+            clearSelection();
+            await pageBusy.track('tx-reload', () => reload({soft: true}));
+        },
+        issueContext: () => issueContext(),
+    });
+
+    /**
+     * 77 SEL-B: the bulk actions of the table's selection panel, through the rule of `resolveSelectionAction`. Edit and
+     * Delete take the rows the user can edit (their number says how many); Clone takes every row. «Link as pair» and
+     * «Link the charges» are decided by the whole selection, as before: hidden when it is not theirs, and off with
+     * their reason when the selection blocks them (66 C21: a row with charges; 66 F6). «Unlink the charges» takes the
+     * linked charges among them, with their number (66 TL-9).
+     */
+    let selectionActions = $derived<BulkAction<TXReadItem>[]>([
+        {id: 'edit', icon: Pencil, label: () => $_('common.edit') || 'Edit', primary: true, appliesTo: (row) => txStoreCanEdit(row.id), onClick: (rows) => onEditBulk(rows)},
+        {id: 'clone', icon: Copy, label: () => $_('transactions.actions.clone') || 'Clone', onClick: (rows) => onCloneBulk(rows)},
+        {
+            id: 'promote',
+            icon: Link2,
+            label: () => `🔗 ${$_('transactions.actions.promotePair') || 'Link as pair'}`,
+            pointless: () => !promoteMatch,
+            // 66 C21: a selected row with charges keeps «Link as pair» off, with its reason (rule 8: a pair leg has no charges).
+            blocked: () => (promoteChargesHolder ? {hint: () => promoteHint, reason: 'hasCharges'} : null),
+            onClick: () => onPromotePair(),
+        },
+        chargesLink.action,
+        chargesUnlink.action,
+        {id: 'delete', icon: Trash2, label: () => $_('common.delete') || 'Delete', variant: 'danger', appliesTo: (row) => txStoreCanEdit(row.id), onClick: (rows) => onBulkDelete(rows)},
+    ]);
 
     async function confirmPromote() {
         if (!promoteTarget) return;
@@ -496,6 +620,7 @@
     }
 
     onDestroy(() => {
+        pageAlive = false;
         markedRow?.removeAttribute('data-highlighted');
         markedRow = null;
     });
@@ -516,6 +641,8 @@
     }
 
     function findLoadedTransaction(txId: number): TXReadItem | null {
+        // A list known old (its refresh has not landed) is not read from: the row is asked by id.
+        if (listStale) return null;
         return mainRows.find((r) => r.id === txId) ?? partnerRows.find((r) => r.id === txId) ?? txStoreGet(txId) ?? null;
     }
 
@@ -564,14 +691,20 @@
         if (mainRows.some((r) => r.id === row.id) || partnerRows.some((r) => r.id === row.id)) return;
         mainRows = [row, ...mainRows];
 
+        const justRead = [row];
         const partnerId = row.related_transaction_id;
         if (partnerId != null && !mainRows.some((r) => r.id === partnerId) && !partnerRows.some((r) => r.id === partnerId)) {
             const partner = await fetchTransactionById(partnerId);
             if (!isClientSessionCurrent(sessionGeneration)) return;
-            if (partner) partnerRows = [...partnerRows, partner];
+            if (partner) {
+                partnerRows = [...partnerRows, partner];
+                justRead.push(partner);
+            }
         }
 
-        txStoreSetAll(mainRows, partnerRows);
+        // On a list known old the store takes only the rows just read.
+        if (listStale) txStoreAddExtras(justRead);
+        else txStoreSetAll(mainRows, partnerRows);
         await waitForDomFrame();
     }
 
@@ -646,8 +779,10 @@
     }
 
     async function handleLinkedPairClick(row: TXReadItem) {
-        if (row.related_transaction_id == null) return;
-        const partnerId = row.related_transaction_id;
+        // A pair's partner, or (F5) the parent of a linked charge.
+        const parentId = (row.parent_transaction_id ?? 0) > 0 ? row.parent_transaction_id! : null;
+        const partnerId = row.related_transaction_id ?? parentId;
+        if (partnerId == null) return;
 
         // Try current page first (fast path).
         let el = findPartnerElement(partnerId);
@@ -662,6 +797,12 @@
         el = findPartnerElement(partnerId);
         if (el) {
             pulseElement(el);
+            return;
+        }
+        // F5: a parent the filters hide (a filter on the type) opens in the view window instead.
+        if (parentId !== null) {
+            const parent = mainRows.find((r) => r.id === parentId);
+            if (parent) handleViewRow(parent);
         }
     }
 
@@ -674,9 +815,26 @@
     }
 
     function handleViewRow(row: TXReadItem) {
+        formHighlightId = null;
         formMode = 'view';
         formItems = resolveFormItemsForView(row, txStoreGet as (id: number) => TXReadItem | undefined, getBrokerRole);
         formOpen = true;
+    }
+
+    /** «Open» in the form (project 66, F3): the same modal shows that transaction, in the same mode, and highlights the
+     *  one the user came from. */
+    async function handleFormOpenTransaction(id: number) {
+        const from = formItems?.[0] && 'id' in formItems[0] ? (formItems[0] as TXReadItem).id : null;
+        const row = findLoadedTransaction(id) ?? (await fetchTransactionById(id));
+        // A late answer: the modal was closed, or it shows another transaction by now.
+        const shown = formItems?.[0] && 'id' in formItems[0] ? (formItems[0] as TXReadItem).id : null;
+        if (!formOpen || shown !== from) return;
+        if (!row) {
+            notify({name: 'tx.form.open.failed', detail: {id}, toast: {variant: 'error', message: $_('transactions.form.openFailed')}});
+            return;
+        }
+        formHighlightId = from;
+        formItems = resolveFormItemsForView(row, txStoreGet as (id: number) => TXReadItem | undefined, getBrokerRole);
     }
 
     function handleFormClose() {
@@ -689,6 +847,8 @@
 
     /** Bug3-fix: determine if the view→edit switch should be allowed. */
     let formCanEdit = $derived.by(() => {
+        // The window is outside the inert list: on a list known old it shows, and offers no edit (PERF-5).
+        if (listStale) return false;
         const row = formItems?.[0] ?? null;
         if (!row) return true;
         if (row.related_transaction_id == null) return canEditBroker(row.broker_id);
@@ -710,7 +870,7 @@
      * the user cannot access — surfaced inline by the row validation.
      */
     function handleDeleteRow(row: TXReadItem) {
-        openBulk({action: 'delete', txIds: [row.id]});
+        void startDelete([row]);
     }
     function handlePageChange(page: number) {
         filters = {...filters, page};
@@ -735,7 +895,7 @@
     });
 </script>
 
-<div class="space-y-6 text-lf-primary" aria-busy={loading} data-busy={loading ? 'true' : 'false'} data-testid="transactions-page">
+<div class="space-y-6 text-lf-primary" aria-busy={loading || refreshing} data-busy={loading || refreshing ? 'true' : 'false'} data-testid="transactions-page">
     <!-- Header -->
     <div class="flex items-center justify-between flex-wrap gap-4">
         <div class="flex items-center gap-3">
@@ -751,50 +911,30 @@
             </div>
         </div>
         <div class="flex items-center gap-2 ml-auto">
-            {#if selectedRows.length > 0}
-                <DataTableToolbar
-                    selectedCount={selectedRows.length}
-                    bulkActions={[
-                        {id: 'edit', icon: Pencil, label: () => $_('common.edit') || 'Edit', onClick: () => onEditBulk()},
-                        {id: 'clone', icon: Copy, label: () => $_('transactions.actions.clone') || 'Clone', onClick: () => onCloneBulk()},
-                        ...(promoteMatch ? [{id: 'promote', icon: Link2, label: () => `🔗 ${$_('transactions.actions.promotePair') || 'Link as pair'}`, onClick: () => onPromotePair()}] : []),
-                        {id: 'delete', icon: Trash2, label: () => $_('common.delete') || 'Delete', variant: 'danger', onClick: () => onBulkDelete()},
-                    ]}
-                    onClearSelection={clearSelection}
-                />
-            {/if}
             <div use:guideAnchor={'transactions.page.columns'} data-testid="transactions-columns-guide-target">
                 <ColumnVisibilityToggle tableRef={transactionsTableComponent?.getTableRef()} />
             </div>
-            <button
-                class="flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-all disabled:opacity-50"
+            <Button
+                label={$_('transactions.refresh') || 'Refresh from server'}
+                icon={RefreshCw}
+                display="icon"
+                size="sm"
+                busy={pageBusy.busy}
                 data-testid="tx-refresh-button"
-                title={$_('transactions.refresh') || 'Refresh from server'}
-                aria-label={$_('transactions.refresh') || 'Refresh from server'}
-                disabled={pageBusy.busy}
                 data-busy={pageBusy.busy ? 'true' : 'false'}
                 onclick={() => {
                     // Reset column filters, selection, and URL filter state before reloading.
                     transactionsTableComponent?.resetFilters();
                     clearSelection();
                     filters = {...filters, types: undefined, tags: undefined, broker_id: undefined, asset_id: undefined, without_asset: undefined, date_start: undefined, date_end: undefined, cash: undefined, page: 1};
+                    ageTransactionsList();
                     void pageBusy.track('tx-refresh', () => reload());
                 }}
-            >
-                <RefreshCw size={15} class={pageBusy.busy ? 'animate-spin' : ''} />
-            </button>
-            <button class="flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-all" data-testid="tx-reconcile-events-button" title={$_('transactions.reconcile.buttonTitle')} onclick={() => (reconcileOpen = true)}>
-                <Link2 size={15} />
-                <span class="hidden sm:inline">{$_('transactions.reconcile.button')}</span>
-            </button>
-            <button class="flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs bg-lf-panel text-lf-secondary rounded-lg hover:bg-lf-neutral transition-all" data-testid="tx-import-button" use:guideAnchor={'transactions.page.import'} onclick={onImportFromBroker}>
-                <Upload size={15} />
-                <span class="hidden sm:inline">{$_('common.import')}</span>
-            </button>
-            <button class="flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs bg-lf-action text-lf-on-action rounded-lg hover:bg-lf-action-hover transition-all" data-testid="tx-add-button" use:guideAnchor={'transactions.page.add'} onclick={onAddTransaction}>
-                <Plus size={15} />
-                <span class="hidden sm:inline">{$_('transactions.addTransaction')}</span>
-            </button>
+            />
+            <Button label={$_('transactions.reconcile.button')} help={$_('transactions.reconcile.buttonTitle')} icon={Link2} display="auto" hideWordBelow="sm" size="sm" data-testid="tx-reconcile-events-button" onclick={() => (reconcileOpen = true)} />
+            <Button label={$_('common.import')} icon={Upload} display="auto" hideWordBelow="sm" size="sm" bind:element={importButtonEl} data-testid="tx-import-button" onclick={onImportFromBroker} />
+            <Button label={$_('transactions.addTransaction')} icon={Plus} display="auto" hideWordBelow="sm" size="sm" variant="primary" bind:element={addButtonEl} data-testid="tx-add-button" onclick={onAddTransaction} />
+            <DocsLink path="user/transactions/" label={$_('transactions.docsHelp.list')} icon="book" size={16} testId="transactions-docs" />
         </div>
     </div>
 
@@ -810,26 +950,36 @@
             <p class="text-lf-danger-on-soft text-sm">{error}</p>
         </div>
     {:else}
-        <TransactionsTable
-            bind:this={transactionsTableComponent}
-            {mainRows}
-            {partnerRows}
-            {brokers}
-            {eventTooltipMap}
-            currentPage={filters.page ?? 1}
-            pageSize={filters.page_size ?? 50}
-            initialFilters={toTransactionColumnFilters(filters)}
-            onSelectionChange={handleSelectionChange}
-            onLinkedPairClick={handleLinkedPairClick}
-            onEditRow={handleEditRow}
-            onCloneRow={handleCloneRow}
-            onDeleteRow={handleDeleteRow}
-            onViewRow={handleViewRow}
-            onSplitRow={handleSplitRow}
-            onPageChange={handlePageChange}
-            onPageSizeChange={handlePageSizeChange}
-            onFiltersChange={handleColumnFiltersChange}
-        />
+        <!-- PERF-5: an old list that nothing on the way will replace (its refresh failed) says so for as long as it stays. -->
+        {#if listStale && !refreshing}
+            <div data-testid="tx-list-stale-notice">
+                <InfoBanner variant="warning" message={$_('transactions.reloadFailed')} />
+            </div>
+        {/if}
+        <!-- PERF-5: a list known old is seen and not acted on until the fresh one is applied. -->
+        <div data-testid="tx-list" data-stale={listStale ? 'true' : 'false'} inert={listStale}>
+            <TransactionsTable
+                bind:this={transactionsTableComponent}
+                {mainRows}
+                {partnerRows}
+                {brokers}
+                {eventTooltipMap}
+                currentPage={filters.page ?? 1}
+                pageSize={filters.page_size ?? 50}
+                initialFilters={toTransactionColumnFilters(filters)}
+                onSelectionChange={handleSelectionChange}
+                onLinkedPairClick={handleLinkedPairClick}
+                onEditRow={handleEditRow}
+                onCloneRow={handleCloneRow}
+                onDeleteRow={handleDeleteRow}
+                onViewRow={handleViewRow}
+                onSplitRow={handleSplitRow}
+                onPageChange={handlePageChange}
+                onPageSizeChange={handlePageSizeChange}
+                onFiltersChange={handleColumnFiltersChange}
+                {selectionActions}
+            />
+        </div>
     {/if}
 </div>
 
@@ -841,10 +991,17 @@
     canEdit={formCanEdit}
     onClose={handleFormClose}
     onCommitted={handleFormCommitted}
+    onOpenTransaction={handleFormOpenTransaction}
+    highlightTxId={formHighlightId}
     onSwitchToEdit={() => {
         highlightDrivenViewTxId = null;
         formOpen = false;
-        if (formItems?.[0]) handleEditRow(formItems[0]);
+        const row = formItems?.[0];
+        if (!row) return;
+        // A row reached with «Open» may have been saved after the page loaded: the bulk workspace reads the originals
+        // from the store, so add it there first (as the broker tab does).
+        txStoreAddExtras([row]);
+        handleEditRow(row);
     }}
 />
 <TransactionBulkModal
@@ -868,6 +1025,17 @@
         promoteConfirmOpen = false;
         promoteTarget = null;
     }}
+/>
+<TxChargesActionModal open={chargesLink.open} mode="link" parents={chargesLink.parent ? [chargesLink.parent] : []} charges={chargesLink.charges} linked={chargesLink.linked} loading={chargesLink.linking} onConfirm={chargesLink.confirm} onCancel={chargesLink.cancel} />
+<TxChargesActionModal open={chargesUnlink.open} mode="unlink" parents={chargesUnlink.parents} siblings={chargesUnlink.siblings} charges={chargesUnlink.charges} loading={chargesUnlink.unlinking} onConfirm={chargesUnlink.confirm} onCancel={chargesUnlink.cancel} />
+<TxChargesActionModal
+    open={chargesDelete.panel != null}
+    mode="deleteParent"
+    parents={chargesDelete.panel?.plan.map((e) => e.parent) ?? []}
+    charges={chargesDelete.panel?.plan.flatMap((e) => e.charges) ?? []}
+    counts={chargesDelete.counts}
+    onChoose={chargesDelete.choose}
+    onCancel={chargesDelete.cancel}
 />
 <PromoteMergeModal
     open={promoteMergeOpen}

@@ -62,7 +62,7 @@ LibreFolio reads CSV files only, so open `Lista Titoli.xlsx` in Excel or LibreOf
 | *Stacco Cedole* | **Interest** (bond coupon) |
 | *Rimborso* | **Sell** (redemption or maturity), with the amount as printed |
 | *Aumento capitale* | **Adjustment** of the quantity, without cash |
-| Commission columns, when the report has them | One separate **Fee** per row, of the same security, in euro. The commission columns of the row are summed, not one **Fee** for each kind |
+| Commission columns, when the report has them | One separate **Fee** per row, of the same security, in euro, linked to the operation of its row. The commission columns of the row are summed, not one **Fee** for each kind |
 
 Any other operation is skipped with a warning.
 
@@ -79,6 +79,11 @@ Two examples, with made-up numbers:
 
 Rows without commission, dividends (already net of tax, as Fineco prints them) and the other
 operations are unchanged. So are reports without the commission columns.
+
+**Each commission is [linked](../form.md#linked-charges) to the operation of its own row**: the
+**Fee** of a purchase sits under that **Buy**, the one of a sale under that **Sell**, and the same
+for a *Rimborso*, a dividend or a coupon. Only the commission of an *Aumento capitale* stays a
+**Fee** of its own, since an **Adjustment** cannot have charges.
 
 **Bonds repaid above par.** When a bond is repaid above par (100) — a *premio fedeltà* or an
 inflation revaluation — the sale is recorded at par and the amount above it as a separate
@@ -101,16 +106,8 @@ their name (BTP, BOT, CCT…). Bonds repaid at or below par, and other redemptio
   not settled yet: typically one of the last one or two working days. It is not imported this
   time, commission included, and a blue note says how many. Nothing to do: it arrives with your
   next export, once settled, still on the day you made it.
-- **Dates in files imported with LibreFolio 1.2 or earlier.** Those versions recorded each operation on its
-  value date. Imported again, the same operations now come with the day you made them, a day or
-  two earlier, so LibreFolio does not recognise them as [duplicates](index.md#duplicate-detection)
-  and they would count twice. So, once: delete the Fineco transactions those files created and
-  import the files again, or import only the operations after the last day you already imported.
-  From then on, importing a period again finds its duplicates as usual.
-- **Commissions in files imported with LibreFolio 1.2 or earlier.** Those versions counted the commission twice
-  (the **Controvalore** plus a separate **Fee**), so the cash of those trades is off by the
-  commission: buys too low, sales too high. The data already imported stays as it is. To correct
-  it, delete the Fineco transactions created from that file and import the file again.
+- **Commissions saved without a link.** [Charges from an import](../linked-charges/index.md#import) says how to
+  link them.
 - **Rows with a missing number.** If a row has no quantity or no amount, LibreFolio reads it as
   it is: a missing amount counts as 0, and an operation that needs a quantity cannot be
   imported without one. A blue note lists these rows and asks you to check them. If the file looks
@@ -118,6 +115,19 @@ their name (BTP, BOT, CCT…). Bonds repaid at or below par, and other redemptio
 - **Rows LibreFolio cannot read or does not know.** A row with too few columns, no readable date
   or an empty description, or one whose operation LibreFolio does not map, is left out of the
   import. An amber warning lists these rows and has a link to open an issue on GitHub.
+
+??? info "Data from an earlier version"
+
+    - **Dates in files imported with LibreFolio 1.2 or earlier.** Their operations are dated on the value date.
+      Imported again, the same operations come with the day you made them, a day or two earlier, so LibreFolio
+      does not recognise them as [duplicates](index.md#duplicate-detection) and they would count twice. So, once:
+      delete the Fineco transactions those files created and import the files again, or import only the
+      operations after the last day you already imported. After that, importing a period again finds its
+      duplicates as usual.
+    - **Commissions in files imported with LibreFolio 1.2 or earlier.** Their commission counts twice (the
+      **Controvalore** plus a separate **Fee**), so the cash of those trades is off by the commission: buys too
+      low, sales too high. Nothing changes it on its own. To correct it, delete the Fineco transactions created
+      from that file and import the file again.
 
 ## 🚧 Known limitations
 
@@ -132,10 +142,14 @@ their name (BTP, BOT, CCT…). Bonds repaid at or below par, and other redemptio
   report, so look at them in the import preview.
 - **Other column names.** If your report has commission columns with different names, LibreFolio
   sums the commission columns it finds, so check the **Fee** of a few trades against your report.
+- **A commission on a row that is not a trade.** On a *Rimborso*, a dividend or a coupon, the
+  commission is linked to its row, but the row keeps the amount the report prints: only a
+  *Compravendita titoli* is booked without its commission. If Fineco already prints such an amount
+  net of the commission, the commission counts twice.
 - **Something is off?** Please [open an issue](https://github.com/Librefolio/LibreFolio/issues) or
   write in [discussion #49](https://github.com/Librefolio/LibreFolio/discussions/49), with an
   anonymised example file.
 
 ## 🔗 Developer Reference
 
-→ [BRIM Architecture — Fineco notes](../../../developer/backend/brim/architecture.md#plugin-fineco)
+→ [BRIM Architecture — Fineco notes](../../../developer/backend/brim/architecture/fineco.md#plugin-fineco)

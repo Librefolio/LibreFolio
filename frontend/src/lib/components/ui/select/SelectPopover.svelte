@@ -18,7 +18,8 @@
   It also closes on Escape, and through the `close` the content receives. By default it opens under
   the trigger, and moves to the trigger's right edge when it would cross the viewport's. With a
   `placement`, it is placed in viewport coordinates instead (`dropdownPlacement`): on the side with
-  room, at least `minWidth` wide, inside the screen on a phone, and out of any clipping container.
+  room, at least `minWidth` wide (and `readableWidth` from 640 px of viewport), inside the screen on a phone, and out
+  of any clipping container.
 -->
 <script lang="ts">
     import type {Snippet} from 'svelte';
@@ -34,7 +35,7 @@
         /** Classes of the root, which holds the trigger and the panel. */
         rootClass?: string;
         /** Viewport placement, as `SearchSelect` places its dropdown. Without it, the panel hangs under the trigger. */
-        placement?: {position: 'top' | 'bottom' | 'auto'; minWidth: number};
+        placement?: {position: 'top' | 'bottom' | 'auto'; minWidth: number; readableWidth?: number};
     }
 
     let {open = $bindable(false), trigger, children, panelClass = '', testId, rootClass = 'relative inline-flex', placement}: Props = $props();

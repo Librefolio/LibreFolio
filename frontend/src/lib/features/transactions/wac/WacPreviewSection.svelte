@@ -13,14 +13,16 @@
      * whether to accept the change.
      */
     import {t} from 'svelte-i18n';
-    import {ChevronDown, ChevronRight, Lightbulb, AlertTriangle, RefreshCw} from 'lucide-svelte';
+    import {Lightbulb, AlertTriangle, RefreshCw} from 'lucide-svelte';
     import CompactCashCell from '$lib/features/transactions/form/CompactCashCell.svelte';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import {getTransactionTypeIconUrl} from '$lib/features/transactions/transactionTypeStore';
     import {formatDecimalForDisplay} from '$lib/utils/core/formatDecimal';
     import {normalizeDecimalInput} from '$lib/utils/core/parseDecimalInput';
-    import {formatCurrencyAmountPlain, formatCurrencyCodeHtml} from '$lib/utils/currency/currencyFormat';
+    import {formatCurrencyAmountPlain, formatCurrencyCodeHtml, formatCurrencyPairHtml, formatPairSlugHtml} from '$lib/utils/currency/currencyFormat';
     import {getUserStorage, setUserStorage} from '$lib/utils/storage';
     import {formatExactDecimal, formatPrice, priceFractionDigits} from '$lib/utils/core/formatFixed';
 
@@ -37,6 +39,9 @@
     export type WacUnitMode = 'total' | 'unit';
 
     const UNIT_MODE_STORAGE_KEY = 'wacPreviewUnitMode';
+
+    /** The radios of the two choices (Auto/Manual, Total/Per unit): the chosen one adds its colours and `font-medium`. */
+    const RADIO = 'px-1.5 py-0.5 rounded cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-lf-focus';
 
     export interface WacPreviewResult {
         wac: {code: string; amount: string} | null;
@@ -114,6 +119,12 @@
          *  Total/Per-unit display toggle — without it (or with quantity <= 0)
          *  the field always behaves as "Per unit" regardless of the toggle. */
         quantity?: string | null;
+        /** Whether the type's cost basis may be the average cost (`costBasisAuto` of the type rule). False (a REWARD,
+         *  project 79): no Auto/Manual toggle, the value is always stated. */
+        autoAllowed?: boolean;
+        /** The field's label and its help, when the type names its cost basis otherwise («Value on receipt»). */
+        label?: string | null;
+        labelTooltip?: string | null;
     }
 
     let {
@@ -137,6 +148,9 @@
         availableCurrencies = [],
         onOpenFxSync,
         quantity = null,
+        autoAllowed = true,
+        label = null,
+        labelTooltip = null,
     }: Props = $props();
 
     // =========================================================================
@@ -342,7 +356,7 @@
 
     function buildBadgeTooltipHtml(): string {
         const disclaimer = $t('transactions.wac.fxDisclaimer') || 'The FX rate used may differ from the one applied by your broker. Verify the average cost with your broker.';
-        const pairs = [...new Set((previewResult?.qualifying_txs ?? []).filter((q) => q.original_currency && q.currency && q.original_currency !== q.currency).map((q) => `${formatCurrencyCodeHtml(q.original_currency!)} → ${formatCurrencyCodeHtml(q.currency!)}`))];
+        const pairs = [...new Set((previewResult?.qualifying_txs ?? []).filter((q) => q.original_currency && q.currency && q.original_currency !== q.currency).map((q) => formatCurrencyPairHtml(q.original_currency!, q.currency!, 'conversion')))];
         const pairsHtml = pairs.length > 0 ? `<br/><br/><b>${$t('transactions.wac.convertedPairs') || 'Converted pairs'}:</b><ul class="list-disc pl-4 mt-1">${pairs.map((p) => `<li>${p}</li>`).join('')}</ul>` : '';
         return `${disclaimer}${pairsHtml}`;
     }
@@ -365,12 +379,7 @@
     <!-- Label row with toggle -->
     <div class="flex items-center gap-2">
         <span class="text-xs text-lf-muted whitespace-nowrap flex items-center gap-1">
-            {$t('transactions.form.costBasis')}
-            <Tooltip text={$t('transactions.costBasisOverride.tooltip')} position="top" testId="{testid}-help">
-                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-lf-muted"
-                    ><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg
-                >
-            </Tooltip>
+            <ExplainLabel text={label ?? $t('transactions.form.costBasis')} help={labelTooltip ?? $t('transactions.costBasisOverride.tooltip')} testId="{testid}-help" />
             {#if hasAnyFxConversion}
                 <Tooltip html={buildBadgeTooltipHtml()} position="top">
                     <span class="text-[9px] px-1 py-0.5 rounded bg-lf-info-soft text-lf-info-on-soft font-medium cursor-help">💱 FX</span>
@@ -378,19 +387,21 @@
             {/if}
         </span>
 
-        <!-- Toggle Auto/Manual — always visible -->
-        {#if !disabled}
-            <div class="flex items-center gap-1 text-[10px] ml-auto" data-testid="{testid}-toggle">
+        <!-- Toggle Auto/Manual — visible wherever the type may take the average cost -->
+        {#if !disabled && autoAllowed}
+            <!-- Auto / Manual: two exclusive values, radios in a named radiogroup (85 BTN-4). -->
+            <div class="flex items-center gap-1 text-[10px] ml-auto" role="radiogroup" aria-label={label ?? $t('transactions.form.costBasis')} data-testid="{testid}-toggle">
                 <button
                     type="button"
-                    class="px-1.5 py-0.5 rounded {isAuto && !forcedManual ? 'bg-lf-selected text-lf-link font-medium' : 'text-lf-muted hover:text-lf-secondary'}"
+                    role="radio"
+                    class="{RADIO} {isAuto && !forcedManual ? 'bg-lf-selected text-lf-link font-medium' : 'text-lf-muted hover:text-lf-secondary'}"
                     onclick={setAutoMode}
                     disabled={disabled || forcedManual}
-                    aria-pressed={isAuto && !forcedManual}
+                    aria-checked={isAuto && !forcedManual}
                     data-testid="{testid}-toggle-auto">{$t('transactions.wacPreview.toggleAuto')}{forcedManual ? ' ⚠️' : ''}</button
                 >
-                <span class="text-lf-muted">|</span>
-                <button type="button" class="px-1.5 py-0.5 rounded {!isAuto || forcedManual ? 'bg-lf-neutral text-lf-secondary font-medium' : 'text-lf-muted hover:text-lf-secondary'}" onclick={switchToManual} {disabled} aria-pressed={!isAuto || forcedManual} data-testid="{testid}-toggle-manual"
+                <span class="text-lf-muted" aria-hidden="true">|</span>
+                <button type="button" role="radio" class="{RADIO} {!isAuto || forcedManual ? 'bg-lf-neutral text-lf-secondary font-medium' : 'text-lf-muted hover:text-lf-secondary'}" onclick={switchToManual} {disabled} aria-checked={!isAuto || forcedManual} data-testid="{testid}-toggle-manual"
                     >{$t('transactions.wacPreview.toggleManual')}</button
                 >
             </div>
@@ -401,13 +412,14 @@
          Always shown (even with quantity unavailable/0, where it's a no-op —
          see unitToggleActive) so its state persists across quantity edits. -->
     {#if !disabled}
-        <div class="flex items-center gap-1 text-[10px]" data-testid="{testid}-unit-toggle">
-            <span class="text-lf-muted">{$t('transactions.wacPreview.unitModeLabel') ?? 'Show as:'}</span>
-            <button type="button" class="px-1.5 py-0.5 rounded {unitMode === 'total' ? 'bg-lf-selected text-lf-link font-medium' : 'text-lf-muted hover:text-lf-secondary'}" onclick={() => setUnitMode('total')} aria-pressed={unitMode === 'total'} data-testid="{testid}-unit-toggle-total"
+        <!-- Total / Per unit: two exclusive values, radios in a named radiogroup (85 BTN-4). -->
+        <div class="flex items-center gap-1 text-[10px]" role="radiogroup" aria-label={$t('transactions.wacPreview.unitModeLabel') ?? 'Show as:'} data-testid="{testid}-unit-toggle">
+            <span class="text-lf-muted" aria-hidden="true">{$t('transactions.wacPreview.unitModeLabel') ?? 'Show as:'}</span>
+            <button type="button" role="radio" class="{RADIO} {unitMode === 'total' ? 'bg-lf-selected text-lf-link font-medium' : 'text-lf-muted hover:text-lf-secondary'}" onclick={() => setUnitMode('total')} aria-checked={unitMode === 'total'} data-testid="{testid}-unit-toggle-total"
                 >{$t('transactions.wacPreview.unitModeTotal') ?? 'Total'}</button
             >
-            <span class="text-lf-muted">|</span>
-            <button type="button" class="px-1.5 py-0.5 rounded {unitMode === 'unit' ? 'bg-lf-neutral text-lf-secondary font-medium' : 'text-lf-muted hover:text-lf-secondary'}" onclick={() => setUnitMode('unit')} aria-pressed={unitMode === 'unit'} data-testid="{testid}-unit-toggle-unit"
+            <span class="text-lf-muted" aria-hidden="true">|</span>
+            <button type="button" role="radio" class="{RADIO} {unitMode === 'unit' ? 'bg-lf-neutral text-lf-secondary font-medium' : 'text-lf-muted hover:text-lf-secondary'}" onclick={() => setUnitMode('unit')} aria-checked={unitMode === 'unit'} data-testid="{testid}-unit-toggle-unit"
                 >{$t('transactions.wacPreview.unitModePerUnit') ?? 'Per unit'}</button
             >
         </div>
@@ -434,21 +446,25 @@
     <!-- Auto mode: suggestion info + foldable qualifying panel -->
     {#if isAuto && previewResult && !hasMissingPairs && previewResult.wac}
         <div class="flex items-center gap-1 text-[10px] text-lf-muted" data-testid="{testid}-suggestion">
-            <Tooltip text={$t('transactions.wacPreview.validateToRecalculate') ?? 'Validate to recalculate the table'} position="right">
-                <Lightbulb size={12} class="text-lf-warning shrink-0 cursor-help" />
-            </Tooltip>
-            <button type="button" class="flex items-center gap-0.5 hover:text-lf-secondary" onclick={() => (showQualifying = !showQualifying)} data-testid="{testid}-show-qualifying">
-                {#if showQualifying}
-                    <ChevronDown size={10} />
-                {:else}
-                    <ChevronRight size={10} />
-                {/if}
-                <span>
-                    {$t('transactions.wacPreview.suggested') ?? 'Suggested WAC'}
-                    ({qualifyingCount}
-                    {$t('transactions.wacPreview.txsUsed') ?? 'transactions used'})
-                </span>
-            </button>
+            <!-- R2 (85 BTN-9): the bulb sits in the button and its hint is the button's help: a rest or a long press shows it.
+                 85 BTN-4: the standard Button, a disclosure (`expanded`) in the line's own size (`inline`). -->
+            <Button
+                label={$t('transactions.wacPreview.suggested') ?? 'Suggested WAC'}
+                help={$t('transactions.wacPreview.validateToRecalculate') ?? 'Validate to recalculate the table'}
+                variant="ghost"
+                size="xs"
+                inline
+                wrap
+                expanded={showQualifying}
+                tipPosition="right"
+                onclick={() => (showQualifying = !showQualifying)}
+                data-testid="{testid}-show-qualifying"
+            >
+                {#snippet leading()}<Lightbulb size={12} class="text-lf-warning" />{/snippet}
+                {$t('transactions.wacPreview.suggested') ?? 'Suggested WAC'}
+                ({qualifyingCount}
+                {$t('transactions.wacPreview.txsUsed') ?? 'transactions used'})
+            </Button>
             <DocsLink path="financial-theory/technical-analysis/performance-metrics/weighted-average-cost/" label={$t('transactions.wacPreview.docsTooltip') ?? 'Learn how WAC (Weighted Average Cost) is calculated'} size={11} />
         </div>
     {:else if isAuto && !previewResult && !loading && !error}
@@ -466,26 +482,15 @@
                 <AlertTriangle size={12} class="shrink-0" />
                 <span>{$t('transactions.wacPreview.missingFx') ?? 'Cannot calculate WAC: missing FX rates'}</span>
                 {#if onOpenFxSync}
-                    <button
-                        type="button"
-                        class="ml-auto inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium rounded
-                            bg-lf-selected text-lf-link hover:bg-lf-checked/20
-                            transition-colors shrink-0"
-                        onclick={() => onOpenFxSync?.()}
-                        data-testid="{testid}-sync-fx-btn"
-                    >
-                        <RefreshCw size={11} />
-                        {$t('common.syncFxRates') ?? 'Sync FX Rates'}
-                    </button>
+                    <Button label={$t('common.syncFxRates') ?? 'Sync FX Rates'} icon={RefreshCw} variant="chip" tone="warning" size="xs" class="ml-auto" onclick={() => onOpenFxSync?.()} data-testid="{testid}-sync-fx-btn" />
                 {/if}
             </div>
             <ul class="list-disc pl-4 space-y-0.5">
                 {#each previewResult?.missing_pairs ?? [] as mp}
                     {@const pairStr = typeof mp === 'string' ? mp : mp.pair}
                     {@const dates = typeof mp === 'string' ? [] : (mp.dates ?? [])}
-                    {@const parts = pairStr.split('/')}
                     <li>
-                        {@html formatCurrencyCodeHtml(parts[0])} / {@html formatCurrencyCodeHtml(parts[1])} — {$t('transactions.wac.noRateAvailable') || 'no rate available'}
+                        {@html formatPairSlugHtml(pairStr)} — {$t('transactions.wac.noRateAvailable') || 'no rate available'}
                         {#if dates.length > 0}
                             <span class="text-lf-muted">: {dates.join(', ')}</span>
                         {/if}
@@ -509,7 +514,7 @@
             </div>
             <ul class="list-disc pl-4 space-y-0.5">
                 {#each stalePairs as sp}
-                    <li>{@html formatCurrencyCodeHtml(sp.from)} / {@html formatCurrencyCodeHtml(sp.to)} — {sp.date} ({sp.days}{$t('transactions.wac.fxDaysAgo') || 'd ago'})</li>
+                    <li>{@html formatCurrencyPairHtml(sp.from, sp.to, 'conversion')} — {sp.date} ({sp.days}{$t('transactions.wac.fxDaysAgo') || 'd ago'})</li>
                 {/each}
             </ul>
             <p class="mt-1.5 text-[9px] text-lf-warning/80 italic">{$t('transactions.wac.fxDisclaimer') || 'The FX rate used may differ from the one applied by your broker. Verify the average cost with your broker.'}</p>

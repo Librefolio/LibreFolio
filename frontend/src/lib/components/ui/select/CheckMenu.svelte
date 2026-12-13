@@ -8,12 +8,18 @@
   values are on.
 
   Test ids: `{testId}-button`, `{testId}-panel`, `{testId}-clear`, and one `{testId}-{value}` per
-  value, the only ones carrying `aria-pressed`.
+  value, the only ones carrying `aria-selected`.
+
+  The value rows are options of a multi-select list (85 BTN: `role="option"` + `aria-selected` in a `listbox` with
+  `aria-multiselectable`), drawn as checkbox-like rows: a square, an icon, a count. The clear is the standard `Button`
+  (85 BTN-2c), never `pressed`.
 -->
 <script lang="ts">
-    import {Check, ChevronDown} from 'lucide-svelte';
+    import {Check} from 'lucide-svelte';
     import type {ComponentType} from 'svelte';
 
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import FilterButton from './FilterButton.svelte';
     import SelectPopover from './SelectPopover.svelte';
 
     export interface CheckMenuItem {
@@ -39,34 +45,21 @@
         floating?: boolean;
     }
 
-    let {label, icon: Icon, items, selected, ontoggle, onclear, clearLabel, testId, floating = false}: Props = $props();
+    let {label, icon, items, selected, ontoggle, onclear, clearLabel, testId, floating = false}: Props = $props();
 
     let active = $derived(selected.length > 0);
 </script>
 
 <SelectPopover testId="{testId}-panel" panelClass="w-60" placement={floating ? {position: 'auto', minWidth: 240} : undefined}>
     {#snippet trigger({open, toggle})}
-        <button
-            type="button"
-            class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors {active ? 'border-lf-info-line bg-lf-info-soft text-lf-info-on-soft' : 'border-lf-subtle text-lf-secondary hover:bg-lf-hover'}"
-            aria-expanded={open}
-            onclick={toggle}
-            data-testid="{testId}-button"
-        >
-            <Icon size={13} />
-            {label}
-            {#if active}
-                <span class="rounded-full bg-lf-info px-1.5 text-[10px] font-semibold leading-4 text-lf-on-status">{selected.length}</span>
-            {/if}
-            <ChevronDown size={12} class="transition-transform {open ? 'rotate-180' : ''}" />
-        </button>
+        <FilterButton {label} {icon} count={selected.length} expanded={open} onclick={toggle} testId="{testId}-button" />
     {/snippet}
 
     {#snippet children()}
-        <div class="max-h-64 overflow-y-auto p-1">
+        <div class="max-h-64 overflow-y-auto p-1" role="listbox" aria-multiselectable="true" aria-label={label}>
             {#each items as item (item.value)}
                 {@const on = selected.includes(item.value)}
-                <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-lf-secondary hover:bg-lf-hover" aria-pressed={on} onclick={() => ontoggle(item.value)} data-testid="{testId}-{item.value}">
+                <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-lf-secondary hover:bg-lf-hover" role="option" aria-selected={on} onclick={() => ontoggle(item.value)} data-testid="{testId}-{item.value}">
                     <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border transition-colors {on ? 'border-lf-checked bg-lf-checked text-lf-on-checked' : 'border-lf-input bg-lf-field'}">
                         {#if on}<Check size={12} />{/if}
                     </span>
@@ -83,10 +76,9 @@
             {/each}
         </div>
         {#if active}
-            <div class="border-t border-lf-subtle p-1">
-                <button type="button" class="w-full rounded-md px-2 py-1 text-left text-xs text-lf-link hover:bg-lf-hover" onclick={onclear} data-testid="{testId}-clear">
-                    {clearLabel}
-                </button>
+            <!-- At its own width, so it sits left without fighting the recipe's `justify-center`; the wrapper keeps the place. -->
+            <div class="border-t border-lf-subtle px-3 py-2">
+                <Button label={clearLabel} variant="link" size="sm" dense onclick={onclear} data-testid="{testId}-clear" />
             </div>
         {/if}
     {/snippet}

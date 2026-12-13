@@ -37,6 +37,10 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 const post = vi.hoisted(() => vi.fn<(path: string, body: unknown) => Promise<unknown>>());
 vi.mock('$lib/api', () => ({zodiosApi: {post}, ApiError: class ApiError extends Error {}, axiosInstance: {}}));
 
+import {getFxStoreByPair} from '$lib/features/fx/fxStoreRegistry';
+import {transitionClientSession} from '$lib/stores/app/clientSession';
+import {notifyPortfolioMutation, notifyPricesCaughtUp, requestPortfolioRefresh} from '$lib/stores/portfolio/portfolioMutation';
+
 import {fetchAssetPeriodChanges, fetchFxPeriodChanges, PeriodChangesLedger, ratioToPercent, visiblePeriodColumns, type PeriodChangesTicket, type PeriodDeltas, type PeriodSpec} from '../periodChanges';
 
 const ASSET_PATH = '/api/v1/assets/prices/period-changes';
@@ -107,6 +111,8 @@ const ratioOf = (percent: number): string => (percent / 100).toFixed(2);
 
 beforeEach(() => {
     post.mockReset();
+    // The FX answers are kept for the session (PERF-4a): «Aggiorna», on the real bus, forgets them between cases.
+    requestPortfolioRefresh();
 });
 
 describe('ratioToPercent — a backend ratio, as the tables show it', () => {
@@ -1105,5 +1111,139 @@ describe('PeriodChangesLedger — the answer a list keeps, whatever order its re
                 ['CHF/EUR', chf],
             ]),
         );
+    });
+});
+
+// =============================================================================
+//  PERF-4a — the Δ of a pair, once answered, is kept for the session
+//
+//  The same question (pair as asked, as_of, range start) is not sent again while
+//  the rates it was computed from are the same: the generation of the pair's
+//  store, and the bus for a write made elsewhere. Driven through the real
+//  registry, bus and client session; only `$lib/api` is mocked.
+// =============================================================================
+describe('fetchFxPeriodChanges — an answer kept for the session (PERF-4a)', () => {
+    const EUR_USD = {base: 'EUR', quote: 'USD'};
+    const GBP_USD = {base: 'GBP', quote: 'USD'};
+    /** One ratio per pair, so that a map filled from another pair's answer shows. */
+    const WEEK: Record<string, [string, string]> = {'EUR/USD': ['0.5', '-0.25'], 'GBP/USD': ['0.25', '-0.125']};
+
+    type Asked = {base: string; quote: string; as_of: string; range_start?: string};
+
+    /** A backend answering each call from its own body, one item per pair, in order. */
+    function answerFromBody(): void {
+        post.mockImplementation(async (_path, body) => ({items: (body as Asked[]).map(({base, quote}) => fxItem(base, quote, {'1W': WEEK[`${base}/${quote}`]}))}));
+    }
+
+    /** The pairs of each call made, in call order. */
+    const askedPairs = (): string[][] => post.mock.calls.map((call) => (call[1] as Asked[]).map(({base, quote}) => `${base}/${quote}`));
+
+    beforeEach(answerFromBody);
+
+    it('asks the same question once, and gives the same answer back', async () => {
+        const first = await fetchFxPeriodChanges([EUR_USD, GBP_USD], AS_OF);
+        const second = await fetchFxPeriodChanges([EUR_USD, GBP_USD], AS_OF);
+
+        expect(askedPairs()).toEqual([['EUR/USD', 'GBP/USD']]);
+        expect(second).toEqual(first);
+    });
+
+    it('answers one pair from what the list asked, periods included', async () => {
+        const list = await fetchFxPeriodChanges([EUR_USD, GBP_USD], AS_OF);
+        const one = await fetchFxPeriodChanges([GBP_USD], AS_OF);
+
+        expect(post).toHaveBeenCalledOnce();
+        expect(one.periods).toEqual(PERIODS);
+        expect([...one.deltasByPair]).toEqual([['GBP/USD', list.deltasByPair.get('GBP/USD')]]);
+    });
+
+    it('asks only the pairs it lacks, and gives them all in the order asked', async () => {
+        await fetchFxPeriodChanges([EUR_USD], AS_OF);
+        const both = await fetchFxPeriodChanges([GBP_USD, EUR_USD], AS_OF);
+
+        expect(askedPairs()).toEqual([['EUR/USD'], ['GBP/USD']]);
+        expect([...both.deltasByPair.keys()]).toEqual(['GBP/USD', 'EUR/USD']);
+        expect(both.deltasByPair.get('GBP/USD')?.direct['1W']).toBeCloseTo(25, 9);
+        expect(both.deltasByPair.get('EUR/USD')?.direct['1W']).toBeCloseTo(50, 9);
+    });
+
+    it('takes another day, or another start of the range, as another question', async () => {
+        await fetchFxPeriodChanges([EUR_USD], AS_OF);
+        await fetchFxPeriodChanges([EUR_USD], '2026-09-30');
+        await fetchFxPeriodChanges([EUR_USD], AS_OF, '2025-10-16');
+        await fetchFxPeriodChanges([EUR_USD], AS_OF, '2025-01-01');
+
+        expect(post).toHaveBeenCalledTimes(4);
+    });
+
+    it('asks again the pair whose rates the page invalidated, and that one only', async () => {
+        await fetchFxPeriodChanges([EUR_USD, GBP_USD], AS_OF);
+
+        getFxStoreByPair('EUR', 'USD').invalidateRange(AS_OF, AS_OF);
+        await fetchFxPeriodChanges([EUR_USD, GBP_USD], AS_OF);
+
+        expect(askedPairs()).toEqual([['EUR/USD', 'GBP/USD'], ['EUR/USD']]);
+    });
+
+    it.each([
+        {signal: 'a sync that wrote rates, from any page', send: () => notifyPortfolioMutation('POST', '/api/v1/fx/currencies/sync', {total_points_changed: 3})},
+        {signal: 'a rate deleted', send: () => notifyPortfolioMutation('DELETE', '/api/v1/fx/currencies/rate')},
+        {signal: 'a route saved', send: () => notifyPortfolioMutation('POST', '/api/v1/fx/providers/routes')},
+        {signal: '«Aggiorna»', send: () => requestPortfolioRefresh()},
+        {signal: 'a price catch-up on the server', send: () => notifyPricesCaughtUp()},
+    ])('asks again after $signal', async ({send}) => {
+        await fetchFxPeriodChanges([EUR_USD], AS_OF);
+
+        send();
+        await fetchFxPeriodChanges([EUR_USD], AS_OF);
+
+        expect(post).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps its answer across a write that touches no rate: the live price poll', async () => {
+        await fetchFxPeriodChanges([EUR_USD], AS_OF);
+
+        notifyPortfolioMutation('POST', '/api/v1/assets/prices/current');
+        await fetchFxPeriodChanges([EUR_USD], AS_OF);
+
+        expect(post).toHaveBeenCalledOnce();
+    });
+
+    it('does not keep an answer asked before a rate write that landed after it', async () => {
+        let land: () => void = () => {};
+        post.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    land = () => resolve({items: [fxItem('EUR', 'USD')]});
+                }),
+        );
+        const early = fetchFxPeriodChanges([EUR_USD], AS_OF);
+        // A sync from another page: it moves no store, only the bus says it.
+        notifyPortfolioMutation('POST', '/api/v1/fx/currencies/sync', {total_points_changed: 1});
+        land();
+        await early;
+
+        await fetchFxPeriodChanges([EUR_USD], AS_OF);
+
+        expect(post).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps nothing from a failed call', async () => {
+        post.mockRejectedValueOnce(new Error('boom'));
+        await expect(fetchFxPeriodChanges([EUR_USD], AS_OF)).rejects.toThrow('boom');
+
+        await fetchFxPeriodChanges([EUR_USD], AS_OF);
+
+        expect(post).toHaveBeenCalledTimes(2);
+    });
+
+    it('asks again for another account', async () => {
+        transitionClientSession('perf4a-first');
+        await fetchFxPeriodChanges([EUR_USD], AS_OF);
+
+        expect(transitionClientSession('perf4a-second'), 'premise: a real change of account').toBe(true);
+        await fetchFxPeriodChanges([EUR_USD], AS_OF);
+
+        expect(post).toHaveBeenCalledTimes(2);
     });
 });

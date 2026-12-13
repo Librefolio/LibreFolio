@@ -1,7 +1,8 @@
 # <img src="https://www.justetf.com/android-chrome-144x144.png?v2" alt=""> justETF
 
 justETF prices European ETFs by their ISIN, in euros, US dollars, Swiss francs or British pounds.
-It also brings each fund's description and its country and sector breakdowns.
+A fund's description and its country and sector breakdowns come from its
+[profile data](../detail/profile/index.md), which the justETF enricher reads.
 
 ## 🔍 What It Offers
 
@@ -10,8 +11,7 @@ It also brings each fund's description and its country and sector breakdowns.
 - **History**: daily closing prices in the currency you choose.
 - **Dividends**: the distributions shown in the fund's chart become dividend events.
 - **Search**: by name, ticker, WKN or ISIN, among the ETFs listed on justETF.
-- **Details**: a description with the TER and the distribution policy, the country and sector
-  breakdowns, the ISIN and the ticker.
+- **Details**: the type, the ISIN and the ticker.
 
 ## ✏️ Set It Up
 
@@ -19,7 +19,7 @@ It also brings each fund's description and its country and sector breakdowns.
 
 1. Choose **JustETF** as **Provider**.
 2. Type the fund's **ISIN**, for example `IE00B4L5Y983` (iShares Core MSCI World).
-3. In `currency`, pick `EUR` (the default), `USD`, `CHF` or `GBP`: every price of the asset is
+3. In **Price currency**, pick `EUR` (the default), `USD`, `CHF` or `GBP`: every price of the asset is
    stored in that currency.
 
 ### 💱 Pick the Currency in Search {: #search-currency }
@@ -41,7 +41,7 @@ searches then show each ETF once, in that currency, with 👑 only on the funds 
 **All currencies**, the default, shows all four.
 
 It is a personal setting: it changes only your own searches, never a price or an asset you already
-have. See [Plugin Settings](../../settings/plugins.md#search-preferences).
+have. See [Plugin Settings](../../settings/plugins/search-preferences.md#search-preferences).
 
 ## ⚠️ Limits
 
@@ -53,5 +53,5 @@ have. See [Plugin Settings](../../settings/plugins.md#search-preferences).
 ## 🔗 Related
 
 - 🔌 **[Asset Providers](index.md)** — Compare the providers
-- 🧩 **[Plugin Settings](../../settings/plugins.md)** — Your preferred currency in search
+- 🧩 **[Plugin Settings](../../settings/plugins/index.md)** — Your preferred currency in search
 - 🛠️ **For developers: [JustETF Provider](../../../developer/backend/assets/provider_justetf.md)** — Live quotes, charts and caching

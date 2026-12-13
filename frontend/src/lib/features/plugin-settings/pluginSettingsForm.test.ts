@@ -34,7 +34,7 @@
  * function must leave what it is given as it was: a mutation throws instead of passing.
  */
 import {describe, expect, it, vi} from 'vitest';
-import {ChartColumn, Coins} from 'lucide-svelte';
+import {ArrowRightLeft, ChartColumn, Coins, IdCard, Share2, SlidersHorizontal} from 'lucide-svelte';
 import en from '$lib/i18n/en.json';
 import itCatalogue from '$lib/i18n/it.json';
 import fr from '$lib/i18n/fr.json';
@@ -47,12 +47,22 @@ import {
     draftOf,
     draftProblems,
     EMPTY_FORM,
+    entryTitle,
     FAMILY_ICONS,
     FAMILY_ORDER,
     FAMILY_TITLE_KEYS,
+    entryMatches,
+    filterByMenu,
+    MENU_ICONS,
+    MENU_TITLE_KEYS,
+    pluginMenu,
+    pluginsHref,
+    readPluginsAddress,
+    searchWords,
     fieldDescription,
     fieldLabel,
     groupByFamily,
+    groupFormId,
     optionLabel,
     own,
     PROBLEM_KEYS,
@@ -85,6 +95,7 @@ function field(over: Partial<SettingField> & Pick<SettingField, 'key'>): Setting
         description: '',
         label_key: null,
         description_key: null,
+        missing_key: null,
         options: [],
         min_length: null,
         max_length: null,
@@ -104,7 +115,7 @@ function field(over: Partial<SettingField> & Pick<SettingField, 'key'>): Setting
 }
 
 function entry(fields: SettingField[], over: Partial<PluginSettingsEntry> = {}): PluginSettingsEntry {
-    return {family: 'asset', plugin_code: 'mockprov', plugin_name: 'Mock provider', icon_url: null, configured: true, fields, ...over};
+    return {family: 'asset', plugin_code: 'mockprov', plugin_name: 'Mock provider', icon_url: null, configured: true, fields, groups: [], used_by: [], name_key: null, ...over};
 }
 
 const REGION_OPTIONS: SettingOption[] = [
@@ -162,13 +173,15 @@ describe('groupByFamily — the groups of the Plugins tab', () => {
         expect(groupByFamily([])).toStrictEqual([]);
     });
 
-    it('names the four families, asset first and the tools last, each with a whole key for its title', () => {
-        expect(FAMILY_ORDER).toEqual(['asset', 'fx', 'brim', 'tool']);
+    it('names the six families, asset first and the groups last, each with a whole key for its title', () => {
+        expect(FAMILY_ORDER).toEqual(['asset', 'fx', 'brim', 'tool', 'enricher', 'group']);
         expect(FAMILY_TITLE_KEYS).toStrictEqual({
             asset: 'pluginSettings.families.asset',
             fx: 'pluginSettings.families.fx',
             brim: 'pluginSettings.families.brim',
             tool: 'pluginSettings.families.tool',
+            enricher: 'pluginSettings.families.enricher',
+            group: 'pluginSettings.families.group',
         });
     });
 
@@ -196,7 +209,9 @@ describe('groupByFamily — the groups of the Plugins tab', () => {
 
         expect(groupByFamily([TOOL, JUSTETF]).map((group) => group.family)).toEqual(['asset', 'tool']);
         expect(groupByFamily([IMPORTER, TOOL]).map((group) => group.family)).toEqual(['brim', 'tool']);
-        expect(groupByFamily([TOOL, IMPORTER, ECB, JUSTETF]).map((group) => group.family)).toEqual([...FAMILY_ORDER]);
+        const ENRICHER = entry([], {family: 'enricher', plugin_code: 'ident'});
+        const SHARED = entry([], {family: 'group', plugin_code: 'mock'});
+        expect(groupByFamily([SHARED, TOOL, ENRICHER, IMPORTER, ECB, JUSTETF]).map((group) => group.family)).toEqual([...FAMILY_ORDER]);
     });
 
     it('puts the import sources after the exchange-rate sources and the price sources, whatever the order of the answer', () => {
@@ -240,6 +255,176 @@ describe('groupByFamily — the groups of the Plugins tab', () => {
 
         expect(FAMILY_ICONS.asset).toBe(ChartColumn);
         expect(FAMILY_ICONS.fx).toBe(Coins);
+    });
+});
+
+// --- The menu (project 76, S1b) ---------------------------------------------------------------------------------------
+
+describe("pluginMenu, filterByMenu — the menu of the Plugins tab (76 S1b, the developer's yes to mock S0)", () => {
+    const OK_ASSET = entry([], {plugin_code: 'justetf', configured: true});
+    const TODO_ASSET = entry([], {plugin_code: 'coingecko', configured: false});
+    const OK_FX = entry([], {family: 'fx', plugin_code: 'ecb', configured: true});
+    const TODO_GROUP = entry([], {family: 'group', plugin_code: 'coingecko', configured: false});
+    const ANSWER = frozen([TODO_GROUP, OK_FX, TODO_ASSET, OK_ASSET]);
+
+    it('lists «All», «To configure» and each family present, in FAMILY_ORDER, with its count and a dot where something is to configure; «All» counts the plugins, never the shared groups (81 U37)', () => {
+        expect(pluginMenu(ANSWER)).toStrictEqual([
+            {id: 'all', count: 3, dot: false},
+            {id: 'unconfigured', count: 2, dot: false},
+            {id: 'asset', count: 2, dot: true},
+            {id: 'fx', count: 1, dot: false},
+            {id: 'group', count: 1, dot: true},
+        ]);
+    });
+
+    it('leaves «To configure» out when nothing is, unless it is the entry selected', () => {
+        const allConfigured = [OK_ASSET, OK_FX];
+        expect(pluginMenu(allConfigured).map((item) => item.id)).toEqual(['all', 'asset', 'fx']);
+        expect(pluginMenu(allConfigured, 'unconfigured').map((item) => [item.id, item.count])).toEqual([
+            ['all', 2],
+            ['unconfigured', 0],
+            ['asset', 1],
+            ['fx', 1],
+        ]);
+        expect(pluginMenu([])).toStrictEqual([{id: 'all', count: 0, dot: false}]);
+    });
+
+    it('keeps a selected family that has no entry any more, with 0', () => {
+        expect(pluginMenu([OK_FX], 'asset').map((item) => [item.id, item.count])).toEqual([
+            ['all', 1],
+            ['asset', 0],
+            ['fx', 1],
+        ]);
+    });
+
+    it('filters: «All» every plugin once, in its family, and no shared group (81 U37); «To configure» the entries not configured, groups included; a family its own; the input untouched', () => {
+        expect(filterByMenu(ANSWER, 'all')).toStrictEqual([OK_FX, TODO_ASSET, OK_ASSET]);
+        expect(filterByMenu(ANSWER, 'group'), 'the shared groups stay in their own filter').toStrictEqual([TODO_GROUP]);
+        expect(filterByMenu(ANSWER, 'unconfigured')).toStrictEqual([TODO_GROUP, TODO_ASSET]);
+        expect(filterByMenu(ANSWER, 'asset')).toStrictEqual([TODO_ASSET, OK_ASSET]);
+        expect(filterByMenu(ANSWER, 'tool')).toStrictEqual([]);
+    });
+
+    it("has a short title key for every family (the developer's D), and «All» and «To configure» keys", () => {
+        expect(MENU_TITLE_KEYS).toStrictEqual({
+            all: 'pluginSettings.menu.all',
+            unconfigured: 'pluginSettings.status.notConfigured',
+            asset: 'pluginSettings.menu.asset',
+            fx: 'pluginSettings.menu.fx',
+            brim: 'pluginSettings.menu.brim',
+            tool: 'pluginSettings.menu.tool',
+            enricher: 'pluginSettings.menu.enricher',
+            group: 'pluginSettings.menu.group',
+        });
+        for (const catalogue of [en, itCatalogue, fr, es] as Array<Record<string, unknown>>) {
+            for (const key of [...Object.values(MENU_TITLE_KEYS), 'pluginSettings.menu.hasUnconfigured', 'pluginSettings.menu.nothingUnconfigured']) {
+                expect(
+                    key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], catalogue),
+                    key,
+                ).toBeTypeOf('string');
+            }
+        }
+    });
+
+    it('draws «To configure» with the sliders, each family with its own icon, «All» with none', () => {
+        expect(MENU_ICONS.all).toBeNull();
+        expect(MENU_ICONS.unconfigured).toBe(SlidersHorizontal);
+        for (const family of FAMILY_ORDER) expect(MENU_ICONS[family]).toBe(FAMILY_ICONS[family]);
+    });
+
+    it('draws the import sources with the Transactions icon (the developer, 19/11: what they import)', () => {
+        expect(FAMILY_ICONS.brim).toBe(ArrowRightLeft);
+    });
+});
+
+// --- The search (project 76, S2b) ------------------------------------------------------------------------------------
+
+describe("searchWords, entryMatches — the search of the Plugins tab (76 S2b, the developer's rules of 19/11)", () => {
+    const t = (key: string): string =>
+        ({
+            'pluginSettings.calls.limitField.day.label': 'Limite giornaliero',
+            'pluginSettings.group.coingecko.about': "L'account CoinGecko condiviso dai plugin CoinGecko",
+        })[key] ?? key;
+    const DAY_LIMIT = field({key: 'call_limit_day', type: 'integer', scope: 'system', label: 'Calls per day', label_key: 'pluginSettings.calls.limitField.day.label', value: 2000, is_set: true, source: 'db'});
+    const GROUP = entry([DAY_LIMIT], {family: 'group', plugin_code: 'coingecko', plugin_name: 'CoinGecko', description: 'The CoinGecko account the CoinGecko plugins share.', description_key: 'pluginSettings.group.coingecko.about', configured: false});
+    const READER = entry([field({key: 'current_refresh_minutes', label: 'Price refresh', description: 'How long a current price stays fresh.'})], {plugin_code: 'coingecko', plugin_name: 'CoinGecko', configured: false});
+    const SNB = entry([], {family: 'fx', plugin_code: 'SNB', plugin_name: 'Swiss National Bank', description: 'Swiss National Bank — monthly averages.', description_i18n: {it: 'Banca Nazionale Svizzera — medie mensili.'}});
+
+    it('splits on blanks, in lower case, without accents', () => {
+        expect(searchWords('  Gecko   LÍMITE ')).toEqual(['gecko', 'limite']);
+        expect(searchWords('   ')).toEqual([]);
+    });
+
+    it('wants every word in the same card, in any of its texts: «gecko limite giornaliero» is the group, not its reader', () => {
+        const words = searchWords('gecko limite giornaliero');
+        expect(entryMatches(GROUP, words, t, 'it')).toBe(true);
+        expect(entryMatches(READER, words, t, 'it')).toBe(false);
+        expect(entryMatches(READER, searchWords('gecko'), t, 'it'), 'one word: both CoinGecko cards').toBe(true);
+    });
+
+    it("reads the description in the language of the interface, else in English, else the group's key", () => {
+        expect(entryMatches(SNB, searchWords('svizzera'), t, 'it')).toBe(true);
+        expect(entryMatches(SNB, searchWords('svizzera'), t, 'fr'), 'no French text: the English one').toBe(false);
+        expect(entryMatches(SNB, searchWords('monthly'), t, 'fr')).toBe(true);
+        expect(entryMatches(GROUP, searchWords('condiviso'), t, 'it')).toBe(true);
+    });
+
+    it("reads the plugin's code and the fields' descriptions", () => {
+        expect(entryMatches(SNB, searchWords('snb'), t, 'it')).toBe(true);
+        expect(entryMatches(READER, searchWords('fresh'), t, 'it')).toBe(true);
+    });
+
+    it('never the numbers: a value is not searched', () => {
+        expect(entryMatches(GROUP, searchWords('2000'), t, 'it')).toBe(false);
+    });
+
+    it('exact words, no tolerance: «geko» does not find «CoinGecko»', () => {
+        expect(entryMatches(GROUP, searchWords('geko'), t, 'it')).toBe(false);
+    });
+
+    it('no word: every card', () => {
+        expect(entryMatches(READER, [], t, 'it')).toBe(true);
+    });
+
+    it("the menu counts what the search shows; its entries and dots stay by the totals (the developer's C)", () => {
+        const OK_FX = entry([], {family: 'fx', plugin_code: 'ecb', configured: true});
+        const all = frozen([READER, GROUP, OK_FX]);
+        expect(pluginMenu(all, 'all', [GROUP])).toStrictEqual([
+            {id: 'all', count: 0, dot: false},
+            {id: 'unconfigured', count: 1, dot: false},
+            {id: 'asset', count: 0, dot: true},
+            {id: 'fx', count: 0, dot: false},
+            {id: 'group', count: 1, dot: true},
+        ]);
+    });
+});
+
+// --- The address (project 76, S2c) -----------------------------------------------------------------------------------
+
+describe("readPluginsAddress, pluginsHref — the menu's choice and the search in the page's address (76 S2c)", () => {
+    it('reads ?family= and ?q=; a family the menu does not know, or none, is «All»', () => {
+        expect(readPluginsAddress(new URLSearchParams('family=fx&q=svizzera'))).toStrictEqual({selected: 'fx', query: 'svizzera'});
+        expect(readPluginsAddress(new URLSearchParams('family=unconfigured'))).toStrictEqual({selected: 'unconfigured', query: ''});
+        expect(readPluginsAddress(new URLSearchParams('family=crypto&q='))).toStrictEqual({selected: 'all', query: ''});
+        expect(readPluginsAddress(new URLSearchParams(''))).toStrictEqual({selected: 'all', query: ''});
+    });
+
+    it('writes only what is chosen: «All» and an empty search write nothing', () => {
+        expect(pluginsHref('all', '')).toBe('/settings/plugins');
+        expect(pluginsHref('fx', '')).toBe('/settings/plugins?family=fx');
+        expect(pluginsHref('all', 'gecko limite')).toBe('/settings/plugins?q=gecko+limite');
+        expect(pluginsHref('asset', 'coingecko')).toBe('/settings/plugins?family=asset&q=coingecko');
+        expect(pluginsHref('all', '   ')).toBe('/settings/plugins');
+    });
+
+    it('reads back what it writes', () => {
+        for (const [selected, query] of [
+            ['group', 'chiave'],
+            ['all', 'swiss bank'],
+            ['unconfigured', ''],
+        ] as const) {
+            expect(readPluginsAddress(new URL(pluginsHref(selected, query), 'http://librefolio.test').searchParams)).toStrictEqual({selected, query});
+        }
     });
 });
 
@@ -747,5 +932,89 @@ describe('the family titles read in the four languages (X5-4b: tool joins asset,
         const title = familyTitle(CATALOGUES[lang], 'tool');
         expect(title, `${lang}: pluginSettings.families.tool`).toBeTypeOf('string');
         expect((title as string).trim()).not.toBe('');
+    });
+});
+
+// --- Shared settings groups (project 76, lot G3, contract B) ---------------------------------------------------------
+
+describe('shared settings groups — the family order, titles, icons, the heading and the anchor (G3, contract B)', () => {
+    const JUSTETF = entry([], {plugin_code: 'justetf'});
+    const ECB = entry([], {family: 'fx', plugin_code: 'ecb'});
+    const TOOL = entry([], {family: 'tool', plugin_code: 'fx_converter'});
+    const ENRICHER = entry([], {family: 'enricher', plugin_code: 'ident'});
+    const MOCK_GROUP = entry([], {family: 'group', plugin_code: 'mock', plugin_name: 'Mock account'});
+    const OTHER_GROUP = entry([], {family: 'group', plugin_code: 'crypto_keys', plugin_name: 'Crypto keys'});
+
+    it('PSF-G01: FAMILY_ORDER is asset, fx, brim, tool, enricher, group: the groups last', () => {
+        expect(FAMILY_ORDER).toEqual(['asset', 'fx', 'brim', 'tool', 'enricher', 'group']);
+    });
+
+    it('PSF-G02: the enricher and group titles are whole keys under pluginSettings.families', () => {
+        expect(FAMILY_TITLE_KEYS.enricher).toBe('pluginSettings.families.enricher');
+        expect(FAMILY_TITLE_KEYS.group).toBe('pluginSettings.families.group');
+    });
+
+    it('PSF-G03: the enricher family draws lucide’s IdCard and the groups Share2, neither the same as another family’s', () => {
+        expect(IdCard, 'premise: lucide exports IdCard').toBeTypeOf('function');
+        expect(Share2, 'premise: lucide exports Share2').toBeTypeOf('function');
+        expect(FAMILY_ICONS.enricher).toBe(IdCard);
+        expect(FAMILY_ICONS.group).toBe(Share2);
+        expect(new Set(Object.values(FAMILY_ICONS)).size, 'one icon per family, none repeated').toBe(FAMILY_ORDER.length);
+    });
+
+    it('PSF-G04: groupByFamily puts the groups after everything else, whatever the order of the answer, each in the answer’s order; no group, no section', () => {
+        expect(groupByFamily(frozen([MOCK_GROUP, TOOL, OTHER_GROUP, ENRICHER, ECB, JUSTETF]))).toStrictEqual([
+            {family: 'asset', entries: [JUSTETF]},
+            {family: 'fx', entries: [ECB]},
+            {family: 'tool', entries: [TOOL]},
+            {family: 'enricher', entries: [ENRICHER]},
+            {family: 'group', entries: [MOCK_GROUP, OTHER_GROUP]},
+        ]);
+        expect(
+            groupByFamily([JUSTETF]).map((group) => group.family),
+            'no group in the answer: no group section',
+        ).toEqual(['asset']);
+        expect(groupByFamily([OTHER_GROUP])).toStrictEqual([{family: 'group', entries: [OTHER_GROUP]}]);
+    });
+
+    it('PSF-G05: entryTitle is the translation of name_key, plugin_name when the key has no translation (the key echoed, or empty)', () => {
+        const named = entry([], {family: 'group', plugin_code: 'mock', plugin_name: 'Mock account', name_key: 'pluginSettings.group.mock.name'});
+
+        expect(entryTitle(named, translatorOf({'pluginSettings.group.mock.name': 'Conto finto'}))).toBe('Conto finto');
+        expect(entryTitle(named, translatorOf()), 'the key answered with itself is no translation').toBe('Mock account');
+        expect(entryTitle(named, translatorOf({'pluginSettings.group.mock.name': ''})), 'an empty translation is none').toBe('Mock account');
+    });
+
+    it('PSF-G06: entryTitle without a name_key is plugin_name, and asks the translator for nothing', () => {
+        const translate = translatorOf({'pluginSettings.group.mock.name': 'Conto finto'});
+
+        expect(entryTitle(entry([], {plugin_name: 'justETF', name_key: null}), translate)).toBe('justETF');
+        expect(entryTitle(entry([], {plugin_name: 'justETF'}), translate), 'a key that is not there at all').toBe('justETF');
+        expect(translate).not.toHaveBeenCalled();
+    });
+
+    it('PSF-G07: groupFormId is plugin-settings-group-<name>, one per group, none the same as another', () => {
+        expect(groupFormId('mock')).toBe('plugin-settings-group-mock');
+        expect(groupFormId('crypto_keys')).toBe('plugin-settings-group-crypto_keys');
+        expect(groupFormId('mock')).not.toBe(groupFormId('crypto_keys'));
+    });
+
+    it.each(Object.keys({en, it: itCatalogue, fr, es}))('PSF-G08 %s: the five new keys are written (families.enricher, families.group, group.usedBy, group.inGroup, group.open), none empty', (lang) => {
+        const catalogue = ({en, it: itCatalogue, fr, es} as Record<string, unknown>)[lang] as {pluginSettings?: {families?: Record<string, unknown>; group?: Record<string, unknown>}};
+        const written = [
+            ['families.enricher', catalogue.pluginSettings?.families?.enricher],
+            ['families.group', catalogue.pluginSettings?.families?.group],
+            ['group.usedBy', catalogue.pluginSettings?.group?.usedBy],
+            ['group.inGroup', catalogue.pluginSettings?.group?.inGroup],
+            ['group.open', catalogue.pluginSettings?.group?.open],
+        ] as const;
+
+        for (const [key, text] of written) {
+            expect(text, `${lang}: pluginSettings.${key}`).toBeTypeOf('string');
+            expect((text as string).trim(), `${lang}: pluginSettings.${key} is not empty`).not.toBe('');
+        }
+        // The placeholders the components pass: the sentence must have somewhere to put them.
+        expect(catalogue.pluginSettings?.group?.usedBy, `${lang}: usedBy takes {plugins}`).toContain('{plugins}');
+        expect(catalogue.pluginSettings?.group?.inGroup, `${lang}: inGroup takes {group}`).toContain('{group}');
     });
 });

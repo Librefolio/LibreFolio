@@ -11,10 +11,12 @@
   pagination chrome or column preferences persisted for a throwaway table.
 -->
 <script lang="ts">
-    import {ChevronDown, ChevronRight, FileSearch, MessageSquareWarning} from 'lucide-svelte';
+    import {FileSearch, MessageSquareWarning} from 'lucide-svelte';
     import {untrack} from 'svelte';
     import {t} from 'svelte-i18n';
     import type {BrimEvidence} from '$lib/types';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import type {ButtonTone} from '$lib/components/ui/button/buttonClasses';
 
     interface Props {
         evidence: BrimEvidence;
@@ -61,6 +63,13 @@
     let gotoRows = $derived(onGotoRow && hasRowNumbers ? rowNumbers : []);
     let gotoRow = $derived(gotoRows.length > 0 ? gotoRows[0] : null);
 
+    /** The state the head's controls are drawn in: the toggle stands on the head's fill, «open the file» is its chip. */
+    const toneButton: Record<string, ButtonTone> = {
+        info: 'info',
+        warning: 'warning',
+        blocker: 'danger',
+    };
+
     const toneComment: Record<string, string> = {
         info: 'text-lf-info',
         warning: 'text-lf-warning',
@@ -68,47 +77,30 @@
     };
 </script>
 
+{#snippet gotoButton(row: number)}
+    <Button label={$t('importWizard.evidenceOpenFile', {values: {n: row}})} help={$t('importWizard.evidenceOpenFileHint')} icon={FileSearch} variant="chip" tone={toneButton[tone]} size="xs" onclick={() => onGotoRow?.(gotoRows)} data-testid="brim-evidence-goto" />
+{/snippet}
+
 <div class="rounded-lg border {toneRing[tone]} overflow-hidden" data-testid="brim-evidence">
     {#if collapsible && rows.length > 0}
         <!-- Toggle and "open the file" sit side by side rather than nested: they are two
              different destinations, and a button inside a button is not clickable. -->
-        <div class="flex w-full items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold {toneHead[tone]}">
-            <button type="button" class="flex min-w-0 flex-1 items-center gap-1.5 text-left" onclick={() => (expanded = !expanded)} data-testid="brim-evidence-toggle">
-                {#if expanded}
-                    <ChevronDown size={12} class="shrink-0 opacity-70" />
-                {:else}
-                    <ChevronRight size={12} class="shrink-0 opacity-70" />
-                {/if}
-                <span class="min-w-0 flex-1 truncate">{evidence.title || $t('importWizard.evidenceRowsTitle')}</span>
-                <span class="shrink-0 font-normal opacity-70">{$t('importWizard.evidenceRowCount', {values: {n: rows.length}})}</span>
-            </button>
+        <div class="flex w-full items-center gap-1.5 px-1 py-1 text-[11px] font-semibold {toneHead[tone]}">
+            <Button label={evidence.title || $t('importWizard.evidenceRowsTitle')} variant="ghost" tint={toneButton[tone]} size="xs" spread truncate class="min-w-0 flex-1" {expanded} onclick={() => (expanded = !expanded)} data-testid="brim-evidence-toggle">
+                <span class="font-semibold">{evidence.title || $t('importWizard.evidenceRowsTitle')}</span>
+                {#snippet badge()}
+                    <span class="shrink-0 font-normal opacity-70">{$t('importWizard.evidenceRowCount', {values: {n: rows.length}})}</span>
+                {/snippet}
+            </Button>
             {#if gotoRow !== null}
-                <button
-                    type="button"
-                    class="inline-flex shrink-0 items-center gap-1 rounded-md border border-current/30 px-1.5 py-0.5 font-medium opacity-80 transition-opacity hover:opacity-100"
-                    onclick={() => onGotoRow?.(gotoRows)}
-                    title={$t('importWizard.evidenceOpenFileHint')}
-                    data-testid="brim-evidence-goto"
-                >
-                    <FileSearch size={11} />
-                    {$t('importWizard.evidenceOpenFile', {values: {n: gotoRow}})}
-                </button>
+                {@render gotoButton(gotoRow)}
             {/if}
         </div>
     {:else if evidence.title || gotoRow !== null}
         <div class="flex items-center gap-2 px-2.5 py-1.5 text-[11px] font-semibold {toneHead[tone]}">
             <span class="min-w-0 flex-1 truncate" data-testid="brim-evidence-title">{evidence.title}</span>
             {#if gotoRow !== null}
-                <button
-                    type="button"
-                    class="inline-flex shrink-0 items-center gap-1 rounded-md border border-current/30 px-1.5 py-0.5 font-medium opacity-80 transition-opacity hover:opacity-100"
-                    onclick={() => onGotoRow?.(gotoRows)}
-                    title={$t('importWizard.evidenceOpenFileHint')}
-                    data-testid="brim-evidence-goto"
-                >
-                    <FileSearch size={11} />
-                    {$t('importWizard.evidenceOpenFile', {values: {n: gotoRow}})}
-                </button>
+                {@render gotoButton(gotoRow)}
             {/if}
         </div>
     {/if}

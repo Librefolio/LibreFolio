@@ -15,13 +15,17 @@ import {login, navigateTo} from './fixtures/auth-helpers';
 import {TEST_USER} from './fixtures/test-users';
 import path from 'path';
 import {fileURLToPath} from 'url';
+import {samplePath} from './fixtures/brimSamples';
+import {appears} from './fixtures/probe';
+import {t} from './fixtures/i18n-data';
+import {pageLanguage} from './fixtures/sync-overwrite';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Test image files from the project's static assets
 const TEST_IMAGE = path.resolve(__dirname, '../static/icons/transactions/buy.png');
-const TEST_CSV = path.resolve(__dirname, '../../backend/app/services/brim_providers/sample_reports/generic_simple.csv');
+const TEST_CSV = samplePath('generic_simple.csv');
 
 // Helper: Upload an image via FileUploader and wait for the ImageEditModal
 async function uploadImageAndWaitForModal(page: import('@playwright/test').Page, filePath: string) {
@@ -48,6 +52,27 @@ async function uploadNonImageFile(page: import('@playwright/test').Page, filePat
     await fileInput.setInputFiles(filePath);
     // Wait for file to appear in pending list
     await expect(page.locator('.file-item')).toBeVisible({timeout: 3000});
+}
+
+// Helper: on /brokers, open the Add Broker form and its icon picker (AssetPickerModal).
+// Both controls are always rendered on that path, so they are asserted, never probed.
+async function openBrokerIconPicker(page: import('@playwright/test').Page) {
+    await navigateTo(page, '/brokers');
+    const addBtn = page.getByTestId('add-broker-button');
+    await expect(addBtn).toBeVisible({timeout: 10_000});
+    await addBtn.click();
+    const iconTrigger = page.getByTestId('broker-icon-trigger');
+    await expect(iconTrigger).toBeVisible({timeout: 5_000});
+    await iconTrigger.click();
+    await expect(page.getByTestId('asset-picker-modal')).toBeVisible({timeout: 3000});
+}
+
+// Helper: on /settings, open the Profile tab and unlock editing.
+async function openProfileTabUnlocked(page: import('@playwright/test').Page) {
+    await page.getByTestId('settings-tab-profile').click();
+    await expect(page.getByTestId('profile-avatar')).toBeVisible({timeout: 5_000});
+    await page.getByTestId('profile-edit-toggle').click();
+    await expect(page.getByTestId('profile-avatar-trigger'), 'unlocked: the camera overlay is rendered').toBeAttached({timeout: 3_000});
 }
 
 // =============================================================================
@@ -93,8 +118,9 @@ test.describe('File Upload with Image Editing', () => {
         await page.getByTestId('image-edit-cancel').click();
 
         // If a confirm dialog appeared, click Discard
-        const discardBtn = page.locator('.confirm-dialog .btn-warning');
-        if (await discardBtn.isVisible({timeout: 1000}).catch(() => false)) {
+        // Optional by design: the dialog is raised only if init events set hasChanges; "no dialog" ends in the modal closing.
+        const discardBtn = page.getByTestId('image-edit-discard-confirm');
+        if (await appears(discardBtn, 1_000)) {
             await discardBtn.click();
         }
 
@@ -204,33 +230,40 @@ test.describe('ImageEditModal - Controls & Settings', () => {
         await expect(page.getByTestId('cropper-flip-h')).toBeVisible();
         await expect(page.getByTestId('cropper-flip-v')).toBeVisible();
 
-        // Click flip horizontal
-        await page.getByTestId('cropper-flip-h').click();
-        // Click flip vertical
-        await page.getByTestId('cropper-flip-v').click();
+        // The flips are toggles (85 BTN-2b): aria-pressed follows the image's mirror, both ways.
+        const flipH = page.getByTestId('cropper-flip-h');
+        const flipV = page.getByTestId('cropper-flip-v');
+        await expect(flipH).toHaveAttribute('aria-pressed', 'false');
+        await flipH.click();
+        await expect(flipH).toHaveAttribute('aria-pressed', 'true');
+        await flipV.click();
+        await expect(flipV).toHaveAttribute('aria-pressed', 'true');
+        await flipH.click();
+        await expect(flipH).toHaveAttribute('aria-pressed', 'false');
+        await expect(flipV, 'one flip does not undo the other').toHaveAttribute('aria-pressed', 'true');
     });
 
     test('B4: preset selection updates UI', async ({page}) => {
-        // Find preset buttons — they are in the controls section
-        const presetBtns = page.locator('.preset-btn');
-        const count = await presetBtns.count();
-        expect(count).toBeGreaterThan(0);
-
-        // Click "Avatar" preset if available
-        const avatarPreset = page.locator('.preset-btn', {hasText: /avatar/i});
-        if (await avatarPreset.isVisible().catch(() => false)) {
-            await avatarPreset.click();
-        }
+        // The presets are standard toggles (85 BTN-2b): each has its test id, the choice is aria-pressed.
+        const row = page.getByTestId('image-edit-preset-row');
+        const avatarPreset = row.getByTestId('image-edit-preset-avatar');
+        const customPreset = row.getByTestId('image-edit-preset-custom');
+        await expect(avatarPreset).toBeEnabled();
+        await avatarPreset.click();
+        await expect(avatarPreset).toHaveAttribute('aria-pressed', 'true');
+        await expect(customPreset).toHaveAttribute('aria-pressed', 'false');
+        await customPreset.click();
+        await expect(customPreset).toHaveAttribute('aria-pressed', 'true');
+        await expect(avatarPreset).toHaveAttribute('aria-pressed', 'false');
     });
 
     test('B5: filename input is editable', async ({page}) => {
         const filenameInput = page.getByTestId('image-edit-filename');
-        if (await filenameInput.isVisible().catch(() => false)) {
-            // Clear and type new name
-            await filenameInput.clear();
-            await filenameInput.fill('my-custom-image');
-            await expect(filenameInput).toHaveValue('my-custom-image');
-        }
+        // Always rendered, enabled once the modal is edit-ready (beforeEach waited for that).
+        await expect(filenameInput).toBeEnabled();
+        await filenameInput.clear();
+        await filenameInput.fill('my-custom-image');
+        await expect(filenameInput).toHaveValue('my-custom-image');
     });
 
     test('B6: reset all button works', async ({page}) => {
@@ -259,22 +292,16 @@ test.describe('ImageEditModal - Controls & Settings', () => {
 
     test('B8: format selector exists', async ({page}) => {
         // Look for format select
-        const formatSelect = page.locator('select, [class*="format"]').first();
-        await expect(formatSelect).toBeVisible();
+        await expect(page.getByTestId('image-edit-format')).toBeVisible();
     });
 
     test('B9: quality control exists for JPEG', async ({page}) => {
-        // Switch to JPEG format if possible
-        const formatSelect = page.locator('select').first();
-        if (await formatSelect.isVisible().catch(() => false)) {
-            const options = await formatSelect.locator('option').allTextContents();
-            if (options.some((o) => o.toLowerCase().includes('jpg') || o.toLowerCase().includes('jpeg'))) {
-                await formatSelect.selectOption({label: options.find((o) => o.toLowerCase().includes('jpg') || o.toLowerCase().includes('jpeg'))!});
-                // Quality control should appear
-                const qualityControl = page.locator('[class*="quality"], input[type="number"]');
-                await expect(qualityControl.first()).toBeVisible();
-            }
-        }
+        // The format select always offers png, jpg and webp; png carries no quality control, jpg does.
+        const formatSelect = page.getByTestId('image-edit-format');
+        await expect(formatSelect).toBeEnabled();
+        await expect(page.getByTestId('image-edit-quality')).toBeHidden();
+        await formatSelect.selectOption('jpeg');
+        await expect(page.getByTestId('image-edit-quality')).toBeVisible();
     });
 
     test('B10: crop button confirms and closes modal', async ({page}) => {
@@ -308,6 +335,13 @@ test.describe('ImageEditModal - Confirmation & Edge Cases', () => {
 
         // Confirmation dialog should appear
         await expect(page.getByTestId('image-edit-confirm-dialog')).toBeVisible({timeout: 8000});
+
+        // The discard button the optional probes of A3 and C2 look for: proved present here, where the dialog must show,
+        // so a miss there means «no dialog», never a selector that finds nothing (85 BTN-2b).
+        const discard = page.getByTestId('image-edit-discard-confirm');
+        await expect(discard).toBeVisible();
+        await discard.click();
+        await expect(page.getByTestId('image-edit-modal')).toBeHidden({timeout: 10_000});
     });
 
     test('C2: closing without changes closes immediately', async ({page}) => {
@@ -318,8 +352,10 @@ test.describe('ImageEditModal - Confirmation & Edge Cases', () => {
         await page.getByTestId('image-edit-cancel').click();
 
         // If confirm dialog appeared (edge case), dismiss it
-        const discardBtn = page.locator('.confirm-dialog .btn-warning');
-        if (await discardBtn.isVisible({timeout: 500}).catch(() => false)) {
+        // Optional by design: init has settled (asserted above), so the dialog is not expected; if it is raised anyway, dismiss it.
+        // Either way the test ends asserting the modal closed.
+        const discardBtn = page.getByTestId('image-edit-discard-confirm');
+        if (await appears(discardBtn, 500)) {
             await discardBtn.click();
         }
 
@@ -329,11 +365,10 @@ test.describe('ImageEditModal - Confirmation & Edge Cases', () => {
 
     test('C3: ellipse preview toggle works', async ({page}) => {
         const eyeToggle = page.getByTestId('image-edit-ellipse-toggle');
-        if (await eyeToggle.isVisible().catch(() => false)) {
-            await eyeToggle.click();
-            // Toggle again
-            await eyeToggle.click();
-        }
+        await expect(eyeToggle).toBeEnabled();
+        await eyeToggle.click();
+        // Toggle again
+        await eyeToggle.click();
     });
 
     test('C4: modal has proper z-index and is accessible', async ({page}) => {
@@ -353,172 +388,81 @@ test.describe('AssetPickerModal', () => {
     });
 
     test('D1: clicking broker icon opens AssetPickerModal', async ({page}) => {
-        await navigateTo(page, '/brokers');
-
-        // Click "Add Broker" button
-        const addBtn = page.getByTestId('add-broker-button');
-        if (await addBtn.isVisible().catch(() => false)) {
-            await addBtn.click();
-
-            // Click on the icon area
-            const iconTrigger = page.getByTestId('broker-icon-trigger');
-            if (await iconTrigger.isVisible().catch(() => false)) {
-                await iconTrigger.click();
-                await expect(page.getByTestId('asset-picker-modal')).toBeVisible({timeout: 3000});
-            }
-        }
+        await openBrokerIconPicker(page);
     });
 
     test('D2: existing tab shows files', async ({page}) => {
-        await navigateTo(page, '/brokers');
+        await openBrokerIconPicker(page);
 
-        const addBtn = page.getByTestId('add-broker-button');
-        if (await addBtn.isVisible().catch(() => false)) {
-            await addBtn.click();
+        // Click existing tab
+        await page.getByTestId('asset-picker-existing-tab').click();
 
-            const iconTrigger = page.getByTestId('broker-icon-trigger');
-            if (await iconTrigger.isVisible().catch(() => false)) {
-                await iconTrigger.click();
-                await expect(page.getByTestId('asset-picker-modal')).toBeVisible({timeout: 3000});
-
-                // Click existing tab
-                await page.getByTestId('asset-picker-existing-tab').click();
-
-                // Search input should be visible
-                await expect(page.getByTestId('asset-picker-search')).toBeVisible();
-            }
-        }
+        // Search input should be visible
+        await expect(page.getByTestId('asset-picker-search')).toBeVisible();
     });
 
     test('D3: URL tab accepts manual URL input', async ({page}) => {
-        await navigateTo(page, '/brokers');
+        await openBrokerIconPicker(page);
 
-        const addBtn = page.getByTestId('add-broker-button');
-        if (await addBtn.isVisible().catch(() => false)) {
-            await addBtn.click();
+        // Click URL tab
+        await page.getByTestId('asset-picker-url-tab').click();
 
-            const iconTrigger = page.getByTestId('broker-icon-trigger');
-            if (await iconTrigger.isVisible().catch(() => false)) {
-                await iconTrigger.click();
-                await expect(page.getByTestId('asset-picker-modal')).toBeVisible({timeout: 3000});
+        // Type a URL
+        const urlInput = page.locator('input[type="text"], input[type="url"]').last();
+        await urlInput.fill('https://example.com/icon.png');
 
-                // Click URL tab
-                await page.getByTestId('asset-picker-url-tab').click();
-
-                // Type a URL
-                const urlInput = page.locator('input[type="text"], input[type="url"]').last();
-                await urlInput.fill('https://example.com/icon.png');
-
-                // Confirm button should be enabled
-                await expect(page.getByTestId('asset-picker-confirm')).toBeEnabled();
-            }
-        }
+        // Confirm button should be enabled
+        await expect(page.getByTestId('asset-picker-confirm')).toBeEnabled();
     });
 
     test('D4: upload tab exists', async ({page}) => {
-        await navigateTo(page, '/brokers');
+        await openBrokerIconPicker(page);
 
-        const addBtn = page.getByTestId('add-broker-button');
-        if (await addBtn.isVisible().catch(() => false)) {
-            await addBtn.click();
-
-            const iconTrigger = page.getByTestId('broker-icon-trigger');
-            if (await iconTrigger.isVisible().catch(() => false)) {
-                await iconTrigger.click();
-                await expect(page.getByTestId('asset-picker-modal')).toBeVisible({timeout: 3000});
-
-                // Upload tab should exist
-                await expect(page.getByTestId('asset-picker-upload-tab')).toBeVisible();
-            }
-        }
+        // Upload tab should exist
+        await expect(page.getByTestId('asset-picker-upload-tab')).toBeVisible();
     });
 
     test('D5: can close AssetPickerModal', async ({page}) => {
-        await navigateTo(page, '/brokers');
+        await openBrokerIconPicker(page);
 
-        const addBtn = page.getByTestId('add-broker-button');
-        if (await addBtn.isVisible().catch(() => false)) {
-            await addBtn.click();
-
-            const iconTrigger = page.getByTestId('broker-icon-trigger');
-            if (await iconTrigger.isVisible().catch(() => false)) {
-                await iconTrigger.click();
-                await expect(page.getByTestId('asset-picker-modal')).toBeVisible({timeout: 3000});
-
-                // Press Escape to close
-                await page.keyboard.press('Escape');
-                await expect(page.getByTestId('asset-picker-modal')).not.toBeVisible({timeout: 3000});
-            }
-        }
+        // Press Escape to close
+        await page.keyboard.press('Escape');
+        await expect(page.getByTestId('asset-picker-modal')).not.toBeVisible({timeout: 3000});
     });
 
     test('D6: search filters existing files', async ({page}) => {
-        await navigateTo(page, '/brokers');
+        await openBrokerIconPicker(page);
+        await page.getByTestId('asset-picker-existing-tab').click();
 
-        const addBtn = page.getByTestId('add-broker-button');
-        if (await addBtn.isVisible().catch(() => false)) {
-            await addBtn.click();
-
-            const iconTrigger = page.getByTestId('broker-icon-trigger');
-            if (await iconTrigger.isVisible().catch(() => false)) {
-                await iconTrigger.click();
-                await expect(page.getByTestId('asset-picker-modal')).toBeVisible({timeout: 3000});
-                await page.getByTestId('asset-picker-existing-tab').click();
-
-                // Type in search
-                const searchInput = page.getByTestId('asset-picker-search');
-                await searchInput.fill('nonexistent-file-abc123');
-                // Should show empty state or filtered results
-            }
-        }
+        // Type in search: the field keeps what was typed
+        const searchInput = page.getByTestId('asset-picker-search');
+        await searchInput.fill('nonexistent-file-abc123');
+        await expect(searchInput).toHaveValue('nonexistent-file-abc123');
     });
 
     test('D7: view toggle between grid and list', async ({page}) => {
-        await navigateTo(page, '/brokers');
+        await openBrokerIconPicker(page);
+        await page.getByTestId('asset-picker-existing-tab').click();
 
-        const addBtn = page.getByTestId('add-broker-button');
-        if (await addBtn.isVisible().catch(() => false)) {
-            await addBtn.click();
-
-            const iconTrigger = page.getByTestId('broker-icon-trigger');
-            if (await iconTrigger.isVisible().catch(() => false)) {
-                await iconTrigger.click();
-                await expect(page.getByTestId('asset-picker-modal')).toBeVisible({timeout: 3000});
-                await page.getByTestId('asset-picker-existing-tab').click();
-
-                // Toggle buttons should exist
-                const gridBtn = page.locator('.toggle-btn').first();
-                const listBtn = page.locator('.toggle-btn').last();
-                if (await gridBtn.isVisible().catch(() => false)) {
-                    await listBtn.click();
-                    await gridBtn.click();
-                }
-            }
-        }
+        // The view toggles are standard toggles (85 BTN-2b), always rendered on the existing tab; the choice is aria-pressed.
+        const gridBtn = page.getByTestId('asset-picker-view-grid');
+        const listBtn = page.getByTestId('asset-picker-view-list');
+        await expect(gridBtn).toBeVisible({timeout: 3_000});
+        await listBtn.click();
+        await expect(listBtn).toHaveAttribute('aria-pressed', 'true');
+        await expect(gridBtn).toHaveAttribute('aria-pressed', 'false');
+        await gridBtn.click();
+        await expect(gridBtn).toHaveAttribute('aria-pressed', 'true');
+        await expect(listBtn).toHaveAttribute('aria-pressed', 'false');
     });
 
     test('D8: circular preview overlay for avatar/icon context', async ({page}) => {
-        // Go to settings, profile tab, click avatar to open AssetPickerModal with circular=true
+        // Go to settings, profile tab, unlock editing, click avatar to open AssetPickerModal with circular=true
         await navigateTo(page, '/settings');
+        await openProfileTabUnlocked(page);
 
-        // Find and click profile tab
-        const profileTab = page.locator('[data-testid="settings-tab-profile"], [role="tab"]', {hasText: /profile/i}).first();
-        if (await profileTab.isVisible().catch(() => false)) {
-            await profileTab.click();
-
-            // Unlock editing
-            const editLock = page.locator('[data-testid="profile-edit-toggle"], button', {hasText: /edit|pencil/i}).first();
-            if (await editLock.isVisible().catch(() => false)) {
-                await editLock.click();
-
-                // Click avatar
-                const avatarTrigger = page.getByTestId('profile-avatar-trigger');
-                if (await avatarTrigger.isVisible().catch(() => false)) {
-                    await avatarTrigger.click();
-                    await expect(page.getByTestId('asset-picker-modal')).toBeVisible({timeout: 3000});
-                }
-            }
-        }
+        await page.getByTestId('profile-avatar-trigger').click();
+        await expect(page.getByTestId('asset-picker-modal')).toBeVisible({timeout: 3000});
     });
 });
 
@@ -541,54 +485,31 @@ test.describe('Avatar - Profile Settings', () => {
     });
 
     test('E2: avatar change requires edit mode', async ({page}) => {
-        const profileTab = page.locator('[data-testid="settings-tab-profile"], [role="tab"]', {hasText: /profile/i}).first();
-        if (await profileTab.isVisible().catch(() => false)) {
-            await profileTab.click();
+        await page.getByTestId('settings-tab-profile').click();
 
-            // Avatar container should be visible (always present)
-            await expect(page.getByTestId('profile-avatar')).toBeVisible();
-            // But the camera overlay trigger should NOT be visible when locked
-            await expect(page.getByTestId('profile-avatar-trigger')).not.toBeVisible();
-        }
+        // Avatar container should be visible (always present)
+        await expect(page.getByTestId('profile-avatar')).toBeVisible({timeout: 5_000});
+        // But the camera overlay trigger should NOT be visible when locked
+        await expect(page.getByTestId('profile-avatar-trigger')).not.toBeVisible();
     });
 
     test('E3: can open AssetPickerModal from avatar', async ({page}) => {
-        const profileTab = page.locator('[data-testid="settings-tab-profile"], [role="tab"]', {hasText: /profile/i}).first();
-        if (await profileTab.isVisible().catch(() => false)) {
-            await profileTab.click();
+        await openProfileTabUnlocked(page);
 
-            // Unlock editing
-            const editLock = page.locator('[data-testid="profile-edit-toggle"], [class*="edit-toggle"]').first();
-            if (await editLock.isVisible().catch(() => false)) {
-                await editLock.click();
-
-                const avatarTrigger = page.getByTestId('profile-avatar-trigger');
-                if (await avatarTrigger.isVisible().catch(() => false)) {
-                    await avatarTrigger.click();
-                    await expect(page.getByTestId('asset-picker-modal')).toBeVisible({timeout: 3000});
-                }
-            }
-        }
+        await page.getByTestId('profile-avatar-trigger').click();
+        await expect(page.getByTestId('asset-picker-modal')).toBeVisible({timeout: 3000});
     });
 
     test('E4: avatar remove button visible when avatar is set', async ({page}) => {
-        const profileTab = page.locator('[data-testid="settings-tab-profile"], [role="tab"]', {hasText: /profile/i}).first();
-        if (await profileTab.isVisible().catch(() => false)) {
-            await profileTab.click();
+        await openProfileTabUnlocked(page);
 
-            // Unlock editing
-            const editLock = page.locator('[data-testid="profile-edit-toggle"], [class*="edit-toggle"]').first();
-            if (await editLock.isVisible().catch(() => false)) {
-                await editLock.click();
-
-                // Check if remove button exists (only if avatar is set)
-                const removeBtn = page.getByTestId('avatar-remove-btn');
-                // This is conditional - avatar might not be set
-                const isVisible = await removeBtn.isVisible().catch(() => false);
-                // Just verify the page doesn't crash
-                expect(typeof isVisible).toBe('boolean');
-            }
+        // The remove button exists only if an avatar is set (the user's data, not this spec's): either way the page holds.
+        // Optional by design; absent → it is hidden.
+        const removeBtn = page.getByTestId('avatar-remove-btn');
+        if (!(await appears(removeBtn, 1_000))) {
+            await expect(removeBtn).toBeHidden();
         }
+        await expect(page.getByTestId('profile-avatar')).toBeVisible();
     });
 
     test('E5: sidebar shows user avatar area', async ({page}) => {
@@ -639,18 +560,8 @@ test.describe('Dark Mode - Image Crop Components', () => {
     });
 
     test('F2: AssetPickerModal renders in dark mode', async ({page}) => {
-        await navigateTo(page, '/brokers');
-
-        const addBtn = page.getByTestId('add-broker-button');
-        if (await addBtn.isVisible().catch(() => false)) {
-            await addBtn.click();
-
-            const iconTrigger = page.getByTestId('broker-icon-trigger');
-            if (await iconTrigger.isVisible().catch(() => false)) {
-                await iconTrigger.click();
-                await expect(page.getByTestId('asset-picker-modal')).toBeVisible({timeout: 3000});
-            }
-        }
+        await openBrokerIconPicker(page);
+        await expect(page.locator('html'), 'the dark theme survives the navigation').toHaveClass(HTML_DARK);
     });
 
     test('F3: FileEditModal renders in dark mode', async ({page}) => {
@@ -662,10 +573,9 @@ test.describe('Dark Mode - Image Crop Components', () => {
         await uploadNonImageFile(page, TEST_CSV);
 
         const editBtn = page.getByTestId('file-edit-btn').first();
-        if (await editBtn.isVisible().catch(() => false)) {
-            await editBtn.click();
-            await expect(page.getByTestId('file-edit-modal')).toBeVisible({timeout: 3000});
-        }
+        await expect(editBtn).toBeVisible({timeout: 3_000});
+        await editBtn.click();
+        await expect(page.getByTestId('file-edit-modal')).toBeVisible({timeout: 3000});
     });
 });
 
@@ -679,83 +589,89 @@ test.describe('Files Page - Grid View', () => {
         await page.getByTestId('files-tab-static').click();
     });
 
-    test('G1: grid view shows file cards with preview', async ({page}) => {
-        // Only test if view toggle exists (files present)
-        const hasViewToggle = await page
-            .getByTestId('view-mode-toggle')
-            .isVisible()
-            .catch(() => false);
-        if (hasViewToggle) {
-            await page.getByTestId('view-mode-grid').click();
-
-            // Grid cards should be visible
-            const cards = page.locator('.file-card');
-            const count = await cards.count();
-            if (count > 0) {
-                // Each card should have title and meta
-                await expect(cards.first().locator('.card-title')).toBeVisible();
-                await expect(cards.first().locator('.card-meta')).toBeVisible();
-            }
+    // The view toggle (and the grid) exist only when the user has static files: data this spec does not own. Optional by design:
+    // the page is settled first (data-busy), so "no toggle" is a fact about the data, not a slow load, and then the empty
+    // list is what is asserted.
+    async function openGrid(page: import('@playwright/test').Page): Promise<boolean> {
+        await expect(page.getByTestId('files-page')).toHaveAttribute('data-busy', 'false', {timeout: 10_000});
+        const toggle = page.getByTestId('view-mode-toggle');
+        if ((await toggle.count()) === 0) {
+            await expect(page.locator('.file-card')).toHaveCount(0);
+            return false;
         }
+        await page.getByTestId('view-mode-grid').click();
+        return true;
+    }
+
+    test('G1: grid view shows file cards with preview', async ({page}) => {
+        if (!(await openGrid(page))) return;
+        const cards = page.locator('.file-card');
+        await expect(cards.first()).toBeVisible({timeout: 5_000});
+        // Each card should have title and meta
+        await expect(cards.first().locator('.card-title')).toBeVisible();
+        await expect(cards.first().locator('.card-meta')).toBeVisible();
     });
 
     test('G2: search works in grid view', async ({page}) => {
-        const hasViewToggle = await page
-            .getByTestId('view-mode-toggle')
-            .isVisible()
-            .catch(() => false);
-        if (hasViewToggle) {
-            await page.getByTestId('view-mode-grid').click();
+        if (!(await openGrid(page))) return;
+        // Search bar is rendered with the grid
+        const searchInput = page.locator('.grid-search-input');
+        await expect(searchInput).toBeVisible({timeout: 5_000});
+        await searchInput.fill('nonexistent-file-xyz');
 
-            // Search bar should be visible
-            const searchInput = page.locator('.grid-search-input');
-            if (await searchInput.isVisible().catch(() => false)) {
-                await searchInput.fill('nonexistent-file-xyz');
-
-                // Should show empty state
-                const emptyState = page.locator('.empty-state');
-                await expect(emptyState).toBeVisible();
-            }
-        }
+        // Should show empty state
+        await expect(page.locator('.empty-state')).toBeVisible();
     });
 
     test('G3: grid cards have action buttons', async ({page}) => {
-        const hasViewToggle = await page
-            .getByTestId('view-mode-toggle')
-            .isVisible()
-            .catch(() => false);
-        if (hasViewToggle) {
-            await page.getByTestId('view-mode-grid').click();
-
-            const cards = page.locator('.file-card');
-            const count = await cards.count();
-            if (count > 0) {
-                // First card should have actions: download, copy, delete
-                const actions = cards.first().locator('.card-actions .action-btn');
-                const actionCount = await actions.count();
-                expect(actionCount).toBeGreaterThanOrEqual(3); // download, copy, delete
-            }
-        }
+        if (!(await openGrid(page))) return;
+        const cards = page.locator('.file-card');
+        await expect(cards.first()).toBeVisible({timeout: 5_000});
+        // First card should have actions: download, copy, and one more (preview, scope or delete). 85 BTN-7: they are standard
+        // Buttons, found by role and name, no longer by the `.action-btn` class; download stays a link (`download` attribute).
+        const card = cards.first();
+        const download = card.locator('a[download]');
+        await expect(download, 'download is a link that downloads the file').toHaveCount(1);
+        await expect(download).toHaveAttribute('href', /[?&]download=true\b/);
+        await expect(download, 'named for a screen reader: it is an icon').toHaveAccessibleName(t(await pageLanguage(page), 'uploads.download'));
+        await expect(card.getByRole('button', {name: t(await pageLanguage(page), 'uploads.copyLink'), exact: true}), 'the copy-link action').toHaveCount(1);
+        await expect.poll(async () => (await download.count()) + (await card.getByRole('button').count()), {message: 'at least three actions on the card'}).toBeGreaterThanOrEqual(3);
     });
 
     test('G4: delete button styled as danger', async ({page}) => {
-        const hasViewToggle = await page
-            .getByTestId('view-mode-toggle')
-            .isVisible()
-            .catch(() => false);
-        if (hasViewToggle) {
-            await page.getByTestId('view-mode-grid').click();
-
-            const cards = page.locator('.file-card');
-            if (
-                await cards
-                    .first()
-                    .isVisible()
-                    .catch(() => false)
-            ) {
-                const dangerBtn = cards.first().locator('.action-btn.danger');
-                await expect(dangerBtn).toBeVisible();
-            }
+        if (!(await openGrid(page))) return;
+        const cards = page.locator('.file-card');
+        await expect(cards.first()).toBeVisible({timeout: 5_000});
+        // Delete is offered only on the files the user may manage (canManage), which depends on who owns the grid's files, not on
+        // the first card: the delete button of any card that has one is the subject; no such card means nothing is manageable.
+        const deletes = page.locator('[data-testid^="file-grid-delete-"]');
+        if ((await deletes.count()) === 0) {
+            await expect(deletes).toHaveCount(0);
+            return;
         }
+        // One delete, by its own testid: the card below is filtered on it, so it is one card by construction.
+        const delTestId = await deletes.first().getAttribute('data-testid');
+        if (!delTestId) throw new Error('a file-grid delete button without its testid');
+        const del = page.getByTestId(delTestId);
+        await expect(del).toBeVisible();
+        await expect(del, 'named by the catalogue: it is an icon').toHaveAccessibleName(t(await pageLanguage(page), 'common.delete'));
+        // «Styled as danger» is the colour a user sees at rest (85 BTN-7: the danger variant, red at rest), read as the
+        // effective colour against the theme's `--lf-danger`, never as a class. The pointer is moved away first: the hover
+        // changes the colour.
+        await page.mouse.move(0, 0);
+        const danger = await page.evaluate(() => {
+            const probe = document.createElement('span');
+            probe.style.color = 'var(--lf-danger)';
+            document.body.appendChild(probe);
+            const resolved = getComputedStyle(probe).color;
+            probe.remove();
+            return resolved;
+        });
+        await expect.poll(() => del.evaluate((element) => getComputedStyle(element).color), {timeout: 5_000, message: 'the delete button draws in the danger colour'}).toBe(danger);
+        // The negative has teeth: a neighbour on the same card is not drawn in it.
+        const card = cards.filter({has: del});
+        const copy = card.getByRole('button', {name: t(await pageLanguage(page), 'uploads.copyLink'), exact: true});
+        await expect(copy, 'premise: the same card offers copy link').toBeVisible();
+        expect(await copy.evaluate((element) => getComputedStyle(element).color), 'copy link is not a danger action').not.toBe(danger);
     });
 });

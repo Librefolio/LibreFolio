@@ -65,9 +65,9 @@ included same-day BUYs, excluded same-day SELLs, and credited income to brokers 
 
 | Role | Path |
 |------|------|
-| Final design | `LibreFolio_developer_journal/RoadmapV4_UI/fifo-engine/v4-fee_tax_integration/hig-level-analysis-v5.md` §8-§9 |
+| Final design | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/fifo-engine/v4-fee_tax_integration/hig-level-analysis-v5.md` §8-§9 |
 | Final feasibility pivot (whole-pool) | `.../v4-fee_tax_integration/feasibility-analysis-v4.1.md` §4.1-4.3 |
 | Rejected grace-window draft | `.../v4-fee_tax_integration/feasibility-analysis-v3.md` §22 |
 | Executable plan | `.../v4-fee_tax_integration/implementation-plan-v5.md` Fase 1.1-1.4 |
 | Engine implementation | `backend/app/services/financial_math/fifo/eligibility.py`, `backend/app/services/financial_math/fifo/engine.py` |
-| User-facing doc | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.en.md` §"Income Allocation Across Lots" |
+| User-facing doc | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/income-allocation.en.md` §"Income Allocation Across Lots" |

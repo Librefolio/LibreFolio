@@ -57,8 +57,8 @@ $$
 r_{\mathrm{ann}}=(1+r_{\mathrm{net}})^{365/d}-1
 $$
 
-The window starts at the first lot-affecting transaction: BUY, SELL, ADJUSTMENT, or TRANSFER. Values shorter than 30 days are suppressed. Full definitions are in [Net Annualized Return](net-annualized-return.md).
+The window starts at the first lot-affecting transaction: BUY, SELL, ADJUSTMENT, TRANSFER, or REWARD. Values shorter than 30 days are suppressed. Full definitions are in [Net Annualized Return](net-annualized-return.md).
 
 ## ⚠️ The Flaw: Cash Flow Dilution
 
-Simple ROI is still sensitive to the amount and timing of capital added. If you add a large contribution after gains have already occurred, the ratio can fall even though market value did not. Use [Period P&L](period-pnl.md), [TWRR](twrr.md), and [MWRR](mwrr.md) to separate absolute profit, strategy return, and money-weighted investor return.
+Simple ROI is still sensitive to the amount and timing of capital added. If you add a large contribution after gains have already occurred, the ratio can fall even though market value did not. Use [Period P&L](period-pnl/index.md), [TWRR](twrr.md), and [MWRR](mwrr.md) to separate absolute profit, strategy return, and money-weighted investor return.

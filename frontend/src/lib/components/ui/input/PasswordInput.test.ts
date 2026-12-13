@@ -49,10 +49,13 @@
  * password" in every language — had no `aria-label`, and `tabindex="-1"` took
  * it out of the tab order, so a keyboard user could not reveal what they typed
  * at all. The approved contract:
- *   - its accessible name is an `aria-label`, and its `title` says the same:
+ *   - its accessible name is an `aria-label`:
  *     `$_('auth.showPassword')` while the field is masked (`type="password"`),
  *     `$_('auth.hidePassword')` while it shows the text (`type="text"`). The
- *     name says what pressing it does, as in GOV.UK's show-password pattern;
+ *     name says what pressing it does, as in GOV.UK's show-password pattern.
+ *     Since 85 BTN the eye is the standard icon Button: no `title` any more —
+ *     a mouse resting on it reads the same name in the design system's tooltip
+ *     (`role="tooltip"`), which is what the `title` gave a pointer before;
  *   - no `aria-pressed`: a toggle whose name changes must not also report a
  *     pressed state, or a screen reader announces both and contradicts itself
  *     (WAI-ARIA APG, Button pattern). This corrects the plan's §4.11, which had
@@ -70,7 +73,7 @@
  * mock `_` as a store.
  */
 import {afterEach, describe, expect, it, vi} from 'vitest';
-import {tick} from 'svelte';
+import {flushSync, tick} from 'svelte';
 import {writable} from 'svelte/store';
 import {Lock} from 'lucide-svelte';
 import type {SupportedLocale} from '$lib/i18n';
@@ -87,6 +90,7 @@ import {cleanup, fireEvent, render, screen, within} from '$test/component';
 vi.mock('$lib/i18n', () => ({_: {subscribe: (run: (value: unknown) => void) => translator.subscribe(run)}}));
 
 import PasswordInput from './PasswordInput.svelte';
+import {HOVER_DELAY_MS} from '$lib/components/ui/button/pressable.svelte';
 
 /** What the marking translator draws for a key: proof the key went through `$_`. */
 const marked = (key: string): string => `⟦${key}⟧`;
@@ -236,17 +240,40 @@ describe('PasswordInput — the eye button, for a keyboard and a screen reader (
         return within(container).getByRole('button') as HTMLButtonElement;
     }
 
-    /** The two attributes that name the eye, `null` where absent, read together so a red shows both. */
+    /** The two attributes that could name the eye, `null` where absent, read together so a red shows both: the name
+     *  is the `aria-label`, and there is no `title` (85 BTN: the tooltip a resting mouse opens carries the name). */
     function naming(container: HTMLElement): Record<string, string | null> {
         return attributes(eye(container), ['aria-label', 'title']);
     }
 
-    it('is named after what pressing it does, «show», while the field is masked: aria-label and title alike', () => {
+    /**
+     * What a resting mouse reads on the eye: the text of the design system's tooltip a rest of `HOVER_DELAY_MS` opens,
+     * `null` when none opens. The clock is faked for the rest only, never slept. jsdom has no `PointerEvent`: a
+     * `MouseEvent` named `pointerenter` with `pointerType` set is what the button's behaviour reads (`Button.test.ts`).
+     */
+    async function restedTip(element: HTMLElement): Promise<string | null> {
+        vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+        try {
+            expect(document.querySelector('[role="tooltip"]'), 'premise: no tooltip is open before the rest').toBeNull();
+            const enter = new MouseEvent('pointerenter', {bubbles: false, cancelable: true, clientX: 10, clientY: 10});
+            Object.defineProperty(enter, 'pointerType', {value: 'mouse'});
+            element.dispatchEvent(enter);
+            flushSync();
+            await vi.advanceTimersByTimeAsync(HOVER_DELAY_MS);
+            flushSync();
+            return document.querySelector<HTMLElement>('[role="tooltip"]')?.textContent?.trim() ?? null;
+        } finally {
+            vi.useRealTimers();
+        }
+    }
+
+    it('is named after what pressing it does, «show», while the field is masked: aria-label, and a resting mouse reads the same', async () => {
         const {input, container} = setup();
         expect(input, 'premise: the field starts masked').toHaveAttribute('type', 'password');
 
-        expect(naming(container), 'the name is $_(auth.showPassword), in aria-label, and the title says the same').toEqual({'aria-label': marked('auth.showPassword'), title: marked('auth.showPassword')});
+        expect(naming(container), 'the name is $_(auth.showPassword), in aria-label; no title (85 BTN)').toEqual({'aria-label': marked('auth.showPassword'), title: null});
         expect(within(container).queryByRole('button', {name: marked('auth.showPassword')}), 'a screen reader announces it by that name').toBe(eye(container));
+        expect(await restedTip(eye(container)), 'a pointer gets the same name, in the tooltip the title used to be').toBe(marked('auth.showPassword'));
     });
 
     it('is renamed «hide» once the field shows the text, and «show» again after a second press', async () => {
@@ -254,11 +281,11 @@ describe('PasswordInput — the eye button, for a keyboard and a screen reader (
 
         await fireEvent.click(eye(container));
         expect(input, 'premise: the first press shows the text').toHaveAttribute('type', 'text');
-        expect(naming(container), 'while the text shows, the name is $_(auth.hidePassword)').toEqual({'aria-label': marked('auth.hidePassword'), title: marked('auth.hidePassword')});
+        expect(naming(container), 'while the text shows, the name is $_(auth.hidePassword)').toEqual({'aria-label': marked('auth.hidePassword'), title: null});
 
         await fireEvent.click(eye(container));
         expect(input, 'premise: the second press masks it again').toHaveAttribute('type', 'password');
-        expect(naming(container), 'masked again, the name is $_(auth.showPassword) again').toEqual({'aria-label': marked('auth.showPassword'), title: marked('auth.showPassword')});
+        expect(naming(container), 'masked again, the name is $_(auth.showPassword) again').toEqual({'aria-label': marked('auth.showPassword'), title: null});
     });
 
     it('guard — reports no pressed state in either position: its name already says what pressing it does', async () => {
@@ -294,7 +321,7 @@ describe('PasswordInput — the eye button, for a keyboard and a screen reader (
         translator.set((key) => `second:${key}`);
         await tick();
 
-        expect(naming(container), 'the name is translated when it is drawn, so it follows the language').toEqual({'aria-label': 'second:auth.showPassword', title: 'second:auth.showPassword'});
+        expect(naming(container), 'the name is translated when it is drawn, so it follows the language').toEqual({'aria-label': 'second:auth.showPassword', title: null});
     });
 });
 

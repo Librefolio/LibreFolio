@@ -19,14 +19,17 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import type {BrokerIconSource} from '../broker/brokerHelpers';
 
-const {listPluginsMock} = vi.hoisted(() => ({
+const {listPluginsMock, savePluginSettingsMock} = vi.hoisted(() => ({
     listPluginsMock: vi.fn(),
+    savePluginSettingsMock: vi.fn(),
 }));
 
 vi.mock('$lib/api', () => ({
     zodiosApi: {
         list_plugins_api_v1_brokers_import_plugins_get: listPluginsMock,
+        update_plugin_settings_api_v1_settings_plugins_bulk_patch: savePluginSettingsMock,
     },
+    ApiError: class ApiError extends Error {},
 }));
 
 async function loadHelpers() {
@@ -365,5 +368,53 @@ describe('brokerHelpers — ensurePluginIconsLoaded after a failure (W6-8)', () 
 
         expect(listPluginsMock).toHaveBeenCalledTimes(1);
         expect(getPluginIconUrl(GENERIC.code)).toBe(GENERIC.icon_url);
+    });
+});
+
+/**
+ * PERF-1 — the plugin icons come from the session's import-plugin list: asked again after «Aggiorna», after a plugin
+ * settings write and after an account change, never after a portfolio mutation.
+ *
+ * Every case starts from a fresh graph, and takes the session, the bus and `savePluginSettings` from that same graph. In
+ * a fresh graph the first account transition resolves the identity and runs no resetter: it is made on load.
+ */
+describe('brokerHelpers — the plugin list lasts the session (PERF-1)', () => {
+    beforeEach(() => {
+        vi.resetModules();
+        listPluginsMock.mockReset();
+        savePluginSettingsMock.mockReset().mockResolvedValue({});
+    });
+
+    async function loadSession() {
+        const session = await import('$lib/stores/app/clientSession');
+        session.transitionClientSession('broker-helpers-first');
+        const bus = await import('$lib/stores/portfolio/portfolioMutation');
+        const settings = await import('$lib/features/plugin-settings/pluginSettingsApi');
+        const helpers = await loadHelpersWithPlugins();
+        return {session, bus, settings, helpers};
+    }
+
+    it.each(['«Aggiorna»', 'a plugin settings write', 'an account change'] as const)('after %s the next call asks again, and the new icons arrive', async (change) => {
+        const {session, bus, settings, helpers} = await loadSession();
+        listPluginsMock.mockResolvedValueOnce([{...DEDICATED, icon_url: '/plugins/directa-new.svg'}]);
+
+        if (change === '«Aggiorna»') bus.requestPortfolioRefresh();
+        else if (change === 'an account change') session.transitionClientSession('broker-helpers-second');
+        else await settings.savePluginSettings([{family: 'brim', plugin_code: DEDICATED.code, field_key: 'api_key', scope: 'system', secret_value: 'test-value'}]);
+        await helpers.ensurePluginIconsLoaded();
+
+        expect(listPluginsMock).toHaveBeenCalledTimes(2);
+        expect(helpers.getPluginIconUrl(DEDICATED.code)).toBe('/plugins/directa-new.svg');
+    });
+
+    it('guard: a transaction commit and a price catch-up ask nothing', async () => {
+        const {bus, helpers} = await loadSession();
+
+        bus.notifyPortfolioMutation('POST', '/api/v1/transactions/commit');
+        bus.notifyPricesCaughtUp();
+        await helpers.ensurePluginIconsLoaded();
+
+        expect(listPluginsMock).toHaveBeenCalledTimes(1);
+        expect(helpers.getPluginIconUrl(DEDICATED.code)).toBe(DEDICATED.icon_url);
     });
 });

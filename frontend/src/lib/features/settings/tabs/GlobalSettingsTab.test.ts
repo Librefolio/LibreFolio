@@ -53,6 +53,10 @@
  * Accounts lot A6d (decision 36) moves the mode's default to `invite`, the
  * backend's for a new install: the row's reset and «reset all» propose it, and
  * the cases that need a row off the default store `open`.
+ *
+ * PERF-1: the pages read the user settings the session holds, and those carry the
+ * administrator's defaults; so a global write that landed reads them again into
+ * the real `userSettings` store, and a refused one reads nothing.
  */
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {tick} from 'svelte';
@@ -186,6 +190,7 @@ import {zodiosApi} from '$lib/api';
 import {_, locale, type SupportedLocale} from '$lib/i18n';
 import {currentLanguage} from '$lib/stores/app/language';
 import * as clickOutside from '$lib/utils/core/clickOutside';
+import {userSettings} from '$lib/stores/app/settings';
 // The real catalogues, read only by the naming invariant below: the rest of the
 // file keeps its own dictionary.
 import en from '$lib/i18n/en.json';
@@ -240,12 +245,12 @@ async function mountUnlocked(items: Fixture[], props: {canEdit?: boolean} = {}) 
     return utils;
 }
 
-const save = () => screen.getByTitle('common.save');
-const undo = () => screen.getByTitle('common.undo');
-const reset = () => screen.getByTitle('common.reset');
-const saveAll = () => screen.getByTitle('common.saveAll');
-const undoAll = () => screen.getByTitle('common.undoAll');
-const resetAll = () => screen.getByTitle('common.resetAll');
+const save = () => screen.getByRole('button', {name: 'common.save'});
+const undo = () => screen.getByRole('button', {name: 'common.undo'});
+const reset = () => screen.getByRole('button', {name: 'common.reset'});
+const saveAll = () => screen.getByRole('button', {name: 'common.saveAll'});
+const undoAll = () => screen.getByRole('button', {name: 'common.undoAll'});
+const resetAll = () => screen.getByRole('button', {name: 'common.resetAll'});
 
 /** The error banner. `InfoBanner variant="error"` publishes its variant as a testid. */
 const errorBanner = () => screen.queryByTestId('info-banner-error');
@@ -289,9 +294,9 @@ describe('GlobalSettingsTab — who is allowed to touch it', () => {
         // header group collapses to the read-only badge.
         await mount([setting('session_ttl_hours', '24', 'int')], {canEdit: false});
 
-        expect(screen.queryByTitle('common.saveAll')).toBeNull();
-        expect(screen.queryByTitle('common.undoAll')).toBeNull();
-        expect(screen.queryByTitle('common.resetAll')).toBeNull();
+        expect(screen.queryByRole('button', {name: 'common.saveAll'})).toBeNull();
+        expect(screen.queryByRole('button', {name: 'common.undoAll'})).toBeNull();
+        expect(screen.queryByRole('button', {name: 'common.resetAll'})).toBeNull();
     });
 
     it('gives an administrator a lock that starts closed', async () => {
@@ -355,9 +360,8 @@ describe('GlobalSettingsTab — closing the lock over pending edits', () => {
         expect(within(dialog).getByTestId('confirm-modal-cancel')).toHaveTextContent('common.cancel');
         expect(confirm).toHaveTextContent('common.discard');
         // Approved feature assertion: selection uses testid; amber is the subject.
-        expect(confirm).toHaveClass('btn-warning');
-        expect(confirm).not.toHaveClass('btn-danger');
-        expect(confirm).not.toHaveClass('btn-primary');
+        // ConfirmModal publishes its variant as data-tone (BTN-2a): one value, so warning excludes danger and primary.
+        expect(confirm).toHaveAttribute('data-tone', 'warning');
         expect(editedNumber()).toHaveValue(48);
         expect(uploadLimit).toHaveValue(20);
         expect(editedNumber()).toBeEnabled();
@@ -494,7 +498,7 @@ describe('GlobalSettingsTab — how a value type chooses its control', () => {
 
         // The label comes from the dictionary, so the switch is addressable by a
         // name this file owns.
-        expect(screen.getByRole('switch', {name: 'Toggle Market data sync'})).toBeInTheDocument();
+        expect(screen.getByRole('switch', {name: 'Market data sync'})).toBeInTheDocument();
     });
 
     it('renders an int and a float as number boxes', async () => {
@@ -701,8 +705,8 @@ describe('GlobalSettingsTab — saving one setting', () => {
     it('offers nothing until the value differs', async () => {
         await mountUnlocked(ITEMS);
 
-        expect(screen.queryByTitle('common.save')).toBeNull();
-        expect(screen.queryByTitle('common.undo')).toBeNull();
+        expect(screen.queryByRole('button', {name: 'common.save'})).toBeNull();
+        expect(screen.queryByRole('button', {name: 'common.undo'})).toBeNull();
     });
 
     it('sends the one changed key through the bulk route', async () => {
@@ -735,7 +739,7 @@ describe('GlobalSettingsTab — saving one setting', () => {
 
         await fireEvent.click(save());
 
-        await waitFor(() => expect(screen.queryByTitle('common.save')).toBeNull());
+        await waitFor(() => expect(screen.queryByRole('button', {name: 'common.save'})).toBeNull());
         expect(screen.getByRole('spinbutton')).toHaveValue(48);
     });
 
@@ -782,14 +786,14 @@ describe('GlobalSettingsTab — saving one setting', () => {
 
     it('offers a reset only while the value differs from the house default', async () => {
         await mountUnlocked([setting('session_ttl_hours', '48', 'int')]);
-        expect(screen.queryByTitle('common.reset')).not.toBeNull();
+        expect(screen.queryByRole('button', {name: 'common.reset'})).not.toBeNull();
 
         await fireEvent.click(reset());
 
         await waitFor(() => expect(screen.getByRole('spinbutton')).toHaveValue(24));
-        expect(screen.queryByTitle('common.reset')).toBeNull();
+        expect(screen.queryByRole('button', {name: 'common.reset'})).toBeNull();
         // Reset only proposes: it leaves the row modified and unsaved.
-        expect(screen.queryByTitle('common.save')).not.toBeNull();
+        expect(screen.queryByRole('button', {name: 'common.save'})).not.toBeNull();
     });
 
     it('leaves a key it has no default for alone', async () => {
@@ -797,7 +801,7 @@ describe('GlobalSettingsTab — saving one setting', () => {
         // key never gets a reset button in the first place.
         await mountUnlocked([setting('custom_banner', 'hello', 'string')]);
 
-        expect(screen.queryByTitle('common.reset')).toBeNull();
+        expect(screen.queryByRole('button', {name: 'common.reset'})).toBeNull();
     });
 
     it('locks the save button while the request is in flight', async () => {
@@ -810,7 +814,7 @@ describe('GlobalSettingsTab — saving one setting', () => {
 
         await waitFor(() => expect(save()).toBeDisabled());
         pending.resolve({data: null});
-        await waitFor(() => expect(screen.queryByTitle('common.save')).toBeNull());
+        await waitFor(() => expect(screen.queryByRole('button', {name: 'common.save'})).toBeNull());
     });
 });
 
@@ -856,7 +860,7 @@ describe('GlobalSettingsTab — when the server refuses a save', () => {
 
         await waitFor(() => expect(errorBanner()).not.toBeNull());
         expect(screen.getByRole('spinbutton')).toHaveValue(48);
-        expect(screen.queryByTitle('common.save')).not.toBeNull();
+        expect(screen.queryByRole('button', {name: 'common.save'})).not.toBeNull();
         expect(notify).not.toHaveBeenCalled();
         expect(setGlobalDirect).not.toHaveBeenCalled();
     });
@@ -879,8 +883,8 @@ describe('GlobalSettingsTab — saving everything at once', () => {
     it('offers no bulk save while the tab is clean', async () => {
         await mountUnlocked(ITEMS);
 
-        expect(screen.queryByTitle('common.saveAll')).toBeNull();
-        expect(screen.queryByTitle('common.undoAll')).toBeNull();
+        expect(screen.queryByRole('button', {name: 'common.saveAll'})).toBeNull();
+        expect(screen.queryByRole('button', {name: 'common.undoAll'})).toBeNull();
     });
 
     it('sends every changed key in a single request', async () => {
@@ -899,7 +903,7 @@ describe('GlobalSettingsTab — saving everything at once', () => {
 
     it('leaves the untouched keys out of the payload', async () => {
         await mountUnlocked(ITEMS);
-        await fireEvent.click(screen.getByRole('switch', {name: 'Toggle Market data sync'}));
+        await fireEvent.click(screen.getByRole('switch', {name: 'Market data sync'}));
 
         await fireEvent.click(saveAll());
 
@@ -943,13 +947,13 @@ describe('GlobalSettingsTab — saving everything at once', () => {
 
         await waitFor(() => expect(screen.getByRole('spinbutton')).toHaveValue(24));
         expect(textInput('custom_banner')).toHaveValue('hello');
-        expect(screen.queryByTitle('common.saveAll')).toBeNull();
+        expect(screen.queryByRole('button', {name: 'common.saveAll'})).toBeNull();
     });
 
     it('offers reset all only when something is off the house defaults', async () => {
         await mountUnlocked([setting('session_ttl_hours', '24', 'int')]);
 
-        expect(screen.queryByTitle('common.resetAll')).toBeNull();
+        expect(screen.queryByRole('button', {name: 'common.resetAll'})).toBeNull();
     });
 
     it('moves every known key to its default and leaves the unknown ones alone', async () => {
@@ -970,13 +974,13 @@ describe('GlobalSettingsTab — the three picker rows', () => {
     it('gives the language row its own save and undo', async () => {
         await mountUnlocked([setting('default_language', 'en')]);
         const row = pickerRow('Default Language');
-        expect(within(row).queryByTitle('common.save')).toBeNull();
+        expect(within(row).queryByRole('button', {name: 'common.save'})).toBeNull();
 
         await fireEvent.click(within(row).getByRole('combobox'));
         await fireEvent.click(await screen.findByRole('option', {name: /Italiano/}));
 
-        await waitFor(() => expect(within(row).queryByTitle('common.save')).not.toBeNull());
-        await fireEvent.click(within(row).getByTitle('common.save'));
+        await waitFor(() => expect(within(row).queryByRole('button', {name: 'common.save'})).not.toBeNull());
+        await fireEvent.click(within(row).getByRole('button', {name: 'common.save'}));
 
         await waitFor(() => expect(axiosPatch).toHaveBeenCalledTimes(1));
         expect(lastPatchBody()).toEqual({items: [{key: 'default_language', value: 'it'}]});
@@ -989,8 +993,8 @@ describe('GlobalSettingsTab — the three picker rows', () => {
         await fireEvent.click(within(row).getByRole('combobox'));
         await fireEvent.click(await within(row).findByTestId('search-select-option-USD'));
 
-        await waitFor(() => expect(within(row).queryByTitle('common.save')).not.toBeNull());
-        await fireEvent.click(within(row).getByTitle('common.save'));
+        await waitFor(() => expect(within(row).queryByRole('button', {name: 'common.save'})).not.toBeNull());
+        await fireEvent.click(within(row).getByRole('button', {name: 'common.save'}));
 
         await waitFor(() => expect(axiosPatch).toHaveBeenCalledTimes(1));
         expect(lastPatchBody()).toEqual({items: [{key: 'default_currency', value: 'USD'}]});
@@ -1002,13 +1006,13 @@ describe('GlobalSettingsTab — the three picker rows', () => {
         await mountUnlocked([setting('default_theme', 'light')]);
         const row = pickerRow('Default Theme');
 
-        expect(within(row).queryByTitle('common.reset')).not.toBeNull();
-        expect(within(row).queryByTitle('common.save')).toBeNull();
+        expect(within(row).queryByRole('button', {name: 'common.reset'})).not.toBeNull();
+        expect(within(row).queryByRole('button', {name: 'common.save'})).toBeNull();
 
-        await fireEvent.click(within(row).getByTitle('common.reset'));
+        await fireEvent.click(within(row).getByRole('button', {name: 'common.reset'}));
 
-        await waitFor(() => expect(within(row).queryByTitle('common.save')).not.toBeNull());
-        expect(within(row).queryByTitle('common.reset')).toBeNull();
+        await waitFor(() => expect(within(row).queryByRole('button', {name: 'common.save'})).not.toBeNull());
+        expect(within(row).queryByRole('button', {name: 'common.reset'})).toBeNull();
     });
 
     it('puts a picker back where it was on undo', async () => {
@@ -1016,11 +1020,11 @@ describe('GlobalSettingsTab — the three picker rows', () => {
         const row = pickerRow('Default Language');
         await fireEvent.click(within(row).getByRole('combobox'));
         await fireEvent.click(await screen.findByRole('option', {name: /Italiano/}));
-        await waitFor(() => expect(within(row).queryByTitle('common.undo')).not.toBeNull());
+        await waitFor(() => expect(within(row).queryByRole('button', {name: 'common.undo'})).not.toBeNull());
 
-        await fireEvent.click(within(row).getByTitle('common.undo'));
+        await fireEvent.click(within(row).getByRole('button', {name: 'common.undo'}));
 
-        await waitFor(() => expect(within(row).queryByTitle('common.undo')).toBeNull());
+        await waitFor(() => expect(within(row).queryByRole('button', {name: 'common.undo'})).toBeNull());
         expect(axiosPatch).not.toHaveBeenCalled();
     });
 
@@ -1030,8 +1034,8 @@ describe('GlobalSettingsTab — the three picker rows', () => {
         // currency one) renders a <div role="combobox">, which cannot carry it and
         // announces the state through `aria-disabled` instead. What both genuinely
         // guarantee, and what this asserts, is that they do not open. The theme
-        // picker is the shared segmented control: real buttons, so `disabled`
-        // applies directly.
+        // choices are standard `Button` toggles, off with a reason (project 85):
+        // `aria-disabled` plus `data-disabled-reason="locked"`, still reachable.
         await mount([setting('default_language', 'en'), setting('default_currency', 'EUR'), setting('default_theme', 'auto')]);
 
         const comboboxes = screen.getAllByRole('combobox');
@@ -1043,8 +1047,9 @@ describe('GlobalSettingsTab — the three picker rows', () => {
         expect(screen.queryByRole('listbox')).toBeNull();
         for (const name of ['settings.themeLight', 'settings.themeDark', 'settings.themeAuto']) {
             expect(screen.getByRole('button', {name})).toBeDisabled();
+            expect(screen.getByRole('button', {name})).toHaveAttribute('data-disabled-reason', 'locked');
         }
-        expect(screen.queryByTitle('common.save')).toBeNull();
+        expect(screen.queryByRole('button', {name: 'common.save'})).toBeNull();
     });
 
     it('leaves a locked currency picker out of the tab order, and announces it as disabled', async () => {
@@ -1122,7 +1127,7 @@ describe('GlobalSettingsTab — the category filter', () => {
         await fireEvent.click(screen.getByTestId('global-settings-category-session'));
         await waitFor(() => expect(registrationRow()).toBeNull());
 
-        await fireEvent.click(screen.getByRole('button', {name: /^All/}));
+        await fireEvent.click(screen.getByRole('tab', {name: /^All/}));
 
         await waitFor(() => expect(registrationRow()).not.toBeNull());
     });
@@ -1136,7 +1141,7 @@ describe('GlobalSettingsTab — the category filter', () => {
         await fireEvent.click(screen.getByTestId('global-settings-category-session'));
 
         await waitFor(() => expect(screen.getByRole('spinbutton')).toHaveValue(48));
-        expect(screen.queryByTitle('common.save')).not.toBeNull();
+        expect(screen.queryByRole('button', {name: 'common.save'})).not.toBeNull();
     });
 });
 
@@ -1184,7 +1189,7 @@ describe('GlobalSettingsTab — registration_mode, who may create an account (A5
     async function pick(value: Mode): Promise<void> {
         await fireEvent.click(modeSelect());
         await fireEvent.click(await screen.findByTestId(option(value)));
-        await waitFor(() => expect(within(row()).queryByTitle('common.save'), 'premise: the pick made the row modified').not.toBeNull());
+        await waitFor(() => expect(within(row()).queryByRole('button', {name: 'common.save'}), 'premise: the pick made the row modified').not.toBeNull());
     }
 
     /** A 409 the bulk route answers when LIBREFOLIO_REGISTRATION pins the mode. */
@@ -1236,7 +1241,7 @@ describe('GlobalSettingsTab — registration_mode, who may create an account (A5
 
         await waitFor(() => expect(modeSelect(), 'the reset proposes the default').toHaveTextContent(label('invite')));
         // Reset only proposes: the row is modified, and its own save sends the default.
-        await fireEvent.click(await within(row()).findByTitle('common.save'));
+        await fireEvent.click(await within(row()).findByRole('button', {name: 'common.save'}));
         await waitFor(() => expect(axiosPatch).toHaveBeenCalledTimes(1));
         expect(lastPatchBody()).toEqual({items: [{key: 'registration_mode', value: 'invite'}]});
     });
@@ -1249,7 +1254,7 @@ describe('GlobalSettingsTab — registration_mode, who may create an account (A5
         await mountUnlocked([mode('open')]);
         await pick('invite');
 
-        await fireEvent.click(within(row()).getByTitle('common.save'));
+        await fireEvent.click(within(row()).getByRole('button', {name: 'common.save'}));
 
         expect(axiosPatch).toHaveBeenCalledTimes(1);
         expect(lastPatchBody()).toEqual({items: [{key: 'registration_mode', value: 'invite'}]});
@@ -1279,7 +1284,7 @@ describe('GlobalSettingsTab — registration_mode, who may create an account (A5
         await mountUnlocked([setting('session_ttl_hours', '24', 'int'), mode('open')]);
         await fireEvent.input(screen.getByRole('spinbutton'), {target: {value: '48'}});
 
-        await fireEvent.click(within(screen.getByTestId('global-setting-session_ttl_hours')).getByTitle('common.save'));
+        await fireEvent.click(within(screen.getByTestId('global-setting-session_ttl_hours')).getByRole('button', {name: 'common.save'}));
 
         // The barrier: the save landed and was announced.
         await waitFor(() => expect(notify).toHaveBeenCalledTimes(1));
@@ -1339,7 +1344,7 @@ describe('GlobalSettingsTab — registration_mode, who may create an account (A5
         await mountUnlocked([mode('open')]);
         await pick('invite');
 
-        await fireEvent.click(path === 'the row' ? within(row()).getByTitle('common.save') : saveAll());
+        await fireEvent.click(path === 'the row' ? within(row()).getByRole('button', {name: 'common.save'}) : saveAll());
 
         await waitFor(() => expect(errorBanner()).not.toBeNull());
         expect(errorBanner()!).toHaveTextContent('settings.lockedByEnv');
@@ -1398,7 +1403,11 @@ describe('GlobalSettingsTab — the scheduler rows', () => {
     it('keeps the configure button shut while the tab is locked', async () => {
         await mount(ITEMS);
 
+        // Off with a reason (project 85): `aria-disabled`, still reachable, and a click does not open the modal.
         expect(screen.getByTestId('scheduler-config-btn')).toBeDisabled();
+        expect(screen.getByTestId('scheduler-config-btn')).toHaveAttribute('data-disabled-reason', 'locked');
+        await fireEvent.click(screen.getByTestId('scheduler-config-btn'));
+        expect(screen.queryByTestId('scheduler-config-modal')).toBeNull();
     });
 
     it('opens the configuration modal once unlocked', async () => {
@@ -1654,14 +1663,18 @@ describe('GlobalSettingsTab — the mobile category dropdown', () => {
     // Both keys claimed (registration_mode by security, A5b), so the list has no Other: All plus the five base categories.
     const ITEMS = [setting('session_ttl_hours', '24', 'int'), setting('registration_mode', 'open', 'string')];
 
-    /** The whole `sm:hidden` block: its trigger, and the list when it is open. */
-    const mobileSection = () => screen.getByText('settings.category').parentElement!;
+    /** The phone box: its trigger, and the list when it is open (the label stands outside it since 81 U38). */
+    const mobileSection = () => screen.getByTestId('global-settings-mobile-category-box');
 
+    // The trigger is the only button of the block (a disclosure, `aria-expanded`); the entries of the open list are
+    // `role="option"` inside a `listbox` (project 85).
     it('is closed to begin with', async () => {
         await mount(ITEMS);
 
         // Just the trigger: the list is not in the DOM at all until it is opened.
         expect(within(mobileSection()).getAllByRole('button')).toHaveLength(1);
+        expect(within(mobileSection()).getByRole('button')).toHaveAttribute('aria-expanded', 'false');
+        expect(within(mobileSection()).queryAllByRole('option')).toHaveLength(0);
     });
 
     it('offers All plus every category once opened', async () => {
@@ -1669,18 +1682,20 @@ describe('GlobalSettingsTab — the mobile category dropdown', () => {
 
         await fireEvent.click(within(mobileSection()).getByRole('button'));
 
-        await waitFor(() => expect(within(mobileSection()).getAllByRole('button')).toHaveLength(7));
-        expect(within(mobileSection()).getByRole('button', {name: /^Security/})).toBeInTheDocument();
+        await waitFor(() => expect(within(mobileSection()).getAllByRole('option')).toHaveLength(6));
+        expect(within(mobileSection()).getByRole('button')).toHaveAttribute('aria-expanded', 'true');
+        expect(within(mobileSection()).getByRole('option', {name: /^Security/})).toBeInTheDocument();
     });
 
     it('filters and closes itself on a choice', async () => {
         await mount(ITEMS);
         await fireEvent.click(within(mobileSection()).getByRole('button'));
-        await waitFor(() => expect(within(mobileSection()).getAllByRole('button')).toHaveLength(7));
+        await waitFor(() => expect(within(mobileSection()).getAllByRole('option')).toHaveLength(6));
 
-        await fireEvent.click(within(mobileSection()).getByRole('button', {name: /^Security/}));
+        await fireEvent.click(within(mobileSection()).getByRole('option', {name: /^Security/}));
 
-        await waitFor(() => expect(within(mobileSection()).getAllByRole('button')).toHaveLength(1));
+        await waitFor(() => expect(within(mobileSection()).queryAllByRole('option')).toHaveLength(0));
+        expect(within(mobileSection()).getAllByRole('button')).toHaveLength(1);
         expect(screen.queryByRole('spinbutton')).toBeNull();
         // The trigger now names the choice, which is the only place the selection
         // is visible once the list has closed.
@@ -1690,11 +1705,11 @@ describe('GlobalSettingsTab — the mobile category dropdown', () => {
     it('comes back to All from the list too', async () => {
         await mount(ITEMS);
         await fireEvent.click(within(mobileSection()).getByRole('button'));
-        await fireEvent.click(within(mobileSection()).getByRole('button', {name: /^Security/}));
+        await fireEvent.click(within(mobileSection()).getByRole('option', {name: /^Security/}));
         await waitFor(() => expect(screen.queryByRole('spinbutton')).toBeNull());
 
         await fireEvent.click(within(mobileSection()).getByRole('button'));
-        await fireEvent.click(within(mobileSection()).getByRole('button', {name: /^All/}));
+        await fireEvent.click(within(mobileSection()).getByRole('option', {name: /^All/}));
 
         await waitFor(() => expect(screen.queryByRole('spinbutton')).not.toBeNull());
     });
@@ -1944,7 +1959,7 @@ describe('GlobalSettingsTab — the space limit (B10)', () => {
     it('GSL-02: unlocked, it saves through the bulk PATCH like every other row', async () => {
         await mountUnlocked(LIST);
         await fireEvent.input(field(), {target: {value: '4096'}});
-        await fireEvent.click(within(row()).getByTitle('common.save'));
+        await fireEvent.click(within(row()).getByRole('button', {name: 'common.save'}));
 
         await waitFor(() => expect(lastPatchBody()).toEqual({items: [{key: 'storage_limit_mb', value: '4096'}]}));
     });
@@ -1971,7 +1986,7 @@ describe('GlobalSettingsTab — the space limit (B10)', () => {
         expect(screen.queryByTestId('global-setting-session_ttl_hours'), 'the Memory category is the one shown: a row of another is not').toBeNull();
         expect(screen.getByTestId('global-setting-max_file_upload_mb'), 'and its other row is').toBeInTheDocument();
         expect(field(), 'the lock stays closed: the administrator opens it by hand').toBeDisabled();
-        expect(screen.queryByTitle('common.saveAll'), 'no edit affordance until then').toBeNull();
+        expect(screen.queryByRole('button', {name: 'common.saveAll'}), 'no edit affordance until then').toBeNull();
 
         await fireEvent.click(lockToggle());
         expect(field(), 'opened by hand, the field can be changed').not.toBeDisabled();
@@ -1992,5 +2007,44 @@ describe('GlobalSettingsTab — the space limit (B10)', () => {
         expect(document.querySelector('[data-highlighted]'), 'no row highlighted').toBeNull();
         expect(field(), 'the tab is still locked').toBeDisabled();
         expect(screen.getByTestId('global-setting-session_ttl_hours'), 'All is shown').toBeInTheDocument();
+    });
+});
+
+// =========================================================================
+describe('GlobalSettingsTab — a global write reads the session’s user settings again (PERF-1)', () => {
+    const userGet = () => vi.mocked(zodiosApi.get_user_settings_endpoint_api_v1_settings_user_get as never) as ReturnType<typeof vi.fn>;
+    const ITEMS = [setting('session_ttl_hours', '24', 'int'), setting('custom_banner', 'hello')];
+    const AFTER = {language: 'en', base_currency: 'EUR', avatar_url: null, ui_preferences: {}, ui_preference_defaults: {theme: 'dark', chart_line_shape: 'steps'}};
+
+    beforeEach(() => {
+        userSettings.reset();
+        userGet().mockResolvedValue(AFTER as never);
+    });
+
+    afterEach(() => {
+        userSettings.reset();
+    });
+
+    it.each(['one setting saved on its row', 'everything saved at once'] as const)('after %s the store holds what the server now answers', async (path) => {
+        await mountUnlocked(ITEMS);
+        await fireEvent.input(screen.getByRole('spinbutton'), {target: {value: '48'}});
+        expect(userGet(), 'precondition: opening and editing read no user settings').not.toHaveBeenCalled();
+
+        await fireEvent.click(path === 'everything saved at once' ? saveAll() : save());
+
+        await waitFor(() => expect(userSettings.get()).toEqual(AFTER));
+        expect(userGet()).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['one setting saved on its row', 'everything saved at once'] as const)('a refused write, %s, reads nothing', async (path) => {
+        axiosPatch.mockRejectedValue(axiosError(403));
+        await mountUnlocked(ITEMS);
+        await fireEvent.input(screen.getByRole('spinbutton'), {target: {value: '48'}});
+
+        await fireEvent.click(path === 'everything saved at once' ? saveAll() : save());
+
+        await waitFor(() => expect(errorBanner()).not.toBeNull());
+        await tick();
+        expect(userGet()).not.toHaveBeenCalled();
     });
 });

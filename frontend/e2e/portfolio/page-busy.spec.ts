@@ -23,8 +23,8 @@
  * too, so that a catch-up the lane really runs cannot reach the case. Every value the button's `data-busy` takes is
  * recorded in the page meanwhile, so «it never waited» means never, not «it was not waiting when the test looked»; the
  * period change that follows in the same page is the control that the button, and the recording, do move. Neither page's
- * root says that the reload is back: a broker's page publishes no `data-busy` on its root, and the Dashboard's keeps it
- * `false` through the reload in background (Z-18: nobody asked for that load, and a screen reader must not announce
+ * root says that the reload is back: a broker's page root (`broker-detail-page`, the same `PortfolioView` as the Dashboard's) does publish a `data-busy`, which this
+ * spec does not use as the barrier, and the Dashboard's keeps it `false` through the reload in background (Z-18: nobody asked for that load, and a screen reader must not announce
  * «busy» for it), checked while the reload is held. On both the landing is read from a count of the reports, kept in the
  * page.
  *
@@ -272,8 +272,7 @@ async function brokerIdByName(page: Page, name: string): Promise<number> {
 }
 
 /**
- * A broker's page on `tab`, loaded from scratch and settled. Its root publishes no `data-busy`: the button's is the
- * barrier, held by the first load (`broker-first-load`) until the broker, its overview and the broker and asset caches
+ * A broker's page on `tab`, loaded from scratch and settled. Its root (`PortfolioView`) does publish a `data-busy`, but the barrier used here is the button's, held by the first load (`broker-first-load`) until the broker, its overview and the broker and asset caches
  * are all in. On the overview tab, where no risk or lots panel adds loads of its own to the button — or on the
  * positions tab, whose lots panel stays closed.
  */
@@ -411,7 +410,7 @@ interface ReportCount {
  * Every report (`POST /portfolio/report`) the page sends from now on, and how many of them have landed — in the page,
  * not only on the network: a report counts as landed one task after its `loadend`, once the microtasks its answer set
  * off (axios, the store, the page's own load, the DOM it redraws) have run. How a test knows that a report it let
- * through is back, on a page whose root publishes no `data-busy`. Counted on XHR, the transport axios uses: a test
+ * through is back, on a page whose root's `data-busy` is not the barrier. Counted on XHR, the transport axios uses: a test
  * checks that its report is counted in flight before it believes a landing.
  */
 async function countReports(page: Page): Promise<() => Promise<ReportCount>> {

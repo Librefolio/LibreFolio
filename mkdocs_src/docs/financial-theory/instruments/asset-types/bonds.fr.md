@@ -1,39 +1,39 @@
 # ![](../../../static/icons/asset-types/bond.png){: width="32" style="vertical-align: middle;" } Obligations
 
-Une **obligation** est un titre à revenu fixe représentant un prêt d'un investisseur à un emprunteur (gouvernement ou entreprise). L'emprunteur verse des intérêts périodiques (**coupons**) et rembourse le principal (**valeur nominale**) à l'échéance.
+Une **obligation** est un titre à revenu fixe représentant un prêt d'un investisseur à un emprunteur (gouvernement ou entreprise). L'emprunteur paie des intérêts périodiques (**coupons**) et rembourse le principal (**valeur nominale**) à l'échéance.
 
 ---
 
-## 🔑 Caractéristiques Clés
+## 🔑 Caractéristiques principales
 
 | Propriété | Détail |
 |----------|--------|
 | **Code dans LibreFolio** | `BOND` |
-| **Cotation** | Cotée en pourcentage de la valeur nominale (ex : 98,50 = 98,5 % du nominal) |
+| **Valorisation** | Prix de marché exprimé en pourcentage de la valeur nominale (p. ex. 98,50 = 98,5 % du pair). Dans LibreFolio, il s'agit du champ **Unités par prix unitaire** de l'actif (`quote_base_quantity`) : la valeur par défaut d'une obligation est de 100 (celle des autres types est de 1), et vous pouvez la modifier. La valeur d'une position est `quantité / Unités par prix unitaire × prix` |
 | **Devise** | Libellée dans la devise d'émission |
-| **Coupons** | Taux fixe ou flottant, payés semestriellement ou annuellement |
+| **Coupons** | Taux fixe ou variable, versés semestriellement ou annuellement |
 | **Échéance** | Date fixe à laquelle le principal est remboursé |
-| **Fournisseurs typiques** | Yahoo Finance, Borsa Italiana, Scheduled Investment, ou prix saisis manuellement dans l'[éditeur de données](../../../user/assets/detail/data-editor.md) |
+| **Fournisseurs typiques** | Yahoo Finance, Borsa Italiana, Investissement programmé, ou prix saisis à la main dans l'[Éditeur de données](../../../user/assets/detail/data-editor.md) |
 
 ---
 
-## 📊 Concepts de Cotation des Obligations
+## 📊 Concepts de valorisation des obligations
 
-### 💵 Valeur Nominale (Pair)
+### 💵 Valeur nominale (pair)
 
 Le montant que l'émetteur remboursera à l'échéance — généralement 1 000 $ ou 1 000 € par obligation.
 
-### 📈 Taux du Coupon
+### 📈 Taux de coupon
 
-Le taux d'intérêt annuel payé sur la valeur nominale :
+Le taux d'intérêt annuel versé sur la valeur nominale :
 
 $$
-\text{Coupon Annuel} = \text{Valeur Nominale} \times \text{Taux du Coupon}
+\text{Coupon annuel} = \text{Valeur nominale} \times \text{Taux de coupon}
 $$
 
-### 📊 Taux de Rendement à l'Échéance (YTM)
+### 📊 Rendement à l'échéance (YTM)
 
-Le rendement total attendu si l'obligation est détenue jusqu'à l'échéance, en tenant compte du prix d'achat, des paiements de coupons et de la valeur nominale à l'échéance. La formule du YTM est une **approximation mathématique** largement utilisée pour comprendre comment le marché fixe le prix des obligations en réponse aux variations des taux d'intérêt, et sert de base à de nombreux autres indicateurs de titres à revenu fixe :
+Le rendement total attendu si l'obligation est détenue jusqu'à l'échéance, en tenant compte du prix d'achat, des paiements de coupons et de la valeur nominale à l'échéance. La formule du YTM est une **approximation mathématique** largement utilisée de la manière dont le marché valorise les obligations en réponse aux variations des taux d'intérêt, et sert de fondement à de nombreux autres indicateurs obligataires :
 
 $$
 P = \sum_{t=1}^{n} \frac{C}{(1 + y)^t} + \frac{F}{(1 + y)^n}
@@ -41,33 +41,33 @@ $$
 
 où $P$ = prix, $C$ = coupon, $F$ = valeur nominale, $y$ = YTM, $n$ = périodes.
 
-### 📉 Prix Plein vs Prix Net
+### 📉 Prix sale vs prix propre
 
-- **Prix Net** : Le prix coté, hors intérêts courus
-- **Prix Plein** : Prix net + intérêts courus (ce que vous payez réellement)
+- **Prix propre** : le prix coté, hors intérêts courus
+- **Prix sale** : prix propre + intérêts courus (ce que vous payez réellement)
 
 $$
-\text{Prix Plein} = \text{Prix Net} + \text{Intérêts Courus}
+\text{Prix sale} = \text{Prix propre} + \text{Intérêts courus}
 $$
 
-Les intérêts courus dépendent de la [Convention de Comptage des Jours](../../fundamentals/day-count.md).
+Les intérêts courus dépendent de la [convention de décompte des jours](../../fundamentals/day-count.md).
 
 ---
 
-## 📈 Relation Prix–Rendement
+## 📈 Relation prix–rendement
 
-Les prix des obligations évoluent **inversement** aux rendements :
+Les prix des obligations évoluent **en sens inverse** des rendements :
 
-- Quand les taux d'intérêt augmentent → les prix des obligations baissent
-- Quand les taux d'intérêt baissent → les prix des obligations augmentent
+- Lorsque les taux d'intérêt augmentent → les prix des obligations baissent
+- Lorsque les taux d'intérêt baissent → les prix des obligations augmentent
 
-Ceci est dû au fait que les obligations existantes avec des coupons plus faibles deviennent moins attractives par rapport aux nouvelles obligations émises à des taux plus élevés.
+Cela s'explique par le fait que les obligations existantes à coupons plus faibles deviennent moins attractives que les nouvelles obligations émises à des taux plus élevés.
 
 ---
 
-## 🔗 Liens Connexes
+## 🔗 Voir aussi
 
-- 📈 **[Événements d'intérêt](../asset-events/interest.md)** — Paiements de coupons et courus
-- 🏁 **[Règlement à l'Échéance](../asset-events/maturity-settlement.md)** — Remboursement du capital à l'échéance
-- 📊 **[Ajustement de Prix](../asset-events/price-adjustment.md)** — Mark-to-market et dépréciations
-- 📅 **[Conventions de Comptage des Jours](../../fundamentals/day-count.md)** — Comment les intérêts courus sont calculés
+- 📈 **[Événements d'intérêts](../asset-events/interest.md)** — Paiements de coupons et intérêts courus
+- 🏁 **[Règlement à l'échéance](../asset-events/maturity-settlement.md)** — Remboursement du capital à l'échéance
+- 📊 **[Ajustement de prix](../asset-events/price-adjustment.md)** — Valorisation au prix du marché et dépréciations
+- 📅 **[Conventions de décompte des jours](../../fundamentals/day-count.md)** — Comment les intérêts courus sont calculés

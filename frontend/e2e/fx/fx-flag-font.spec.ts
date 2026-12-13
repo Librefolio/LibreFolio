@@ -5,8 +5,10 @@
  * regional indicators U+1F1E6–1F1FF. The face is `'LF Flags'` (`static/lf-flags.css`) and it leads
  * the app's stacks. On Apple devices it resolves to the system Apple Color Emoji through `local()`;
  * elsewhere it downloads the one self-hosted Noto subset holding the flags
- * (`/fonts/noto-color-emoji/noto-color-emoji.0.woff2`). Every other emoji stays the system's, and no
- * emoji font may come before the text font — Inter, or the monospace font — for digits, '#', '*'.
+ * (`/fonts/noto-color-emoji/noto-color-emoji.0.woff2`). Every other emoji is the second face, `'LF Emoji'`
+ * (decision of 09/12/2026), whose self-hosted file lives in its own folder (`/fonts/lf-emoji/`), so the
+ * Noto directory this spec watches still serves the flags alone. No emoji font may come before the text
+ * font — Inter, or the monospace font — for digits, '#', '*': neither face's unicode-range holds them.
  *
  * A stylesheet can say all that while the page draws something else, so this spec asks the browser.
  * The Chrome DevTools Protocol's `CSS.getPlatformFontsForNode` reports, for the text of a node, the
@@ -56,10 +58,11 @@
  */
 
 import type {CDPSession} from '@playwright/test';
-import {expect, test as base, type Locator, type Page} from '../fixtures/playwright';
+import {expect, test as base, type APIRequestContext, type Locator, type Page} from '../fixtures/playwright';
 import {login, navigateTo} from '../fixtures/auth-helpers';
 import {waitForSettled} from '../fixtures/app-events';
 import {TEST_USER} from '../fixtures/test-users';
+import {deleteDisposableUser, prepareOnboardingAccount, registerDisposableUser, type DisposableUser} from '../fixtures/onboarding-accounts';
 import {uniqueSuffix} from '../fixtures/unique';
 
 const API = '/api/v1';
@@ -73,7 +76,7 @@ const FLAGS_SUBSET = `${NOTO_DIR}noto-color-emoji.0.woff2`;
 const APPLE = 'Apple Color Emoji';
 const NOTO = 'Noto Color Emoji';
 const FLAG_FACE = 'LF Flags';
-/** The stacks the contract keeps right after 'LF Flags': html / --font-sans / .emoji-flag, and --font-mono (Tailwind's). */
+/** The stacks the contract keeps right after 'LF Flags', 'LF Emoji': html / --font-sans / .emoji-flag, and --font-mono (Tailwind's). */
 const TEXT_STACK = 'Inter, system-ui, sans-serif';
 const MONO_STACK = "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace";
 const EU = '🇪🇺';
@@ -84,7 +87,7 @@ const PROBE_PATH = '/__lf-flag-font-probe__.html';
 
 type PlatformFont = {familyName: string; postScriptName?: string; isCustomFont: boolean; glyphCount: number};
 type Host = {apple: boolean; probe: PlatformFont[]};
-type Owned = {suffix: string; brokerIds: number[]};
+type Owned = {suffix: string; brokerIds: number[]; user: DisposableUser | null};
 type OwnRow = {id: number; currency: 'EUR' | 'USD'; flag: string};
 type HttpResponse = {ok(): boolean; status(): number; text(): Promise<string>; json(): Promise<unknown>};
 type CommitResult = {operation: string; index?: number; ids?: number[]; status?: string};
@@ -222,6 +225,12 @@ async function jsonFrom<T>(response: HttpResponse, purpose: string): Promise<T> 
     return (await response.json()) as T;
 }
 
+/** Sign in as an account of this test's own: the broker and rows it writes are seen by no other spec. */
+async function signInOwned(page: Page, request: APIRequestContext, owned: Owned): Promise<void> {
+    owned.user = await registerDisposableUser(request, 'flag');
+    await prepareOnboardingAccount(page, owned.user, []);
+}
+
 /** One broker and two DEPOSITs with flagged currencies; the broker id is recorded before anything can fail. */
 async function createOwnRows(page: Page, owned: Owned): Promise<{brokerId: number; rows: OwnRow[]}> {
     const name = `FLAG ${owned.suffix}`;
@@ -282,16 +291,20 @@ async function cleanupOwned(page: Page, owned: Owned): Promise<void> {
 }
 
 const test = base.extend<{owned: Owned}>({
-    owned: async ({page}, use, testInfo) => {
+    owned: async ({page, request}, use, testInfo) => {
         const baseURL = testInfo.project.use.baseURL;
         if (!baseURL || new URL(baseURL).port !== TEST_PORT || !['localhost', '127.0.0.1'].includes(new URL(baseURL).hostname)) {
             throw new Error(`Flag font checks write owned rows and may only use the shared local test backend on port ${TEST_PORT}`);
         }
-        const owned: Owned = {suffix: `f${testInfo.workerIndex}-${uniqueSuffix()}`, brokerIds: []};
+        const owned: Owned = {suffix: `f${testInfo.workerIndex}-${uniqueSuffix()}`, brokerIds: [], user: null};
         try {
             await use(owned);
         } finally {
-            await cleanupOwned(page, owned);
+            try {
+                await cleanupOwned(page, owned);
+            } finally {
+                if (owned.user) await deleteDisposableUser(request, owned.user);
+            }
         }
     },
 });
@@ -337,8 +350,8 @@ test.describe('flag font — which font draws a flag, read through CDP (K step 1
     test.skip(({browserName, isMobile}) => browserName !== 'chromium' || isMobile, 'CSS.getPlatformFontsForNode is a Chromium DevTools call: desktop Chromium only');
     test.describe.configure({timeout: 90_000});
 
-    test('R1 transactions cash cell: the flag is drawn by Apple Color Emoji on an Apple host, by the Noto flags elsewhere', async ({page, owned}) => {
-        await login(page, TEST_USER);
+    test('R1 transactions cash cell: the flag is drawn by Apple Color Emoji on an Apple host, by the Noto flags elsewhere', async ({page, request, owned}) => {
+        await signInOwned(page, request, owned);
         const {brokerId, rows} = await createOwnRows(page, owned);
         await openOwnTransactions(page, brokerId, rows);
         const cdp = await openCdp(page);
@@ -353,9 +366,9 @@ test.describe('flag font — which font draws a flag, read through CDP (K step 1
         expect.soft(await flagFaceStatuses(page), `the app declares the '${FLAG_FACE}' face once, and the flags on screen engaged it`).toEqual(['loaded']);
     });
 
-    test('R2 an Apple host fetches nothing from the Noto directory while transactions, dashboard and FX show flags', async ({page, owned}) => {
+    test('R2 an Apple host fetches nothing from the Noto directory while transactions, dashboard and FX show flags', async ({page, request, owned}) => {
         const noto = recordNotoRequests(page);
-        await login(page, TEST_USER);
+        await signInOwned(page, request, owned);
         const {brokerId, rows} = await createOwnRows(page, owned);
 
         await openOwnTransactions(page, brokerId, rows);
@@ -490,8 +503,8 @@ test.describe('flag font — which font draws a flag, read through CDP (K step 1
         expect.soft(distinct(noto), 'the url source fetched the flags subset and nothing else').toEqual([FLAGS_SUBSET]);
     });
 
-    test('C2 control: digits beside a currency flag are drawn by the text font under the app stacks, never by an emoji font', async ({page, owned}) => {
-        await login(page, TEST_USER);
+    test('C2 control: digits beside a currency flag are drawn by the text font under the app stacks, never by an emoji font', async ({page, request, owned}) => {
+        await signInOwned(page, request, owned);
         const {brokerId, rows} = await createOwnRows(page, owned);
         await openOwnTransactions(page, brokerId, rows);
         const cdp = await openCdp(page);

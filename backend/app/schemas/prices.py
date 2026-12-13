@@ -28,15 +28,18 @@ from __future__ import annotations
 
 from datetime import date as date_type
 from decimal import Decimal
+from enum import StrEnum
 from typing import Annotated, List, Literal, Optional, Union
 
 from pydantic import (
+    BaseModel,
     ConfigDict,
     Field,
     field_validator,
     model_validator,
 )
 
+from backend.app.db.models import IdentifierType
 from backend.app.schemas.assets.events import FAAssetEventPoint, FAAssetEventPointOut
 from backend.app.schemas.common import (
     BackwardFillInfo,
@@ -47,18 +50,14 @@ from backend.app.schemas.common import (
     Currency,
     DateRangeModel,
     FxBackwardFillInfo,
+    FxConversionIssue,
     MinStartDateRangeModel,
     SafeDecimal,
     StrictModel,
 )
-from backend.app.schemas.signals import (
-    SignalAnnotationRequest,
-    SignalBandValueSource,
-    SignalLineCrossoverRequest,
-    SignalOutputValueSource,
-    SignalRequest,
-    SignalResult,
-)
+from backend.app.schemas.signals.annotations import SignalAnnotationRequest, SignalLineCrossoverRequest
+from backend.app.schemas.signals.inputs import SignalBandValueSource, SignalOutputValueSource
+from backend.app.schemas.signals.result import SignalRequest, SignalResult
 from backend.app.services.assets.price_sampling import SampleResolution  # Z-29: a pure module of dates, no service
 
 #: A price query item's key, and a sample_like naming one (Z-29)
@@ -164,7 +163,7 @@ CLEAR = "clear"
 #: A manual write's open, high, low or volume (N92): a number, written; ``"clear"``, which empties the stored value; or
 #: ``null``. Read left to right, so ``"clear"`` is never taken for a number; any other text is refused. The ``enum``
 #: beside pydantic's ``const`` makes the generated client read ``'clear'`` as a literal (openapi-zod-client 1.18.3
-#: ignores ``const``), as in ``schemas/signals.py``.
+#: ignores ``const``), as in ``schemas/signals/``.
 PriceWriteValue = Annotated[Union[Annotated[Literal["clear"], Field(json_schema_extra={"enum": [CLEAR]})], SafeDecimal, None], Field(union_mode="left_to_right")]
 
 
@@ -315,6 +314,19 @@ class FACurrentValue(StrictModel):
         return Currency.validate_code(v)
 
 
+class FACurrentValueRequest(StrictModel):
+    """One asset of a bulk current-value read (``AssetSourceProvider.get_current_values_bulk``, project 76).
+
+    The inputs ``get_current_value`` would receive for that asset, and the ``key`` its answer comes back under: the
+    caller chooses it, the provider only echoes it, so two assets with the same identifier stay apart.
+    """
+
+    key: str = Field(min_length=1, description="The caller's key of this item; the answer is keyed by it")
+    identifier: str
+    identifier_type: IdentifierType
+    provider_params: dict = Field(default_factory=dict)
+
+
 class FAHistoricalData(StrictModel):
     """Historical price data for an asset (list of price points)."""
 
@@ -325,6 +337,10 @@ class FAHistoricalData(StrictModel):
         description="The quote currency as the provider reports it, NOT normalized (Yahoo's `GBp` for a line quoted in pence; the price points carry the ISO code, `GBP`): a validator here would hide the minor unit.",
     )
     source: Optional[str] = None
+    history_starts: Optional[date_type] = Field(
+        None,
+        description="The first day the source has prices for, when it gives none before (CoinGecko's Demo plan: one year). The refresh reports it when the range asked starts earlier (project 76, P2b)",
+    )
 
 
 # ============================================================================
@@ -431,7 +447,8 @@ class FAPriceQueryResult(StrictModel):
         default_factory=list,
         description="Asset events (if requested). Includes DB id + is_auto flag so the frontend editor can reference them by id.",
     )
-    errors: List[str] = Field(default_factory=list, description="Non-fatal warnings (e.g. FX pair missing)")
+    errors: List[str] = Field(default_factory=list, description="Non-fatal warnings that are not a missing exchange rate")
+    fx_issues: List[FxConversionIssue] = Field(default_factory=list, description="The conversions that failed for want of an exchange rate, one per pair, in the direction of the conversion (CP-11d)")
     signals: List[SignalResult] = Field(
         default_factory=list,
         description=(
@@ -452,6 +469,39 @@ class FAPriceQueryResponse(BaseListResponse[FAPriceQueryResult]):
     Inherits from BaseListResponse[FAPriceQueryResult]:
     - items: List[FAPriceQueryResult]  (one per asset queried)
     """
+
+
+# ============================================================================
+# REWARD VALUES ON RECEIPT (project 79, STK-4b)
+# ============================================================================
+
+
+class RewardValueStatus(StrEnum):
+    """What the price history gives for a reward's day: a value, no price that day, or no history at all."""
+
+    FILLED = "FILLED"
+    NO_PRICE_THAT_DAY = "NO_PRICE_THAT_DAY"
+    NO_HISTORY = "NO_HISTORY"
+
+
+class FARewardValueItem(StrictModel):
+    """One reward asked for: its asset and its day."""
+
+    asset_id: int = Field(..., description="The asset the reward was received in")
+    date: date_type = Field(..., description="The day the reward was received")
+
+
+class FARewardValueResult(BaseModel):
+    """The value on receipt of one reward, read from the stored price history."""
+
+    asset_id: int = Field(..., description="The asset asked for")
+    date: date_type = Field(..., description="The day asked for")
+    status: RewardValueStatus = Field(..., description="FILLED: the asset has a close on that very day; NO_PRICE_THAT_DAY: it has a history, but no close that day (never the day before or after); NO_HISTORY: no stored price at all, or no such asset")
+    value: Optional[Currency] = Field(None, description="With FILLED: the value of one unit, the close divided by the asset's quote base quantity, in the price's own currency (never converted)")
+
+
+class FARewardValueResponse(BaseListResponse[FARewardValueResult]):
+    """The value on receipt of each reward asked for, in the order asked."""
 
 
 # ============================================================================

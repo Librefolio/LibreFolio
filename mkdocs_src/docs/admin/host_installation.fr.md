@@ -2,7 +2,7 @@
 
 Installez LibreFolio sur votre machine sans Docker, avec Python, Node.js et Pipenv : pratique quand les ressources sont limitées, et première étape vers un environnement de développement.
 
-Pour Docker, voir l'[Installation du Manuel Utilisateur](../user/installation.md) ou le [Guide Docker Avancé](docker_advanced.md).
+Pour Docker, voir l'[Installation du Manuel Utilisateur](../user/installation.md) ou le [Guide Docker Avancé](docker_advanced/index.md).
 
 ---
 
@@ -102,11 +102,11 @@ Résultat : le fichier `.env` avec des valeurs par défaut qui conviennent telle
 
 | Variable | Défaut | Description |
 | --- | --- | --- |
-| `PORT` | `6040` | Port de liaison du serveur. |
-| `LIBREFOLIO_DATA_DIR` | `./backend/data/prod` | Répertoire de la base de données, des fichiers téléversés et des journaux (voir [Structure du système de fichiers](filesystem.md)). |
-| `LOG_LEVEL` | `INFO` | Niveau de verbosité des journaux. |
+| [`PORT`](configuration/server.md#port) | `6040` | Port de liaison du serveur. |
+| [`LIBREFOLIO_DATA_DIR`](configuration/server.md#librefolio-data-dir) | `./backend/data/prod` | Répertoire de la base de données, des fichiers téléversés et des journaux (voir [Structure du système de fichiers](filesystem.md)). |
+| [`LOG_LEVEL`](configuration/server.md#log-level) | `INFO` | Niveau de verbosité des journaux. |
 
-Les autres variables : [Guide des variables d'environnement](configuration.md).
+Les autres variables : [Guide des variables d'environnement](configuration/index.md).
 
 ### 🚀 5. Démarrer le serveur
 
@@ -116,13 +116,13 @@ Les autres variables : [Guide des variables d'environnement](configuration.md).
 pipenv run ./dev.py server
 ```
 
-Résultat : LibreFolio répond sur `http://localhost:6040`. Le premier démarrage construit l'interface web et la documentation : quelques minutes. Workers, autre port, autres options : [Outils en ligne de commande](cli_tools.md#start-the-server).
+Résultat : LibreFolio répond sur `http://localhost:6040`. Le premier démarrage construit l'interface web et la documentation : quelques minutes. Workers, autre port, autres options : [Outils en ligne de commande](cli_tools/server.md#start-the-server).
 
 ### 👤 6. Créer votre compte
 
 **Où :** navigateur, `http://localhost:6040`, lien **Inscrivez-vous ici** sous le formulaire de connexion.
 
-Résultat : le premier compte enregistré devient l'administrateur. Pour gérer les utilisateurs depuis le terminal, voir [Outils en ligne de commande](cli_tools.md). Pour que LibreFolio crée lui-même l'administrateur à son premier démarrage, voir [L'administrateur initial](configuration_accounts.md#initial-admin).
+Résultat : le premier compte enregistré devient l'administrateur. Pour gérer les utilisateurs depuis le terminal, voir [Outils en ligne de commande](cli_tools/index.md). Pour que LibreFolio crée lui-même l'administrateur à son premier démarrage, voir [L'administrateur initial](configuration_accounts/initial_admin.md#initial-admin).
 
 ---
 

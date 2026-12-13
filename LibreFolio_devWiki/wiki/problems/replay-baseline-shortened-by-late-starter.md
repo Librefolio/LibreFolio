@@ -40,4 +40,4 @@ A joint window must never be narrowed by one member without saying so: exclude t
 | Role | Path |
 |------|------|
 | Eligibility and replay coverage | `backend/app/services/risk/eligibility.py` |
-| Journal (R5) | `LibreFolio_developer_journal/Release_2/Phase_0/02_riskfolioIntegration/implementation_2/R5-post-merge-e-review.md` |
+| Journal (R5) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/implementation_2/R5-post-merge-e-review.md` |

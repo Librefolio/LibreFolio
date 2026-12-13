@@ -1,0 +1,162 @@
+{
+  "fileStatus": {
+    "uploaded": "Caricato",
+    "parsed": "Elaborato",
+    "failed": "Fallito"
+  },
+  "uploads": {
+    "dropOrClick": "Trascina un file qui o clicca per sfogliare",
+    "upload": "Carica",
+    "title": "File",
+    "staticResources": "Risorse Statiche",
+    "brokerReports": "Report Broker",
+    "noFiles": "Nessun file caricato",
+    "fileName": "Nome File",
+    "fileSize": "Dimensione",
+    "uploadDate": "Caricato",
+    "otherUser": "altro utente",
+    "download": "Scarica",
+    "copyLink": "Copia Link",
+    "previewCopy": "Copia testo",
+    "previewRaw": "Grezzo",
+    "previewRendered": "Renderizzato",
+    "previewSheet": "Foglio",
+    "previewLines": "righe",
+    "previewFallbackPdf": "EmbedPDF non disponibile, uso la vista PDF del browser.",
+    "previewFallbackTable": "Renderer spreadsheet non disponibile, uso una tabella base.",
+    "deleteConfirm": "Sei sicuro di voler eliminare questo file?",
+    "deleteConfirmMultiple": "Sei sicuro di voler eliminare questi file?",
+    "files": "file",
+    "filesToDelete": "File da eliminare",
+    "selectBroker": "Seleziona Broker",
+    "chooseBroker": "-- Seleziona broker --",
+    "assignAll": "Assegna tutti a",
+    "assignBrokers": "Assegna Broker",
+    "file": "file",
+    "confirmCloseWithPendingFiles": "Hai file selezionati per il caricamento. Sei sicuro di voler annullare?",
+    "pendingUploads": "Caricamenti in sospeso",
+    "pendingUploadsMessage": "Hai file selezionati per il caricamento. Vuoi scartarli?",
+    "filesToUpload": "File da caricare",
+    "editImage": "Modifica Immagine",
+    "editAvatar": "Carica Avatar",
+    "cropAndUpload": "Ritaglia e Carica",
+    "aspectRatio": "Proporzioni",
+    "outputSize": "Output",
+    "outputPreset": "Preset output",
+    "flipHorizontal": "Capovolgi orizzontale",
+    "flipVertical": "Capovolgi verticale",
+    "inputSize": "Dimensioni Originali",
+    "selectionSize": "Selezione",
+    "crop": "Ritaglia",
+    "editFile": "Modifica File",
+    "rename": "Rinomina",
+    "renameAndUpload": "Rinomina e Carica",
+    "editIcon": "Carica Icona",
+    "scale": "Scala",
+    "selectAsset": "Seleziona Immagine",
+    "existingFiles": "Esistenti",
+    "fromUrl": "URL",
+    "imageUrl": "URL Immagine",
+    "useSelected": "Usa Selezionato",
+    "selectIcon": "Seleziona Icona",
+    "urlHint": "Inserisci un URL remoto o un percorso locale da File",
+    "deleteFailedSome": "Eliminazione di {n} file fallita",
+    "uploadFailed": "Caricamento fallito",
+    "deleteFailed": "Eliminazione fallita",
+    "uploadBatchSucceeded": "{n} file caricati",
+    "deleteSucceeded": "File eliminato",
+    "deleteBatchSucceeded": "{n} file eliminati",
+    "confirmBulkDelete": {
+      "title": "Elimina file",
+      "message": "Eliminare {n} file? L'azione non è reversibile."
+    },
+    "zoomIn": "Zoom avanti",
+    "zoomOut": "Zoom indietro",
+    "previewAutofitHint": "Doppio clic sull’intestazione di una colonna per adattarne la larghezza",
+    "uploader": "Caricato da",
+    "uploaderHint": "Utente che ha caricato il file.",
+    "noUploader": "Utente non indicato",
+    "uploaderLookupFailed": "Impossibile caricare i nomi degli utenti. I file restano disponibili con gli ID utente.",
+    "scope": {
+      "column": "Visibilità",
+      "columnHint": "I file condivisi li vede ogni utente; quelli personali solo chi li ha caricati e gli amministratori.",
+      "common": "Condiviso",
+      "personal": "Personale",
+      "share": "Condividi con tutti",
+      "makePersonal": "Rendi personale",
+      "makePersonalConfirm": "Gli altri utenti non vedranno più questo file, neanche dove fa da icona o da foto.",
+      "nowShared": "{name} ora è visibile a ogni utente",
+      "nowPersonal": "{name} ora è visibile solo a chi l'ha caricato e agli amministratori",
+      "changeFailed": "Non è stato possibile cambiare la visibilità del file",
+      "sharedOnPick": "{name} era personale: ora è visibile a ogni utente, perché tutti lo vedano qui"
+    },
+    "deleteSkipped": "I file che non puoi eliminare sono rimasti al loro posto",
+    "backups": "Backup",
+    "systemUploader": "Sistema",
+    "docsHelp": "I file che hai caricato: i report dei broker da importare e le immagini che LibreFolio usa, con lo spazio che occupano.",
+    "confirmBulkDownload": {
+      "message": "Scaricare {n} file?"
+    },
+    "rotateLeft": "Ruota a sinistra (15°)",
+    "rotateRight": "Ruota a destra (15°)",
+    "qualityDown": "Riduci la qualità",
+    "qualityUp": "Aumenta la qualità",
+    "quality": "Qualità",
+    "ellipsePreview": "Anteprima rotonda",
+    "aspectFree": "Libero",
+    "editorNotReady": "L'immagine è ancora in preparazione: un attimo",
+    "previewMode": "Modalità di anteprima",
+    "zoom": "Zoom",
+    "blockedType": "Il tipo di file \"{ext}\" non è consentito (eseguibile o script)",
+    "tooLarge": "Il file \"{name}\" è troppo grande. Massimo: {max} MB"
+  },
+  "files": {
+    "deleteFailed": "Impossibile eliminare il file"
+  },
+  "storage": {
+    "title": "Spazio occupato",
+    "parts": {
+      "database": "Database",
+      "uploads": "File caricati",
+      "brokerReports": "Report dei broker",
+      "backups": "Backup",
+      "dataOther": "Altri file di LibreFolio",
+      "disk": "Altro sul disco",
+      "free": "Libero",
+      "restore": "Ripristino in attesa"
+    },
+    "summary": {
+      "limit": "{used} usati su {limit}",
+      "volume": "LibreFolio usa {used} di un disco da {total}",
+      "data": "LibreFolio usa {used}"
+    },
+    "overLimit": "Il limite di spazio è superato: elimina backup o file, oppure alza il limite.",
+    "limit": {
+      "label": "Spazio totale di LibreFolio (MB)",
+      "hint": "Lo spazio massimo che LibreFolio può occupare in tutto: database, file, report, backup e un ripristino in attesa (l'archivio caricato e la sua versione aperta). Oltre, i file, i report e i backup fatti a mano vengono rifiutati; i tuoi dati e i backup automatici non si fermano mai. Inserisci 0 per nessun limite.",
+      "locked": "Il limite di spazio lo imposta chi ospita questa istanza.",
+      "saved": "Salvato.",
+      "errors": {
+        "invalid": "Inserisci un numero intero da 0 in su.",
+        "forbidden": "Solo gli amministratori possono cambiarlo.",
+        "locked": "Il limite di spazio lo imposta chi ospita questa istanza: qui non si può cambiare.",
+        "network": "Nessuna risposta dal server. Riprova.",
+        "unexpected": "Non è stato possibile salvare il limite. Riprova."
+      },
+      "exceeded": {
+        "raise": "Spazio insufficiente: così LibreFolio supererebbe il suo spazio totale. Porta lo spazio totale ad almeno {required} in Impostazioni › Amministrazione › Impostazioni Globali, oppure elimina file o backup.",
+        "locked": "Spazio insufficiente: così LibreFolio supererebbe il suo spazio totale. Chiedi a chi ospita questa istanza di portare il limite ad almeno {required}, oppure elimina file o backup.",
+        "disk": "Anche il disco deve avere liberi almeno altri {missing}.",
+        "member": "Spazio insufficiente: così LibreFolio supererebbe il suo spazio totale. Libera almeno {free} eliminando file o report, oppure chiedi a un amministratore di alzare il limite."
+      },
+      "openSettings": "Apri le impostazioni",
+      "marker": "Limite {limit}"
+    },
+    "errors": {
+      "load": "Non è stato possibile caricare lo spazio occupato. Riprova."
+    },
+    "advanced": {
+      "title": "Avanzate"
+    }
+  }
+}

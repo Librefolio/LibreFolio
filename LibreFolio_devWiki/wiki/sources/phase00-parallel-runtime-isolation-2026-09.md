@@ -3,7 +3,7 @@ title: "Phase 0 / 15 — parallel runtime isolation (`--test-port`, `--data-dir`
 category: source
 source_type: plan
 date_ingested: 2026-10-09
-original_path: LibreFolio_developer_journal/Release_2/phases/15_parallelRuntimeIsolation/plan-phase00ParallelRuntimeIsolation.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/15_parallelRuntimeIsolation/plan-phase00ParallelRuntimeIsolation.prompt.md
 tags: [phase0, release2, cli, testing, parallelism, worktrees, isolation]
 related:
   - concepts/runtime-lanes
@@ -44,7 +44,7 @@ None besides the accepted gallery limit.
 
 | Role | Path |
 |------|------|
-| Plan | `LibreFolio_developer_journal/Release_2/phases/15_parallelRuntimeIsolation/plan-phase00ParallelRuntimeIsolation.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/15_parallelRuntimeIsolation/plan-phase00ParallelRuntimeIsolation.prompt.md` |
 | Lane configuration | `scripts/cli_base.py` |
 | Test runner options | `scripts/test_runner/_cli.py` |
 | Data-dir guard | `backend/app/config/__init__.py` |

@@ -19,15 +19,31 @@
 
 import {get, writable, type Readable} from 'svelte/store';
 import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
-import {fetchReport as fetchStoreReport, peekReport as peekStoreReport, type AllocationHistoryDimensions, type PortfolioAcquisitionFundingSeries, type PortfolioBrokerPnlHistory, type PortfolioCostHistorySeries, type PortfolioDepositHistorySeries, type PortfolioHistoryPoint, type PortfolioIncomeHistorySeries, type PortfolioMwrrLinePoint, type PortfolioPnlCandleSeries, type PortfolioRange, type PortfolioReport, type PortfolioSummary, type PositionsContribution} from '$lib/stores/portfolio/portfolioStore.svelte';
-import {createLazyReportRetry, type LazyReportRetry} from '$lib/stores/portfolio/lazyReportRetry.svelte';
+import {
+    fetchReport as fetchStoreReport,
+    peekReport as peekStoreReport,
+    type AllocationHistoryDimensions,
+    type PortfolioAcquisitionFundingSeries,
+    type PortfolioBrokerPnlHistory,
+    type PortfolioCostHistorySeries,
+    type PortfolioDepositHistorySeries,
+    type PortfolioHistoryPoint,
+    type PortfolioIncomeHistorySeries,
+    type PortfolioMwrrLinePoint,
+    type PortfolioPnlCandleSeries,
+    type PortfolioRange,
+    type PortfolioReport,
+    type PortfolioSummary,
+    type PositionsContribution,
+} from '$lib/stores/portfolio/portfolioStore.svelte';
+import {createLazyReportRetry, type LazyReportRetry} from '$lib/features/portfolio-view/lazyReportRetry.svelte';
 import {createPositionsSeriesController, type PositionsSeriesController, type PositionsSeriesScope} from '$lib/features/dashboard/positionsSeriesController';
 import {createPositionsRollingController, type PositionsRollingController, type RollingScope} from '$lib/features/dashboard/positionsRolling';
 import {startActivePolling, type ActivePolling, type ActivePollingState, type PollOutcome} from '$lib/features/live-updates/activePolling';
 import {PORTFOLIO_LIVE_INTERVAL_MS} from '$lib/features/live-updates/cadence';
 import {fetchCurrentPrices, livePollFailure, livePollOutcome, type LivePriceResult} from '$lib/services/livePriceService';
 import {todayIso} from '$lib/utils/dateOnly';
-import {contributionCall, lightSummaryCall, mainReportCall, pnlCandlesCall, scopeKey, withLiveLastPoint, type PortfolioScope, type ReportCall} from './portfolioDataScope';
+import {contributionCall, lightSummaryCall, mainReportCall, pnlCandlesCall, scopeKey, withLiveLastPoint, type PortfolioScope, type PositionsGrouping, type ReportCall} from './portfolioDataScope';
 
 /** What a page shows of its report. */
 export interface PortfolioDataState {
@@ -42,9 +58,17 @@ export interface PortfolioDataState {
     acquisitionFunding: PortfolioAcquisitionFundingSeries | undefined;
     allocationHistory: AllocationHistoryDimensions | null;
     positionsContribution: PositionsContribution | null;
+    /** «Globale» (project 74): the summary of the grouped question, whose holdings are one row per asset; null in Broker. */
+    groupedSummary: PortfolioSummary | null;
     pnlCandles: PortfolioPnlCandleSeries | null;
     /** The currency of the figures on screen: the one the last answer was asked in. Null before the first one. */
     appliedCurrency: string | null;
+    /**
+     * The brokers of the summary on screen: the ones the last main report was asked over, null before the first one. A broker
+     * filter reaches the report after its debounce and its load, so a panel that sets its own question beside the summary — the
+     * Risk tab's (RSK-F) — reads these, not the filter, and its figures never belong to two different scopes.
+     */
+    appliedBrokerIds: number[] | null;
     /** The main report is on its way and the page says it is busy (a background load does not set it, Z-18). */
     reportLoading: boolean;
     /** The contribution is asked and none is on screen: the panel shows its skeleton. */
@@ -86,6 +110,8 @@ export interface PortfolioDataInputs {
     initialLoading?: boolean;
     /** The figures follow the current prices (FB-28). Default true: both pages do. */
     livePrices?(): boolean;
+    /** How the Positions panel groups its rows (project 74). Default 'broker'; the page calls `groupingChanged()` when it changes. */
+    grouping?(): PositionsGrouping;
 }
 
 /** The network and the session, injectable for the tests. */
@@ -110,8 +136,10 @@ export interface PortfolioData extends Readable<PortfolioDataState> {
      * again (or any, with `force`). `background` (after a price catch-up, Z-18): the page is not busy meanwhile.
      */
     loadAll(force?: boolean, propagateError?: boolean, options?: {background?: boolean}): Promise<void>;
-    /** The contribution of the scope on screen. */
+    /** The contribution of the scope on screen, in the grouping on screen. */
     loadContribution(options?: {background?: boolean}): Promise<void>;
+    /** The grouping changed (project 74): the rows of the other one leave, the cached ones of the new one show, nothing is asked. */
+    groupingChanged(): void;
     /** The synthetic P&L candles (G1b) of the scope on screen. */
     loadPnlCandles(): Promise<void>;
     /** Shows the cached report of the scope on screen, if any, and asks nothing. */
@@ -148,8 +176,10 @@ const EMPTY: PortfolioDataState = {
     acquisitionFunding: undefined,
     allocationHistory: null,
     positionsContribution: null,
+    groupedSummary: null,
     pnlCandles: null,
     appliedCurrency: null,
+    appliedBrokerIds: null,
     reportLoading: false,
     contributionLoading: false,
     contributionRefreshing: false,
@@ -177,6 +207,9 @@ export function createPortfolioData(inputs: PortfolioDataInputs, deps: Partial<P
     let shownContribution: PortfolioReport['positions_contribution'] = null;
 
     const alive = () => inputs.alive() && !disposed;
+    const grouping = (): PositionsGrouping => inputs.grouping?.() ?? 'broker';
+    /** The contribution's question: the scope and the grouping. An answer to another one is dropped. */
+    const contributionKey = (scope: PortfolioScope) => `${scopeKey(scope)}|${grouping()}`;
 
     // FB-28: the figures follow the current prices. One poller per report on screen: it is started again each time a main
     // report is applied (a load, a Refresh, a price catch-up, a new scope), with its first poll a whole interval away, so a
@@ -228,11 +261,20 @@ export function createPortfolioData(inputs: PortfolioDataInputs, deps: Partial<P
         if (stale()) return outcome;
         const summary = report?.summary as PortfolioSummary | null | undefined;
         if (!summary) return {...outcome, ok: false};
-        state.update((current) => ({...current, summary, history: withLiveLastPoint(current.history, summary)}));
+        // The summary is `scope`'s, which may be a newer filter than the last main report's: its brokers come with it (RSK-F).
+        state.update((current) => ({...current, summary, history: withLiveLastPoint(current.history, summary), appliedBrokerIds: scope.brokerIds ?? null}));
+        // «Globale» (project 74): its rows are another question's; asked the same way, so they follow the prices too
+        const askedGrouping = grouping();
+        if (askedGrouping === 'asset') {
+            const groupedReport = await api.fetchReport(lightSummaryCall(scope, 'asset'), true);
+            if (stale() || grouping() !== askedGrouping) return outcome;
+            const groupedSummary = groupedReport?.summary as PortfolioSummary | null | undefined;
+            if (groupedSummary) patch({groupedSummary});
+        }
         return outcome;
     }
 
-    function applyReport(report: PortfolioReport | null, requested: string | undefined) {
+    function applyReport(report: PortfolioReport | null, scope: PortfolioScope) {
         shownReport = report;
         const history = (report?.history as PortfolioHistoryPoint[] | null | undefined) ?? [];
         patch({
@@ -250,7 +292,8 @@ export function createPortfolioData(inputs: PortfolioDataInputs, deps: Partial<P
             depositHistory: (report?.deposit_history as PortfolioDepositHistorySeries | null | undefined) ?? undefined,
             acquisitionFunding: (report?.acquisition_funding as PortfolioAcquisitionFundingSeries | null | undefined) ?? undefined,
             allocationHistory: (report?.allocation_history as AllocationHistoryDimensions | null | undefined) ?? null,
-            appliedCurrency: requested ?? null,
+            appliedCurrency: scope.currency ?? null,
+            appliedBrokerIds: scope.brokerIds ?? null,
         });
         inputs.onFirstDay?.(history.length > 0 ? history[0].date : null);
         if (report) restartLivePoll();
@@ -258,14 +301,16 @@ export function createPortfolioData(inputs: PortfolioDataInputs, deps: Partial<P
 
     function setContribution(report: PortfolioReport | null) {
         const contribution = report?.positions_contribution ?? null;
-        if (contribution === shownContribution) return;
+        // «Globale» (project 74): the same answer's summary holds the Portfolio's rows, one per asset
+        const groupedSummary = grouping() === 'asset' ? ((report?.summary as PortfolioSummary | null | undefined) ?? null) : null;
+        if (contribution === shownContribution && groupedSummary === get(state).groupedSummary) return;
         shownContribution = contribution;
-        patch({positionsContribution: (contribution as PositionsContribution | null | undefined) ?? null});
+        patch({positionsContribution: (contribution as PositionsContribution | null | undefined) ?? null, groupedSummary});
     }
 
     /** The contribution of the scope as the cache holds it (null: never asked). Returns whether the cached one is stale. */
     function showCachedContribution(scope: PortfolioScope): boolean {
-        const cached = api.peekReport(contributionCall(scope));
+        const cached = api.peekReport(contributionCall(scope, grouping()));
         setContribution(cached?.report ?? null);
         return cached?.stale === true;
     }
@@ -275,7 +320,7 @@ export function createPortfolioData(inputs: PortfolioDataInputs, deps: Partial<P
         const scope = inputs.scope();
         const cached = api.peekReport(mainReportCall(scope, {wantsBrokerPnlHistory: inputs.wantsBrokerPnlHistory()}));
         if (!cached) return;
-        applyReport(cached.report, scope.currency);
+        applyReport(cached.report, scope);
         showCachedContribution(scope);
     }
 
@@ -292,7 +337,7 @@ export function createPortfolioData(inputs: PortfolioDataInputs, deps: Partial<P
         const call = mainReportCall(scope, {wantsBrokerPnlHistory: inputs.wantsBrokerPnlHistory()});
 
         const cached = api.peekReport(call);
-        if (cached && cached.report !== shownReport) applyReport(cached.report, scope.currency);
+        if (cached && cached.report !== shownReport) applyReport(cached.report, scope);
         const request = !cached || cached.stale || force ? api.fetchReport(call, force) : null;
         if (showCachedContribution(scope)) void loadContribution({background});
         if (!request) {
@@ -305,13 +350,13 @@ export function createPortfolioData(inputs: PortfolioDataInputs, deps: Partial<P
             const report = await request;
             if (!current() || load !== loadSeq) return;
             if (report) {
-                if (report !== shownReport) applyReport(report, scope.currency);
+                if (report !== shownReport) applyReport(report, scope);
             } else if (propagateError) {
                 throw new Error(inputs.failureMessage?.() ?? 'The portfolio report could not be loaded');
             } else if (cached) {
                 inputs.onRefreshFailed?.();
             } else {
-                applyReport(null, scope.currency);
+                applyReport(null, scope);
             }
         } finally {
             if (current() && load === loadSeq) patch({reportLoading: false});
@@ -321,12 +366,12 @@ export function createPortfolioData(inputs: PortfolioDataInputs, deps: Partial<P
     async function loadContribution({background = false}: {background?: boolean} = {}) {
         const generation = api.session.generation();
         const scope = inputs.scope();
-        const askedScope = scopeKey(scope);
+        const askedScope = contributionKey(scope);
         // Read before the first await: the effect that called this depends on them (Y-24).
         const allowed = contributionRetry.canAsk(askedScope);
         const busy = get(state);
         if (!inputs.canAsk() || busy.contributionLoading || busy.contributionRefreshing || busy.contributionInBackground || !allowed) return;
-        const call = contributionCall(scope);
+        const call = contributionCall(scope, grouping());
         const cached = api.peekReport(call);
         if (cached && !cached.stale) {
             setContribution(cached.report);
@@ -337,7 +382,7 @@ export function createPortfolioData(inputs: PortfolioDataInputs, deps: Partial<P
         else patch({contributionLoading: true});
         try {
             const report = await api.fetchReport(call, false);
-            if (!alive() || !api.session.isCurrent(generation) || scopeKey(inputs.scope()) !== askedScope) return;
+            if (!alive() || !api.session.isCurrent(generation) || contributionKey(inputs.scope()) !== askedScope) return;
             // The outcome is recorded before the flags fall back in `finally`: the effect they wake reads it (Y-24).
             if (report) {
                 contributionRetry.succeeded(askedScope);
@@ -398,6 +443,12 @@ export function createPortfolioData(inputs: PortfolioDataInputs, deps: Partial<P
         },
         loadAll,
         loadContribution,
+        groupingChanged() {
+            if (!alive()) return;
+            shownContribution = null;
+            patch({positionsContribution: null, groupedSummary: null});
+            if (inputs.canAsk()) showCachedContribution(inputs.scope());
+        },
         loadPnlCandles,
         hydrateFromCache,
         positionsSeries,

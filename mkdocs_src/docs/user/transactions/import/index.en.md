@@ -2,7 +2,7 @@
 
 **BRIM** (Broker Report Import Module) imports your transactions from the files your broker lets
 you download, so you do not have to type them. To run an import, follow the
-**[How to Import guide](how-to.md)**.
+**[How to Import guide](how-to/index.md)**.
 
 ---
 
@@ -11,10 +11,10 @@ you download, so you do not have to type them. To run an import, follow the
 Pick your broker to see which file to export and what to watch out for. Importers that are still
 maturing carry a label:
 
-- 🔬 **Alpha** — new: expect rough edges and check every row;
-- 🧪 **Beta** — tested with sample files: unusual cases may be missed.
+- 🔬 **Alpha** — a first version, built with a user who shares real exports and helps refine it: check every row;
+- 🧪 **Beta** — built from sample files found online, with no user to confirm them: unusual cases may be missed.
 
-Importers without a label are well tested and reliable for the formats they support.
+Importers without a label are built on real exports from users and cover their cases without doubts.
 
 <div class="grid cards" style="margin-top: 1.5rem; margin-bottom: 2rem;">
     <a href="ibkr/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
@@ -57,7 +57,7 @@ Importers without a label are well tested and reliable for the formats they supp
             <img src="https://assets.revolut.com/assets/favicons/favicon-32x32.png" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="Revolut favicon">
             <span class="card-title" style="margin: 0;">Revolut</span>
         </div>
-        <span class="card-desc">🧪 Beta · Account statement CSV</span>
+        <span class="card-desc">Account statement CSV</span>
     </a>
     <a href="coinbase/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
         <div style="display: flex; align-items: center; gap: 0.75rem;">
@@ -134,21 +134,21 @@ Importers without a label are well tested and reliable for the formats they supp
     <img src="https://www.intesasanpaolo.com/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon Intesa Sanpaolo">
     <span class="card-title" style="margin: 0;">Intesa Sanpaolo</span>
     </div>
-    <span class="card-desc">🧪 Beta · Movements or patrimonio snapshot, CSV or XLSX</span>
+    <span class="card-desc">🔬 Alpha · Movements or patrimonio snapshot, CSV or XLSX</span>
     </a>
     <a href="credit_agricole/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
     <img src="https://www.credit-agricole.it/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon Crédit Agricole">
     <span class="card-title" style="margin: 0;">Crédit Agricole</span>
     </div>
-    <span class="card-desc">Account movements, CSV or XLSX, plus an optional securities export for history older than 2 years</span>
+    <span class="card-desc">Securities movements and account movements, each CSV or XLSX, uploaded together as one report set (the account export covers at most 2 years and must be covered by the securities export)</span>
     </a>
     <a href="danske-bank/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
     <img src="https://danskebank.fi/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon Danske Bank">
     <span class="card-title" style="margin: 0;">Danske Bank</span>
     </div>
-    <span class="card-desc">🔬 Alpha · Finnish equity savings account: the securities XLSX and the cash CSV, uploaded together as one report set</span>
+    <span class="card-desc">Finnish equity savings account: the securities XLSX and the cash CSV, uploaded together as one report set</span>
     </a>
     <a href="scalable/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
@@ -162,14 +162,14 @@ Importers without a label are well tested and reliable for the formats they supp
     <img src="https://traderepublic.com/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon Trade Republic">
     <span class="card-title" style="margin: 0;">Trade Republic</span>
     </div>
-    <span class="card-desc">🧪 Beta · CSV transaction history</span>
+    <span class="card-desc">The «Transaction export» CSV, also re-saved by Excel</span>
     </a>
     <a href="xtb/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
     <img src="https://www.xtb.com/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon XTB">
     <span class="card-title" style="margin: 0;">XTB</span>
     </div>
-    <span class="card-desc">🧪 Beta · CSV transaction history</span>
+    <span class="card-desc">🔬 Alpha · History report (Excel)</span>
     </a>
     <a href="parqet/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
@@ -213,6 +213,13 @@ Importers without a label are well tested and reliable for the formats they supp
     </div>
     <span class="card-desc">🧪 Beta · CSV transaction history (crypto)</span>
     </a>
+    <a href="deblock/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
+    <div style="display: flex; align-items: center; gap: 0.75rem;">
+    <img src="https://www.deblock.com/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon Deblock">
+    <span class="card-title" style="margin: 0;">Deblock</span>
+    </div>
+    <span class="card-desc">🔬 Alpha · Monthly crypto transactions CSV</span>
+    </a>
     <a href="cointracking/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
     <img src="https://cointracking.info/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon CoinTracking">
@@ -255,16 +262,21 @@ Importers without a label are well tested and reliable for the formats they supp
     Files written by banks or re-saved with Excel on Windows are read correctly: accented letters,
     the € sign and columns separated by semicolons included (LibreFolio understands the UTF-8,
     Windows-1252 and Latin-1 encodings). Still, upload your files as downloaded whenever you can:
-    some broker pages, such as [Danske Bank](danske-bank.md), ask for exactly that.
+    some broker pages, such as [Danske Bank](danske-bank/index.md), ask for exactly that.
 
 ---
 
 ## 🗂️ Asset Mapping {: #asset-mapping }
 
-Each security in your report must be matched to an asset of your library. LibreFolio does it on
-its own when exactly one asset fits; for the others you pick the asset — or create it, filled in
-from the report — in the **Resolve Assets** panel of the [Review](how-to.md#review) step. Until
-then the row shows **✗ Unresolved** and the import waits.
+Each security in your report must be matched to an asset of your library. LibreFolio does it on its own when exactly
+one asset fits.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="brokers" data-name="import-wizard-step4-resolution" alt="The Resolve Assets panel of the Review step, 1 asset unresolved: a card per security read from the report, AAPL, TSLA and NVDA matched to an asset of the library, UNETF with an empty search field" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+For the others you pick the asset, or create it filled in from the report, in the **Resolve Assets** panel of the
+[Review](how-to/review.md) step. Until then the row shows **✗ Unresolved** and the import waits.
 
 ---
 
@@ -277,23 +289,27 @@ date, quantity and amount, small rounding differences ignored.
 - If the description differs, it is a **ℹ Possible dup** and stays ticked for you to check.
 
 Copies between the files you import together are handled the same way, and the
-[Duplicates](how-to.md#only-when-needed) step lets you choose which copy to keep. You can always tick or
+[Duplicates](how-to/extra-steps.md) step lets you choose which copy to keep. You can always tick or
 untick a row yourself.
 
 ---
 
 ## ⛔ Before the broker opening date {: #before-opening }
 
-If a broker has an **opening date**, rows dated before it cannot be imported; the opening day
-itself is fine. If the date is wrong, correct it from the
-[Review](how-to.md#opening-date) step and the rows are checked again. Whatever the opening date,
-transaction dates can go back as far as the year 1 and up to tomorrow: a row dated before 1900 asks for a confirmation (it is usually a typo), a row dated after tomorrow is refused when you save the imported rows, with a message such as *Date: Not after 2026-10-18*, when today is 17 October 2026.
+If a broker has an **opening date**, rows dated before it cannot be imported; the opening day itself is fine. If the
+date is wrong, correct it from the [Review](how-to/review.md#opening-date) step, and the rows are checked again.
+
+Whatever the opening date, transaction dates go from the year 1 to tomorrow:
+
+- a row dated before 1900 asks for a confirmation: it is usually a typo;
+- a row dated after tomorrow is refused when you save the imported rows, with a message such as *Date: Not after
+  2026-10-18* when today is 17 October 2026.
 
 ---
 
 ## 🔗 Related
 
-- 🧙 **[How to Import](how-to.md)** — the wizard, step by step
+- 🧙 **[How to Import](how-to/index.md)** — the wizard, step by step
 - 📋 **[Transactions](../index.md)** — view and manage imported transactions
 - 🏦 **[Brokers](../../brokers/index.md)** — set up your broker accounts first
 - 🗂️ **[Files](../../files/index.md)** — your uploaded broker reports

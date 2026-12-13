@@ -15,12 +15,13 @@
     import {_} from '$lib/i18n';
     import {Pause, RefreshCw} from 'lucide-svelte';
     import AiExportMenu from '$lib/features/ai-export/AiExportMenu.svelte';
-    import {prepareAiExport, type AiExportRequestContext, type PreparedAiExport} from '$lib/features/ai-export/aiExportClipboard';
+    import {prepareAiExport, type AiExportRequestContext, type AiExportStep, type PreparedAiExport} from '$lib/features/ai-export/aiExportClipboard';
     import type {AiExportOptionsSelection} from '$lib/features/ai-export/aiExportOptions';
     import {aiExportCatalogLoader, emptyAiExportCompatibility, type AiExportCatalogCompatibilityResult} from '$lib/features/ai-export/catalog/compatibility';
     import {buildAiExportMenuLabels, getAiExportErrorMessage, getAiExportSuccessMessages} from '$lib/features/ai-export/ui';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
+    import {pressable} from '$lib/components/ui/button';
     import PageToolbar from '$lib/components/ui/toolbar/PageToolbar.svelte';
     import DateRangePicker from '$lib/components/ui/date/DateRangePicker.svelte';
     import CurrencySearchSelect from '$lib/components/ui/select/CurrencySearchSelect.svelte';
@@ -99,8 +100,8 @@
         }
     }
 
-    function handleAiExport(options: AiExportOptionsSelection): Promise<PreparedAiExport> {
-        return prepareAiExport({context: aiExport.context(), options, compatibility: aiExportCompatibility, translate: (key) => $_(key)});
+    function handleAiExport(options: AiExportOptionsSelection, onstep: (step: AiExportStep) => void): Promise<PreparedAiExport> {
+        return prepareAiExport({context: aiExport.context(), options, compatibility: aiExportCompatibility, translate: (key, values) => $_(key, values ? {values} : undefined)}, {onstep});
     }
 
     function handleAiExportCopied(result: PreparedAiExport) {
@@ -203,14 +204,20 @@
          its icon and its tone change, and its tooltip says so (F-4). The prices resume by themselves as soon as the user is active; the click
          is there to restart them by hand, and does what Refresh does. -->
     {@const paused = liveState === 'paused-idle'}
+    <!-- Hand-written (an exception of the button gate): no variant draws the paused tone.
+         TODO: should another control need that tone, add «paused» to `buttonClasses` and make this a `Button`. -->
     <button
-        class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 whitespace-nowrap border border-lf-subtle rounded-lg text-xs font-medium transition-colors disabled:opacity-50 {paused ? `${STATUS_TONES.liveUpdates.paused} hover:bg-lf-hover` : 'bg-lf-card text-lf-secondary hover:bg-lf-hover'}"
+        type="button"
+        class="lf-btn relative flex items-center justify-center gap-1.5 px-2.5 py-1.5 whitespace-nowrap border border-lf-subtle rounded-lg text-xs font-medium transition-colors disabled:opacity-50 {paused
+            ? `${STATUS_TONES.liveUpdates.paused} hover:bg-lf-hover`
+            : 'bg-lf-card text-lf-secondary hover:bg-lf-hover'}"
         onclick={onrefresh}
         disabled={pageBusy.busy}
         data-busy={pageBusy.busy ? 'true' : 'false'}
         data-live-state={liveState}
         data-testid={profile.testIds.refresh}
-        title={paused ? $_('liveUpdates.resumeHint') : $_('dashboard.syncData')}
+        aria-label={showActionLabels ? undefined : $_('dashboard.syncData')}
+        use:pressable={{label: $_('dashboard.syncData'), help: paused ? $_('liveUpdates.resumeHint') : undefined, wordVisible: () => showActionLabels}}
     >
         {#if paused}
             <Pause size={14} aria-hidden="true" data-testid="{profile.testIds.refresh}-paused-icon" />

@@ -69,7 +69,8 @@ vi.stubGlobal('localStorage', {
     removeItem: (key: string) => void storage.delete(key),
 });
 
-import {render, screen, setupI18n, within} from '$test/component';
+import {render, screen, setupI18n, waitFor, within} from '$test/component';
+import {TWEEN_HYDRATION_CONTEXT} from '$lib/components/ui/TweenedValue.svelte';
 import {getUserStorageKey} from '$lib/utils/storage';
 import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import type {PortfolioSummary} from '$lib/stores/portfolio/portfolioStore.svelte';
@@ -87,11 +88,11 @@ const item = (name: string, value: string | null, amount: string): Item => ({nam
 const NO_SHARES = [item('STOCK', null, '500.00'), item('Liquidity', null, '-500.00')];
 const WITH_SHARES = [item('STOCK', '100.00', '1000.00')];
 
-function mountPanel(tab: 'type' | 'sector' | 'geo' | 'asset', items: Item[]): void {
-    storage.set(getUserStorageKey('dashboard-allocation-view'), 'now');
-    storage.set(getUserStorageKey('dashboard-allocation-tab'), tab);
+type Tab = 'type' | 'sector' | 'geo' | 'asset';
+
+function panelProps(tab: Tab, items: Item[]) {
     const summary = {allocation_by_type: tab === 'type' ? items : WITH_SHARES, allocation_by_sector: tab === 'sector' ? items : WITH_SHARES, allocation_by_geography: tab === 'geo' ? items : WITH_SHARES, allocation_by_asset: tab === 'asset' ? items : WITH_SHARES};
-    render(AllocationPanel, {
+    return {
         summary: summary as unknown as PortfolioSummary,
         loading: false,
         displayCurrency: EUR_INFO.code,
@@ -99,7 +100,14 @@ function mountPanel(tab: 'type' | 'sector' | 'geo' | 'asset', items: Item[]): vo
         currentLanguage: 'en',
         allocationHistory: null,
         onRequestAllocationHistory: vi.fn(async () => {}),
-    });
+    };
+}
+
+/** Mounted under the context the page sets once it holds a report: the amounts are tweened (ANIM) and start at their value. */
+function mountPanel(tab: Tab, items: Item[]) {
+    storage.set(getUserStorageKey('dashboard-allocation-view'), 'now');
+    storage.set(getUserStorageKey('dashboard-allocation-tab'), tab);
+    return render(AllocationPanel, {props: panelProps(tab, items), context: new Map([[TWEEN_HYDRATION_CONTEXT, () => true]])});
 }
 
 const readable = (text: string | null | undefined): string => (text ?? '').replace(/−/g, '-').replace(/\s+/g, ' ').trim();
@@ -121,6 +129,18 @@ describe('AllocationPanel — slices without percentages (MF-C2)', () => {
         for (const row of rows) expect(within(row).getByTestId('allocation-no-shares-percent').textContent?.trim()).toBe('—');
         const amounts = rows.map((row) => readable(within(row).getByTestId('allocation-no-shares-amount').textContent));
         expect(amounts).toEqual([500, -500].map((amount) => readable(formatCurrencyAmountPlain(amount, EUR_INFO.code))));
+    });
+
+    it('moves each amount to its new value after a refresh instead of jumping (ANIM)', async () => {
+        const amounts = () => screen.getAllByTestId('allocation-no-shares-row').map((row) => readable(within(row).getByTestId('allocation-no-shares-amount').textContent));
+        const money = (values: number[]) => values.map((amount) => readable(formatCurrencyAmountPlain(amount, EUR_INFO.code)));
+        const {rerender} = mountPanel('type', NO_SHARES);
+        expect(amounts(), 'precondition: the amounts are on screen at once').toEqual(money([500, -500]));
+
+        await rerender(panelProps('type', [item('STOCK', null, '700.00'), item('Liquidity', null, '-700.00')]));
+
+        expect(amounts(), 'an amount jumped to its new value: no animation').toEqual(money([500, -500]));
+        await waitFor(() => expect(amounts()).toEqual(money([700, -700])), {timeout: 3000});
     });
 
     it('draws nothing in its place: neither a pie nor a map', () => {

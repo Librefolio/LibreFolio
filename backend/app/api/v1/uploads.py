@@ -162,12 +162,30 @@ preview_cache = PreviewCache()
 
 router = APIRouter(prefix="/uploads", tags=["Uploads"])
 
-# Plugin static directories
+# Plugin static directories. fx and asset keep one shared ``static/`` per family; the BRIM family keeps the static files of
+# each plugin inside the plugin's own folder (``brim_providers/<plugin>/static/``), so its entry is the family root and the
+# first segment of the URL path names the plugin (``plugin_static_file``).
 PLUGIN_STATIC_DIRS = {
-    "brim": PROJECT_ROOT / "backend" / "app" / "services" / "brim_providers" / "static",
+    "brim": PROJECT_ROOT / "backend" / "app" / "services" / "brim_providers",
     "fx": PROJECT_ROOT / "backend" / "app" / "services" / "fx_providers" / "static",
     "asset": PROJECT_ROOT / "backend" / "app" / "services" / "asset_source_providers" / "static",
 }
+
+
+def plugin_static_file(provider_type: str, path: str) -> Path | None:
+    """The file ``path`` names in the static files of ``provider_type``'s plugins, or ``None`` when it would leave them.
+
+    fx and asset: ``path`` is inside the family's one ``static/`` folder. brim: ``path`` is ``<plugin folder>/<file>``, and the file is
+    inside ``brim_providers/<plugin folder>/static/``. The result may not exist: the caller checks ``is_file()``.
+    """
+    base_dir = PLUGIN_STATIC_DIRS[provider_type]
+    if provider_type != "brim":
+        return confined_path(base_dir, path)
+    plugin_folder, _, relative = path.partition("/")
+    plugin_dir = confined_path(base_dir, plugin_folder)
+    if plugin_folder in ("", ".", "..") or plugin_dir is None or plugin_dir.parent != base_dir.resolve():
+        return None
+    return confined_path(plugin_dir / "static", relative)
 
 
 def _for_user(info: UploadFileInfo, user: User) -> UploadFileInfo:
@@ -380,11 +398,16 @@ async def update_file(
     return _for_user(updated, current_user)
 
 
+#: The formats a preview is written in: the format of the file, so the bytes agree with the type the answer carries. A
+#: multi-picture JPEG (``MPO``, what phones write) is previewed as the JPEG it is. Any other format falls back to PNG.
+_PREVIEW_FORMATS = {"PNG": "PNG", "JPEG": "JPEG", "MPO": "JPEG", "WEBP": "WEBP", "GIF": "GIF", "BMP": "BMP", "TIFF": "TIFF"}
+
+
 def _resize_image(file_path: Path, max_width: int, max_height: int) -> bytes | None:
     """Sync Pillow resize (CPU+IO bound) — call via ``asyncio.to_thread``.
 
-    Returns the resized image bytes, or ``None`` when the source is already
-    smaller than requested (the caller then serves the file directly).
+    Returns the resized image bytes, in the format of the file (PNG when Pillow cannot write that one), or ``None`` when
+    the source is already smaller than requested (the caller then serves the file directly).
     """
     import io  # noqa: PLC0415 — local to keep the module import light
 
@@ -398,10 +421,11 @@ def _resize_image(file_path: Path, max_width: int, max_height: int) -> bytes | N
 
     new_width = int(orig_width * ratio)
     new_height = int(orig_height * ratio)
+    # The format is read BEFORE the resize: the resized image is a new object, whose ``format`` is ``None``.
+    img_format = _PREVIEW_FORMATS.get(img.format or "", "PNG")
     img = img.resize((new_width, new_height), Image.Resampling.LANCZOS)
 
     output = io.BytesIO()
-    img_format = img.format or "PNG"
     img.save(output, format=img_format, quality=85, optimize=True)
     return output.getvalue()
 
@@ -550,15 +574,15 @@ async def serve_plugin_static(
     Requires authentication via session cookie.
 
     Plugin developers can place static files (icons, images, etc.)
-    in their plugin's static/ folder.
+    in a static/ folder: their plugin's own for BRIM, the family's for fx and asset.
 
     Structure:
-        brim_providers/static/{path}
+        brim_providers/{plugin}/static/{file}   (path: {plugin}/{file})
         fx_providers/static/{path}
         asset_source_providers/static/{path}
 
     Example URLs:
-        /api/v1/uploads/plugin/brim/directa/logo.png
+        /api/v1/uploads/plugin/brim/broker_scalable/broker.png
         /api/v1/uploads/plugin/fx/ecb/icon.svg
         /api/v1/uploads/plugin/asset/yfinance/logo.png
 
@@ -576,11 +600,8 @@ async def serve_plugin_static(
             detail=f"Invalid provider type. Must be one of: {list(PLUGIN_STATIC_DIRS.keys())}",
         )
 
-    # Build path and validate
-    base_dir = PLUGIN_STATIC_DIRS[provider_type]
-
     # Security: the requested path must stay inside the plugin's static folder
-    file_path = confined_path(base_dir, path)
+    file_path = plugin_static_file(provider_type, path)
     if file_path is None:
         raise HTTPException(status_code=403, detail="Access denied")
 

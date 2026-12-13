@@ -10,6 +10,8 @@ Modules:
 * ``histories`` — performance, value, return and price of each lot over time.
 * ``summary`` — a lot's figures: the cost of its open quantity, its value and P&L by direction, the summary.
 * ``average_cost_lines`` — the per-broker and cumulative average cost history points.
+* ``ownership`` — the replay read at the owner's share of each broker, each piece at the share of the broker that
+  holds it, as the positions count it (J-43).
 
 This package re-exports nothing: import a name from the module that defines it.
 """

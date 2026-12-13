@@ -54,7 +54,7 @@ On **Rolling Return** the preview draws the rolling return of the rate or of the
 rolling returns of its comparisons. For one chart it uses the card's real data and, on an FX chart,
 the FX pairs compared on it; for all charts it draws a demo curve. Two more controls choose the window: **1W**, **1M**, **3M**, **1Y** or a custom
 amount. Until you choose one, the window is automatic: the largest preset that fits the period
-shown in the list. The Signals list shows only the comparisons this view draws, with another FX pair on
+shown in the list, or **1W** when none fits. The Signals list shows only the comparisons this view draws, with another FX pair on
 an FX chart and with another asset on an asset chart; technical indicators and benchmarks stay saved
 but are hidden until you switch the preview back to **Abs** or **%**.
 
@@ -62,12 +62,13 @@ but are hidden until you switch the preview back to **Abs** or **%**.
 
 ## 🎨 Appearance
 
-| Setting | What it does |
-|---------|--------------|
-| **Baseline Colors** | Green above, red below the start of the period, with a dashed baseline. It applies to the cards in the lists, the detail pages and the preview |
-| **Area Fill** | Gradient under the line |
-| **Grid Lines** | Horizontal dashed grid |
-| **Stale Gradient** | Fades the days without a new value, which repeat an earlier one |
+| Setting | What it does | Default |
+|---------|--------------|---------|
+| **Baseline Colors** | Green above, red below the start of the period, with a dashed baseline. It applies to the cards in the lists, the detail pages and the preview | On |
+| **Area Fill** | Gradient under the line | On |
+| **Grid Lines** | Horizontal dashed grid | On |
+| **Stale Gradient** | Fades the days without a new value, which repeat an earlier one | On |
+| **Line shape** | How the chart joins its points: **Segments**, **Steps** or **Smooth curve**. This row is in the detail pages' inline appearance panel, for that chart only; the shape of every chart is a preference in your user settings | **Segments** |
 
 ### 📏 Axis ranges
 
@@ -75,8 +76,8 @@ but are hidden until you switch the preview back to **Abs** or **%**.
 in % view) and one for each indicator scale, such as the **RSI axis**. Indicators that share a
 scale share a row.
 
-- **Auto** fits the data on that axis.
-- **Include 0** fits the data and also shows zero.
+- **Auto** fits the data on that axis. **Default** on the main axis in the **Abs** view.
+- **Include 0** fits the data and also shows zero. **Default** on the main axis in the **%** view.
 - **Custom** uses the **Min** and **Max** you type.
 
 The **Abs** and **%** views keep separate ranges: switch the preview to **%** to set the
@@ -117,5 +118,7 @@ diagnostics icon.
 - Chart settings are saved in **this browser**, for your user, separately for the FX and asset
   lists. A chart's own settings sit on top of its list's settings.
 - They are not stored on the server: another browser or device starts from the defaults, and
-  clearing this site's browser data resets them.
+  clearing this site's browser data resets them. The exception is the **Line shape** of every chart:
+  it is a user preference kept by the server, with the administrator's default, so it follows you to
+  other browsers. Only a chart's own shape stays in this browser.
 - The selected period is not a chart setting: the pages of the same browser tab share it.

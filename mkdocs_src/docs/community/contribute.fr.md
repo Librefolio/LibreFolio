@@ -14,7 +14,7 @@ Si LibreFolio vous aide à mieux gérer vos investissements, envisagez de souten
 
 Chaque don — aussi petit soit-il — aide à couvrir les outils de développement, l'infrastructure de test et motive l'amélioration continue.
 
-Dans LibreFolio, le même lien café se trouve à côté de boutons qui partagent le projet sur X, Reddit, Facebook, Instagram et TikTok avec un message prêt à l'emploi : vous les trouvez dans **Paramètres → À propos**, sous **Soutenir LibreFolio**, et dans la pop-up de don qui apparaît de temps en temps après la connexion. Voir [Soutenir LibreFolio dans l'application](../user/settings/about.md#support-librefolio) pour le fonctionnement du partage — rien n'est jamais publié à votre place.
+Dans LibreFolio, le même lien café se trouve à côté de boutons qui partagent le projet sur X, Reddit, Facebook, Instagram et TikTok avec un message prêt à l'emploi : vous les trouvez dans **Paramètres → À propos**, sous **Soutenir LibreFolio**, et dans la pop-up de don qui apparaît de temps en temps après la connexion. Voir [Soutenir LibreFolio dans l'application](../user/settings/about/support.md#support-librefolio) pour le fonctionnement du partage — rien n'est jamais publié à votre place.
 
 ---
 
@@ -28,13 +28,13 @@ LibreFolio utilise un [Système de Registre & Plugins](../developer/architecture
 
 | Type | Guide | Ce qu'il fait |
 |------|-------|-------------|
-| 📥 **BRIM** | [Guide Plugin BRIM](../developer/architecture/patterns/brim_plugin_guide.md) | Importer des transactions depuis un nouveau courtier (CSV/Excel) |
-| 📈 **Actif** | [Guide Plugin Actif](../developer/architecture/patterns/asset_plugin_guide.md) | Récupérer les prix depuis une nouvelle source de données |
+| 📥 **BRIM** | [Guide Plugin BRIM](../developer/architecture/patterns/brim_plugin_guide/index.md) | Importer des transactions depuis un nouveau courtier (CSV/Excel) |
+| 📈 **Actif** | [Guide Plugin Actif](../developer/architecture/patterns/asset_plugin_guide/index.md) | Récupérer les prix depuis une nouvelle source de données |
 | 💱 **FX** | [Guide Plugin FX](../developer/architecture/patterns/fx_plugin_guide.md) | Ajouter un nouveau fournisseur de taux de change |
-| 📊 **Signaux Techniques** | [Guide Plugin Signaux](../developer/architecture/patterns/signal_plugin_guide.md) | Ajouter des indicateurs backend avec des paramètres pilotés par schéma, des sorties, des seuils et un style de graphique |
+| 📊 **Signaux Techniques** | [Guide Plugin Signaux](../developer/architecture/patterns/signal_plugin_guide/index.md) | Ajouter des indicateurs backend avec des paramètres pilotés par schéma, des sorties, des seuils et un style de graphique |
 
 * **Si vous n'êtes pas développeur** : vous pouvez demander un nouveau plugin en remplissant notre [Formulaire de Demande de Plugin](https://github.com/Librefolio/LibreFolio/issues/new?template=plugin_request.yml). En plus des détails de la demande, il est nécessaire de fournir des exemples réels et anonymisés (par exemple, des fichiers CSV ou Excel) du rapport de votre courtier.
-* **Si vous êtes développeur** : vous pouvez procéder directement de votre côté à leur implémentation. Consultez le [Guide du Registry & Plugin System](../developer/architecture/patterns/registry_pattern.md), puis suivez le guide pertinent ci-dessus — y compris le [Guide Plugin Signaux](../developer/architecture/patterns/signal_plugin_guide.md) pour les nouveaux indicateurs techniques.
+* **Si vous êtes développeur** : vous pouvez procéder directement de votre côté à leur implémentation. Consultez le [Guide du Registry & Plugin System](../developer/architecture/patterns/registry_pattern.md), puis suivez le guide pertinent ci-dessus — y compris le [Guide Plugin Signaux](../developer/architecture/patterns/signal_plugin_guide/index.md) pour les nouveaux indicateurs techniques.
 
 ### :art: Idées UI/UX
 

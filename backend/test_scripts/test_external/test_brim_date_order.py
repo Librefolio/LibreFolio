@@ -1,7 +1,7 @@
 """
 Test Suite: the order of day and month in the generic CSV plugin, ``date_order`` (CP12, W5-8)
 
-The first real field of a BRIM plugin (the contract: ``backend/brim/architecture.md``, «A field in a BRIM plugin», and
+The first real field of a BRIM plugin (the contract: ``backend/brim/architecture/settings.md``, «A field in a BRIM plugin», and
 ``test_services/test_brim_field_contract.py``). ``broker_generic_csv`` reads ``03/01/2025`` as 3 January by default; a user
 whose bank writes the month first chooses ``month_first`` and reads it as 1 March.
 
@@ -45,9 +45,10 @@ from backend.app.services.brim_providers.broker_generic_csv.plugin import parse_
 from backend.app.services.plugin_settings.contract import BoundSettings
 from backend.app.services.plugin_settings.fields import FAMILY_RULES, PluginSettingField, SettingOption, SettingScope, SettingType, validate_declaration
 from backend.app.services.plugin_settings.resolver import StoredValue, build_bound_settings
+from backend.test_scripts.brim_samples import SampleDir
 
 CODE = "broker_generic_csv"
-SAMPLE_DIR = PROJECT_ROOT / "backend" / "app" / "services" / "brim_providers" / "sample_reports"
+SAMPLE_DIR = SampleDir()
 BROKER_ID = 1
 
 #: The field of the contract, as the plugin must declare it (C pins the plugin's own declaration).

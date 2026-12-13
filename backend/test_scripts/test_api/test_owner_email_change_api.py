@@ -60,6 +60,7 @@ from backend.app.utils.runtime.rate_window import SlidingWindowLimiter
 from backend.test_scripts.test_utils import print_section
 
 CONFIRM = f"{API_V1_PREFIX}/email/email-change/confirm"
+CHECK = f"{API_V1_PREFIX}/email/email-change/check"
 LOGIN = f"{API_V1_PREFIX}/auth/login"
 PROFILE = f"{API_V1_PREFIX}/auth/profile"
 ME = f"{API_V1_PREFIX}/auth/me"
@@ -242,7 +243,7 @@ async def _refused(private: _Private, token: str, status: str) -> None:
 
 
 def test_the_route_and_its_models_have_the_agreed_names() -> None:
-    """OWNAPI-001: the route function is ``confirm_owner_email_change`` on ``POST /api/v1/email/email-change/confirm`` (operation id ``confirm_owner_email_change_api_v1_email_email_change_confirm_post``: the client alias the web app uses), with ``EmailChangeConfirmRequest`` / ``EmailChangeConfirmResponse`` (``username``)."""
+    """OWNAPI-001: the route function is ``confirm_owner_email_change`` on ``POST /api/v1/email/email-change/confirm`` (operation id ``confirm_owner_email_change_api_v1_email_email_change_confirm_post``: the client alias the web app uses), with ``EmailChangeConfirmRequest`` / ``EmailChangeConfirmResponse`` (``username``, ``session_kept``)."""
     app = FastAPI()
     app.include_router(email_api.router, prefix=API_V1_PREFIX)
     schema = app.openapi()
@@ -253,13 +254,13 @@ def test_the_route_and_its_models_have_the_agreed_names() -> None:
     assert operation["requestBody"]["content"]["application/json"]["schema"]["$ref"].endswith("/EmailChangeConfirmRequest")
     assert operation["responses"]["200"]["content"]["application/json"]["schema"]["$ref"].endswith("/EmailChangeConfirmResponse")
     schemas = schema["components"]["schemas"]
-    assert set(schemas["EmailChangeConfirmResponse"]["properties"]) == {"username"}
+    assert set(schemas["EmailChangeConfirmResponse"]["properties"]) == {"username", "session_kept"}
     assert set(schemas["EmailChangeConfirmRequest"]["properties"]) == {"token"}
 
 
 @pytest.mark.asyncio
 async def test_the_click_changes_the_address_and_ends_the_sessions(private: _Private, notices: Notices) -> None:
-    """OWNAPI-010: a live link: 200 ``{username}``; the owner's address is the token's; verified; ``session_version`` raised and the cookie issued before refused; the password unchanged — the new address signs in, the old one does not —; the link consumed; the owner's other change links and its reset links revoked; the emails of the change scheduled once, with both addresses and ``by_host``; no session needed or set."""
+    """OWNAPI-010: a live link: 200 ``{username, session_kept: false}``; the owner's address is the token's; verified; ``session_version`` raised and the cookie issued before refused; the password unchanged — the new address signs in, the old one does not —; the link consumed; the owner's other change links and its reset links revoked; the emails of the change scheduled once, with both addresses and ``by_host``; no session needed or set."""
     print_section("OWNAPI-010: the click")
     owner = await _owner(private.engine)
     issued = await _link(private.engine, owner)
@@ -274,7 +275,7 @@ async def test_the_click_changes_the_address_and_ends_the_sessions(private: _Pri
         response = await _confirm(private, issued.token)
 
         assert response.status_code == 200, response.text
-        assert response.json() == {"username": OWNER}
+        assert response.json() == {"username": OWNER, "session_kept": False}
         assert "set-cookie" not in response.headers, "the click needs no session and opens none"
         row = await _row(private.engine, owner.id)
         assert row.email == NEW_EMAIL and row.email_verified_at is not None and row.is_instance_owner is True
@@ -288,6 +289,24 @@ async def test_the_click_changes_the_address_and_ends_the_sessions(private: _Pri
     async with _browser(private) as fresh:
         assert (await fresh.post(LOGIN, json={"username": OLD_EMAIL, "password": PASSWORD})).status_code == 401, "the old address no longer signs in"
         assert (await fresh.post(LOGIN, json={"username": NEW_EMAIL, "password": PASSWORD})).status_code == 200, "the new one does, with the same password"
+
+
+@pytest.mark.asyncio
+async def test_the_check_of_the_hosts_link_is_ready_and_names_the_address_it_would_confirm(private: _Private) -> None:
+    """OWNAPI-011b (81 U46): the host's link of the instance owner needs no session, so its check is ``ready`` for anyone who
+    holds it, and says the address the click would confirm — the double check of the page — and nothing else (not the
+    username, not the old address); the check spends nothing, the click still works afterwards."""
+    print_section("OWNAPI-011b: the check of the host's link")
+    owner = await _owner(private.engine)
+    issued = await _link(private.engine, owner)
+
+    async with _browser(private) as anonymous:
+        checked = await anonymous.post(CHECK, json={"token": issued.token})
+
+    assert checked.status_code == 200, checked.text
+    assert checked.json() == {"status": "ready", "new_email": NEW_EMAIL}, "ready, the address, and no other key: the account is not named"
+    assert OWNER.casefold() not in checked.text.casefold(), "the check names the username"
+    assert (await _confirm(private, issued.token)).status_code == 200, "the check spent the link"
 
 
 @pytest.mark.asyncio

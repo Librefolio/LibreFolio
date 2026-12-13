@@ -75,6 +75,9 @@ import {tick} from 'svelte';
 import {fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import {getUserStorageKey} from '$lib/utils/storage';
 import AllocationPanel from './AllocationPanel.svelte';
+import {get} from 'svelte/store';
+import {_} from '$lib/i18n';
+import {DIMENSION_FACE} from '$lib/features/allocation/dimensionFace';
 
 type RequestHistory = (dimension: 'type' | 'sector' | 'geo' | 'asset', brokerIds: number[] | undefined) => Promise<void>;
 
@@ -85,7 +88,7 @@ function storeSelection(selection: {view: string; tab: string}): void {
 }
 
 /** Mount the panel with no summary and no history loaded: only the restored selection is under test. */
-function mountPanel(): Mock<RequestHistory> {
+function mountPanel(extra: Record<string, unknown> = {}): Mock<RequestHistory> {
     const onRequestAllocationHistory = vi.fn<RequestHistory>(async () => {});
     render(AllocationPanel, {
         summary: null,
@@ -95,6 +98,7 @@ function mountPanel(): Mock<RequestHistory> {
         currentLanguage: 'en',
         allocationHistory: null,
         onRequestAllocationHistory,
+        ...extra,
     });
     return onRequestAllocationHistory;
 }
@@ -209,6 +213,23 @@ describe('AllocationPanel — view and tab restored from storage (S4, R21)', () 
     });
 });
 
+describe('AllocationPanel — the «Analyze» badge to the Allocation tab (lane 80, F5)', () => {
+    it('is not drawn when no one asks for it: another panel (the positions one) has no tab to open', () => {
+        mountPanel();
+        expect(screen.queryByTestId('allocation-analyze')).toBeNull();
+    });
+
+    it('is a button that calls the view back, once per click, and changes nothing in the panel', async () => {
+        const onAnalyze = vi.fn();
+        mountPanel({onAnalyze});
+        const link = screen.getByTestId('allocation-analyze');
+        expect(link.tagName).toBe('BUTTON');
+        await fireEvent.click(link);
+        expect(onAnalyze).toHaveBeenCalledTimes(1);
+        expect(screen.getByTestId('allocation-view-now')).toHaveAttribute('aria-pressed', 'true');
+    });
+});
+
 describe('AllocationPanel — the «By Asset» tab (Y5-2, #48)', () => {
     it('lists the dimension tabs in the order type, sector, geo, asset, and presses only the default one', async () => {
         // WHY: the fourth tab comes last, after the three that existed; the default stays Type.
@@ -240,5 +261,29 @@ describe('AllocationPanel — the «By Asset» tab (Y5-2, #48)', () => {
 
         expect(pressedTabs()).toEqual(['allocation-tab-asset']);
         expect(storage.get(getUserStorageKey('dashboard-allocation-tab'))).toBe('asset');
+    });
+});
+
+describe('AllocationPanel — the dimension tabs carry the face of the Allocation tab (86 ICONE, developer 02/12)', () => {
+    it('each tab has the icon and the name of the same dimension in the Allocation tab; no «By …» left', async () => {
+        // WHY: one face per dimension in both places — the icon says «by», the name is the Allocation tab's. The names are
+        // compared with the catalogue, never with a translated text.
+        mountPanel();
+        await waitFor(() => expect(screen.getByTestId('allocation-tab-asset')).toBeInTheDocument());
+        const t = get(_);
+        const face = {type: DIMENSION_FACE.type, sector: DIMENSION_FACE.sector, geo: DIMENSION_FACE.geography, asset: DIMENSION_FACE.asset};
+        for (const [tab, {labelKey}] of Object.entries(face)) {
+            const button = screen.getByTestId(`allocation-tab-${tab}`);
+            expect(button.querySelector('svg'), `${tab}: an icon`).not.toBeNull();
+            expect(button.getAttribute('aria-label'), `${tab}: the Allocation tab's name`).toBe(t(labelKey));
+        }
+    });
+
+    it('publishes whether the names show; the measuring copy adds no second tab', async () => {
+        mountPanel();
+        await waitFor(() => expect(screen.getByTestId('allocation-tab-asset')).toBeInTheDocument());
+        expect(screen.getByTestId('allocation-tabs-room')).toHaveAttribute('data-labels', 'shown');
+        expect(screen.getAllByTestId('allocation-tab-type')).toHaveLength(1);
+        expect(pressedTabs()).toEqual(['allocation-tab-type']);
     });
 });

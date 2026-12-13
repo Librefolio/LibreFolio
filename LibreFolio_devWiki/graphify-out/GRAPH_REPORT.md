@@ -1,2816 +1,4562 @@
-# Graph Report - LibreFolio  (2026-11-08)
+# Graph Report - LibreFolio  (2026-12-10)
 
 ## Corpus Check
-- 2668 files · ~3,016,904 words
+- 3644 files · ~3,771,311 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 4 file(s) not represented in the graph (top: .css 3, (none) 1)
 
 ## Summary
-- 38788 nodes · 104339 edges · 619 communities (472 shown, 147 thin omitted)
-- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 8242 edges (avg confidence: 0.91)
-- Token cost: 0 input · 0 output
+- 51157 nodes · 121261 edges · 1057 communities (804 shown, 253 thin omitted)
+- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 9980 edges (avg confidence: 0.91)
+- Token cost: 3,593,713 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a36945fe`
+- Built from commit: `380a59ea`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- BRIM Broker Import Plugins
-- Asset Services & API Core
-- Frontend API Client & Auth
-- Portfolio Service & Financial Math
-- Asset Store & Asset Pickers
-- Portfolio Charts & Chart Theme
-- Asset Source Providers & Schemas
-- BRIM Gap Fix & Utilities
-- Frontend i18n & App Shell
+- BRIM Plugin Contract & Registry
+- Asset Source Providers & Price Queries
+- EmailSettingsTab.svelte
+- Daily State & Portfolio Engine
+- Portfolio Report & Positions API
+- ExposureMaps.svelte
+- DB Models & Core Services
+- stored_currencies.py
+- Frontend Feature Components
 - Risk Plugins & Schemas
-- BRIM Framework & Report Sets
-- Growth Chart
+- Import Wizard & BRIM Docs
+- GrowthChart.svelte
 - PAC Planner Reports
-- Email Verification & Delivery
+- flows.py
 - Frontend Signal Rendering
-- Signal Plugins
+- Signal Plugins & Execution
 - Import Wizard Compare
 - Config Audit & Instance Key
-- FX Sync & Rate Providers
+- FX Providers & Provider Registry
 - Assets & FX List Pages
 - User Settings & Onboarding API
-- Frontend Data Tables
-- Allocation & Distribution UI
-- Price Charts & Formatting
-- Native Cash & Ledger Totals
-- BRIM Report-Set Core
+- TransactionsTable.svelte
+- AllocationHistoryChart.svelte
+- attachDataZoomTouchPan
+- native_cash.py
+- Price Queries & Price History
 - Asset Detail Page
 - Backup Restore Staging
-- fxStoreRegistry.ts
-- FX Conversion & Price Stores
-- PAC Planner Wizard Steps
-- User Accounts & Tokens
-- Notifications & Data-Quality Banner
-- User Registration & Limits
-- Tool Plugin Host (Frontend)
+- TimeSeriesStore
+- FX & Signal Schemas
+- BrokerEditor.svelte
+- delivery.py
+- DataQualityBanner.svelte
+- AssetType
+- ToolClientError
 - Hosting Panel & Instance Block
 - Platform Apply & Instance Paths
-- Authentication & Sessions
+- Source: Phase 0/21 — guided onboarding (workstream J): foundation, Rounds 1–8, review dossier
 - Transaction Bulk Modal
 - PAC Exact Scenario Evaluator
-- WacPreviewSection.svelte
+- Discarding a stale answer is right; discarding the question is data loss
 - Backup & Restore API
 - Lot WAC Price Chart
-- PAC Operational Plan View
+- PAC Planner Result & Proof Views
 - AI Export Portfolio & Broker
 - Planner Drafts & Copies
-- Signal Execution & Currencies
+- F-107 — PAC allocator
 - FX Pair Detail Page
-- Lot Comparison Chart
-- Chart Settings Store
-- SchedulerLogModal.svelte
+- LotComparisonChart.svelte
+- fx/+page.svelte
+- SyncModalBase.svelte
 - Lot Gantt Chart
-- Lots Analysis Service
-- AI Export Registries & Specs
-- Release 1.2 Onboarding & PAC Docs
-- Docker & dev.py Problems
+- price_store.py
+- analyses/spec.py
+- F-106 — Tool platform
+- Frontend App Shell & Routes
 - Restore Check Jobs
-- AI Export Technical Payloads
-- Data Editor & CSV Import
-- App Lifespan & Readiness
-- Risk Quant Metrics & Simulation
-- Holdings Panels & Treemap
-- AI Export Snapshot Runtime
-- Portfolio Engine & WAC Docs
-- Risk Service & Data Quality
-- files/pdf_fonts.py
-- Transaction Form & Type Rules
 - AI Export Technical Context
-- MkDocs i18n & Translation Docs
-- Daily State & Average Cost
+- AssetDataEditorSection.svelte
+- temporal/__init__.py
+- Risk Quant Metrics & Simulation
+- PositionsPanel.svelte
+- runtime_service.py
+- Portfolio Engine & WAC Docs
+- type_metadata.py
+- threading
+- Transaction Form & Type Rules
+- technical_context.py
+- MkDocs Suffix-based i18n Strategy
+- average_cost.py
 - PAC Planner Tool UI
-- FIFO v4 Design Docs
-- Exact Decimal Inputs
+- Auth API & Sessions
+- CompactCashCell.svelte
 - Portfolio View & Client Session
-- Asset Events & Provider Assignment UI
-- Settings Registry & Config
-- Risk Analysis Panel
-- PAC Allocator Requests
-- market_series.py
+- EventReconciliationModal.svelte
+- FifoLotEngine
+- ProfileChangesTable.svelte
+- Plugin Settings Service
+- BrokerOperatingProfileBox.svelte
 - BrokerSharingPanel.svelte
-- PAC Allocation Results & Proof
-- Storage Limit & 1.3 Closing
-- PAC Scenario Models
-- Test Isolation & Parallel Runner Docs
-- Date Range Picker
-- executor.py
-- AI Export FX Payloads
-- Instance Backup Jobs
+- PAC Planner Exact Evaluation & Proof
+- verification.py
+- _require_text
+- Test isolation classes
+- DateRangePicker.svelte
+- Tool Plugin Executor & Workers
+- fx_payloads.py
+- AssetBulkEditModal.svelte
 - PAC Constraint Compiler
-- Transactions & Broker Pages
-- Risk Store & Controller
-- assetPayload.ts
+- transactions/+page.svelte
+- riskStore.svelte.ts
+- EnricherBinding
 - importDedup.ts
-- Risk Engine Docs
-- BuildScope
+- F-110 — Risk engine
+- Max Drawdown (doc)
 - Returns: TWRR & MWRR
-- AssetBrowseNav.svelte
+- ProfileEditModal.svelte
 - AI Export Snapshot Renderer
 - Portfolio KPI Section
-- Plugin Settings Service
+- instance_backup/jobs.py
 - DataTable.svelte
 - Asset-Set Risk Panel
-- Transaction Modals Docs
+- asset_fx_technical.py
 - DataTableColumnFilter.svelte
 - sealed.py
-- FIFO Lot Engine
-- AssetModal.svelte
-- Data Editor Sections & EditBuffer
-- AI Export Menu & Toolbars
-- ChartSignalsSection.svelte
+- Lots Analysis & FIFO Engine
+- PreferencesTab.svelte
+- email_change.py
+- AiExportMenu.svelte
+- UnifiedLotsTable.svelte
 - PageToolbar.svelte
 - Report-Set Import Cards
-- PAC Targets & Order Review
+- profileStore.ts
 - Risk Level Panels
-- model_validator
-- Correlation Heatmap
+- SignalCatalogDefinition
+- CorrelationHeatmap.svelte
 - asset_core.py
 - AiExportOptionsPanel.svelte
 - solver.py
-- SyncModalBase.svelte
-- The characterisation test as a decision latch
-- E2E Test & Data-Quality Docs
-- dependencies.py
-- AssetSetComparisonLevels.svelte
+- RebalancerStrategyStep.svelte
+- F-067 — Playwright E2E Tests
+- Source: release 1.2.0 (2026-10-14)
+- chartSettingsStore.svelte.ts
+- chartCategories.ts
 - Data Quality (doc page)
 - position_series.py
 - AssetSearchAutocomplete.svelte
-- scheduled_investment/plugin.py
-- Domain: EMAIL
-- assetPriceDerived.ts
-- DerivedViewsBuilder
-- brokerStore.ts
-- backupApi.ts
+- trySave.ts
+- Svelte 5 Runes convention
+- WorkerPool
+- period.py
+- brokerHelpers.ts
+- RestoreCard.svelte
 - AssetGroupStep.svelte
-- Technical Indicators catalogue (22 backend indicators)
-- AssetPickerPanel.svelte
-- archive.py
-- worker.py
-- histories.py
+- 24 technical indicators (trend, momentum, volatility, volume, risk)
+- transactionTypeStore.ts
+- schemas/signals/base.py
+- PipeProgressReporter
+- FIFO Lot Engine — Economic Allocation Stage (developer doc)
 - ParseDetailModal.svelte
 - ScheduledInvestmentEditor.svelte
-- F-047 — Transaction List Page
-- model_validator
-- Asset types: two levels, two views (family and content)
-- F-106 Tool platform (atomic Tool plugins, owned process per item, compiled renderers)
-- ProofPanel.svelte
-- portfolio_income.py
+- archive.py
+- bulkCharges.ts
+- Decision: a two-level asset-type taxonomy (two views, one map per question)
+- tools/registry.py
+- brim/storage.py
+- Risk Evidence & Volatility (AI Export)
 - FilePreviewModal.svelte
-- Asset Events, Splits & Yield
-- services/assets package (formerly asset_sources)
-- SimpleSelect.svelte
-- v1/uploads.py
-- F-049 — BRIM Import UI asset matching wizard
+- PAC Allocator Requests
+- Asset Profile & Asset Decisions Docs
+- AssetPickerPanel.svelte
+- static_uploads.py
+- risk_adapters.py
 - Admin Users & Global Settings UI
-- GapFixStep.svelte
-- PAC Portfolio Allocation Source
-- aggregation.py
-- Brokers Page & Guide Anchors
+- gapFixModel.ts
+- .validate_code
+- SignalBandSeries
+- brokers/+page.svelte
 - loader.py
 - files/+page.svelte
-- SocialShareModal.svelte
-- request.ts
-- uiLocale.ts
-- Portfolio Optimization
-- AbstractPluginRegistry
-- SelectFilesStep.svelte
+- CLI: Restore an Archive
+- planner/types.ts
+- ProfileTab.svelte
+- riskfolio_worker.py
+- wizardTypes.ts
 - FixFlaggedStep.svelte
-- Source: Plan D1 - Backend Batch Pipeline + Promote-Suggest
+- Decision: one risk-free rate per reader, shared by every risk page and the rate signals
 - L4Replay.svelte
-- assets/period_changes.py
+- BRIM Report Set Parsing
 - scheduler.py
-- _PlannerV2Normalizer
-- field_validator
-- Phase 07 Part 3 Closure_2: Batch 4 + BlockG test coverage (G1..G7)
-- AssetsStep.svelte
+- ExactRatio
+- Startup Checks
+- storage_limit.py
+- Transaction Modals & Batch Docs
 - DesignerLab.svelte
-- draft.svelte.ts
-- Phase 7 Part 4 Round 5: Server-Driven Type Rules + Dual-Transaction Form
+- profileTabState.ts
+- ChartSignalsSection.svelte
 - numeric.py
-- idle_monitor.py
-- v1/tools.py
-- PluginSettingsForm.svelte
-- BackupList.svelte
+- Sleep, Wake & Shutdown Budget
+- dataclasses
+- pluginSettingsForm.ts
+- FxPairAddModal.svelte
 - describe.ts
 - promptRenderer.ts
-- Source: Phase 0/09 — the feedback jobs backlog and its 16 sprints
-- measure_storage
-- AI Export component version: bump only on implementation change, at most +1 per release
-- tools/registry.py
-- FifoInputTransaction
-- DistributionDialog.svelte
-- broker_cost_efficiency.py
+- LinkShare.svelte
+- TargetsStep.svelte
+- Decision: single average-cost function
+- execution.py
+- brim_report_sets.py
+- ChartSettingsModal.svelte
+- AssetEnrichersModal.svelte
 - Lots Analysis Panel & Page Busy
-- Transaction Types (financial theory index)
-- ScheduledInvestment provider redesign — pure deterministic engine
-- CSSScraperProvider
-- dataTableLogic.ts
-- assetSetLevels.ts
-- BRIM Architecture developer page
+- FIFO Lot Analysis (doc page)
+- ToolsHub.svelte
+- Scheduled Investment Provider
+- UserRow.svelte
+- broker_cost_efficiency.py
+- Crypto.com import guide (beta)
 - lots/change_days.py
 - L4Simulation.svelte
-- FileGrid.svelte
+- fxStoreRegistry.ts
 - runtime/errors.py
-- Returns & Growth Rates
-- BRIM Report-Set Providers
-- _StatementReader
+- i18n/index.ts
+- BRIM CSV Row Parsing
+- _Row
 - Tooltip.svelte
-- export.ts
-- compatibility.ts
-- BRIM Plugin Guide
-- Asset Types overview doc
-- L2Diversification.svelte
+- formatCurrencyAmountPlain
+- aiExportMemory.ts
+- TransactionPickerModal.svelte
+- enrichers/refresh.py
+- Enrichers: Where the Profile Data Comes From (user guide)
 - SingleDatePicker.svelte
-- Portfolio Store & Data
-- Interest (asset event) doc
-- steps/ReviewStep.svelte
-- Feature Registry & Phase-6 Plans
+- createPortfolioData
+- P2P / Crowdfunding (asset type) doc
+- app/settings.ts
+- Feature Registry
 - static_site.py
-- ImageEditModal.svelte
-- BrokerImportFilesModal.svelte
+- PerformanceChart.svelte
+- txCharges.ts
 - FilesTable.svelte
-- config/email.py
-- ScalableDepositProvider
-- ContextMenu.svelte
-- color.js
-- series_steps.py
-- Backup, Restore and Moving Your Instance
-- SP-C Bugfix Chain (11 plans) — BulkModal + Suggest + WAC Preview
-- Transaction Service Architecture (developer doc)
-- OwnedProcessTree
-- broker_concentration_context.py
-- ImportBrokerMismatchModal.svelte
+- Price Charts & Formatting
+- rebalancer_report.py
+- CLI: Try a Restore on a Copy
+- ColorEditor.svelte
+- ai_export.py
+- Restore from Settings › Administration › Backup
+- F-097 — WAC (Weighted Average Cost)
+- FxStep.svelte
+- schemas/auth.py
+- instance_backup/envelope.py
+- defaultPluginCheck.ts
 - overlay.ts
-- onboardingGuide.svelte.ts
-- AssetEditor.svelte
-- ECBProvider
-- Max Drawdown (doc page)
+- onboardingGuideCatalog.ts
+- calendarReturn.ts
+- LotCustodyModal.svelte
+- getBrokerInfo
 - time
-- RestoreReportModal.svelte
+- loadComparisonData.ts
 - engine/index.ts
 - RiskLevelsPanel.svelte
-- drawdown_context.py
-- zodios-client.ts
+- onboarding_service.py
+- enricher_providers/coingecko/plugin.py
 - OnboardingOverlayHost.svelte
-- interest.py
-- portfolio/data_quality.py
-- BackupDownloadCard.svelte
-- RestoreFlowController
+- enricher_providers/yahoo_finance/plugin.py
+- Emails with a Link (LIBREFOLIO_PUBLIC_URL)
+- 🇲🇽 BANXICO — Banco de México
+- BCBProvider
 - OnboardingCoachmark.svelte
-- Source: Phase 0 — AI Export Backend Snapshot and Hard Cutover
-- Decision: Colours factored into lib/theme at pixel parity (workstream R)
-- Email Service (SMTP) developer page
-- Designer Lab (developer doc)
+- AI Export Runtime Service and Snapshot Platform
+- Decision: colours factored into lib/theme at pixel parity
+- schemas/email.py
+- lf-color-catalog/1 schema
 - AI Export (user overview)
-- failure_report.py
-- whats_new_service.py
-- Playwright probes that ignore their timeout skipped gallery shots in silence
-- import/ReviewStep.svelte
-- getRowId
-- SettingsLayout.svelte
+- ExposureTreemap.svelte
+- PluginCallUsage.svelte
+- Source: Phase 0/27 — translation round 12 (workstream M): devWiki notes, gallery probes, batches 19–42
+- Decision: Single Docker image — FastAPI serves static frontend
+- EventStoreOperations
+- outcome.py
 - pickView.ts
-- StorageBar.svelte
-- RestoreCard.svelte
-- Live Prices & Polling
+- SettingsLayout.svelte
+- Dashboard charts — shift animation
+- priceRefresh.ts
 - mergeAllTransactions
 - AssetEventPicker.svelte
-- shutdown_budget.py
+- Risk Scope, Results & Data Quality
 - F-052 — Market Data Scheduler (embedded asyncio daemon)
 - TreeSelect.svelte
-- ColorEditor.svelte
-- Developer Architecture Docs
-- Signal Plugin Guide
-- SlidingWindowLimiter
-- ChangelogModal.svelte
+- AllocationResults.svelte
+- API & Frontend Communication
+- AI Export Component Runtime
+- cooldown.py
+- updateCheck.ts
 - FxProviderSelect.svelte
 - onboarding.svelte.ts
-- createOnboardingGuide
+- CSSScraperProvider
 - BenchmarkSelect.svelte
-- txStore Pattern
+- Transaction Feature Connections
 - file_preview.py
-- SNBProvider
+- Crédit Agricole — Pairing and balances
 - SchedulerConfigModal.svelte
-- PromoteMergeModal.svelte
-- Financial Math Layer developer page
-- Developer Workflow & Tools (developer doc)
-- Borsa Italiana (provider user guide)
+- txPayloadHelpers.ts
+- Cash and Ledger Checks
+- Support LibreFolio (Contribute)
+- DistributionEditor.svelte
 - schema_export.py
 - Header.svelte
 - charts.ts
-- Phase 07 Part 4 Round 6 Plan C2 Round 2: Fix Regressions + MockFX + Auto-populate Removal
-- Frontend Component Docs
-- Settings Components (developer doc)
-- Activity
-- assetMetadataComparison.ts
+- allocationQuery.ts
+- Broker Modals
+- transactionsListCache.ts
+- AllocationFilterPanel.svelte
+- AllocationPieChart.svelte
 - LazyImage.svelte
-- ColumnVisibilityToggle.svelte
-- FX Architecture (developer doc)
-- Trend Indicators (doc)
-- 005_release_1_3_0_schema.py
+- enricherRecognition.svelte.ts
+- Syncing Rates
+- RSI - Relative Strength Index (doc)
+- sqlalchemy
 - ImageCropper.svelte
 - EditBuffer
-- Known rows quietly, unknown rows loudly
-- Credit Agricole Importer developer page
-- Technical Analysis (index)
-- Security Headers & Links
-- CLI Admin Tools: Backups
-- todayIso
-- changelog.ts
-- Plugin Registry & Pricing Docs
-- Security & Backup Docs
-- Test Runner Architecture
-- PAC Allocator (user guide)
-- FileUploader.svelte
-- Admin Configuration Docs
-- password_policy.py
-- IdleMonitor
-- series_export.py
+- Data Flow: Sync Pipeline
+- Step 4: Review (last check before saving)
+- Compound Growth benchmark
+- ProfileDetails.svelte
+- info.py
+- TXReadItem
+- Scheduled Investment Provider (scheduled_investment)
+- Secure Backups (.lfbk) (security page)
+- table/types.ts
+- Portfolio rebalancer
+- v1/assets/profile.py
+- Configuration: Accounts and Asset Search
+- Button.svelte
+- ContributionTable.svelte
+- backup_asset_events
 - post_migration/__init__.py
-- joblog.py
+- hosting_panel/metrics.py
 - pdfViewerAssets.ts
 - aiExportClient.ts
-- Broker Access Control (RBAC)
-- UI Atoms
-- Live Prices (developer doc)
-- Frontend Pages (doc)
+- Assets & Pricing (database schema)
+- File Upload & Media Components
+- SearchSelect
+- brokerStore (include_inaccessible, canEditBroker)
 - Desktop Gallery
 - container_registry.py
-- getStorageKey
-- WhatsNewModal.svelte
+- fx/runtime.py
+- schemaMapper.ts
 - PluginSettingsTab.svelte
-- responseContracts.ts
-- AssetPeriodContribution
-- Import Wizard (how-to guide)
-- AI Export Runtime Service and Snapshot Platform
-- server_errors.py
-- Intesa Sanpaolo Import Guide
-- whatsNewStore.svelte.ts
-- App & UI State (doc)
-- Interactive Chart (asset)
-- _Reader
-- collect_panel_metrics
-- aiExportClipboard.ts
-- Backups: Moving and Troubleshooting
-- validate_tags_list
-- userLimit.svelte.ts
-- smtp.py
-- BOEProvider
-- FEDProvider
-- DataTable column resize did not follow the pointer
-- ConnectionSecurityIndicator.svelte
-- pluginSettingsApi.ts
-- Beta testing 2026-08-05 — tester report and taxonomy
-- AI Export technical scope stays complete while detail owns public density
-- Problem: editing an asset event deleted and re-inserted it
-- Asset Events
-- Asset Search & Link-Finder developer page
-- Risk Engine (developer doc)
-- PeriodChangesLedger
-- Unique test identifiers convention
-- MockFXProvider
-- Cooldowns
-- apiErrorConsole.ts
-- backupJob.svelte.ts
-- AI Export drafts use short-lived session memory
-- cspNotice.ts
-- AI export prompt catalog (superseded single-purpose frontend catalog)
-- updateCheck.ts
-- createOnboardingController
-- Backend-owned versioned AI snapshots with frontend-owned safe prompt and clipboard boundary
-- DataTable pruned the saved preferences of columns absent for a moment
-- AI Export news-driver analysis separates movement evidence from causality
-- Assets (user guide)
-- PriceRefreshTracker
-- CellDateRange.svelte
-- applySearchResult
-- PasswordStrength.svelte
-- FastAPI 0.141: five behaviours that route-walking tests and error handlers must know
-- Revolut Import Guide
-- baseLanguage
-- Create & Edit Assets
-- Danske Bank importer (equity savings account report set)
-- orphan_pair_halves.py
-- DegiroBrokerProvider
-- store.ts
-- fixRowLifecycle.ts
-- SignalVolumeKind
-- Signal Density V2 (beta contract migrated in place)
-- Transactions User Guide
-- ConfirmModal
-- Diversification (portfolio theory)
-- FIFO Lot Analysis (doc)
-- designer-lab/contrast.ts
-- FxTable.svelte
-- SimulationHorizonField.svelte
-- L4WhatIf.svelte
-- bulkTodos.ts
-- Command-Line Tools
-- Performance Metrics (doc)
+- Danske Bank Importer
 - autoincrement.py
-- ManualProvider
-- End-to-End Tests (e2e)
-- resolveProviderError.ts
-- DataTablePagination.svelte
-- refreshCandidates
-- AssetSetCorrelationSection.svelte
-- Backups: Sealed Backups
-- Coverage Model
-- Brokers (user guide)
-- trade_amount.py
-- NamedCache
-- currencyGraphStore.ts
-- Period PnL (doc)
-- Adding a Currency Pair (user guide)
-- Dashboard Risk Tab (user guide)
-- api_docs.py
-- run_lock.py
-- providerComparisonQueue.ts
-- BoundaryDateModal.svelte
-- createProviderProbeState
-- RiskReturnLevel.svelte
-- Import Todo Signals
-- Dashboard (user guide)
-- Files & Uploads (user guide)
-- Dashboard Charts (user guide)
-- FX Synchronization
-- FX Providers overview
-- EventTypesFix
-- apply_cleanup
-- AssetModalIdentifiers.svelte
-- saveEdit
-- CalendarMonth.svelte
-- stylesheets.ts
-- POST /api/v1/assets/prices/current (reader + intra-day writer)
-- Every BRIMParseError carries a code
-- Portfolio Engine - Mathematical Model (doc)
-- Positions & Analysis (user guide)
-- Getting Started guide
-- 004_release_1_2_0_schema.py
-- stage_peek.py
-- connectionSecurity.ts
-- Scalable Capital Import Guide
-- Settings About tab
-- ticket_registry.py
-- .__call__
-- fetchAndCompareMetadata
-- connectionSecurityStore.ts
-- Asset Global shows no money; the guard must be a net, not a grep
-- Native-cash ledger — compute_native_cash() (financial_math/native_cash.py)
-- Test Walkthrough
-- FIFO Engine - Lot Lifecycle & Matching Model (doc)
-- Weighted Average Cost (WAC) (doc)
-- Installation with Docker (User)
-- Transaction Form (user guide)
-- 003_scheduler_timezone.py
+- BRIM — Broker Report Import Module (supported brokers)
+- ExactDecimalInput.svelte
+- response_validation.py
+- GlobalSettingsTab.svelte
+- RBIProvider
+- The Planner Pipeline
+- SARBProvider
+- AssetMergeModal.svelte
+- _workbook.py
+- aiExportClipboard.ts
+- Phase 07 Part 3: API Consolidation + Transfer Semantics + Currency Simplification
+- TXReadItem
+- BNRProvider
+- smtp.py
+- store.py
+- sync_claims.py
+- orphan_pair_halves.py
+- NBPProvider
+- pluginSettingsApi.ts
+- ref_zod
+- FxRateResolver
+- createRowTouch
+- AllocationTable.svelte
+- Asset Search & Link-Finder (developer page)
+- CachePanel.svelte
+- periodChanges.ts
+- ledger_totals.py
+- bulkDisplay.ts
+- timeSeriesAggregation.ts
+- apiErrorConsole.ts
+- pages.py
+- backupApi.ts
+- brim_parse_pool.py
+- parse_file
+- Security tab: configuration findings (errors, warnings, information)
+- createOnboardingController
+- catalogue.py
+- Rewards, FIFO & Lots Docs
+- portfolio_income.py
+- Create & Edit Assets (user guide)
+- PriceRefreshTracker
+- pressable
+- CBKProvider
+- instanceConfig.svelte.ts
+- FastAPI 0.141: five behaviours route-walking tests and error handlers must know
+- Freetrade importer (Beta, UK CSV)
+- CBNProvider
+- Asset Data Editor
+- Linked charge (Fee/Tax linked to its operation)
+- CNBProvider
+- Portfolio Growth Chart
+- TRMProvider
+- fixRowLifecycle.ts
+- RevolutBrokerProvider
+- Transaction Service & Batch Pipeline
+- BackupList.svelte
+- totals.py
+- lotDataQualityHelpers.ts
+- PAC Planner Portfolio Source
+- start_panel_backup
+- allocation_view.py
+- BOCProvider
+- Diversification (portfolio theory)
+- Source: documentation and its style in 1.4 (projects 84, 88, F-3)
+- BOIProvider
+- ProviderAssignmentSection.svelte
 - FixContext
-- ._proxy_to_logger
-- average_cost_lines.py
-- KPI Cards (user guide)
-- validation_errors.py
-- Settings
-- _build_in_subprocess
-- importNotices.ts
-- yaml.ts
-- onboardingRouteSettlement.ts
-- Lint Gates & Code Policy
+- Danske Bank Plugin & Report Sets
+- PluginNotConfiguredModal.svelte
+- bulkTodos.ts
+- TornadoChart.svelte
+- AbstractPluginRegistry
+- growthChartData.ts
+- BCRPProvider
+- Performance Metrics (doc)
+- CBCProvider
+- ManualProvider
+- NorgesBankProvider
+- riskPanelController.svelte.ts
+- LotsAnalysisPanel
+- SectorSearchSelect.svelte
+- instanceBlockState.ts
+- RebalancerAllocationTable.svelte
+- CreditAgricoleBrokerProvider
+- Planner: one score objective for both Tools
+- refreshCandidates
+- AssetSetComparisonLevels.svelte
+- CheckHelp.svelte
+- 🇮🇹 BDI — Banca d'Italia
+- InvestEngineBrokerProvider
+- DataTableToolbar.svelte
+- Declaring Plugin Settings (guide page)
+- Assets Page (user guide)
+- price_marks.py
+- cache.py
+- 🦎 CoinGecko Provider (`coingecko`)
+- currencyGraph.ts
+- pageBusy.svelte.ts
+- Price Resolver: single valuation-mark source (developer page)
+- MockCountProvider
+- positionsSeriesController.ts
+- EtoroBrokerProvider
+- Documentation Checks and Gallery
+- portfolioStore.svelte.ts
+- MeasurePanel.svelte
+- Source: Plan C3 - PendingOp Refactor (DraftRow -> PendingOp tagged union)
+- RequestIdMiddleware
+- GenericCSVBrokerProvider
+- TabBar.svelte
+- allocationLabels.ts
+- stepSeries.ts
+- responsiveXAxis.ts
+- RiskReturnLevel.svelte
+- importPairs.ts
+- _Reader
+- Decision: one standard button for the whole app
+- scatterChartHelpers.ts
+- responseContracts.ts
+- FxTable.svelte
+- FXRateLimitedError (HTTP 429 with Retry-After)
+- Frequently Asked Questions (FAQ)
+- Swiss National Bank (SNB) FX provider
+- onchange
+- retention.py
+- PluginSettingsModal.svelte
+- assetPayload.ts
+- 🗺️ Using the planner
+- .parse
+- spawn_worker.py
+- SelectionPanel.svelte
+- Modals
+- Frontend session caches (1.4): shared mechanics and map of who keeps what
+- L4Rates.svelte
 - Price Resolution (doc)
+- SocialShareModal.svelte
+- JS Coverage Collection
+- Simulation and Optimization Workers
+- stage_peek.py
+- Asset Types (financial theory page)
+- TradeRepublicBrokerProvider
+- Buttons (component family page)
+- password_policy.py
+- L2Diversification.svelte
+- confirm-email-change/+page.svelte
+- About tab
+- ToolDiagnosticsPanel.svelte
+- _target_reference
+- Each plugin a folder with its own translations; i18n catalogues split by subsystem
+- Asset Modal & Metadata Compare
+- TransactionCompareModal.svelte
+- YieldOnCostCell.svelte
+- utcMs
+- ._discover_modules
+- labelShrink.ts
+- calculate() (one call of the engine)
+- CSP collector (cspViolations fixture)
+- addDays
+- Where Live Prices Are Polled
+- Installation with Docker (user)
+- 16 test categories (7 backend, 9 frontend)
+- 003_scheduler_timezone.py
+- Global Settings (admin guide)
+- ._proxy_to_logger
+- backupJob.svelte.ts
+- F-047 — Transaction List Page
+- Source: the broker imports of release 1.4 (BRIM plugins)
+- ChangelogModal.svelte
+- 🇨🇦 BOC — Bank of Canada
+- dashboardViewStore.ts
+- SwissquoteBrokerProvider
+- DataTable Component page
+- Settings
+- market_calendar.py
+- FinecoBrokerProvider
+- yaml.ts
+- SimpleSelect.svelte
+- onboardingRouteSettlement.ts
+- RestoreFlowController
+- SemiDonutChart.svelte
+- UI Atoms
+- Styling & Design System (developer docs)
 - Plugin Settings tab
-- PreviewCache
-- mask_query_credentials
-- providerImpact.ts
+- Developer Workflow & Admin Users Docs
+- FAInterestRatePeriod
+- Account Link Pages
+- Lint Gates & Code Policy
+- WorkspaceIntent pattern
+- attachOverflowMarquee
+- Settings page runtime (settings/[...path]/+page.svelte)
+- rebuildAndEmit
+- Datapoint Editor Components
+- currencyGraph.scaleFixture.ts
 - assets/[id]/+page.ts
 - F-008 i18n System EN/IT/FR/ES
-- Deposited Capital, Total PnL and Cash Pools (doc)
-- Profile tab
-- Frontend Tests Overview (Playwright)
-- Connection Security (user guide)
-- API Endpoint Tests (api)
-- attachOverflowMarquee
-- imageErrorFallback.ts
+- Transaction Form
+- growthLadderAxis.ts
+- Money primitives (formatCurrencyAmountPlain/Html)
+- Generic CSV Provider (broker_generic_csv)
+- SettingSpec
+- RestoreReportModal.svelte
+- growthChartSeries.ts
+- Phase 07 Part 4 Round 6 Plan C2: Bugfix + Pair Desc/Tags Validation + Test Coverage
+- Enricher contract (guide page)
+- validation_errors.py
+- linked-charges-child-to-parent.md
+- optionFilter.ts
+- Plugin Settings (overview page)
+- PostMigrationFix
+- PluginDiscoveryError
+- BaseModel
+- 🇿🇦 SARB — South African Reserve Bank
+- assetTypes.ts
+- price_sampling.py
+- ToolHost.svelte
 - chunkReload.ts
-- Image Crop Tool
-- legendTooltipHtml
-- FX Signals Panel
-- User Preferences tab
-- currencyChangeErrors.ts
-- getCachedFxProviders
+- portfolio/wac.py
+- CheetahGridInstance
+- ReportSetCard.svelte
+- Responsive date axis
+- The span as a detector
+- Files & Uploads page
+- Run cache and campaign semantics (--fresh-run, --resume, third state)
+- startActivePolling
+- ErasableNumberCell.svelte
 - Problem: AI export used ticker/ISIN as primary asset label instead of name
+- getRouteWarnings
+- Tool plugin contract (guide page)
+- PortfolioData
+- uiPreferences.ts
+- ECharts gotchas met by the Dashboard charts
 - brokers/[id]/+page.ts
-- emitSelection
-- matchesSearch
+- scan-colors.mjs colour scanner
+- Database Schema
+- Readiness, caching, groups and call limits (guide page)
+- Coverage Model
+- check_duplicates
+- financial_math/yield_on_cost.py
+- ContextMenu.svelte
+- PositionsReturnChart.svelte
+- Onboarding: the Contextual Import Guide
 - (app)/+layout.ts
-- maskFormattedNumber
-- ExactDecimalInput
-- assetSimilarity.ts (compareAssets)
+- FX Providers (user guide index)
+- AssetTable.svelte
+- FAEventUpsert
+- AllocationPanel.svelte
+- auth.ts
+- GapFixStep.svelte
+- get_setting_value
 - ssr
 - prerender
-- Prettier compatibility: admonition empty-line rule
-- chartFont.ts (CHART_FONT_FAMILY, CHART_INIT_THEME)
-- isLocalHost
-- string
-- boolean
-- number
-- string
+- Aphra Customisations
+- BRIM Providers List
+- 🇬🇭 BOG — Bank of Ghana
+- EmphasisText.svelte
+- Server Startup & Lifespan
+- IdentifierPrimaryChooser (elect the leading identifier)
+- ._switched_off
+- <img src="https://www.banxico.org.mx/favicon.ico" alt=""> Banco de México (BANXICO)
+- <img src="https://ecos.bok.or.kr/favicon.ico" alt="" width="32"> Bank of Korea (BOK)
+- <img src="https://bank.gov.ua/frontend/icon/favicon-32x32.png" alt=""> National Bank of Ukraine (NBU)
 - imageSrc
-- boolean
+- PAC allocator overview page
 - brokerId
-- AssetEventPicker re-read via registerPortfolioMutationListener
+- importNotices.ts
+- Database models
+- LinkedStackedBar.svelte
+- BRIM Plugin Guide
+- Remotion Video Promo
+- Source: Phase 0/25 — Workstream K: asset taxonomy and selects, then 15 follow-up lots
+- lineShape.ts
+- Decision: FX route search, shortest routes plus next length, in a Web Worker, 200 per group
+- portfolioTransactions.svelte.ts
+- SchedulerLogModal.svelte
+- BRIM Settings
+- 🇨🇿 CNB — Czech National Bank
+- compute_gap_fix
+- PDF preview is a viewer only, with local engine and fonts
+- guideAnchors.svelte.ts
+- seed_runs.py
+- <img src="https://www.bcb.gov.br/favicon.ico" alt=""> Banco Central do Brasil (BCB)
+- <img src="https://www.bcra.gob.ar/wp-content/uploads/cropped-favicon-bcra-192x192.png" alt="" width="32"> Banco Central de la República Argentina (BCRA)
+- <img src="https://estadisticas.bcrp.gob.pe/favicon.ico" alt="" width="32"> Banco Central de Reserva del Perú (BCRP)
+- DataEditor.svelte
+- <img src="https://www.bnr.ro/favicon.ico" alt="" width="32"> National Bank of Romania (BNR)
+- <img src="https://www.bankofcanada.ca/wp-content/themes/ews-build-2024/img/favicon/favicon-32x32.png" alt=""> Bank of Canada (BOC)
+- <img src="https://www.bog.gov.gh/wp-content/uploads/2020/08/logo-150x150.png" alt="" width="32"> Bank of Ghana (BOG)
+- <img src="https://www.boi.org.il/favicon.ico" alt="" width="32"> Bank of Israel (BOI)
+- <img src="https://cpx.cbc.gov.tw/favicon.ico" alt="" width="32"> Central Bank of the Republic of China (Taiwan) (CBC)
+- <img src="https://www.centralbank.go.ke/wp-content/uploads/2016/09/NewLogoCBK-150x150.png" alt="" width="32"> Central Bank of Kenya (CBK)
+- <img src="https://www.cbn.gov.ng/favicon.ico" alt="" width="32"> Central Bank of Nigeria (CBN)
+- <img src="https://www.cnb.cz/export/system/modules/org.opencms.apollo/resources/img/favicon_120.png" alt="" width="32"> Czech National Bank (CNB)
+- <img src="https://nbp.pl/favicon.ico" alt="" width="32"> Narodowy Bank Polski (NBP)
+- <img src="https://www.norges-bank.no/Static/Favicons/favicon-32x32.png" alt=""> Norges Bank (NORGES)
+- <img src="https://www.rbi.org.in/favicon.ico" alt="" width="32"> Reserve Bank of India (RBI)
+- <img src="https://www.resbank.co.za/favicon.ico" alt="" width="32"> South African Reserve Bank (SARB)
+- <img src="https://www.superfinanciera.gov.co/info/superfinancierav8/web/portal/img/favicon.png" alt="" width="32"> TRM Colombia (TRM)
+- SignalVisualLegend.svelte
+- EventCreateMiniModal.svelte
+- api/index.ts
+- DateRangePicker (presets, fill presets)
+- KpiDivergingFlowBar.svelte
+- 🇮🇳 RBI — Reserve Bank of India
+- Front-Utility Tests walkthrough
+- RiskCardGrid.svelte
+- 🇧🇷 BCB — Banco Central do Brasil
+- Decision: one rule for FX gaps (CP-11)
+- assetSearchSections.ts
+- [...path]/+page.svelte
+- ToolAboutPanel.svelte
+- EventReconciliationCreateModal.svelte
+- connectionSecurity.ts
+- Decision: enricher reads, Realign, Sync and join
+- 🇷🇴 BNR — National Bank of Romania
+- AI Export Components & Datasets
+- Registry Pattern and Plugin System
+- CsvEditor.svelte
+- Users API & Registration
+- Accounts, Tokens & Bootstrap Admin
+- DataImportModal.svelte
+- ExactQuantityInput.svelte
+- FileUploader.svelte
+- saveAll
+- sync_pairs_bulk
+- SearchSelect.svelte
+- BRIM Sample Reports README
+- reviewDefaultPluginMismatches
+- Provider Calls (developer page)
+- FX Architecture
+- startPriorityResize
+- Risk engine workers: advanced tuning
+- What the enricher core does (guide page)
+- Cache Registry & Admin Endpoints
+- secret_masking.py
+- Risk API and Localization
+- broker
+- broker
+- label
+- positionsRolling.ts
+- portfolioMutation.ts
+- Broker as top-level container for transactions
+- openRegistrationNoticeFor() (pure notice builder)
+- scripts/i18n_catalog.py (catalogue generator)
+- Toolbar & Responsive Layout
+- Trading212BrokerProvider
+- BackupCleanupPanel.svelte
+- ._selection_reads_brokers
+- API Reference (index)
+- build_data_quality_report
+- App & UI State (doc)
+- restart.py
+- CryptoComBrokerProvider
+- identifier_shape.py
+- AboutTab.svelte
+- Multi-report plugins (report sets) (guide page)
+- Signal Plugin Guide (index)
+- ./dev.py test services provider-errors suite
+- Frontend Pages (doc)
+- chartSignalContract.ts
+- Broker Roles and Rules
+- BRIMDuplicateLevel
+- DisnatBrokerProvider
+- identifier.py
+- ConnectionSecurityIndicator.svelte
+- EditBuffer pattern (DataRow status tracking)
+- designer-lab/contrast.ts
+- BrokerForm.svelte
+- StorageBar.svelte
+- Accepted is not arrived (silent no-op option)
+- stepValue
+- Frontend Components overview
+- Shared State: Whoever Commits, Cleans Up
+- list_plugins
+- RabobankBrokerProvider
+- geographyMapHelpers.ts
+- writeTextToClipboard
+- ProviderComparisonModal.svelte
+- positionsSeries.ts
+- Most complex params_schema: interest schedule, face value, late interest
+- Storage Models (developer page)
+- Returns and Price Changes
+- ._read_file_head
+- providerHelpers.ts
+- brokerOperatingProfile.ts
+- Exposing Securely (Tailscale)
+- ComponentProps
+- Talking to the import wizard (BRIM guide page)
+- Current Quotes and Today's OHLC (developer page)
+- Sampled Price Series (price query sampling)
+- BRIM Plugin notes
+- SNB — Swiss National Bank FX provider
+- instanceNotices registry (show/hide/dismiss/clear)
+- writeRefusal.ts
+- createChartMemory
+- BRIM Workflow
+- Live prices and price refresh: how it is tested
+- svelte-i18n
+- Consolidated Passes
+- saveAll
+- holding_window.py
+- dateRangeStore.svelte.ts
+- UserLimitChoicePage.svelte
+- eventSaveError.ts
+- Data Directory on Disk
+- Dashboard Risk tab (frontend)
+- AiExportExportScope
+- geo.py
+- isUnclaimedSetting
+- getCurrencyGraph
+- Image Crop Tool
+- BRIMFileInfo
+- enricher_providers/justetf/plugin.py
+- bulkBatches.ts
+- SelectOption
+- BrokerModal.svelte
+- ensure_json_safe
+- L4WhatIf.svelte
+- resolveFormItems.ts
+- filterState.ts
+- Effective base currency chain (user setting, global default, EUR)
+- Sync rates (sync_fx_pair, sync_stale_fx)
+- portfolioMutation signal bus (mutation / refresh / prices)
+- Shared Test Backend
+- Returns & Growth Rates
+- Linked Charges in the Form (user guide)
+- AssetNotFoundError
+- PortfolioBannerActions
+- tools/registry.ts
+- TransactionActionModal.svelte
+- fxCreationSync.ts
+- Async I/O Rule (Event Loop Safety)
+- Storing Rates
+- New onboarding guide checklist (10 steps)
+- DeblockBrokerProvider
+- allocationRings.ts
+- SelectPopover.svelte
+- ButtonLab.svelte
+- Column Types: Decimals, Timestamps, Enums
+- undoAll
+- Designer Lab (doc index)
+- riskTypes.ts
+- conversion.py
+- BoundaryDateModal.svelte
+- CellDateRange.svelte
+- ReducedPriceCache
+- storageLimit.ts
+- Asset Pricing & Metadata Architecture (developer page)
+- _frame_text
+- Configuration Checks (security page)
+- displayDate
+- 🇵🇱 NBP — Narodowy Bank Polski
+- Feedback & Notifications
+- Security tab
+- categoryLabels
+- isLockedByEnv
+- isUiPreferenceField
+- HelpMenu.svelte
+- CalendarMonth.svelte
+- BRIMProviderRegistry
+- FileGrid.svelte
+- createLazyReportRetry
+- contracts.ts
+- importChargeNames.ts
+- toastStore.svelte.ts
+- workerPool.ts
+- priceProcessingPool.ts
+- Copies off the Server
+- Data Flow: Price Query (developer page)
+- 🇺🇦 NBU — National Bank of Ukraine
+- FXProviderRegistry
+- First-party plugin folder layout (<family>/<name>/plugin.py, PLUGIN_MODULE_NAME)
+- LIBREFOLIO_DEFAULT_LANGUAGE
+- 🇦🇷 BCRA — Banco Central de la República Argentina
+- DataQualityBanner Component (doc index)
+- Inventory and Isolation Classes
+- 004_release_1_2_0_schema.py
+- model_validator
+- BaseDistribution
+- AccountDeletionDialog.test.ts (ADEL)
+- CompactDurationBadge.svelte
+- handleFieldKeydown
+- AllocationMatrix.svelte
+- Yahoo Finance provider (yfinance)
+- Email Service (SMTP)
+- Developer Manual (index)
+- Chart settings and axis scales
+- Risk Lab: sections
+- Account deletion and account errors
+- GlobalSettingsTab (admin only)
+- virtual:lf-testid-index (test id indexing, recordPrefix)
+- Scheduler, Executor and --workers
+- TRANSFER pair: same asset, exactly opposite Decimal quantities
+- Problem: stale VERSION file shadows git describe
+- AssetModalIdentifiers.svelte
+- assetDetailLive.svelte.ts
+- livePriceService.ts
+- tools/client.ts
+- messageFigures.ts
+- Tool isolated execution (guide page)
+- Financial Math Layer
+- BrokerFilterSelect.svelte
+- echartsTreemapZoomGuard.ts
+- loadChartData
+- createTransactionsWriter
+- eventTypes.ts
+- Decision: generic DataEditor component set
+- Risk Lab: selection and requests
+- ./dev.py i18n audit (formats, --duplicates, exit status)
+- monthOrder
+- Brokers & Transactions (schema)
+- 🇹🇼 CBC — Central Bank of the Republic of China (Taiwan)
+- ExactEvaluatorError
+- addDays
+- scheduleSerialization.ts
+- unifiedLotsTableHelpers.ts
+- BRIM Plugin Registration (guide page)
+- priceRefresh.observe
+- measureAndFill
+- assetDetailFxRequirements.ts
+- storageBar.ts
+- Props
+- An absence sentinel wearing a datum's clothes
+- tabUrl.ts
+- LinkShare panel
+- TargetSampleLoader
+- staleFxIssue.ts
+- settingsPaths.ts
+- observeToolAccount
+- Preferences tab
+- NoInputEchoRoute
+- check_enricher_codes
+- closeCalendar
+- dropdownPosition.ts
+- Email Rate Limits (developer page)
+- priceRefresh.ts (Updating prices… notice)
+- schedulerRetry.ts
+- countedQueue.ts
+- loadAssetEditData
+- headerScroll.ts
+- emailCase.ts
+- welcome.ts
+- TweenedCell.svelte
+- Contextual guides (doc)
+- DataEditor table editor (FxDataEditorSection, AssetDataEditorSection)
+- bulkBatches.ts (planBulkBatches, sendBulkBatches, 800k item-day budget)
+- Server-side validation (/transactions/validate, AUTO_VALIDATE_THRESHOLD)
+- Discontinued ECB currencies keep past rates (BGN, HRK, RUB)
+- Open: API update of one TRANSFER leg's quantity not checked
+- NegativeCash
+- Adding or changing a guide (doc)
+- Deferred popups (doc)
+- From login to the first guide (doc)
+- Settings page (/settings/[...path], Administration group)
 
 ## God Nodes (most connected - your core abstractions)
-1. `StrictModel` - 492 edges
-2. `Currency` - 365 edges
-3. `User` - 281 edges
-4. `TransactionType` - 183 edges
-5. `Transaction` - 183 edges
-6. `escapeHtml()` - 176 edges
-7. `BuildContext` - 161 edges
-8. `BRIMProvider` - 154 edges
-9. `ExactRatio` - 145 edges
-10. `SignalExecutionContext` - 144 edges
+1. `StrictModel` - 576 edges
+2. `Currency` - 394 edges
+3. `User` - 298 edges
+4. `ExactRatio` - 229 edges
+5. `Transaction` - 210 edges
+6. `ExactPlannerScenario` - 204 edges
+7. `TransactionType` - 200 edges
+8. `BuildContext` - 172 edges
+9. `BRIMProvider` - 165 edges
+10. `register_provider()` - 156 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Backend signal runs (J-21)` --references--> `quote_day_points()`  [AMBIGUOUS]
-  LibreFolio_devWiki/wiki/concepts/absence-sentinel-vs-nullable-type.md → backend/app/services/signals/series.py
-- `ResolvedOp` --references--> `resolveOps()`  [AMBIGUOUS]
-  LibreFolio_devWiki/wiki/concepts/centralized-tx-payload.md → frontend/src/lib/features/transactions/bulk/TransactionBulkModal.svelte
-- `parse_pipfile() (quoted-name regex fix)` --references--> `parse_pipfile()`  [EXTRACTED]
-  LibreFolio_devWiki/wiki/problems/docker-system-info-missing-deps.md → backend/app/api/v1/system/info.py
-- `get_frontend_deps()` --references--> `get_frontend_deps()`  [EXTRACTED]
-  LibreFolio_devWiki/wiki/problems/docker-system-info-missing-deps.md → backend/app/api/v1/system/info.py
-- `Lane guards (configure_test_runtime, validate_test_data_dir, --force ownership)` --references--> `validate_test_data_dir()`  [EXTRACTED]
-  LibreFolio_devWiki/wiki/concepts/runtime-lanes.md → backend/app/config/__init__.py
+- `registerPortfolioMutationListener()` --semantically_similar_to--> `import.meta.hot.data handover of unsubscribe`  [INFERRED] [semantically similar]
+  frontend/src/lib/stores/portfolio/portfolioMutation.ts → LibreFolio_devWiki/wiki/problems/vite-hmr-dispose-only-on-the-accepted-module.md
+- `Transfer halves left without their other half become adjustments` --semantically_similar_to--> `convert_lone_giving_legs_at_startup()`  [INFERRED] [semantically similar]
+  mkdocs_src/docs/admin/users/delete.en.md → backend/app/services/transactions/lone_transfer_legs.py
+- `Plugin detection via can_parse and cannot_parse_reason` --references--> `BRIMProvider`  [INFERRED]
+  LibreFolio_devWiki/wiki/features/F-013.md → backend/app/services/brim/brim_provider.py
+- `📋 The catalogue rule` --references--> `FXServiceError`  [INFERRED]
+  mkdocs_src/docs/developer/backend/fx/providers/bdi.md → backend/app/services/fx/base.py
+- `📋 The catalogue rule` --references--> `FXServiceError`  [INFERRED]
+  mkdocs_src/docs/developer/backend/fx/providers/boc.md → backend/app/services/fx/base.py
 
 ## Import Cycles
-- 2-file cycle: `frontend/src/lib/features/email/SendLinkByEmail.svelte -> frontend/src/lib/features/settings/users/linkShareActions.ts -> frontend/src/lib/features/email/SendLinkByEmail.svelte`
-- 2-file cycle: `frontend/src/lib/features/changelog/changelog.ts -> frontend/src/lib/features/changelog/changelogSources.ts -> frontend/src/lib/features/changelog/changelog.ts`
-- 2-file cycle: `frontend/src/lib/utils/files/storageLimit.ts -> frontend/src/lib/utils/files/upload.ts -> frontend/src/lib/utils/files/storageLimit.ts`
-- 2-file cycle: `frontend/src/lib/components/ui/select/CountrySearchSelect.svelte -> frontend/src/lib/components/ui/select/index.ts -> frontend/src/lib/components/ui/select/CountrySearchSelect.svelte`
-- 2-file cycle: `frontend/src/lib/components/ui/select/BrokerSearchSelect.svelte -> frontend/src/lib/components/ui/select/index.ts -> frontend/src/lib/components/ui/select/BrokerSearchSelect.svelte`
-- 2-file cycle: `frontend/src/lib/components/ui/select/CurrencySearchSelect.svelte -> frontend/src/lib/components/ui/select/index.ts -> frontend/src/lib/components/ui/select/CurrencySearchSelect.svelte`
-- 2-file cycle: `frontend/src/lib/components/ui/select/ImportPluginSelect.svelte -> frontend/src/lib/components/ui/select/index.ts -> frontend/src/lib/components/ui/select/ImportPluginSelect.svelte`
-- 2-file cycle: `backend/app/services/platform/security_headers.py -> backend/app/services/platform/static_site.py -> backend/app/services/platform/security_headers.py`
 - 2-file cycle: `backend/app/api/v1/backup/__init__.py -> backend/app/api/v1/backup/instance.py -> backend/app/api/v1/backup/__init__.py`
 - 2-file cycle: `backend/app/api/v1/backup/__init__.py -> backend/app/api/v1/backup/panel.py -> backend/app/api/v1/backup/__init__.py`
-- 2-file cycle: `backend/app/services/platform/instance_backup/jobs.py -> backend/app/services/platform/instance_backup/retention.py -> backend/app/services/platform/instance_backup/jobs.py`
-- 2-file cycle: `backend/app/config/__init__.py -> backend/app/db/session.py -> backend/app/config/__init__.py`
+- 2-file cycle: `backend/app/services/plugin_settings/groups/__init__.py -> backend/app/services/plugin_settings/groups/coingecko.py -> backend/app/services/plugin_settings/groups/__init__.py`
+- 2-file cycle: `backend/app/services/plugin_settings/groups/__init__.py -> backend/app/services/plugin_settings/groups/mock.py -> backend/app/services/plugin_settings/groups/__init__.py`
+- 2-file cycle: `backend/app/services/platform/security_headers.py -> backend/app/services/platform/static_site.py -> backend/app/services/platform/security_headers.py`
+- 2-file cycle: `frontend/src/lib/components/ui/button/Button.svelte -> frontend/src/lib/components/ui/button/buttonClasses.ts -> frontend/src/lib/components/ui/button/Button.svelte`
+- 2-file cycle: `frontend/src/lib/components/ui/button/Button.svelte -> frontend/src/lib/components/ui/button/pressable.svelte.ts -> frontend/src/lib/components/ui/button/Button.svelte`
+- 2-file cycle: `frontend/src/lib/features/risk/RiskReturnLevel.svelte -> frontend/src/lib/features/risk/headerFonts.svelte.ts -> frontend/src/lib/features/risk/RiskReturnLevel.svelte`
+- 2-file cycle: `frontend/src/lib/components/ui/select/CurrencySearchSelect.svelte -> frontend/src/lib/components/ui/select/index.ts -> frontend/src/lib/components/ui/select/CurrencySearchSelect.svelte`
+- 2-file cycle: `frontend/src/lib/components/ui/feedback/DataQualityBanner.svelte -> frontend/src/lib/components/ui/feedback/DataQualityIssueActions.svelte -> frontend/src/lib/components/ui/feedback/DataQualityBanner.svelte`
+- 2-file cycle: `frontend/src/lib/components/ui/select/BrokerSearchSelect.svelte -> frontend/src/lib/components/ui/select/index.ts -> frontend/src/lib/components/ui/select/BrokerSearchSelect.svelte`
+- 2-file cycle: `frontend/src/lib/components/ui/select/CountrySearchSelect.svelte -> frontend/src/lib/components/ui/select/index.ts -> frontend/src/lib/components/ui/select/CountrySearchSelect.svelte`
+- 2-file cycle: `frontend/src/lib/components/ui/select/ImportPluginSelect.svelte -> frontend/src/lib/components/ui/select/index.ts -> frontend/src/lib/components/ui/select/ImportPluginSelect.svelte`
+- 2-file cycle: `frontend/src/lib/features/changelog/changelog.ts -> frontend/src/lib/features/changelog/changelogSources.ts -> frontend/src/lib/features/changelog/changelog.ts`
 
 ## Hyperedges (group relationships)
-- **N78-1: outgoing ADJUSTMENT has no value across engines and batch** — mkdocs_src_docs_developer_backend_transactions_fifo_lot_engine_adjustment_out_no_value, mkdocs_src_docs_developer_backend_transactions_split_promote_transfer_giving_leg, mkdocs_src_docs_developer_backend_transactions_service_delete_by_broker, mkdocs_src_docs_developer_backend_transactions_wac_portfolio_engine_wac, mkdocs_src_docs_developer_backend_transactions_service_costbasisnotallowed, mkdocs_src_docs_developer_backend_transactions_price_resolver_adjustment_never_price [EXTRACTED 1.00]
-- **AGC scale-free normalisation (NATR, PPO)** — mkdocs_src_docs_financial_theory_technical_analysis_indicators_natr_en_automatic_gain_control, mkdocs_src_docs_financial_theory_technical_analysis_indicators_natr_en_natr, mkdocs_src_docs_financial_theory_technical_analysis_indicators_ppo_en_ppo, mkdocs_src_docs_financial_theory_technical_analysis_indicators_ppo_en_gain_normalised_band_pass [EXTRACTED 1.00]
-- **AI Export architecture decision family** — librefolio_devwiki_wiki_decisions_ai_export_versioned_snapshot_boundary_ai_export_versioned_snapshot_boundary, librefolio_devwiki_wiki_decisions_ai_export_contextual_ui_memory_ai_export_contextual_ui_memory, librefolio_devwiki_wiki_decisions_ai_export_technical_series_and_density_contract_ai_export_technical_density_contract, librefolio_devwiki_wiki_decisions_ai_export_version_bump_once_per_release_ai_export_version_bump_rule, librefolio_devwiki_wiki_decisions_ai_export_news_driver_analysis_ai_export_news_driver_analysis, librefolio_devwiki_wiki_decisions_ai_export_prompt_catalog_ai_export_prompt_catalog [EXTRACTED 1.00]
-- **AI Export entry points per page (Dashboard, Broker, Asset, FX)** — mkdocs_src_docs_user_ai_export_index_en, mkdocs_src_docs_user_ai_export_portfolio_en, mkdocs_src_docs_user_ai_export_broker_en, mkdocs_src_docs_user_ai_export_asset_en, mkdocs_src_docs_user_ai_export_fx_en [EXTRACTED 1.00]
-- **AI Export runtime pipeline (spec -> context -> composer -> renderer)** — mkdocs_src_docs_developer_architecture_patterns_ai_export_composition_componentspec, mkdocs_src_docs_developer_architecture_patterns_ai_export_composition_datasetspec, mkdocs_src_docs_developer_architecture_patterns_ai_export_composition_analysisspec, mkdocs_src_docs_developer_architecture_patterns_ai_export_composition_buildcontext, mkdocs_src_docs_developer_architecture_patterns_ai_export_composition_composer_ordering, mkdocs_src_docs_developer_architecture_patterns_ai_export_composition_snapshot_data_tables [EXTRACTED 1.00]
-- **/api/v1 router guard chain (block, awaiting restore, restore interrupted)** — mkdocs_src_docs_developer_architecture_security_instance_block, mkdocs_src_docs_developer_architecture_security_awaiting_restore, mkdocs_src_docs_developer_architecture_security_restore_interrupted, mkdocs_src_docs_developer_architecture_security_owner_assignment_guard [EXTRACTED 1.00]
-- **Asset currency change flow (409 / Policy D / N68 / backup snapshot)** — librefolio_devwiki_wiki_decisions_price_currency_hard_reject_http_409_currency_change_blocked, librefolio_devwiki_wiki_decisions_policy_d_currency_wipe_policy_d_destructive_symmetric_wipe, librefolio_devwiki_wiki_decisions_policy_d_currency_wipe_n68_split_preserving_currency_change, librefolio_devwiki_wiki_decisions_policy_d_currency_wipe_pre_confirm_backup_endpoints, librefolio_devwiki_wiki_decisions_policy_d_currency_wipe_assetcurrencychangemodal, librefolio_devwiki_wiki_decisions_policy_d_currency_wipe_wipe_market_data_for_currency_change [EXTRACTED 1.00]
-- **Asset detail Overview panels around the interactive chart** — mkdocs_src_docs_user_assets_detail_index_en, mkdocs_src_docs_user_assets_detail_signals_en, mkdocs_src_docs_user_assets_detail_chart_en, mkdocs_src_docs_user_assets_detail_data_editor_en, mkdocs_src_docs_user_assets_detail_measures_en, mkdocs_src_docs_user_assets_detail_classification_en, mkdocs_src_docs_user_assets_detail_events_en [EXTRACTED 1.00]
-- **Asset event ↔ transaction link with Policy D null-on-wipe** — librefolio_devwiki_wiki_features_f_031_asset_events_dividend_split_interest, librefolio_devwiki_wiki_features_f_046_transaction_model_bulk_api, librefolio_devwiki_wiki_features_f_051_transaction_assetevent_link, librefolio_devwiki_wiki_decisions_policy_d_currency_wipe [EXTRACTED 1.00]
-- **Asset provider registry → assignment → sync → price history chain** — librefolio_devwiki_wiki_features_f_025_asset_provider_registry, librefolio_devwiki_wiki_features_f_026_asset_provider_assignment_dynamic_params, librefolio_devwiki_wiki_features_f_027_asset_data_sync, librefolio_devwiki_wiki_features_f_030_asset_price_history_ohlcv, librefolio_devwiki_wiki_features_f_029_asset_metadata_refresh [EXTRACTED 1.00]
-- **Backend indicator signal plugins (EMA, RSI, MACD, Bollinger)** — librefolio_devwiki_wiki_features_f_038_ema_signal, librefolio_devwiki_wiki_features_f_039_rsi_signal, librefolio_devwiki_wiki_features_f_040_macd_signal, librefolio_devwiki_wiki_features_f_041_bollinger_bands_signal, librefolio_devwiki_wiki_decisions_signal_backend_plugin_architecture, librefolio_devwiki_wiki_features_f_037_signal_library_framework [EXTRACTED 1.00]
+- **Account changes decided under SQLite write lock** — mkdocs_src_docs_developer_architecture_access_control_admin_api_refreshed_under_lock, mkdocs_src_docs_developer_architecture_access_control_admin_api_update_user_status, mkdocs_src_docs_developer_architecture_access_control_account_deletion_admin_deletion, mkdocs_src_docs_developer_architecture_access_control_account_deletion_own_deletion [EXTRACTED 1.00]
+- **Account link page inspection flow** — mkdocs_src_docs_developer_frontend_components_features_auth_modules_takelinktoken, mkdocs_src_docs_developer_frontend_components_features_auth_modules_inspectlinktoken, mkdocs_src_docs_developer_frontend_components_features_auth_link_cards_linkstatuscard, mkdocs_src_docs_developer_frontend_components_features_auth_sign_in_cards_registercard, mkdocs_src_docs_developer_frontend_components_features_auth_link_cards_resetpasswordcard, mkdocs_src_docs_developer_frontend_components_features_auth_link_cards_setupcard [EXTRACTED 1.00]
+- **AGC scale-free normalisation (NATR, PPO)** — mkdocs_src_docs_financial_theory_technical_analysis_indicators_natr_en_automatic_gain_control, mkdocs_src_docs_financial_theory_technical_analysis_indicators_natr_en_natr, mkdocs_src_docs_financial_theory_technical_analysis_indicators_ppo_en_ppo [EXTRACTED 1.00]
+- **AI Export ownership split: backend facts vs frontend safe prompt** — librefolio_devwiki_wiki_decisions_ai_export_versioned_snapshot_boundary_aiexportsnapshotservice, librefolio_devwiki_wiki_decisions_ai_export_versioned_snapshot_boundary_composer, librefolio_devwiki_wiki_decisions_ai_export_versioned_snapshot_boundary_fail_closed_handshake, librefolio_devwiki_wiki_decisions_ai_export_versioned_snapshot_boundary_safe_rendering_boundary, librefolio_devwiki_wiki_decisions_ai_export_versioned_snapshot_boundary_clipboard_transport_fallback, librefolio_devwiki_wiki_decisions_ai_export_versioned_snapshot_boundary_contextual_ui_memory [EXTRACTED 1.00]
+- **AI Export dialog flow (type, dataset/analysis, detail, period, question, copy)** — mkdocs_src_docs_user_ai_export_index_en_export_data_type, mkdocs_src_docs_user_ai_export_index_en_request_analysis_type, mkdocs_src_docs_user_ai_export_index_en_detail_levels, mkdocs_src_docs_user_ai_export_index_en_ai_period, mkdocs_src_docs_user_ai_export_index_en_your_question_field, mkdocs_src_docs_user_ai_export_index_en_copy_ready_text [EXTRACTED 1.00]
+- **AI Export per-page variants (portfolio, broker, asset, FX)** — mkdocs_src_docs_user_ai_export_portfolio_en, mkdocs_src_docs_user_ai_export_broker_en, mkdocs_src_docs_user_ai_export_asset_en, mkdocs_src_docs_user_ai_export_fx_en, mkdocs_src_docs_user_ai_export_index_en [EXTRACTED 1.00]
+- **AI Export 1.4 analysis prompt composition** — librefolio_devwiki_wiki_decisions_ai_export_owned_brokers_scope_export_scope_block, librefolio_devwiki_wiki_decisions_ai_export_prompts_answer_first_task_shape, librefolio_devwiki_wiki_decisions_ai_export_prompts_answer_first_user_question_last, librefolio_devwiki_wiki_decisions_ai_export_prompts_answer_first_calculate_in_librefolio, librefolio_devwiki_wiki_decisions_ai_export_prompts_answer_first_legal_notice_english [EXTRACTED 1.00]
+- **Signal Density V2 detail-level density policy** — librefolio_devwiki_wiki_decisions_ai_export_technical_series_and_density_contract_signal_density_v2, librefolio_devwiki_wiki_decisions_ai_export_technical_series_and_density_contract_signal_temporal_class_matrix, librefolio_devwiki_wiki_decisions_ai_export_technical_series_and_density_contract_indicator_history_row_limit, librefolio_devwiki_wiki_decisions_ai_export_technical_series_and_density_contract_event_selection_policy, librefolio_devwiki_wiki_decisions_ai_export_technical_series_and_density_contract_technical_sampling_event_selection_manifest [EXTRACTED 1.00]
+- **Aphra five-step translation workflow** — mkdocs_src_docs_developer_docs_translation_pipeline_workflow_analyze_step, mkdocs_src_docs_developer_docs_translation_pipeline_workflow_search_step, mkdocs_src_docs_developer_docs_translation_pipeline_workflow_translate_step, mkdocs_src_docs_developer_docs_translation_pipeline_workflow_critique_step, mkdocs_src_docs_developer_docs_translation_pipeline_workflow_refine_step [EXTRACTED 1.00]
+- **/api/v1 router guard chain (blocked, awaiting restore, restore interrupted)** — mkdocs_src_docs_developer_architecture_security_instance_block_refuse_when_blocked, mkdocs_src_docs_developer_architecture_security_instance_block_refuse_when_awaiting_restore, mkdocs_src_docs_developer_architecture_security_instance_block_refuse_when_restore_interrupted [EXTRACTED 1.00]
+- **Asset data pipeline (CRUD, registry, assignment, sync, prices, events, detail)** — librefolio_devwiki_wiki_features_f_024, librefolio_devwiki_wiki_features_f_025, librefolio_devwiki_wiki_features_f_026, librefolio_devwiki_wiki_features_f_027, librefolio_devwiki_wiki_features_f_030, librefolio_devwiki_wiki_features_f_031, librefolio_devwiki_wiki_features_f_033 [EXTRACTED 1.00]
+- **Asset event ↔ transaction link with Policy D null-on-wipe** — librefolio_devwiki_wiki_features_f_046_transaction_model_bulk_api, librefolio_devwiki_wiki_features_f_051_transaction_assetevent_link, librefolio_devwiki_wiki_decisions_policy_d_currency_wipe [EXTRACTED 1.00]
+- **Asset identity pipeline (similarity, grouping, election, merge, next-import recognition)** — mkdocs_src_docs_developer_frontend_components_features_asset_identity_assetsimilarity, mkdocs_src_docs_developer_frontend_components_features_asset_identity_assetgrouping, mkdocs_src_docs_developer_frontend_components_features_asset_identity_identifierprimarychooser, mkdocs_src_docs_developer_frontend_components_features_asset_identity_assets_merge_endpoint, mkdocs_src_docs_developer_frontend_components_features_asset_identity_search_asset_candidates [EXTRACTED 1.00]
+- **Asset price sync three-phase pipeline** — mkdocs_src_docs_developer_backend_assets_architecture_sync_bulk_refresh_prices, mkdocs_src_docs_developer_backend_assets_architecture_sync_prepare, mkdocs_src_docs_developer_backend_assets_architecture_sync_fetch, mkdocs_src_docs_developer_backend_assets_architecture_sync_persist, mkdocs_src_docs_developer_backend_assets_events_storage_upsert_asset_events [EXTRACTED 1.00]
+- **Asset profile flow: enrichers in order -> weekly read or Realign -> profile with history <- Edit data** — mkdocs_src_docs_user_assets_detail_profile_enrichers_en_enricher_priority_order, mkdocs_src_docs_user_assets_detail_profile_enrichers_en_when_profile_read, mkdocs_src_docs_user_assets_detail_profile_realign_en_realign_window, mkdocs_src_docs_user_assets_detail_profile_changes_en_edit_data, mkdocs_src_docs_user_assets_detail_profile_index_en_profile_item_history, mkdocs_src_docs_user_assets_detail_profile_index_en_profile_tab_layout [EXTRACTED 1.00]
+- **asset_set_* risk plugins: one prepared set, one row per asset** — backend_app_services_risk_plugins_asset_set_kpi_plugin, backend_app_services_risk_plugins_asset_set_var_plugin, backend_app_services_risk_plugins_asset_set_drawdown_plugin, backend_app_services_risk_plugins_asset_set_risk_return_plugin, backend_app_services_risk_plugins_asset_set_comparison_plugin, librefolio_devwiki_wiki_problems_asset_set_scope_has_no_primary_series_one_joint_measurement_transposed [EXTRACTED 1.00]
+- **Readers of the single average-cost implementation** — mkdocs_src_docs_developer_backend_financial_math_layer_rules_compute_average_costs, mkdocs_src_docs_developer_backend_transactions_wac_callers_portfolio_engine, mkdocs_src_docs_developer_backend_transactions_wac_facade_compute_wac_iterative, mkdocs_src_docs_developer_backend_transactions_lots_analysis_service_histories_wac_lines, mkdocs_src_docs_developer_backend_transactions_wac_auto_modes_wac_pool_holding [EXTRACTED 1.00]
+- **Indicators computed by backend signal plugins (EMA, RSI, MACD, Bollinger)** — librefolio_devwiki_wiki_features_f_038_ema_signal, librefolio_devwiki_wiki_features_f_039_rsi_signal, librefolio_devwiki_wiki_features_f_040_macd_signal, librefolio_devwiki_wiki_features_f_041_bollinger_bands_signal, librefolio_devwiki_wiki_decisions_signal_backend_plugin_architecture [EXTRACTED 1.00]
 - **BRIM import flow steps** — librefolio_devwiki_wiki_workflows_brim_import_flow_step_upload_assign, librefolio_devwiki_wiki_workflows_brim_import_flow_step_select_files_plugins, librefolio_devwiki_wiki_workflows_brim_import_flow_step_parse_previews, librefolio_devwiki_wiki_workflows_brim_import_flow_step_unify_resolve_assets, librefolio_devwiki_wiki_workflows_brim_import_flow_step_recheck_duplicates, librefolio_devwiki_wiki_workflows_brim_import_flow_step_align_with_bank_gap_fix, librefolio_devwiki_wiki_workflows_brim_import_flow_step_handoff_commit [EXTRACTED 1.00]
-- **BRIM report-set plugins and gap-fix truth points** — mkdocs_src_docs_developer_backend_brim_architecture_report_sets, mkdocs_src_docs_developer_backend_brim_credit_agricole_plugin, mkdocs_src_docs_developer_backend_brim_danske_bank_plugin, mkdocs_src_docs_developer_backend_brim_architecture_gap_fix, mkdocs_src_docs_developer_backend_brim_credit_agricole_truth_points, mkdocs_src_docs_developer_backend_brim_danske_bank_truth_points [EXTRACTED 1.00]
-- **Broker → files → BRIM import stack** — librefolio_devwiki_wiki_features_f_009_broker_crud, librefolio_devwiki_wiki_features_f_011_file_management_upload_list_delete, librefolio_devwiki_wiki_features_f_012_brim_framework_broker_report_import, librefolio_devwiki_wiki_features_f_013_brim_broker_parser_plugins [EXTRACTED 1.00]
-- **Capital-baseline flow model driving TotalPnL, ROI, TWRR, MWRR and Period PnL** — mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_portfolio_engine_deposited_capital_en_capital_baseline, mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_portfolio_engine_deposited_capital_en_cumulative_external_cash_flow, mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_portfolio_engine_deposited_capital_en_total_pnl, mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_portfolio_engine_roi_en_simple_roi, mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_portfolio_engine_twrr_en_twrr, mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_portfolio_engine_mwrr_en_mwrr, mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_portfolio_engine_period_pnl_en_period_pnl [EXTRACTED 1.00]
-- **Three connection security levels** — mkdocs_src_docs_user_connection_security_en_connection_secure, mkdocs_src_docs_user_connection_security_en_connection_local_network, mkdocs_src_docs_user_connection_security_en_connection_not_secure, mkdocs_src_docs_user_connection_security_en_connection_security_indicator [EXTRACTED 1.00]
-- **Fiscal cost-basis method selection across sale, gain chart and FIFO runtime** — librefolio_devwiki_wiki_features_f_081, librefolio_devwiki_wiki_features_f_084, librefolio_devwiki_wiki_features_f_056, librefolio_devwiki_wiki_features_f_081_cost_basis_methods, librefolio_devwiki_wiki_features_f_084_per_lot_gain_dual_axis [EXTRACTED 1.00]
-- **CSP collector system (fixture, baseline, kill switch, specs)** — mkdocs_src_docs_developer_test_walkthrough_e2e_csp_collector, mkdocs_src_docs_developer_test_walkthrough_e2e_csp_baseline, mkdocs_src_docs_developer_test_walkthrough_e2e_e2e_csp_collector_kill_switch, mkdocs_src_docs_developer_test_walkthrough_e2e_cspfailonunknown, mkdocs_src_docs_developer_test_walkthrough_front_utility_csp_collector_spec, mkdocs_src_docs_developer_test_walkthrough_front_utility_cloud_smoke [EXTRACTED 1.00]
-- **Dashboard portfolio computation stack (report → FIFO → FX → ROI → KPI/charts)** — librefolio_devwiki_wiki_features_f_054, librefolio_devwiki_wiki_features_f_055, librefolio_devwiki_wiki_features_f_056, librefolio_devwiki_wiki_features_f_057, librefolio_devwiki_wiki_features_f_058 [EXTRACTED 1.00]
+- **BRIM import wizard pipeline** — mkdocs_src_docs_developer_backend_brim_architecture_workflow_upload, mkdocs_src_docs_developer_backend_brim_architecture_workflow_plugin_detection, mkdocs_src_docs_developer_backend_brim_architecture_workflow_parse_preview, mkdocs_src_docs_developer_backend_brim_architecture_workflow_unify_assets, mkdocs_src_docs_developer_backend_brim_architecture_workflow_fix_flagged_rows, mkdocs_src_docs_developer_backend_brim_architecture_workflow_duplicate_check, mkdocs_src_docs_developer_backend_brim_architecture_workflow_opening_date_gate, mkdocs_src_docs_developer_backend_brim_architecture_workflow_review_confirm, mkdocs_src_docs_developer_backend_brim_architecture_workflow_gapfix [EXTRACTED 1.00]
+- **BRIM report set pipeline: upload batch → roles → combine → gap fix** — librefolio_devwiki_wiki_decisions_brim_report_sets_set_born_at_upload, librefolio_devwiki_wiki_decisions_brim_report_sets_report_roles, librefolio_devwiki_wiki_decisions_brim_report_sets_derived_combined_file, librefolio_devwiki_wiki_decisions_brim_report_sets_gap_fix, librefolio_devwiki_wiki_decisions_brim_report_sets_danske_bank_set_plugin [EXTRACTED 1.00]
+- **Browser response header protections (CSP, frame protection, report-only)** — mkdocs_src_docs_admin_configuration_security_index_en_browser_protections, mkdocs_src_docs_admin_configuration_security_csp_en_csp, mkdocs_src_docs_admin_configuration_security_frame_protection_en_frame_protection, mkdocs_src_docs_admin_configuration_security_report_only_en_csp_report_only [EXTRACTED 1.00]
+- **Bulk editor pair-operation fixes of project 66 (reset queues, split half type, charges)** — librefolio_devwiki_wiki_problems_bulk_reset_left_queued_pair_operations, librefolio_devwiki_wiki_problems_bulk_split_half_type_lost, frontend_src_lib_features_transactions_bulk_transactionbulkmodal, frontend_src_lib_features_transactions_bulk_splittypes, frontend_src_lib_features_transactions_bulk_bulkcharges, librefolio_devwiki_wiki_concepts_bulk_queue_matches_the_grid [EXTRACTED 1.00]
+- **Common rules of a central-bank FX plugin** — librefolio_devwiki_wiki_concepts_central_bank_fx_plugin_rules_self_contained_plugins, librefolio_devwiki_wiki_concepts_central_bank_fx_plugin_rules_bank_direction_and_unit, librefolio_devwiki_wiki_concepts_central_bank_fx_plugin_rules_ask_slowly_request_budget, librefolio_devwiki_wiki_concepts_central_bank_fx_plugin_rules_no_antibot_bypass, librefolio_devwiki_wiki_concepts_central_bank_fx_plugin_rules_providers_with_key [EXTRACTED 1.00]
+- **Localized CHANGELOG: entry rules, heading-keyed translation pieces, chapter merge in the app** — librefolio_devwiki_wiki_decisions_changelog_entry_rules, librefolio_devwiki_wiki_decisions_changelog_translated_by_heading_pieces, librefolio_devwiki_wiki_decisions_changelog_translated_by_chapter, librefolio_devwiki_wiki_decisions_changelog_translated_by_heading_pieces_changelog_pieces_cache, librefolio_devwiki_wiki_decisions_changelog_translated_by_chapter_lazy_glob_merge [EXTRACTED 1.00]
+- **Chart text: flag font, pixel density and tooltip escaping guards** — mkdocs_src_docs_developer_frontend_components_charts_text_and_tooltips_chartfont_ts, mkdocs_src_docs_developer_frontend_components_charts_text_and_tooltips_chartpixelratio_ts, mkdocs_src_docs_developer_frontend_components_charts_text_and_tooltips_tooltip_escaping, mkdocs_src_docs_developer_frontend_components_charts_text_and_tooltips_chartflagfont_test, mkdocs_src_docs_developer_frontend_components_charts_text_and_tooltips_escapehtml_single_test, mkdocs_src_docs_developer_frontend_components_charts_text_and_tooltips_tooltipescape_tests [EXTRACTED 1.00]
+- **Producers of ConfigCheck results for the Security tab** — mkdocs_src_docs_developer_architecture_security_configuration_checks_run_config_checks, mkdocs_src_docs_developer_architecture_security_configuration_checks_plugin_secrets_check, mkdocs_src_docs_developer_architecture_security_secure_backups_leftovers_backup_config_checks, mkdocs_src_docs_developer_architecture_security_configuration_checks_accounts_checks [EXTRACTED 1.00]
+- **Folder 07 coverage and consolidation campaign sources** — librefolio_devwiki_wiki_sources_coverage_campaign_2026_08, librefolio_devwiki_wiki_sources_p7_js_coverage_instrumentation, librefolio_devwiki_wiki_sources_coverage_fase012_and_branch_lanes, librefolio_devwiki_wiki_sources_p8_runner_parallel_architecture, librefolio_devwiki_wiki_sources_p9_test_semantics, librefolio_devwiki_wiki_sources_frontend_parallelism_tappe_7_11, librefolio_devwiki_wiki_sources_coda_beta_parametric_forkserver [EXTRACTED 1.00]
+- **Danske report-set pipeline (analyse, combine, parse, gap-fix)** — mkdocs_src_docs_developer_backend_brim_danske_bank_index_analysis, mkdocs_src_docs_developer_backend_brim_danske_bank_index_table_builder, mkdocs_src_docs_developer_backend_brim_danske_bank_index_combined_parser, mkdocs_src_docs_developer_backend_brim_danske_bank_truth_points_compute_gap_fix [EXTRACTED 1.00]
+- **Dashboard KPI cards: Period P&L, Returns, Net Worth** — mkdocs_src_docs_user_dashboard_kpi_cards_en_card_period_pnl, mkdocs_src_docs_user_dashboard_kpi_cards_en_card_returns, mkdocs_src_docs_user_dashboard_kpi_cards_en_card_net_worth [EXTRACTED 1.00]
+- **DataTable shared-component defects (layout, resize, filter, visibility persistence)** — librefolio_devwiki_wiki_problems_datatable_actions_column_on_mobile, librefolio_devwiki_wiki_problems_datatable_column_resize_noop, librefolio_devwiki_wiki_problems_datatable_filter_options_disappear, librefolio_devwiki_wiki_problems_datatable_net_columns_hidden_override_model, librefolio_devwiki_wiki_problems_datatable_pruned_preferences_of_absent_columns, frontend_src_lib_components_table_datatable [EXTRACTED 1.00]
 - **Day count conventions implemented by calculate_day_count_fraction** — mkdocs_src_docs_financial_theory_fundamentals_day_count_en_calculate_day_count_fraction, mkdocs_src_docs_financial_theory_fundamentals_day_count_en_act_365, mkdocs_src_docs_financial_theory_fundamentals_day_count_en_act_360, mkdocs_src_docs_financial_theory_fundamentals_day_count_en_30_360, mkdocs_src_docs_financial_theory_fundamentals_day_count_en_act_act [EXTRACTED 1.00]
-- **Designer Lab live-preview engines** — mkdocs_src_docs_developer_frontend_designer_lab_l1_css_variables, mkdocs_src_docs_developer_frontend_designer_lab_l2_stylesheets, mkdocs_src_docs_developer_frontend_designer_lab_l3_charts, mkdocs_src_docs_developer_frontend_designer_lab_engine_categories, mkdocs_src_docs_developer_frontend_designer_lab_specialisations, mkdocs_src_docs_developer_frontend_designer_lab_cvd_simulation [EXTRACTED 1.00]
-- **Domain feature connection maps** — librefolio_devwiki_wiki_connections_dependency_graph_dependency_graph, librefolio_devwiki_wiki_connections_assets_connections_asset_feature_connections, librefolio_devwiki_wiki_connections_fx_connections_fx_feature_connections, librefolio_devwiki_wiki_connections_transactions_connections_transaction_feature_connections [EXTRACTED 1.00]
-- **Email abuse limits built on the sliding-window limiter** — mkdocs_src_docs_developer_backend_email_rate_window, mkdocs_src_docs_developer_backend_email_hourly_budget, mkdocs_src_docs_developer_backend_email_address_budget, mkdocs_src_docs_developer_backend_email_mailbox_key, mkdocs_src_docs_developer_backend_email_login_throttle [EXTRACTED 1.00]
-- **In-memory email abuse limits on one primitive** — librefolio_devwiki_wiki_domains_email_sliding_window_limiter, librefolio_devwiki_wiki_domains_email_mailbox_budget_key, librefolio_devwiki_wiki_domains_email_instance_hourly_budget, librefolio_devwiki_wiki_domains_email_fewest_hits_eviction, librefolio_devwiki_wiki_domains_email_rate_limit_address [EXTRACTED 1.00]
-- **FIFO cost and income attribution rules** — librefolio_devwiki_wiki_concepts_deterministic_cost_matching_ladder_cost_matching_ladder, librefolio_devwiki_wiki_concepts_d1_income_eligibility_window_d_1_eligibility, librefolio_devwiki_wiki_concepts_asset_orphan_vs_portfolio_level_cost_asset_orphan, librefolio_devwiki_wiki_concepts_asset_orphan_vs_portfolio_level_cost_portfolio_level_assetless_cost [EXTRACTED 1.00]
-- **FIFO Lots Analysis blocks sharing one selection** — mkdocs_src_docs_user_dashboard_positions_en_avg_cost_market_price_chart, mkdocs_src_docs_user_dashboard_positions_en_lot_life_custody, mkdocs_src_docs_user_dashboard_positions_en_lots_table, mkdocs_src_docs_user_dashboard_positions_en_value_return_comparison, mkdocs_src_docs_user_dashboard_positions_en_lot_detail [EXTRACTED 1.00]
-- **FIFO v4 economic allocation design** — librefolio_devwiki_wiki_sources_fifo_v4_fee_tax_integration_d1_broker_scoped_eligibility, librefolio_devwiki_wiki_sources_fifo_v4_fee_tax_integration_fee_tax_distinct_ladders, librefolio_devwiki_wiki_sources_fifo_v4_fee_tax_integration_assetless_costs_outside_fifo, librefolio_devwiki_wiki_sources_fifo_v4_fee_tax_integration_net_metrics_additive, librefolio_devwiki_wiki_sources_fifo_v4_fee_tax_integration_one_canonical_engine_path [EXTRACTED 1.00]
-- **FIFO v4 FEE/TAX integration decision set** — librefolio_devwiki_wiki_decisions_fifo_v4_cost_allocation_ladder_fee_tax_ladders, librefolio_devwiki_wiki_decisions_fifo_v4_engine_architecture_one_canonical_path, librefolio_devwiki_wiki_decisions_fifo_v4_gross_net_status_model_gross_net_model, librefolio_devwiki_wiki_decisions_fifo_v4_income_eligibility_d1_d1_income_eligibility, librefolio_devwiki_wiki_decisions_fifo_v4_validation_and_scope_api_sign_validation, librefolio_devwiki_wiki_decisions_fifo_runtime_decision_fifolotengine [EXTRACTED 1.00]
-- **Pages reshaped by the financial-math one-home move (T-1)** — librefolio_devwiki_wiki_entities_fifo_lot_engine, librefolio_devwiki_wiki_entities_lots_analysis_service, librefolio_devwiki_wiki_entities_portfolio_engine, librefolio_devwiki_wiki_entities_native_cash, librefolio_devwiki_wiki_entities_portfolio_service [EXTRACTED 1.00]
-- **Central-bank FX providers in priority/fallback routing** — mkdocs_src_docs_user_fx_providers_ecb_en_european_central_bank_ecb, mkdocs_src_docs_user_fx_providers_fed_en_federal_reserve_fred, mkdocs_src_docs_user_fx_providers_boe_en_bank_of_england_boe, mkdocs_src_docs_user_fx_providers_snb_en_swiss_national_bank_snb, mkdocs_src_docs_user_fx_providers_index_en_routing_and_fallback [EXTRACTED 1.00]
-- **FX provider → pair → sync → chart chain** — librefolio_devwiki_wiki_features_f_015_fx_provider_registry_ecb_fed_boe_snb, librefolio_devwiki_wiki_features_f_016_fx_pair_crud, librefolio_devwiki_wiki_features_f_017_fx_rate_sync, librefolio_devwiki_wiki_features_f_018_fx_multi_provider_fallback, librefolio_devwiki_wiki_features_f_019_manual_sentinel_fx_provider, librefolio_devwiki_wiki_features_f_023_fx_chart_signal_overlay [EXTRACTED 1.00]
-- **FX conversion read path sharing _usable_rates and _converted** — mkdocs_src_docs_developer_backend_fx_architecture_convert_bulk, mkdocs_src_docs_developer_backend_fx_architecture_unit_rate_steps, mkdocs_src_docs_developer_backend_fx_architecture_convert_by_stretch, mkdocs_src_docs_developer_backend_fx_architecture_usable_rates [EXTRACTED 1.00]
-- **i18n catalogue pipeline: sources, subsystem/plugin split, builder and gates** — librefolio_devwiki_wiki_decisions_plugin_folders_and_split_i18n_i18n_catalogue_built_from_sources, librefolio_devwiki_wiki_decisions_plugin_folders_and_split_i18n_i18n_split_by_subsystem, librefolio_devwiki_wiki_decisions_plugin_folders_and_split_i18n_i18n_catalog_builder, librefolio_devwiki_wiki_decisions_plugin_folders_and_split_i18n_i18n_catalog_gate, librefolio_devwiki_wiki_decisions_plugin_folders_and_split_i18n_plugin_i18n_ownership_gate [EXTRACTED 1.00]
-- **Import duplicate detection and batch resolution** — mkdocs_src_docs_developer_frontend_components_features_import_wizard_builddedupkey, mkdocs_src_docs_developer_frontend_components_features_import_wizard_samededupquantity, mkdocs_src_docs_developer_frontend_components_features_import_wizard_normalizededupdescription, mkdocs_src_docs_developer_frontend_components_features_import_wizard_batch_duplicate_resolver, mkdocs_src_docs_developer_frontend_components_features_import_wizard_hasfirmoutsidecollision, mkdocs_src_docs_developer_frontend_components_features_import_wizard_carryresolverchoices, mkdocs_src_docs_developer_frontend_components_features_import_wizard_orderablelist, mkdocs_src_docs_developer_frontend_components_features_import_wizard_transactioncomparemodal [EXTRACTED 1.00]
-- **Import Wizard step pipeline** — mkdocs_src_docs_user_transactions_import_how_to_en_upload_step, mkdocs_src_docs_user_transactions_import_how_to_en_select_files_step, mkdocs_src_docs_user_transactions_import_how_to_en_parse_step, mkdocs_src_docs_user_transactions_import_how_to_en_unify_assets_step, mkdocs_src_docs_user_transactions_import_how_to_en_corrections_step, mkdocs_src_docs_user_transactions_import_how_to_en_duplicates_step, mkdocs_src_docs_user_transactions_import_how_to_en_review_step, mkdocs_src_docs_user_transactions_import_how_to_en_align_with_bank_step, mkdocs_src_docs_user_transactions_import_how_to_en_save_in_bulk_workspace [EXTRACTED 1.00]
-- **Legacy Svelte components fail to track runes/store reads** — librefolio_devwiki_wiki_problems_legacy_component_language_untracked_helper_store_read_untracked, librefolio_devwiki_wiki_problems_legacy_component_language_untracked_privacy_switch_r20, librefolio_devwiki_wiki_problems_legacy_layout_gate_missed_runes_state_legacy_dollar_colon_misses_runes, librefolio_devwiki_wiki_problems_legacy_layout_gate_missed_runes_state_tostore_bridge [EXTRACTED 1.00]
-- **lib/theme colour system modules** — librefolio_devwiki_wiki_decisions_colour_factorisation_at_pixel_parity_coloralpha, librefolio_devwiki_wiki_decisions_colour_factorisation_at_pixel_parity_themepair, librefolio_devwiki_wiki_decisions_colour_factorisation_at_pixel_parity_chart_gain_loss, librefolio_devwiki_wiki_decisions_colour_factorisation_at_pixel_parity_toneclasses, librefolio_devwiki_wiki_decisions_colour_factorisation_at_pixel_parity_drawncolors, librefolio_devwiki_wiki_decisions_colour_factorisation_at_pixel_parity_thememode, librefolio_devwiki_wiki_decisions_colour_factorisation_at_pixel_parity_lf_cmp_component_tokens, librefolio_devwiki_wiki_decisions_colour_factorisation_at_pixel_parity_phase_b_role_tokens [EXTRACTED 1.00]
-- **Four-page .env configuration guide** — mkdocs_src_docs_admin_configuration_en_configuration_guide, mkdocs_src_docs_admin_configuration_secrets_en_secrets_guide, mkdocs_src_docs_admin_configuration_security_en_checks_protections_guide, mkdocs_src_docs_admin_configuration_accounts_en_accounts_guide [EXTRACTED 1.00]
-- **Lots Analysis feature group orchestrated by LotsAnalysisPanel** — mkdocs_src_docs_developer_frontend_components_features_lots_analysis_lotsanalysispanel, mkdocs_src_docs_developer_frontend_components_features_lots_analysis_lotanalysisfailednotice, mkdocs_src_docs_developer_frontend_components_features_lots_analysis_lotdataqualitybanner, mkdocs_src_docs_developer_frontend_components_features_lots_analysis_lotwacpricechart, mkdocs_src_docs_developer_frontend_components_features_lots_analysis_lotganttchart, mkdocs_src_docs_developer_frontend_components_features_lots_analysis_unifiedlotstable, mkdocs_src_docs_developer_frontend_components_features_lots_analysis_lotcomparisonchart, mkdocs_src_docs_developer_frontend_components_features_lots_analysis_lotcustodymodal [EXTRACTED 1.00]
-- **Lots analysis pipeline over shared financial-math engines** — mkdocs_src_docs_developer_backend_transactions_lots_analysis_service_lotsanalysisservice, mkdocs_src_docs_developer_backend_transactions_fifo_lot_engine_fifolotengine, mkdocs_src_docs_developer_backend_transactions_price_resolver_assetpriceseries, mkdocs_src_docs_developer_backend_transactions_wac_compute_average_costs, mkdocs_src_docs_developer_backend_transactions_lots_analysis_service_fxrateresolver, mkdocs_src_docs_developer_backend_fx_architecture_unit_rate_steps [EXTRACTED 1.00]
-- **BRIM plugin output channels to the import wizard** — mkdocs_src_docs_developer_architecture_patterns_brim_plugin_guide_brimparseoutput, mkdocs_src_docs_developer_architecture_patterns_brim_plugin_guide_brimnotice, mkdocs_src_docs_developer_architecture_patterns_brim_plugin_guide_brimfieldtodo, mkdocs_src_docs_developer_architecture_patterns_brim_plugin_guide_brimevidence, mkdocs_src_docs_developer_architecture_patterns_brim_plugin_guide_rowskips [EXTRACTED 1.00]
-- **Coded refusal and parse-failure translation flow** — mkdocs_src_docs_developer_architecture_patterns_brim_plugin_guide_cannot_parse_detail, mkdocs_src_docs_developer_architecture_patterns_brim_plugin_guide_brimrefusal, mkdocs_src_docs_developer_architecture_patterns_brim_plugin_guide_brimparseerror, mkdocs_src_docs_developer_architecture_patterns_brim_plugin_guide_parse_failed_400, mkdocs_src_docs_developer_architecture_patterns_brim_plugin_guide_resolveparsefailuremessage [EXTRACTED 1.00]
-- **Report-set preview/combine/parse/gap-fix pipeline** — mkdocs_src_docs_developer_architecture_patterns_brim_plugin_guide_sets_preview, mkdocs_src_docs_developer_architecture_patterns_brim_plugin_guide_sets_combine, mkdocs_src_docs_developer_architecture_patterns_brim_plugin_guide_parse, mkdocs_src_docs_developer_architecture_patterns_brim_plugin_guide_history_start, mkdocs_src_docs_developer_architecture_patterns_brim_plugin_guide_gap_fix_endpoint, mkdocs_src_docs_developer_architecture_patterns_brim_plugin_guide_truth_points [EXTRACTED 1.00]
-- **Lot 41: transfers, broker cards, native cash, F-AI** — librefolio_devwiki_wiki_sources_phase00_broker_pnl_flows_2026_10_internal_transfers_zero_sum, librefolio_devwiki_wiki_sources_phase00_broker_pnl_flows_2026_10_broker_cards_read_engine, librefolio_devwiki_wiki_sources_phase00_broker_pnl_flows_2026_10_native_cash_ledger, librefolio_devwiki_wiki_sources_phase00_broker_pnl_flows_2026_10_f_ai_decision, librefolio_devwiki_wiki_sources_phase00_import_wizard_broker_gate_2026_10_f_ai_b_backlog_row [EXTRACTED 1.00]
-- **P-10 guard against deleting SPLITs with costless adjustments** — mkdocs_src_docs_developer_backend_assets_events_split_guard, mkdocs_src_docs_developer_backend_assets_events_parametric_provider_change, mkdocs_src_docs_developer_backend_assets_events_provider_removal, mkdocs_src_docs_developer_backend_assets_events_provider_change_impact, mkdocs_src_docs_developer_backend_assets_events_event_refusal_codes [EXTRACTED 1.00]
-- **PAC proportional strategy objective cascade** — mkdocs_src_docs_user_tools_pac_allocator_index_en_proportional_strategy, mkdocs_src_docs_user_tools_pac_allocator_index_en_l2_distance, mkdocs_src_docs_user_tools_pac_allocator_index_en_base_of_targets, mkdocs_src_docs_user_tools_pac_allocator_index_en_purchase_fee_model, mkdocs_src_docs_user_tools_pac_allocator_index_en_conversion_spread, mkdocs_src_docs_user_tools_pac_allocator_index_en_price_margin, mkdocs_src_docs_user_tools_pac_allocator_index_en_routing_constraints [EXTRACTED 1.00]
-- **Tool platform, PAC allocator and planned Rebalancer** — librefolio_devwiki_wiki_features_f_106, librefolio_devwiki_wiki_features_f_107, librefolio_devwiki_wiki_features_f_108, librefolio_devwiki_wiki_features_f_107_scip_search_exact_replay [EXTRACTED 1.00]
-- **Six plugin registries specializing the shared registry base** — mkdocs_src_docs_developer_architecture_patterns_registry_pattern_assetproviderregistry, mkdocs_src_docs_developer_architecture_patterns_registry_pattern_fxproviderregistry, mkdocs_src_docs_developer_architecture_patterns_registry_pattern_brimproviderregistry, mkdocs_src_docs_developer_architecture_patterns_registry_pattern_signalpluginregistry, mkdocs_src_docs_developer_architecture_patterns_registry_pattern_riskanalyticregistry, mkdocs_src_docs_developer_architecture_patterns_registry_pattern_toolpluginregistry [EXTRACTED 1.00]
-- **P&L mode views (Line, Candles, Income) with candle width** — mkdocs_src_docs_user_dashboard_charts_en_pnl_mode, mkdocs_src_docs_user_dashboard_charts_en_pnl_line_broker_lines, mkdocs_src_docs_user_dashboard_charts_en_pnl_synthetic_candles, mkdocs_src_docs_user_dashboard_charts_en_pnl_income_view, mkdocs_src_docs_user_dashboard_charts_en_candle_width [EXTRACTED 1.00]
-- **Portfolio engine 4-stage pipeline** — librefolio_devwiki_wiki_sources_phase09_portfolio_engine_dashboard_scopeawaretransactionclassifier, librefolio_devwiki_wiki_sources_phase09_portfolio_engine_dashboard_dailystatebuilder, librefolio_devwiki_wiki_sources_phase09_portfolio_engine_dashboard_derivedviewsbuilder, librefolio_devwiki_wiki_sources_phase09_portfolio_engine_dashboard_portfoliocalculationengine, librefolio_devwiki_wiki_sources_phase09_portfolio_engine_dashboard_portfolio_report_endpoint [EXTRACTED 1.00]
-- **Price catch-up silent reload flow** — mkdocs_src_docs_developer_frontend_components_features_live_ticker_pricerefresh, mkdocs_src_docs_developer_frontend_components_features_live_ticker_notifypricescaughtup, mkdocs_src_docs_developer_frontend_components_features_live_ticker_portfolio_bus, mkdocs_src_docs_developer_frontend_components_features_live_ticker_onpricescaughtup, mkdocs_src_docs_developer_frontend_components_features_live_ticker_reloadafterpricecatchup, mkdocs_src_docs_developer_frontend_components_features_live_ticker_timeseriesstore, mkdocs_src_docs_developer_frontend_components_features_lots_analysis_lotsanalysispanel, mkdocs_src_docs_developer_frontend_components_features_risk_lab_createriskpanelcontroller [EXTRACTED 1.00]
-- **Price catch-up: mark stale, keep, reload silently** — mkdocs_src_docs_developer_frontend_state_domain_state_portfoliomutation, mkdocs_src_docs_developer_frontend_state_registries_markstale_after_catch_up, mkdocs_src_docs_developer_frontend_state_domain_state_portfoliostore, mkdocs_src_docs_developer_frontend_state_domain_state_riskstore, mkdocs_src_docs_developer_frontend_state_domain_state_lotsanalysisstore, mkdocs_src_docs_developer_frontend_state_registries_reducedpricecache, mkdocs_src_docs_developer_frontend_state_domain_state_onpricescaughtup [EXTRACTED 1.00]
-- **Configured provider call: resolve settings, refuse unconfigured, mask secrets, pause on 429** — mkdocs_src_docs_developer_backend_assets_architecture_configured_provider, mkdocs_src_docs_developer_architecture_patterns_plugin_settings_configure_instance, mkdocs_src_docs_developer_architecture_patterns_plugin_settings_boundsettings, mkdocs_src_docs_developer_backend_assets_architecture_call_provider, mkdocs_src_docs_developer_architecture_patterns_plugin_settings_not_configured, mkdocs_src_docs_developer_architecture_patterns_plugin_settings_secret_masking, mkdocs_src_docs_developer_backend_assets_architecture_provider_pauses [EXTRACTED 1.00]
-- **Provider runtime stack (registry → thread isolation → TTL cache)** — librefolio_devwiki_wiki_features_f_059, librefolio_devwiki_wiki_features_f_060, librefolio_devwiki_wiki_features_f_061 [EXTRACTED 1.00]
-- **Returns card metrics (ROI, Cumulative TWRR/MWRR, Annualized MWRR, Timing Effect)** — mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_portfolio_engine_roi_en_simple_roi, mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_portfolio_engine_twrr_en_twrr, mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_portfolio_engine_mwrr_en_cumulative_mwrr, mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_portfolio_engine_mwrr_en_annualized_mwrr, mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_portfolio_engine_timing_effect_en_timing_effect [EXTRACTED 1.00]
-- **Risk Analysis family: engine plus three frontends** — librefolio_devwiki_wiki_features_f_110, librefolio_devwiki_wiki_features_f_111, librefolio_devwiki_wiki_features_f_112, librefolio_devwiki_wiki_features_f_113 [EXTRACTED 1.00]
-- **Metrics annualized with the observed factor f** — mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_observed_annualization_en_observed_annualization_factor, mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_volatility_en_volatility, mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_sharpe_ratio_en_sharpe_ratio, mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_sortino_ratio_en_sortino_ratio, mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_beta_active_return_en_tracking_error, mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_risk_contribution_en_mctr_cctr_pctr, mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_simulation_modes_en_calendar_days_and_steps, mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_value_at_risk_en_horizon_compounded_observation_count [EXTRACTED 1.00]
-- **Threshold/severity pairs on loss and drawdown series (VaR, CVaR, DaR, CDaR)** — mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_value_at_risk_en_historical_value_at_risk, mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_conditional_value_at_risk_en_cvar_expected_shortfall, mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_drawdown_at_risk_en_drawdown_at_risk, mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_conditional_drawdown_at_risk_en_cdar_rockafellar_uryasev [EXTRACTED 1.00]
-- **What if…? stress tools (replay, shock, simulation) on today's composition** — mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_historical_replay_en_historical_replay, mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_hypothetical_shock_en_hypothetical_shock, mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_simulation_modes_en_five_modes [EXTRACTED 1.00]
-- **Server password rules consumed through PasswordStrength.valid** — mkdocs_src_docs_developer_frontend_components_features_auth_passwordrules_ts, mkdocs_src_docs_developer_frontend_components_features_auth_passwordstrength, mkdocs_src_docs_developer_frontend_components_features_auth_registercard, mkdocs_src_docs_developer_frontend_components_features_auth_resetpasswordcard, mkdocs_src_docs_developer_frontend_components_features_auth_setupcard [EXTRACTED 1.00]
+- **Delete a parent, keep its charges flow** — mkdocs_src_docs_developer_frontend_state_transaction_draft_charge_actions_createchargesdeleteflow, mkdocs_src_docs_developer_frontend_state_transaction_draft_charge_actions_txchargesactionmodal, mkdocs_src_docs_developer_frontend_state_transaction_draft_charge_actions_planbulkdelete, mkdocs_src_docs_developer_frontend_state_transaction_draft_charges_unlinkcharge, mkdocs_src_docs_developer_frontend_state_transaction_draft_workspace_intent_workspaceintent, mkdocs_src_docs_developer_frontend_state_transaction_draft_charge_actions_byparentchoice [EXTRACTED 1.00]
+- **Designer Lab catalogue-to-agent export pipeline** — mkdocs_src_docs_developer_frontend_designer_lab_catalogue_scan_colors, mkdocs_src_docs_developer_frontend_designer_lab_catalogue_lf_color_catalog, mkdocs_src_docs_developer_frontend_designer_lab_export_schema, mkdocs_src_docs_developer_frontend_designer_lab_export_verify_export, mkdocs_src_docs_developer_frontend_designer_lab_index_designer_lab_apply_skill [EXTRACTED 1.00]
+- **Designer Lab live preview engines** — mkdocs_src_docs_developer_frontend_designer_lab_engines_l1_css_variables, mkdocs_src_docs_developer_frontend_designer_lab_engines_l2_stylesheet_colours, mkdocs_src_docs_developer_frontend_designer_lab_engines_l3_chart_colours, mkdocs_src_docs_developer_frontend_designer_lab_engines_specialisations, mkdocs_src_docs_developer_frontend_designer_lab_chart_categories_engine_categories, mkdocs_src_docs_developer_frontend_designer_lab_engines_cvd [EXTRACTED 1.00]
+- **Domain feature connection maps** — librefolio_devwiki_wiki_connections_dependency_graph_dependency_graph, librefolio_devwiki_wiki_connections_transactions_connections_transaction_feature_connections [EXTRACTED 1.00]
+- **Email abuse limits: per-mailbox key, sliding window, per-process, proxy address** — librefolio_devwiki_wiki_domains_email_mailbox_budget_key, librefolio_devwiki_wiki_domains_email_sliding_window_fewest_hits_eviction, librefolio_devwiki_wiki_domains_email_per_process_limits, librefolio_devwiki_wiki_domains_email_proxy_client_address, librefolio_devwiki_wiki_domains_email_n62_no_stranger_text [EXTRACTED 1.00]
+- **send_email pipeline (state, compose, budget, SMTP)** — mkdocs_src_docs_developer_backend_email_delivery_send_email, mkdocs_src_docs_developer_backend_email_configuration_email_config_state, mkdocs_src_docs_developer_backend_email_messages_compose_message, mkdocs_src_docs_developer_backend_email_delivery_instance_budget, mkdocs_src_docs_developer_backend_email_delivery_smtp_deliver [EXTRACTED 1.00]
+- **FIFO cost and income attribution rules** — librefolio_devwiki_wiki_concepts_d1_income_eligibility_window_d1_rule, librefolio_devwiki_wiki_decisions_fifo_v4_cost_allocation_ladder_fee_ladder, librefolio_devwiki_wiki_concepts_deterministic_cost_matching_ladder_tax_ladder, librefolio_devwiki_wiki_concepts_asset_orphan_vs_portfolio_level_cost_asset_orphan, librefolio_devwiki_wiki_concepts_asset_orphan_vs_portfolio_level_cost_portfolio_level_cost [EXTRACTED 1.00]
+- **FIFO engine core data model (lot, fragment, closure, result)** — mkdocs_src_docs_developer_backend_transactions_fifo_lot_engine_data_structures_fifolot, mkdocs_src_docs_developer_backend_transactions_fifo_lot_engine_data_structures_fragmentinterval, mkdocs_src_docs_developer_backend_transactions_fifo_lot_engine_data_structures_lotclosure, mkdocs_src_docs_developer_backend_transactions_fifo_lot_engine_data_structures_fifoengineresult, mkdocs_src_docs_developer_backend_transactions_fifo_lot_engine_data_structures_fifolotengine [EXTRACTED 1.00]
+- **FIFO v4 economic allocation flow (replay, pooling, net metrics)** — librefolio_devwiki_wiki_sources_fifo_v4_fee_tax_integration_one_canonical_engine_path, librefolio_devwiki_wiki_sources_fifo_v4_fee_tax_integration_d1_broker_scoped_eligibility, librefolio_devwiki_wiki_sources_fifo_v4_fee_tax_integration_fee_tax_distinct_ladders, librefolio_devwiki_wiki_sources_fifo_v4_fee_tax_integration_assetless_costs_outside_fifo, librefolio_devwiki_wiki_sources_fifo_v4_fee_tax_integration_net_metrics_additive [EXTRACTED 1.00]
+- **Financial math layer: lot engine, portfolio engine, native cash and lots orchestration** — librefolio_devwiki_wiki_entities_fifo_lot_engine, librefolio_devwiki_wiki_entities_portfolio_engine, librefolio_devwiki_wiki_entities_native_cash, librefolio_devwiki_wiki_entities_lots_analysis_service [EXTRACTED 1.00]
+- **FX Pair Detail Page features** — mkdocs_src_docs_user_fx_detail_chart_en, mkdocs_src_docs_user_fx_detail_signals_en, mkdocs_src_docs_user_fx_detail_measures_en, mkdocs_src_docs_user_fx_detail_data_editor_en, mkdocs_src_docs_user_fx_detail_provider_en, mkdocs_src_docs_user_fx_detail_index_en_fx_ai_export [EXTRACTED 1.00]
+- **Runtime currency discovery with 24h catalogue cache and FALLBACK_CURRENCIES** — mkdocs_src_docs_developer_backend_fx_providers_ecb_fx_providers_catalog_24h_cache, mkdocs_src_docs_developer_backend_fx_providers_ecb_fallback_currencies, mkdocs_src_docs_developer_backend_fx_providers_ecb_ecb_european_central_bank, mkdocs_src_docs_developer_backend_fx_providers_bdi_bdi_banca_d_italia, mkdocs_src_docs_developer_backend_fx_providers_boc_boc_bank_of_canada, mkdocs_src_docs_developer_backend_fx_providers_nbu_nbu_national_bank_of_ukraine, mkdocs_src_docs_developer_backend_fx_providers_norges_norges_norges_bank, mkdocs_src_docs_developer_backend_fx_providers_cnb_cnb_czech_national_bank [EXTRACTED 1.00]
+- **Restrictive-terms providers kept self-hosted, turned off in paid cloud** — mkdocs_src_docs_developer_backend_fx_providers_bcra_bcra_banco_central_de_la_república_argentina, mkdocs_src_docs_developer_backend_fx_providers_boi_boi_bank_of_israel, mkdocs_src_docs_developer_backend_fx_providers_rbi_rbi_reserve_bank_of_india, mkdocs_src_docs_developer_backend_fx_providers_bcra_librefolio_fx_providers_enabled, mkdocs_src_docs_developer_backend_fx_providers_bcra_self_hosted_only_terms_policy [EXTRACTED 1.00]
+- **convert_bulk and unit_rate_steps share _usable_rates/_converted so values match to the digit** — mkdocs_src_docs_developer_backend_fx_architecture_conversion_convert_bulk, mkdocs_src_docs_developer_backend_fx_architecture_rate_reads_unitratesteps, mkdocs_src_docs_developer_backend_fx_architecture_rate_reads_usable_rates, mkdocs_src_docs_developer_backend_fx_architecture_rate_reads_converted, mkdocs_src_docs_developer_backend_fx_architecture_stretch_conversion_convert_by_stretch [EXTRACTED 1.00]
+- **FX rate sync flow (registry, pairs, sync, fallback, MANUAL sentinel)** — librefolio_devwiki_wiki_features_f_015, librefolio_devwiki_wiki_features_f_016, librefolio_devwiki_wiki_features_f_017, librefolio_devwiki_wiki_features_f_018, librefolio_devwiki_wiki_features_f_019 [EXTRACTED 1.00]
+- **DFS route search constraints and pruning** — mkdocs_src_docs_developer_frontend_fx_chain_algorithm_dfs_backtracking, mkdocs_src_docs_developer_frontend_fx_chain_algorithm_simple_paths_constraint, mkdocs_src_docs_developer_frontend_fx_chain_algorithm_max_two_uses_per_provider, mkdocs_src_docs_developer_frontend_fx_chain_algorithm_bfs_distance_pruning, mkdocs_src_docs_developer_frontend_fx_chain_algorithm_route_depth_rule [EXTRACTED 1.00]
+- **FX route search three layers: pruning, 200 per group, depth rule in worker** — librefolio_devwiki_wiki_decisions_fx_route_search_shortest_plus_next_level_find_all_paths, librefolio_devwiki_wiki_decisions_fx_route_search_shortest_plus_next_level_two_hundred_per_group, librefolio_devwiki_wiki_decisions_fx_route_search_shortest_plus_next_level_route_search_depth, librefolio_devwiki_wiki_decisions_fx_route_search_shortest_plus_next_level_currency_routes_worker [EXTRACTED 1.00]
+- **Portfolio Growth chart views (Abs, %, P&L Line/Candles/Income)** — mkdocs_src_docs_user_dashboard_charts_growth_en_abs_mode, mkdocs_src_docs_user_dashboard_charts_growth_en_pct_mode, mkdocs_src_docs_user_dashboard_charts_pnl_en_pnl_income [EXTRACTED 1.00]
+- **HTML safety: escape helper, sanitiser and two gates** — librefolio_devwiki_wiki_decisions_html_escape_at_the_source_escape_at_source, librefolio_devwiki_wiki_decisions_html_escape_at_the_source_sanitize_mixed_markup, librefolio_devwiki_wiki_decisions_html_escape_at_the_source_html_interpolation_gate, librefolio_devwiki_wiki_decisions_html_escape_at_the_source_html_sink_gate [EXTRACTED 1.00]
+- **i18n catalogue build pipeline (sources -> generator -> catalogue -> svelte-i18n)** — mkdocs_src_docs_developer_frontend_i18n_catalogue_base_source, mkdocs_src_docs_developer_frontend_i18n_catalogue_subsystem_source, mkdocs_src_docs_developer_frontend_i18n_catalogue_plugin_fragment, mkdocs_src_docs_developer_frontend_i18n_catalogue_i18n_catalog_py, mkdocs_src_docs_developer_frontend_i18n_catalogue_generated_catalogue, svelte_i18n [EXTRACTED 1.00]
+- **Import Wizard step flow (Upload → Select Files → Parse → optional steps → Review)** — mkdocs_src_docs_user_transactions_import_how_to_upload_en_upload_step, mkdocs_src_docs_user_transactions_import_how_to_select_files_en_select_files_step, mkdocs_src_docs_user_transactions_import_how_to_parse_en_parse_step, mkdocs_src_docs_user_transactions_import_how_to_extra_steps_en_only_when_needed_steps, mkdocs_src_docs_user_transactions_import_how_to_review_en_review_step [EXTRACTED 1.00]
+- **Instance key protects saved plugin secrets (key, check, secrets, startup check)** — mkdocs_src_docs_admin_configuration_secrets_instance_key_en_instance_key, mkdocs_src_docs_admin_configuration_secrets_instance_key_en_instance_key_check, mkdocs_src_docs_admin_configuration_secrets_plugin_settings_en_plugin_secrets, mkdocs_src_docs_admin_configuration_security_startup_checks_en_platform_plugin_secrets [EXTRACTED 1.00]
+- **Three-layer interactive asset search** — mkdocs_src_docs_developer_backend_assets_search_link_finder_assetsearchservice, mkdocs_src_docs_developer_backend_assets_search_link_finder_augment_with_link_finder, mkdocs_src_docs_developer_backend_assets_search_link_finder_web_link_finder, mkdocs_src_docs_developer_backend_assets_search_link_finder_resolve_url, mkdocs_src_docs_developer_backend_assets_search_link_finder_filter_items_by_known_identifiers, mkdocs_src_docs_developer_backend_assets_search_link_finder_hints_stringone [EXTRACTED 1.00]
+- **JS coverage pipeline (Vitest unit level, Playwright fixture and sink, report script, remap)** — mkdocs_src_docs_developer_test_walkthrough_coverage_model_js_collection_vitest_unit_level, mkdocs_src_docs_developer_test_walkthrough_coverage_model_playwright_fixture_jscoverage_fixture, mkdocs_src_docs_developer_test_walkthrough_coverage_model_playwright_fixture_jscoveragesink, mkdocs_src_docs_developer_test_walkthrough_coverage_model_js_collection_js_coverage_report_script, mkdocs_src_docs_developer_test_walkthrough_coverage_model_js_collection_remap_before_merge [EXTRACTED 1.00]
+- **Fixes that keep the user's intention when an input arrives late** — librefolio_devwiki_wiki_concepts_discard_the_answer_not_the_question_keep_request_drop_response, librefolio_devwiki_wiki_concepts_discard_the_answer_not_the_question_release_when_settled, librefolio_devwiki_wiki_concepts_discard_the_answer_not_the_question_retry_on_discard, librefolio_devwiki_wiki_concepts_discard_the_answer_not_the_question_relaunch_inflight, librefolio_devwiki_wiki_concepts_discard_the_answer_not_the_question_staleness_token_moves [EXTRACTED 1.00]
+- **Legacy Svelte components fail to track runes/store reads** — librefolio_devwiki_wiki_problems_legacy_component_language_untracked_helper_store_read_untracked, librefolio_devwiki_wiki_problems_legacy_component_language_untracked_privacy_switch_r20, librefolio_devwiki_wiki_problems_legacy_layout_gate_missed_runes_state_tostore_bridge [EXTRACTED 1.00]
+- **BRIM plugins with sample report fixtures** — backend_app_services_brim_providers_sample_reports_readme_broker_generic_csv, backend_app_services_brim_providers_sample_reports_readme_broker_fineco, backend_app_services_brim_providers_sample_reports_readme_broker_danske_bank, backend_app_services_brim_providers_sample_reports_readme_broker_credit_agricole, backend_app_services_brim_providers_sample_reports_readme_broker_scalable, backend_app_services_brim_providers_sample_reports_readme_broker_traderepublic, backend_app_services_brim_providers_sample_reports_readme_broker_xtb [EXTRACTED 1.00]
+- **Linked charges eight service rules** — mkdocs_src_docs_developer_backend_transactions_linked_charges_rules_rule_same_broker, mkdocs_src_docs_developer_backend_transactions_linked_charges_rules_rule_same_asset, mkdocs_src_docs_developer_backend_transactions_linked_charges_rules_rule_date_currency_free, mkdocs_src_docs_developer_backend_transactions_linked_charges_rules_rule_no_magic, mkdocs_src_docs_developer_backend_transactions_linked_charges_rules_rule_parent_type_block, mkdocs_src_docs_developer_backend_transactions_linked_charges_rules_rule_final_state, mkdocs_src_docs_developer_backend_transactions_linked_charges_rules_rule_pair_leg [EXTRACTED 1.00]
+- **Signals still in the local frontend SIGNAL_REGISTRY (FX pair, asset comparison, benchmarks)** — librefolio_devwiki_wiki_features_f_042_fx_pair_comparison_signal, librefolio_devwiki_wiki_features_f_043_asset_comparison_signal, librefolio_devwiki_wiki_features_f_044_benchmark_signals_linear_compound_sine, frontend_src_lib_features_signals_registry [EXTRACTED 1.00]
+- **VaR, CVaR and worst realization bracket the loss tail** — mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_value_at_risk_en_historical_var, mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_conditional_value_at_risk_en_cvar, mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_worst_realization_en_worst_realization_formula [EXTRACTED 1.00]
+- **Lots Analysis feature group components** — mkdocs_src_docs_developer_frontend_components_features_lots_analysis_index_lotsanalysispanel, mkdocs_src_docs_developer_frontend_components_features_lots_analysis_index_lotwacpricechart, mkdocs_src_docs_developer_frontend_components_features_lots_analysis_index_lotganttchart, mkdocs_src_docs_developer_frontend_components_features_lots_analysis_index_unifiedlotstable, mkdocs_src_docs_developer_frontend_components_features_lots_analysis_index_lotcomparisonchart, mkdocs_src_docs_developer_frontend_components_features_lots_analysis_index_lotcustodymodal, mkdocs_src_docs_developer_frontend_components_features_lots_analysis_index_lotanalysisfailednotice, mkdocs_src_docs_developer_frontend_components_features_lots_analysis_index_lotdataqualitybanner [EXTRACTED 1.00]
+- **Lots Analysis panel five blocks sharing one selection and Open/Closed filter** — mkdocs_src_docs_user_dashboard_positions_lot_blocks_en_avg_cost_market_price_block, mkdocs_src_docs_user_dashboard_positions_lot_blocks_en_lot_life_custody_block, mkdocs_src_docs_user_dashboard_positions_lot_blocks_en_lots_table_block, mkdocs_src_docs_user_dashboard_positions_lot_blocks_en_value_return_comparison_block, mkdocs_src_docs_user_dashboard_positions_lot_blocks_en_lot_detail_block [EXTRACTED 1.00]
+- **Lots change-days pipeline (event dates -> candidate days -> change days -> steps)** — mkdocs_src_docs_developer_backend_transactions_lots_analysis_service_change_days_analysis_event_dates, mkdocs_src_docs_developer_backend_transactions_lots_analysis_service_change_days_price_candidate_days, mkdocs_src_docs_developer_backend_transactions_lots_analysis_service_change_days_lot_change_days, mkdocs_src_docs_developer_backend_transactions_lots_analysis_service_change_days_history_steps [EXTRACTED 1.00]
+- **MkDocs on_post_build hook chain by event_priority** — mkdocs_src_docs_developer_docs_translation_pipeline_search_by_language_search_language_split_hook, mkdocs_src_docs_developer_docs_translation_pipeline_developer_english_only_developer_english_only_hook, mkdocs_src_docs_developer_docs_release_pipeline_docs_and_gallery_shared_nav_hook, mkdocs_src_docs_developer_docs_release_pipeline_docs_and_gallery_minify_html_hook [EXTRACTED 1.00]
+- **Three post-build hooks that cut site HTML (developer_english_only, shared_nav, minify_html)** — librefolio_devwiki_wiki_decisions_docs_site_html_one_menu_per_language_developer_english_only_hook, librefolio_devwiki_wiki_decisions_docs_site_html_one_menu_per_language_shared_nav_hook, librefolio_devwiki_wiki_decisions_docs_site_html_one_menu_per_language_minify_html_hook [EXTRACTED 1.00]
+- **Login to first guide flow (layout gate, destination, Welcome, intro tour, contextual guides)** — mkdocs_src_docs_developer_frontend_onboarding_login_to_first_guide_layout_gate, mkdocs_src_docs_developer_frontend_onboarding_login_to_first_guide_resolve_destination, mkdocs_src_docs_developer_frontend_onboarding_login_to_first_guide_welcome, mkdocs_src_docs_developer_frontend_onboarding_login_to_first_guide_intro_tour, mkdocs_src_docs_developer_frontend_onboarding_contextual_guides_maybe_start_contextual, mkdocs_src_docs_developer_frontend_onboarding_contextual_guides_overlay_host [EXTRACTED 1.00]
+- **PAC planner single run: normalize, policy view, compile, solve, replay, proof, report** — mkdocs_src_docs_developer_backend_pac_allocator_pipeline_normalize, mkdocs_src_docs_developer_backend_pac_allocator_pipeline_policy_view, mkdocs_src_docs_developer_backend_pac_allocator_pipeline_compile_policy_program, mkdocs_src_docs_developer_backend_pac_allocator_solving_solve_policy_program, mkdocs_src_docs_developer_backend_pac_allocator_solving_exact_replay, mkdocs_src_docs_developer_backend_pac_allocator_solving_conclude_with_solver, mkdocs_src_docs_developer_backend_pac_allocator_solving_report_projection [EXTRACTED 1.00]
+- **PAC planner step flow (Scenario → Routing/Targets → FX → Strategy → Result)** — mkdocs_src_docs_user_tools_pac_allocator_scenario_en, mkdocs_src_docs_user_tools_pac_allocator_routing_targets_en, mkdocs_src_docs_user_tools_pac_allocator_fx_en, mkdocs_src_docs_user_tools_pac_allocator_strategy_en, mkdocs_src_docs_user_tools_pac_allocator_result_en [EXTRACTED 1.00]
+- **Phase 0 BRIM plugin lots (Danske Bank, DEGIRO, Scalable, targeted CA/eToro)** — librefolio_devwiki_wiki_sources_phase00_brim_danske_bank_2026_10, librefolio_devwiki_wiki_sources_phase00_brim_degiro_2026_10, librefolio_devwiki_wiki_sources_phase00_brim_scalable_2026_10, librefolio_devwiki_wiki_sources_phase00_brim_targeted_2026_09, librefolio_devwiki_wiki_features_f_013 [EXTRACTED 1.00]
+- **Phase 09 engine 4-stage pipeline** — mkdocs_src_docs_developer_backend_financial_math_package_map_scopeawaretransactionclassifier, mkdocs_src_docs_developer_backend_financial_math_package_map_dailystatebuilder, mkdocs_src_docs_developer_backend_financial_math_package_map_derivedviewsbuilder, mkdocs_src_docs_developer_backend_financial_math_portfolio_engine_portfoliocalculationengine [EXTRACTED 1.00]
+- **Release 1.4 planner deliveries (cash rule, reserve, limits, proof, search time, SLIP)** — librefolio_devwiki_wiki_sources_project67_rebalancer_ingest_2026_12_cash_rule_one_balance_per_cell, librefolio_devwiki_wiki_sources_project67_rebalancer_ingest_2026_12_continuous_money_reserve, librefolio_devwiki_wiki_sources_project67_rebalancer_ingest_2026_12_limits_on_entries, librefolio_devwiki_wiki_sources_project67_rebalancer_ingest_2026_12_local_optimum_margin, librefolio_devwiki_wiki_sources_project67_rebalancer_ingest_2026_12_search_time_turns, librefolio_devwiki_wiki_sources_project67_rebalancer_ingest_2026_12_slip_pac_on_common_engine [EXTRACTED 1.00]
+- **Planner engine shared by PAC allocator and Portfolio Rebalancer** — librefolio_devwiki_wiki_features_f_106, librefolio_devwiki_wiki_features_f_107, librefolio_devwiki_wiki_features_f_108, librefolio_devwiki_wiki_features_f_107_scip_search_exact_replay, librefolio_devwiki_wiki_features_f_108_two_services_one_plugin [EXTRACTED 1.00]
+- **Planner proof badge rules (proven, local optimum with margin, note)** — librefolio_devwiki_wiki_decisions_planner_proof_labels_local_optimum_margin_three_seeded_runs, librefolio_devwiki_wiki_decisions_planner_proof_labels_local_optimum_margin_proven_optimal, librefolio_devwiki_wiki_decisions_planner_proof_labels_local_optimum_margin_local_optimum_within, librefolio_devwiki_wiki_decisions_planner_proof_labels_local_optimum_margin_seeded_margin, librefolio_devwiki_wiki_decisions_planner_proof_labels_local_optimum_margin_numerical_error_note [EXTRACTED 1.00]
+- **Playwright 1.61 gallery traps** — librefolio_devwiki_wiki_problems_playwright_favicon_aborted_by_routes_playwright_isfavicon, librefolio_devwiki_wiki_problems_playwright_probes_ignore_timeout_isvisible_timeout_ignored, librefolio_devwiki_wiki_problems_playwright_probes_ignore_timeout_locale_override_trap [EXTRACTED 1.00]
+- **How a plugin call gets its settings** — mkdocs_src_docs_developer_architecture_patterns_plugin_settings_index_configured_provider, mkdocs_src_docs_developer_architecture_patterns_plugin_settings_index_configure_instance, mkdocs_src_docs_developer_architecture_patterns_plugin_settings_declaring_boundsettings, mkdocs_src_docs_developer_architecture_patterns_plugin_settings_index_call_provider, mkdocs_src_docs_developer_architecture_patterns_plugin_settings_index_not_configured [EXTRACTED 1.00]
+- **Three rules for plugins that need settings (groups, readiness, allow-lists)** — librefolio_devwiki_wiki_decisions_plugin_settings_groups_readiness_allow_lists_shared_group, librefolio_devwiki_wiki_decisions_plugin_settings_groups_readiness_allow_lists_readiness_check, librefolio_devwiki_wiki_decisions_plugin_settings_groups_readiness_allow_lists_allow_lists, librefolio_devwiki_wiki_decisions_plugin_settings_groups_readiness_allow_lists_not_configured_422 [EXTRACTED 1.00]
+- **Caches marked stale by the portfolio mutation bus** — mkdocs_src_docs_developer_frontend_state_domain_state_portfolio_store, mkdocs_src_docs_developer_frontend_state_domain_state_risk_store, mkdocs_src_docs_developer_frontend_state_domain_state_lots_analysis_store, mkdocs_src_docs_developer_frontend_state_domain_state_allocation_cache, mkdocs_src_docs_developer_frontend_state_registries_asset_price_store_registry, mkdocs_src_docs_developer_frontend_state_registries_fx_store_registry, mkdocs_src_docs_developer_frontend_state_registries_reduced_price_cache [EXTRACTED 1.00]
+- **Portfolio cache key fingerprints** — librefolio_devwiki_wiki_problems_portfolio_cache_ignored_role_and_share_access_fingerprint, librefolio_devwiki_wiki_problems_portfolio_cache_ignored_role_and_share_asset_fingerprint_l2_key, librefolio_devwiki_wiki_problems_portfolio_cache_ignored_role_and_share_asset_type_fingerprint, librefolio_devwiki_wiki_problems_portfolio_cache_ignored_role_and_share_rows_fingerprint [EXTRACTED 1.00]
+- **Portfolio rebalancer planner steps** — mkdocs_src_docs_user_tools_portfolio_rebalancer_index_en_portfolio_rebalancer, mkdocs_src_docs_user_tools_portfolio_rebalancer_scenario_en_scenario, mkdocs_src_docs_user_tools_portfolio_rebalancer_routing_targets_en_routing_targets, mkdocs_src_docs_user_tools_portfolio_rebalancer_strategy_en_strategy, mkdocs_src_docs_user_tools_portfolio_rebalancer_result_en_reading_result [EXTRACTED 1.00]
+- **Portfolio valuation ladder and its data quality issues** — mkdocs_src_docs_developer_frontend_data_quality_banner_rules_valuation_source_ladder, mkdocs_src_docs_developer_frontend_data_quality_banner_issue_codes_transaction_implied, mkdocs_src_docs_developer_frontend_data_quality_banner_issue_codes_valued_at_cost, mkdocs_src_docs_developer_frontend_data_quality_banner_issue_codes_missing_price, mkdocs_src_docs_developer_frontend_data_quality_banner_issue_codes_stale_price [EXTRACTED 1.00]
+- **Price-refresh tracking flow (header -> poll -> notice -> bus)** — mkdocs_src_docs_developer_frontend_components_features_live_ticker_price_refresh_x_librefolio_price_refresh_header, mkdocs_src_docs_developer_frontend_components_features_live_ticker_price_refresh_observe, mkdocs_src_docs_developer_frontend_components_features_live_ticker_price_refresh_check, mkdocs_src_docs_developer_frontend_components_features_live_ticker_price_refresh_price_refresh_notice, mkdocs_src_docs_developer_frontend_components_features_live_ticker_price_refresh_notifypricescaughtup [EXTRACTED 1.00]
+- **Hide-values masking rules (money only; sign, currency, percentages stay)** — librefolio_devwiki_wiki_decisions_privacy_mask_at_the_formatter_mask_at_formatter, librefolio_devwiki_wiki_decisions_privacy_mask_at_the_formatter_sign_stays, librefolio_devwiki_wiki_decisions_privacy_mask_at_the_formatter_currency_stays, librefolio_devwiki_wiki_decisions_privacy_mask_at_the_formatter_quantities_next_to_price, librefolio_devwiki_wiki_decisions_privacy_mask_at_the_formatter_percentages_visible, librefolio_devwiki_wiki_decisions_privacy_mask_at_the_formatter_default_to_hiding [EXTRACTED 1.00]
+- **Provider call boundary: config check, pause, call limit, threaded run** — mkdocs_src_docs_developer_backend_assets_architecture_provider_calls_call_provider, mkdocs_src_docs_developer_backend_assets_architecture_provider_calls_provider_pauses, mkdocs_src_docs_developer_backend_assets_architecture_provider_calls_instance_call_limit, mkdocs_src_docs_developer_backend_assets_architecture_provider_calls_run_provider_in_thread, mkdocs_src_docs_developer_backend_assets_architecture_provider_calls_provider_cooldown [EXTRACTED 1.00]
+- **Report-set import pipeline across wizard steps** — mkdocs_src_docs_developer_frontend_components_features_import_wizard_report_sets_collectstep1setwarnings, mkdocs_src_docs_developer_frontend_components_features_import_wizard_report_set_card_reportsetcard, mkdocs_src_docs_developer_frontend_components_features_import_wizard_report_sets_buildparseunits, mkdocs_src_docs_developer_frontend_components_features_import_wizard_report_sets_isbeforehistory, frontend_src_lib_features_transactions_import_gapfixstep [EXTRACTED 1.00]
+- **Report-set import pipeline: preview, pure combine, H0, truth points, gap-fix** — mkdocs_src_docs_developer_architecture_patterns_brim_plugin_guide_report_sets_set_api, mkdocs_src_docs_developer_architecture_patterns_brim_plugin_guide_report_sets_combine_pure, mkdocs_src_docs_developer_architecture_patterns_brim_plugin_guide_report_set_zones_history_start_h0, mkdocs_src_docs_developer_architecture_patterns_brim_plugin_guide_report_set_zones_truth_points, mkdocs_src_docs_developer_architecture_patterns_brim_plugin_guide_report_set_zones_gap_fix_endpoint [EXTRACTED 1.00]
+- **Restore lifecycle: check on copy → confirm → whole-server start swap → commit or rollback** — mkdocs_src_docs_admin_cli_backup_dry_run_en_seven_step_check, mkdocs_src_docs_admin_cli_backup_dry_run_en_restore_stage_copy, mkdocs_src_docs_admin_cli_backup_restore_en_type_restore_confirm, mkdocs_src_docs_admin_cli_backup_restore_en_data_dir_lock_whole_server, mkdocs_src_docs_admin_cli_backup_restore_en_folder_swap, mkdocs_src_docs_admin_cli_backup_restore_en_first_start_must_complete, mkdocs_src_docs_admin_cli_backup_restore_en_auto_rollback, mkdocs_src_docs_admin_cli_backup_pending_en_pending_state_lines [EXTRACTED 1.00]
+- **Reward handling: type, income rule, lots views** — librefolio_devwiki_wiki_decisions_reward_income_in_kind_reward_type, librefolio_devwiki_wiki_decisions_reward_income_in_kind_income_rule, librefolio_devwiki_wiki_decisions_reward_income_in_kind_reward_own_lot, librefolio_devwiki_wiki_decisions_rewards_apart_or_in_lots_own_lot_view, librefolio_devwiki_wiki_decisions_rewards_apart_or_in_lots_merged_view [EXTRACTED 1.00]
+- **Risk feature family: engine F-110 with Dashboard, Lab and Asset Detail surfaces** — librefolio_devwiki_wiki_features_f_110, librefolio_devwiki_wiki_features_f_111, librefolio_devwiki_wiki_features_f_112, librefolio_devwiki_wiki_features_f_113 [EXTRACTED 1.00]
+- **Risk levels answering the thesis questions** — librefolio_devwiki_wiki_decisions_risk_answers_four_questions_thesis, librefolio_devwiki_wiki_decisions_risk_answers_four_questions_l1_how_much_can_it_hurt, librefolio_devwiki_wiki_decisions_risk_answers_four_questions_how_does_it_move, librefolio_devwiki_wiki_decisions_risk_answers_four_questions_l2_diversified, librefolio_devwiki_wiki_decisions_risk_answers_four_questions_l3_paid_for_risk, librefolio_devwiki_wiki_decisions_risk_answers_four_questions_l4_what_if [EXTRACTED 1.00]
+- **One risk-free rate as threshold of every excess measure** — mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_sharpe_ratio_en_risk_free_rate, mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_sharpe_ratio_en_sharpe_ratio_formula, mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_sortino_ratio_en_sortino_ratio_formula, mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_omega_ratio_en_omega_ratio_formula, mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_sortino_ratio_en_downside_deviation, mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_benchmark_selection_en_risk_return_line [EXTRACTED 1.00]
+- **Metrics annualized with the observed factor f** — mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_observed_annualization_en_observed_annualization_factor, mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_volatility_en_volatility, mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_sharpe_ratio_en_sharpe_ratio, mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_sortino_ratio_en_sortino_ratio, mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_beta_active_return_en_tracking_error, mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_risk_contribution_en_mctr_cctr_pctr [EXTRACTED 1.00]
+- **Threshold/severity pairs on loss and drawdown series (VaR, CVaR, DaR, CDaR)** — mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_drawdown_at_risk_en_drawdown_at_risk, mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_conditional_drawdown_at_risk_en_cdar_rockafellar_uryasev [EXTRACTED 1.00]
+- **Risk query flow: range bound, pre-flight, one preparation, observation gate, statuses** — mkdocs_src_docs_developer_backend_risk_architecture_request_flow_bounded_range, mkdocs_src_docs_developer_backend_risk_architecture_request_flow_preflight, mkdocs_src_docs_developer_backend_risk_architecture_request_flow_one_preparation, mkdocs_src_docs_developer_backend_risk_architecture_request_flow_result_statuses [EXTRACTED 1.00]
+- **Save All gates and atomic batch commit** — mkdocs_src_docs_developer_frontend_state_transaction_draft_split_promote_unseen_suggestions_gate, mkdocs_src_docs_developer_frontend_state_transaction_draft_validation_commit_warnings_gate, mkdocs_src_docs_developer_frontend_state_transaction_draft_validation_commit_todo_resolution_lifecycle, mkdocs_src_docs_developer_frontend_state_transaction_draft_validation_commit_resolveops, mkdocs_src_docs_developer_frontend_state_transaction_draft_validation_commit_batch_commit [EXTRACTED 1.00]
+- **Scheduler single-run coordination across workers** — librefolio_devwiki_wiki_domains_scheduler_asyncio_tick_daemon, librefolio_devwiki_wiki_domains_scheduler_flock_run_lock, librefolio_devwiki_wiki_domains_scheduler_psutil_leader_fallback, librefolio_devwiki_wiki_entities_market_data_scheduler_file_lock_one_run [EXTRACTED 1.00]
+- **Consumers of the shared securityChecks store** — mkdocs_src_docs_developer_frontend_components_features_settings_security_securitychecks, mkdocs_src_docs_developer_frontend_components_features_settings_security_securitytab, mkdocs_src_docs_developer_frontend_components_features_settings_security_security_tab_badge, mkdocs_src_docs_developer_frontend_components_features_settings_security_dot_connectionsecurityindicator, mkdocs_src_docs_developer_frontend_components_features_settings_security_dot_header_menu_dot [EXTRACTED 1.00]
+- **The five shipped enrichers (justETF, Yahoo Finance, Borsa Italiana, ESMA FIRDS, CoinGecko)** — mkdocs_src_docs_user_assets_detail_profile_enrichers_en_enricher_concept, mkdocs_src_docs_user_assets_providers_justetf_en, mkdocs_src_docs_user_assets_providers_yahoo_finance_en, mkdocs_src_docs_user_assets_providers_borsa_italiana_en, mkdocs_src_docs_user_assets_providers_coingecko_en_profile_enricher [EXTRACTED 1.00]
 - **Silent no-op option incidents (accepted is not arrived)** — librefolio_devwiki_wiki_problems_coverage_mode_stale_import, librefolio_devwiki_wiki_problems_coverage_report_category_dest_collision, librefolio_devwiki_wiki_problems_resume_mode_stale_import, librefolio_devwiki_wiki_problems_env_var_injection_point_duplicated, librefolio_devwiki_wiki_concepts_silent_no_op_option [EXTRACTED 1.00]
-- **Consumers of the single average-cost function** — librefolio_devwiki_wiki_entities_lots_analysis_service_wac_lines_from_single_average_cost, librefolio_devwiki_wiki_entities_portfolio_engine_required_builder_inputs, librefolio_devwiki_wiki_entities_portfolio_service_compute_wac_iterative_facade, librefolio_devwiki_wiki_entities_transaction_batch_pipeline_wac_stage_single_average_cost [EXTRACTED 1.00]
-- **Split/Promote through the unified batch pipeline** — librefolio_devwiki_wiki_sources_phase07_part4_round6_pland_split_promote_master_txmixedbatch, librefolio_devwiki_wiki_sources_phase07_part4_round6_pland1_backend_batch_suggest_execute_batch_split_promote_steps, librefolio_devwiki_wiki_sources_phase07_part4_round6_pland1_backend_batch_suggest_consumed_link_uuids, librefolio_devwiki_wiki_sources_phase07_part4_round6_pland1_backend_batch_suggest_promote_suggest_endpoint, librefolio_devwiki_wiki_sources_phase07_part4_round6_pland2_frontend_split_promote_promotemergemodal, librefolio_devwiki_wiki_sources_phase07_part4_round6_pland2_frontend_split_promote_promote_suggest_banner, librefolio_devwiki_wiki_sources_phase07_part4_round6_pland2_frontend_split_promote_pendingsplits_pendingpromotes [EXTRACTED 1.00]
-- **static_site.py serving rules (cache headers and hidden-file refusal)** — librefolio_devwiki_wiki_problems_stale_frontend_after_update_html_cached_revalidate_html, librefolio_devwiki_wiki_problems_stale_frontend_after_update_html_cached_immutablestaticfiles, librefolio_devwiki_wiki_problems_static_site_served_hidden_build_files_hidden_below, backend_app_services_platform_static_site [EXTRACTED 1.00]
-- **Synthetic benchmark family (linear, compound, sine) offered in Signals panel** — mkdocs_src_docs_financial_theory_technical_analysis_synthetic_benchmarks_linear_en, mkdocs_src_docs_financial_theory_technical_analysis_synthetic_benchmarks_compound_en, mkdocs_src_docs_financial_theory_technical_analysis_synthetic_benchmarks_sine_wave_en, mkdocs_src_docs_financial_theory_technical_analysis_synthetic_benchmarks_index_en_synthetic_benchmark_curve, mkdocs_src_docs_user_assets_detail_signals_en_synthetic_benchmarks_menu [EXTRACTED 1.00]
-- **Test runner pipeline: registry -> inventory -> scheduler/consolidation -> executor** — mkdocs_src_docs_developer_test_walkthrough_runner_architecture_test_registry, mkdocs_src_docs_developer_test_walkthrough_runner_architecture_inventory, mkdocs_src_docs_developer_test_walkthrough_runner_architecture_scheduler, mkdocs_src_docs_developer_test_walkthrough_runner_architecture_frontend_consolidation, mkdocs_src_docs_developer_test_walkthrough_runner_architecture_executor, mkdocs_src_docs_developer_test_walkthrough_runner_architecture_consolidate_backend [EXTRACTED 1.00]
-- **Tool platform boundary: no authority, owned process, Pydantic contract** — librefolio_devwiki_wiki_decisions_tool_calculation_without_authority_no_writes_no_fetches, librefolio_devwiki_wiki_decisions_tool_item_runs_in_owned_process_fresh_spawn_per_item, librefolio_devwiki_wiki_decisions_tool_contract_from_pydantic_compiled_renderer_pydantic_only_contract_source, librefolio_devwiki_wiki_decisions_tool_calculation_without_authority_toolworkerjob, librefolio_devwiki_wiki_decisions_tool_contract_from_pydantic_compiled_renderer_compiled_renderer_registry [EXTRACTED 1.00]
-- **Train-time Git obstacles on a shared checkout** — librefolio_devwiki_wiki_problems_fast_forward_blocked_by_a_dirty_file_git_refuses_ff_over_modified_file, librefolio_devwiki_wiki_problems_git_merge_stash_failed_on_locked_index_index_lock_race, librefolio_devwiki_wiki_problems_fast_forward_blocked_by_a_dirty_file, librefolio_devwiki_wiki_problems_git_merge_stash_failed_on_locked_index [EXTRACTED 1.00]
-- **Transaction entry pipeline: import wizard → bulk/form modals → validate/commit API → list** — librefolio_devwiki_wiki_features_f_049_brim_import_ui_asset_matching_wizard, librefolio_devwiki_wiki_features_f_048_transaction_modals_form_bulk_delete_promote_split_mode_less_round_6_plan_d_done, librefolio_devwiki_wiki_features_f_046_transaction_model_bulk_api, librefolio_devwiki_wiki_features_f_047_transaction_list_page [EXTRACTED 1.00]
-- **Transfer pair validation across backend and editor** — librefolio_devwiki_wiki_decisions_transfer_pair_same_asset_opposite_quantity_validate_linked_pair, librefolio_devwiki_wiki_decisions_transfer_pair_same_asset_opposite_quantity_findpromotematch, librefolio_devwiki_wiki_decisions_transfer_pair_same_asset_opposite_quantity_exact_decimal_cancel, librefolio_devwiki_wiki_decisions_tx_link_uuid_semantics_transfer_distinct_brokers, librefolio_devwiki_wiki_decisions_transfer_pair_same_asset_opposite_quantity_pair_mismatch_errors [EXTRACTED 1.00]
-- **New user onboarding flow (register, verify, login, welcome, tour, first import)** — mkdocs_src_docs_user_getting_started_en_registration, mkdocs_src_docs_user_getting_started_en_email_verification, mkdocs_src_docs_user_getting_started_en_welcome_setup, mkdocs_src_docs_user_getting_started_en_quick_tour, mkdocs_src_docs_user_getting_started_en_contextual_guides, mkdocs_src_docs_user_getting_started_en_first_statement_import [EXTRACTED 1.00]
-- **WAC target-currency resolution pipeline** — librefolio_devwiki_wiki_decisions_wac_inline_validate_commit_compute_wac_for_auto_items, librefolio_devwiki_wiki_decisions_wac_target_currency_last_acquisition_compute_wac_iterative_facade, librefolio_devwiki_wiki_decisions_wac_target_currency_last_acquisition_determine_target_currency, librefolio_devwiki_wiki_decisions_wac_target_currency_last_acquisition_currency_override_sentinel, librefolio_devwiki_wiki_decisions_wac_target_currency_last_acquisition_compute_average_costs [EXTRACTED 1.00]
+- **Consumers of the single average-cost function** — librefolio_devwiki_wiki_entities_portfolio_service_compute_wac_iterative_facade [EXTRACTED 1.00]
+- **Stores following the stale-while-revalidate rule** — librefolio_devwiki_wiki_concepts_stale_while_revalidate_page_cache_mark_stale_rule, frontend_src_lib_stores_portfolio_portfoliostore_svelte, frontend_src_lib_features_risk_riskstore_svelte_markriskstale, frontend_src_lib_features_brokers_lots_lotsanalysisstore_svelte, librefolio_devwiki_wiki_concepts_timeseries_store_pattern_mark_stale_generation [EXTRACTED 1.00]
+- **Standard button family (Button, look, behaviour, CSS, CloseButton, ButtonGroup)** — mkdocs_src_docs_developer_frontend_components_core_ui_buttons_index_button, mkdocs_src_docs_developer_frontend_components_core_ui_buttons_index_buttonclasses, mkdocs_src_docs_developer_frontend_components_core_ui_buttons_index_pressable, mkdocs_src_docs_developer_frontend_components_core_ui_buttons_index_button_css, mkdocs_src_docs_developer_frontend_components_core_ui_buttons_look_closebutton, mkdocs_src_docs_developer_frontend_components_core_ui_buttons_look_buttongroup [EXTRACTED 1.00]
+- **Startup data-repair chain** — mkdocs_src_docs_developer_architecture_database_migrations_how_server_migrates, mkdocs_src_docs_developer_architecture_database_post_migration_postmigrationfix_runner, mkdocs_src_docs_developer_architecture_database_post_migration_lone_transfer_legs [EXTRACTED 1.00]
+- **Provider sync modal family on SyncModalBase** — mkdocs_src_docs_developer_frontend_components_core_ui_modals_syncmodalbase, mkdocs_src_docs_developer_frontend_components_core_ui_modals_assetsyncmodal, mkdocs_src_docs_developer_frontend_components_core_ui_modals_fxsyncmodal, mkdocs_src_docs_developer_frontend_components_core_ui_modals_pagesyncmodal, mkdocs_src_docs_developer_frontend_components_core_ui_modals_syncrequesttimeoutms, mkdocs_src_docs_developer_frontend_components_core_ui_modals_sync_overwrite_warning [EXTRACTED 1.00]
+- **Synthetic benchmark family (linear, compound, sine) offered in Signals panel** — mkdocs_src_docs_financial_theory_technical_analysis_synthetic_benchmarks_linear_en, mkdocs_src_docs_financial_theory_technical_analysis_synthetic_benchmarks_compound_en, mkdocs_src_docs_financial_theory_technical_analysis_synthetic_benchmarks_sine_wave_en, mkdocs_src_docs_financial_theory_technical_analysis_synthetic_benchmarks_index_en_synthetic_benchmark_curve [EXTRACTED 1.00]
+- **Tailscale exposure levels 1-4** — mkdocs_src_docs_admin_service_exposure_en_level1_private_vpn, mkdocs_src_docs_admin_service_exposure_en_level2_subnet_router, mkdocs_src_docs_admin_service_exposure_funnel_en_level3_funnel, mkdocs_src_docs_admin_service_exposure_funnel_en_level4_sidecars [EXTRACTED 1.00]
+- **Test runtime lane isolation contract** — mkdocs_src_docs_developer_test_walkthrough_lanes_isolated_runtime_lanes, mkdocs_src_docs_developer_test_walkthrough_lanes_configure_test_runtime, mkdocs_src_docs_developer_test_walkthrough_lanes_kept_in_a_test_lane, mkdocs_src_docs_developer_test_walkthrough_lanes_lane_identity, mkdocs_src_docs_developer_test_walkthrough_lanes_lane_settings, mkdocs_src_docs_developer_test_walkthrough_lanes_lane_tmpdir [EXTRACTED 1.00]
+- **Test runner pass sequence** — mkdocs_src_docs_developer_test_walkthrough_runner_architecture_index_run_passes, mkdocs_src_docs_developer_test_walkthrough_runner_architecture_shared_backend_sharedtestserver, mkdocs_src_docs_developer_test_walkthrough_runner_architecture_scheduler_executor_workers_flag, mkdocs_src_docs_developer_test_walkthrough_runner_architecture_consolidation_backend_consolidated_pass, mkdocs_src_docs_developer_test_walkthrough_runner_architecture_consolidation_frontend_consolidated_pass, mkdocs_src_docs_developer_test_walkthrough_runner_architecture_consolidation_serial_suite_steps_aside [EXTRACTED 1.00]
+- **Tool platform decisions: authority, contract, owned process** — librefolio_devwiki_wiki_decisions_tool_calculation_without_authority, librefolio_devwiki_wiki_decisions_tool_contract_from_pydantic_compiled_renderer, librefolio_devwiki_wiki_decisions_tool_item_runs_in_owned_process [EXTRACTED 1.00]
+- **Tooltip.svelte defects: pin on click, timers in $state, unplaced body** — frontend_src_lib_components_ui_feedback_tooltip, librefolio_devwiki_wiki_problems_tooltip_click_pins_over_modal_click_on_tooltip_trigger_pins_hint_for_30_s, librefolio_devwiki_wiki_problems_tooltip_unplaced_body_holds_pointer_unplaced_tooltip_body_visible_at_0_0, librefolio_devwiki_wiki_problems_svelte5_teardown_reads_stale_state_timers_timer_handles_in_state_escape_destroy_teardown [EXTRACTED 1.00]
+- **TransactionService mixin composition** — mkdocs_src_docs_developer_backend_transactions_service_index_transactionservice, mkdocs_src_docs_developer_backend_transactions_service_index_transactionaccessmixin, mkdocs_src_docs_developer_backend_transactions_service_index_transactionvalidationmixin, mkdocs_src_docs_developer_backend_transactions_service_index_transactionquerymixin, mkdocs_src_docs_developer_backend_transactions_service_index_transactionbalancesmixin, mkdocs_src_docs_developer_backend_transactions_service_index_transactioneventsuggestionsmixin, mkdocs_src_docs_developer_backend_transactions_service_index_transactionpromotionmixin, mkdocs_src_docs_developer_backend_transactions_service_index_transactionautocostmixin [EXTRACTED 1.00]
+- **Limits gating verification emails** — mkdocs_src_docs_admin_email_flows_verification_limits_en_per_address_limit, mkdocs_src_docs_admin_email_flows_verification_limits_en_wrong_password_limit, mkdocs_src_docs_admin_email_flows_verification_limits_en_per_account_limit, mkdocs_src_docs_admin_email_flows_verification_limits_en_mailbox_limit, mkdocs_src_docs_admin_email_flows_verification_limits_en_instance_hourly_limit, mkdocs_src_docs_admin_email_flows_verification_limits_en_free_place_after_expiry, mkdocs_src_docs_admin_email_flows_verification_en_send_link_again [EXTRACTED 1.00]
+- **WAC one implementation and its consumers** — librefolio_devwiki_wiki_features_f_097_one_average_cost_implementation, librefolio_devwiki_wiki_features_f_097_compute_wac_iterative_facade, librefolio_devwiki_wiki_features_f_107, librefolio_devwiki_wiki_features_f_081 [EXTRACTED 1.00]
+- **WacPreview deep plan chain (SP-C)** — librefolio_devwiki_wiki_sources_r2_sp_c_bugfix_chain_unified_partner_arch, librefolio_devwiki_wiki_sources_r2_sp_c_bugfix_chain_reactive_wac_bulkmodal, librefolio_devwiki_wiki_sources_r2_sp_c_bugfix_chain_fix_clone_link_uuid, librefolio_devwiki_wiki_sources_r2_sp_c_bugfix_chain_fix_wac_feedback_loop, librefolio_devwiki_wiki_sources_r2_sp_c_bugfix_chain_wac_inline_validate_commit, librefolio_devwiki_wiki_sources_r2_sp_c_bugfix_chain_fix_wac_partner_rows, librefolio_devwiki_wiki_sources_r2_sp_c_bugfix_chain_stateless_wac_preview, librefolio_devwiki_wiki_sources_r2_sp_c_bugfix_chain_wac_backend_cleanup [EXTRACTED 1.00]
+- **What if…? tools: replay, shock, simulation on today's composition** — mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_historical_replay_en_buy_and_hold_replay, mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_hypothetical_shock_en_exposure_weighted_shock, mkdocs_src_docs_financial_theory_technical_analysis_risk_metrics_simulation_modes_en_five_modes [EXTRACTED 1.00]
 - **Wilder True Range / SMMA family (ATR, NATR, ADX)** — mkdocs_src_docs_financial_theory_technical_analysis_indicators_atr_en_true_range, mkdocs_src_docs_financial_theory_technical_analysis_indicators_atr_en_wilder_smma, mkdocs_src_docs_financial_theory_technical_analysis_indicators_atr_en_atr, mkdocs_src_docs_financial_theory_technical_analysis_indicators_natr_en_natr, mkdocs_src_docs_financial_theory_technical_analysis_indicators_adx_en_adx, mkdocs_src_docs_financial_theory_technical_analysis_indicators_adx_en_directional_indicators [EXTRACTED 1.00]
-- **Y-N65: no range or measure of a single day** — mkdocs_src_docs_developer_frontend_components_core_ui_datepickers_no_range_of_a_single_day, mkdocs_src_docs_developer_frontend_components_core_ui_datepickers_daterangepicker, mkdocs_src_docs_developer_frontend_components_core_ui_datepickers_calendarmonth, mkdocs_src_docs_developer_frontend_components_charts_measure_mode, mkdocs_src_docs_developer_frontend_components_core_ui_data_table_date_filter [EXTRACTED 1.00]
-- **Reactive feedback loops from non-idempotent change detection** — librefolio_devwiki_wiki_problems_wac_feedback_loop_fingerprint_included_computed_value, librefolio_devwiki_wiki_problems_transactions_without_asset_filter_nan_loop_null_sentinel_to_nan, librefolio_devwiki_wiki_problems_svelte5_effect_read_write_loop, librefolio_devwiki_wiki_problems_vite_hmr_dispose_only_on_the_accepted_module_dispose_only_on_accepted_module [INFERRED 0.65]
+- **Reactive feedback loops from non-idempotent change detection** — librefolio_devwiki_wiki_problems_wac_feedback_loop_fingerprint_included_computed_value, librefolio_devwiki_wiki_problems_transactions_without_asset_filter_nan_loop_null_sentinel_to_nan, librefolio_devwiki_wiki_problems_svelte5_effect_read_write_loop [INFERRED 0.65]
+- **Tests that read state they do not own or that moves under them** — librefolio_devwiki_wiki_problems_test_hooks_read_the_localized_text_machine_attribute_for_tests_localized_text_for_people, librefolio_devwiki_wiki_problems_test_passed_only_on_leftovers_of_other_tests_test_depending_on_other_tests_leftover_data, librefolio_devwiki_wiki_problems_tab_writes_after_the_look_verifying_mutates_what_the_next_verification_reads, librefolio_devwiki_wiki_problems_testid_grep_false_negative_a_grep_that_returns_zero_does_not_say_absent [INFERRED 0.65]
+- **partnerPayload bypassing buildCreatePayload bug family** — librefolio_devwiki_wiki_sources_phase07_part4_round6_pland2_bugfix2_buildcreatepayload_bypass_fix, librefolio_devwiki_wiki_sources_phase07_part4_round6_pland2_bugfix3_validate_scheduler_payload_fix, librefolio_devwiki_wiki_sources_phase07_pland_split_promote_centralized_payload_layer, librefolio_devwiki_wiki_sources_phase07_pland_split_promote_resolveops_commit_path [INFERRED 0.75]
 - **Concurrency defects on shared mutable state (sessions, sidecars, event loop)** — librefolio_devwiki_wiki_problems_asset_sync_transaction_closed_shared_session_concurrent_commits, librefolio_devwiki_wiki_problems_brim_file_store_rename_race_get_file_path_move_file_race, librefolio_devwiki_wiki_problems_brim_file_store_rename_race_read_modify_write_lost_update, librefolio_devwiki_wiki_problems_brim_compatible_plugins_frozen_at_upload_per_broker_sidecar_lock, librefolio_devwiki_wiki_problems_bcrypt_blocks_the_event_loop_bcrypt_in_async_handlers [INFERRED 0.75]
-- **Coverage measurement silent failures in the test runner** — librefolio_devwiki_wiki_problems_coverage_combine_race_renamed_part, librefolio_devwiki_wiki_problems_coverage_mode_stale_import, librefolio_devwiki_wiki_problems_coverage_percent_mixed_lines_and_branches, librefolio_devwiki_wiki_problems_coverage_report_category_dest_collision [INFERRED 0.75]
-- **E2E reds that appear only under load (borrowed budgets, early returns, held loads)** — librefolio_devwiki_wiki_problems_jscoverage_teardown_spends_the_test_budget_after_hooks_slot, librefolio_devwiki_wiki_problems_login_returns_before_the_app_has_started_login_returns_on_arrival, librefolio_devwiki_wiki_problems_login_returns_before_the_app_has_started_setlanguage_shared_deadline, librefolio_devwiki_wiki_problems_i18n_loading_gate_remounts_app_hold_resource_at_network [INFERRED 0.75]
-- **Fail-closed frontend/backend contract checks** — librefolio_devwiki_wiki_decisions_zodios_api_client_zodios_client, librefolio_devwiki_wiki_entities_ai_export_snapshot_service_catalog_handshake, librefolio_devwiki_wiki_domains_email_openapi_client_text_guard [INFERRED 0.75]
-- **False-green test failure modes** — librefolio_devwiki_wiki_concepts_assert_on_identity_not_prose_key_echo_false_green, librefolio_devwiki_wiki_concepts_derived_test_inventory_silence_is_not_success, librefolio_devwiki_wiki_concepts_backend_test_isolation_unique_id_isolation_fallacy, librefolio_devwiki_wiki_concepts_characterisation_test_latch_characterisation_test_latch [INFERRED 0.75]
-- **Frontend source gates scanning frontend/src** — mkdocs_src_docs_developer_frontend_state_app_state_money_render_gate, mkdocs_src_docs_developer_frontend_state_app_state_instance_profile_gate, mkdocs_src_docs_developer_frontend_designer_lab_designerlabimports_gate, mkdocs_src_docs_developer_frontend_styling_flagfont_gate, mkdocs_src_docs_developer_frontend_i18n_catalogiculocale_test [INFERRED 0.75]
-- **FX data-quality and resilience problems** — librefolio_devwiki_wiki_problems_fx_backward_fill_unbounded_stale_rates_convert_bulk_unlimited_backward_fill, librefolio_devwiki_wiki_problems_fx_multi_route_no_fallback_route_priority_fallback_loop, librefolio_devwiki_wiki_problems_fx_error_dedup_went_quadratic_under_full_history_list_membership_in_loop, librefolio_devwiki_wiki_problems_foreign_cash_never_revalued_cash_ledger_booking_rate [INFERRED 0.75]
-- **FX pair sync: pair-based endpoint, MANUAL sentinel, parent-owned FxSyncModal** — librefolio_devwiki_wiki_decisions_fx_sync_pair_based_post_fx_currencies_sync_pairs, librefolio_devwiki_wiki_decisions_manual_fx_sentinel_manual_sentinel_provider, librefolio_devwiki_wiki_decisions_fxsyncmodal_parent_ownership_parent_owns_modal_pattern [INFERRED 0.75]
-- **Late/cancelled async input safety patterns** — librefolio_devwiki_wiki_concepts_discard_the_answer_not_the_question_keep_the_request, librefolio_devwiki_wiki_concepts_discard_the_answer_not_the_question_releasewhensettled, librefolio_devwiki_wiki_concepts_cancellation_safe_inflight_deduplication_shielded_shared_future, librefolio_devwiki_wiki_concepts_discard_the_answer_not_the_question_request_carries_staleness_token [INFERRED 0.75]
-- **Forming linked pairs (transfers, exchanges) in the bulk workspace** — mkdocs_src_docs_user_transactions_import_scalable_en_transfers_between_accounts, mkdocs_src_docs_user_transactions_index_en_merge_banner, mkdocs_src_docs_user_transactions_index_en_saved_partner_suggestion, mkdocs_src_docs_user_transactions_index_en_promote_pair, mkdocs_src_docs_user_transactions_import_swissquote_en_forex_pair_currency_exchange [INFERRED 0.75]
-- **Playwright traps that silently corrupt E2E/gallery evidence** — librefolio_devwiki_wiki_problems_playwright_favicon_aborted_by_routes_playwright_isfavicon_abort, librefolio_devwiki_wiki_problems_playwright_probes_ignore_timeout_isvisible_timeout_ignored, librefolio_devwiki_wiki_problems_playwright_route_stub_is_per_context_route_interception_per_context, librefolio_devwiki_wiki_problems_mutation_restore_keeps_old_mtime_skips_frontend_rebuild_mtime_keyed_build_staleness [INFERRED 0.75]
-- **Provider/plugin family conventions (registry, params_schema, shutdown, deterministic provider, BRIM plugins)** — librefolio_devwiki_wiki_decisions_provider_registry_decision_register_provider_decorator_autodiscovery, librefolio_devwiki_wiki_decisions_provider_registry_decision_params_schema_dynamic_forms, librefolio_devwiki_wiki_decisions_provider_shutdown_generic_generic_provider_shutdown_noop, librefolio_devwiki_wiki_decisions_provider_shutdown_generic_shutdown_all_providers, librefolio_devwiki_wiki_decisions_scheduled_investment_redesign_pure_deterministic_provider_engine, librefolio_devwiki_wiki_decisions_scalable_two_accounts_two_plugins_two_brokers_two_plugins_shared_module [INFERRED 0.75]
-- **Partial-failure reporting: never stop at first error** — librefolio_devwiki_wiki_decisions_settings_write_path_contract_saveall_attempts_every_field, librefolio_devwiki_wiki_decisions_unified_batch_pipeline_parse_lenient, librefolio_devwiki_wiki_decisions_signal_backend_plugin_architecture_per_instance_status, librefolio_devwiki_wiki_decisions_three_phase_pipeline_per_asset_partial_success [INFERRED 0.75]
-- **Risk engine backend/frontend problems** — librefolio_devwiki_wiki_problems_quantlib_sobol_seed_skipto, librefolio_devwiki_wiki_problems_risk_spawn_worker_idle_residency, librefolio_devwiki_wiki_problems_riskfolio_numpy_vectorbt_dependency_trap, librefolio_devwiki_wiki_problems_replay_baseline_shortened_by_late_starter, librefolio_devwiki_wiki_problems_risk_stress_buckets_hand_listed, librefolio_devwiki_wiki_problems_risk_request_sorts_asset_ids [INFERRED 0.75]
-- **Silent failures: mechanism reports no problem (default instead of error)** — librefolio_devwiki_wiki_problems_env_var_injection_point_duplicated_e2e_workers_env_var, librefolio_devwiki_wiki_problems_fixture_skip_hid_api_test_pytest_skip_in_fixture, librefolio_devwiki_wiki_problems_front_check_does_not_check_what_you_think_gate_reads_which_files, librefolio_devwiki_wiki_problems_gallery_price_guard_expected_tofixed_text_gallery_excluded_from_runner, librefolio_devwiki_wiki_problems_global_settings_bulk_saved_unvalidated_values_convert_value_silent_coercion, librefolio_devwiki_wiki_problems_fx_backward_fill_unbounded_stale_rates_preload_fx_rates_discards_date [INFERRED 0.75]
-- **Silent failures masked by fallbacks (|| true, try/except, recomputed env, empty coverage)** — librefolio_devwiki_wiki_problems_db_path_argument_ignored_by_alembic_get_settings_recomputes_database_url, librefolio_devwiki_wiki_problems_docker_entrypoint_gid20_collision_groupadd_masked_by_true, librefolio_devwiki_wiki_problems_e2e_python_coverage_lost_above_two_workers_silent_measurement_loss, librefolio_devwiki_wiki_concepts_silent_no_op_option [INFERRED 0.75]
-- **Stable test hooks independent of presentation** — librefolio_devwiki_wiki_problems_test_hooks_read_the_localized_text_machine_attribute_for_tests, librefolio_devwiki_wiki_problems_zrender_resets_cursor_on_every_move_data_measure_hover_hook, librefolio_devwiki_wiki_problems_test_hooks_read_the_localized_text_data_operation_attribute, librefolio_devwiki_wiki_problems_testid_grep_false_negative_missing_testid_is_hypothesis [INFERRED 0.75]
-- **Gates and options that look fine but are not verified** — librefolio_devwiki_wiki_concepts_silent_no_op_option, librefolio_devwiki_wiki_concepts_span_as_a_detector_detector_proven_only_on_case_it_catches, librefolio_devwiki_wiki_concepts_run_cache_and_campaign_semantics, librefolio_devwiki_wiki_concepts_self_parity_needs_the_shared_step_pinned_identity_property_test, librefolio_devwiki_wiki_concepts_transaction_hygiene_fixture_self_disable_above_one_worker [INFERRED 0.75]
+- **False-green test failure modes** — librefolio_devwiki_wiki_concepts_assert_on_identity_not_prose_key_echo_false_green, librefolio_devwiki_wiki_concepts_derived_test_inventory_silence_is_not_success, librefolio_devwiki_wiki_concepts_characterisation_test_latch_characterisation_test_latch [INFERRED 0.75]
+- **Gates and tests that must be exercised on the case they authorise** — librefolio_devwiki_wiki_concepts_span_as_a_detector_rule_both_outcomes, librefolio_devwiki_wiki_concepts_span_as_a_detector_burst_detector_v1, librefolio_devwiki_wiki_concepts_span_as_a_detector_gate_defect_family, librefolio_devwiki_wiki_concepts_self_parity_needs_the_shared_step_pinned_self_parity_battery, librefolio_devwiki_wiki_decisions_ai_export_protection_and_market_regime_gate_tested_on_two_versions [INFERRED 0.75]
+- **Operation date, not value/settlement date, as transaction date** — mkdocs_src_docs_user_transactions_import_fineco_en_operation_date, mkdocs_src_docs_user_transactions_import_danske_bank_index_en_trade_date_recording, mkdocs_src_docs_user_transactions_import_generic_csv_en_single_date_column_operation_date, mkdocs_src_docs_user_transactions_import_credit_agricole_index_en_pair_rule [INFERRED 0.75]
+- **Portfolio refresh and invalidation signalling** — librefolio_devwiki_wiki_problems_live_price_poll_aged_every_cache_isportfolioaffectingmutation, librefolio_devwiki_wiki_problems_live_price_poll_aged_every_cache_currentpriceschanged, librefolio_devwiki_wiki_problems_open_panels_stale_after_fx_sync_refreshversion_signal, librefolio_devwiki_wiki_problems_open_panels_stale_after_fx_sync_ondatachanged [INFERRED 0.75]
+- **Provider/plugin family conventions (registry, params_schema, shutdown, deterministic provider, BRIM plugins)** — librefolio_devwiki_wiki_decisions_provider_registry_decision_register_provider_decorator_autodiscovery, librefolio_devwiki_wiki_decisions_provider_registry_decision_params_schema_dynamic_forms, librefolio_devwiki_wiki_decisions_provider_shutdown_generic_generic_provider_shutdown_noop, librefolio_devwiki_wiki_decisions_provider_shutdown_generic_shutdown_all_providers [INFERRED 0.75]
+- **Release 1.2 gallery as a gate: real data, probes that wait, locale-aware guards** — librefolio_devwiki_wiki_sources_phase00_release_images_and_gallery_2026_10_gallery_gate_real_data, librefolio_devwiki_wiki_sources_phase00_translation_round12_2026_10_probes_ignore_timeout, librefolio_devwiki_wiki_sources_phase00_translation_round12_2026_10_price_guard_m18, librefolio_devwiki_wiki_sources_phase00_release_images_and_gallery_2026_10_resize_red_test_assumption, librefolio_devwiki_wiki_sources_phase00_translation_round12_2026_10_final_gallery_v120 [INFERRED 0.75]
+- **No secret or input echoed in answers and logs** — mkdocs_src_docs_developer_architecture_security_requests_and_errors_validation_errors_without_input, mkdocs_src_docs_developer_architecture_security_error_answers_error_answer_body, mkdocs_src_docs_developer_architecture_security_logs_and_output_request_log_credential_filter, mkdocs_src_docs_developer_architecture_security_logs_and_output_browser_console_never_printed, mkdocs_src_docs_developer_architecture_security_secure_backups_password_life [INFERRED 0.75]
+- **Silent failures: mechanism reports no problem (default instead of error)** — librefolio_devwiki_wiki_problems_env_var_injection_point_duplicated_e2e_workers_env_var, librefolio_devwiki_wiki_problems_front_check_does_not_check_what_you_think_gate_reads_which_files [INFERRED 0.75]
+- **Silent failures masked by fallbacks (|| true, try/except, recomputed env, empty coverage)** — librefolio_devwiki_wiki_problems_docker_entrypoint_gid20_collision_groupadd_masked_by_true, librefolio_devwiki_wiki_problems_e2e_python_coverage_lost_above_two_workers_silent_measurement_loss, librefolio_devwiki_wiki_concepts_silent_no_op_option [INFERRED 0.75]
+- **Silent failures that looked successful (green run, wrong target, empty shown as absent)** — librefolio_devwiki_wiki_problems_coverage_combine_race_renamed_part, librefolio_devwiki_wiki_problems_db_path_argument_ignored_by_alembic, librefolio_devwiki_wiki_problems_discarded_risk_answer_read_as_empty, librefolio_devwiki_wiki_problems_broker_detail_tests_over_budget_under_load_assert_do_not_probe [INFERRED 0.75]
+- **Silent financial data degradation family** — librefolio_devwiki_wiki_problems_fifo_income_silently_dropped_after_full_close, librefolio_devwiki_wiki_problems_fed_boe_fx_rates_wrong_direction_and_series, librefolio_devwiki_wiki_problems_fx_backward_fill_unbounded_stale_rates, librefolio_devwiki_wiki_problems_global_settings_bulk_saved_unvalidated_values, librefolio_devwiki_wiki_problems_foreign_cash_never_revalued [INFERRED 0.75]
+- **Defects that lose data silently instead of failing** — librefolio_devwiki_wiki_problems_zero_purchase_cost_foreign_asset_paid_in_report_currency_none_conflates_unknown_and_missing, librefolio_devwiki_wiki_sources_p7_js_coverage_instrumentation_instrument_defects_missing_data, librefolio_devwiki_wiki_sources_frontend_parallelism_tappe_7_11_e2e_workers_one_launch_path, librefolio_devwiki_wiki_problems_e2e_python_coverage_lost_above_two_workers [INFERRED 0.75]
+- **SQLite engine behaviour traps** — librefolio_devwiki_wiki_problems_reused_ids_after_delete_sqlite_max_id_reuse, librefolio_devwiki_wiki_problems_reused_ids_after_delete_sqlite_autoincrement_tables, librefolio_devwiki_wiki_problems_sqlite_savepoint_without_write_begins_as_transaction_deferred_begin_savepoint, librefolio_devwiki_wiki_problems_sqlite_savepoint_without_write_begins_as_transaction_begin_writes [INFERRED 0.75]
+- **Gates and options that look fine but are not verified** — librefolio_devwiki_wiki_concepts_silent_no_op_option, librefolio_devwiki_wiki_concepts_run_cache_and_campaign_semantics, librefolio_devwiki_wiki_concepts_transaction_hygiene_fixture_self_disable_above_one_worker [INFERRED 0.75]
 - **TransactionBulkModal defects from divergent paths** — librefolio_devwiki_wiki_problems_bulk_validate_index_map_off_by_one, librefolio_devwiki_wiki_problems_clone_link_uuid_duplication, librefolio_devwiki_wiki_problems_commit_reported_success_on_rolled_back_batch, librefolio_devwiki_wiki_problems_bulk_cost_basis_compared_by_reference [INFERRED 0.75]
-- **Single-use account token flows (invite, reset, admin setup)** — mkdocs_src_docs_developer_architecture_access_control_invitations, mkdocs_src_docs_developer_architecture_access_control_password_reset_links, mkdocs_src_docs_developer_architecture_access_control_admin_setup_link, mkdocs_src_docs_developer_architecture_database_users_access_account_tokens_table, mkdocs_src_docs_developer_architecture_access_control_retire_tokens, mkdocs_src_docs_developer_architecture_access_control_end_sessions [INFERRED 0.85]
-- **Asset event / transaction foreign-key ordering constraints** — librefolio_devwiki_wiki_problems_asset_event_edit_delete_reinsert_asset_event_id_on_delete_restrict, librefolio_devwiki_wiki_problems_asset_merge_cascade_deleted_the_migrated_events_asset_event_restrict_am_006, librefolio_devwiki_wiki_problems_asset_merge_cascade_deleted_the_migrated_events_provider_assignment_cascade_am_009, librefolio_devwiki_wiki_problems_asset_event_edit_delete_reinsert_upsert_with_id_in_place, librefolio_devwiki_wiki_problems_asset_merge_cascade_deleted_the_migrated_events_fk_ondelete_order_rule [INFERRED 0.85]
-- **Backup/restore lifecycle (create, inspect, dry-run check, confirm, next-start swap, pending)** — mkdocs_src_docs_admin_cli_backup_en_backup_create, mkdocs_src_docs_admin_cli_backup_en_backup_inspect, mkdocs_src_docs_admin_cli_backup_en_restore_dry_run, mkdocs_src_docs_admin_cli_backup_en_backup_restore_confirm, mkdocs_src_docs_admin_backup_restore_en_next_start_swap, mkdocs_src_docs_admin_cli_backup_en_backup_pending [INFERRED 0.85]
+- **Transaction type and sign rules consolidation (UI rules -> server store -> shared payload helpers)** — librefolio_devwiki_wiki_sources_phase07_part4_round3_staging_rewrite_transaction_type_rules_ts, librefolio_devwiki_wiki_sources_phase07_part4_round5_server_type_rules_transaction_type_store, librefolio_devwiki_wiki_sources_phase07_part4_round5_server_type_rules_auto_sign_negation, librefolio_devwiki_wiki_sources_phase07_part4_round6_plana_context_menu_bugfix_tx_payload_helpers, librefolio_devwiki_wiki_sources_phase07_part4_round5_bugfix3_testwalk_fixes_patchable_fields_allowlist [INFERRED 0.75]
+- **AI Export public rendering: absence is declared, never shown as zero** — mkdocs_src_docs_developer_architecture_patterns_ai_export_composition_snapshot_tables_omitted_null_columns, mkdocs_src_docs_developer_architecture_patterns_ai_export_composition_snapshot_tables_null_means_none_columns, mkdocs_src_docs_developer_architecture_patterns_ai_export_probe_workflow_public_empty_row_policy, mkdocs_src_docs_developer_architecture_patterns_ai_export_sampling_public_empty_temporal_rows, mkdocs_src_docs_developer_architecture_patterns_ai_export_composition_technical_projections_series_gaps [INFERRED 0.85]
+- **AI Export calculations brought to one shared home (HHI, reconciliation tolerance, sample deviation)** — librefolio_devwiki_wiki_problems_ai_export_probe_rejected_unavailable_hhi_hhi_null_together, librefolio_devwiki_wiki_problems_ai_export_reconciled_false_on_rounding_dust_conversion_dust_tolerance, librefolio_devwiki_wiki_problems_ai_export_two_volatility_definitions_sample_vs_population_deviation, librefolio_devwiki_wiki_decisions_financial_math_one_home [INFERRED 0.85]
+- **Asset currency change safety chain (409, Policy D wipe, backup export, modal intercept)** — librefolio_devwiki_wiki_sources_phase07_part3_api_consolidation_currency_change_409, librefolio_devwiki_wiki_sources_phase07_part3_closure_policy_d_wipe, librefolio_devwiki_wiki_sources_phase07_part3_closure_backup_router, librefolio_devwiki_wiki_sources_phase07_part3_closure2_asset_modal_409_intercept [INFERRED 0.85]
+- **Asset provider runtime stack: registry discovery, thread isolation, TTL caches** — librefolio_devwiki_wiki_features_f_060, librefolio_devwiki_wiki_features_f_061, backend_app_services_assets_core [INFERRED 0.85]
+- **Three backup archive kinds: clear zip, secure .lfbk, sealed .tar** — mkdocs_src_docs_admin_cli_backup_create_en_backup_create, mkdocs_src_docs_admin_backup_restore_secure_en_lfbk_secure_backup, mkdocs_src_docs_admin_cli_backup_secure_en_encrypt_option, mkdocs_src_docs_admin_cli_backup_sealed_en_sealed_tar, mkdocs_src_docs_admin_cli_backup_inspect_en_instance_key_secure_only [INFERRED 0.85]
+- **Backup archive kinds (clear zip, secure lfbk, sealed tar) and the commands that make, check and open them** — mkdocs_src_docs_admin_backup_restore_index_en_backup_kinds, mkdocs_src_docs_admin_backup_restore_create_cli_en_backup_create, mkdocs_src_docs_admin_backup_restore_check_en_backup_inspect, mkdocs_src_docs_admin_backup_restore_check_en_restore_dry_run, mkdocs_src_docs_admin_backup_moving_en_backup_decrypt, mkdocs_src_docs_admin_backup_sealed_en_identity_file, mkdocs_src_docs_admin_backup_sealed_en_sealed_backup [INFERRED 0.85]
+- **Backup and restore size/space limits** — mkdocs_src_docs_admin_configuration_backup_space_en_librefolio_backup_max_upload_mb, mkdocs_src_docs_admin_backup_restore_restore_limits_en_librefolio_backup_max_restore_mb, mkdocs_src_docs_admin_backup_restore_space_en_librefolio_storage_limit_mb, mkdocs_src_docs_admin_backup_restore_space_en_librefolio_total_space_setting, mkdocs_src_docs_admin_cli_backup_dry_run_en_space_limit_blocker, mkdocs_src_docs_admin_cli_backup_create_en_space_precheck [INFERRED 0.85]
+- **Beta importers built from sample exports (community feedback welcome)** — mkdocs_src_docs_user_transactions_import_index_en_maturity_labels, mkdocs_src_docs_user_transactions_import_bux_en_bux, mkdocs_src_docs_user_transactions_import_disnat_en_disnat, mkdocs_src_docs_user_transactions_import_investengine_en_beta_sample_export_plugin, mkdocs_src_docs_user_transactions_import_rabobank_en_beta_sample_export_plugin, mkdocs_src_docs_user_transactions_import_saxo_en_beta_sample_export_plugin [INFERRED 0.85]
 - **BRIM import pipeline decisions (scope, fake IDs, parser-only, report sets)** — librefolio_devwiki_wiki_decisions_brim_broker_scoped_one_file_one_broker, librefolio_devwiki_wiki_decisions_brim_fake_asset_id_fake_asset_id_base, librefolio_devwiki_wiki_decisions_brim_parser_only_brim_parser_only, librefolio_devwiki_wiki_decisions_brim_report_sets_derived_combined_file [INFERRED 0.85]
-- **Broker stock split import and Split-event linking flow** — mkdocs_src_docs_user_transactions_import_revolut_en_stock_split_import, mkdocs_src_docs_user_transactions_import_trading212_en_stock_split_close_open_pair, mkdocs_src_docs_user_transactions_import_revolut_en_possible_split_banner, mkdocs_src_docs_user_transactions_import_trading212_en_possible_split_banner, mkdocs_src_docs_user_transactions_index_en_post_import_banners, mkdocs_src_docs_developer_architecture_patterns_brim_plugin_guide_possible_split [INFERRED 0.85]
-- **Calendar day read in the wrong time zone** — librefolio_devwiki_wiki_problems_utc_today_vs_user_calendar_utc_today_idiom, librefolio_devwiki_wiki_problems_yahoo_bars_dated_one_day_early_east_of_utc_exchange_midnight_through_utc, librefolio_devwiki_wiki_problems_unbounded_date_range_froze_the_instance_latest_range_end, librefolio_devwiki_wiki_problems_utc_today_vs_user_calendar_date_comparison_one_site [INFERRED 0.85]
-- **Community-feedback Beta broker guides (CSV export + Import Guide link)** — mkdocs_src_docs_user_transactions_import_investengine_en_doc, mkdocs_src_docs_user_transactions_import_investimental_en_doc, mkdocs_src_docs_user_transactions_import_parqet_en_doc, mkdocs_src_docs_user_transactions_import_rabobank_en_doc, mkdocs_src_docs_user_transactions_import_relai_en_doc, mkdocs_src_docs_user_transactions_import_saxo_en_doc, mkdocs_src_docs_user_transactions_import_xtb_en_doc [INFERRED 0.85]
-- **Source-scanning gates keyed by content (copy, HTML, Mermaid)** — librefolio_devwiki_wiki_decisions_guide_text_never_announces_another_guide_guide_copy_gate, librefolio_devwiki_wiki_decisions_html_escape_at_the_source_html_interpolation_gate, librefolio_devwiki_wiki_decisions_html_escape_at_the_source_html_sink_gate, librefolio_devwiki_wiki_decisions_mermaid_elk_layout_and_node_text_colour_fill_requires_color_gate [INFERRED 0.85]
-- **Coverage measurement honesty (formula, clean baseline, cross-report comparison)** — librefolio_devwiki_wiki_sources_coverage_campaign_2026_08_formula_and_worker_count_caveat, librefolio_devwiki_wiki_sources_coverage_campaign_2026_08_clean_baseline_flags, librefolio_devwiki_wiki_sources_p9_test_semantics_compare_same_file_across_reports, librefolio_devwiki_wiki_sources_p7_js_coverage_instrumentation_instrument_defects_missing_data, librefolio_devwiki_wiki_sources_coverage_fase012_and_branch_lanes_monocart_five_metrics [INFERRED 0.85]
-- **Shared wrong-password throttling across login, email change and password change** — mkdocs_src_docs_user_getting_started_en_login_rate_limit, mkdocs_src_docs_user_settings_profile_en_shared_wrong_password_counter, mkdocs_src_docs_user_settings_profile_en_email_change_requires_password, mkdocs_src_docs_user_settings_profile_en_change_password [INFERRED 0.85]
-- **Currency change flow: 409 guard, backup export, Policy D wipe** — librefolio_devwiki_wiki_sources_phase07_part3_api_consolidation_i3_currency_change_409, librefolio_devwiki_wiki_sources_phase07_part3_api_consolidation_asset_currency_change_modal, librefolio_devwiki_wiki_sources_phase07_part3_closure_backup_router, librefolio_devwiki_wiki_sources_phase07_part3_closure_policy_d_currency_wipe [INFERRED 0.85]
-- **Data-quality issues computed but never reaching the report** — librefolio_devwiki_wiki_problems_share_mismatch_warning_never_left_the_classifier_warnings_never_propagated, librefolio_devwiki_wiki_problems_stale_price_banner_never_emitted_stale_prices_dto_not_passed, librefolio_devwiki_wiki_problems_share_mismatch_warning_never_left_the_classifier_transfer_share_mismatch_issue, librefolio_devwiki_wiki_problems_stale_price_banner_never_emitted_d8_stale_price_rule [INFERRED 0.85]
-- **DataTable column state/persistence defects and fixes** — librefolio_devwiki_wiki_problems_datatable_column_resize_noop, librefolio_devwiki_wiki_problems_datatable_filter_options_disappear, librefolio_devwiki_wiki_problems_datatable_net_columns_hidden_override_model, librefolio_devwiki_wiki_problems_datatable_pruned_preferences_of_absent_columns, frontend_src_lib_components_table_datatable [INFERRED 0.85]
+- **BRIM import to atomic commit flow** — librefolio_devwiki_wiki_entities_import_wizard_modal_fake_id_global_remap, librefolio_devwiki_wiki_entities_import_wizard_modal_final_duplicate_recheck, librefolio_devwiki_wiki_entities_import_wizard_modal_handoff_never_commits, librefolio_devwiki_wiki_entities_transaction_batch_pipeline_execute_batch_orchestrator, librefolio_devwiki_wiki_domains_transactions_multi_broker_atomic_batch [INFERRED 0.85]
+- **Primary view and calendar rolling return shared by cards, modal and detail pages** — mkdocs_src_docs_developer_frontend_components_charts_chart_settings_chartprimaryview, mkdocs_src_docs_developer_frontend_components_charts_chart_settings_effectivecalendarreturnwindow, mkdocs_src_docs_developer_frontend_components_charts_chart_settings_cards_rolling_return, mkdocs_src_docs_developer_frontend_components_charts_chart_settings_detail_page_view, mkdocs_src_docs_developer_frontend_components_charts_detail_charts_asset_primary_mode, mkdocs_src_docs_developer_frontend_components_charts_detail_charts_calendarreturnwindow_ts, mkdocs_src_docs_developer_frontend_components_charts_detail_charts_asset_calendar_rolling_return [INFERRED 0.85]
+- **Cost basis override flow across adjustment, transfer and WAC** — mkdocs_src_docs_financial_theory_instruments_transaction_types_adjustment_en_cost_basis_override, mkdocs_src_docs_financial_theory_instruments_transaction_types_adjustment_en_auto_cost_basis, mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_weighted_average_cost_en_cost_basis_override, mkdocs_src_docs_financial_theory_instruments_transaction_types_transfer_en_cost_basis_preservation, mkdocs_src_docs_financial_theory_instruments_transaction_types_transfer_en_succession_untracked_source [INFERRED 0.85]
+- **Danske Bank report set handling across wizard steps** — mkdocs_src_docs_user_transactions_import_danske_bank_index_en_two_export_report_set, mkdocs_src_docs_user_transactions_import_how_to_upload_en_upload_step, mkdocs_src_docs_user_transactions_import_how_to_select_files_en_report_sets_select_files, mkdocs_src_docs_user_transactions_import_danske_bank_index_en_how_the_set_is_read, mkdocs_src_docs_user_transactions_import_how_to_review_en_align_with_the_bank_step [INFERRED 0.85]
+- **Data-quality signals computed but never surfaced** — librefolio_devwiki_wiki_problems_share_mismatch_warning_never_left_the_classifier, librefolio_devwiki_wiki_problems_share_mismatch_warning_never_left_the_classifier_sharemismatch, librefolio_devwiki_wiki_problems_share_mismatch_warning_never_left_the_classifier_transfer_share_mismatch_issue, librefolio_devwiki_wiki_problems_stale_price_banner_never_emitted, librefolio_devwiki_wiki_problems_stale_price_banner_never_emitted_d8_stale_price_rule [INFERRED 0.85]
+- **Exact decimal storage and input limits** — mkdocs_src_docs_developer_architecture_database_column_types_realdecimal, mkdocs_src_docs_developer_architecture_database_column_types_decimal_input_limits, mkdocs_src_docs_developer_architecture_database_column_types_provider_truncation, mkdocs_src_docs_developer_architecture_database_column_types_exchange_rates [INFERRED 0.85]
 - **Docs and test tooling pipeline (dev.py, data separation, E2E, MkDocs, Aphra, gallery)** — librefolio_devwiki_wiki_features_f_063, librefolio_devwiki_wiki_features_f_064, librefolio_devwiki_wiki_features_f_067, librefolio_devwiki_wiki_features_f_069, librefolio_devwiki_wiki_features_f_070, librefolio_devwiki_wiki_features_f_074 [INFERRED 0.85]
-- **E2E lane, budget and shared-state isolation traps** — librefolio_devwiki_wiki_problems_direct_playwright_run_in_a_test_lane, librefolio_devwiki_wiki_problems_e2e_chained_waits_outlast_the_test_budget, librefolio_devwiki_wiki_problems_e2e_writes_leaked_into_shared_state, librefolio_devwiki_wiki_problems_editing_a_running_bash_script_corrupts_its_run [INFERRED 0.85]
-- **E2E shared-state hygiene: specs own, clean and verify** — librefolio_devwiki_wiki_sources_phase00_e2e_import_infra_2026_10_spec_owns_what_it_creates, librefolio_devwiki_wiki_sources_phase00_e2e_import_infra_2026_10_wizard_fixture_reads_stepper, librefolio_devwiki_wiki_sources_phase00_data_quality_e2e_2026_10_e2e_writes_leaked, librefolio_devwiki_wiki_sources_phase00_data_quality_e2e_2026_10_proved_on_real_data, librefolio_devwiki_wiki_sources_phase00_data_quality_e2e_2026_10_t4_could_never_fail [INFERRED 0.85]
-- **EMA-derived IIR filter family (EMA, KAMA, MACD, PPO)** — mkdocs_src_docs_financial_theory_technical_analysis_indicators_ema_en_first_order_iir_low_pass, mkdocs_src_docs_financial_theory_technical_analysis_indicators_ema_en_ema, mkdocs_src_docs_financial_theory_technical_analysis_indicators_kama_en_kama, mkdocs_src_docs_financial_theory_technical_analysis_indicators_macd_en_macd, mkdocs_src_docs_financial_theory_technical_analysis_indicators_ppo_en_ppo [INFERRED 0.85]
-- **Event-loop offloading of blocking/CPU work** — mkdocs_src_docs_developer_backend_financial_math_off_event_loop, mkdocs_src_docs_developer_backend_brim_architecture_parse_pool, mkdocs_src_docs_developer_backend_email_send_email, mkdocs_src_docs_developer_backend_assets_provider_yahoo_finance_run_provider_in_thread, mkdocs_src_docs_developer_backend_assets_search_link_finder_web_link_finder [INFERRED 0.85]
-- **AI Export fixes consolidated into financial_math home** — librefolio_devwiki_wiki_problems_ai_export_probe_rejected_unavailable_hhi_financial_math_weights_concentration, librefolio_devwiki_wiki_problems_ai_export_reconciled_false_on_rounding_dust_is_reconciled, librefolio_devwiki_wiki_problems_ai_export_reconciled_false_on_rounding_dust_conversion_dust_tolerance, librefolio_devwiki_wiki_problems_annualization_factor_not_coverage_observed_annualization [INFERRED 0.85]
-- **Frontend cache freshness: stale marks, gap fetch, live-price writes** — librefolio_devwiki_wiki_concepts_stale_while_revalidate_page_cache, librefolio_devwiki_wiki_concepts_timeseries_store_pattern, librefolio_devwiki_wiki_concepts_prices_current_side_effect, librefolio_devwiki_wiki_concepts_stale_while_revalidate_page_cache_portfolio_mutation_bus [INFERRED 0.85]
-- **Frontend client-side cache family** — librefolio_devwiki_wiki_concepts_entity_store_pattern_createentitystore, librefolio_devwiki_wiki_concepts_opportunistic_cache_merge_opportunistic_cache_merge, librefolio_devwiki_wiki_concepts_fx_range_helper_pattern_ensure_fx_range_loaded, librefolio_devwiki_wiki_concepts_image_preview_cache_pattern_image_preview_cache, librefolio_devwiki_wiki_concepts_portfolio_report_unified_frontend_report_cache [INFERRED 0.85]
-- **openapi-zod-client codegen pitfalls caught only by front check** — librefolio_devwiki_wiki_problems_multiline_docstring_backticks_break_generated_client_template_literal_backtick_unescaped, librefolio_devwiki_wiki_problems_openapi_zod_discriminator_type_erasure_zodtype_annotation_erases_object, librefolio_devwiki_wiki_problems_multiline_docstring_backticks_break_generated_client, librefolio_devwiki_wiki_problems_generated_client_widens_nullable_scalar [INFERRED 0.85]
-- **Import wizard resolution and readiness defects** — librefolio_devwiki_wiki_problems_import_wizard_fake_id_collision_fake_asset_id_base_collision, librefolio_devwiki_wiki_problems_import_wizard_identifier_prompt_oncreated_bypassed_prompt, librefolio_devwiki_wiki_problems_import_wizard_next_before_brokers_loaded_trackbrokerload, librefolio_devwiki_wiki_entities_import_wizard_modal [INFERRED 0.85]
-- **Import wizard flow: upload, plugin check, row split, atomic commit** — librefolio_devwiki_wiki_decisions_import_wizard_v5_paradigm_multi_file_upload_first_wizard, librefolio_devwiki_wiki_decisions_import_wizard_default_plugin_check_import_broker_mismatch_modal, librefolio_devwiki_wiki_decisions_import_row_split_legs_sum_to_the_row_legs_sum_invariant, librefolio_devwiki_wiki_decisions_multi_broker_atomic_tx_non_broker_scoped_bulk_endpoints [INFERRED 0.85]
-- **Configuration findings: startup log, Security tab and sidebar dot** — mkdocs_src_docs_admin_configuration_security_en_startup_checks, mkdocs_src_docs_admin_settings_en_security_tab, mkdocs_src_docs_admin_settings_en_security_badge, mkdocs_src_docs_admin_connection_proxy_en_untrusted_proxy_detection, mkdocs_src_docs_admin_email_troubleshooting_en_email_log_lines [INFERRED 0.85]
-- **Per-visitor-address rate limits and how the visitor address is learned** — mkdocs_src_docs_admin_configuration_accounts_en_failed_signin_limit, mkdocs_src_docs_admin_email_flows_en_activation_limits, mkdocs_src_docs_admin_email_flows_en_forgot_password, mkdocs_src_docs_admin_connection_proxy_en_client_ip_header, mkdocs_src_docs_admin_connection_proxy_en_forwarded_allow_ips, mkdocs_src_docs_admin_connection_proxy_en_untrusted_proxy_detection [INFERRED 0.85]
-- **Localized CHANGELOG pipeline (rules, chapter merge, heading pieces)** — librefolio_devwiki_wiki_decisions_changelog_entry_rules_changelog_line_rules, librefolio_devwiki_wiki_decisions_changelog_translated_by_chapter_chapter_merge_by_version, librefolio_devwiki_wiki_decisions_changelog_translated_by_heading_pieces_heading_keyed_pieces [INFERRED 0.85]
-- **No secret/input leak in answers and logs** — mkdocs_src_docs_developer_architecture_security_validation_errors_without_input, mkdocs_src_docs_developer_architecture_security_no_input_echo_route, mkdocs_src_docs_developer_architecture_security_request_log_filter, mkdocs_src_docs_developer_architecture_security_error_answers, mkdocs_src_docs_developer_architecture_security_browser_console_reporting, mkdocs_src_docs_developer_architecture_security_response_validation_handler [INFERRED 0.85]
-- **No silent fallback on missing FX rate** — librefolio_devwiki_wiki_entities_native_cash_no_silent_zero_policy_a, librefolio_devwiki_wiki_entities_lots_analysis_service_no_unconverted_fallback_on_missing_rate, librefolio_devwiki_wiki_entities_portfolio_engine_required_builder_inputs, librefolio_devwiki_wiki_entities_portfolio_service_compute_wac_iterative_facade [INFERRED 0.85]
-- **Onboarding state model: versioned server progress, migration seed, browser replay positions, observe-only guides** — librefolio_devwiki_wiki_decisions_onboarding_versioned_progress_per_flow_user_onboarding_progress_table, librefolio_devwiki_wiki_decisions_onboarding_versioned_progress_per_flow_flow_due_predicate, librefolio_devwiki_wiki_decisions_onboarding_existing_users_seeded_skipped_migration_004_onboarding_seed, librefolio_devwiki_wiki_decisions_onboarding_positions_in_browser_per_account_replay_localstorage_key, librefolio_devwiki_wiki_decisions_onboarding_guide_observes_never_acts_replay_writes_no_status [INFERRED 0.85]
-- **PAC allocator plan correctness: L2 objective, lexicographic SCIP cascade, rounding against the plan, exact replay** — librefolio_devwiki_wiki_decisions_pac_lexicographic_fixed_l2_objective_fixed_reference_l2, librefolio_devwiki_wiki_decisions_pac_lexicographic_fixed_l2_objective_lexicographic_cascade, librefolio_devwiki_wiki_decisions_pac_scip_searches_exact_replay_certifies_scip_status_as_proof, librefolio_devwiki_wiki_decisions_pac_rounding_against_the_plan_plan_rounding_table, librefolio_devwiki_wiki_decisions_pac_rounding_against_the_plan_posted_units_term, librefolio_devwiki_wiki_decisions_pac_scip_searches_exact_replay_certifies_exact_decimal_replay [INFERRED 0.85]
-- **PAC allocator solver/validation robustness fixes (workstream D, release 1.2)** — librefolio_devwiki_wiki_problems_pac_fee_floor_and_cap_misread, librefolio_devwiki_wiki_problems_pac_foreign_funding_calculation_failed, librefolio_devwiki_wiki_problems_pac_scip_tolerance_misreported_proof, librefolio_devwiki_wiki_problems_pac_solver_ran_on_default_budget, librefolio_devwiki_wiki_problems_pac_tool_error_instead_of_plan [INFERRED 0.85]
-- **PAC: SCIP searches, exact Decimal replay certifies** — librefolio_devwiki_wiki_sources_phase00_pac_rebalancer_design_2026_09_solver_proposes_decimal_certifies, librefolio_devwiki_wiki_sources_phase00_pac_implementation_2026_10_oracle_promoted_mistake, librefolio_devwiki_wiki_sources_phase00_pac_implementation_2026_10_integer_per_rounded_posting, librefolio_devwiki_wiki_sources_phase00_pac_implementation_2026_10_pyscipopt_traps, librefolio_devwiki_wiki_sources_phase00_pac_implementation_2026_10_scip_tolerance_proof [INFERRED 0.85]
-- **Paired transactions composed of single-sided rows (split/promote)** — mkdocs_src_docs_financial_theory_instruments_transaction_types_cash_transfer_en_split_promote, mkdocs_src_docs_financial_theory_instruments_transaction_types_fx_conversion_en_split_promote, mkdocs_src_docs_financial_theory_instruments_transaction_types_adjustment_en_promote_to_transfer, mkdocs_src_docs_financial_theory_instruments_transaction_types_deposit_withdrawal_en_deposit_transaction, mkdocs_src_docs_financial_theory_instruments_transaction_types_deposit_withdrawal_en_withdrawal_transaction [INFERRED 0.85]
+- **Email sending rate limits shared across activation, reset and email change flows** — mkdocs_src_docs_admin_email_flows_activation_limits_en_librefolio_signup_emails_per_address, mkdocs_src_docs_admin_configuration_email_en_librefolio_smtp_max_per_hour, mkdocs_src_docs_admin_email_flows_forgot_password_en_reset_limits, mkdocs_src_docs_admin_email_flows_email_change_en_change_limits, mkdocs_src_docs_admin_email_flows_forgot_password_en_mailbox_normalization [INFERRED 0.85]
+- **Emoji and flag font rendering** — librefolio_devwiki_wiki_problems_flag_emoji_windows, librefolio_devwiki_wiki_problems_echarts_canvas_mismeasures_emoji_labels, concept_lf_flags_font_face, frontend_src_lib_components_charts_chartfont_chart_font_family, frontend_static_lf_flags [INFERRED 0.85]
+- **FIFO v4 economic allocation design (ladders, D-1 eligibility, canonical engine, gross/net status)** — librefolio_devwiki_wiki_decisions_fifo_v4_engine_architecture_fifo_lot_engine_run, librefolio_devwiki_wiki_decisions_fifo_v4_cost_allocation_ladder_fee_ladder, librefolio_devwiki_wiki_decisions_fifo_v4_cost_allocation_ladder_tax_ladder, librefolio_devwiki_wiki_decisions_fifo_v4_income_eligibility_d1_eligible_quantity_d1, librefolio_devwiki_wiki_decisions_fifo_v4_gross_net_status_model_gross_untouched_net_derived, librefolio_devwiki_wiki_decisions_fifo_v4_gross_net_status_model_analysis_status [INFERRED 0.85]
+- **No silent fallback for missing FX or cost across financial math** — librefolio_devwiki_wiki_decisions_financial_math_single_average_cost_never_a_silent_zero, librefolio_devwiki_wiki_decisions_fx_gap_exclude_and_warn_fx_issues_gap_exclude_and_warn, librefolio_devwiki_wiki_decisions_fx_gap_exclude_and_warn_fx_issues_fx_conversion_issue, librefolio_devwiki_wiki_decisions_financial_math_one_home_amended_layer_rules [INFERRED 0.85]
+- **Frontend client-side caches: entity store, session caches, image previews, FX range, report cache** — librefolio_devwiki_wiki_concepts_entity_store_pattern_createentitystore, librefolio_devwiki_wiki_concepts_frontend_session_cache_map_session_cache_e1_rule, librefolio_devwiki_wiki_concepts_image_preview_cache_pattern_image_preview_cache, librefolio_devwiki_wiki_concepts_fx_range_helper_pattern_ensure_fx_range_loaded, librefolio_devwiki_wiki_concepts_portfolio_report_unified_frontend_report_cache [INFERRED 0.85]
+- **Frontend gate tests enforcing component rules** — mkdocs_src_docs_developer_frontend_components_core_ui_buttons_tests_and_gate_button_gate, mkdocs_src_docs_developer_frontend_components_core_ui_data_table_columns_htmlsink_gate, mkdocs_src_docs_developer_frontend_components_core_ui_data_table_selection_rowmenucoverage_gate, mkdocs_src_docs_developer_frontend_components_core_ui_select_domain_selects_currencyfield_gate, mkdocs_src_docs_developer_frontend_components_core_ui_select_tree_select_asset_type_tables_test [INFERRED 0.85]
+- **Vitest gates that keep one code path (clipboard, HTML sink, row menu)** — librefolio_devwiki_wiki_decisions_clipboard_through_one_helper_with_a_gate_clipboardsink_gate, librefolio_devwiki_wiki_decisions_changelog_translated_by_chapter_htmlsink_gate, librefolio_devwiki_wiki_decisions_bulk_and_row_actions_hidden_or_off_with_reason_rowmenucoverage_gate [INFERRED 0.85]
+- **FX provider 429 handling: FXRateLimitedError, longest Retry-After, core pauses provider** — mkdocs_src_docs_developer_backend_fx_providers_ecb_fxratelimitederror, mkdocs_src_docs_developer_backend_fx_providers_fed_raise_longest_refusal, mkdocs_src_docs_developer_backend_fx_providers_ecb_paused_providers, mkdocs_src_docs_developer_backend_fx_providers_bcb_provider_errors_test_suite [INFERRED 0.85]
+- **Providers scraping undocumented bank pages with fail-clear policy** — mkdocs_src_docs_user_fx_providers_bog_en_bog_provider, mkdocs_src_docs_user_fx_providers_cbk_en_cbk_provider, mkdocs_src_docs_user_fx_providers_cbn_en_cbn_provider, mkdocs_src_docs_user_fx_providers_rbi_en_rbi_provider, mkdocs_src_docs_user_fx_providers_bog_en_undocumented_source_fail_clear [INFERRED 0.85]
+- **FX sync route walk with fallback and pauses** — mkdocs_src_docs_developer_backend_fx_architecture_sync_sync_pairs_bulk, mkdocs_src_docs_developer_backend_fx_configuration_auto_sync_sync_steps, mkdocs_src_docs_developer_backend_fx_configuration_paused_providers_call_fx_provider, mkdocs_src_docs_developer_backend_fx_configuration_auto_sync_compute_chain_rate, mkdocs_src_docs_developer_backend_fx_configuration_auto_sync_pair_status [INFERRED 0.85]
+- **FX sync provider data-quality defects** — librefolio_devwiki_wiki_problems_fed_boe_fx_rates_wrong_direction_and_series, librefolio_devwiki_wiki_problems_fx_multi_route_no_fallback, librefolio_devwiki_wiki_problems_fx_route_stored_another_providers_rate, backend_app_services_fx_sync_sync_pairs_bulk [INFERRED 0.85]
+- **openapi-zod-client codegen pitfalls caught only by front check** — librefolio_devwiki_wiki_problems_multiline_docstring_backticks_break_generated_client_template_literal_backtick_unescaped, librefolio_devwiki_wiki_problems_multiline_docstring_backticks_break_generated_client, librefolio_devwiki_wiki_problems_generated_client_widens_nullable_scalar [INFERRED 0.85]
+- **i18n-safe tests assert identity, never translated prose** — librefolio_devwiki_wiki_concepts_e2e_data_testid_rule_data_testid_rule, librefolio_devwiki_wiki_concepts_marker_locale_for_catalogue_labels_marker_locale, librefolio_devwiki_wiki_concepts_assert_on_identity_not_prose [INFERRED 0.85]
+- **Import wizard resolution and readiness defects** — librefolio_devwiki_wiki_problems_import_wizard_fake_id_collision_fake_asset_id_base_collision, librefolio_devwiki_wiki_problems_import_wizard_next_before_brokers_loaded_trackbrokerload, librefolio_devwiki_wiki_entities_import_wizard_modal [INFERRED 0.85]
+- **Initial administrator setup-link lifecycle** — mkdocs_src_docs_developer_architecture_access_control_initial_admin_admin_bootstrap_variables, mkdocs_src_docs_developer_architecture_access_control_initial_admin_admin_bootstrap_step, mkdocs_src_docs_developer_architecture_access_control_initial_admin_creation, mkdocs_src_docs_developer_architecture_access_control_initial_admin_deliver_setup_link, mkdocs_src_docs_developer_architecture_access_control_initial_admin_setup_route, mkdocs_src_docs_developer_architecture_access_control_initial_admin_expired_link_warning, mkdocs_src_docs_admin_users_waiting_en_pending_setup, mkdocs_src_docs_admin_users_waiting_en_cancel_setup_link, mkdocs_src_docs_developer_architecture_access_control_setup_link_setup_link_cli [INFERRED 0.85]
+- **Linked charge gestures (link, unlink, delete, clone) across form and list** — mkdocs_src_docs_user_transactions_linked_charges_form_en_link_existing_charge, mkdocs_src_docs_user_transactions_linked_charges_form_en_linked_to_section, mkdocs_src_docs_user_transactions_linked_charges_form_en_unlink_or_delete_charge, mkdocs_src_docs_user_transactions_linked_charges_list_en_link_selection_gesture, mkdocs_src_docs_user_transactions_linked_charges_list_en_unlink_selection_gesture, mkdocs_src_docs_user_transactions_linked_charges_list_en_delete_with_charges_dialog, mkdocs_src_docs_user_transactions_linked_charges_list_en_clone_with_charges [INFERRED 0.85]
+- **Linked charges subsystem: link column, service guard, lots step 0, import linking** — librefolio_devwiki_wiki_decisions_linked_charges_child_to_parent_parent_transaction_id, librefolio_devwiki_wiki_decisions_linked_charges_child_to_parent_charges_service_guard, librefolio_devwiki_wiki_decisions_linked_charge_lots_step_zero_allocate_linked_charges, librefolio_devwiki_wiki_decisions_linked_charge_import_linking_one_certain_parent [INFERRED 0.85]
+- **Linked transaction pair validation rules (_validate_linked_pair)** — backend_app_services_transactions_validation_transactionvalidationmixin_validate_linked_pair, librefolio_devwiki_wiki_decisions_transfer_pair_same_asset_opposite_quantity_transfer_pair_rule, librefolio_devwiki_wiki_decisions_tx_link_uuid_semantics_transfer_distinct_brokers, librefolio_devwiki_wiki_decisions_tx_link_uuid_semantics_pair_type_not_linkable, librefolio_devwiki_wiki_decisions_tx_link_uuid_semantics_fx_conversion_intra_broker [INFERRED 0.85]
+- **Live price polling stack** — mkdocs_src_docs_developer_frontend_components_features_live_ticker_active_polling_startactivepolling, mkdocs_src_docs_developer_frontend_components_features_live_ticker_polling_livepriceservice, mkdocs_src_docs_developer_frontend_components_features_live_ticker_asset_detail_assetdetaillive, mkdocs_src_docs_developer_frontend_components_features_live_ticker_backend_post_assets_prices_current, mkdocs_src_docs_developer_frontend_components_features_live_ticker_active_polling_polloutcome_backoff [INFERRED 0.85]
+- **Reds that appear only under load or slow network** — librefolio_devwiki_wiki_problems_i18n_loading_gate_remounts_app_i18nbooted_latch, librefolio_devwiki_wiki_problems_jscoverage_teardown_spends_the_test_budget_jscoverage_fixture, librefolio_devwiki_wiki_problems_login_returns_before_the_app_has_started_login_early_return, librefolio_devwiki_wiki_problems_layout_read_before_a_late_list_settlemodal_two_frames [INFERRED 0.85]
+- **Lots analysis pipeline: one load, whole replay per method, ownership scaling after** — librefolio_devwiki_wiki_decisions_lots_fifo_and_lifo_one_request_one_load_two_replays, librefolio_devwiki_wiki_decisions_lots_fifo_and_lifo_one_request_lot_matching_method, librefolio_devwiki_wiki_decisions_lots_fifo_and_lifo_one_request_inflows_before_outflows, librefolio_devwiki_wiki_decisions_lots_at_the_owners_share_replay_whole_scale_after, librefolio_devwiki_wiki_decisions_lots_at_the_owners_share_apply_ownership_share_flag [INFERRED 0.85]
+- **Lots analysis gap/failure reporting** — mkdocs_src_docs_developer_backend_transactions_lots_analysis_service_histories_report_gaps, mkdocs_src_docs_developer_backend_transactions_lots_analysis_service_fx_conversion_missing_pairs_reported_once, mkdocs_src_docs_developer_backend_transactions_lots_analysis_service_pipeline_failed_reconstruction, mkdocs_src_docs_developer_backend_transactions_lots_analysis_service_pipeline_analysis_failure_codes, mkdocs_src_docs_developer_backend_transactions_lots_analysis_service_histories_lotdataqualitybanner [INFERRED 0.85]
+- **NOT_CONFIGURED enforcement across call boundary, readiness, writes and UI** — mkdocs_src_docs_developer_architecture_patterns_plugin_settings_runtime_not_configured, mkdocs_src_docs_developer_architecture_patterns_plugin_settings_runtime_readiness_check, mkdocs_src_docs_developer_architecture_patterns_plugin_settings_runtime_write_check, mkdocs_src_docs_developer_architecture_patterns_plugin_settings_interface_not_configured_window, mkdocs_src_docs_developer_architecture_patterns_enricher_plugin_guide_contract_settings, mkdocs_src_docs_developer_architecture_patterns_plugin_settings_index_tool_field [INFERRED 0.85]
+- **Onboarding guide ground rules** — librefolio_devwiki_wiki_features_f_105_guide_observes_never_acts, librefolio_devwiki_wiki_features_f_105_two_identical_frames_geometry, librefolio_devwiki_wiki_features_f_105_positions_in_localstorage, librefolio_devwiki_wiki_features_f_105_versioned_progress_per_flow [INFERRED 0.85]
+- **Onboarding state model: server status per flow plus browser position per account** — librefolio_devwiki_wiki_decisions_onboarding_versioned_progress_per_flow_user_onboarding_progress_row, librefolio_devwiki_wiki_decisions_onboarding_versioned_progress_per_flow_flow_due_predicate, librefolio_devwiki_wiki_decisions_onboarding_versioned_progress_per_flow_step_managed_flows, librefolio_devwiki_wiki_decisions_onboarding_positions_in_browser_per_account_localstorage_replay_key, librefolio_devwiki_wiki_decisions_onboarding_existing_users_seeded_skipped_grandfather_seed_skipped, librefolio_devwiki_wiki_decisions_onboarding_guide_observes_never_acts_replay_writes_no_status [INFERRED 0.85]
+- **Ownership-share scoping: Dashboard scaled, broker page whole** — mkdocs_src_docs_user_brokers_sharing_en_ownership_share, mkdocs_src_docs_user_dashboard_index_en_ownership_scaled_totals, mkdocs_src_docs_user_brokers_index_en_broker_page_is_dashboard, mkdocs_src_docs_user_dashboard_kpi_cards_en, mkdocs_src_docs_user_dashboard_allocation_en [INFERRED 0.85]
+- **PAC allocator guarantees: rounding against the plan, coherent rates, exact replay as referee** — librefolio_devwiki_wiki_decisions_pac_rounding_against_the_plan_plan_rounding_table, librefolio_devwiki_wiki_decisions_pac_rounding_against_the_plan_fx_credit_positive, librefolio_devwiki_wiki_decisions_pac_rounding_against_the_plan_b1_triangle_band, librefolio_devwiki_wiki_decisions_pac_fx_one_rate_map_direct_conversions_validate_fx_coherence, librefolio_devwiki_wiki_decisions_pac_scip_searches_exact_replay_certifies_exact_decimal_replay, librefolio_devwiki_wiki_decisions_pac_scip_searches_exact_replay_certifies_exact_replay_rejected_error [INFERRED 0.85]
+- **PAC defects where SCIP's float model disagreed with exact replay/validation** — librefolio_devwiki_wiki_problems_pac_fee_floor_and_cap_misread, librefolio_devwiki_wiki_problems_pac_scip_tolerance_misreported_proof, librefolio_devwiki_wiki_problems_pac_tool_error_instead_of_plan, librefolio_devwiki_wiki_problems_pac_foreign_funding_calculation_failed, librefolio_devwiki_wiki_problems_planner_proven_plan_read_as_time_limit [INFERRED 0.85]
+- **PAC: SCIP proposes, Decimal replay certifies, rounding against the plan** — librefolio_devwiki_wiki_sources_phase00_pac_rebalancer_design_2026_09_solver_proposes_decimal_certifies, librefolio_devwiki_wiki_sources_phase00_pac_implementation_2026_10_oracle_promoted_mistake, librefolio_devwiki_wiki_sources_phase00_pac_implementation_2026_10_unrounded_constraints_ranking_error, librefolio_devwiki_wiki_sources_phase00_pac_implementation_2026_10_pyscipopt_traps [INFERRED 0.85]
+- **Paired transactions composed of single-sided rows (split/promote)** — mkdocs_src_docs_financial_theory_instruments_transaction_types_cash_transfer_en_split_promote, mkdocs_src_docs_financial_theory_instruments_transaction_types_fx_conversion_en_split_promote, mkdocs_src_docs_financial_theory_instruments_transaction_types_adjustment_en_promote_to_transfer [INFERRED 0.85]
 - **Parallel test isolation layers (lanes, classes, hygiene)** — librefolio_devwiki_wiki_concepts_runtime_lanes, librefolio_devwiki_wiki_concepts_test_isolation_classes, librefolio_devwiki_wiki_concepts_transaction_hygiene_fixture [INFERRED 0.85]
-- **params_schema-driven provider forms with custom UI components** — librefolio_devwiki_wiki_sources_phase06_step2_providers_ui_component_in_params_schema, librefolio_devwiki_wiki_sources_phase06_step2_providers_dynamic_form_from_params_schema, librefolio_devwiki_wiki_sources_phase06_step2_providers_scheduled_investment_provider, librefolio_devwiki_wiki_sources_phase06_step3_rounds_ui_component_in_params_schema [INFERRED 0.85]
-- **Asset price chart rendering modes on PriceChartFull (candles, line shape, rolling return)** — librefolio_devwiki_wiki_features_f_080, librefolio_devwiki_wiki_features_f_087, librefolio_devwiki_wiki_features_f_088, librefolio_devwiki_wiki_features_f_080_two_grid_price_volume_layout, librefolio_devwiki_wiki_features_f_087_global_line_shape_setting, librefolio_devwiki_wiki_features_f_088_calendar_rolling_return_formula [INFERRED 0.85]
-- **Provider call boundaries with rate-limit pauses** — mkdocs_src_docs_developer_architecture_patterns_asset_plugin_guide_call_provider, mkdocs_src_docs_developer_architecture_patterns_fx_plugin_guide_call_fx_provider, mkdocs_src_docs_developer_architecture_patterns_async_run_provider_in_thread, mkdocs_src_docs_developer_architecture_patterns_asset_plugin_guide_asset_too_many_requests, mkdocs_src_docs_developer_architecture_patterns_fx_plugin_guide_fx_rate_limited_error, mkdocs_src_docs_developer_architecture_patterns_asset_plugin_guide_cooldown_scope [INFERRED 0.85]
-- **Real-data E2E testing rules (plan 46)** — librefolio_devwiki_wiki_decisions_data_quality_proved_on_real_data_real_data_proof, librefolio_devwiki_wiki_decisions_e2e_gaps_of_1_2_before_release_seven_e2e_gaps, librefolio_devwiki_wiki_decisions_data_quality_proved_on_real_data_mockfx, librefolio_devwiki_wiki_decisions_data_quality_proved_on_real_data_disposable_accounts, librefolio_devwiki_wiki_decisions_data_quality_proved_on_real_data_legacy_cost_rows [INFERRED 0.85]
-- **Release 1.2 gallery and release pipeline gates** — librefolio_devwiki_wiki_sources_phase00_release_images_and_gallery_2026_10_gallery_release_gate, librefolio_devwiki_wiki_sources_phase00_release_images_and_gallery_2026_10_single_startup_timeout, librefolio_devwiki_wiki_sources_phase00_release_images_and_gallery_2026_10_header_resize_wait, librefolio_devwiki_wiki_sources_phase00_translation_round12_2026_10_probes_ignore_timeout, librefolio_devwiki_wiki_sources_phase00_translation_round12_2026_10_final_gallery_run [INFERRED 0.85]
-- **Release hard gates (tag guard, docs checks, gallery, image order)** — mkdocs_src_docs_developer_docs_release_pipeline_release_tag_guard, mkdocs_src_docs_developer_docs_release_pipeline_release_gate_and_nightly_tolerance, mkdocs_src_docs_developer_docs_translation_pipeline_validate_translations, mkdocs_src_docs_developer_docs_release_pipeline_gallery_step_mkdocs_gallery, mkdocs_src_docs_developer_docs_release_pipeline_light_before_full_build_order [INFERRED 0.85]
-- **Release pipeline artifact integrity (debug build, dirty version)** — librefolio_devwiki_wiki_problems_release_images_shipped_debug_frontend, librefolio_devwiki_wiki_problems_release_shots_show_dirty_version, librefolio_devwiki_wiki_problems_release_images_shipped_debug_frontend_release_image_contract_test, librefolio_devwiki_wiki_problems_release_shots_show_dirty_version_build_version_marker [INFERRED 0.85]
-- **Report-set dual-source reconciliation (securities + cash)** — mkdocs_src_docs_user_transactions_import_how_to_en_report_sets, mkdocs_src_docs_user_transactions_import_credit_agricole_en_securities_cash_matching, mkdocs_src_docs_user_transactions_import_credit_agricole_en_account_hole_correction, mkdocs_src_docs_user_transactions_import_danske_bank_en_two_export_report_set, mkdocs_src_docs_user_transactions_import_danske_bank_en_securities_export_gaps, mkdocs_src_docs_user_transactions_import_danske_bank_en_first_import_alignment [INFERRED 0.85]
-- **Restore commit invalidates trust: session versions, one-time links, rekeyed secrets** — mkdocs_src_docs_developer_architecture_security_restore_session_version_time, mkdocs_src_docs_developer_architecture_security_revoke_vs_retire, mkdocs_src_docs_developer_architecture_security_plugin_secrets_rekey, mkdocs_src_docs_developer_architecture_security_swap_journal_rollback [INFERRED 0.85]
-- **Risk redesign 1.2: thesis, levels, verdicts, maths and process boundary** — librefolio_devwiki_wiki_decisions_risk_answers_four_questions_risk_thesis_surprise_not_number, librefolio_devwiki_wiki_decisions_risk_answers_four_questions_risk_four_levels_l1_l4, librefolio_devwiki_wiki_decisions_risk_tool_verdicts_risk_tool_verdict_table, librefolio_devwiki_wiki_decisions_risk_library_versus_own_maths_library_where_duplicate_own_where_composed, librefolio_devwiki_wiki_decisions_risk_quant_engine_process_boundary_isolated_idle_reaped_spawn_pools, librefolio_devwiki_wiki_decisions_risk_g6_application_contracts_lazy_panel_request_identity_cache [INFERRED 0.85]
-- **Scheduled Investment coupon/frequency enhancement ideas on F-034** — librefolio_devwiki_wiki_features_f_093, librefolio_devwiki_wiki_features_f_096, librefolio_devwiki_wiki_features_f_093_coupon_policy_enum, librefolio_devwiki_wiki_features_f_096_price_vs_coupon_frequency, librefolio_devwiki_wiki_features_f_096_coupon_anchor_types [INFERRED 0.85]
+- **Per-broker P&L and cash correctness chain (transfers, native cash, rounding dust)** — librefolio_devwiki_wiki_sources_phase00_broker_pnl_flows_2026_10_internal_transfers_zero_sum, librefolio_devwiki_wiki_sources_phase00_broker_pnl_flows_2026_10_native_cash_ledger, librefolio_devwiki_wiki_sources_phase00_brim_scalable_2026_10_pnl_lines_jump_at_transfers, librefolio_devwiki_wiki_sources_phase00_financial_math_home_2026_10_c53_conversion_dust, librefolio_devwiki_wiki_sources_phase00_ai_export_backend_snapshot_cash_fx_basis_mismatch [INFERRED 0.85]
+- **E2E shared-state hygiene (spec ownership, report reset, leaked writes, disposable accounts)** — librefolio_devwiki_wiki_sources_phase00_e2e_import_infra_2026_10_spec_owns_what_it_creates, librefolio_devwiki_wiki_sources_phase00_e2e_import_infra_2026_10_reset_broker_reports, librefolio_devwiki_wiki_sources_phase00_data_quality_e2e_2026_10_e2e_writes_leaked, librefolio_devwiki_wiki_sources_phase00_data_quality_e2e_2026_10_proved_on_real_data [INFERRED 0.85]
+- **Plan D split/promote batch pipeline (backend + frontend)** — librefolio_devwiki_wiki_sources_phase07_part4_round6_pland1_backend_batch_suggest_execute_batch_split_promote_steps, librefolio_devwiki_wiki_sources_phase07_part4_round6_pland_split_promote_master_txmixedbatch, librefolio_devwiki_wiki_sources_phase07_part4_round6_pland1_backend_batch_suggest_consumed_link_uuids, librefolio_devwiki_wiki_sources_phase07_part4_round6_pland1_backend_batch_suggest_promote_suggest_endpoint, librefolio_devwiki_wiki_sources_phase07_part4_round6_pland2_frontend_split_promote_promotemergemodal, librefolio_devwiki_wiki_sources_phase07_part4_round6_pland2_frontend_split_promote_promote_suggest_banner, librefolio_devwiki_wiki_sources_phase07_part4_round6_pland2_frontend_split_promote_pendingsplits_pendingpromotes, librefolio_devwiki_wiki_sources_phase07_part4_round6_pland_split_promote_master_split_type_map [INFERRED 0.85]
+- **Portfolio engine single replay of precomputed average-cost steps** — librefolio_devwiki_wiki_concepts_inline_wac_computation_inline_wac, librefolio_devwiki_wiki_concepts_inline_wac_computation_compute_average_costs, librefolio_devwiki_wiki_concepts_inline_wac_computation_daily_state_builder_replay, librefolio_devwiki_wiki_concepts_pre_frame_frame_separation_one_daily_replay, librefolio_devwiki_wiki_concepts_portfolio_report_unified_engine_runs_once [INFERRED 0.85]
+- **Portfolio engine one call: classify, preload rates, costs, replay, derive views** — mkdocs_src_docs_developer_backend_financial_math_portfolio_engine_calculate, mkdocs_src_docs_developer_backend_financial_math_package_map_scopeawaretransactionclassifier, mkdocs_src_docs_developer_backend_financial_math_portfolio_engine_preload_fx_rates, mkdocs_src_docs_developer_backend_financial_math_layer_rules_compute_average_costs, mkdocs_src_docs_developer_backend_financial_math_package_map_dailystatebuilder, mkdocs_src_docs_developer_backend_financial_math_recomputed_days_collect_dirty_days, mkdocs_src_docs_developer_backend_financial_math_package_map_derivedviewsbuilder [INFERRED 0.85]
+- **PortfolioView data controller shared by Dashboard and broker page** — librefolio_devwiki_wiki_decisions_broker_page_is_a_portfolio_view_portfoliodata_controller, librefolio_devwiki_wiki_decisions_dashboard_risk_follows_applied_broker_filter_appliedbrokerids, librefolio_devwiki_wiki_decisions_dashboard_global_view_sum_of_brokers_group_by_param, frontend_src_lib_features_portfolio_view_portfoliodata [INFERRED 0.85]
+- **Plugin abstract bases auto-discovered by the provider registry pattern** — librefolio_devwiki_wiki_features_f_015_fxrateprovider, librefolio_devwiki_wiki_features_f_025_assetsourceprovider, backend_app_services_brim_brim_provider_brimprovider [INFERRED 0.85]
+- **Provider too-many-requests pause pattern (report refusal, core pauses, no retry)** — mkdocs_src_docs_developer_architecture_patterns_fx_plugin_guide_rate_limit_pause, mkdocs_src_docs_developer_architecture_patterns_fx_plugin_guide_refusal_helpers, mkdocs_src_docs_developer_architecture_patterns_asset_plugin_guide_calls_rate_limit_pause, mkdocs_src_docs_developer_architecture_patterns_asset_plugin_guide_calls_rate_limit_helpers, mkdocs_src_docs_developer_architecture_patterns_asset_plugin_guide_calls_cooldown_scope [INFERRED 0.85]
+- **Publish a readiness state and wait on it** — librefolio_devwiki_wiki_problems_import_wizard_next_before_brokers_loaded_trackbrokerload, librefolio_devwiki_wiki_problems_layout_read_before_a_late_list_data_providers_published_state, librefolio_devwiki_wiki_problems_login_returns_before_the_app_has_started_app_arrival_markers, librefolio_devwiki_wiki_problems_i18n_loading_gate_remounts_app_i18nbooted_latch [INFERRED 0.85]
+- **Python coverage data flow (swap, worker parts, server parts, subprocess recipe, pieces check)** — mkdocs_src_docs_developer_test_walkthrough_coverage_model_python_data_coverage_swap, mkdocs_src_docs_developer_test_walkthrough_runner_architecture_coverage_swap_worker_coverage_parts, mkdocs_src_docs_developer_test_walkthrough_coverage_model_python_data_server_parts, mkdocs_src_docs_developer_test_walkthrough_coverage_model_python_processes_sitecustomize_subprocess_recipe, mkdocs_src_docs_developer_test_walkthrough_runner_architecture_coverage_swap_combine_coverage_dir, mkdocs_src_docs_developer_test_walkthrough_coverage_model_quotable_run_coverage_pieces_check [INFERRED 0.85]
+- **Release pipeline artifact integrity (debug build, dirty version)** — librefolio_devwiki_wiki_problems_release_images_shipped_debug_frontend, librefolio_devwiki_wiki_problems_release_shots_show_dirty_version, librefolio_devwiki_wiki_problems_release_shots_show_dirty_version_build_version_marker [INFERRED 0.85]
+- **Restore lifecycle: check on a copy, confirm, swap at next start, rollback or keep, after-restore steps** — mkdocs_src_docs_admin_backup_restore_check_en_restore_dry_run, mkdocs_src_docs_admin_backup_restore_index_en_restore, mkdocs_src_docs_admin_backup_restore_next_start_en_swap, mkdocs_src_docs_admin_backup_restore_next_start_en_supervisors, mkdocs_src_docs_admin_backup_moving_en_restart_problems, mkdocs_src_docs_admin_backup_moving_en_after_restore [INFERRED 0.85]
+- **Scheduler catch-up signalling: reasons, nudge, tracker, header, route** — mkdocs_src_docs_developer_backend_scheduler_catch_up_progress_catch_up_reasons, mkdocs_src_docs_developer_backend_scheduler_run_loop_return_nudge, mkdocs_src_docs_developer_backend_scheduler_catch_up_progress_price_refresh_tracker, mkdocs_src_docs_developer_backend_scheduler_catch_up_progress_price_refresh_header, mkdocs_src_docs_developer_backend_scheduler_catch_up_progress_price_refresh_route [INFERRED 0.85]
+- **Single shared risk-free rate across risk pages and rolling signals** — mkdocs_src_docs_user_dashboard_risk_en_risk_free_rate, mkdocs_src_docs_user_assets_detail_index_en_shared_risk_free_rate, mkdocs_src_docs_user_assets_detail_signals_en_risk_free_rate_shared, mkdocs_src_docs_user_dashboard_risk_en_being_paid [INFERRED 0.85]
 - **Silent test-runner failures (pass while doing less)** — librefolio_devwiki_wiki_problems_registered_but_unreachable_test_actions, librefolio_devwiki_wiki_problems_resume_mode_stale_import, librefolio_devwiki_wiki_problems_runner_catalog_merge_not_line_union, librefolio_devwiki_wiki_problems_pytest_exit_swallows_failures [INFERRED 0.85]
-- **Consumers of the single average-cost implementation** — librefolio_devwiki_wiki_features_f_097_compute_average_costs, librefolio_devwiki_wiki_features_f_097_compute_wac_iterative, librefolio_devwiki_wiki_features_f_100_calculate_yield_on_cost_for_positions, librefolio_devwiki_wiki_features_f_107_allocation_source [INFERRED 0.85]
-- **Single engine pass feeding all portfolio views** — librefolio_devwiki_wiki_concepts_portfolio_report_unified_engine_runs_once, librefolio_devwiki_wiki_concepts_inline_wac_computation_compute_average_costs, librefolio_devwiki_wiki_concepts_holdings_performance_panel_date_aware_data_source, librefolio_devwiki_wiki_concepts_holdings_performance_panel_reconciliation_invariant [INFERRED 0.85]
-- **SP-C reactive WAC design (mode, fingerprint, inline validate, stateless preview)** — librefolio_devwiki_wiki_sources_r2_sp_c_bugfix_chain_costbasisfieldmode_state_machine, librefolio_devwiki_wiki_sources_r2_sp_c_bugfix_chain_fingerprint_based_invalidation, librefolio_devwiki_wiki_sources_r2_sp_c_bugfix_chain_wac_inline_in_validate_commit, librefolio_devwiki_wiki_sources_r2_sp_c_bugfix_chain_stateless_preview_pattern, librefolio_devwiki_wiki_sources_r2_sp_c_bugfix_chain_link_uuid_promotion [INFERRED 0.85]
-- **Svelte 5 runes reactivity pitfalls (state vs plain values)** — librefolio_devwiki_wiki_problems_svelte5_effect_read_write_loop_collect_reads_then_write_once, librefolio_devwiki_wiki_problems_svelte5_teardown_reads_stale_state_timers_handles_not_state_rule, librefolio_devwiki_wiki_problems_svelte5_derived_stale_over_non_reactive_cache_sveltemap_reactive_cache, librefolio_devwiki_wiki_problems_svelte5_trims_leading_space_in_tag_svelte5_edge_whitespace_trim [INFERRED 0.85]
-- **Test parallelism isolation model (classes, hygiene, consolidation)** — librefolio_devwiki_wiki_sources_p8_runner_parallel_architecture_four_isolation_classes, librefolio_devwiki_wiki_sources_frontend_parallelism_tappe_7_11_isolation_classification_rule, librefolio_devwiki_wiki_sources_frontend_parallelism_tappe_7_11_hygiene_per_file, librefolio_devwiki_wiki_sources_frontend_parallelism_tappe_7_11_consolidation_tradeoff, librefolio_devwiki_wiki_sources_p8_runner_parallel_architecture_lpt_scheduling [INFERRED 0.85]
-- **Test reliability under parallelism and coverage** — librefolio_devwiki_wiki_concepts_load_only_red_is_a_product_defect_load_only_red_rule, librefolio_devwiki_wiki_concepts_load_only_red_is_a_product_defect_coverage_run_slow_environment, librefolio_devwiki_wiki_concepts_playwright_run_consolidation_consolidation_trade, librefolio_devwiki_wiki_concepts_playwright_run_consolidation_js_coverage_chunk, librefolio_devwiki_wiki_concepts_playwright_run_consolidation_missing_spec_is_failed [INFERRED 0.85]
-- **Transaction bulk staging architecture (txStore + PendingOp + WorkspaceIntent + validate scheduler)** — librefolio_devwiki_wiki_concepts_txstore_pattern_txstore_svelte_ts, librefolio_devwiki_wiki_concepts_txstore_pattern_pendingop_tagged_union, librefolio_devwiki_wiki_concepts_workspace_intent_pattern_workspaceintent_type, librefolio_devwiki_wiki_concepts_workspace_intent_pattern_transactionbulkmodal, librefolio_devwiki_wiki_concepts_validate_scheduler_pattern_createvalidatescheduler [INFERRED 0.85]
-- **Frontend transaction state consolidation (DraftRow -> shared helpers -> txStore/PendingOp)** — librefolio_devwiki_wiki_sources_phase07_part4_round3_staging_rewrite_draftrow_pattern, librefolio_devwiki_wiki_sources_phase07_part4_round6_plana_context_menu_bugfix_tx_payload_helpers, librefolio_devwiki_wiki_sources_phase07_part4_round6_planc_txstore_refactor_txstore, librefolio_devwiki_wiki_sources_phase07_part4_round6_planc_txstore_refactor_pendingop_model, librefolio_devwiki_wiki_sources_phase07_part4_round6_planb23_bulk_delete_bulkmodal_mode_removal [INFERRED 0.85]
-- **Transaction mutation API evolution (bulk -> unified validate/commit)** — librefolio_devwiki_wiki_sources_phase07_part3_api_consolidation_multi_broker_atomic_bulk, librefolio_devwiki_wiki_sources_phase07_part3_api_consolidation_post_transactions_validate, librefolio_devwiki_wiki_sources_phase07_part4_round3_bugfix2_pydantic_422_preemption, librefolio_devwiki_wiki_sources_phase07_part4_round4_unified_pipeline_validate_commit_endpoints, librefolio_devwiki_wiki_sources_phase07_part4_round4_unified_pipeline_execute_batch_pipeline [INFERRED 0.85]
-- **Transfer cost basis / WAC computation chain** — librefolio_devwiki_wiki_sources_phase07_part4_round6_pland2_bugfix4_compute_weighted_avg_cost, librefolio_devwiki_wiki_sources_phase07_part4_round6_pland2_bugfix4_cost_basis_override_receiver_only, librefolio_devwiki_wiki_sources_r2_sp_a_cost_basis_wac_compute_weighted_avg_cost_fx_rewrite, librefolio_devwiki_wiki_sources_r2_sp_a_cost_basis_wac_wacresult, librefolio_devwiki_wiki_sources_r2_sp_a_cost_basis_wac_recalc_wac_endpoint, librefolio_devwiki_wiki_sources_r2_sp_a_cost_basis_wac_cost_basis_override_currency [INFERRED 0.85]
-- **Paired transaction split/promote via batch pipeline** — librefolio_devwiki_wiki_decisions_cash_transfer_split_promote_cash_transfer_enum, librefolio_devwiki_wiki_decisions_batch_only_split_promote_batch_only_split_promote, librefolio_devwiki_wiki_decisions_bulk_pairs_new_with_saved_mixed_new_saved_pairs, librefolio_devwiki_wiki_decisions_broker_access_min_paired_paired_access_min_role, librefolio_devwiki_wiki_decisions_bulkmodal_mode_removal_per_row_role_inference [INFERRED 0.85]
+- **Rules consuming the single average-cost function** — backend_app_services_financial_math_average_cost_compute_average_costs, librefolio_devwiki_wiki_decisions_transfer_auto_cost_from_sending_broker_sending_pool_at_departure, librefolio_devwiki_wiki_decisions_wac_target_currency_last_acquisition_last_acquisition_currency, librefolio_devwiki_wiki_decisions_yield_on_cost_definition_yoc_definition [INFERRED 0.85]
+- **Split adjustment cost protection across event deletions** — mkdocs_src_docs_developer_backend_assets_events_manual_reject_split_retype, mkdocs_src_docs_developer_backend_assets_events_provider_change_split_guard, mkdocs_src_docs_developer_backend_assets_events_provider_change_wipe_split_refusal, mkdocs_src_docs_developer_backend_assets_events_currency_change_market_data_wipe [INFERRED 0.85]
+- **Split semantics shared across engines** — mkdocs_src_docs_financial_theory_instruments_asset_events_split_en_split_event, mkdocs_src_docs_financial_theory_instruments_asset_events_split_en_split_cost_redistribution, mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_fifo_engine_index_en_split_rescaling, mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_weighted_average_cost_en_transaction_effects, mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_portfolio_engine_index_en_wac_iterative_update [INFERRED 0.85]
+- **static_site.py serving hardening (cache headers, hidden files)** — librefolio_devwiki_wiki_problems_stale_frontend_after_update_html_cached_revalidate_html, librefolio_devwiki_wiki_problems_static_site_served_hidden_build_files_hidden_below_check, librefolio_devwiki_wiki_problems_static_site_served_hidden_build_files_answer_hidden_like_missing, librefolio_devwiki_wiki_problems_stale_frontend_after_update_html_cached, librefolio_devwiki_wiki_problems_static_site_served_hidden_build_files [INFERRED 0.85]
+- **Svelte 5 rules on where reactive state may be read and written** — librefolio_devwiki_wiki_problems_store_getter_writes_state_in_derived_plain_cache_plus_revision_counter_pattern, librefolio_devwiki_wiki_problems_svelte5_teardown_reads_stale_state_timers_handles_in_plain_variables_rule, librefolio_devwiki_wiki_problems_svelte5_derived_stale_over_non_reactive_cache_sveltemap_reactive_module_cache, librefolio_devwiki_wiki_problems_svelte5_effect_read_write_loop_collect_reads_first_then_write_once_rule, librefolio_devwiki_wiki_concepts_svelte5_runes [INFERRED 0.85]
+- **Tax given back booked as Interest «Tax refund» across importers** — mkdocs_src_docs_user_transactions_import_scalable_en_tax_refund_as_interest, mkdocs_src_docs_user_transactions_import_traderepublic_en_tax_refund_as_interest, mkdocs_src_docs_user_transactions_import_xtb_en_signs_as_written [INFERRED 0.85]
+- **Transaction bulk staging architecture (txStore + PendingOp + WorkspaceIntent + validate scheduler)** — librefolio_devwiki_wiki_concepts_workspace_intent_pattern_workspaceintent_type, librefolio_devwiki_wiki_concepts_workspace_intent_pattern_transactionbulkmodal, librefolio_devwiki_wiki_concepts_validate_scheduler_pattern_createvalidatescheduler [INFERRED 0.85]
+- **Transaction staging modal evolution (split, pivot, wizard removal, readonly BulkModal)** — librefolio_devwiki_wiki_sources_phase07_part4_round3_staging_rewrite_three_component_split, librefolio_devwiki_wiki_sources_phase07_part4_round3_bugfix1_add_transaction_pivot, librefolio_devwiki_wiki_sources_phase07_part4_round5_bugfix1_dual_form_promote_wizard_removed, librefolio_devwiki_wiki_sources_phase07_part4_round5_bugfix2_testwalk_overhaul_bulkmodal_readonly [INFERRED 0.85]
+- **Two-leg currency conversion rows imported as one linked pair** — mkdocs_src_docs_user_transactions_import_degiro_en_fx_pair, mkdocs_src_docs_user_transactions_import_swissquote_en_forex_pair_currency_exchange, mkdocs_src_docs_user_transactions_form_en_paired_transactions [INFERRED 0.85]
+- **Paired transaction split/promote via batch pipeline** — librefolio_devwiki_wiki_decisions_cash_transfer_split_promote_cash_transfer_enum, librefolio_devwiki_wiki_decisions_batch_only_split_promote_batch_only_split_promote, librefolio_devwiki_wiki_decisions_bulk_pairs_new_with_saved_mixed_new_saved_pairs, librefolio_devwiki_wiki_decisions_broker_access_min_paired_paired_access_min_role [INFERRED 0.85]
+- **txStore + PendingOp BulkModal architecture** — librefolio_devwiki_wiki_sources_phase07_part4_round6_planc_txstore_refactor_txstore, librefolio_devwiki_wiki_sources_phase07_part4_round6_planc_txstore_refactor_workspace_intent, librefolio_devwiki_wiki_sources_phase07_part4_round6_planc_txstore_refactor_pendingop_model, librefolio_devwiki_wiki_sources_phase07_part4_round6_planc3_pendingop_refactor_pendingop_tagged_union, librefolio_devwiki_wiki_sources_phase07_part4_round6_planc3_pendingop_refactor_draftfields, librefolio_devwiki_wiki_sources_phase07_part4_round6_planc3_pendingop_refactor_partnerdisplay, librefolio_devwiki_wiki_sources_phase07_part4_round6_planc3_pendingop_refactor_zero_copy_originals, librefolio_devwiki_wiki_sources_phase07_part4_round6_planc3_pendingop_refactor_derivestatus [INFERRED 0.85]
 - **Unified price resolver and its valuation consumers** — mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_portfolio_engine_price_resolution_en_assetpriceseries_resolve, mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_portfolio_engine_price_resolution_en_daily_tier_cascade, mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_portfolio_engine_index_en_valuation_price_mark, mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_portfolio_engine_nav_en_unified_price_resolver_chain, mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_fifo_engine_fifo_lot_analysis_en_lotsanalysisservice, mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_fifo_engine_fifo_lot_analysis_en_estimated_at_cost, mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_portfolio_engine_price_resolution_en_missing_marks_estimated_at_cost [INFERRED 0.85]
-- **Workstream P: cost basis, transfer and promote checks** — librefolio_devwiki_wiki_sources_phase00_promote_pair_checks_2026_10_d1_transfer_pair_rule, librefolio_devwiki_wiki_sources_phase00_promote_pair_checks_2026_10_d2_promote_refused_on_event_link, librefolio_devwiki_wiki_sources_phase00_transfer_cost_basis_2026_10_transfer_auto_cost_sending_broker, librefolio_devwiki_wiki_sources_phase00_transfer_cost_basis_2026_10_promote_cost_check, librefolio_devwiki_wiki_sources_phase00_wac_unification_2026_10_compute_average_costs [INFERRED 0.85]
-- **Asset event types (global events on an asset)** — mkdocs_src_docs_financial_theory_instruments_asset_events_interest_en_interest_event, mkdocs_src_docs_financial_theory_instruments_asset_events_maturity_settlement_en_maturity_settlement_event, mkdocs_src_docs_financial_theory_instruments_asset_events_price_adjustment_en_price_adjustment_event, mkdocs_src_docs_financial_theory_instruments_asset_events_split_en_split_event [INFERRED 0.95]
-- **Scheduled Investment price model (accrual, coupons, adjustments, maturity)** — mkdocs_src_docs_financial_theory_instruments_asset_events_interest_en_scheduled_investment_price_formula, mkdocs_src_docs_financial_theory_instruments_asset_events_maturity_settlement_en_scheduled_investment_maturity_formula, mkdocs_src_docs_financial_theory_instruments_asset_events_price_adjustment_en_scheduled_investment_core_formula, mkdocs_src_docs_financial_theory_instruments_asset_types_real_estate_en_scheduled_investment_modeling, mkdocs_src_docs_financial_theory_instruments_asset_events_maturity_settlement_en_late_interest_exception [INFERRED 0.95]
+- **Places counted toward the user limit** — mkdocs_src_docs_developer_architecture_access_control_registration_user_limit, mkdocs_src_docs_developer_architecture_access_control_registration_where_limit_checked, mkdocs_src_docs_admin_users_places_en_places_count, mkdocs_src_docs_admin_users_invitations_en_invitation_takes_place, mkdocs_src_docs_admin_email_flows_verification_waiting_en_waiting_account_states, mkdocs_src_docs_admin_users_waiting_en_pending_setup, mkdocs_src_docs_admin_users_command_line_en_cli_goes_past_user_limit [INFERRED 0.85]
+- **Valuation resolver and estimated-at-cost fallback** — mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_portfolio_engine_index_en_valuation_price_mark, mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_portfolio_engine_index_en_position_state, mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_fifo_engine_fifo_lot_analysis_en_estimated_at_cost, mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_weighted_average_cost_en_wac_is_never_a_price, mkdocs_src_docs_financial_theory_technical_analysis_performance_metrics_fifo_engine_fifo_lot_analysis_en_lotsanalysisservice [INFERRED 0.85]
+- **Visitor address detection behind proxies feeding the per-address limits and the security checks** — mkdocs_src_docs_admin_email_flows_forgot_password_en_forwarded_allow_ips, mkdocs_src_docs_admin_connection_proxy_en_client_ip_header, mkdocs_src_docs_admin_connection_proxy_en_untrusted_proxy, mkdocs_src_docs_admin_configuration_accounts_en_login_limit, mkdocs_src_docs_admin_email_flows_activation_limits_en_librefolio_signup_emails_per_address, mkdocs_src_docs_admin_connection_proxy_en_platform_client_address_check [INFERRED 0.85]
+- **Single average cost feeds transfers, promotes and Yield on Cost** — librefolio_devwiki_wiki_sources_phase00_wac_unification_2026_10_compute_average_costs, librefolio_devwiki_wiki_sources_phase00_transfer_cost_basis_2026_10_auto_cost_sending_broker, librefolio_devwiki_wiki_sources_phase00_yield_on_cost_2026_09_yoc_per_asset_broker, librefolio_devwiki_wiki_sources_phase00_transfer_cost_basis_2026_10_promote_cost_check [INFERRED 0.85]
+- **AI Export three Broker universes (scoped, current position, period contributor)** — mkdocs_src_docs_developer_architecture_patterns_ai_export_snapshot_broker_scope_semantics, mkdocs_src_docs_developer_architecture_patterns_ai_export_composition_technical_projections_portfolio_broker_universes, mkdocs_src_docs_developer_architecture_patterns_ai_export_probe_workflow_broker_universe_diagnostics [INFERRED 0.95]
+- **Asset event types (global events on an asset)** — mkdocs_src_docs_financial_theory_instruments_asset_events_maturity_settlement_en_maturity_settlement_event, mkdocs_src_docs_financial_theory_instruments_asset_events_price_adjustment_en_price_adjustment_event, mkdocs_src_docs_financial_theory_instruments_asset_events_split_en_split_event [INFERRED 0.95]
+- **AssetSourceProvider implementations** — mkdocs_src_docs_developer_backend_assets_provider_borsa_italiana_borsa_italiana_provider, mkdocs_src_docs_developer_backend_assets_provider_coingecko_coingecko_provider, mkdocs_src_docs_developer_backend_assets_provider_cssscraper_css_scraper_provider, mkdocs_src_docs_developer_backend_assets_provider_justetf_justetf_provider, mkdocs_src_docs_developer_backend_assets_provider_scheduled_investment_scheduled_investment_provider, mkdocs_src_docs_developer_backend_assets_provider_yahoo_finance_yahoo_finance_provider [INFERRED 0.95]
+- **Central-bank FX providers (BANXICO, BCB, BCRA, BCRP, BDI, BNR)** — mkdocs_src_docs_user_fx_providers_banxico_en, mkdocs_src_docs_user_fx_providers_bcb_en, mkdocs_src_docs_user_fx_providers_bcra_en, mkdocs_src_docs_user_fx_providers_bcrp_en, mkdocs_src_docs_user_fx_providers_bdi_en, mkdocs_src_docs_user_fx_providers_bnr_en [INFERRED 0.95]
+- **FX provider key configuration via plugin settings** — mkdocs_src_docs_user_fx_providers_banxico_en_api_token, mkdocs_src_docs_user_fx_providers_bok_en_ecos_api_key, mkdocs_src_docs_user_settings_plugins_en_secrets, mkdocs_src_docs_user_settings_plugins_en_set_by_server, mkdocs_src_docs_user_settings_plugins_en_configured_badge [INFERRED 0.95]
+- **Synthetic benchmark family (linear, compound, sine) sharing y0 base and offset %** — mkdocs_src_docs_financial_theory_technical_analysis_synthetic_benchmarks_linear_en, mkdocs_src_docs_financial_theory_technical_analysis_synthetic_benchmarks_compound_en, mkdocs_src_docs_financial_theory_technical_analysis_synthetic_benchmarks_sine_wave_en [INFERRED 0.95]
 
-## Communities (619 total, 147 thin omitted)
+## Communities (1057 total, 253 thin omitted)
 
-### Community 0 - "BRIM Broker Import Plugins"
-Cohesion: 0.00
-Nodes (287): commit_transactions(), event_reconciliation(), get_transaction_types(), promote_suggest(), query_transactions(), validate_transactions(), TransactionType, BRIMAbsorbedRow (+279 more)
-
-### Community 1 - "Asset Services & API Core"
+### Community 0 - "BRIM Plugin Contract & Registry"
 Cohesion: 0.01
-Nodes (217): get_events_by_ids(), query_events_bulk(), upsert_events_bulk(), market_data_summary(), count_stored_prices(), delete_prices_bulk(), sync_prices_bulk(), upsert_prices_bulk() (+209 more)
+Nodes (102): is_brim_file_id(), _refuse_report_set_member(), _set_required_http_error(), TransactionType, BRIMAbsorbed, BRIMCheckpoint, BRIMDerivedRef, BRIMEvidence (+94 more)
 
-### Community 2 - "Frontend API Client & Auth"
+### Community 1 - "Asset Source Providers & Price Queries"
 Cohesion: 0.01
-Nodes (306): setApiConsoleLevel(), ApiError, zodiosApi, {expanded = $bindable(), noProvider = $bindable(), providerCode = $bindable(), identifier = $bindable(), identifierType = $bindable(), providerParams = $bindable(), providerUrl, probeState, testStatus, saving, onreconcile}, Props, channel, ProbeOperation, ProbeResponse (+298 more)
+Nodes (191): get_events_by_ids(), query_events_bulk(), upsert_events_bulk(), market_data_summary(), assign_providers_bulk(), get_provider_assignments(), list_providers(), _log_probe_setting_once() (+183 more)
 
-### Community 3 - "Portfolio Service & Financial Math"
-Cohesion: 0.01
-Nodes (180): downgrade(), upgrade(), downgrade(), upgrade(), _get_allocation_source_user(), get_portfolio_allocation_source(), get_portfolio_report(), get_positions_series() (+172 more)
+### Community 2 - "EmailSettingsTab.svelte"
+Cohesion: 0.04
+Nodes (90): describeFieldErrors(), describeRegistrationError(), REFUSAL_KEYS, RegistrationErrorText, budgetOrNull(), EmailBudget, EmailCheck, EmailLinks (+82 more)
 
-### Community 4 - "Asset Store & Asset Pickers"
+### Community 3 - "Daily State & Portfolio Engine"
 Cohesion: 0.02
-Nodes (85): confirmMerge(), conflicts, errorMessage, extractError(), hasTargets, IDENTIFIER_FIELDS, identifiersAdded, loadPreview() (+77 more)
+Nodes (49): CostEffect, CostStep, ScopeAwareTransactionClassifier, allocation_parts(), allocation_voice_parts(), AllocationParts, AssetMarks, _cash_transfer_pools() (+41 more)
 
-### Community 5 - "Portfolio Charts & Chart Theme"
-Cohesion: 0.01
-Nodes (363): AllocationEntry, chartContainer, {data = [], height = '280px', mode = 'sector', legendPosition = 'auto', currency = 'EUR', colorRanks}, iconProbe, iconsVersion, Props, renderChart(), ringSeries() (+355 more)
-
-### Community 6 - "Asset Source Providers & Schemas"
-Cohesion: 0.01
-Nodes (189): create_assets_bulk(), delete_assets_bulk(), list_assets(), merge_assets(), patch_assets_bulk(), read_assets_bulk(), AssetType, UserRole (+181 more)
-
-### Community 7 - "BRIM Gap Fix & Utilities"
+### Community 4 - "Portfolio Report & Positions API"
 Cohesion: 0.02
-Nodes (57): list_countries(), list_currencies(), list_sectors(), suggest_currency(), BRIMGapFixCashRow, BRIMGapFixCheckpointResult, BRIMGapFixExplanation, BRIMGapFixPositionRow (+49 more)
+Nodes (92): get_transaction_types(), FAAssetEnrichers, FAAssetMetadataResponse, BRIMSetPreview, BRIMSetShape, DateSpan, StrictModel, AllocationAssetAmount (+84 more)
 
-### Community 8 - "Frontend i18n & App Shell"
+### Community 5 - "ExposureMaps.svelte"
+Cohesion: 0.03
+Nodes (115): CategoryLabels, exposureCategoryLabel(), findCountry(), EXPOSURE_DIMENSIONS, formatExactPercent(), PlannerTranslate, actualColours(), idealColour() (+107 more)
+
+### Community 6 - "DB Models & Core Services"
 Cohesion: 0.01
-Nodes (446): OVERFLOW_MARQUEE_SELECTOR, scrollOnOverflow(), {iconUrl, assetType, altText = 'Asset', size = 'md'}, imgFailed, pngFailed, pngSrc, Props, showImg (+438 more)
+Nodes (191): create_assets_bulk(), delete_assets_bulk(), list_assets(), merge_assets(), patch_assets_bulk(), _run_asset_patch(), validate_assets_patch(), create_brokers() (+183 more)
+
+### Community 7 - "stored_currencies.py"
+Cohesion: 0.12
+Nodes (11): _as_text(), _configured_path(), find_stored_currency_findings(), _finding_text(), _json_text(), _lenient_text(), log_stored_currency_audit(), main() (+3 more)
+
+### Community 8 - "Frontend Feature Components"
+Cohesion: 0.01
+Nodes (467): {fallback, testId}, Props, {busy, onretry}, Props, busy, error, format, formats (+459 more)
 
 ### Community 9 - "Risk Plugins & Schemas"
-Cohesion: 0.02
-Nodes (122): RiskAssetSetComparisonItem, RiskAssetSetComparisonOutput, RiskAssetSetDrawdownItem, RiskAssetSetDrawdownOutput, RiskAssetSetKpiItem, RiskAssetSetKpiOutput, RiskAssetSetReturnItem, RiskAssetSetReturnOutput (+114 more)
-
-### Community 10 - "BRIM Framework & Report Sets"
 Cohesion: 0.01
-Nodes (199): bulk_update_broker_access(), check_duplicates(), check_file_plugin(), combine_report_set(), create_brokers(), delete_brokers(), delete_file(), download_file() (+191 more)
+Nodes (178): RiskAssetSetComparisonItem, RiskAssetSetComparisonOutput, RiskAssetSetDrawdownItem, RiskAssetSetDrawdownOutput, RiskAssetSetKpiItem, RiskAssetSetKpiOutput, RiskAssetSetReturnItem, RiskAssetSetReturnOutput (+170 more)
 
-### Community 11 - "Growth Chart"
+### Community 10 - "Import Wizard & BRIM Docs"
 Cohesion: 0.02
-Nodes (226): buildOhlcQuad(), toPercent(), attachDaySnap(), attached, DaySnapChart, TooltipTheme, axisLabelFont(), axisLabelMeasure() (+218 more)
+Nodes (163): BRIMFieldTodo, MAX_CONVERSION_ERRORS = 10 (observed_prices.py), get_prices_bulk (price_query.py), BrokerMismatchBroker, BrokerMismatchPlugin, BrokerMismatchTarget, chosen, {open, fileKey, fileName, broker, defaultPlugin, reason, targets, readerNames, current, total, busy = false, onMove, onKeep, onRemove, zIndex = 70} (+155 more)
+
+### Community 11 - "GrowthChart.svelte"
+Cohesion: 0.04
+Nodes (75): aggregationInputs, applyFullOption(), availableCandleWidths, buildChartUpdateSeries(), buildFullSeries(), CANDLE_WIDTH_ORDER, CANDLE_WIDTH_UNIT, candleWidth (+67 more)
 
 ### Community 12 - "PAC Planner Reports"
-Cohesion: 0.03
-Nodes (123): PlannerNonNegativeMoneyInput, PlannerPositiveMoneyInput, require_unique(), CanonicalKeyUnit, CountUnit, NumericObjectiveUnit, objective_unit_kind(), OrdinalPenaltyUnit (+115 more)
-
-### Community 13 - "Email Verification & Delivery"
 Cohesion: 0.02
-Nodes (110): confirm_email_verification(), confirm_owner_email_change(), _delivery_failed(), get_email_status(), _links_read(), _rate_limited(), request_password_reset_email(), resend_email_verification() (+102 more)
+Nodes (170): collect_currency_codes(), visit(), PlannerNonNegativeMoneyInput, PlannerPositiveMoneyInput, require_unique(), CanonicalKeyUnit, CountUnit, InfeasibilityProvenProof (+162 more)
+
+### Community 13 - "flows.py"
+Cohesion: 0.04
+Nodes (46): account_language(), _admin_link_live(), admit_forgotten_password(), email_changed_work(), EmailAccountInactiveError, EmailLinkInvalidError, EmailRecipientNotAllowedError, EmailRecipientRequiredError (+38 more)
 
 ### Community 14 - "Frontend Signal Rendering"
 Cohesion: 0.02
-Nodes (233): comparisonAssetIds(), comparisonRuntimeParamKeys, DetailPageAsset, DetailPageSignalSourcesInput, parseBackendSignalResults(), CalendarReturnSeries, FxRatePoint, NO_SIGNAL_SOURCES (+225 more)
+Nodes (142): answered, answeredParam(), recordAnsweredParams(), AssetComparisonSignal, isUsableBase(), axisLabel(), BackendSignalRendererOptions, BackendSignalRenderOutcome (+134 more)
 
-### Community 15 - "Signal Plugins"
-Cohesion: 0.04
-Nodes (102): _finite_decimal(), SignalAggregationProfile, SignalAiEventDescription, SignalAiExportTemporalRule, SignalAvailabilityReason, SignalAxisRole, SignalAxisSpec, SignalBandPoint (+94 more)
+### Community 15 - "Signal Plugins & Execution"
+Cohesion: 0.06
+Nodes (75): SignalEventPoint, SignalExecutionContext, SignalInputRequirements, SignalPricePoint, SignalWarmupRequirement, SignalAxisSpec, SignalCalendarReturnValuePoint, SignalLineSeries (+67 more)
 
 ### Community 16 - "Import Wizard Compare"
 Cohesion: 0.01
-Nodes (248): CmpSource, cmpSourceFromExisting(), cmpSourceFromTx(), compareTypeCellHtml(), compareTargetFor(), duplicateStatusIsSelectedWarning(), isResolvedAwayDuplicate(), outlierIndexSet() (+240 more)
+Nodes (239): setBlocksAnalysis(), setSelectionState(), abortParsing, acceptAllPluginFallbacks(), acceptPluginFallback(), ALLOWED_EXTENSIONS, allReportSets, applyFixToRow() (+231 more)
 
 ### Community 17 - "Config Audit & Instance Key"
-Cohesion: 0.02
-Nodes (92): answer_address_probe_image(), list_security_checks(), get_instance_block(), health_check(), test_lane_health(), admin_bootstrap_config(), default_language(), login_limit_enabled() (+84 more)
+Cohesion: 0.01
+Nodes (158): _recipients(), list_security_checks(), admin_bootstrap_config(), _admin_bootstrap_token(), AdminBootstrapConfigError, billing_url(), _blank_to_none(), _checked_setting() (+150 more)
 
-### Community 18 - "FX Sync & Rate Providers"
-Cohesion: 0.02
-Nodes (50): _build_providers_description(), FXSyncLegDetail, FXSyncPairResult, SyncStatus, parse_file(), fx_rate_limited_from_response(), FXNotConfiguredError, FXRateLimitedError (+42 more)
+### Community 18 - "FX Providers & Provider Registry"
+Cohesion: 0.01
+Nodes (105): fx_providers_enabled(), _compress_rotated_file(), get_logger(), _is_credential_name(), mask_query_credentials(), _QueryCredentialFilter, _ReportedExceptionFilter, fx_rate_limited_from_response() (+97 more)
 
 ### Community 19 - "Assets & FX List Pages"
 Cohesion: 0.01
-Nodes (332): BULK_ITEM_DAYS_BUDGET, BULK_MAX_ITEMS, BULK_RANGE_SPAN_DAYS, BULK_SIGNAL_MARGIN_DAYS, BULK_SPLIT_MAX_DEPTH, BulkAnswer, BulkBatch, BulkDaysRefusal (+324 more)
+Nodes (197): compactMaxPoints(), renderCalendarComparisons(), renderCalendarPairComparisons(), effectiveCalendarReturnWindow(), getSettingsForPair(), invalidateAfterMutation, buildReducedQuery(), cardKey() (+189 more)
 
 ### Community 20 - "User Settings & Onboarding API"
-Cohesion: 0.03
+Cohesion: 0.02
 Nodes (80): bulk_update_global_settings(), clear_all_caches_endpoint(), clear_cache_endpoint(), complete_onboarding_flow_endpoint(), complete_onboarding_step_endpoint(), get_cache_status(), get_onboarding_progress_endpoint(), get_scheduler_log() (+72 more)
 
-### Community 21 - "Frontend Data Tables"
-Cohesion: 0.01
-Nodes (383): attachOverflowMarqueeToDescendants(), signalLabelToHtml(), assetIconHtml(), columns, {data = [], loading = false, visiblePeriods = [], livePriceMap = new Map(), dateStart, dateEnd, onsync, onrefresh, ondelete, onmerge, onselectionchange, onColumnResize, storageKey = 'assetsTable', browseSegment}, deltaColorClass(), formatDelta(), Props (+375 more)
+### Community 21 - "TransactionsTable.svelte"
+Cohesion: 0.04
+Nodes (67): formatCellDate(), paginateFlat(), getRoleShortLabel(), activeColumnFilters, activeSort, allColumns, allRows, brokerLabelText() (+59 more)
 
-### Community 22 - "Allocation & Distribution UI"
+### Community 22 - "AllocationHistoryChart.svelte"
+Cohesion: 0.05
+Nodes (67): expandAtDays(), lotWitnessDays(), withBucketEnds(), AggregatedAllocationDataset, aggregatedDataCache, AllocationComponent, AllocationHistoryPoint, attachDataZoomListener() (+59 more)
+
+### Community 23 - "attachDataZoomTouchPan"
+Cohesion: 0.27
+Nodes (9): getChartZoomWindow(), attachDataZoomSync(), handleDataZoom(), DataZoomSyncHandle, attachDataZoomTouchPan(), centroidX(), handleEnd(), handleMove() (+1 more)
+
+### Community 24 - "native_cash.py"
+Cohesion: 0.04
+Nodes (29): change_days(), reading_change_days(), AskedDayRates, UnitRateReader, _Balance, broker_shares(), CashFlows, CashMovement (+21 more)
+
+### Community 25 - "Price Queries & Price History"
 Cohesion: 0.02
-Nodes (201): AllocationHierarchyEntry, AllocationHierarchyOptions, AllocationHierarchyResult, buildAllocationHierarchy(), sameKey(), namedPoint(), buildTooltipByThreshold(), buildTooltipHeader() (+193 more)
-
-### Community 23 - "Price Charts & Formatting"
-Cohesion: 0.01
-Nodes (294): SignalLabelInfo, absoluteData, {
-        asset,
-        txCount = undefined,
-        livePrice = null,
-        livePriceDirection = 'neutral',
-        deltaPercent = null,
-        deltaAbs = null,
-        dateStart,
-        dateEnd,
-        primaryView = 'percentage',
-        onprimaryviewchange,
-        calendarReturn,
-        calendarOverlaySignals = [],
-        chartSettings,
-        renderSignals,
-        chartData = [],
-        baseValue = null,
-        resolution = 'daily',
-        onplotwidth,
-        loading = false,
-        syncing = false,
-        onsync,
-        onrefresh,
-        ondelete,
-        onmerge,
-        onsettings,
-    }, AssetData, cardBorderClass, cardSurfaceClass, cardViewMode, chartWidth (+286 more)
-
-### Community 24 - "Native Cash & Ledger Totals"
-Cohesion: 0.03
-Nodes (32): change_days(), reading_change_days(), AskedDayRates, merged_windows(), UnitRateReader, _as_amount(), _as_currency(), _as_id() (+24 more)
-
-### Community 25 - "BRIM Report-Set Core"
-Cohesion: 0.03
-Nodes (52): add_business_days(), assign(), assignments(), best_assignment(), build_timeline(), by_day(), contained_rows(), coverage() (+44 more)
+Nodes (70): count_stored_prices(), _currency_code(), delete_prices_bulk(), get_current_prices_bulk(), query_period_changes_bulk(), query_prices_bulk(), query_reward_values(), _range_start_in_bounds() (+62 more)
 
 ### Community 26 - "Asset Detail Page"
 Cohesion: 0.01
-Nodes (270): signalDataContextFingerprint(), ensureSignalFxPairs(), fxPairSlugsOf(), buildFxPairComparisonQuery(), fxPairComparisonViews(), applyComparisonAssetsData(), clearComparisonAssetRuntimeParams(), clearComparisonAssetsData() (+262 more)
+Nodes (211): displayCurrencyAfterFxPairCreated(), FxPairCreateDefaults, fetchSeriesRangeDelta(), summaryRangeDelta(), ComparisonAssetNames, ComparisonAssetRef, ensureSignalFxPairs(), fxPairSlugsOf() (+203 more)
 
 ### Community 27 - "Backup Restore Staging"
 Cohesion: 0.02
-Nodes (76): configured_sqlite_path(), main(), _compress_rotated_file(), check_database(), IntegrityReport, _is_utf8(), main(), _undecodable_rowids() (+68 more)
+Nodes (74): get_version(), set_sqlite_pragma(), check_database(), IntegrityReport, _is_utf8(), main(), _undecodable_rowids(), EnvelopeKey (+66 more)
 
-### Community 28 - "fxStoreRegistry.ts"
+### Community 28 - "TimeSeriesStore"
+Cohesion: 0.13
+Nodes (9): addDays(), DateGap, formatDate(), nextGeneration(), parseDate(), RangeResult, TimeSeriesStore, Phase 2 backlog N-1 (assets, FX, files, transactions) largely delivered in 1.4 (+1 more)
+
+### Community 29 - "FX & Signal Schemas"
+Cohesion: 0.02
+Nodes (101): convert_currency_bulk(), _convert_errors_for_kind(), delete_rates_endpoint(), _issue_detail_text(), query_fx_period_changes_bulk(), upsert_rates_endpoint(), compute_signal_preview(), FAAssetProviderAssignment (+93 more)
+
+### Community 30 - "BrokerEditor.svelte"
 Cohesion: 0.05
-Nodes (49): ComparisonAssetNames, ComparisonAssetRef, ensureComparisonSeries(), lastRate, loadPairSetups(), PairSetup, pairSetup(), ensureAssetPriceRangeLoaded() (+41 more)
+Nodes (60): modeFromRule(), modeKeys(), modesFromProfile(), modesOf(), orZero(), profileDraftOf(), mergedRule(), planProfileSave() (+52 more)
 
-### Community 29 - "FX Conversion & Price Stores"
-Cohesion: 0.02
-Nodes (83): query_fx_period_changes_bulk(), FxRate, decimal_limit_issue(), _digit_counts(), fx_rate_limits_text(), get_model_column_precision(), integer_digits_issue(), max_integer_digits() (+75 more)
+### Community 31 - "delivery.py"
+Cohesion: 0.03
+Nodes (33): EmailConfigError, _mailbox(), signup_emails_per_address(), smtp_host(), smtp_max_per_hour(), smtp_password(), smtp_port(), smtp_reply_to() (+25 more)
 
-### Community 30 - "PAC Planner Wizard Steps"
-Cohesion: 0.02
-Nodes (169): OwnedAssets, defaultMode(), DraftBroker, DraftCash, DraftFunding, DraftMode, DraftRoute, FundingSourceRef (+161 more)
+### Community 32 - "DataQualityBanner.svelte"
+Cohesion: 0.07
+Nodes (25): actionableIssues, DataQualityIssue, errorCount, expanded, infoIssues, {issues, mode = 'flat', onaction, busyCode = null}, IssueSeverity, Props (+17 more)
 
-### Community 31 - "User Accounts & Tokens"
-Cohesion: 0.02
-Nodes (110): protection_refusal(), AdminBootstrapConfig, owner_admin_email(), AccountToken, AccountTokenPurpose, receive_before_update(), User, admin_setup_status() (+102 more)
+### Community 33 - "AssetType"
+Cohesion: 0.03
+Nodes (58): not_configured_error(), settings_unavailable_error(), _enricher(), list_enrichers(), _outcome_event(), _recognition(), recognize_enrichers(), _recognize_events() (+50 more)
 
-### Community 32 - "Notifications & Data-Quality Banner"
-Cohesion: 0.02
-Nodes (174): handleConfirm(), baseCurrency, baselineRoutesJson, configuredPairSlugs, createIntermediatePairs, error, excludedForBase, excludedForQuote (+166 more)
-
-### Community 33 - "User Registration & Limits"
-Cohesion: 0.02
-Nodes (79): deletion_preview_read(), require_admin(), _report_once(), _admin_user_read(), create_invite(), create_password_reset_link(), delete_account(), _invite_read() (+71 more)
-
-### Community 34 - "Tool Plugin Host (Frontend)"
-Cohesion: 0.02
-Nodes (204): icon, label, labelDisplay, localizedFallbackPath, math, size, testId, generation() (+196 more)
+### Community 34 - "ToolClientError"
+Cohesion: 0.16
+Nodes (24): assertResponseCurrent(), fetchToolDiagnostics(), newRequestId(), runTool(), safeToolTransportError(), validateBatchResponse(), assertDistinctToolCodes(), assertToolAccount() (+16 more)
 
 ### Community 35 - "Hosting Panel & Instance Block"
-Cohesion: 0.03
-Nodes (50): _awaiting_restore(), delete_panel_backup_job(), download_panel_backup(), get_panel_backup_job(), _refuse_on_instance_key_mismatch(), _restore_gate(), start_panel_backup(), refuse_when_awaiting_restore() (+42 more)
+Cohesion: 0.02
+Nodes (73): _restore_gate(), get_panel_metrics(), get_panel_status(), _owner_language(), _restore_summary(), get_instance_config(), _in_progress(), _instance_key_mismatch() (+65 more)
 
 ### Community 36 - "Platform Apply & Instance Paths"
 Cohesion: 0.02
-Nodes (107): _apply_lock(), apply_pending_restore(), _blocked(), Boot, boot_alive(), _boot_of(), cancel_restore(), _check_owner_choice() (+99 more)
+Nodes (93): email_fold(), _apply_lock(), apply_pending_restore(), _blocked(), Boot, boot_alive(), _boot_of(), cancel_restore() (+85 more)
 
-### Community 37 - "Authentication & Sessions"
-Cohesion: 0.02
-Nodes (78): answer_address_probe(), _auth_user(), change_password(), delete_own_account(), get_me(), get_session_cookie(), inspect_link_token(), _issue_session_cookie() (+70 more)
+### Community 37 - "Source: Phase 0/21 — guided onboarding (workstream J): foundation, Rounds 1–8, review dossier"
+Cohesion: 0.05
+Nodes (43): Decision: Automatic popups wait for guides and modals; a requested popup opens at once, record_login_and_maybe_show_popup() donation decision at sign-in, DonationPopupModal (no close button, only its two actions dismiss), Hold condition: guide active or document.body.dataset.modalScrollLockCount > 0, Decision: guide texts never announce another guide, guideCopy.test.ts copy gate with REGISTRY of reviewed exceptions, OnboardingOverlayHost steps keep titleKey/descriptionKey as string literals, Decision: existing users are seeded skipped, not taught again (+35 more)
 
 ### Community 38 - "Transaction Bulk Modal"
-Cohesion: 0.02
-Nodes (265): AUTO_COST_REFUSALS, buildBulkOperationIndex(), buildBulkRowLabels(), BulkBatchResult, BulkDisplayRow, BulkIssue, BulkIssueRow, BulkIssueSnapshotEntry (+257 more)
+Cohesion: 0.01
+Nodes (267): adoptCharges(), linkedChargesOf(), planBulkDelete(), remapChargeOf(), rowAnchor(), unlinkableCharges(), unlinkSelectedCharges(), serializeOps() (+259 more)
 
 ### Community 39 - "PAC Exact Scenario Evaluator"
-Cohesion: 0.05
-Nodes (138): Checkpoint, current_invested(), decision_upper_bounds(), expected_decision_rows(), _funding_upper_bounds(), _fx_upper_bounds(), _order_upper_bounds(), selected_funding() (+130 more)
+Cohesion: 0.03
+Nodes (188): Checkpoint, calculate_fee(), current_invested(), decision_upper_bounds(), expected_decision_rows(), _funding_upper_bounds(), _fx_upper_bounds(), _order_upper_bounds() (+180 more)
 
-### Community 40 - "WacPreviewSection.svelte"
+### Community 40 - "Discarding a stale answer is right; discarding the question is data loss"
 Cohesion: 0.04
-Nodes (46): onModeChange(), createValidateScheduler(), clearDebounce(), clearIdle(), dispose(), rearmIdle(), runValidate(), trigger() (+38 more)
+Nodes (33): createValidateScheduler(), clearDebounce(), clearIdle(), dispose(), rearmIdle(), runValidate(), trigger(), Discarding a stale answer is right; discarding the question is data loss (+25 more)
 
 ### Community 41 - "Backup & Restore API"
 Cohesion: 0.02
-Nodes (97): NoInputEchoRoute, delete_instance_backup_job(), download_instance_backup(), get_instance_backup_job(), get_instance_backup_options(), get_instance_storage(), list_instance_backups(), start_instance_backup() (+89 more)
+Nodes (88): get_instance_backup_job(), get_instance_storage(), list_instance_backups(), start_instance_backup(), backup_error(), entry_view(), _job(), job_file() (+80 more)
 
 ### Community 42 - "Lot WAC Price Chart"
 Cohesion: 0.02
-Nodes (163): incomeEventColor(), LotDisplayState, lotDisplayState(), lotStateColor(), lotStateSymbol(), absYFromZero, aggregateValuePoints(), applySharedZoomWindow() (+155 more)
+Nodes (159): LotDisplayState, lotStateColor(), lotStateSymbol(), absYFromZero, aggregateValuePoints(), applySharedZoomWindow(), attachIncomeMarkers(), brokerName() (+151 more)
 
-### Community 43 - "PAC Operational Plan View"
-Cohesion: 0.02
-Nodes (153): FooterCellContent, EXPOSURE_DIMENSIONS, DIMENSION_FALLBACKS, BuiltRequest, assetLabel(), cell(), columns, data (+145 more)
+### Community 43 - "PAC Planner Result & Proof Views"
+Cohesion: 0.01
+Nodes (417): DraftBroker, DraftCash, DraftRoute, catalogCurrencyDigits(), cldrCurrencyStep(), CurrencyDigits, exactDisplay(), exactMoneyDisplay() (+409 more)
 
 ### Community 44 - "AI Export Portfolio & Broker"
-Cohesion: 0.03
-Nodes (113): PeriodBoundedModel, LotSummarySchema, OtherPeriodEffectCode, PortfolioHolding, PortfolioReportResponse, build_currency_allocation(), ConcentrationCoverage, CurrencyAllocationSlice (+105 more)
+Cohesion: 0.01
+Nodes (190): OpenDateRangeModel, PeriodBoundedModel, PortfolioReportQuery, OtherPeriodEffectCode, PortfolioHolding, AssetMarketSnapshotResource, AssetPriceObservationData, load_asset_market_prices() (+182 more)
 
 ### Community 45 - "Planner Drafts & Copies"
-Cohesion: 0.03
-Nodes (118): AddedAssetFacts, memories, memoryOf(), needsRead(), ReadMemory, SCOPE_ERROR, applyAddedAssetClassifications(), applyAddedAssetPrices() (+110 more)
+Cohesion: 0.01
+Nodes (240): brokers, AddedAssetFacts, awaiting(), memories, memoryOf(), needsRead(), ReadMemory, SCOPE_ERROR (+232 more)
 
-### Community 46 - "Signal Execution & Currencies"
+### Community 46 - "F-107 — PAC allocator"
 Cohesion: 0.02
-Nodes (111): query_prices_bulk(), _compress_convert_errors(), convert_currency_bulk(), _convert_errors_for_kind(), delete_rates_endpoint(), sync_rates(), upsert_rates_endpoint(), compute_signal_preview() (+103 more)
+Nodes (110): plan_policy(), cpu_count_usable(), _quota_cpus(), _read(), _whole_cpus(), Decision: PAC contract compacted before release, kept at 1.0.0, Implicit zero fee schedule ids (~zero~{capability_id}~{CUR}), PAC/Rebalancer contract 2.0.0 (operation plan/preview, plan_accounts, required_minimum removed) (+102 more)
 
 ### Community 47 - "FX Pair Detail Page"
 Cohesion: 0.02
-Nodes (181): AssetComparisonInput, AssetComparisonItem, buildAssetComparisonQuery(), FxPairComparisonEntry, FxPairComparisonInput, FxPairComparisonTarget, buildFxDetailCalendarQuery(), FxDetailCalendarEntry (+173 more)
+Nodes (154): FxConvertAnswer, FxConvertResponse, FxSignalGroup, isRecord(), parseFxConvertWithSignalIsolation(), buildFxDetailCalendarQuery(), FxDetailCalendarEntry, FxDetailCalendarInput (+146 more)
 
-### Community 48 - "Lot Comparison Chart"
+### Community 48 - "LotComparisonChart.svelte"
+Cohesion: 0.03
+Nodes (145): activeReturnLotsWithData, aggregatedValuePoints, aggregateReturnColor(), aggregateReturnPoints, aggregateReturnSeriesPoints, applyCurrentZoomWindow(), attachIncomeMarkers(), autoYAxisRange (+137 more)
+
+### Community 49 - "fx/+page.svelte"
 Cohesion: 0.02
-Nodes (205): AxisDateFormats, axisDateFormats(), AxisLabelFormatterExtra, AxisLabelMeasure, buildCategoryAxisFormatter(), buildTimeAxisFormatter(), calendarDay(), candidateCache (+197 more)
+Nodes (141): absoluteData, invalidateAllFxStores(), removeFxStore(), forgetCalendarConversions(), forgetComparedAssetReturns(), CalendarReturnSeries, ComparisonTarget, fxPointToLineDataPoint() (+133 more)
 
-### Community 49 - "Chart Settings Store"
+### Community 50 - "SyncModalBase.svelte"
 Cohesion: 0.03
-Nodes (137): buildOverlaySignalInfoMap(), durationOptions, Props, {selection, customAmount = $bindable(), customUnit = $bindable(), customEditing = $bindable(), onpreset, oncustom, idPrefix = 'asset'}, AxisLabelTranslator, exchangeRateAxisLabel(), percentageAxisLabel(), priceAxisLabel() (+129 more)
-
-### Community 50 - "SchedulerLogModal.svelte"
-Cohesion: 0.03
-Nodes (76): assetMap, AssetSyncItem, copyErrorToClipboard(), handleTouchStart(), {open = $bindable(), dateStart, dateEnd, assets, onsynced, onclose}, Props, sections, stored (+68 more)
+Nodes (78): assetMap, AssetSyncItem, assetTargetIds, doAssetSync(), {open = $bindable(), dateStart, dateEnd, assets, fxPairs, fxPairsWithDataInRange = [], onsynced, onclose}, PageSyncCompletion, Props, recordAccepted() (+70 more)
 
 ### Community 51 - "Lot Gantt Chart"
-Cohesion: 0.02
-Nodes (164): getChartZoomWindow(), attachDataZoomSync(), DataZoomSyncHandle, attachDataZoomTouchPan(), centroidX(), handleEnd(), handleMove(), handleStart() (+156 more)
-
-### Community 52 - "Lots Analysis Service"
 Cohesion: 0.03
-Nodes (49): get_lots_analysis(), EconomicAllocationGroupSchema, EconomicLotAllocationSchema, LotAnalysisType, LotIncomeEventKind, LotIncomeEventSchema, LotsAnalysisMetadata, LotsAnalysisResponse (+41 more)
+Nodes (144): addOrNull(), BrokerNameFallbacks, clamp(), eventLabelKind(), formatAxisNumber(), isUnknownOrNonZero(), LOT_QUANTITY_FRACTION_DIGITS, normalizeZero() (+136 more)
 
-### Community 53 - "AI Export Registries & Specs"
-Cohesion: 0.02
-Nodes (71): _analysis(), build_analysis_registry(), _suggest(), AdditionalExportNecessity, AdditionalExportPeriod, AdditionalExportSuggestion, AnalysisDatasetDomainMismatchError, AnalysisRegistry (+63 more)
+### Community 52 - "price_store.py"
+Cohesion: 0.03
+Nodes (48): decimal_limit_issue(), _digit_counts(), fx_rate_limits_text(), get_model_column_precision(), integer_digits_issue(), max_integer_digits(), round_computed_value(), storable_fx_rate() (+40 more)
 
-### Community 54 - "Release 1.2 Onboarding & PAC Docs"
+### Community 53 - "analyses/spec.py"
+Cohesion: 0.08
+Nodes (16): _analysis(), _suggest(), AdditionalExportNecessity, AdditionalExportPeriod, AdditionalExportSuggestion, AnalysisDatasetDomainMismatchError, AnalysisRegistry, AnalysisRegistryError (+8 more)
+
+### Community 54 - "F-106 — Tool platform"
+Cohesion: 0.04
+Nodes (40): ToolMemoryCapability, OwnedProcessTree, ProcessIdentity, CgroupV2MemoryGroup, MemoryObservation, _read_cgroup_events(), ToolResourceController, Backend-Only Calculations Rule (+32 more)
+
+### Community 55 - "Frontend App Shell & Routes"
 Cohesion: 0.01
-Nodes (108): Svelte 5 Runes Convention, Decision: Automatic popups wait for guides and modals, DonationPopupModal (no close button, only its two actions dismiss), Decision: guide text never announces another guide, guideCopy.test.ts copy gate, Decision: diverging heatmap emphasis is hue-free, ECharts Z2_EMPHASIS_LIFT keeps emphasised border above tile gaps, Decision: HTML sinks escape at the source, sanitise only mixed markup (+100 more)
-
-### Community 55 - "Docker & dev.py Problems"
-Cohesion: 0.03
-Nodes (62): Runtime lanes (one port + one data dir per parallel run), Single Migration Strategy (001_initial.py), Port 60/40 scheme (6040/6041/6042), Data separation: prod/ and test/ isolated directories, Python stays on 3.13 (C-60), research-python-3.15-20261012 report as baseline for the next comparison, Decision: Single Docker image — FastAPI serves static frontend, SvelteKit adapter-static build (+54 more)
+Nodes (150): containerRef, handleLanguageChange(), isOpen, {onOpenChange = () => {}}, Props, setOpen(), backdropEl, focusableElements() (+142 more)
 
 ### Community 56 - "Restore Check Jobs"
 Cohesion: 0.04
-Nodes (51): _receive_envelope(), protected_stage(), is_envelope(), read_header(), unlock(), restore(), check_state_path(), checks_dir() (+43 more)
+Nodes (55): _receive_envelope(), protected_stage(), is_envelope(), read_header(), unlock(), restore(), check_state_path(), checks_dir() (+47 more)
 
-### Community 57 - "AI Export Technical Payloads"
+### Community 57 - "AI Export Technical Context"
+Cohesion: 0.02
+Nodes (94): FAPriceQueryItem, SignalAreaSeries, SignalBarSeries, SignalBandComponent, _build_asset_ohlc_returns(), _load(), _build_broker_technical_breadth(), _build_broker_technical_events() (+86 more)
+
+### Community 58 - "AssetDataEditorSection.svelte"
 Cohesion: 0.03
-Nodes (78): SignalAreaSeries, SignalBandComponent, SignalBarSeries, SignalScalarSeriesBase, SignalStatus, BreadthStateBucket, IndicatorBucketRow, IndicatorOutputColumn (+70 more)
+Nodes (55): activeTab, {assetId, currency, chartData, events, hasProvider = false, saving = $bindable(false), dirtyCount = $bindable(0), onsave, oncancel, onpendingchange}, chartDataToPriceRows(), currencyFlag, dbEventId(), _dirtyCount, error, eventColumns (+47 more)
 
-### Community 58 - "Data Editor & CSV Import"
-Cohesion: 0.02
-Nodes (102): columns, identity, {open = $bindable(false), title, resolveName, onimport, onclose}, Props, eventColumns, {open = $bindable(false), onimport, onclose}, Props, currencyFlag (+94 more)
-
-### Community 59 - "App Lifespan & Readiness"
-Cohesion: 0.02
-Nodes (78): get_pdf_font(), get_instance_config(), get_readiness(), delete_file(), get_upload_file_preview(), list_files(), _resize_image(), serve_file() (+70 more)
+### Community 59 - "temporal/__init__.py"
+Cohesion: 0.03
+Nodes (41): aggregate_band_statistics(), aggregate_continuous_multi_output(), aggregate_monetary_flow(), aggregate_ohlc(), aggregate_scalar_statistics(), aggregate_signal_buckets(), _assign_by_date(), assign_discrete_events() (+33 more)
 
 ### Community 60 - "Risk Quant Metrics & Simulation"
 Cohesion: 0.02
-Nodes (72): RiskComparisonHoldingItem, RiskSimulationRegime, _normalize_json_value(), observations_to_calendar_days(), positive_annualization_factor(), required_recovery_return(), beta(), comparison_summary() (+64 more)
+Nodes (93): canonical_json(), _normalize_json_value(), positive_annualization_factor(), required_recovery_return(), average_drawdown(), best_realization(), best_realization_index(), conditional_drawdown_at_risk() (+85 more)
 
-### Community 61 - "Holdings Panels & Treemap"
-Cohesion: 0.01
-Nodes (206): attachTreemapZoomGuard(), panTreemapBy(), resetTreemapView(), TreemapZoomGuardHandle, TreemapZoomGuardOptions, {mode = $bindable('grid'), storageKey, onchange}, Props, setMode() (+198 more)
-
-### Community 62 - "AI Export Snapshot Runtime"
+### Community 61 - "PositionsPanel.svelte"
 Cohesion: 0.04
-Nodes (83): build_ai_export_snapshot(), get_ai_export_catalog(), get_ai_export_snapshot_service(), _problem_base(), _problem_detail(), _target_reference(), AiExportAdditionalExportNecessity, AiExportAdditionalExportPeriod (+75 more)
+Nodes (50): ClosedPositionLike, closedPositionsToList(), HeldPositionLike, activeTableRef, assetRanks, chartFailed, chartLines, chartLoading (+42 more)
+
+### Community 62 - "runtime_service.py"
+Cohesion: 0.11
+Nodes (36): AiExportAdditionalExportNecessity, AiExportAdditionalExportPeriod, AiExportAdditionalExportSuggestion, AiExportAnalysisCatalogEntry, AiExportAnalysisContract, AiExportAnalysisSelection, AiExportAssetDirectoryEntry, AiExportBrokerDirectoryEntry (+28 more)
 
 ### Community 63 - "Portfolio Engine & WAC Docs"
 Cohesion: 0.02
-Nodes (163): _check_unique_keys(), compute_average_costs(), _conversion_requests(), _ConversionRequest, CostConversion, CostPosition, _fold_average_costs(), _fold_position() (+155 more)
+Nodes (185): _get_allocation_source_user(), get_portfolio_report(), get_positions_series(), portfolio_service.py (cards and headline), test_foreign_cash_revaluation.py, ASSET_TYPE_EMOJI, 3-Pool Cash Model, DailyStateBuilder (event-driven pool state machine) (+177 more)
 
-### Community 64 - "Risk Service & Data Quality"
+### Community 64 - "type_metadata.py"
 Cohesion: 0.03
-Nodes (75): asset_eligibility(), get_risk_catalog(), get_risk_service(), get_scenario_catalog(), query_risk(), DataQualityExclusionReason, DataQualityReport, DataQualityStatus (+67 more)
+Nodes (35): begin_writes(), tags_to_csv(), TXUpdateItem, validate_transaction_business_rules(), _build_tx_type_metadata(), charge_parent_types(), charge_types(), cost_basis_allowed() (+27 more)
 
-### Community 65 - "files/pdf_fonts.py"
-Cohesion: 0.11
-Nodes (12): cache_dir(), cached_font(), fetch_font_bytes(), font_entry(), font_list(), FontEntry, _lock_for(), PdfFontMismatch (+4 more)
+### Community 65 - "threading"
+Cohesion: 0.05
+Nodes (21): install_api_docs(), Library, redoc_init(), redoc_page(), swagger_init(), swagger_page(), get_pdf_font(), cache_dir() (+13 more)
 
 ### Community 66 - "Transaction Form & Type Rules"
 Cohesion: 0.01
-Nodes (174): defaultFields(), DraftFields, allowedTypes, applyTradeValue(), autocompleteNonce, autoNegateCash, brokerIdValue, brokerImmutable (+166 more)
+Nodes (209): defaultFields(), applyAndOpen(), applyAsset(), applyTradeValue(), applyType(), assetUnderNoAssetParent(), autocompleteNonce, autoNegateCash (+201 more)
 
-### Community 67 - "AI Export Technical Context"
+### Community 67 - "technical_context.py"
+Cohesion: 0.05
+Nodes (64): SignalStatus, AssetPositionMarketContextPayload, AssetPositionMarketContextRow, _build_asset_coverage(), _build_asset_position_context(), _build_broker_context_events(), _build_broker_coverage(), _build_broker_market_context() (+56 more)
+
+### Community 68 - "MkDocs Suffix-based i18n Strategy"
 Cohesion: 0.03
-Nodes (110): _build_asset_indicators(), _build_asset_ohlc_returns(), _build_asset_states_events(), _build_fx_indicators(), _build_fx_rate_ohlc(), _build_fx_returns_volatility(), _build_fx_states_events(), _build_return_volatility_buckets() (+102 more)
+Nodes (91): Local MathJax vendor copy (offline docs), auto_build_mkdocs() (dev.py), docs-offline-math.spec.ts (front-utility docs-offline-math), Splitting a guide page without breaking its addresses, Two-line stub sections for moved anchors, MOVED_ANCHORS redirect script (moved-anchors.js), Auditing the manual against the code: cheap swarm finds, strong agents fix, Audit user/admin pages before the translation run (+83 more)
 
-### Community 68 - "MkDocs i18n & Translation Docs"
-Cohesion: 0.02
-Nodes (127): CI/CD Release Pipeline, Interactive Pros/Cons Slider, 'Is LibreFolio right for you?' static fit comparison (.lf-fit-*), MkDocs Suffix-based i18n Strategy, Anchor checks read ids from the page's own MkDocs render, Aphra translation pipeline (translate -> refine -> _clean_translation), French typography applied by build hook, Raw HTML paths need one more ../ in translations (html-asset-depth) (+119 more)
-
-### Community 69 - "Daily State & Average Cost"
+### Community 69 - "average_cost.py"
 Cohesion: 0.03
-Nodes (19): AverageCost, CostStep, AssetMarks, _cumulative_split_ratio(), DailyStateBuilder, _deposit_pools(), _exact(), _is_held() (+11 more)
+Nodes (46): StepSpan, BrokerWACHistoryPoint, CumulativeWACHistoryPoint, AverageCost, _check_unique_keys(), compute_average_costs(), _conversion_requests(), _ConversionRequest (+38 more)
 
 ### Community 70 - "PAC Planner Tool UI"
 Cohesion: 0.02
-Nodes (116): AnyIssue, AnyPath, dedupe(), issueMessageKey(), issueStep(), paramValues(), pathEntity(), pathField() (+108 more)
+Nodes (189): CompatibleToolDescriptor, PLANNER_CONTRACT_VERSION, PLANNER_TOOL_CODE, AnyIssue, AnyPath, clientErrorRetryable(), dedupe(), issueMessageKey() (+181 more)
 
-### Community 71 - "FIFO v4 Design Docs"
-Cohesion: 0.04
-Nodes (54): Asset Orphan vs Portfolio-Level Cost/Income, D-1 Income Eligibility Window, Deterministic Cost-Matching Ladder, FIFO Lot Tracking, Open/closed lot ledger (Broker Holdings slide-over), Gross vs Net Dual Reporting, allocated_fees / allocated_taxes accumulators, net = gross - allocated_fees - allocated_taxes (+46 more)
+### Community 71 - "Auth API & Sessions"
+Cohesion: 0.01
+Nodes (118): answer_address_probe(), _ask_for_email_change(), _auth_user(), cancel_pending_email_change(), change_password(), delete_own_account(), deletion_preview_read(), _email_change_refusal() (+110 more)
 
-### Community 72 - "Exact Decimal Inputs"
-Cohesion: 0.02
-Nodes (147): commit(), draft, editing, handleEraseClick(), handleKeyDown(), isCleared, isNotSet, Props (+139 more)
+### Community 72 - "CompactCashCell.svelte"
+Cohesion: 0.06
+Nodes (50): attributeNumber(), numericArrows(), endHold(), onKeydown(), NumericArrowsOptions, amountStr, CashValue, code (+42 more)
 
 ### Community 73 - "Portfolio View & Client Session"
-Cohesion: 0.02
-Nodes (131): signedInUser(), startOpenRegistrationNotice(), DashboardView, defaults(), normalized(), readDashboardView(), resetDashboardView(), sessionStore() (+123 more)
-
-### Community 74 - "Asset Events & Provider Assignment UI"
-Cohesion: 0.02
-Nodes (158): buildTestResults(), configureOpen, emitChange(), formattedFieldOptions, genericFields, handleParamChange(), handleProviderChange(), identifierLabel (+150 more)
-
-### Community 75 - "Settings Registry & Config"
-Cohesion: 0.02
-Nodes (83): _recipients(), _admin_bootstrap_token(), AdminBootstrapConfigError, billing_url(), _blank_to_none(), _checked_setting(), default_currency(), default_timezone() (+75 more)
-
-### Community 76 - "Risk Analysis Panel"
-Cohesion: 0.02
-Nodes (111): addDays(), addPairInitial, addPairOpen, allResults, analyticDescription(), analyticTitle(), appliedRiskFreePercent, applyReplayPreset() (+103 more)
-
-### Community 77 - "PAC Allocator Requests"
 Cohesion: 0.03
-Nodes (79): AllocationStrictModel, planner_canonical_fx_pair(), PlannerMoneyInput, CountIssueParam, CurrencyIssueParam, DecimalIssueParam, FieldIssuePath, MoneyIssueParam (+71 more)
+Nodes (82): buildAssetPanelUrl(), getAssetPanelAssetId(), retry(), BROKER_TABS, BROKER_TESTIDS, busyKey(), DASHBOARD_TABS, DASHBOARD_TESTIDS (+74 more)
 
-### Community 78 - "market_series.py"
+### Community 74 - "EventReconciliationModal.svelte"
 Cohesion: 0.05
-Nodes (29): DataQualityExcludedAsset, AssetBackwardFillInfo, FAPricePoint, AssetReturnPoint, is_market_closed_repeat(), _capped(), _Conversion, _converted() (+21 more)
+Nodes (56): eventTypesOfRow(), eventTypeToShow(), eventValueHtml(), linkReconciliation(), linkUpdates(), loadEventReconciliation(), NewEventEntry, ReconciliationCandidate (+48 more)
+
+### Community 75 - "FifoLotEngine"
+Cohesion: 0.04
+Nodes (25): eligible_income_quantity(), _EconomicStageResult, FifoLotEngine, _IncomeParent, _new_economic_accumulator(), _own_fifo_cost(), _PendingTransferPiece, _unit_price() (+17 more)
+
+### Community 76 - "ProfileChangesTable.svelte"
+Cohesion: 0.03
+Nodes (116): rowText(), {before, changeId}, Props, changeKind(), ChangeParts, changeParts(), ChangePartsContext, movedEntries() (+108 more)
+
+### Community 77 - "Plugin Settings Service"
+Cohesion: 0.02
+Nodes (114): _build_providers_description(), create_routes_bulk(), delete_routes_bulk(), list_providers(), list_routes(), _refuse_unconfigured_new_providers(), _route_metadata(), _RouteMetadata (+106 more)
+
+### Community 78 - "BrokerOperatingProfileBox.svelte"
+Cohesion: 0.09
+Nodes (23): copyRules(), newRule(), OrderKind, ProfileDraft, ProfileGroup, changed(), confirmCopy(), conversionOptions (+15 more)
 
 ### Community 79 - "BrokerSharingPanel.svelte"
 Cohesion: 0.03
-Nodes (62): brokerName, confirmDiscard(), doClose(), handleRequestClose(), onChanged, open, readOnly, AccessEntry (+54 more)
+Nodes (56): onChanged, AccessEntry, accesses, accessLoadState, availablePercent, availableUsers, {brokerId, readOnly = false, onChanged, onCancel, hasChanges = $bindable(false)}, canEditAccess (+48 more)
 
-### Community 80 - "PAC Allocation Results & Proof"
+### Community 80 - "PAC Planner Exact Evaluation & Proof"
 Cohesion: 0.03
-Nodes (90): collect_currency_codes(), visit(), InfeasibilityProvenProof, NotProvenProof, OptimalProvenProof, ReadyPlanProof, ReportedFloatingSolverEvidence, SolverStatusWitness (+82 more)
+Nodes (93): NotProvenProof, ProofMargin, SolverStatusWitness, PacPlannerReadyNoIncumbentResult, PacPlannerResult, PlannerResultSnapshot, RebalancerPlannerResult, cash_limit_overshoots() (+85 more)
 
-### Community 81 - "Storage Limit & 1.3 Closing"
-Cohesion: 0.04
-Nodes (48): _make_room_for_a_manual_backup(), get_data_dir(), get_log_directory(), probe_owner_assignment(), probe_restore_state(), backup_estimate_bytes(), judge(), judge_restore() (+40 more)
-
-### Community 82 - "PAC Scenario Models"
+### Community 81 - "verification.py"
 Cohesion: 0.03
-Nodes (45): CapabilityKind, ConstraintEnforcement, ConstraintPhase, ConversionMode, ExactAssetQuote, ExactBroker, ExactContribution, ExactCurrencySpec (+37 more)
+Nodes (38): check_email_change_link(), confirm_email_verification(), confirm_owner_email_change(), _delivery_failed(), get_email_status(), _links_read(), _rate_limited(), request_password_reset_email() (+30 more)
 
-### Community 83 - "Test Isolation & Parallel Runner Docs"
-Cohesion: 0.02
-Nodes (75): Backend Test Isolation via unique_id (RETIRED), Reading coverage: rate versus volume, The test inventory is derived, never written by hand, A red that only appears under load is a product defect, AssetSearchAutocomplete dropped queries typed before provider list loaded, Sampling at the wrong end of an async boundary, Consolidation, not concurrency, pollutes (1 red at 1 and 4 workers), 'Flaky' cannot be a verdict (+67 more)
-
-### Community 84 - "Date Range Picker"
-Cohesion: 0.03
-Nodes (103): anyRowWrapped(), applyAndFollow(), applyRangeDate(), calendarOpen, calHighlights, calLeftMonth, calLeftYear, calRightMonth (+95 more)
-
-### Community 85 - "executor.py"
+### Community 82 - "_require_text"
 Cohesion: 0.05
-Nodes (35): ToolBatchMetrics, ToolComputeBatchRequest, ToolComputeBatchResponse, ToolComputeFailure, ToolComputeItem, ToolComputeSuccess, ToolItemMetrics, ToolMemoryMetrics (+27 more)
+Nodes (16): _evaluate_cash_targets(), ExactCashEntry, ExactCashLimitOvershoot, ExactCashTargetEvaluation, ExactFxRate, ExactSellContext, ExactTransferLane, _require_canonical_tuple() (+8 more)
 
-### Community 86 - "AI Export FX Payloads"
+### Community 83 - "Test isolation classes"
 Cohesion: 0.04
-Nodes (46): PortfolioSummary, _AssetFacts, _AssetFactsMapResource, _build_conversion_provenance(), _build_current_rate(), _build_exposure_base_quote(), _build_exposure_provenance(), _build_pair_identity() (+38 more)
+Nodes (53): Backend Test Isolation via unique_id (retired), Ten local function-scoped session fixtures, The test inventory is derived, never written by hand, Test isolation classes, PURE isolation class, READ isolation class, WRITE_GLOBAL isolation class, Unique test identifiers (unique_id) (+45 more)
 
-### Community 87 - "Instance Backup Jobs"
-Cohesion: 0.04
-Nodes (50): BackupNoSpaceError, EncryptedFile, archive_name(), _aware(), backup_in_progress(), BackupBusyError, BackupJob, BackupJobNotFoundError (+42 more)
+### Community 84 - "DateRangePicker.svelte"
+Cohesion: 0.03
+Nodes (56): calendarOpen, calHighlights, calLeftMonth, calLeftYear, calRightMonth, calRightYear, coreBadgeRefs, customAmount (+48 more)
+
+### Community 85 - "Tool Plugin Executor & Workers"
+Cohesion: 0.02
+Nodes (104): _tool_discovery_failures(), _client_disconnected(), compute_tools(), compute_tools_stream(), _compute_until_disconnect(), _execution_request(), get_tool_catalog(), get_tool_diagnostics() (+96 more)
+
+### Community 86 - "fx_payloads.py"
+Cohesion: 0.05
+Nodes (19): FxConversionProvenancePayload, FxCurrentRatePayload, FxExposureBaseQuotePayload, FxExposureConversion, FxExposureConversionBasis, FxExposureConversionSummary, FxExposureKind, FxExposureLinkage (+11 more)
+
+### Community 87 - "AssetBulkEditModal.svelte"
+Cohesion: 0.03
+Nodes (100): assertPatchCommitted(), AssetPatchIssue, AssetPatchRefused, patchIssueMessage(), SENTENCE_KEYS, text(), Translate, buildBulkPatch() (+92 more)
 
 ### Community 88 - "PAC Constraint Compiler"
-Cohesion: 0.05
-Nodes (54): compile_policy_program(), CompiledProgram, _create_variables(), PolicyProgramContractError, PolicyProgramScopeError, _probe_objective_inputs(), _probe_quanta(), _require_supported_scope() (+46 more)
+Cohesion: 0.03
+Nodes (81): compile_policy_program(), _create_variables(), PolicyProgramContractError, PolicyProgramScopeError, _probe_objective_inputs(), _probe_quanta(), _require_supported_scope(), _add_buy_terms() (+73 more)
 
-### Community 89 - "Transactions & Broker Pages"
-Cohesion: 0.02
-Nodes (130): PortfolioTransactions, PortfolioTransactionsInputs, guardEditableRows(), SelectionNotify, SelectionTranslate, splitEditableRows(), WorkspaceIntent, disabledIds (+122 more)
+### Community 89 - "transactions/+page.svelte"
+Cohesion: 0.03
+Nodes (85): _map, txStoreCanEdit(), txStoreInvalidate(), txStoreSetAll(), _version, addButtonEl, availableTags, bulkOpen (+77 more)
 
-### Community 90 - "Risk Store & Controller"
+### Community 90 - "riskStore.svelte.ts"
+Cohesion: 0.03
+Nodes (112): exceeded, stopFollowing, userLimit, isUserLimitError(), listeners, USER_LIMIT_CODE, USER_LIMIT_STATUS, userLimitState (+104 more)
+
+### Community 91 - "EnricherBinding"
 Cohesion: 0.04
-Nodes (97): rowAmount(), rowAmount(), ASSET_SET_DAILY_VAR_INSTANCE, ASSET_SET_MONTHLY_VAR_INSTANCE, BaseAnalyticsContext, buildBaseAnalytics(), formatCurrencyAmount(), formatRatio() (+89 more)
-
-### Community 91 - "assetPayload.ts"
-Cohesion: 0.13
-Nodes (25): AssetEditData, loadAssetEditData(), IdentifierRow, identifierRowsToColumns(), ComparisonSnapshot, AssetFormFields, buildClassificationParams(), buildClassificationPatch() (+17 more)
+Nodes (42): bond_voices(), BorsaItalianaEnricher, compose_description(), _country_name(), _country_translation(), _coupon_rate(), DatiNonDisponibili, _fiscal_figures() (+34 more)
 
 ### Community 92 - "importDedup.ts"
-Cohesion: 0.05
-Nodes (73): AssetFieldMode, buildDuplicateRecheckPayload(), RecheckAsk, RecheckCandidate, AMOUNT_BOUND, atScale(), buildDedupKey(), buildDuplicateGroups() (+65 more)
-
-### Community 93 - "Risk Engine Docs"
 Cohesion: 0.04
-Nodes (69): Cancellation-safe in-flight calculation deduplication, Decisions that bind Risk work (folder 02 list), Risk contracts K1-K9 between first-round streams, K4: PortfolioRiskScope sliced_asset_ids (C->E,F,H), K6: simulation mode and cone as separate axes (H->E), K8: L1/L2 KPIs (effective number of assets, diversification ratio) (N->E,I), K9: historical replay apart from hypothetical shock (E->F), superseded by D372/D376, compute_average_costs() (+61 more)
+Nodes (80): AssetFieldMode, buildDuplicateRecheckPayload(), RecheckAsk, RecheckCandidate, AMOUNT_BOUND, atScale(), buildDedupKey(), buildDuplicateGroups() (+72 more)
 
-### Community 94 - "BuildScope"
-Cohesion: 0.05
-Nodes (31): _build_fx_timing_context(), _build_observed_range(), _build_source_history(), _conversion_provenance_payload(), _current_rate_payload(), _daily_return_volatility(), FxNeutralScenarioInput, FxObservedRangePosition (+23 more)
+### Community 93 - "F-110 — Risk engine"
+Cohesion: 0.03
+Nodes (83): The decisions that bind Risk work (folder-02 list), D370/D371/D378: one shared benchmark; the reference is never a subject, D374: a discarded answer asked again up to 3 times (RISK_DISCARD_ATTEMPTS), D379: a too-large simulation says so, paths fall to the largest power of two, D380/D381: histogram Sturges when IQR is 0, Freedman-Diaconis width computed, D382: Risk paused until after 1.2, D54: risk columns of Asset Global hidden by default (built in 1.4), D71: allocation colours by rank (settled: one rank function per asset) (+75 more)
+
+### Community 94 - "Max Drawdown (doc)"
+Cohesion: 0.04
+Nodes (73): Active return (difference of compounded returns over shared window), Benchmark picker (usable price history check), Benchmark Selection (doc), Beta = Cov(rp,rb)/Var(rb), Risk/return line (Capital Market Line through benchmark), Shared window intersection (min 20 shared observations, coverage, re-measured annualization), Concentration (doc), Diversification ratio DR = Σ w_i σ_i / σ_p (+65 more)
 
 ### Community 95 - "Returns: TWRR & MWRR"
-Cohesion: 0.04
-Nodes (54): _all_flows_zero(), annualized_to_cumulative(), _bracketed_xirr(), _bracketed_xirr_at(), calculate_mwrr(), calculate_mwrr_series(), calculate_simple_roi(), calculate_simple_roi_series() (+46 more)
+Cohesion: 0.03
+Nodes (79): MissingPriceAsset, StalePriceAsset, AllocationItem, AssetAllocationItem, BrokerBreakdown, HoldingGroupGainLoss, _earliest(), group_by_asset() (+71 more)
 
-### Community 96 - "AssetBrowseNav.svelte"
-Cohesion: 0.08
-Nodes (29): ASSET_BROWSE_PANEL_ORDER, AssetBrowsePosition, AssetPanelId, AssetScope, assetScope(), BrowseAsset, browseNeighbours(), clearAssetTableOrder() (+21 more)
+### Community 96 - "ProfileEditModal.svelte"
+Cohesion: 0.03
+Nodes (119): buildFormSnapshot(), AssetPatchAnswer, autoAskKey(), autoAskRequest(), descriptionShown(), descriptionText(), mergeAutoFills(), profileBlocksSave() (+111 more)
 
 ### Community 97 - "AI Export Snapshot Renderer"
 Cohesion: 0.05
-Nodes (103): escapeMarkdownTableCell(), ALREADY_SCALED_PERCENT_FIELDS, AssetDirectoryEntry, assetRef(), BASE_FORMAT_PREAMBLE_LINES, BrokerDirectoryEntry, brokerRef(), collectDirectories() (+95 more)
+Nodes (105): ALREADY_SCALED_PERCENT_FIELDS, AssetDirectoryEntry, assetRef(), BASE_FORMAT_PREAMBLE_LINES, BrokerDirectoryEntry, brokerRef(), collectDirectories(), COMPACT_COMPONENT_VERSIONS (+97 more)
 
 ### Community 98 - "Portfolio KPI Section"
 Cohesion: 0.02
-Nodes (98): absRoiPct, cashAmt, cashBarPct, cashContribAmt, cashContribStr, cashCurrency, cashGeneratedAmt, cashGeneratedStr (+90 more)
+Nodes (95): absRoiPct, cashAmt, cashBarPct, cashContribAmt, cashContribStr, cashCurrency, cashGeneratedAmt, cashGeneratedStr (+87 more)
 
-### Community 99 - "Plugin Settings Service"
-Cohesion: 0.02
-Nodes (81): get_plugin_settings(), update_plugin_settings(), plugin_setting_env(), plugin_setting_env_origin(), PluginSystemSetting, PluginUserSetting, PluginSettingErrorCode, PluginSettingFamily (+73 more)
+### Community 99 - "instance_backup/jobs.py"
+Cohesion: 0.05
+Nodes (38): archive_name(), _aware(), backup_in_progress(), BackupBusyError, BackupJob, BackupJobNotFoundError, BackupJobStateError, BackupJobUnreadableError (+30 more)
 
 ### Community 100 - "DataTable.svelte"
-Cohesion: 0.03
-Nodes (52): boundaryData, clearAllSelection(), clearSelection(), closeContextMenu(), columnFilters, columnOrder, columnVisibility, columnVisibilityOverrides (+44 more)
+Cohesion: 0.02
+Nodes (117): boundaryData, cellContexts, clearAllSelection(), clearSelection(), closeContextMenu(), columnFilters, columnMinWidth(), columnOrder (+109 more)
 
 ### Community 101 - "Asset-Set Risk Panel"
-Cohesion: 0.03
-Nodes (107): PickerAsset, addPairInitial, addPairOpen, analysedIds, AssetOption, {assets, dateStart, dateEnd, targetCurrency, onsynced, canSync = $bindable(false), onfitperiod}, atCapacity, benchmarkId (+99 more)
-
-### Community 102 - "Transaction Modals Docs"
 Cohesion: 0.02
-Nodes (140): addTag(), dropdownOpen, focusedTagIndex, handleKeydown(), handleSuggestionClick(), highlightedIndex, inputBuffer, inputEl (+132 more)
+Nodes (102): addPairInitial, addPairOpen, analysedIds, AssetOption, {assets, dateStart, dateEnd, targetCurrency, onsynced, canSync = $bindable(false), onfitperiod}, atCapacity, benchmarkId, benchmarkState (+94 more)
+
+### Community 102 - "asset_fx_technical.py"
+Cohesion: 0.04
+Nodes (39): _build_asset_indicators(), _build_asset_states_events(), _build_fx_indicators(), _build_fx_rate_ohlc(), _build_fx_returns_volatility(), _build_fx_states_events(), _build_return_volatility_buckets(), _daily_return_points() (+31 more)
 
 ### Community 103 - "DataTableColumnFilter.svelte"
 Cohesion: 0.03
-Nodes (86): addCurrencyToStack(), applyFilter(), autoApplyTextFilter(), bytesToSliderPos(), bytesToUnit(), clearAllEnums(), clearAllMultiEnums(), clearFilter() (+78 more)
+Nodes (88): addCurrencyToStack(), applyFilter(), autoApplyTextFilter(), bytesToSliderPos(), bytesToUnit(), clearAllEnums(), clearAllMultiEnums(), clearFilter() (+80 more)
 
 ### Community 104 - "sealed.py"
-Cohesion: 0.04
-Nodes (32): _check_supported(), _chunks(), _derive(), encrypt_file(), EnvelopeHeader, _NewFile, _nonce(), _sync_folder() (+24 more)
-
-### Community 105 - "FIFO Lot Engine"
 Cohesion: 0.05
-Nodes (26): eligible_income_quantity(), _EconomicStageResult, FifoLotEngine, _new_economic_accumulator(), _own_fifo_cost(), _PendingTransferPiece, run_fifo_lot_engine(), _unit_price() (+18 more)
+Nodes (24): build_manifest(), check_password(), _end_of_archive(), extract_envelope(), _HashingFile, _header(), identity_file_text(), is_sealed() (+16 more)
 
-### Community 106 - "AssetModal.svelte"
+### Community 105 - "Lots Analysis & FIFO Engine"
 Cohesion: 0.02
-Nodes (90): active, activeSearchQuery, askingProvider, AssetData, assetType, autoFilledFields, blankAssetType, blankCurrency (+82 more)
+Nodes (113): get_lots_analysis(), StaleFxPair, EconomicAllocationGroupSchema, EconomicLotAllocationSchema, GanttSegmentSchema, LotAnalysisType, LotCustodySummarySchema, LotIncomeEventKind (+105 more)
 
-### Community 107 - "Data Editor Sections & EditBuffer"
-Cohesion: 0.03
-Nodes (84): BackupFormat, BackupKind, downloadAssetBackup(), downloadBackup(), downloadFxRatesBackup(), extractFilename(), triggerBrowserDownload(), asRecord() (+76 more)
+### Community 106 - "PreferencesTab.svelte"
+Cohesion: 0.06
+Nodes (30): ALL_FIELDS, categories, Category, currencyModified, currencyNonDefault, editedValues, error, FALLBACK_DEFAULTS (+22 more)
 
-### Community 108 - "AI Export Menu & Toolbars"
-Cohesion: 0.02
-Nodes (93): definitionFromConstructor(), getRegisteredSignalTypes(), Props, {showActionLabels, assetId, aiExportCompatibility, aiExportLabels, aiExportDisabled, onaiexportprepare, onaiexportcopied, editDisabled, onedit, syncBlocked, syncDisabledReason, syncing, isParametric, providerAssignmentLoaded, onsync, busy, onrefresh}, AiExportProblemDetail, copyAiExport(), prepareAiExport(), writePreparedAiExport() (+85 more)
-
-### Community 109 - "ChartSignalsSection.svelte"
+### Community 107 - "email_change.py"
 Cohesion: 0.04
-Nodes (72): formatSignalProblem(), getParamNumber(), getParamString(), hasUndefinedWindow(), INPUT_FIELD_ORDER, problemCount(), SignalFieldLabel, SignalProblemTranslate (+64 more)
+Nodes (44): _account_wait(), _admit_email(), admit_request(), cancel(), check_link(), confirm_profile_change(), ConfirmedProfileChange, _drop_failed() (+36 more)
+
+### Community 108 - "AiExportMenu.svelte"
+Cohesion: 0.06
+Nodes (51): acceptNotice(), activeMemoryKey, activeSessionUserId, awaitingAcceptance, capturePreparationContext(), catalogSignature, closeMenu(), componentId (+43 more)
+
+### Community 109 - "UnifiedLotsTable.svelte"
+Cohesion: 0.04
+Nodes (82): arrangeRows(), GroupableRow, groupRewardLots(), GroupSelection, groupSelection(), isRewardGroupId(), lotRowsOf(), lotsAfterTableSelection() (+74 more)
 
 ### Community 110 - "PageToolbar.svelte"
-Cohesion: 0.04
-Nodes (61): buttonRefs, containerRef, Fade, fade, FADE_CLASSES, fadeWidth(), handleTabClick(), labelRefs (+53 more)
+Cohesion: 0.11
+Nodes (22): TabItem, actionsRef, actionsStacked, barRef, debugName, filtersStacked, isStacked, layout (+14 more)
 
 ### Community 111 - "Report-Set Import Cards"
-Cohesion: 0.03
-Nodes (93): {badges}, label(), Props, roleName(), tooltip(), checkpointTitle(), buildParseUnits(), buildSetTimeline() (+85 more)
-
-### Community 112 - "PAC Targets & Order Review"
 Cohesion: 0.04
-Nodes (116): align(), canonicalDecimal(), canonicalInput(), decimalEqualsRatio(), decimalScale(), parse(), parseInteger(), percentToFraction() (+108 more)
+Nodes (85): buildSetTimeline(), byUploadThenName(), choiceOf(), combinedFileForSet(), sameMembers(), dayBefore(), dayNumber(), defaultPluginNote() (+77 more)
+
+### Community 112 - "profileStore.ts"
+Cohesion: 0.04
+Nodes (74): forgetMergedAssets(), saved(), createProfileBulkRefresh(), open(), start(), takePending(), PendingStart, ProfileBulkRefreshOptions (+66 more)
 
 ### Community 113 - "Risk Level Panels"
-Cohesion: 0.04
-Nodes (95): AssetSetQualitySource, AssetSetTableRow, errorDisplayCode(), RESOURCE_LIMIT_DISPLAY_CODES, RESOURCE_LIMIT_REMEDIES, axisPercent(), buildReturnHistogram(), buildTailMeasures() (+87 more)
-
-### Community 114 - "model_validator"
-Cohesion: 0.04
-Nodes (16): list_asset_signal_catalog(), list_fx_signal_catalog(), _ensure_strictly_increasing(), _ensure_unique(), _has_no_missing_output_values(), _inject_discriminator(), _series_have_missing_values(), SignalAiDescription (+8 more)
-
-### Community 115 - "Correlation Heatmap"
 Cohesion: 0.03
-Nodes (95): assetBlock(), badgeHtml(), BadgeParts, badgeRows, colorsVersion, columnIds, columnLabels, compactRows (+87 more)
+Nodes (113): errorDisplayCode(), RESOURCE_LIMIT_DISPLAY_CODES, RESOURCE_LIMIT_REMEDIES, semiDeviationText(), signedPercent(), axisPercent(), buildReturnHistogram(), buildTailMeasures() (+105 more)
+
+### Community 115 - "CorrelationHeatmap.svelte"
+Cohesion: 0.03
+Nodes (97): Canvas text metrics under-report emoji width, ECharts grid.outerBoundsMode, assetBlock(), available, BadgeDimension, badgeHtml(), BadgeParts, badgeRows (+89 more)
 
 ### Community 116 - "asset_core.py"
-Cohesion: 0.05
-Nodes (46): _build_cost_value_pl(), _build_identity(), _build_lot_detail(), _build_market_snapshot(), _build_performance(), _build_portfolio_role(), _build_position_scope(), _build_positions_by_broker() (+38 more)
+Cohesion: 0.03
+Nodes (74): PortfolioRiskScope, _build_cost_value_pl(), _build_identity(), _build_lot_detail(), _build_market_snapshot(), _build_performance(), _build_portfolio_role(), _build_position_scope() (+66 more)
 
 ### Community 117 - "AiExportOptionsPanel.svelte"
-Cohesion: 0.04
-Nodes (76): AI_EXPORT_MEMORY_TTL_MS, AiExportMemoryKey, AiExportMemoryState, AiExportMemoryStorage, ApplicableStoredAiExportMemory, buildCacheKey(), discard(), fallbackState() (+68 more)
+Cohesion: 0.05
+Nodes (53): hydrate(), AiExportMenuLabels, AI_EXPORT_BYTE_UNITS, AI_EXPORT_DEFAULT_PERIOD, AI_EXPORT_PERIOD_PRESETS, AI_EXPORT_PERIOD_UNITS, AI_EXPORT_TOKEN_LARGE_THRESHOLD, AI_EXPORT_TOKEN_UNITS (+45 more)
 
 ### Community 118 - "solver.py"
-Cohesion: 0.07
-Nodes (34): CandidateActionVector, CandidateDecision, ObjectiveStage, _apply_engine_settings(), _Cascade, _close_stage(), _exact_pin_value(), _exact_stage_values() (+26 more)
-
-### Community 119 - "SyncModalBase.svelte"
-Cohesion: 0.09
-Nodes (36): activeSections, allFailuresPartial, allResults, countLabel, current(), doSyncSection(), elapsedMs, error (+28 more)
-
-### Community 120 - "The characterisation test as a decision latch"
 Cohesion: 0.05
-Nodes (28): An absence sentinel wearing a datum's clothes, Assert on identity, never on rendered text, The characterisation test as a decision latch, The span as a detector, Scheduler converts at the decision, not at storage, Browser timezone fallback removed: empty means UTC, DST no longer moves the job by an hour twice a year, Migration re-reads times as local, preserving the screen not the instant (+20 more)
+Nodes (47): CompiledProgram, CashPoolContractError, derive_transfer_quanta(), ObjectiveStage, _apply_engine_settings(), _Cascade, _close_stage(), _empty_fixed_order_face() (+39 more)
 
-### Community 121 - "E2E Test & Data-Quality Docs"
-Cohesion: 0.03
-Nodes (66): E2E data-testid Rule, clickRowAction() test helper, context-menu-action-{id} testid on ContextMenu items, data-testid naming convention ({page}-page, {action}-button, {type}-card-{index}, {type}-row-{id}), Exception: third-party components selected via getByRole, Decision: Data-quality warnings proved on real data, data-column-id on DataTable cells (D3), Disposable test accounts owning their data (+58 more)
-
-### Community 122 - "dependencies.py"
+### Community 119 - "RebalancerStrategyStep.svelte"
 Cohesion: 0.04
-Nodes (27): DetailLevel, ResourceKey, AnalysisComposition, AnalysisVersionMismatchError, Composer, ComposerError, DatasetComposition, DatasetVersionMismatchError (+19 more)
+Nodes (91): AcceptableCostRow, acceptableCostTable(), baseUnit(), baseUnitForDigits(), compare(), distance(), div(), exactNumber() (+83 more)
 
-### Community 123 - "AssetSetComparisonLevels.svelte"
+### Community 120 - "F-067 — Playwright E2E Tests"
 Cohesion: 0.07
-Nodes (27): {assetIds, assetLabels, assetIcons, dateStart, dateEnd, targetCurrency, benchmarkId, refreshVersion = 0, benchmarkPending = false, benchmarkPicker}, benchmarkApplies, comparison, dailyVar, drawdown, kpi, l1Errors, l1Health (+19 more)
+Nodes (18): Assert on identity, never on rendered text, The characterisation test as a decision latch, E2E data-testid Rule, clickRowAction() E2E helper (hover row, click action by id), ContextMenu item testid context-menu-action-{id}, data-action-id row action selector (removed since 2026-07-18), data-testid naming convention ({page}-page, {action}-button, {type}-card-{i}, {type}-row-{id}), F-067 — Playwright E2E Tests (+10 more)
+
+### Community 121 - "Source: release 1.2.0 (2026-10-14)"
+Cohesion: 0.03
+Nodes (72): onboarding-accounts.ts (disposable accounts), owned-pair.ts fixture, fixtures/playwright.ts (transaction hygiene, one worker only), hoverUntilHelpOpens (risk-analysis.spec.ts), playwright.config.ts, portal(), Responsive page toolbars: four tiers per page, thresholds measured, Independent label axes: labelHideActions, labelHideTabs, labelShrink, noExtraLabel (+64 more)
+
+### Community 122 - "chartSettingsStore.svelte.ts"
+Cohesion: 0.07
+Nodes (61): adoptLegacyLineShape(), applySavedGlobalLineShape(), AxisScaleMode, AxisScaleSettings, bump(), CHART_PRIMARY_VIEWS, ChartAxisSettings, ChartPrimaryView (+53 more)
+
+### Community 123 - "chartCategories.ts"
+Cohesion: 0.03
+Nodes (108): assetColor(), colors, assetStyling(), keyedStyling(), ASSET_TYPE_ROLES, CATEGORY_BUCKETS, CATEGORY_KEYS, CATEGORY_SEQUENCE (+100 more)
 
 ### Community 124 - "Data Quality (doc page)"
-Cohesion: 0.05
-Nodes (77): Benchmark Selection (doc page), Benchmark picker eligibility check (usable history in target currency), Benchmark must exist, have usable price history, and move (non-zero variance), Risk/return chart uses price-only returns (no coupons/dividends yet), Risk/return line (Capital Market Line through benchmark), Benchmark shared window (calendar intersection, min 20 obs, coverage, re-measured factor), Beta & Active Return (doc page), Active return (difference of compounded returns) (+69 more)
+Cohesion: 0.06
+Nodes (60): Beta & Active Return (doc page), Active return (difference of compounded returns), Beta (Cov/Var of benchmark), Information ratio, Tracking error (annualized dispersion of active difference), Conditional Drawdown at Risk (doc page), CDaR Rockafellar-Uryasev form, Choose an untidy window (e.g. 1003 obs) to verify CDaR by hand (+52 more)
 
 ### Community 125 - "position_series.py"
 Cohesion: 0.05
-Nodes (35): CostMovementKind, annualized_period_return(), closed_flight_too_short(), closed_position_annualized(), closed_position_base(), counted_tract(), left_after_start(), period_return_on_start() (+27 more)
+Nodes (34): CostMovementKind, annualized_period_return(), closed_flight_too_short(), closed_position_annualized(), closed_position_base(), counted_tract(), left_after_start(), period_return_on_start() (+26 more)
 
 ### Community 126 - "AssetSearchAutocomplete.svelte"
-Cohesion: 0.03
-Nodes (80): RFC-6068, communityOpen, configured(), configuring, crownShown, error, executeSearch(), grouped (+72 more)
-
-### Community 127 - "scheduled_investment/plugin.py"
 Cohesion: 0.04
-Nodes (25): FAAssetEventPoint, FAInterestRatePeriod, FALateInterestConfig, FAScheduledInvestmentSchedule, InterestType, MaturationFrequency, _accrual_days(), _AccrualDay (+17 more)
+Nodes (56): channel, communityOpen, configured(), configuring, crownShown, error, executeSearch(), grouped (+48 more)
 
-### Community 128 - "Domain: EMAIL"
+### Community 127 - "trySave.ts"
+Cohesion: 0.16
+Nodes (21): CommitOptions, CommitResult, commitTransactions(), validateTransactions(), extractErrorMessage(), extractStatusCode(), extractValidationIssues(), formatValidationIssues() (+13 more)
+
+### Community 128 - "Svelte 5 Runes convention"
+Cohesion: 0.10
+Nodes (20): Svelte 5 Runes convention, Svelte 4 $: reactive syntax (not in new code, no forced migration), Svelte 5 runes ($state, $derived, $effect) in new components, Tailwind v4 config via @theme in app.css, Legacy component reads runes state through toStore(), Decision: SvelteKit 2 + Svelte 5 over React + MUI, adapter-static SPA build served by FastAPI, React + Material UI (V1 stack, replaced) (+12 more)
+
+### Community 129 - "WorkerPool"
+Cohesion: 0.24
+Nodes (4): isWorkerResponseMessage(), normalizePoolSize(), toWorkerPoolError(), WorkerPool
+
+### Community 130 - "period.py"
+Cohesion: 0.10
+Nodes (12): day_change(), DayChange, is_reconciled(), market_value_transfer_results(), period_boundaries(), period_identity_residual(), period_other_result(), period_pnl() (+4 more)
+
+### Community 131 - "brokerHelpers.ts"
+Cohesion: 0.07
+Nodes (38): BrokerIconExhaustedAction, BrokerIconHtmlOptions, BrokerIconSource, buildBriefcaseFallbackHtml(), ensurePluginIconsLoaded(), getBrokerIconCandidates(), getBrokerIconCandidatesById(), getBrokerIconHtml() (+30 more)
+
+### Community 132 - "RestoreCard.svelte"
 Cohesion: 0.05
-Nodes (32): Decision: Last broker owner guard (asymmetric; fix is a product question), BrokerService.leave_broker() (leave broker and delete account share last-owner rule), Two-exit dialogue: delete broker (force) or promote new owner (not built), Decision: account link tokens travel in the URL fragment, _QueryCredentialFilter masks ?token= in uvicorn logs, token_service.token_path() single link format, Domain: AUTH, LIBREFOLIO_MAX_USERS account cap (+24 more)
-
-### Community 129 - "assetPriceDerived.ts"
-Cohesion: 0.05
-Nodes (41): stepForMaxPoints(), countsOf(), ReducedEntry, ReducedPriceCache, reducedPrices, ReducedSeries, TargetEntry, AssetPricePoint (+33 more)
-
-### Community 130 - "DerivedViewsBuilder"
-Cohesion: 0.04
-Nodes (7): _amount_or_none(), _cents(), DerivedViewsBuilder, _alloc(), components(), DailyPortfolioState, StateSegment
-
-### Community 131 - "brokerStore.ts"
-Cohesion: 0.04
-Nodes (64): {brokerId = null, iconUrl = null, portalUrl = null, pluginCode = null, altText = 'Broker icon', size = 'md'}, chain, presetSizes, Props, sizeConfig, createEntityStore(), ensureLoaded(), refreshAll() (+56 more)
-
-### Community 132 - "backupApi.ts"
-Cohesion: 0.06
-Nodes (45): backupErrorLimitMb(), cancelPendingRestore(), CleanupSettings, confirmRestore(), deleteRestoreCheck(), ENVELOPE_MAGIC, getCleanupSettings(), getRestoreCheck() (+37 more)
+Nodes (45): RestorePhase, verifyRestorePassword(), detail, failed, {outcome, slow = false, notStopping = false, status = null, unreadableReason = null, onBack}, Props, reason, waiting (+37 more)
 
 ### Community 133 - "AssetGroupStep.svelte"
-Cohesion: 0.05
-Nodes (73): Badge, badgesOf(), badgeTitle(), commitRename(), confirmGroup(), displayNameOf(), draggingKey, dropTarget (+65 more)
-
-### Community 134 - "Technical Indicators catalogue (22 backend indicators)"
-Cohesion: 0.05
-Nodes (72): ADX - Average Directional Index page, ADX - Average Directional Index (trend strength, not direction), +DI / -DI directional indicators, +DM / -DM directional movement (half-wave rectified derivatives), DX directional index, Aroon page, Aroon Up/Down (time since N-period extreme), Aroon Oscillator (Up - Down) (+64 more)
-
-### Community 135 - "AssetPickerPanel.svelte"
 Cohesion: 0.04
-Nodes (67): applyFilters(), AssetScope, assetScope(), assetSearchText(), DropdownPlacement, dropdownPlacement(), foldForSearch(), pickerRows() (+59 more)
+Nodes (77): AssetGroup, clustersFromOverride(), clusterSignature(), ExtractedAsset, groupExtractedAssets(), groupIdentifiers(), GroupOverride, GroupPrimary (+69 more)
 
-### Community 136 - "archive.py"
+### Community 134 - "24 technical indicators (trend, momentum, volatility, volume, risk)"
+Cohesion: 0.05
+Nodes (67): ADX - Average Directional Index page, ADX - Average Directional Index (trend strength, not direction), +DI / -DI directional indicators, +DM / -DM directional movement (half-wave rectified derivatives), DX directional index, Aroon page, Aroon Up/Down (time since N-period extreme), Aroon Oscillator (Up - Down) (+59 more)
+
+### Community 135 - "transactionTypeStore.ts"
+Cohesion: 0.03
+Nodes (84): resolveInitialRows(), linkCommit(), createChargesLinkFlow(), confirm(), t(), fractionInvalid, computeSignHint(), SignHintResult (+76 more)
+
+### Community 136 - "schemas/signals/base.py"
 Cohesion: 0.04
-Nodes (27): _png(), get_version(), _add_file(), _add_instance_key(), ArchiveCheck, ArchiveError, build_archive(), on_bytes() (+19 more)
+Nodes (14): list_asset_signal_catalog(), list_fx_signal_catalog(), _ensure_strictly_increasing(), _ensure_unique(), _finite_decimal(), _inject_discriminator(), SignalCalendarReturnProvenance, SignalScalarSeriesBase (+6 more)
 
-### Community 137 - "worker.py"
-Cohesion: 0.09
-Nodes (21): _validate_envelope_strings(), ToolError, decode_json(), _finite_float(), parse_json(), plain_json_object(), _reject_constant(), _unique_object() (+13 more)
+### Community 137 - "PipeProgressReporter"
+Cohesion: 0.12
+Nodes (3): _log_frame(), PipeLogHandler, PipeProgressReporter
 
-### Community 138 - "histories.py"
-Cohesion: 0.06
-Nodes (42): LotPriceHistoryPoint, LotReturnHistoryPoint, LotValueHistoryPoint, MarketPriceHistoryPoint, PerformanceHistoryPoint, FifoLot, ConvertedClosure, adjustment_cash_flow_cost() (+34 more)
+### Community 138 - "FIFO Lot Engine — Economic Allocation Stage (developer doc)"
+Cohesion: 0.04
+Nodes (57): LotsAnalysisQuery, fails_the_replay(), FIFO Lot Engine — Architecture (developer doc), matching_method input (LotMatchingMethod FIFO/LIFO), replay_until: last replayed day (transfers left IN_TRANSIT), run_fifo_lot_engine() signature and inputs, FIFO Lot Engine — Core Data Structures (developer doc), analysis_status COMPLETE / DEGRADED / FAILED (_QUANTITATIVE_FAILURE_CODES) (+49 more)
 
 ### Community 139 - "ParseDetailModal.svelte"
-Cohesion: 0.03
-Nodes (75): {code, testid}, html, Props, Props, {variant, title, subtitle = '', messages = [], dismissible = false, ondismiss, children, titleAction, testId = 'tx-result-banner'}, variantStyles, {
-        commitFailed = $bindable(),
-        formError = $bindable(),
-        fxMarketCache,
-        issues,
-        issuesDismissed = $bindable(),
-        lastDraftKey,
-        lastIssueDraftKey,
-        ops,
-        promoteAllOpen = $bindable(),
-        promoteBannerSeen = $bindable(),
-        syncFxLoading,
-        tableRef,
-        todoBlockersExpanded = $bindable(),
-        todoWarningsExpanded = $bindable(),
-        allSuggestions,
-        balanceIssues,
-        bannerSuggestions,
-        fieldIssues,
-        hasPairedDelete,
-        hasWacFxIssues,
-        mergeAllPairs,
-        resolverCtx,
-        showIssuesBanner,
-        todoBlockerEntries,
-        todoWarningEntries,
-        todoWarningRowCount,
-        visibleOps,
-        AUTO_VALIDATE_THRESHOLD,
-        bulkDisplayText,
-        getIssueRows,
-        getVisualRowLabel,
-        handleSyncFx,
-        issueRowsLabel,
-        jumpToIssue,
-        jumpToTodoRow,
-        triggerPromoteFromSuggestion,
-        possibleSplitEntries,
-        preFloorEntries = [],
-        onSplitCreate,
-        onSplitLink,
-    }, Props (+67 more)
+Cohesion: 0.06
+Nodes (32): todoMessage(), activeResults, assetMappings, duplicateStats, fieldTodoEntries, hasBlockerTodo, isAggregate, notices (+24 more)
 
 ### Community 140 - "ScheduledInvestmentEditor.svelte"
+Cohesion: 0.05
+Nodes (33): areSelectedContiguous, assetEvents, boundaryModalDefault, boundaryModalMax, boundaryModalMin, boundaryModalMode, bulkActions, currencyValue (+25 more)
+
+### Community 141 - "archive.py"
 Cohesion: 0.04
-Nodes (74): areSelectedContiguous, assetEvents, boundaryModalDefault, boundaryModalMax, boundaryModalMin, boundaryModalMode, bulkActions, columns (+66 more)
+Nodes (23): _add_file(), _add_instance_key(), ArchiveCheck, ArchiveError, BackupNoSpaceError, build_archive(), BuiltArchive, check_archive() (+15 more)
 
-### Community 141 - "F-047 — Transaction List Page"
+### Community 142 - "bulkCharges.ts"
 Cohesion: 0.04
-Nodes (59): cancelLongPress(), handleDblClick(), handleTouchStart(), {iconUrl, label, docUrl, txId}, openDoc(), Props, Pair-Adjacent Rendering + GoTo, Decision: Paired access level = min(role_A, role_B) + 3-layout delete (+51 more)
+Nodes (80): applyChargeDrafts(), applyDeleteChoice(), bulkChargeCandidates(), BulkChargeProbe, BulkDeletePlan, BulkLinkReason, BulkLinkSelection, bulkLinkSelection() (+72 more)
 
-### Community 142 - "model_validator"
-Cohesion: 0.03
-Nodes (11): AssetReturnSeries, AssetSetRiskScope, AssetValuationPoint, AssetValuationSeries, PreparedAssetSeries, RiskHistoricalReplayAudit, RiskHistoricalReplayProxyAsset, RiskSimulationOutput (+3 more)
+### Community 143 - "Decision: a two-level asset-type taxonomy (two views, one map per question)"
+Cohesion: 0.19
+Nodes (19): allocation_view.py with one split of value (daily_state.allocation_parts), Pie and Type dimension keep grouping by family (D15), Class × dimension matrix shows the whole portfolio (Liquidity row, unattributed amounts), Declared base identity: base + outside + excluded = NAV, Class filter by content (asset_type_content / primaryAssetType), POST /portfolio/allocation (services/portfolio/allocation.py), PortfolioCalculationResult carries asset_types and asset_classifications, Shared engine run _engine_run (FB-14, same blob-cache key as report) (+11 more)
 
-### Community 143 - "Asset types: two levels, two views (family and content)"
-Cohesion: 0.11
-Nodes (20): assetGrouping.ts content-keyed memberKey, POST /assets/merge with dry_run (D9), CUM placement ISIN vs market ISIN (BTP Valore/Più/Italia), Groups drawn as DOM chips, not ECharts canvas (D6-D7), identifier_other generic container (D1), IdentifierPrimaryChooser: user elects the primary (D2), Inactive assets selectable everywhere, not reactivated (D4), search_asset_candidates (identifier_isin + identifier_other together) (+12 more)
+### Community 144 - "tools/registry.py"
+Cohesion: 0.05
+Nodes (32): PacToolOutput, RebalancerToolOutput, ToolDocumentation, ToolUIDescriptor, validate_plugin_groups(), PacAllocatorTool, turns_for(), ToolDefinitionError (+24 more)
 
-### Community 144 - "F-106 Tool platform (atomic Tool plugins, owned process per item, compiled renderers)"
-Cohesion: 0.06
-Nodes (19): ToolDocumentation, ToolUIDescriptor, _frame_text(), _log_engine_failure(), PacAllocatorTool, ToolEngineWindow, ToolExecutionContext, ToolExecutionError (+11 more)
-
-### Community 145 - "ProofPanel.svelte"
+### Community 145 - "brim/storage.py"
 Cohesion: 0.04
-Nodes (56): value, ToolItemMetrics, PLANNER_CONTRACT_VERSION, contractPolicies(), defaultPolicy(), L2_FORMULA_FALLBACK, OBJECTIVE_FALLBACKS, OBJECTIVE_HELP_FALLBACKS (+48 more)
+Nodes (45): combined_csv_size(), _combined_csv_text(), find_reusable_combined(), _members_key(), save_combined_file(), _save_combined_file_locked(), write_combined_csv(), check_file_with_plugin() (+37 more)
 
-### Community 146 - "portfolio_income.py"
-Cohesion: 0.06
-Nodes (29): counts_ownership_share(), default_transaction_asset_ids_loader(), discover_transacted_asset_ids(), load_asset_metadata(), load_broker_metadata(), _loader(), _loader(), resolve_accessible_broker_ids() (+21 more)
+### Community 146 - "Risk Evidence & Volatility (AI Export)"
+Cohesion: 0.02
+Nodes (86): asset_eligibility(), get_risk_catalog(), get_risk_scenario_catalog(), get_risk_service(), get_scenario_catalog(), query_risk(), DateRangeModel, RiskContributionOutput (+78 more)
 
 ### Community 147 - "FilePreviewModal.svelte"
 Cohesion: 0.03
-Nodes (59): activeSheetName, canPanImage, CheetahGridInstance, CheetahGridModule, copied, detectedEncoding, encodingLabel, enrichMarkdownHtml() (+51 more)
+Nodes (53): activeSheetName, canPanImage, CheetahGridModule, copied, detectedEncoding, encodingLabel, enrichMarkdownHtml(), fitColumnWidth() (+45 more)
 
-### Community 148 - "Asset Events, Splits & Yield"
+### Community 148 - "PAC Allocator Requests"
 Cohesion: 0.03
-Nodes (50): AssetEvent, AssetEventType, FAEventQueryResult, FAEventUpsertPoint, YieldOnCostFxProvenance, YieldOnCostProvenance, YieldOnCostResult, YieldOnCostStatus (+42 more)
+Nodes (97): AllocationStrictModel, planner_canonical_fx_pair(), PlannerMoneyInput, available_fraction(), AvailableExactNumber, exact_fraction(), ExactFxRate, ExactMoney (+89 more)
 
-### Community 149 - "services/assets package (formerly asset_sources)"
-Cohesion: 0.08
-Nodes (21): Decision: 3-Phase Pipeline for Bulk Operations, Bounded concurrency in phase 2 (semaphore), Per-item error isolation / partial success, Per-task AsyncSession in phase 3, Decision: web link finder uses ddgs metasearch, DuckDuckGo HTTP 202 anomaly page cached as empty result, Total transport failure never cached, Web link finder (asset modal web lookup) (+13 more)
+### Community 149 - "Asset Profile & Asset Decisions Docs"
+Cohesion: 0.02
+Nodes (195): Daily-Point Policy, /prices/current has a persistence side-effect: never chain with /sync, Bus counts a /current answer as a write only when a quote changed, Live poll calls /current only (AssetDetailLive, every 30 s, paused when idle), sync_prices_bulk changed_points delta (/prices/sync), Asset feature connections, Asset bulk API routes (/assets/prices, /assets/events, /assets/provider), Asset event chain F-027 → F-031 → F-033 → F-051 (+187 more)
 
-### Community 150 - "SimpleSelect.svelte"
-Cohesion: 0.04
-Nodes (66): fieldRank(), filterOptions(), firstSelectable(), iconMatches(), isSelectable(), lastSelectable(), matches(), matchRank() (+58 more)
-
-### Community 151 - "v1/uploads.py"
+### Community 150 - "AssetPickerPanel.svelte"
 Cohesion: 0.05
-Nodes (31): refuse_script_destination(), _for_user(), upload_file(), FilePreviewResponse, UploadDeleteResponse, UploadFileInfo, UploadListResponse, UploadResponse (+23 more)
+Nodes (61): applyFilters(), AssetScope, assetScope(), assetSearchText(), DropdownPlacement, foldForSearch(), PickerAsset, pickerRows() (+53 more)
 
-### Community 152 - "F-049 — BRIM Import UI asset matching wizard"
-Cohesion: 0.04
-Nodes (63): UploadSecurityError, POST /validate transaction validation request, Asset bulk routes (/assets/prices, /assets/events, /assets/provider), Asset event chain (sync > F-031 > chart markers > F-051 link), POST /assets/provider/probe (metadata operation), Asset Events cross-dependency (F-031 > F-051 > F-054), BRIM → Transactions chain (F-012 > F-013 > F-049 > F-046), POST /brokers/import/files/{id}/parse (+55 more)
+### Community 151 - "static_uploads.py"
+Cohesion: 0.02
+Nodes (65): refuse_script_destination(), delete_file(), _for_user(), get_upload_file_preview(), list_files(), plugin_static_file(), PreviewCache, _resize_image() (+57 more)
+
+### Community 152 - "risk_adapters.py"
+Cohesion: 0.05
+Nodes (27): align_simple_returns(), estimate_drift_uncertainty(), estimate_gbm_parameters(), GbmParameterEstimates, RollingBetaParams, RollingDownsideDeviationParams, RollingOmegaParams, RollingSharpeParams (+19 more)
 
 ### Community 153 - "Admin Users & Global Settings UI"
-Cohesion: 0.01
-Nodes (165): backdropEl, focusableElements(), handleKeydown(), maxWidthMap, maxWidthValue, {
-        open = false,
-        zIndex = 50,
-        maxWidth = 'lg',
-        closeOnBackdropClick = true,
-        closeOnEscape = true,
-        onRequestClose = () => {},
-        contentClass = '',
-        tone = 'default',
-        testId = '',
-        labelledBy,
-        trapFocus = false,
-        restoreFocus = false,
-        noTransition = false,
-        allowOverflow = false,
-        children,
-    }, Props, AccountDeletionResult (+157 more)
+Cohesion: 0.03
+Nodes (83): AccountDeletionResult, busy, canDelete, confirmText, deactivateInstead(), deactivating, deleting, DeletionPreview (+75 more)
 
-### Community 154 - "GapFixStep.svelte"
+### Community 154 - "gapFixModel.ts"
+Cohesion: 0.08
+Nodes (42): amounts(), buildGapFixRequests(), buildGapFixView(), cashRows(), checkpointView(), count(), defaultGapFixSelection(), GapFixAmount (+34 more)
+
+### Community 155 - ".validate_code"
 Cohesion: 0.05
-Nodes (61): amounts(), buildGapFixRequests(), buildGapFixView(), cashRows(), checkpointView(), count(), defaultGapFixSelection(), GapFixAmount (+53 more)
+Nodes (6): _validate_currency_field(), FAEventQueryItem, _validate_currency_code_cached(), _validate_canonical_fx_pair(), FAPriceWritePoint, AssetEventType (DIVIDEND, INTEREST, PRICE_ADJUSTMENT, SPLIT, MATURITY_SETTLEMENT)
 
-### Community 155 - "PAC Portfolio Allocation Source"
-Cohesion: 0.02
-Nodes (68): _coerce_notices(), check_decimal_exponent(), _decimal_fixed_point(), _validate_currency_code_cached(), FXDeleteRouteItem, FXRouteStep, PlannerSourceSection, PortfolioPlannerCurrentDistribution (+60 more)
+### Community 156 - "SignalBandSeries"
+Cohesion: 0.06
+Nodes (15): SignalBandPoint, SignalBandSeries, BollingerSignalParams, DonchianSignalParams, align_signal_series(), band_envelope(), _band_points(), _bucketed() (+7 more)
 
-### Community 156 - "aggregation.py"
-Cohesion: 0.05
-Nodes (24): SignalBandSeries, asked_step(), bucket_of(), choose_resolution(), fill_counts(), resolve_sample_references(), sample_dates(), _span() (+16 more)
-
-### Community 157 - "Brokers Page & Guide Anchors"
-Cohesion: 0.02
-Nodes (88): dismissed, InstanceNotice, InstanceNoticeAction, notices, SEVERITY_RANK, PollOutcome, busyFlow, error (+80 more)
+### Community 157 - "brokers/+page.svelte"
+Cohesion: 0.09
+Nodes (26): invalidateBroker(), asBrokerBreakdowns(), asPortfolioHoldings(), brokerAssetCountById, brokerBreakdownById, BrokerBreakdownView, brokers, closeDeleteDialog() (+18 more)
 
 ### Community 158 - "loader.py"
-Cohesion: 0.06
-Nodes (33): get_risk_scenario_catalog(), RiskGeographyGroupDefinition, RiskHistoricalReplayDefaults, RiskHistoricalReplayEditable, RiskHistoricalReplayLimits, RiskHistoricalReplayScenario, RiskHypotheticalShockDefaults, RiskHypotheticalShockEditable (+25 more)
+Cohesion: 0.04
+Nodes (33): RiskHistoricalReplayProxyAsset, RiskGeographyGroupDefinition, RiskHistoricalReplayDefaults, RiskHistoricalReplayEditable, RiskHistoricalReplayLimits, RiskHistoricalReplayScenario, RiskHypotheticalShockDefaults, RiskHypotheticalShockEditable (+25 more)
 
 ### Community 159 - "files/+page.svelte"
 Cohesion: 0.04
-Nodes (48): DateFilter, EnumFilter, SizeFilter, TextFilter, setUploadScope(), uploadFile(), buildUrlFilters(), parseUrlFilters() (+40 more)
+Nodes (44): buildUrlFilters(), parseUrlFilters(), UrlFilterConfig, storageLimitNumbersOfError(), applyScopeChange(), brimFiles, brokerMap, brokers (+36 more)
 
-### Community 160 - "SocialShareModal.svelte"
-Cohesion: 0.06
-Nodes (38): reserveShareTab(), ShareTab, paths, {platform, size = 24}, closePendingTab(), copyAndGo(), copyError, copyErrorKind (+30 more)
-
-### Community 161 - "request.ts"
-Cohesion: 0.09
-Nodes (39): decimalSign(), isWholeDecimal(), PLANNER_OPERATION, exposureSignature(), routeKey(), sameExposures(), selectionExceedsAvailable(), BuildOutcome (+31 more)
-
-### Community 162 - "uiLocale.ts"
-Cohesion: 0.05
-Nodes (49): emailFold(), sameEmail(), chosen, holder, locked, {open, ownerEmail, users, onConfirm, onCancel, busy = false}, OwnerCandidate, Props (+41 more)
-
-### Community 163 - "Portfolio Optimization"
+### Community 160 - "CLI: Restore an Archive"
 Cohesion: 0.04
-Nodes (39): RiskCovarianceEstimator, RiskOptimizationConstraintSummary, RiskOptimizationFrontierPoint, RiskOptimizationSensitivityPoint, RiskOptimizationSolver, RiskOptimizationStrategy, RiskOptimizationWeight, RiskPortfolioOptimizationOutput (+31 more)
+Nodes (64): Restore steps (choose, password, check, report, word, restart), Restore from the Command Line, Restore from CLI: restore, restart, pending, Restore in a script (--yes, --password-file/--password-stdin), What a secure backup protects (file at rest, provider keys travel), dev.py backup create, CLI: Back Up with Docker, Container data dir /app/backend/data/prod-docker (+56 more)
 
-### Community 164 - "AbstractPluginRegistry"
-Cohesion: 0.05
-Nodes (9): AbstractPluginRegistry, DuplicatePluginCodeError, _load_module_from_file(), _load_plugin_folder(), _plugin_entry_name(), PluginDiscoveryError, PluginDiscoveryFailure, PluginRegistryError (+1 more)
+### Community 161 - "planner/types.ts"
+Cohesion: 0.03
+Nodes (132): FidelityLevelWeights, CopyRef, DraftPosition, exposureSignature(), sameExposures(), selectionExceedsAvailable(), limitsConflict(), LimitSide (+124 more)
 
-### Community 165 - "SelectFilesStep.svelte"
+### Community 162 - "ProfileTab.svelte"
+Cohesion: 0.04
+Nodes (54): adoptStoredEmail(), askPasswordAfterRefusal(), cancelPendingChange(), clearError(), confirmDiscard(), describeRefusal(), emailPayload(), handleAvatarChange() (+46 more)
+
+### Community 163 - "riskfolio_worker.py"
+Cohesion: 0.09
+Nodes (22): RiskCovarianceEstimator, RiskOptimizationStrategy, PortfolioOptimizationParams, OptimizationResourceLimitError, run_optimization(), optimization_cache_key(), OptimizationEngineRequest, OptimizationEngineResult (+14 more)
+
+### Community 165 - "wizardTypes.ts"
 Cohesion: 0.08
-Nodes (30): BulkActionInfo, Props, {selectedCount, bulkActions, onClearSelection}, className, size, text, MergeSourceResult, ParseUnit (+22 more)
+Nodes (29): MergeSourceResult, SetPreviewState, {
+        brokerFilesLoading,
+        brokerFilesMap,
+        brokers,
+        expandedBrokers,
+        expandedSets,
+        pendingFiles,
+        selectedFiles,
+        setPreviews,
+        setUploadingRole,
+        tableRefs = $bindable(),
+        uploading,
+        allReportSets,
+        brokerSetGroups,
+        parseUnits,
+        selectedBrokerCount,
+        selectedFileIdSet,
+        selectedSetCount,
+        setPluginInfos,
+        setPreviewsLoading,
+        fileTableColumns,
+        handleColumnResize,
+        handleSelectionChange,
+        isSetAnalysed,
+        openPreview,
+        readFileAlone,
+        readSetAs,
+        removeFileFromSet,
+        requestDeleteFile,
+        toggleBrokerExpand,
+        toggleSetExpanded,
+        toggleSetSelection,
+        uploadMissingIntoSet,
+    }, Props, {
+        brokers,
+        brokersLoading,
+        createBrokerContext = $bindable(),
+        createBrokerOpen = $bindable(),
+        dropZoneContainerRef = $bindable(),
+        dropZoneExpanded = $bindable(),
+        fileUploaderRef = $bindable(),
+        globalBrokerId,
+        pendingFiles,
+        step1SelectedIds = $bindable(),
+        step1SetWarnings,
+        step1TableRef = $bindable(),
+        uploadError = $bindable(),
+        uploadRefusal = null,
+        uploading,
+        pendingFileActions,
+        pendingFileColumns,
+        formatSetDay,
+        handleFilesChanged,
+        onGlobalBrokerChange,
+        removePendingFilesByIds,
+    }, Props, step1BulkActions, analyzeContinueEl (+21 more)
 
 ### Community 166 - "FixFlaggedStep.svelte"
-Cohesion: 0.05
-Nodes (60): onreset, accept(), addSplitLine(), AnalysisAsset, appliedCreated, apply(), assetPickFor(), assetPicks (+52 more)
-
-### Community 167 - "Source: Plan D1 - Backend Batch Pipeline + Promote-Suggest"
 Cohesion: 0.06
-Nodes (59): Centralized TX Payload Layer, ResolvedOp, Source: Plan D1 - Backend Batch Pipeline + Promote-Suggest, consumed_link_uuids Set (DD4), execute_batch pipeline Step 5b (splits) + Step 5c (promotes), _find_promote_rule_match helper, POST /transactions/promote-suggest, 4 standalone promote-test TXs in populate_mock_data.py (+51 more)
+Nodes (53): onreset, accept(), addSplitLine(), AnalysisAsset, appliedCreated, apply(), assetPickFor(), assetPicks (+45 more)
+
+### Community 167 - "Decision: one risk-free rate per reader, shared by every risk page and the rate signals"
+Cohesion: 0.05
+Nodes (55): ASSET_LIST_RISK_COLUMNS, AssetListRiskColumn, AssetListRiskFigures, assetListRiskKey(), AssetListRiskQuery, assetListRiskRequests(), finite(), INSTANCE (+47 more)
 
 ### Community 168 - "L4Replay.svelte"
-Cohesion: 0.05
-Nodes (60): applySuggestion(), askedCrisis, {controller, assetNames, currency, dateStart, dateEnd, showMoney: showMoneyOverride}, coverage, crisis, end, endOverride, excludedHeader() (+52 more)
+Cohesion: 0.03
+Nodes (105): money(), signedAmount(), amount, askedCrisis, {controller, assetNames, currency, dateStart, dateEnd, showMoney: showMoneyOverride, scopeValue = null}, coverage, crisis, end (+97 more)
 
-### Community 169 - "assets/period_changes.py"
-Cohesion: 0.06
-Nodes (19): _currency_code(), get_current_prices_bulk(), query_period_changes_bulk(), _range_start_in_bounds(), period_changes_request_refusal(), FACurrentPriceItem, FAPeriodChange, FAPeriodChangesQueryItem (+11 more)
+### Community 169 - "BRIM Report Set Parsing"
+Cohesion: 0.02
+Nodes (42): Booking, sheet_row(), charge_asset_name(), classify_account_row(), classify_trade_direction(), fmt_money(), income_asset_name(), is_bond() (+34 more)
 
 ### Community 170 - "scheduler.py"
+Cohesion: 0.06
+Nodes (33): on_bytes(), _as_utc(), _clean_up_kept_backups(), due_current_price(), due_history_sync(), due_profile_read(), get_shutdown_event(), _Job (+25 more)
+
+### Community 171 - "ExactRatio"
 Cohesion: 0.05
-Nodes (40): scheduler_disabled(), am_i_leader(), cross_process_lock_available(), SchedulerRunLockTimeout, _as_utc(), _clean_up_kept_backups(), due_current_price(), due_history_sync() (+32 more)
+Nodes (23): PlannerOrderRouteInput, oriented_rate(), field_path(), section_path(), ExactAssetQuote, ExactCurrencySpec, ExactExposure, ExactMoney (+15 more)
 
-### Community 171 - "_PlannerV2Normalizer"
-Cohesion: 0.09
-Nodes (22): EntityIssuePath, IdIssueParam, PlannerIssueParam, PlannerIssuePath, TextIssueParam, PlannerOrderRouteInput, canonicalize_issues(), entity_path() (+14 more)
-
-### Community 172 - "field_validator"
+### Community 172 - "Startup Checks"
 Cohesion: 0.05
-Nodes (3): _validate_currency_field(), merge_other_identifiers(), normalize_other_identifiers()
+Nodes (59): LIBREFOLIO_API_DOCS, LIBREFOLIO_CSP_REPORT_ONLY, LIBREFOLIO_FRAME_PROTECTION, Browser protections and API documentation (config page), LIBREFOLIO_BRIM_PREWARM, LIBREFOLIO_PROBE_RATE_LIMIT, LIBREFOLIO_PROVIDER_COOLDOWN_BASE_SECONDS, LIBREFOLIO_PROVIDER_COOLDOWN_MAX_SECONDS (+51 more)
 
-### Community 173 - "Phase 07 Part 3 Closure_2: Batch 4 + BlockG test coverage (G1..G7)"
-Cohesion: 0.03
-Nodes (54): iso2_to_flag_emoji(), list_countries(), normalize_country_keys(), normalize_country_to_iso3(), get_babel_locale(), parse_decimal_value(), _build_currency_to_countries_map(), _build_currency_to_flag_map() (+46 more)
+### Community 173 - "storage_limit.py"
+Cohesion: 0.04
+Nodes (45): backup_estimate_bytes(), judge(), judge_restore(), limit_of_data_dir(), problem_at_confirmation(), problem_for_added(), problem_for_total(), require_room_for() (+37 more)
 
-### Community 174 - "AssetsStep.svelte"
-Cohesion: 0.03
-Nodes (51): dragIndex, dragOverIndex, {items = [], keyFn, onReorder, disabled = false, compact = false, responsiveGrid = false, minItemWidth = '32rem', itemTone, children}, Props, assetSelectOrder(), isIndexAssetClass(), ownedAssets(), setRateManual() (+43 more)
+### Community 174 - "Transaction Modals & Batch Docs"
+Cohesion: 0.02
+Nodes (180): allTagSuggestions, descriptionLength, descriptionTooLong, diffDesc, diffTags, dirty, hasDifferences, initialSnapshot (+172 more)
 
 ### Community 175 - "DesignerLab.svelte"
-Cohesion: 0.04
-Nodes (53): categories, CATEGORY_GROUPS, changed, commit(), copySummary(), cssVarValue(), CVD, dark (+45 more)
-
-### Community 176 - "draft.svelte.ts"
-Cohesion: 0.04
-Nodes (58): CopyConflict, CopyOutcome, resolveConflicts(), CopyFlow, DEFAULT_EXECUTION_MARGIN_PERCENT, DEFAULT_FEE, DEFAULT_FUNDING_PRIORITY, DEFAULT_FX_SPREAD_PERCENT (+50 more)
-
-### Community 177 - "Phase 7 Part 4 Round 5: Server-Driven Type Rules + Dual-Transaction Form"
 Cohesion: 0.03
-Nodes (83): PATCHABLE_FIELDS, Resolve Validation Message Pattern, SafeDecimal pattern (no scientific notation in JSON), Decision: Dual-transaction form — single modal, two payloads, collectDualCreates() / collectDualUpdates(), From/To (Da/A) detection and swap normalisation, link_uuid pairing of TRANSFER and FX_CONVERSION, pairFormLayout fx / transfer_asset / transfer_cash (+75 more)
+Nodes (93): varImpact(), apply(), categories, CATEGORY_GROUPS, changed, commit(), copySummary(), cssVarValue() (+85 more)
+
+### Community 176 - "profileTabState.ts"
+Cohesion: 0.04
+Nodes (57): {assetId, assetType = '', period, isin, ticker, otherIdentifiers = [], softIdentifiers = [], refreshKey = 0, onedit, onhistory, enrichers = null, onconfigure, sources = null}, cards, catalogue, context, countriesVersion, description, forgotten, groups (+49 more)
+
+### Community 177 - "ChartSignalsSection.svelte"
+Cohesion: 0.05
+Nodes (53): formatSignalProblem(), getParamNumber(), getParamString(), hasUndefinedWindow(), INPUT_FIELD_ORDER, problemCount(), SignalFieldLabel, SignalProblemTranslate (+45 more)
 
 ### Community 178 - "numeric.py"
-Cohesion: 0.06
-Nodes (26): _sell_tax_facts(), calculate_effective_fx_rate(), calculate_fee(), calculate_planning_fx_rate(), calculate_tax_reserve(), calculate_taxable_gain(), ceil_to_quantum_units(), decimal_context() (+18 more)
+Cohesion: 0.08
+Nodes (22): _sell_tax_facts(), calculate_effective_fx_rate(), calculate_tax_reserve(), calculate_taxable_gain(), ceil_to_quantum_units(), decimal_context(), decimal_text(), ExactArithmeticError (+14 more)
 
-### Community 179 - "idle_monitor.py"
-Cohesion: 0.06
-Nodes (25): fly_machine_identity(), idle_suspend_minutes(), idle_suspend_mode(), provider_cooldown_base_seconds(), provider_cooldown_max_seconds(), provider_cooldown_settings(), ProviderCooldownSettings, _seconds() (+17 more)
+### Community 179 - "Sleep, Wake & Shutdown Budget"
+Cohesion: 0.02
+Nodes (45): fly_machine_identity(), idle_suspend_minutes(), idle_suspend_mode(), provider_cooldown_base_seconds(), provider_cooldown_max_seconds(), provider_cooldown_settings(), ProviderCooldownSettings, _seconds() (+37 more)
 
-### Community 180 - "v1/tools.py"
-Cohesion: 0.09
-Nodes (22): _client_disconnected(), compute_tools(), _compute_until_disconnect(), _execution_request(), get_tool_catalog(), get_tool_diagnostics(), _ToolRequest, ToolRoute (+14 more)
+### Community 180 - "dataclasses"
+Cohesion: 0.05
+Nodes (35): fx_pair_key(), entries_with_limits(), limited_entries(), LimitEntry, resolve_limit(), resolve_scenario_limits(), bounds_unsatisfiable_issue(), canonicalize_issues() (+27 more)
 
-### Community 181 - "PluginSettingsForm.svelte"
+### Community 181 - "pluginSettingsForm.ts"
 Cohesion: 0.06
-Nodes (57): PlainValue, chosen(), cleared(), dirty, discard(), displayValue(), draft, draftOf() (+49 more)
+Nodes (55): PlainValue, chosen(), cleared(), dirty, discard(), displayValue(), draft, draftOf() (+47 more)
 
-### Community 182 - "BackupList.svelte"
-Cohesion: 0.06
-Nodes (40): reportClicked(), BackupKind, backupKind(), deleteInstanceBackupJob(), InstanceBackupEntry, instanceBackupFileUrl(), listInstanceBackups(), columns (+32 more)
+### Community 182 - "FxPairAddModal.svelte"
+Cohesion: 0.02
+Nodes (83): allCurrencies, currencyOptions, error, filteredCurrencies, internalLoading, isLoading, nonIsoText, Props (+75 more)
 
 ### Community 183 - "describe.ts"
-Cohesion: 0.08
-Nodes (55): BORDER_SIDES, INHERITED_COLOR_PROPERTIES, LOGICAL_SIDE, MULTI_COLOR_PROPERTIES, SHORTHANDS, SINGLE_COLOR_PROPERTIES, originalValue(), attrValue() (+47 more)
+Cohesion: 0.07
+Nodes (57): BORDER_SIDES, INHERITED_COLOR_PROPERTIES, LOGICAL_SIDE, MULTI_COLOR_PROPERTIES, SHORTHANDS, SINGLE_COLOR_PROPERTIES, originalValue(), attrValue() (+49 more)
 
 ### Community 184 - "promptRenderer.ts"
-Cohesion: 0.06
-Nodes (54): createBacktickFence(), createPromptDataBlocks(), escapeMarkdownInlineLabel(), FencedSectionOptions, INLINE_MARKDOWN_CHARACTERS, PromptDataBlocks, PromptDataBlockValues, renderFencedSection() (+46 more)
+Cohesion: 0.04
+Nodes (82): AI_EXPORT_PAGE_FEATURE_LABEL_KEYS, AI_EXPORT_PAGE_LABEL_KEYS, AI_EXPORT_RESPONSE_LANGUAGE_DISPLAY_NAMES, AiExportFinalPromptStats, AiExportPromptDiagnostics, AiExportPromptDiagnosticTextBlock, AiExportPromptRenderError, AiExportPromptRenderErrorCode (+74 more)
 
-### Community 185 - "Source: Phase 0/09 — the feedback jobs backlog and its 16 sprints"
+### Community 185 - "LinkShare.svelte"
+Cohesion: 0.04
+Nodes (55): LinkPurpose, LinksOutcome, LinksProbeOptions, LinksProbeState, probeEmailLinks(), VERDICT_OUTCOMES, LinkEmailRequest, LinkEmailSent (+47 more)
+
+### Community 186 - "TargetsStep.svelte"
+Cohesion: 0.02
+Nodes (149): applyDistribution(), formatLimitSum(), scaleMax, chartPercent(), html, {label, help, math = false, spoken, testid}, Props, {open, title, testid, onclose, maxWidth = '2xl', zIndex = 50, children, footer} (+141 more)
+
+### Community 187 - "Decision: single average-cost function"
+Cohesion: 0.02
+Nodes (100): CALENDAR_RETURN_UNIT_LABEL_KEYS, defaultBrokerId, editableOf(), onlyBroker(), openReports(), reportBrokers, reportsOpen, tx (+92 more)
+
+### Community 188 - "execution.py"
+Cohesion: 0.08
+Nodes (37): SignalWarmupMetadata, SignalAvailability, SignalInputCoverage, SignalAvailabilityReason, SignalCadence, date_is_within_range(), distance_slots(), gap_slots() (+29 more)
+
+### Community 189 - "brim_report_sets.py"
 Cohesion: 0.03
-Nodes (50): Premise gate keyed by content, Catalogue HTML interpolation gate (htmlInterpolation.gate.test.ts), {@html} sink gate (htmlSink.gate.test.ts), Money-rendering sites premise gate (moneyRenderSites.test.ts), Global privacy: mask at the formatter, Privacy flag per device (librefolio-privacy storage key), off by default, Problem: events vanished on a price cache hit (asset page No data), Events-only fall-through request (include_price: false) (+42 more)
+Nodes (34): require_broker_editor(), combine_report_set(), gap_fix(), preview_report_set(), _set_error_detail(), apply_history(), BRIMLedgerUnreadable, BRIMSetCombineFailed (+26 more)
 
-### Community 186 - "measure_storage"
-Cohesion: 0.20
-Nodes (5): _entry_bytes(), folder_bytes(), measure_storage(), StorageUsage, _volume()
+### Community 190 - "ChartSettingsModal.svelte"
+Cohesion: 0.04
+Nodes (62): AxisLabelTranslator, exchangeRateAxisLabel(), percentageAxisLabel(), priceAxisLabel(), secondaryAxisLabel(), translateOrFallback(), CALENDAR_RETURN_PRESETS, CalendarReturnPresetKey (+54 more)
 
-### Community 187 - "AI Export component version: bump only on implementation change, at most +1 per release"
-Cohesion: 0.22
-Nodes (9): AI Export unit_price null for at-cost rows (component version bumps), Spec/placeholder parity checked at import (components/catalog.py), COMPACT_COMPONENT_VERSIONS map (snapshotDataRenderer.ts), ComponentSpec component_id + implementation version, asset.lot_detail silent YAML regression (v2 without map, fixed v3), Nine components bumped +1 over v1.1.0 (provenance, fifo, lot_detail, reconciliation), PAYLOAD YAML FALLBACK for unlisted versions, NULL_MEANS_NONE_COLUMNS (J-54) (+1 more)
-
-### Community 188 - "tools/registry.py"
-Cohesion: 0.10
-Nodes (20): ToolDiscoveryFailure, SettingsDeclarationError, validate_declaration(), ToolDefinitionError, build_tool_definition(), _claim_code(), _claimed_services(), _resolve_claim() (+12 more)
-
-### Community 189 - "FifoInputTransaction"
-Cohesion: 0.08
-Nodes (15): FifoInputTransaction, TransactionLike, BoundaryLeg, _pairs_across(), partner_ids_to_load(), _read(), _read_arrival(), read_arrivals_at_scope_boundary() (+7 more)
-
-### Community 190 - "DistributionDialog.svelte"
-Cohesion: 0.09
-Nodes (25): FooterCells, applyDistribution(), columns, confirming, confirmUse(), dbAssetIds, {draft, accountGeneration, onclose}, footerCells (+17 more)
-
-### Community 191 - "broker_cost_efficiency.py"
-Cohesion: 0.08
-Nodes (27): _abs(), _available_ratio(), _average_nav(), BrokerCostEfficiencyAccessError, BrokerCostEfficiencyPayload, BrokerCostEfficiencyScopeError, BrokerPeriodActivity, _build_broker_cost_efficiency() (+19 more)
+### Community 191 - "AssetEnrichersModal.svelte"
+Cohesion: 0.02
+Nodes (145): search, AssetEditData, AssetData, add(), addSearchHit(), adopting, apply(), change() (+137 more)
 
 ### Community 192 - "Lots Analysis Panel & Page Busy"
 Cohesion: 0.02
-Nodes (109): LotIncomeEvent, asArray(), asObject(), collectInvolvedLotIds(), filterVisibleLots(), InvolvedEventRow, lotIsOpenish(), LotOpenish (+101 more)
+Nodes (100): LotIncomeEvent, asArray(), asObject(), collectInvolvedLotIds(), filterVisibleLots(), InvolvedEventRow, keepSelection(), lotIsOpenish() (+92 more)
 
-### Community 193 - "Transaction Types (financial theory index)"
-Cohesion: 0.06
-Nodes (50): TER (Total Expense Ratio), Adjustment (transaction type) doc, ADJUSTMENT transaction (cashless quantity correction), Auto cost basis (mandatory for positive adjustments), Automatic cost basis on transfers and broker-import seeds (C/q), Cost Basis Override (per-unit WAC), Manual cost basis override scenarios (exit tax, inheritance, gift), Outgoing (negative) adjustments (+42 more)
+### Community 193 - "FIFO Lot Analysis (doc page)"
+Cohesion: 0.03
+Nodes (81): Split (doc page), Split-adjusted historical prices, SPLIT event (forward / reverse split), Units per single price (quote_base_quantity, qbq), Crypto (doc page), CRYPTO asset type, Crypto Market Capitalization, Staking rewards recorded as Reward (+73 more)
 
-### Community 194 - "ScheduledInvestment provider redesign — pure deterministic engine"
-Cohesion: 0.11
-Nodes (18): ScheduledInvestment provider redesign — pure deterministic engine, AssetEvent table and AssetEventType enum (DIVIDEND, INTEREST, PRICE_ADJUSTMENT, SPLIT, MATURITY_SETTLEMENT), 48h TTL cache keyed by hash of canonical provider_params, Phase 06 Bugfix Step 2 — Asset Providers (CSS Scraper & Scheduled Investment), CSS Scraper provider (cssscraper, URL identifier, US/EU decimal parse), DateRangePicker closes on scroll (deferred), Dynamic form generation from params_schema, Asset provider icon fallback chain (icon_url → text badge) (+10 more)
-
-### Community 196 - "dataTableLogic.ts"
+### Community 194 - "ToolsHub.svelte"
 Cohesion: 0.08
-Nodes (26): sortedData, {cellContent}, {
-        column,
-        sortDir,
-        hasFilter,
-        enableSorting,
-        enableColumnFilters,
-        enableColumnResize,
-        resizing,
-        columnFilters,
-        data,
-        boundaryData,
-        openFilterColumnId = $bindable(),
-        toggleSort,
-        applyColumnFilter,
-        startResize,
-        handleHeaderTooltipGestureClick,
-        handleHeaderTooltipDblClick,
-        handleHeaderTooltipKeydown,
-        handleHeaderTooltipTouchStart,
-        cancelHeaderTooltipLongPress,
-    }, EMPTY_CURRENCY_MIN_MAX, filterBtn, Props, compareRowsByColumn(), DEFAULT_RELATIVE_LABELS (+18 more)
+Nodes (35): ToolAccountState, ToolCompatibilityCode, ToolDescriptor, icons, metadataText(), toolDescription(), toolIcon(), ToolMessage (+27 more)
 
-### Community 197 - "assetSetLevels.ts"
+### Community 195 - "Scheduled Investment Provider"
+Cohesion: 0.02
+Nodes (72): FAAssetEventPoint, DayCountConvention, FAScheduledInvestmentSchedule, InterestType, MaturationFrequency, _accrual_days(), _AccrualDay, _active_period() (+64 more)
+
+### Community 196 - "UserRow.svelte"
 Cohesion: 0.05
-Nodes (68): addMonthsClamped(), AssetSetBenchmarkPoint, AssetSetCalculationWindow, assetSetCalculationWindow(), AssetSetChartPoint, AssetSetHurtRow, AssetSetPaidRow, buildAssetSetBenchmarkPoint() (+60 more)
+Nodes (52): columns, createdByText(), {links, variant, testId, isLoading = false, onRevoke}, Props, purposeLabel(), PURPOSES, rowActions, stateLabel() (+44 more)
 
-### Community 198 - "BRIM Architecture developer page"
-Cohesion: 0.06
-Nodes (55): BRIM (Broker Report Import Manager), BRIMProvider plugin contract (provider_code, can_parse, parse), BRIM plugin settings (PluginSettingsMixin, bound_settings_for, BoundSettings), broker_metadata_lock (re-entrant lock + flock), Frontend browser connection limit heuristic (mapWithConcurrency), search_asset_candidates_bulk (one query per file, MF-SEC9), date_order field contract (generic CSV, CP12), BRIM deduplication logic (detect_tx_duplicates, confidence levels) (+47 more)
+### Community 197 - "broker_cost_efficiency.py"
+Cohesion: 0.07
+Nodes (30): _abs(), _available_ratio(), _average_nav(), BrokerCostEfficiencyAccessError, BrokerCostEfficiencyPayload, BrokerCostEfficiencyScopeError, BrokerPeriodActivity, _build_broker_cost_efficiency() (+22 more)
+
+### Community 198 - "Crypto.com import guide (beta)"
+Cohesion: 0.09
+Nodes (23): CoinTracking BRIM provider (broker_cointracking), Crypto.com BRIM provider (broker_cryptocom), Delta BRIM provider (broker_delta), Coinbase import guide (beta), Coinbase fee counts twice limit, Legacy Adjustment rewards flagged as likely duplicates, Coinbase rewards as Reward at Subtotal value, Coinbase Transaction History CSV report (+15 more)
 
 ### Community 199 - "lots/change_days.py"
-Cohesion: 0.07
-Nodes (15): with_next_days(), analysis_event_dates(), _Dated, DayRange, history_steps(), lot_change_days(), price_candidate_days(), _row_values() (+7 more)
+Cohesion: 0.04
+Nodes (39): with_next_days(), analysis_event_dates(), _Dated, DayRange, history_steps(), lot_change_days(), price_candidate_days(), _row_values() (+31 more)
 
 ### Community 200 - "L4Simulation.svelte"
 Cohesion: 0.05
-Nodes (41): buildDriftUncertainty(), DriftUncertaintyInput, DriftUncertaintyView, chooseMode(), coneData, coneOverlay, {controller, dateEnd}, driftUncertainty (+33 more)
+Nodes (44): calendarLengthText(), buildDriftUncertainty(), DriftUncertaintyInput, DriftUncertaintyView, availableShown, changeHistory(), chooseHistory(), chooseMode() (+36 more)
 
-### Community 201 - "FileGrid.svelte"
-Cohesion: 0.07
-Nodes (27): canPreview(), copiedFileId, {files = [], mode = 'browse', cardSize = 'full', showSearch = true, showActions = true, selectedFileId = null, previewSize = '240x240', onselect, ondblselect, ondelete, oncopyLink, onpreview, onscopechange}, filteredFiles, formatDate(), handleCardDblClick(), Props, searchQuery (+19 more)
+### Community 201 - "fxStoreRegistry.ts"
+Cohesion: 0.03
+Nodes (105): busyReason, doFxSync(), handleConfirm(), apiResultsToCanonicalFxDataPoints(), apiResultToFxDataPoint(), createPairSlug(), displayFxRate(), ensureFxRangeFromFirstDay() (+97 more)
 
 ### Community 202 - "runtime/errors.py"
-Cohesion: 0.12
-Nodes (14): _cause_attribute(), chain_reported(), chain_reported_for(), _entries(), first_reporting_request(), is_reported(), is_reported_for(), linked_errors() (+6 more)
+Cohesion: 0.10
+Nodes (21): cause_type(), _chain_names(), _report_already_logged(), report_server_error(), report_unhandled_error(), _cause_attribute(), chain_reported(), chain_reported_for() (+13 more)
 
-### Community 203 - "Returns & Growth Rates"
-Cohesion: 0.08
-Nodes (46): Synthetic Yield / Scheduled Investment engine tests, Day Count Conventions, 30/360 Bond Basis, ACT/360, ACT/365 (LibreFolio default), ACT/ACT, calculate_day_count_fraction() (financial_math/interest.py), Scheduled Investment provider (synthetic yield) (+38 more)
+### Community 203 - "i18n/index.ts"
+Cohesion: 0.05
+Nodes (33): className, size, text, FALLBACK_TEXT_ATTRIBUTE, FALLBACKS_ATTRIBUTE, HIDE_ON_ERROR_ATTRIBUTE, installed, nextFallback() (+25 more)
 
-### Community 204 - "BRIM Report-Set Providers"
+### Community 204 - "BRIM CSV Row Parsing"
 Cohesion: 0.01
-Nodes (99): BRIMAbsorbed, BRIMCheckpoint, BRIMCombinedTable, BRIMTruthCash, compatible(), norm(), source(), BondMaturityModel (+91 more)
+Nodes (83): BondMaturityModel, build_col_index(), cell_str(), _coerce_number(), detect_delimiter(), find_header_row(), is_blank_row(), is_xlsx() (+75 more)
 
-### Community 205 - "_StatementReader"
-Cohesion: 0.07
-Nodes (14): _append_continuation(), _certain_mark(), _decimal_hint(), _evidence_headers(), _extract_quantity_from_description(), _fold(), _is_counter_leg(), _merge_rows() (+6 more)
+### Community 205 - "_Row"
+Cohesion: 0.04
+Nodes (22): _append_continuation(), _decimal_hint(), DegiroBrokerProvider, _detect_language(), _evidence_headers(), _extract_quantity_from_description(), _fold(), _is_counter_leg() (+14 more)
 
 ### Community 206 - "Tooltip.svelte"
+Cohesion: 0.08
+Nodes (37): descriptionText(), calculateFixedPosition(), clearPendingHide(), clearPendingShow(), description, external, fixedLeft, fixedTop (+29 more)
+
+### Community 207 - "formatCurrencyAmountPlain"
 Cohesion: 0.06
-Nodes (42): {icon, name, subtitle = '', dataSubtitle = ''}, Props, renderedSubtitle, clampedBar, clampedMarker, {label, value, numericValue, formatValue, tooltip = '', tooltipHtml = '', barPct, barColor = 'bg-lf-input', valueColor = 'text-lf-secondary', marker, markerTooltip = '', testid}, Props, calculateFixedPosition() (+34 more)
+Nodes (43): modeLabels, compactStateLabel(), labels, brokersOf(), columns, DisplayRow, figureCell(), formatQuantity() (+35 more)
 
-### Community 207 - "export.ts"
-Cohesion: 0.07
-Nodes (48): CategoryRow, matchesSearch(), paletteFamilies(), PaletteFamily, SHADES, ValueGroup, valueGroups(), VarImpact (+40 more)
-
-### Community 208 - "compatibility.ts"
-Cohesion: 0.09
-Nodes (33): AiExportCatalogFetcher, AiExportCatalogHttpError, aiExportCatalogLoader, AiExportCompatibilityReasonCode, analysisContractsMatch(), compatibleSelection(), emptyAiExportCompatibility(), fetchBackendAiExportCatalog() (+25 more)
-
-### Community 209 - "BRIM Plugin Guide"
+### Community 208 - "aiExportMemory.ts"
 Cohesion: 0.05
-Nodes (39): attach_maturity_notices (_brim_output), BRIM Architecture doc, BRIM Plugin Guide, BRIMAssetNotice, BRIMExtractedAssetInfo, BRIMParseOutput, BRIMProvider base class, BRIMProviderRegistry (+31 more)
+Nodes (75): AiExportStep, AI_EXPORT_MEMORY_TTL_MS, AiExportMemoryKey, AiExportMemoryState, AiExportMemoryStorage, ApplicableStoredAiExportMemory, buildCacheKey(), discard() (+67 more)
 
-### Community 210 - "Asset Types overview doc"
-Cohesion: 0.06
-Nodes (41): Commodities (asset type) doc, Common commodity futures symbols (GC=F, SI=F, CL=F, NG=F), COMMODITY asset type, Crypto (asset type) doc, CRYPTO asset type, Crypto market capitalization, Crypto trading pairs and reference currency, ETF asset type and six subtypes (+33 more)
-
-### Community 211 - "L2Diversification.svelte"
+### Community 209 - "TransactionPickerModal.svelte"
 Cohesion: 0.07
-Nodes (28): autoFitColumns, columns, grid, measure(), {minWidth = '16rem', testId, children}, minWidthPx(), Props, templateColumns (+20 more)
+Nodes (27): viewCanEdit, bulkLinkState, renderBrokerHtml(), resolverCtx, addText, allRows, brokers, canAdd (+19 more)
+
+### Community 210 - "enrichers/refresh.py"
+Cohesion: 0.05
+Nodes (43): EnricherReadStatus, load_enrichers(), _already_read(), ask_profile(), AskResult, AssetRefreshResult, _cache_key(), _cached() (+35 more)
+
+### Community 211 - "Enrichers: Where the Profile Data Comes From (user guide)"
+Cohesion: 0.06
+Nodes (9): Set Description, Sectors and Countries (user guide), Asset Classification (user guide), Asset Detail Page (user guide), Correct the Profile Data and Look Back (user guide), Enrichers: Where the Profile Data Comes From (user guide), Enricher (source reading an asset's profile), Asset Profile Tab (user guide), Realign: Read the Profile Now (user guide) (+1 more)
 
 ### Community 212 - "SingleDatePicker.svelte"
-Cohesion: 0.05
-Nodes (48): calendarOpen, calMonth, calYear, clearValue(), closeCalendar(), commitTyped(), handleClickOutside(), handleDayClick() (+40 more)
+Cohesion: 0.07
+Nodes (34): calendarOpen, calMonth, calYear, clearValue(), closeCalendar(), commitTyped(), fieldLabel, handleClickOutside() (+26 more)
 
-### Community 213 - "Portfolio Store & Data"
-Cohesion: 0.03
-Nodes (76): PositionsRollingController, RollingScope, PositionsSeriesController, PositionsSeriesScope, ActivePollingState, createPortfolioData(), applyReport(), hydrateFromCache() (+68 more)
-
-### Community 214 - "Interest (asset event) doc"
+### Community 213 - "createPortfolioData"
 Cohesion: 0.06
-Nodes (45): Interest (asset event) doc, Bond coupon cycle / accrued interest reset, Compound interest A = P(1+r/n)^(nt), Current Yield, INTEREST asset event, Interest payment frequencies, Simple interest I = P*r*t, Yield to Maturity (YTM) (+37 more)
+Nodes (43): Props, createPortfolioData(), alive(), applyReport(), contributionKey(), grouping(), hydrateFromCache(), livePoll() (+35 more)
 
-### Community 215 - "steps/ReviewStep.svelte"
-Cohesion: 0.08
-Nodes (29): FactKind, FactOriginState, factOriginState(), blocked, counts, {draft, problems, busy, hasResult, ongoto, oncalculate, onshowresult}, factActions, factColumns (+21 more)
+### Community 214 - "P2P / Crowdfunding (asset type) doc"
+Cohesion: 0.11
+Nodes (22): Maturity Settlement (doc page), Late Interest (grace period + penalty rate), MATURITY_SETTLEMENT event, Pull to Par, Price Adjustment (doc page), Model-priced assets, PRICE_ADJUSTMENT event, Scheduled Investment price formula (initial + accrued − ΣINTEREST + ΣPRICE_ADJUSTMENT) (+14 more)
 
-### Community 216 - "Feature Registry & Phase-6 Plans"
-Cohesion: 0.01
-Nodes (214): _trace(), _run_provider_in_thread(), createSignal(), createSignalConfig(), hexToHue(), LOCAL_SIGNAL_I18N_KEYS, pickBestColor(), SIGNAL_REGISTRY (+206 more)
+### Community 215 - "app/settings.ts"
+Cohesion: 0.16
+Nodes (10): createUserSettingsStore(), answered(), write(), defaultDisplayCurrency, defaultSettings, isFallbackUserSettings(), persist(), storageKey() (+2 more)
+
+### Community 216 - "Feature Registry"
+Cohesion: 0.03
+Nodes (96): SignalLabelInfo, buildInstalledSignals(), DEFAULT_SIGNAL_COLORS, createSignal(), createSignalConfig(), definitionFromConstructor(), getLocalSignalDefinitions(), getRegisteredSignalTypes() (+88 more)
 
 ### Community 217 - "static_site.py"
 Cohesion: 0.05
-Nodes (24): register_served_types(), address_not_found(), docs_available(), frontend_available(), frontend_catchall(), _hidden_below(), _hidden_in_build(), ImmutableStaticFiles (+16 more)
+Nodes (23): address_not_found(), docs_available(), frontend_available(), frontend_catchall(), _hidden_below(), _hidden_in_build(), ImmutableStaticFiles, _InlineScripts (+15 more)
 
-### Community 218 - "ImageEditModal.svelte"
-Cohesion: 0.05
-Nodes (29): allowPresetChange, aspectOptions, cleanup(), confirmClose(), customConfig, dispatch, _DispatchEvents, file (+21 more)
+### Community 218 - "PerformanceChart.svelte"
+Cohesion: 0.06
+Nodes (57): AssetPeriodContribution, AssetRow, axisBound, axisRowBadgeOnly(), axisRowLabel(), axisRowNameOnly(), axisTickAmount(), buildAxisRich() (+49 more)
 
-### Community 219 - "BrokerImportFilesModal.svelte"
+### Community 219 - "txCharges.ts"
 Cohesion: 0.05
-Nodes (34): Props, {selectedCount, actions = [], onClearSelection, class: extraClass = ''}, SelectionBarAction, confirmBulkDelete(), confirmBulkDeleteOpen, editingFile, editingFileIndex, error (+26 more)
+Nodes (66): ChargeDraftDeps, deletePreview, brokenSavedLinks(), buildChargesBatch(), bulkRowOf(), ChargeCash, chargeCashDirection(), ChargeDraft (+58 more)
 
 ### Community 220 - "FilesTable.svelte"
 Cohesion: 0.05
-Nodes (53): error, filteredPlugins, getCachedPlugins(), handleChange(), loading, pluginOptions, plugins, Props (+45 more)
+Nodes (48): brokerEnumOptions, brokerStyle(), appendPreviewSuffix(), badgeContext, bulkActions, canDelete(), columns, dataTableRef (+40 more)
 
-### Community 221 - "config/email.py"
-Cohesion: 0.11
-Nodes (12): EmailConfigError, _mailbox(), signup_emails_per_address(), smtp_host(), smtp_max_per_hour(), smtp_password(), smtp_port(), smtp_reply_to() (+4 more)
+### Community 221 - "Price Charts & Formatting"
+Cohesion: 0.03
+Nodes (135): applyZoomedAxisLabels(), buildTooltipHeader(), {
+        data = [],
+        isDark: isDarkProp,
+        showVolume = true,
+        height = '400px',
+        showGridLines = true,
+        overlaySignals = [],
+        currency = '',
+        resolution = 'daily',
+        viewMode = 'absolute',
+        measureMode = false,
+        onMeasureClick,
+        onMeasureHover,
+        onDblClick,
+        mainSeriesLabel,
+        mainIconUrl,
+        mainAssetType,
+        displayCurrency: displayCurrencyProp,
+        displayCurrencyFlag,
+        mainCurrency: mainCurrencyProp,
+        mainCurrencyFlag: mainCurrencyFlagProp,
+        yAxisMode = 'auto',
+        yAxisMin,
+        yAxisMax,
+        secondaryAxisScales = {},
+    }, lastRenderedDates, measureHover, renderChart(), fmtPrice(), tooltipFormatter() (+127 more)
 
-### Community 223 - "ContextMenu.svelte"
-Cohesion: 0.08
-Nodes (29): adjustedX, adjustedY, currentX, currentY, flipX, flipY, handleKeyDown(), handlePointerDown() (+21 more)
+### Community 222 - "rebalancer_report.py"
+Cohesion: 0.03
+Nodes (55): FidelityLevelWeights, PacPreviewReadyResult, PlannerPreviewInvalidResult, PlannerPreviewNeedsInputResult, PlannerPreviewUnsupportedResult, PreviewAssetItem, PreviewCashItem, _PreviewFailureBase (+47 more)
 
-### Community 224 - "color.js"
-Cohesion: 0.12
-Nodes (41): byteHex(), clamp(), clampToSrgb(), colorKey(), formatOklch(), hslToRgb(), hue(), inSrgbGamut() (+33 more)
-
-### Community 225 - "series_steps.py"
-Cohesion: 0.17
-Nodes (9): _clipped(), _date_of(), _exact(), points_between(), _runs(), StepRow, steps_from_rows(), _through_of() (+1 more)
-
-### Community 226 - "Backup, Restore and Moving Your Instance"
-Cohesion: 0.17
-Nodes (12): Backup, Restore and Moving Your Instance, What a backup holds (sqlite/app.db, custom-uploads, broker_reports, scenario_catalog, manifest.json), Check a backup (backup inspect vs backup restore --dry-run), Backups kept on the server (backups/<name>-<origin>-<id>/), Make a backup (Settings › Administration › Backup or backup create), manifest.json (version, revision, rows, ledger control totals, SHA-256 per file), Restore from the command line (backup restore, restart, backup pending), Restore from Settings › Administration › Backup (check, report, typed word, Restore and restart) (+4 more)
-
-### Community 227 - "SP-C Bugfix Chain (11 plans) — BulkModal + Suggest + WAC Preview"
-Cohesion: 0.06
-Nodes (34): FormModalItems, InaccessiblePartner, MinimalPendingOp, orientPair(), resolveFormItemsForView(), resolveFormItemsFromOps(), validatePair(), handleViewRow() (+26 more)
-
-### Community 228 - "Transaction Service Architecture (developer doc)"
+### Community 223 - "CLI: Try a Restore on a Copy"
 Cohesion: 0.05
-Nodes (79): Balance Validation (developer doc), BalanceValidationError (balanceCashNegative, balanceAssetNegative), ledgerUnreadable code (count_unreadable_rows, W-B74), Broker flags allow_cash_overdraft / allow_asset_shorting, validate_balances() batch stage / _validate_broker_balances(), FIFO Lot Engine (developer doc), analysis_status COMPLETE/DEGRADED/FAILED (fails_the_replay), Closure currency (realized_pnl None across currencies) (+71 more)
+Nodes (43): Restore warnings and blockers, Restore Size Limits, GET /api/v1/backup/restore/status (upload_limit_mb), LIBREFOLIO_BACKUP_MAX_RESTORE_MB, POST /api/v1/backup/restore/stage, Proxy limit (Nginx client_max_body_size), PUT /api/v1/backup/restore/upload, unpacked_too_large refusal (+35 more)
 
-### Community 229 - "OwnedProcessTree"
+### Community 224 - "ColorEditor.svelte"
+Cohesion: 0.05
+Nodes (75): appVars(), categoryRows(), roleValue(), editTarget(), isInlineAlias(), sourceCategoryValue(), byteHex(), clamp() (+67 more)
+
+### Community 225 - "ai_export.py"
+Cohesion: 0.08
+Nodes (22): build_ai_export_snapshot(), get_ai_export_snapshot_service(), _problem_base(), _problem_detail(), AiExportBrokerAccessDeniedProblem, AiExportEntityNotFoundProblem, AiExportProblemBase, AiExportSelectionNotApplicableProblem (+14 more)
+
+### Community 226 - "Restore from Settings › Administration › Backup"
+Cohesion: 0.06
+Nodes (48): Backups: Moving and Troubleshooting, backup decrypt (.lfbk or sealed .tar to plain zip, 0600, never overwrites), Bring your LibreFolio home: unzip by hand before the first start, The check refuses the archive: refusal codes (checksum_mismatch, database_damaged, no_space, wrong_password...), Ledger totals differ notice (broker cash / position quantity vs backup), The restore does not go through: backup pending codes and rollbacks, Making or opening a sealed backup: BACKUP_RECIPIENTS_* and sealed_* errors, Check a Backup (+40 more)
+
+### Community 227 - "F-097 — WAC (Weighted Average Cost)"
+Cohesion: 0.03
+Nodes (108): onModeChange(), currencyPending, displayValue, EFFECT_BADGES, error, handleValueChange(), hasAnyFxConversion, hasMissingPairs (+100 more)
+
+### Community 228 - "FxStep.svelte"
+Cohesion: 0.06
+Nodes (36): setRateManual(), defaultAsOf(), DraftFx, formatCopyStamp(), formatPlannerDate(), loadPairSetups(), PairSetup, pairSetup() (+28 more)
+
+### Community 229 - "schemas/auth.py"
+Cohesion: 0.06
+Nodes (20): AddressProbeResult, AdminSetupRequest, AuthLoginRequest, AuthLoginResponse, AuthLogoutResponse, AuthMeResponse, AuthRegisterRequest, AuthRegisterResponse (+12 more)
+
+### Community 230 - "instance_backup/envelope.py"
 Cohesion: 0.07
-Nodes (7): ToolMemoryCapability, OwnedProcessTree, ProcessIdentity, CgroupV2MemoryGroup, MemoryObservation, _read_cgroup_events(), ToolResourceController
+Nodes (14): _has_category(), _is_symbol(), _check_supported(), _chunks(), decrypt_file(), _derive(), encrypt_file(), EncryptedFile (+6 more)
 
-### Community 230 - "broker_concentration_context.py"
-Cohesion: 0.08
-Nodes (18): BrokerConcentrationComparisonPayload, BrokerConcentrationContextPayload, BrokerConcentrationContextScopeError, _build_broker_concentration_comparison(), _build_broker_concentration_context(), concentration_metrics(), ConcentrationComparisonStatus, _delta() (+10 more)
-
-### Community 231 - "ImportBrokerMismatchModal.svelte"
-Cohesion: 0.08
-Nodes (26): DefaultPluginMismatch, findDefaultPluginMismatch(), MismatchBroker, MismatchOptions, MismatchTarget, ParseRefusal, refusalValues(), resolveParseRefusalMessage() (+18 more)
+### Community 231 - "defaultPluginCheck.ts"
+Cohesion: 0.14
+Nodes (22): DefaultPluginMismatch, findDefaultPluginMismatch(), MismatchBroker, MismatchOptions, MismatchTarget, ParseRefusal, refusalValues(), resolveParseRefusalMessage() (+14 more)
 
 ### Community 232 - "overlay.ts"
 Cohesion: 0.09
-Nodes (41): applyNow(), Engine, followPick(), hook, installShortcut(), onLabPage(), Picker, start() (+33 more)
+Nodes (43): applyNow(), Engine, followPick(), hook, installShortcut(), onLabPage(), Picker, start() (+35 more)
 
-### Community 233 - "onboardingGuide.svelte.ts"
-Cohesion: 0.06
-Nodes (40): ActiveOnboardingGuide, INTRO_TOUR_STEP_IDS, IntroTourStepId, QueuedContextualGuide, ASSET_DETAIL_STEP_IDS, ASSET_GUIDE_STEP_IDS, ASSET_PAGE_STEP_IDS, AssetDetailStepId (+32 more)
+### Community 233 - "onboardingGuideCatalog.ts"
+Cohesion: 0.05
+Nodes (78): ActiveOnboardingGuide, createOnboardingGuide(), activate(), armReplay(), consumeReplayStep(), dismissHost(), exit(), finish() (+70 more)
 
-### Community 234 - "AssetEditor.svelte"
-Cohesion: 0.11
-Nodes (18): apply(), COMPOSITION, dimensionName(), distributionOf(), {draft, assetKey, onclose}, emptyManual(), error, geographyValue (+10 more)
+### Community 234 - "calendarReturn.ts"
+Cohesion: 0.04
+Nodes (74): fxPairTargetsOf(), backendSignalSchemas, CALENDAR_RETURN_INSTANCE_ID, CALENDAR_RETURN_SIGNAL_CODE, CALENDAR_RETURN_STATUSES, calendarResultMatches(), CalendarReturnViewState, emptyCalendarReturnView() (+66 more)
 
-### Community 236 - "Max Drawdown (doc page)"
-Cohesion: 0.11
-Nodes (37): Conditional Drawdown at Risk (doc page), CDaR Rockafellar-Uryasev form, Choose an untidy window (e.g. 1003 obs) to verify CDaR by hand, Conditional Value at Risk (doc page), Conditional Value at Risk (E[L | L >= VaR]), Fractional weighting of boundary tail observation, Tail averages reward diversification consistently (VaR can be non-subadditive), Tail-estimator correction (uniform -> fractional, CVaR rises in 2000/2000 samples) (+29 more)
+### Community 235 - "LotCustodyModal.svelte"
+Cohesion: 0.05
+Nodes (61): activeHistoryEvent, activeHistoryKey, activeTransactionId, assetInfo, assetName, assetUnitLabel, canGotoTransaction, currentCustody (+53 more)
+
+### Community 236 - "getBrokerInfo"
+Cohesion: 0.09
+Nodes (35): info, applyDuplicateResolverChoice(), applyLotCompareKeep(), applyPendingDuplicateGroups(), buildCompareCells(), columnFromMergedTx(), compareFieldDefs(), defaultKeeperIndices() (+27 more)
 
 ### Community 237 - "time"
-Cohesion: 0.07
-Nodes (17): web_link_finder_api_key(), web_link_finder_ddgs_backend(), web_link_finder_ddgs_region(), web_link_finder_enabled(), web_link_finder_engine(), web_link_finder_max_results(), web_link_finder_timeout(), ApiKeyEngine (+9 more)
+Cohesion: 0.04
+Nodes (25): answer_address_probe_image(), _png(), web_link_finder_api_key(), web_link_finder_ddgs_backend(), web_link_finder_ddgs_region(), web_link_finder_enabled(), web_link_finder_engine(), web_link_finder_max_results() (+17 more)
 
-### Community 238 - "RestoreReportModal.svelte"
-Cohesion: 0.05
-Nodes (37): active, LinkedBarMarker, LinkedSegment, LinkedStackedBarTestIds, pointed, Props, {segments, barClass, barLabel, legendClass, itemClass = '', dotClass = 'h-2.5 w-2.5 rounded-full border border-lf-subtle', activeItemClass = 'bg-lf-hover', minSegmentPx = 0, testIds, row, between, marker = null}, restoreAdminAvatarUrl() (+29 more)
+### Community 238 - "loadComparisonData.ts"
+Cohesion: 0.07
+Nodes (42): updateSignalParam(), fxIssuesOf(), isFxIssue(), isRecord(), priceRateIssueOf(), applyComparisonAssetsData(), buildComparisonSyncRange(), clearComparisonAssetRuntimeParams() (+34 more)
 
 ### Community 239 - "engine/index.ts"
-Cohesion: 0.10
-Nodes (37): ELEMENT_PROPERTIES, applyElementRules(), ELEMENT_STYLE_ID, elementRule(), LAB_LAYER, parses(), THEME_PREFIX, setCategoryChanges() (+29 more)
+Cohesion: 0.07
+Nodes (49): ELEMENT_PROPERTIES, applyElementRules(), ELEMENT_STYLE_ID, elementRule(), LAB_LAYER, parses(), THEME_PREFIX, setCategoryChanges() (+41 more)
 
 ### Community 240 - "RiskLevelsPanel.svelte"
-Cohesion: 0.04
-Nodes (60): {assetIds, assetLabels, dateStart, dateEnd, targetCurrency, refreshVersion = 0}, assetNames, controller, errorCodes, health, metadata, Props, reasons (+52 more)
+Cohesion: 0.03
+Nodes (75): bestMonth, caption(), captionOr(), {figures, scopeValue = null, currency, loading = false, perimeterDiffers = false}, hasAverageDay, Props, rally, SEMI_DEVIATION_DOCS (+67 more)
 
-### Community 241 - "drawdown_context.py"
-Cohesion: 0.08
-Nodes (23): AssetRiskScope, PortfolioRiskScope, RiskScopeBase, _asset_drawdown_row(), _build_asset_drawdown(), _build_broker_drawdown(), _build_portfolio_drawdown(), DrawdownContextPayload (+15 more)
+### Community 241 - "onboarding_service.py"
+Cohesion: 0.14
+Nodes (21): _transition_onboarding_endpoint(), _transition_onboarding_step_endpoint(), OnboardingFlow, OnboardingStatus, UserOnboardingProgress, UserOnboardingStepProgress, OnboardingProgressItem, OnboardingStepProgressItem (+13 more)
 
-### Community 242 - "zodios-client.ts"
-Cohesion: 0.09
-Nodes (15): LINK_PAGES, responseValidation, blocked, instanceBlock, stopFollowing, INSTANCE_AWAITING_RESTORE_CODE, INSTANCE_BLOCKED_CODE, INSTANCE_BLOCKED_STATUS (+7 more)
+### Community 242 - "enricher_providers/coingecko/plugin.py"
+Cohesion: 0.10
+Nodes (12): coin_id(), categories(), coin_voices(), CoinGeckoEnricher, inception_date(), market_cap(), _market_data(), market_day() (+4 more)
 
 ### Community 243 - "OnboardingOverlayHost.svelte"
 Cohesion: 0.05
-Nodes (33): actionHint, active, activeLocale, activeSteps, advanceOnTarget, anchor, areaPresentation, backdrop (+25 more)
+Nodes (32): actionHint, active, activeLocale, activeSteps, advanceOnTarget, areaPresentation, backdrop, checkpoint (+24 more)
 
-### Community 244 - "interest.py"
+### Community 244 - "enricher_providers/yahoo_finance/plugin.py"
 Cohesion: 0.12
-Nodes (14): DayCountConvention, _act_act_growth(), _act_act_years_before(), _calculate_30_360(), _calculate_act_act(), _calculate_act_fixed(), calculate_day_count_fraction(), compound_growth() (+6 more)
+Nodes (13): rate_limited_from_exception(), _country(), _decimal(), _epoch_date(), _found(), fund_info_voices(), _fund_sector_key(), fund_sectors() (+5 more)
 
-### Community 245 - "portfolio/data_quality.py"
-Cohesion: 0.09
-Nodes (18): DataQualityIssue, IssueCode, IssueDomain, IssueSeverity, StaleFxPair, build_data_quality_report(), _missing_pair_sides(), _non_iso_currency_issue() (+10 more)
+### Community 245 - "Emails with a Link (LIBREFOLIO_PUBLIC_URL)"
+Cohesion: 0.08
+Nodes (27): Configuration: Email variables, LIBREFOLIO_SMTP_FROM, LIBREFOLIO_SMTP_HOST, LIBREFOLIO_SMTP_MAX_PER_HOUR, LIBREFOLIO_SMTP_PORT, LIBREFOLIO_SMTP_REPLY_TO, LIBREFOLIO_SMTP_TLS (starttls/tls/none), LIBREFOLIO_SMTP_USER (+19 more)
 
-### Community 246 - "BackupDownloadCard.svelte"
-Cohesion: 0.05
-Nodes (48): message, {numbers, testId = 'storage-limit-refusal'}, Props, viewer, confirmClose(), dispatch, _DispatchEvents, file (+40 more)
+### Community 246 - "🇲🇽 BANXICO — Banco de México"
+Cohesion: 0.16
+Nodes (17): 🇲🇽 BANXICO — Banco de México, BANXICO FX provider (SIE API), Bmx-Token secret system setting, ↔️ Direction and the Series, BANXICO Banco de Mexico FX provider (developer page), FXNotConfiguredError, FXRateLimitedError on 429 / Bmx-secondsToReset, ⚙️ How It Works (+9 more)
 
-### Community 247 - "RestoreFlowController"
-Cohesion: 0.20
-Nodes (3): backupErrorCode(), backupFailureCode(), RestoreFlowController
+### Community 247 - "BCBProvider"
+Cohesion: 0.10
+Nodes (4): BcbRow, is_html(), BCBProvider, BcbSeries
 
 ### Community 248 - "OnboardingCoachmark.svelte"
-Cohesion: 0.06
-Nodes (39): AnchorRect, anchorRect, baseSubdued, clamp(), geometryState, guideState, highlightStyle, insideViewport() (+31 more)
+Cohesion: 0.07
+Nodes (35): AnchorRect, anchorRect, baseSubdued, clamp(), geometryState, guideState, highlightStyle, insideViewport() (+27 more)
 
-### Community 249 - "Source: Phase 0 — AI Export Backend Snapshot and Hard Cutover"
-Cohesion: 0.06
-Nodes (9): AI Export catalog granularity and composition, Problem: AI Export cash FX valuation basis mismatch (engine cash vs snapshot native cash), Problem: AI Export non-modern clipboard fallback was unreachable, Problem: AI Export drawdown rejected valid selected-period history when technical window empty, Legacy assemblers/profiles stack deleted (commit 7f4f59bc7), HTTP 409 task_not_applicable / drawdown_metric_unavailable, Fallback technical_observed or selected_observed, V3 composition (components, datasets, analyses, composer, runtime_service) (+1 more)
+### Community 249 - "AI Export Runtime Service and Snapshot Platform"
+Cohesion: 0.02
+Nodes (119): AI Export catalog granularity and composition, PAC and rebalancing analyses require overview_and_history, Public AI Export catalog: general + detailed export per domain, task Analyses, Trying an AI Export prompt on real models, Antigravity (agy) trial bench, Figure verifier and short-text loss check, Causal link labels supported/plausible/inferred/speculative/unexplained, portfolio.market_events_review (removed in V3 catalog) (+111 more)
 
-### Community 250 - "Decision: Colours factored into lib/theme at pixel parity (workstream R)"
+### Community 250 - "Decision: colours factored into lib/theme at pixel parity"
 Cohesion: 0.05
-Nodes (47): Decision: Colours factored into lib/theme at pixel parity (workstream R), CHART_GAIN_LOSS price vs portfolio divergence, colorAlpha.ts (toRgba, withAlpha, withHexAlpha), Colour ratchet M2 (theme-roles.mjs, LITERAL_EXCEPTIONS), Designer Lab, drawnColors.ts (cheetah-grid, SVG data URLs), --lf-cmp-<component>-<role> component tokens, Parity gates themeColorMeta / themeComponentTokens / themeModeReads (+39 more)
+Nodes (43): applyTheme(), getCurrentResolvedTheme(), getStoredThemePreference(), getSystemTheme(), initThemeListener(), handleChange(), ResolvedTheme, ThemePreference (+35 more)
 
-### Community 251 - "Email Service (SMTP) developer page"
-Cohesion: 0.11
-Nodes (41): delivery.ADDRESS_BUDGET (LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS), Email API router (api/v1/email.py), Email template catalogue (templates/*.json, layout.html), rate_limit_address / client_rate_key (workstream H, P17, N70), compose_message() headers and recipient check, Email configuration checks (EMAIL_CONFIG_CHECKS: email.smtp, email.smtp_encryption, email.links), EmailConfigError (variable, code; never the value), email_config_state() / EmailConfigState (off, unusable, usable) (+33 more)
-
-### Community 252 - "Designer Lab (developer doc)"
+### Community 251 - "schemas/email.py"
 Cohesion: 0.06
-Nodes (54): AllocationPieChart (two-ring family/subtype), Chart Animations, echartsAnimationConfig.ts (namedPoint, CHART_ANIMATION_CONFIG, CHART_SET_OPTION_OPTS), categoryColor(kind, key, dark), Six change layers (css-var, css-literal, chart-color, proposal, element, category), Chart categories contract C1-C4 (workstream DV), C4 redraw signal lf:chart-colors-change, Designer Lab client.ts (+46 more)
+Nodes (16): EmailBudgetRead, EmailChangeCheckResponse, EmailChangeConfirmRequest, EmailChangeConfirmResponse, EmailCheckRead, EmailLinkRequest, EmailLinkResponse, EmailLinksRead (+8 more)
+
+### Community 252 - "lf-color-catalog/1 schema"
+Cohesion: 0.10
+Nodes (18): designer_live.sh review server (port 6160), One origin for every Lab tab (localStorage scope), lf-color-catalog/1 schema, Catalogue zones and layers (css-literal, chart-color, markup, script, static), Where to bind it in the code (candidates by why), pickView.ts / PickedElement.svelte, Source kinds classify() (var, tailwind-class, rule-literal, inline, chart...), isSafeCssValue() / isSafeSelector() (+10 more)
 
 ### Community 253 - "AI Export (user overview)"
+Cohesion: 0.05
+Nodes (51): Asset AI Export, Asset Market Analysis (default), Market History Only (no holdings) dataset, Position & Market History (full) dataset, Position Review analysis (needs a position), Asset position at your share of owned brokers (>0%); shared-only brokers excluded, Broker AI Export, Broker Asset History dataset (+43 more)
+
+### Community 254 - "ExposureTreemap.svelte"
 Cohesion: 0.06
-Nodes (38): Asset AI Export, Asset Market Analysis (default), Market History Only (no holdings) dataset, Position & Market History (full) dataset, Position Review analysis (needs a position), Broker AI Export, Broker Asset History dataset, Broker Overview & History dataset (+30 more)
+Nodes (50): applyPointed(), chartContainer, cleanup(), {data = {}, amounts = {}, height = '320px', language = 'en', currency = 'EUR', pointed = null, onCountryDoubleClick}, doublePress, handleTouchPanEnd(), handleTouchPanMove(), handleTouchPanStart() (+42 more)
 
-### Community 254 - "failure_report.py"
-Cohesion: 0.18
-Nodes (9): cause_type(), _chain_names(), _report_already_logged(), report_server_error(), report_unhandled_error(), reason_code_of(), root_cause(), shown_error() (+1 more)
+### Community 255 - "PluginCallUsage.svelte"
+Cohesion: 0.06
+Nodes (50): CALL_BOX_CLASSES, CALL_COUNT_CLASSES, CALL_INPUT_CLASS, CALL_LABEL_CLASSES, CALL_LOCKED_CLASSES, CALL_SMALL_CLASSES, CALL_WINDOW_KEYS, CallBox (+42 more)
 
-### Community 255 - "whats_new_service.py"
-Cohesion: 0.15
-Nodes (8): whats_new_disabled(), current_release(), _key(), mark_seen(), pending_for(), release_of(), whats_new_disabled(), WhatsNew
+### Community 256 - "Source: Phase 0/27 — translation round 12 (workstream M): devWiki notes, gallery probes, batches 19–42"
+Cohesion: 0.03
+Nodes (92): dashboard-report.json (gallery fixture), GALLERY_LOCALES, expectOfflinePricesDrawn, gallery.spec.ts (docs tool, excluded from runner), CI/CD Release Pipeline, Gallery dashboard fixture normalizer, release.yml release workflow (no test suite), Decision: figures follow the interface language (+84 more)
 
-### Community 256 - "Playwright probes that ignore their timeout skipped gallery shots in silence"
+### Community 257 - "Decision: Single Docker image — FastAPI serves static frontend"
 Cohesion: 0.04
-Nodes (44): changelogModal, open, Decision: Every figure in the interface language (uiLocale), currencyFormat (amounts), en-GB default for English, browser region only on matching primary tag, formatExactDecimal (digits as string to Intl), formatFixed (localized toFixed), uiLocale() / resolveUiLocale (uiLocale.ts) (+36 more)
+Nodes (64): Runtime lanes (one port + one data directory), configure_test_runtime() lane validation/export, mkdocs gallery has --test-port but no --data-dir (accepted limit), Lane = unique port + unique data directory, PIPENV_CUSTOM_VENV_NAME: one virtualenv per worktree path gotcha, pipenv run reloaded .env over lane overrides (fixed), Readiness carries lane identity (nonce), validate_test_data_dir() refuses production data dir (+56 more)
 
-### Community 257 - "import/ReviewStep.svelte"
-Cohesion: 0.15
-Nodes (16): createNamesFor(), createOtherFor(), duplicateCandidates(), resolutionLabel(), openMergeFromCard(), {
-        assetResolutions,
-        autoFixingBrokerId,
-        candidatesRefreshing,
-        duplicateRecheckError,
-        duplicateRecheckRunning,
-        importPreparing,
-        inspectAssetLoading,
-        recheckingOpenings,
-        showBeforeHistory = $bindable(),
-        step4ShowResolveSection = $bindable(),
-        step4TableRef = $bindable(),
-        brokerOpeningIssues,
-        step4BeforeHistoryCount,
-        step4BeforeOpeningCount,
-        step4Columns,
-        step4DeselectDbDup,
-        step4DeselectPendingDup,
-        step4HasDeselectReasons,
-        step4MissingAssetCount,
-        step4Rows,
-        step4SelectedCount,
-        step4SelectedDuplicateCount,
-        step4TotalCount,
-        step4UnresolvedCount,
-        autoFixBrokerOpening,
-        clearResolution,
-        confidenceBadgeClass,
-        openAssetInspector,
-        openBrokerOpeningEditById,
-        openMergeFromCard,
-        recheckOpenings,
-        resolveAssetManual,
-        startCreateAsset,
-        step4DeselectAll,
-        step4SelectAll,
-        step4SelectVisible,
-    }, preFloorRowCount, Props (+8 more)
+### Community 258 - "EventStoreOperations"
+Cohesion: 0.08
+Nodes (4): FAEventUpsertPoint, EventStoreOperations, Event source told by provider_assignment_id (manual vs provider), _upsert_asset_events in-place edit with id, duplicate merge
 
-### Community 258 - "getRowId"
+### Community 259 - "outcome.py"
 Cohesion: 0.12
-Nodes (17): getRowId(), filteredData, getPageRowIds(), getSortedRowIds(), handleRowClick(), handleRowDoubleClick(), handleTouchStart(), isAllPageSelected (+9 more)
-
-### Community 259 - "SettingsLayout.svelte"
-Cohesion: 0.06
-Nodes (33): handleClickOutside(), handleClickOutside(), {amount = $bindable(3), unit = $bindable('years'), editing = $bindable(false), active = false, options, customLabel, min = 1, max, buttonTestId, amountTestId, unitTestId, buttonElement = $bindable(null), editorElement = $bindable(null), isAllowed, onapply}, applyDraftIfValid(), draftAmount, draftUnit, DurationUnit, handleDocumentClick() (+25 more)
+Nodes (14): RestoreOutcome, _digest(), drop_ticket(), _forget(), _fsync_dir(), issue_ticket(), _now(), OutcomeTicket (+6 more)
 
 ### Community 260 - "pickView.ts"
-Cohesion: 0.10
-Nodes (35): declares(), normalizeSelector(), ExportOccurrence, {catalog, view, onEdit}, el, Props, Candidate, buildAnchor() (+27 more)
-
-### Community 261 - "StorageBar.svelte"
 Cohesion: 0.06
-Nodes (36): cleanupSaveCode(), getInstanceStorage(), InstanceStorage, saveStorageLimit(), storageLimitSaveCode(), advancedOpen, advancedRoot, barSegments (+28 more)
+Nodes (62): CategoryRow, matchesSearch(), paletteFamilies(), PaletteFamily, SHADES, sourceVarValue(), ValueGroup, valueGroups() (+54 more)
 
-### Community 262 - "RestoreCard.svelte"
-Cohesion: 0.07
-Nodes (31): RestorePhase, verifyRestorePassword(), detail, failed, {outcome, slow = false, notStopping = false, status = null, unreadableReason = null, onBack}, Props, reason, waiting (+23 more)
+### Community 261 - "SettingsLayout.svelte"
+Cohesion: 0.06
+Nodes (28): anchor, choose(), dropdownRef, labelRef, {mode, entries, selected, onselect, testIdPrefix, triggerLabel = '', triggerIcon = null, dotLabel = ''}, NavIcon, pick(), Props (+20 more)
 
-### Community 263 - "Live Prices & Polling"
-Cohesion: 0.03
-Nodes (85): mergeChartPointsIncremental(), AssetDetailLive, AssetDetailLiveInput, LIVE_PRICE_FLASH_DECAY_MS, fetchSeriesRangeDelta(), ActivePolling, ActivePollingOptions, isFailure() (+77 more)
+### Community 262 - "Dashboard charts — shift animation"
+Cohesion: 0.09
+Nodes (32): CHART_SET_OPTION_OPTS (notMerge false, replaceMerge series), namedPoint(date, value), Dashboard charts — shift animation, AggregationInputs memo rule, AllocationHistoryChart, CHART_FULL_UPDATE_OPTS, CHART_SERIES_UPDATE_OPTS (series not in replaceMerge), Tooltip dates in UI locale (formatDay) (+24 more)
+
+### Community 263 - "priceRefresh.ts"
+Cohesion: 0.05
+Nodes (34): ICON_CLASSES, ICONS, NOTICE_CLASSES, dismissed, InstanceNotice, InstanceNoticeAction, instanceNotices, InstanceNoticeSeverity (+26 more)
 
 ### Community 264 - "mergeAllTransactions"
-Cohesion: 0.05
-Nodes (48): previewSet(), requestSetPreviews(), answer, setRequest(), answerMismatch(), applyGroupPartition(), clearGapFix(), collectStep1SetWarnings() (+40 more)
+Cohesion: 0.08
+Nodes (33): electPrimary(), answerMismatch(), applyGroupPartition(), clearGapFix(), computeParseHash(), confirmDiscard(), confirmGroupProposal(), doParseAll() (+25 more)
 
 ### Community 265 - "AssetEventPicker.svelte"
 Cohesion: 0.06
-Nodes (34): {assetId, txDate, value, disabled = false, onChange, txCash = null, onCreateNew}, close(), computeDateRange(), computeDelta(), computedPosition, daysRange, DeltaResult, dropdownMaxHeight (+26 more)
+Nodes (33): {assetId, txDate, value, disabled = false, onChange, txCash = null, onCreateNew}, close(), computeDateRange(), computedPosition, daysRange, DeltaResult, dropdownMaxHeight, dropdownRef (+25 more)
 
-### Community 266 - "shutdown_budget.py"
-Cohesion: 0.07
-Nodes (14): no_echo_handler(), _arming_handler(), handler(), child_processes_step(), _flush_output(), install_shutdown_watchdog(), is_resource_tracker(), _is_uvicorn_exit_handler() (+6 more)
+### Community 266 - "Risk Scope, Results & Data Quality"
+Cohesion: 0.01
+Nodes (133): list_countries(), list_currencies(), list_sectors(), suggest_currency(), _decimal_fixed_point(), is_canonical_iso_currency(), _is_iso_alpha_3(), _iso_currency_amount() (+125 more)
 
 ### Community 267 - "F-052 — Market Data Scheduler (embedded asyncio daemon)"
-Cohesion: 0.09
-Nodes (21): Domain: SCHEDULER, flock run lock <data_dir>/.scheduler.lock (N71, primary), psutil lowest-PID leader election (fallback without fcntl), scheduler_state.json atomic write-then-rename, History-sync times in configured scheduler timezone, Market Data Scheduler, F-052 — Market Data Scheduler (embedded asyncio daemon), scheduler_* GlobalSetting keys (enabled, frequency, sync_times, days, horizon, timezone) (+13 more)
+Cohesion: 0.04
+Nodes (64): load_scheduler_settings(), _local_times_to_utc(), _parse_days(), _parse_times(), SchedulerSettings, Scheduler converts at the decision, not at storage, Browser timezone fallback removed: empty means UTC, DST no longer moves the job by an hour twice a year (+56 more)
 
 ### Community 268 - "TreeSelect.svelte"
-Cohesion: 0.08
-Nodes (35): step, activeEntry, activeIndex, close(), containerRef, defer(), dropdownRef, dropdownStyle (+27 more)
-
-### Community 269 - "ColorEditor.svelte"
-Cohesion: 0.06
-Nodes (36): appVars(), categoryRows(), editTarget(), isInlineAlias(), sourceCategoryValue(), sourceVarValue(), alphaVariants, anchor (+28 more)
-
-### Community 270 - "Developer Architecture Docs"
-Cohesion: 0.02
-Nodes (125): Buy Me a Coffee donations, New Plugin contributions (BRIM, Asset, FX, Signal), PR title keywords ([FIX], [FEAT], [PLUGIN], [DOCS]), Support LibreFolio (Contribute), AGPL-3.0 License, Aphra translation pipeline, Core Team (Emanuele Alfano, Nicoleta Alfano), Credits & Legal (+117 more)
-
-### Community 271 - "Signal Plugin Guide"
-Cohesion: 0.05
-Nodes (63): AI Export Composition and Prompt, *.all_data computed internal unions, AnalysisSpec, Answer Focus and Reply Instructions, broker.provenance section (amounts_basis whole_broker), BuildContext request-scoped component and resource caches, Capital-Loss Offset contract, ComponentSpec (smallest declarative runtime unit) (+55 more)
-
-### Community 272 - "SlidingWindowLimiter"
-Cohesion: 0.09
-Nodes (3): new_panel_attempts(), RateDecision, SlidingWindowLimiter
-
-### Community 273 - "ChangelogModal.svelte"
 Cohesion: 0.07
-Nodes (30): admins, chapterMatches(), chapters, checkedVersion, checkMessage(), CheckState, checkState, escapeRegExp() (+22 more)
+Nodes (39): activeEntry, activeIndex, close(), closeAndRestoreFocus(), containerRef, defer(), dropdownRef, dropdownStyle (+31 more)
+
+### Community 269 - "AllocationResults.svelte"
+Cohesion: 0.06
+Nodes (40): options, Props, {value, onchange, testId}, AllocationDimension, centerTop, entries, geo, historyDimension (+32 more)
+
+### Community 270 - "API & Frontend Communication"
+Cohesion: 0.22
+Nodes (17): API & Frontend Communication, GET /assets/provider/search and /search/stream (SSE), ./dev.py api sync (schema export + client generation), fix-openapi-discriminators.mjs (discriminatedSchemas), frontend/src/lib/api/generated.ts (openapi-zod-client), get_current_prices_bulk (assets/price_query.py), NOT_CONFIGURED error code, OpenAPI-first backend/frontend synchronization (+9 more)
+
+### Community 271 - "AI Export Component Runtime"
+Cohesion: 0.03
+Nodes (82): AI Export Composition and Prompt, AnalysisSpec (datasets, contracts, suggestions), broker.provenance and amounts_basis (whole_broker, owned_brokers_whole), BuildContext component cache and typed resource cache, Capital-Loss Offset contract (fiscal lots), ComponentSpec (smallest declarative runtime unit), Composer deterministic ordering and deduplication, DatasetSpec and public/internal visibility (+74 more)
+
+### Community 272 - "cooldown.py"
+Cohesion: 0.11
+Nodes (4): _check_bounds(), Cooldowns, CooldownState, _Pause
+
+### Community 273 - "updateCheck.ts"
+Cohesion: 0.07
+Nodes (37): GHCR anonymous Bearer challenge, debug, DebugLogger, LogLevel, managedConfirmed(), selfHostedConfirmed(), donationsVisible(), CHECK_INTERVAL_MS (+29 more)
 
 ### Community 274 - "FxProviderSelect.svelte"
-Cohesion: 0.06
-Nodes (28): allRoutes, {baseCurrency = '', quoteCurrency = '', selectedRoutes = $bindable([]), onSelectionChange, language = 'en', disabled = false, configuredPairSlugs = []}, chainRoutes, configuredSet, countConfiguredLegs(), directRoutes, error, expandedChainGroups (+20 more)
+Cohesion: 0.04
+Nodes (48): addRoute(), allRoutes, {baseCurrency = '', quoteCurrency = '', selectedRoutes = $bindable([]), onSelectionChange, language = 'en', disabled = false, configuredPairSlugs = [], savedProviderCodes = [], onneedssetup}, blocked, buildSearchText(), chainGroups, chainLimit(), chainRoutes (+40 more)
 
 ### Community 275 - "onboarding.svelte.ts"
-Cohesion: 0.09
-Nodes (20): onboardingApi, progressItemSchema, progressResponseSchema, ClientSessionResetter, createReplayStorageListener(), OnboardingController, OnboardingControllerDependencies, RequestTicket (+12 more)
-
-### Community 276 - "createOnboardingGuide"
-Cohesion: 0.15
-Nodes (34): createOnboardingGuide(), activate(), armReplay(), consumeReplayStep(), dismissHost(), exit(), finish(), flowProgress() (+26 more)
+Cohesion: 0.04
+Nodes (54): ipv4Octets(), isLocalHost(), isLocalIpv4(), isLocalIpv6(), LOCAL_SUFFIXES, mappedIpv4(), OPEN_REGISTRATION_NOTICE_ID, OpenRegistrationNoticeDependencies (+46 more)
 
 ### Community 277 - "BenchmarkSelect.svelte"
-Cohesion: 0.07
-Nodes (31): asksItself, baseState, catalogue, catalogueIds, choose(), eligibility, hint, loadFailed (+23 more)
+Cohesion: 0.03
+Nodes (68): PickerVerdict, options, {asset, variant = 'default', help = false, testId, trailing, ...rest}, AssetChipVariant, excluded, Props, VARIANT_CLASSES, selectionIcons (+60 more)
 
-### Community 278 - "txStore Pattern"
+### Community 278 - "Transaction Feature Connections"
 Cohesion: 0.06
-Nodes (35): createEntityStore<T>() app-wide entity store, deriveStatus() status derivation (new/delete/edited/original), DraftFields (pure editable transaction fields), getPartner() removed; partners via related_transaction_id, guardEditableRows(rows, txStoreCanEdit) selection guard, TXReadItem canonical type (features/transactions/types.ts), txStore.svelte.ts (txStoreSetAll/Get/GetAll/GetFiltered/CanEdit/Invalidate), Anti-bounce via draftKey (sampled when request leaves) (+27 more)
+Nodes (33): Anti-bounce via draftKey (sampled when request leaves), AUTO_VALIDATE_THRESHOLD (auto-disable above 50 rows), Commit anti-bounce (lastCommitDraftKey + lastCommitAt), createValidateScheduler (useValidateScheduler.svelte.ts), POST /validate transaction validation request, TransactionFormModal (single-row consumer), Trigger modes: debounce (500 ms) / idle 60 s / manual, ImportTodo / MergedTx (importTypes.ts) (+25 more)
 
 ### Community 279 - "file_preview.py"
-Cohesion: 0.11
-Nodes (18): FilePreviewType, build_preview_response(), _dataframe_to_rows(), _detect_csv_delimiter(), detect_preview_type(), _excel_engine_error_message(), _excel_engine_for_extension(), _normalize_row() (+10 more)
+Cohesion: 0.07
+Nodes (24): FilePreviewResponse, FilePreviewType, UploadDeleteResponse, UploadScope, build_image_preview_url(), build_preview_response(), _dataframe_to_rows(), _detect_csv_delimiter() (+16 more)
 
-### Community 280 - "SNBProvider"
-Cohesion: 0.08
-Nodes (4): _debug_dimensions(), _debug_supported(), _debug_test_parser(), SNBProvider
+### Community 280 - "Crédit Agricole — Pairing and balances"
+Cohesion: 0.13
+Nodes (29): Crédit Agricole — Pairing and balances, Balance intervals: closed / hole / broken (explained_by_rows), CA cash coverage (cash_spans), CA cash in flight (CashTruth.amount = stated + in_flight), CA combined file (lf_row_kind, securities:/account: columns), CA opening balance (earliest Saldo Iniziale closed or hole), CA opening positions (exact:transfer_in), CA outcomes and zones (pair / standalone / excluded; before / gap / window) (+21 more)
 
 ### Community 281 - "SchedulerConfigModal.svelte"
-Cohesion: 0.04
-Nodes (42): attributeNumber(), numericArrows(), endHold(), onKeydown(), NumericArrowsOptions, isActive(), dispatch, _DispatchEvents (+34 more)
-
-### Community 282 - "PromoteMergeModal.svelte"
-Cohesion: 0.04
-Nodes (44): mergeStrings(), mergeTagSets(), resolvePromoteAllFields(), textLength(), TX_DESCRIPTION_MAX_LENGTH, allMerge(), allTagSuggestions, descriptionLength (+36 more)
-
-### Community 283 - "Financial Math Layer developer page"
-Cohesion: 0.11
-Nodes (35): broker_shares / whole broker option (apply_ownership_share, MF6-3), change_days.py (change_days, reading_change_days, with_next_days), closed_by / closing_move (MF-CB), FX convert_bulk / unit_rate_steps (services/fx/conversion.py), DailyStateBuilder (daily_state.py), Dirty days the engine recomputes (_collect_dirty_days, decision 28), Financial Math Layer developer page, Held positions above QUANTITY_DUST_THRESHOLD (_is_held, MF-A6) (+27 more)
-
-### Community 284 - "Developer Workflow & Tools (developer doc)"
-Cohesion: 0.05
-Nodes (45): Developer Workflow & Tools (developer doc), API client synchronization (api schema/client/sync), Database migration commands (db upgrade/migrate/create-clean), dev.py central CLI, Diagram full-screen zoom (diagram-zoom.js attachShadow override), What dev.py docker build does (_docker_ensure_assets_built), Frontend management commands (front dev/build/check), i18n commands (audit, add --into, where, build, absorb) (+37 more)
-
-### Community 285 - "Borsa Italiana (provider user guide)"
 Cohesion: 0.06
-Nodes (37): Bond sector and issuer country mapping, Borsa Italiana (provider user guide), Borsa Italiana provider, Fund internal code (Borsa Italiana fund code), Market MIC and Platform settings, Borsa Italiana preferred language (search preference), CSS Scraper (provider user guide), CSS Web Scraper provider (+29 more)
+Nodes (33): addProfileTime(), addTimeSlot(), canSave, DAY_KEYS, daysText(), error, filteredTimezones, frequency (+25 more)
+
+### Community 282 - "txPayloadHelpers.ts"
+Cohesion: 0.05
+Nodes (70): sameDraftFields(), sameMoney(), AutoCostCellState, autoCostCellState(), cashAmountsCancel(), signedAmount(), CashCancelable, mergeStrings() (+62 more)
+
+### Community 283 - "Cash and Ledger Checks"
+Cohesion: 0.21
+Nodes (8): Named database read points, Cash and Ledger Checks, compute_control_totals(), CONTROL_TOTALS_VERSION, ControlTotals, Instance backup / restore check, QUANTITY_DUST_THRESHOLD, _is_held() held-position predicate
+
+### Community 284 - "Support LibreFolio (Contribute)"
+Cohesion: 0.18
+Nodes (14): Buy Me a Coffee donations, GitHub issue forms (plugin request, UX idea, bug report, feature request), Merge policy (all tests must pass), New Plugin contributions (BRIM, Asset, FX, Signal), PR title keywords ([FIX], [FEAT], [PLUGIN], [DOCS]), Support LibreFolio (Contribute), AGPL-3.0 License, AI-Assisted Plan -> Dev -> Test -> Review methodology (+6 more)
+
+### Community 285 - "DistributionEditor.svelte"
+Cohesion: 0.07
+Nodes (36): addEntry(), addingEntry, allCountryOptions, balanceEntry(), balanceSelected(), bulkActions, confirmBulkDelete(), countries (+28 more)
 
 ### Community 286 - "schema_export.py"
 Cohesion: 0.16
 Nodes (23): _add_schema_bundle(), rewrite_reference(), build_tool_contracts_document(), _component_reference(), _dereference(), _Discriminator, _discriminator_definition(), _discriminator_literals() (+15 more)
 
 ### Community 287 - "Header.svelte"
-Cohesion: 0.09
-Nodes (31): cancelFocusRecheckFrame(), cancelScrollFrame(), focusPinned, focusPinsHeader(), handleFocusIn(), handleFocusOut(), handleHelpMenuOpenChange(), handleLanguageOpenChange() (+23 more)
+Cohesion: 0.07
+Nodes (40): burgerEl, cancelFocusRecheckFrame(), cancelScrollFrame(), focusPinned, focusPinsHeader(), handleFocusIn(), handleFocusOut(), handleHelpMenuOpenChange() (+32 more)
 
 ### Community 288 - "charts.ts"
-Cohesion: 0.11
-Nodes (32): activePlan(), anchored, AnchoredChartRule, AnyFn, chartColorAtPoint(), chartColorsAt(), chartColorsOf(), chartPatch() (+24 more)
-
-### Community 289 - "Phase 07 Part 4 Round 6 Plan C2 Round 2: Fix Regressions + MockFX + Auto-populate Removal"
-Cohesion: 0.05
-Nodes (57): Decision: Remove auto-populate (frontend-driven metadata flow), Auto-populate race condition (stale classification_params overwrite), POST /assets/provider/probe (successor of refresh route), Decision: End-of-day balance check (order-independent), Daily-point policy (one price and balance per day), FormModal context starvation (single-row validate), _validate_broker_balances (balances.py), Decision: FormModal sends bulk context to /validate (+49 more)
-
-### Community 290 - "Frontend Component Docs"
-Cohesion: 0.02
-Nodes (122): Display blocks (KpiMetricBar, KpiDivergingFlowBar, RiskMetricCard, RiskCardGrid, CurrencyAmount, BrokerBadge), CsvEditor, DataImportModal, Datapoint Editor Components, EventDataImportModal (unescapeFormulaText), DataTable Component, Date Picker Components, DataQualityBanner (+114 more)
-
-### Community 291 - "Settings Components (developer doc)"
 Cohesion: 0.09
-Nodes (34): Settings Components (developer doc), AboutTab, AccountDeletionDialog, accountErrors.ts (describeAccountError), CachePanel, checkAddress() (addressProbe.ts, CORS simple request), CheckHelp (guide or support, FB-27), ConnectionSecurityIndicator (+26 more)
+Nodes (37): COLOR_TOKEN_RE, colorKey(), activePlan(), anchored, AnchoredChartRule, AnyFn, chartColorAtPoint(), chartColorsAt() (+29 more)
 
-### Community 292 - "Activity"
+### Community 289 - "allocationQuery.ts"
+Cohesion: 0.07
+Nodes (41): entries, Entry, fetchAllocation(), HeldAllocation, Inflight, inflight, keyOf(), peekAllocation() (+33 more)
+
+### Community 290 - "Broker Modals"
+Cohesion: 0.15
+Nodes (26): Broker Cards, BrokerCard, BrokerDiscoveryCard, /brokers list page, Broker role badge (Owner/Editor/Viewer), Broker Forms, Broker create/delete toasts, BrokerForm (+18 more)
+
+### Community 291 - "transactionsListCache.ts"
+Cohesion: 0.12
+Nodes (22): fetchEventTooltipMap(), fetchPartnerRows(), loadEventTooltipMap(), loadPartnerRows(), ageTransactions(), isCurrentStamp(), TRANSACTIONS_FRESH_MS, TransactionsStamp (+14 more)
+
+### Community 292 - "AllocationFilterPanel.svelte"
 Cohesion: 0.08
-Nodes (3): Activity, _header_safe(), _require_name()
+Nodes (40): anyOpens, assetsIncluded, buckets, bucketsIn, classesKept, classesState, classStates, listedAssets (+32 more)
 
-### Community 293 - "assetMetadataComparison.ts"
-Cohesion: 0.10
-Nodes (26): computeHasProvider(), computeProviderDirty(), GroupedNotice, groupImportNotices(), ImportNotice, isQuoteBaseQuantityInvalid(), proposeQuoteBase(), ProviderFields (+18 more)
+### Community 293 - "AllocationPieChart.svelte"
+Cohesion: 0.07
+Nodes (22): AllocationEntry, applyPointed(), arcOf(), chartContainer, {data = [], height = '280px', mode = 'sector', legendPosition = 'auto', currency = 'EUR', colorRanks, pointed = null, onSliceDoubleClick}, doublePress, drawn, DrawnSlice (+14 more)
 
 ### Community 294 - "LazyImage.svelte"
-Cohesion: 0.07
-Nodes (31): cacheMode, container, containerClass, error, imgElement, loaded, placeholderColors, placeholderDataUrl (+23 more)
+Cohesion: 0.03
+Nodes (65): _trace(), CanvasPainterInternals, cacheMode, container, containerClass, error, imgElement, loaded (+57 more)
 
-### Community 295 - "ColumnVisibilityToggle.svelte"
-Cohesion: 0.15
-Nodes (14): allRefs, close(), ColumnItem, columnItems, dropdownRef, dropdownStyle, handleReset(), open (+6 more)
-
-### Community 296 - "FX Architecture (developer doc)"
+### Community 295 - "enricherRecognition.svelte.ts"
 Cohesion: 0.08
-Nodes (51): FX Architecture (developer doc), Unlimited FX backward fill (backward_fill_info), classifyFxSyncOutcome() toast grading, convert_bulk() shared FX conversion, convert_by_stretch() stretch conversion (X-Q3), Convert request limits (MAX_BULK_ITEMS, MAX_BULK_ITEM_DAYS, Z-25), Sampled FX conversions (max_points, resolution, sample_like, Z-29fx), ensure_rates_multi_source() unwired orchestrator (+43 more)
+Nodes (36): enrichersBanner, createEnricherRecognitionState(), ask(), current(), onEvent(), cancel(), drop(), start() (+28 more)
 
-### Community 297 - "Trend Indicators (doc)"
+### Community 296 - "Syncing Rates"
+Cohesion: 0.10
+Nodes (27): fetch_rates(), FXProviderStartDate ("min"), FXRateProvider (abstract base class), Syncing Rates, classifyFxSyncOutcome(), ensure_rates_multi_source() (unwired), finishFxPairCreation(), fxSyncGuard.svelte.ts / FxSyncBusyError (+19 more)
+
+### Community 297 - "RSI - Relative Strength Index (doc)"
 Cohesion: 0.08
 Nodes (29): RSI 70/30 overbought/oversold thresholds, Relative Strength ratio RS = U/D, RSI - Relative Strength Index (doc), SMMA smoothing of gains/losses, 50/200-session golden cross, Group delay (N-1)/2 of rectangular FIR, Rectangular (boxcar) FIR low-pass filter, SMA - Simple Moving Average (doc) (+21 more)
 
-### Community 298 - "005_release_1_3_0_schema.py"
-Cohesion: 0.11
-Nodes (14): _columns(), downgrade(), _email_duplicates(), _has_setting(), _indexes(), _plugin_value_columns(), _refuse_email_duplicates(), _tables() (+6 more)
+### Community 298 - "sqlalchemy"
+Cohesion: 0.04
+Nodes (46): downgrade(), upgrade(), downgrade(), upgrade(), _columns(), downgrade(), _downgrade_ui_preferences(), _email_duplicates() (+38 more)
 
 ### Community 299 - "ImageCropper.svelte"
-Cohesion: 0.10
-Nodes (24): aspectRatio, degreesToRadians(), dispatch, dispatchCurrentChange(), _DispatchEvents, flipH(), flipV(), forceReinit() (+16 more)
-
-### Community 301 - "Known rows quietly, unknown rows loudly"
-Cohesion: 0.14
-Nodes (13): BRIMEvidence, BRIMFieldTodo, context keys contract (split_hint, report_issue...), Crédit Agricole plugin (broker_credit_agricole), Fineco plugin (broker_fineco), _brim_io.model_bond_maturity, RowSkips helper (_brim_io), Split zone (split_hint) (+5 more)
-
-### Community 302 - "Credit Agricole Importer developer page"
-Cohesion: 0.12
-Nodes (33): Trades on the account (try_account_trade), Balances, intervals and holes (explained_by_rows: closed, hole, broken), Parse booking (CombinedParser + Booking, operation-date dating, no auto_cash), Causale registry (classify_account_row tiers 1-4), Credit Agricole combined file (lf_* columns, TableBuilder), Credit Agricole Importer developer page, Fund redemptions paid by transfer (sct_fund_redemption_name), Cash in flight (CashTruth.amount = stated + in_flight) (+25 more)
-
-### Community 303 - "Technical Analysis (index)"
-Cohesion: 0.10
-Nodes (26): Index & Benchmark (asset type) doc, Real benchmarks (Asset Comparison signal), Index rebalancing, Synthetic benchmarks (linear, compound, sine), Index weighting methods, Technical Analysis (index), Indicator families (Trend, Momentum, Volatility, Volume, Risk) - 22 backend indicators, Synthetic Benchmarks (parameter-generated reference curves) (+18 more)
-
-### Community 304 - "Security Headers & Links"
-Cohesion: 0.03
-Nodes (33): install_response_validation_handler(), _without_content(), public_url(), panel_audience(), panel_public_url_path(), public_link(), sending_blocked(), email_instance_config() (+25 more)
-
-### Community 305 - "CLI Admin Tools: Backups"
-Cohesion: 0.18
-Nodes (13): CLI Admin Tools: Backups, What the archive holds (and what stays out: secrets/, logs/, -wal/-shm, .bak), backup create (VACUUM INTO snapshot, integrity + FK check, -o/--output, SHA-256), backup decrypt (secure archive → zip, 0600), backup inspect (verify entries vs manifest; --no-verify), backup pending (follow/cancel; --recover previous; --json), Restore an archive (type 'restore', --yes), Back up with Docker (docker compose exec, switches to data dir owner, -T needs --yes) (+5 more)
-
-### Community 306 - "todayIso"
-Cohesion: 0.09
-Nodes (40): buildComparisonSyncRange(), computeCustomStart(), handleCustomApply(), QuickPreset, createDateRangeController(), onDateRangeChange(), DateRangeActivePreset, DateRangeController (+32 more)
-
-### Community 307 - "changelog.ts"
-Cohesion: 0.13
-Nodes (21): applyRules(), blockEnd(), ChangelogSection, ChangelogSubsection, changelogTranslationLoaders, codeSpanEnd(), destinationEnd(), execAt() (+13 more)
-
-### Community 308 - "Plugin Registry & Pricing Docs"
-Cohesion: 0.04
-Nodes (102): Plugin Settings, Borsa Italiana preferred_language setting, bound_settings_for(), bound_settings_for_batch(), BoundSettings, BRIM parse settings delivery, claim_env_variables() one owner per variable, configure_instance() (+94 more)
-
-### Community 309 - "Security & Backup Docs"
-Cohesion: 0.03
-Nodes (103): AccountError Refusal Codes (USERNAME_INVALID, EMAIL_TAKEN...), Single-use Account Tokens (token_service.py), Lookup Reads an Address First (get_user_by_username_or_email), Address Probe, Address Probe CORS (Access-Control-Allow-Origin *), Address Check as an Image (address-probe.png), AES-256-GCM STREAM Chunks, age Encryption via pyrage (X25519) (+95 more)
-
-### Community 310 - "Test Runner Architecture"
-Cohesion: 0.12
-Nodes (24): Transaction hygiene disabled above one worker, Test Runner Architecture, apply_e2e_workers (E2E_WORKERS capped at half cores; one uvicorn per two clients), --assume-scoped experiment flag, check-orphans reachability check, _consolidate_backend.py (one pytest per backend category), nothing_left_to_run / consolidated_verdict (_common.py), .coverage_data/parts run directories (combine by directory) (+16 more)
-
-### Community 311 - "PAC Allocator (user guide)"
-Cohesion: 0.09
-Nodes (18): Base of the targets R, PAC calculation outcomes, Conversion spread s, PAC draft kept only in the open page, Exposures ideal vs actual, Liquidity sources (Broker cash, new contribution, external account), Operational plan (cash, exchanges, orders per Broker), PAC Allocator (user guide) (+10 more)
-
-### Community 312 - "FileUploader.svelte"
-Cohesion: 0.10
-Nodes (24): accept, BLOCKED_EXTENSIONS, clearAll(), clearFiles(), dispatch, _DispatchEvents, editedIndices, editFile() (+16 more)
-
-### Community 313 - "Admin Configuration Docs"
 Cohesion: 0.02
-Nodes (175): Configuration: Accounts and Asset Search, LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN, LIBREFOLIO_DEFAULT_LANGUAGE / CURRENCY / TIMEZONE, The Initial Administrator (LIBREFOLIO_ADMIN_EMAIL), 'Invalid account configuration' log (fail-safe), LIBREFOLIO_LOGIN_LIMIT, LIBREFOLIO_MAX_USERS, LIBREFOLIO_PUBLIC_URL (+167 more)
+Nodes (75): circularPreview, close(), confirmSelection(), dispatch, _DispatchEvents, existingFiles, filterImages, handleRowDoubleClick() (+67 more)
 
-### Community 314 - "password_policy.py"
-Cohesion: 0.20
-Nodes (7): failed_rules(), _has_category(), _is_symbol(), password_rules_public(), PasswordRule, _rules(), rules_with_minimum_length()
+### Community 301 - "Data Flow: Sync Pipeline"
+Cohesion: 0.05
+Nodes (64): Bulk current reads in a refresh, AssetSourceManager.bulk_refresh_prices(), _count_actual_price_changes(), Provider days set aside (_sign_issue, currency mismatch), Data Flow: Sync Pipeline, Dates on the exchange's own day, _exchange_zone(), FETCH phase (_fetch_refresh_items) (+56 more)
 
-### Community 315 - "IdleMonitor"
-Cohesion: 0.10
-Nodes (3): IdleMonitor, FlySuspender, SuspendError
+### Community 302 - "Step 4: Review (last check before saving)"
+Cohesion: 0.08
+Nodes (27): Month with no account file → After the gap correction, Danske Bank — Align with the bank, gap_fix corrections (Deposit/Withdrawal + Adjustments, ticked by default), Align-with-the-bank limits (invisible securities, no going back, FX near euro…), Starting point (day before first securities export day), Align with the bank (cash and shares vs bank statement), How the set is read (Read as, Remove from the set, partial tick blocks Parse), Duplicates step (file priority, Keep, Compare, Total/Partial overlap) (+19 more)
 
-### Community 316 - "series_export.py"
+### Community 303 - "Compound Growth benchmark"
+Cohesion: 0.06
+Nodes (44): Index & Benchmark (doc page), INDEX asset type (read-only benchmark), Index weighting methods (market-cap, price, equal), is_benchmark flag (comparison benchmark), Synthetic Benchmarks (linear, compound, sine), Technical Analysis (doc page), Fast vs Slow filter intuition (time constant τ), Technical Indicators (doc page) (+36 more)
+
+### Community 305 - "ProfileDetails.svelte"
+Cohesion: 0.09
+Nodes (19): {groups, texts, staleTexts = {}, isin, ticker, otherIdentifiers = [], softIdentifiers = [], onhistory}, identifiers, left, Props, right, DetailGroup, isWebAddress(), Icon (+11 more)
+
+### Community 306 - "info.py"
+Cohesion: 0.04
+Nodes (37): get_backend_deps(), get_deployment_mode(), get_display_name(), get_frontend_deps(), get_system_info(), parse_pipfile(), signed_in_user(), get_readiness() (+29 more)
+
+### Community 307 - "TXReadItem"
+Cohesion: 0.04
+Nodes (71): switchViewToEdit(), readContextParent(), WorkspaceIntent, deleteIntent(), deletePlan(), DeletePlanEntry, LinkSelection, txRowRef() (+63 more)
+
+### Community 308 - "Scheduled Investment Provider (scheduled_investment)"
+Cohesion: 0.25
+Nodes (15): AssetEvent table (provider vs manual events), Accrual golden test (test_synthetic_yield.py), _accrual_days() accrual walk, Auto-generated INTEREST events (generate_interest), calculate_day_count_fraction() / calculate_simple_interest(), compound_growth() (financial_math/interest.py), Scheduled Investment Provider (scheduled_investment), FAInterestRatePeriod (+7 more)
+
+### Community 309 - "Secure Backups (.lfbk) (security page)"
+Cohesion: 0.09
+Nodes (34): backup_cli _safe() terminal-safe printing, Control totals comparison of the restore copy, ControlTotals.from_json(), Restoring a Backup (developer page), jobs.out_of_space() full-disk detection (507), Restore outcome ticket (one-time, SHA-256 kept, X-Restore-Ticket header), POST /backup/restore/restart (SIGTERM to root process), Restore in two moves: check then confirm (applied at next start) (+26 more)
+
+### Community 310 - "table/types.ts"
+Cohesion: 0.03
+Nodes (66): Props, rowsToCopy, sortedData, amountInvalid, {cellContent}, {column, sortDir, hasFilter, enableSorting, enableColumnFilters, enableColumnResize, resizing, columnFilters, data, boundaryData, openFilterColumnId = $bindable(), toggleSort, applyColumnFilter, startResize}, EMPTY_CURRENCY_MIN_MAX, filterBtn (+58 more)
+
+### Community 311 - "Portfolio rebalancer"
+Cohesion: 0.09
+Nodes (36): Hide amounts masking on the growth chart, Privacy mode (Hide amounts), Rebalancer draft lives only in the open page, 🗂️ How a plan is laid out, Invest-only (buy-only) rebalancing, ⚠️ Limits to know {: #limits }, Rebalancer never places orders or writes data, PAC allocator (shared planner) (+28 more)
+
+### Community 312 - "v1/assets/profile.py"
+Cohesion: 0.05
+Nodes (30): ask_profile(), _authors(), _changes_page(), forget_profile(), profile_catalogue(), query_profile(), _read_outcome(), refresh_profile() (+22 more)
+
+### Community 313 - "Configuration: Accounts and Asset Search"
+Cohesion: 0.07
+Nodes (39): AssetSearchAutocomplete parallel provider search, server --workers auto: max(1, 2(n-1)) workers, Configuration: Accounts and Asset Search, LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN (and _FILE), Active providers (LIBREFOLIO_ASSET_PROVIDERS_ENABLED / FX_PROVIDERS_ENABLED / ENRICHERS_ENABLED), The Initial Administrator (LIBREFOLIO_ADMIN_EMAIL / USERNAME), Invalid account configuration log (registration closed, bare-path links; server keeps running), LIBREFOLIO_MAX_USERS: when the instance is full (+31 more)
+
+### Community 314 - "Button.svelte"
+Cohesion: 0.05
+Nodes (64): ariaExpanded, ariaLabel, chevron, classes, hasWord, hideClass, iconOnly, joined (+56 more)
+
+### Community 315 - "ContributionTable.svelte"
+Cohesion: 0.09
+Nodes (27): amountCell(), appliedKeys, assetIconSrc(), columns, DisplayRow, displayRows, figureCell(), handleTableSelectionChange() (+19 more)
+
+### Community 316 - "backup_asset_events"
 Cohesion: 0.11
-Nodes (10): backup_asset_events(), backup_asset_prices(), backup_fx_rates(), _build_filename(), BackupScope, _csv_cell(), slugify_for_filename(), stream_rows_as_csv() (+2 more)
+Nodes (10): backup_asset_events(), backup_asset_prices(), backup_fx_rates(), _build_filename(), BackupScope, _csv_cell(), slugify_for_filename(), stream_rows_as_json() (+2 more)
 
 ### Community 317 - "post_migration/__init__.py"
-Cohesion: 0.13
+Cohesion: 0.12
 Nodes (12): PostMigrationReport, _apply_one(), _apply_pending(), _backup(), _common_problems(), _exclusive_run(), _expected_counts(), _fk_violations() (+4 more)
 
-### Community 318 - "joblog.py"
-Cohesion: 0.17
-Nodes (7): append_entry(), build_current_price_entry(), build_history_sync_entry(), _log_path(), _mark_deferred(), read_entries(), _rotate_if_needed()
+### Community 318 - "hosting_panel/metrics.py"
+Cohesion: 0.12
+Nodes (13): collect_panel_metrics(), config_warnings(), _count(), database_size_mb(), _instant(), job_figures(), _measure(), _mib() (+5 more)
 
 ### Community 319 - "pdfViewerAssets.ts"
 Cohesion: 0.07
 Nodes (9): AssetProbe, FontFallback, FontFile, LOCAL_FONT_FILES, LOCAL_PDF_ENGINE, localFontFallback(), PdfViewerAssets, pdfViewerAssets() (+1 more)
 
 ### Community 320 - "aiExportClient.ts"
-Cohesion: 0.11
-Nodes (22): addMismatch(), AiExportClientError, AiExportContractMismatch, AiExportContractMismatchError, AiExportContractValue, AiExportHttpValidationResponse, AiExportNetworkError, AiExportProblemError (+14 more)
+Cohesion: 0.08
+Nodes (32): addMismatch(), AiExportClientError, AiExportContractMismatch, AiExportContractMismatchError, AiExportContractValue, AiExportHttpValidationResponse, AiExportNetworkError, AiExportProblemDetail (+24 more)
 
-### Community 321 - "Broker Access Control (RBAC)"
-Cohesion: 0.04
-Nodes (68): account_protection() hook for managed instance owner, Admin account deletion (DELETE /users/{id}, DEMOTE_FIRST), admin_setup link and POST /auth/setup (complete_admin_setup), admin_setup_status() for hosting panel (H-61), Administrator API (api/v1/users.py, require_admin), Broker Access Control (RBAC), BrokerAccessMixin (services/brokers/access.py), BrokerUserAccess table (user, broker, role) (+60 more)
+### Community 321 - "Assets & Pricing (database schema)"
+Cohesion: 0.32
+Nodes (4): Assets & Pricing (database schema), ASSET_EVENT table (DIVIDEND, INTEREST, PRICE_ADJUSTMENT, SPLIT, MATURITY_SETTLEMENT), ASSET table (assets: display_name unique, identifier columns, currency, quote_base_quantity), PRICE_HISTORY table (daily OHLCV, RealDecimal(24,12), nullable range)
 
-### Community 322 - "UI Atoms"
-Cohesion: 0.03
-Nodes (59): ASSET_CALENDAR_ROLLING_RETURN (Rolling Return mode), Axis scales (Auto / Include 0 / Custom), ChartSettingsModal preview chart, chartSettingsStore (overrides, scope defaults, STORAGE_VERSION 3 migration), chartSignalRendering.ts (signal rendering shared), comparisonSeries.ts (series for comparisons), fxDetailCalendar.ts (FX detail rolling return), Measure mode (MeasurePanel) (+51 more)
+### Community 322 - "File Upload & Media Components"
+Cohesion: 0.24
+Nodes (16): File Upload & Media Components, AssetPickerModal (Existing/URL/Upload), FileEditModal, FileGrid, FilesTable, FileUploader, IMAGE_PRESETS (imageCrop.ts: Avatar, Icon, asset-icon), ImageCropper (cropperjs v2) (+8 more)
 
-### Community 323 - "Live Prices (developer doc)"
-Cohesion: 0.03
-Nodes (88): Live Prices (developer doc), Activity tracker (getActivityTracker), apiClientRuneFree gate test, AssetDetailLive (one poll for summary and chart), cadence.ts constants (60 s list, 30 s detail, 2 min idle, 10 min backoff cap), Chart head merge (mergeChartPointsIncremental), fetchCurrentPrices(), get_current_prices_bulk() (+80 more)
+### Community 323 - "SearchSelect"
+Cohesion: 0.06
+Nodes (40): assetPicker.ts (applyFilters, pickerRows, assetSearchText, assetSelectOrder, dropdownPlacement), AssetPickerPanel (portfolio asset picker), AssetPickerPanel mode=multi (room, Select visible), AssetPickerPanel page, PickerVerdict verdicts (ineligible, warning), SelectPopover.svelte (closes on completed outside click), AssetPickerPanel mode=single (SearchSelect drop-in), AssetSelect (guided import and Merge assets) (+32 more)
 
-### Community 324 - "Frontend Pages (doc)"
-Cohesion: 0.04
-Nodes (79): ChainStep {from, to, provider}, compute_chain_rate() alphabetical normalization (backend), Currency graph (graphology MultiDirectedGraph), currencyGraph.ts (graph build + DFS), currencyGraphStore.ts (session-cached graph), DFS with backtracking (findAllPaths, maxDepth 4), FX Conversion Chain Pathfinding Algorithm (doc), FxPairAddModal.svelte routes save (+71 more)
+### Community 324 - "brokerStore (include_inaccessible, canEditBroker)"
+Cohesion: 0.40
+Nodes (4): createEntityStore (merge, invalidate, markStale), assetStore, Broker icon hydration (ensureBrokerIconFieldsLoaded), brokerStore (include_inaccessible, canEditBroker)
 
 ### Community 325 - "Desktop Gallery"
-Cohesion: 0.08
-Nodes (25): Desktop Gallery, AI Export dialog screenshot, Authentication screens (login, register with strength meter, update available), Connection security indicator (sidebar), Dashboard screens (KPI, growth, allocation, positions, FIFO lots, privacy mode, data-quality banner), FIFO Lots Analysis (WAC chart, custody Gantt, unified lots table), Files & media screens (static, backups, storage bar, BRIM, preview, image editor), FX screens (list, add pair routes/chain, provider config, sync, detail, CSV import) (+17 more)
+Cohesion: 0.11
+Nodes (20): Desktop Gallery, AI Export dialog screenshot, Authentication screens (login, register with strength meter, update available), Brokers screens (list, detail, edit, sharing half-donut, positions, info tab), Connection security indicator screenshots (with admin security warnings), Dashboard screens (KPI, growth, allocation, positions, FIFO lots, privacy mode, data-quality banner), FIFO Lots Analysis screens (WAC vs price, custody timeline, unified table), Files & media screens (static resources, backups, space used, BRIM reports, preview, image editor, uploader) (+12 more)
 
 ### Community 326 - "container_registry.py"
-Cohesion: 0.12
-Nodes (12): get_container_image_status(), ContainerImageStatusResponse, _BearerChallenge, _manifest_result(), _parse_auth_params(), _parse_bearer_challenge(), probe_container_image(), _probe_with_client() (+4 more)
+Cohesion: 0.04
+Nodes (22): get_container_image_status(), client_log_level(), ContainerImageStatusResponse, client_address(), rate_limit_address(), _report_unusable(), _BearerChallenge, _manifest_result() (+14 more)
 
-### Community 327 - "getStorageKey"
-Cohesion: 0.17
-Nodes (16): endResize(), fitDrawnWidth(), getStorageKey(), handlePageSizeChange(), handleResize(), reorderColumns(), resetColumnLayout(), resetColumns() (+8 more)
+### Community 327 - "fx/runtime.py"
+Cohesion: 0.05
+Nodes (27): PluginCallCounter, FXCallLimitError, _admit_fx_call_checks(), call_fx_provider(), configured_fx_provider(), _count_fx_call(), settings_cache_part(), _note_provider_failure() (+19 more)
 
-### Community 328 - "WhatsNewModal.svelte"
+### Community 328 - "schemaMapper.ts"
 Cohesion: 0.13
-Nodes (9): CHANGELOG_REMOTE_URL, LocalizedChangelog, localizedChangelog, chapters, loaded, localized, release, since (+1 more)
+Nodes (15): asFiniteNumber(), asString(), JsonObjectSchema, JsonSchemaProperty, mapPropertyType(), mapSignalParamsSchema(), readAffectedOutputs(), readProperties() (+7 more)
 
 ### Community 329 - "PluginSettingsTab.svelte"
+Cohesion: 0.07
+Nodes (32): entryMatches(), FAMILY_ICONS, FAMILY_TITLE_KEYS, filterByMenu(), groupByFamily(), groupFormId(), MENU_ICONS, MENU_TITLE_KEYS (+24 more)
+
+### Community 330 - "Danske Bank Importer"
 Cohesion: 0.08
-Nodes (24): fetchPluginEntry(), fetchPluginSettings(), PluginSettingsEntry, SettingsFamily, FAMILY_ICONS, FAMILY_TITLE_KEYS, FamilyGroup, groupByFamily() (+16 more)
+Nodes (39): core.assign pairing (twins, name prefix, ambiguity), CA pairing key (fact kind, amount to the cent, value date, currency), Danske — Charges, demergers and notices, danske_trade_charges_included todo (split_hint trade_charges), Danske commission split (_trade_split), _SILENT_EXCLUSIONS (reservation) and _REPORTED_EXCLUSIONS (status), Finnish notices (excluded_<reason>, deferred_rows, proof_discarded, deposit_assumed), Linked FEE via _create_linked_charge (parent_ref) (+31 more)
 
-### Community 330 - "responseContracts.ts"
+### Community 331 - "autoincrement.py"
+Cohesion: 0.17
+Nodes (8): _Anomaly, _autoincrement_sql(), AutoincrementFix, _index_sqls(), _normalised(), _table_sql(), PostMigrationError, Post-migration fixes subsystem
+
+### Community 332 - "BRIM — Broker Report Import Module (supported brokers)"
+Cohesion: 0.05
+Nodes (43): Deblock BRIM provider (broker_deblock), Crédit Agricole — Export from the bank (account + securities movements), Export in blocks when the bank truncates results, Account file without balances → add starting Deposit by hand, Crédit Agricole importer (securities + account report set), Left-out reasons (no counterpart, ambiguous, not settled, replaced…), Matching securities ↔ cash panel (pairs, standalone rows, excluded), Matured bond (TITOLI SCADUTI) → Sell at par + Interest above par (+35 more)
+
+### Community 333 - "ExactDecimalInput.svelte"
 Cohesion: 0.13
-Nodes (13): AiExportAnalysisId, AI_EXPORT_RESPONSE_CONTRACTS, AiExportResponseContractSection, AiExportResponseContractTemplate, drawdownContext, evidence, externalContext, facts (+5 more)
+Nodes (21): acceleratedArrowStep(), arrowHold, ceilDiv(), compareExact(), editable, exactDecimal(), ExactDecimalValidity, exponentRefused (+13 more)
 
-### Community 331 - "AssetPeriodContribution"
-Cohesion: 0.14
-Nodes (8): AssetPeriodContribution, compute_nav_weights(), eligible_positions(), _loader(), _build(), _price_loader(), period_contributor_asset_count(), period_position_leg_count()
+### Community 334 - "response_validation.py"
+Cohesion: 0.08
+Nodes (6): install_response_validation_handler(), _without_content(), _http_exception(), install_server_error_handler(), error_body(), request_id_of()
 
-### Community 332 - "Import Wizard (how-to guide)"
-Cohesion: 0.05
-Nodes (58): BRIM Providers List page, Interactive Brokers plugin (broker_ibkr), Avanza importer (beta), Bitvavo importer (beta), BUX importer (beta), Coinbase importer (Transaction History CSV), CoinTracking importer (beta), Crypto.com importer (beta) (+50 more)
+### Community 335 - "GlobalSettingsTab.svelte"
+Cohesion: 0.04
+Nodes (39): baseCategories, {canEdit = false}, Category, CATEGORY_LABEL_OVERRIDES, changedKeys, editedValues, emailLinksReady, error (+31 more)
 
-### Community 333 - "AI Export Runtime Service and Snapshot Platform"
-Cohesion: 0.10
-Nodes (20): Broker sharing tiers (Owner / Editor / Viewer), AI Export Runtime Service and Snapshot Platform, GET /ai-export/catalog, POST /ai-export/snapshot, AiExportSnapshotService (runtime_service.py), Broker scope derived from BrokerUserAccess (broker_access_denied), Request-scoped BuildContext memoization, Component/Dataset/Analysis registries (67 / 40 / 11), Composer (compose_dataset / compose_analysis) (+12 more)
+### Community 336 - "RBIProvider"
+Cohesion: 0.08
+Nodes (5): _columns(), _parse_form(), _positive(), RBIProvider, _table_observations()
 
-### Community 334 - "server_errors.py"
-Cohesion: 0.18
-Nodes (3): _http_exception(), install_server_error_handler(), error_body()
+### Community 337 - "The Planner Pipeline"
+Cohesion: 0.04
+Nodes (43): Planner Inputs and Outputs, Copied / Manual / Modified facts; refreshCopiedFacts before Calculate, Maximum acceptable cost table: declared frontend exception (@financial-math-exception), PacPlannerRequest / RebalancerPlannerRequest (strict, decimal strings), PlannerPlanSolution (decimal_verified), result_state union: needs_input/invalid/unsupported/ready_incumbent/ready_no_op/ready_infeasible/ready_no_incumbent, stop_reason completed / time_limit / node_limit, Planner Edge Cases, Tests and Extension Points (+35 more)
 
-### Community 335 - "Intesa Sanpaolo Import Guide"
-Cohesion: 0.22
-Nodes (12): BRIMNotice, DEGIRO plugin (broker_degiro), DEGIRO _detect_language, Amounts kept in Valuta currency, no conversion, Intesa Sanpaolo Import Guide, Import warnings in Italian, Intesa movements list export (CSV/XLSX), Intesa Operazione to transaction type mapping (Cedole->Interest, Dividend, Commission->Fee, Ritenut/Imposta/Bollo->Tax) (+4 more)
+### Community 338 - "SARBProvider"
+Cohesion: 0.08
+Nodes (4): _NotAsked, SARBProvider, fetch(), _SeriesFailed
 
-### Community 336 - "whatsNewStore.svelte.ts"
-Cohesion: 0.22
-Nodes (9): ChangelogChapter, changelogChapters, DisplayedChapter, WhatsNew, whatsNewChapters(), authState, chapters(), dismissed (+1 more)
-
-### Community 337 - "App & UI State (doc)"
-Cohesion: 0.05
-Nodes (68): designerLabImports.gate.test.ts, catalogIcuLocale.test.ts, ./dev.py i18n CLI (where/add/move/split/absorb/audit), Internationalization i18n (developer doc), English fallback vs strict check, Figure formatters (formatPercent, formatFixed, formatExactDecimal, formatPrice), Generated i18n catalogue (lib/i18n/{lang}.json), i18n audit three-verdict classifier (i18n_usage.py) (+60 more)
-
-### Community 338 - "Interactive Chart (asset)"
+### Community 339 - "AssetMergeModal.svelte"
 Cohesion: 0.09
-Nodes (25): Assets screens (list, chart, rolling return, signals, measures, classification, editor, create, type picker), Hurt table: Bad day (CVaR 95%), Bad month, Worst fall, Below peak now, Rise to peak, Interactive Chart (asset), Aesthetics: area fill, baseline colors, grid, stale gradient, Y-axis scale, Convert to another currency (dashed native line; missing-rate banner), Date range selector shared across Dashboard/broker/asset/FX in tab, Prices vs Rolling Return primary modes, Rolling return R(d)=P(d)/P(d-N)-1 over calendar days (+17 more)
+Nodes (20): confirmMerge(), conflicts, errorMessage, extractError(), hasTargets, IDENTIFIER_FIELDS, identifiersAdded, loadPreview() (+12 more)
 
-### Community 340 - "collect_panel_metrics"
-Cohesion: 0.10
-Nodes (12): collect_panel_metrics(), config_warnings(), _count(), database_size_mb(), _instant(), job_figures(), _measure(), _mib() (+4 more)
+### Community 340 - "_workbook.py"
+Cohesion: 0.06
+Nodes (21): _is_decimal_token(), _outside_period(), _pair_transfers(), _parse_xtb_comment_quantity_price(), _parse_xtb_number(), _plain(), _Row, _Source (+13 more)
 
 ### Community 341 - "aiExportClipboard.ts"
+Cohesion: 0.08
+Nodes (31): AiExportAssetContext, AiExportBrokerContext, AiExportChoiceUnavailableError, AiExportClipboardRefusal, AiExportClipboardUnavailableError, AiExportClipboardWriter, AiExportFxContext, AiExportPortfolioContext (+23 more)
+
+### Community 342 - "Phase 07 Part 3: API Consolidation + Transfer Semantics + Currency Simplification"
+Cohesion: 0.05
+Nodes (48): normalize_currency(), Problem: assets wipe handlers used non-existent e.code attribute, BlockG coverage push (57% -> 87.06%), Residual e.code in bulk_upsert_events (EVENT_CURRENCY_MISMATCH -> 400), e.code vs AssetSourceError.error_code AttributeError -> HTTP 500, market_data_summary / wipe_market_data handlers, Problem: normalize_currency accepted unknown garbage codes (babel echo), babel get_currency_symbol echoes unknown input (+40 more)
+
+### Community 343 - "TXReadItem"
 Cohesion: 0.10
-Nodes (27): AiExportSnapshotRequestInput, AiExportSnapshotTransport, AiExportAssetContext, AiExportBrokerContext, AiExportChoiceUnavailableError, AiExportClipboardUnavailableError, AiExportClipboardWriter, AiExportFxContext (+19 more)
+Nodes (6): query_transactions(), TXQueryParams, TXReadItem, validate_tags_list(), charges_of_condition(), without_parent_condition()
 
-### Community 342 - "Backups: Moving and Troubleshooting"
-Cohesion: 0.27
-Nodes (10): Backups: Moving and Troubleshooting, After a restore (user reset, reactivate, new links, re-enter plugin secrets, email variables), Bring your LibreFolio home (move between installations), Check refusal codes (revision_unknown, checksum_mismatch, database_damaged, database_foreign_objects, not_a_backup, no_space, wrong_password…), The restore does not go through (restore_state_unreadable, server_running, other_data_directory, first_start_failed, swap_failed…), Making or opening a sealed backup errors (sealed_no_identity, sealed_tar_invalid…), Making a secure backup: password_required, password_too_weak, password_mismatch, password_unreadable, What Settings › Administration › Backup says (backup_too_large, unpacked_too_large, backup_no_space, stage_failed…) (+2 more)
-
-### Community 344 - "userLimit.svelte.ts"
-Cohesion: 0.25
-Nodes (8): exceeded, stopFollowing, userLimit, isUserLimitError(), listeners, USER_LIMIT_CODE, USER_LIMIT_STATUS, userLimitState
+### Community 344 - "BNRProvider"
+Cohesion: 0.08
+Nodes (4): BNRProvider, _cubes(), _local(), _rate()
 
 ### Community 345 - "smtp.py"
 Cohesion: 0.12
 Nodes (7): _classify(), deliver(), _server_words(), SmtpDeliveryError, SmtpErrorCode, SmtpServer, _timed_out()
 
-### Community 348 - "DataTable column resize did not follow the pointer"
-Cohesion: 0.27
-Nodes (8): DataTable column resize did not follow the pointer, columnMinWidth() (resized width also kept as min-width), E2E layout/datatable-resize.spec.ts (front-utility datatable-resize), Drag started from configured width, not drawn width, fitDrawnWidth() (drawn width follows the pointer via secant steps), Resize handle listened to mousedown only, Pointer Events with pointer capture and touch-action none, DataTable.svelte column resize handle no-op
+### Community 346 - "store.py"
+Cohesion: 0.05
+Nodes (40): AssetProfileUpdate, AssetProfileResource, load_asset_profile(), _load(), _confirmed_day(), freshness_of(), holding_now(), voice_freshness() (+32 more)
 
-### Community 349 - "ConnectionSecurityIndicator.svelte"
+### Community 347 - "sync_claims.py"
+Cohesion: 0.12
+Nodes (10): sync_rates(), FXSyncPairRequest, claim_free_pairs(), claim_pairs(), FxSyncBusy, _keys(), reset_for_tests(), One sync per pair at a time (sync_claims, 409 fx_sync_in_progress) (+2 more)
+
+### Community 348 - "orphan_pair_halves.py"
+Cohesion: 0.16
+Nodes (5): _gives(), _Half, OrphanPairHalfFix, _orphans(), _signed()
+
+### Community 349 - "NBPProvider"
 Cohesion: 0.09
-Nodes (23): attention, attentionText, checksState, closeDetails(), closeFromReason(), {collapsed = false, onExpand = () => {}}, detailsOpen, focusInDetails (+15 more)
+Nodes (4): NBPProvider, _observations(), _positive(), _tables()
 
 ### Community 350 - "pluginSettingsApi.ts"
-Cohesion: 0.14
-Nodes (24): entryOf(), FAMILIES, fieldOf(), numberOrNull(), oneOf(), optionOf(), plainOrNull(), PluginSettingWriteItem (+16 more)
+Cohesion: 0.11
+Nodes (33): CallUsage, CallWindow, countOrNull(), descriptionOf(), entryOf(), FAMILIES, fieldOf(), limitsLast() (+25 more)
 
-### Community 351 - "Beta testing 2026-08-05 — tester report and taxonomy"
-Cohesion: 0.05
-Nodes (32): effective_share(), Decision: Crédit Agricole securities-only BRIM cash-neutral model (superseded), BRIMSetRequiredError, Crédit Agricole 2.0.0 report-set plugin, Succession causali GIRO ALTRO DOSSIER / VERS.TITOLI as BUY, Unrealized breakdown: asset effect vs FX effect (D11), Decision: import row split legs always sum to the row (B5-lite), splitRowCharges.ts (charges plus remainder, fixed point) (+24 more)
+### Community 351 - "ref_zod"
+Cohesion: 0.04
+Nodes (53): AssetDetail, AssetInfo, FlattenZodUnions, ProviderAssignment, ProviderAssignmentFlat, Scalar, Broker, BrokerInfo (+45 more)
 
-### Community 352 - "AI Export technical scope stays complete while detail owns public density"
-Cohesion: 0.20
-Nodes (9): Deduplicate technical universe per asset_id (not the books), asset.drawdown_recovery suspended until Risk drawdown episodes, Empty temporal-row omission (presentation only), fx.rate_ohlc warm-up coupling (FX probes blocked), Inter-bucket return anchors (previous non-empty close), Observation-only annotations (epsilon 1e-12, carry-forward excluded), 20k/60k prompt-size warning, no automatic cap or downgrade, Separate technical (native price) and financial (target-currency) series (+1 more)
+### Community 352 - "FxRateResolver"
+Cohesion: 0.03
+Nodes (56): Layer Rules (financial_math), Adding a Calculation procedure, FxRateResolver, Financial Math Package Map, lots/ sub-package, at_cost_until, CURRENT_PRICE_ASSUMED_AT_COST warning, Estimated-at-Cost Fallback (doc) (+48 more)
 
-### Community 353 - "Problem: editing an asset event deleted and re-inserted it"
-Cohesion: 0.22
-Nodes (8): Problem: editing an asset event deleted and re-inserted it, transactions.asset_event_id ON DELETE RESTRICT, Edit as delete + insert keyed on (date, type, provider), EVENT_NOT_EDITABLE / EVENT_KEY_CONFLICT 400 codes, importMatchKeys date+type; value alias for amount, FAAssetEventPoint.normalize_type() and event_types post-migration repair, _upsert_asset_events (in-place edit, duplicate merge), Transaction.asset_event_id ON DELETE RESTRICT (AM-006)
+### Community 353 - "createRowTouch"
+Cohesion: 0.35
+Nodes (10): createRowTouch(), dropClick(), end(), move(), opening(), start(), startDroppingClicks(), stopDroppingClicks() (+2 more)
 
-### Community 354 - "Asset Events"
-Cohesion: 0.12
-Nodes (28): Cache Registry & Admin Endpoints, Cache admin endpoints (/settings/cache/*), get_ttl_cache(), NamedCache, Registered named caches (search_queries, asset_*_fetch, portfolio_*, fx_*), theine (W-TinyLFU TTL cache), Core asset caches and asset_cache_key(), Dates on the exchange's own day (Yahoo Z-33) (+20 more)
+### Community 354 - "AllocationTable.svelte"
+Cohesion: 0.11
+Nodes (23): assetLabel(), RowLabel, share(), assetOf(), columns, expanded, hint, html() (+15 more)
 
-### Community 355 - "Asset Search & Link-Finder developer page"
-Cohesion: 0.08
-Nodes (45): AssetSourceError codes (INVALID_IDENTIFIER_TYPE, NOT_AVAILABLE, NO_DATA, FETCH_ERROR), Raw exchange closes with auto_adjust=False (Z-35), Core asset-source caches (current value 120s, history 15min, search 15min; get_ttl_cache), Yahoo currency lookup cache (_fetch_currency, 24h, answers only), Yahoo Finance Provider (yfinance) developer page, Dating on the exchange's own day (Z-33, _normalize_yahoo_date, _exchange_zone), Fund data extras (_read_fund_extras: sector weightings, TER, issuer), GBp minor-unit handling of London lines (Z-32) (+37 more)
+### Community 355 - "Asset Search & Link-Finder (developer page)"
+Cohesion: 0.16
+Nodes (20): Interactive search stack (on-site -> web_link_finder -> resolve_url), Borsa Italiana provider, borsa-italiana-scraping library, Borsa resolve_url (fund detail + scheda pages), Search via cerca() with IT/EN rows, Borsa Italiana Provider (borsa_italiana), Mutual funds NAV by internal codice_fondo, Market routing (mic / platform from the site's own link) (+12 more)
 
-### Community 356 - "Risk Engine (developer doc)"
-Cohesion: 0.15
-Nodes (24): Risk Engine (developer doc), Risk analysis eligibility verdicts, Risk bounded_range() range-first (R13-SEC8-1b), Shared data-quality thresholds (RISK_MIN_OBSERVATIONS, STALE_PRICE_THRESHOLD_DAYS), Drawdown episode (drawdown_episodes, required_recovery_return), load_scope_inputs() scope access, holdings, weights, Market calendar carry rule (is_market_closed_repeat), Observation gate (available_observations, min_observations) (+16 more)
-
-### Community 358 - "Unique test identifiers convention"
-Cohesion: 0.22
-Nodes (7): Cross-process identifier collision (counter restarts per process), E2E stable credentials exception (TEST_USER/TEST_ADMIN, populate_mock_data), Natural-key UNIQUE constraint (fx_rates date/base/quote), PID/worker-index suffix strengthening option (not done), Test isolation classes (pure/read/write-scoped/write-global), unique_id() (ms timestamp + process-global counter, no UUID4), Daily point policy (one FX record per day)
-
-### Community 360 - "Cooldowns"
+### Community 356 - "CachePanel.svelte"
 Cohesion: 0.13
-Nodes (4): _check_bounds(), Cooldowns, CooldownState, _Pause
+Nodes (13): caches, CacheStatusEntry, {canEdit = false}, clearing, confirmClear(), confirmTarget, loading, loadStatus() (+5 more)
+
+### Community 357 - "periodChanges.ts"
+Cohesion: 0.11
+Nodes (22): deltasOf(), fetchAssetPeriodChanges(), fetchFxPeriodChanges(), inBatches(), isoDayNumber(), PeriodChangeRow, PeriodChangesLedger, PeriodChangesTicket (+14 more)
+
+### Community 358 - "ledger_totals.py"
+Cohesion: 0.16
+Nodes (8): _as_amount(), _as_currency(), _as_id(), _canonical(), _canonical_text(), control_totals(), _LedgerAccumulator, position_quantities()
+
+### Community 359 - "bulkDisplay.ts"
+Cohesion: 0.06
+Nodes (44): ChargeLinkRow, chargeParentFields(), parentNeedsRef(), AUTO_COST_REFUSALS, buildBulkOperationIndex(), BulkBatchResult, BulkDisplayRow, BulkIssue (+36 more)
+
+### Community 360 - "timeSeriesAggregation.ts"
+Cohesion: 0.05
+Nodes (62): Props, LineDataPoint, Props, chartResolution, COARSENESS, {
+        data = [],
+        height = '80px',
+        lineColor = PRICE_SERIES.line.light,
+        areaFill = true,
+        viewMode = 'absolute',
+        showMiniAxis = true,
+        colorByBaseline,
+        baselineValue,
+        showGridLines,
+        showGradient = false,
+        lineShape,
+        overlaySignals = [],
+        axisScale,
+        secondaryAxisScales = {},
+        sampledResolution = 'daily',
+    }, effectiveColorByBaseline, Props (+54 more)
 
 ### Community 361 - "apiErrorConsole.ts"
 Cohesion: 0.17
 Nodes (20): ApiConsoleLevel, ApiFailureSummary, apiFailureSummary(), header(), issueOf(), Loose, loose(), matching() (+12 more)
 
-### Community 362 - "backupJob.svelte.ts"
-Cohesion: 0.11
-Nodes (15): backupBusyJob(), getInstanceBackupJob(), InstanceBackupJob, startInstanceBackup(), BACKUP_ADOPTED_STORAGE_KEY, BACKUP_JOB_STORAGE_KEY, BackupFailure, BackupJobApi (+7 more)
+### Community 362 - "pages.py"
+Cohesion: 0.13
+Nodes (8): _asset_enrichers(), read_assets_bulk(), AssetEnricherRow, _all_page_urls(), _binding(), _page_url(), page_urls(), _public_url()
 
-### Community 363 - "AI Export drafts use short-lived session memory"
-Cohesion: 0.32
-Nodes (7): AI Export E2E split: panel / catalog / memory / contract, aiExportMemory.ts (TTL session memory), Client-session reset boundary on logout/login (clientSession.ts), Context keys portfolio / broker:{id} / asset:{id} / fx:{slug}, Context-bound preparation (epoch, operation id, stale-result guards), Ten-minute sliding TTL in tab-scoped sessionStorage, AiExportMenu.svelte shared component
+### Community 363 - "backupApi.ts"
+Cohesion: 0.05
+Nodes (46): backupErrorLimitMb(), cancelPendingRestore(), CleanupSettings, confirmRestore(), deleteRestoreCheck(), ENVELOPE_MAGIC, getCleanupSettings(), getRestoreCheck() (+38 more)
 
-### Community 364 - "cspNotice.ts"
-Cohesion: 0.11
-Nodes (18): CHECK_GUIDES, CHECK_HELP, checkGuidePath(), CheckHelp, checkHelp(), CSP_BLOCKED_STORAGE_KEY, CSP_GUIDE_PATH, CspNoticeOptions (+10 more)
+### Community 364 - "brim_parse_pool.py"
+Cohesion: 0.03
+Nodes (20): check_file_plugin(), delete_file(), get_brim_file_preview(), list_files(), upload_file(), get_brim_file_with_access(), _parse_failed_detail(), parse_file() (+12 more)
 
-### Community 365 - "AI export prompt catalog (superseded single-purpose frontend catalog)"
-Cohesion: 0.29
-Nodes (7): userNotesDraft vs effective userNotes (hidden notes never exported), asset_snapshot / asset_classify single-asset export (Signals panel header), Synthetic Data Snapshot entry (data_only vs full_prompt), identifiers Record replaces symbol (name over ticker), PROMPT_CONCISE_RESPONSE and PROMPT_ASSET_NAMING, PromptId catalog: snapshot, pac_planning, rebalancing, market_trend, income_review, describe_portfolio, renderPrompt(data, promptId) generic renderer
-
-### Community 366 - "updateCheck.ts"
-Cohesion: 0.15
-Nodes (22): CHECK_INTERVAL_MS, CheckFailure, checkForUpdates(), compareVersions(), dismissVersion(), ImageProbe, ImageProbeResult, isImagePublished() (+14 more)
+### Community 366 - "Security tab: configuration findings (errors, warnings, information)"
+Cohesion: 0.09
+Nodes (30): What Settings > Administration > Backup says (restore card and restart window messages), LIBREFOLIO_BACKUP_MAX_UPLOAD_MB / LIBREFOLIO_BACKUP_MAX_RESTORE_MB restore limits, Who starts LibreFolio again (Docker restart: unless-stopped, systemd Restart=always; not on-failure), dev.py server (start, --port, --force, shutdown budget), Failed sign-ins limit (10 per identifier+address, 50 per address, 15 min, in memory), LIBREFOLIO_LOGIN_LIMIT=off (test instances only; accounts.login_limit check), Untrusted-proxy warning (limits per client address skip local proxy), platform.client_address check (untrusted proxy) (+22 more)
 
 ### Community 367 - "createOnboardingController"
-Cohesion: 0.23
+Cohesion: 0.18
 Nodes (22): createOnboardingController(), captureRequest(), clearReplay(), completeWelcome(), findFlow(), findStep(), handleExternalReplayChange(), hasReplay() (+14 more)
 
-### Community 368 - "Backend-owned versioned AI snapshots with frontend-owned safe prompt and clipboard boundary"
-Cohesion: 0.29
-Nodes (7): AiExportSnapshotService (runtime_service.py), Explicit broker universe fields (accessible/scoped/position/contributor counts), Transport-only clipboard fallback (ClipboardItem → writeText/execCommand), Composer (composer.py, required/optional datasets), Fail-closed catalog compatibility handshake (compatibility.ts), Standalone MCP-ready snapshot service, Safe rendering boundary (JSON-safe YAML in dynamic Markdown fences)
-
-### Community 369 - "DataTable pruned the saved preferences of columns absent for a moment"
-Cohesion: 0.36
-Nodes (7): DataTable pruned the saved preferences of columns absent for a moment, DataTable.test.ts ran without localStorage (why pruning stayed hidden), reorderKeepingAbsent(previousOrder, newOrder, columnIds), resetColumnLayout(), withNewColumns(order, columnIds), X-R53: Δ period columns (delta_1W…delta_5Y) arrive after backend lists periods, Y-27 fix: keep preferences of absent columns, filter only when drawing
-
-### Community 370 - "AI Export news-driver analysis separates movement evidence from causality"
-Cohesion: 0.29
-Nodes (6): Causal link labels supported/plausible/inferred/speculative/unexplained, portfolio.market_events_review (removed in V3 catalog), Deterministic movement inventory fallback without web access, portfolio/broker.performance_market_drivers analysis, Source priority: issuer filings, exchange/regulator, central banks, financial press, V1 catalog: 8 public datasets, 11 analyses, 67 components, 40 internal datasets
-
-### Community 371 - "Assets (user guide)"
-Cohesion: 0.12
-Nodes (17): Assets (user guide), Abs / % / Rolling Return card views, Grid view / Table view toggle, Market Data Scheduler (background price refresh), Merge with... (fold duplicate asset), Appearance (Baseline Colors, Area Fill, Grid Lines, Stale Gradient), Y-axis ranges per axis (Auto, Include 0, Custom), Chart Settings (user guide) (+9 more)
-
-### Community 372 - "PriceRefreshTracker"
+### Community 368 - "catalogue.py"
 Cohesion: 0.10
-Nodes (3): price_refresh_progress(), PriceRefreshProgress, PriceRefreshTracker
+Nodes (25): FAProfileVoice, ProfileGroup, ProfileMapKeys, ProfilePeriod, ProfileShape, ProfileSign, ProfileTopic, check_decimal_exponent() (+17 more)
 
-### Community 373 - "CellDateRange.svelte"
-Cohesion: 0.11
-Nodes (18): portal(), anchorEl, daysToYMD(), gracePopoverStyle, handleDateChange(), handleGraceDaysBlur(), handleYMDBlur(), localD (+10 more)
+### Community 369 - "Rewards, FIFO & Lots Docs"
+Cohesion: 0.02
+Nodes (140): LotsAnalysisService._allocate_asset_income (pre-v4), asset_orphan_income (ASSET_INCOME_NO_ELIGIBLE_LOTS, DEGRADED), Asset Orphan vs Portfolio-Level Cost/Income, Asset orphan cost/income (asset-linked, no eligible lot), Portfolio/broker-level assetless cost, D-1 Income Eligibility Window, Transfer asymmetry: in-transit quantity counts at origin only, Deterministic Cost-Matching Ladder (+132 more)
 
-### Community 374 - "applySearchResult"
+### Community 370 - "portfolio_income.py"
+Cohesion: 0.07
+Nodes (22): AggregatedIncomeRow, _build_aggregated_rows(), _build_dated_rows(), _build_portfolio_income_timeline(), _build_row(), _build_summary(), _conversion_status(), ConversionProvenance (+14 more)
+
+### Community 371 - "Create & Edit Assets (user guide)"
+Cohesion: 0.10
+Nodes (20): Edit several assets at once (bulk edit), Bulk edit Fields step (Leave as is default, modified chips, Icon/URL/Type/Units/Active/Benchmark), Only what changes is sent (assets already holding value left out), Summary step before → after; save all-or-nothing, Validate now dry run (block: Index does not accept transactions; warning: family change), Edit an asset, Change asset currency dialog (counts, CSV/JSON backup), Identifiers (one per type) and Other identifiers (extra codes for import recognition) (+12 more)
+
+### Community 373 - "pressable"
+Cohesion: 0.17
+Nodes (27): installTabListener(), pressable(), clearHover(), clearLeave(), describe(), endPress(), ensureTip(), handleEscape() (+19 more)
+
+### Community 375 - "instanceConfig.svelte.ts"
+Cohesion: 0.05
+Nodes (42): setApiConsoleLevel(), currentConfig, options, {password = '', showRules = true, valid = $bindable(false), rules: givenRules = null}, Props, ruleResults, rules, score (+34 more)
+
+### Community 376 - "FastAPI 0.141: five behaviours route-walking tests and error handlers must know"
+Cohesion: 0.15
+Nodes (16): FastAPI 0.141: five behaviours route-walking tests and error handlers must know, install_response_validation_handler(), install_validation_error_handler() drops input from 422, NoInputEchoRoute route class (plugin-settings and backup routers), Non-finite floats in a response become null (500 without response_model), Pinned stack fastapi 0.141.1 / starlette 1.6.0 / pydantic 2.13.5 (now 0.162.0, not re-measured), scope['route'] lacks the include prefix; use endpoint_path / scope['endpoint'], Every request float refuses infinity and NaN in its schema, field by field (+8 more)
+
+### Community 377 - "Freetrade importer (Beta, UK CSV)"
+Cohesion: 0.67
+Nodes (3): FREESHARE_ORDER → Reward (blocking todo when price empty), Freetrade importer (Beta, UK CSV), Stamp duty not a separate Tax: trade cash = Total Amount
+
+### Community 379 - "Asset Data Editor"
+Cohesion: 0.05
+Nodes (44): Other (asset type) doc, Tracking without price feed (No Provider + Data Editor, or CSS Scraper), OTHER asset type (catch-all), Asset Data Editor, CSV formula-injection apostrophe escape, Data Editor CSV import, Event save refusal rules, Data Editor Events tab (+36 more)
+
+### Community 380 - "Linked charge (Fee/Tax linked to its operation)"
 Cohesion: 0.13
-Nodes (19): defaultQuoteBaseQuantity(), applySearchResult(), autoTriggerProbe(), dismissReuse(), handleSearchSelect(), identifiersSummary(), maybePromptReuse(), naLog() (+11 more)
+Nodes (19): IBKR Flex Query Trades fields (Buy/Sell, TradeDate, ISIN, IBCommission…), Interactive Brokers importer (Activity Flex Query CSV, Beta), IBKR not imported: dividends, interest, FX trades, corporate actions, Rows near midnight listed for time-zone check, Revolut importer (Invest/crypto statement CSV), Revolut X account statement (crypto exchange), Stake / Unstake rows not imported (holdings unchanged), Revolut X staking rewards need value on receipt (+11 more)
 
-### Community 375 - "PasswordStrength.svelte"
-Cohesion: 0.11
-Nodes (15): currentConfig, options, {password = '', showRules = true, valid = $bindable(false), rules: givenRules = null}, Props, ruleResults, rules, score, strength (+7 more)
-
-### Community 376 - "FastAPI 0.141: five behaviours that route-walking tests and error handlers must know"
+### Community 382 - "Portfolio Growth Chart"
 Cohesion: 0.12
-Nodes (18): FastAPI 0.141: five behaviours that route-walking tests and error handlers must know, install_response_validation_handler(), install_validation_error_handler() drops input from 422, NoInputEchoRoute route class (plugin-settings and backup routers), No default handler for ResponseValidationError (input written to log), Non-finite floats in a response_model become null; raw floats -> 500, Pinned stack fastapi 0.141.1 / starlette 1.6.0 / pydantic 2.13.5 (now 0.162.0 / 1.10.0 / 2.14.2, not re-measured), Route-count barrier in route-walking guards (len(contexts) >= 150) (+10 more)
-
-### Community 377 - "Revolut Import Guide"
-Cohesion: 0.14
-Nodes (21): Possible split todo (possible_split_todo), Broker-rounded split quantity gap (Lots vs Dashboard), Create the SPLIT event and link / Link to an existing event, Revolut Import Guide, Splits read only in Invest statements, not Crypto, Revolut Invest Transaction Statement CSV export, Transfers between own accounts left out quietly, 'N rows may be stock splits' banner with suggested ratio (Revolut) (+13 more)
-
-### Community 378 - "baseLanguage"
-Cohesion: 0.53
-Nodes (6): baseLanguage(), createLocalizedChangelog(), load(), peek(), inEnglish(), mergeChapters()
-
-### Community 379 - "Create & Edit Assets"
-Cohesion: 0.11
-Nodes (20): Create & Edit Assets, Two-level asset type picker (ETF, Crowdfunding families), Italian BTP CUM ISIN vs market ISIN (loyalty premium as Interest), Distribution CSV import (name,weight; all-or-nothing; decimal comma caveat), Sector/Geographic distribution editor (Total 100%, Balance, Ask Provider), Identifiers + Other identifiers (one asset, many codes; quoted ISIN as main), Let us know report (email / web page / public GitHub issue; no personal data), Merge duplicate assets (kept asset wins; no identifier lost) (+12 more)
-
-### Community 380 - "Danske Bank importer (equity savings account report set)"
-Cohesion: 0.12
-Nodes (18): Account file hole correction (After the gap), Export in blocks when list is truncated, Credit Agricole importer (account + securities set), Saldo Iniziale / Saldo Finale balances from Excel export, Left-out row reasons (no counterpart, ambiguous, not settled, replaced), Matured bond: Sell at par plus Interest above par, Danske Bank importer (equity savings account report set), End-of-period check (never corrected) (+10 more)
-
-### Community 381 - "orphan_pair_halves.py"
-Cohesion: 0.16
-Nodes (5): _gives(), _Half, OrphanPairHalfFix, _orphans(), _signed()
-
-### Community 383 - "store.ts"
-Cohesion: 0.14
-Nodes (19): apply(), existing, onApply(), BUCKETS, categoryColor(), categoryKey, categoryTargetKey(), plan (+11 more)
+Nodes (20): Allocation by Asset (closed positions included in History), Allocation dimensions (Type, Sector, Area, Asset), Allocation Panel (Dashboard), Asset colour ordering by weight, Cash as Liquidity slice (excluded from Area map), Negative cash allocation shares, Allocation Now and History views, Two-ring Type donut (families inner, subtypes outer) (+12 more)
 
 ### Community 384 - "fixRowLifecycle.ts"
+Cohesion: 0.33
+Nodes (9): DUP_RELEVANT_FIELDS, FixTodoLike, isCashSplitWarning(), isDupRelevantBlocker(), isFixStepTodo(), isUnallocatedAssetWarning(), rowStaysInFixStep(), todosAfterReopen() (+1 more)
+
+### Community 385 - "RevolutBrokerProvider"
+Cohesion: 0.10
+Nodes (4): _header_set(), _is_crypto_header(), _is_invest_header(), RevolutBrokerProvider
+
+### Community 386 - "Transaction Service & Batch Pipeline"
+Cohesion: 0.01
+Nodes (133): commit_transactions(), event_reconciliation(), promote_suggest(), validate_transactions(), TXBatchResponse, TXBatchResultItem, TXValidationCode, TXValidationIssue (+125 more)
+
+### Community 387 - "BackupList.svelte"
+Cohesion: 0.04
+Nodes (43): BackupKind, backupKind(), BackupPhase, BackupWarning, deleteInstanceBackupJob(), getInstanceBackupOptions(), InstanceBackupEntry, instanceBackupFileUrl() (+35 more)
+
+### Community 388 - "totals.py"
 Cohesion: 0.14
-Nodes (21): DUP_RELEVANT_FIELDS, FixTodoLike, isCashSplitWarning(), isDupRelevantBlocker(), isFixStepTodo(), isUnallocatedAssetWarning(), rowStaysInFixStep(), todosAfterReopen() (+13 more)
+Nodes (6): compute_control_totals(), ControlTotals, _differences(), ledger_totals_of(), _read(), TotalsDifference
 
-### Community 387 - "Signal Density V2 (beta contract migrated in place)"
-Cohesion: 0.50
-Nodes (4): Event selection per entity+annotation (7/21/30 days, min 3/10/20), indicator_history_row_limit Compact 5 / Standard 10 / Full all, Signal Density V2 (beta contract migrated in place), SignalTemporalClass + central detail_level matrix (P/M/K)
+### Community 389 - "lotDataQualityHelpers.ts"
+Cohesion: 0.08
+Nodes (28): resolveBrokerName(), errorCount, expanded, formatDate(), groups, {issues, lotDates, onLotClick, onaction, busyCode = null}, Props, warningCount (+20 more)
 
-### Community 388 - "Transactions User Guide"
-Cohesion: 0.13
-Nodes (22): pair_by_key / assign pairing, brim_report_set_core.py shared core, RoleMerge (rule M), Transfers between the two Scalable accounts merged into Cash Transfer, Only clean forex leg pairs imported (missing partner, >2 legs, Costs, same currency rejected), Trade costs and accrued interest written in description, Swissquote Import Guide, Forex credit + debit with same Order # -> linked Currency Exchange pair (+14 more)
+### Community 390 - "PAC Planner Portfolio Source"
+Cohesion: 0.02
+Nodes (87): get_portfolio_allocation_source(), BrokerOperatingProfile, BrokerProfileAmountFeeCap, BrokerProfileAmountMode, BrokerProfileFeeCap, BrokerProfileFeeSchedule, BrokerProfileMoney, BrokerProfileNoFeeCap (+79 more)
+
+### Community 391 - "start_panel_backup"
+Cohesion: 0.11
+Nodes (6): _awaiting_restore(), delete_panel_backup_job(), download_panel_backup(), get_panel_backup_job(), _refuse_on_instance_key_mismatch(), start_panel_backup()
+
+### Community 392 - "allocation_view.py"
+Cohesion: 0.03
+Nodes (49): get_portfolio_allocation(), PortfolioAllocationQuery, PortfolioAllocationResponse, asset_type_content(), asset_type_family(), _add(), AllocationDimension, AllocationFilters (+41 more)
 
 ### Community 394 - "Diversification (portfolio theory)"
-Cohesion: 0.17
-Nodes (17): Asset type as classification (icon, allocation, stress bucket), Asset Allocation (portfolio theory), Currency hedging (hedged ETF variants), Geographic diversification (domestic / developed / emerging), Rebalancing (calendar / threshold / hybrid), Rebalancing bonus (1/2 sum w_i sigma_i^2 (1 - rho_avg)), Strategic Asset Allocation (SAA, long-term target profiles), Diversification (portfolio theory) (+9 more)
+Cohesion: 0.10
+Nodes (29): Day Count Conventions, 30/360 Bond Basis, ACT/360, ACT/365 (LibreFolio default), ACT/ACT, calculate_day_count_fraction() (financial_math/interest.py), Scheduled Investment provider (synthetic yield), Fundamentals (Financial Theory) (+21 more)
 
-### Community 395 - "FIFO Lot Analysis (doc)"
-Cohesion: 0.13
-Nodes (22): Aggregate lot return (sum PnL / sum original cost), CURRENT_PRICE_ASSUMED_AT_COST data-quality warning, Deterministic FEE/TAX operation-matching ladder with orphan cost, Estimated-at-Cost lot valuation (value_source ESTIMATED_AT_COST), FIFO Lot Analysis (doc), Income allocation pro-rata on D-1 eligible LONG lots at paying broker (FIFO v5), Lots Analysis Service developer manual, Gross vs net lot metrics (NetTotalPnL, NetTotalReturn) (+14 more)
+### Community 395 - "Source: documentation and its style in 1.4 (projects 84, 88, F-3)"
+Cohesion: 0.06
+Nodes (48): 'LF Emoji' self-hosted emoji subset face, 'LF Flags' font face (unicode-range U+1F1E6-1F1FF), Segoe UI Emoji lacks regional-indicator flags, fx-flag-font.spec.ts (CDP getPlatformFontsForNode), flagFont.gate.test.ts, CHART_FONT_FAMILY, lf-flags.css, Decision: default avatars as WebP in the Docker image (+40 more)
 
-### Community 396 - "designer-lab/contrast.ts"
-Cohesion: 0.16
-Nodes (19): changedVarValue(), composite(), contrastRatio(), contrastRows(), declaredPairs(), Lookup, Pair, PairRow (+11 more)
+### Community 396 - "BOIProvider"
+Cohesion: 0.10
+Nodes (3): BOIProvider, _observation(), _series()
 
-### Community 397 - "FxTable.svelte"
-Cohesion: 0.04
-Nodes (65): getInitialInversion(), bulkToggleInversion(), columns, {data = [], loading = false, visiblePeriods = [], dateStart, dateEnd, onsync, onrefresh, ondelete, onselectionchange, oninversionchange}, deltaColorClass(), formatDelta(), formatDeltaPct(), getDelta() (+57 more)
+### Community 397 - "ProviderAssignmentSection.svelte"
+Cohesion: 0.03
+Nodes (88): {expanded = $bindable(), noProvider = $bindable(), providerCode = $bindable(), savedProviderCode = '', identifier = $bindable(), identifierType = $bindable(), providerParams = $bindable(), providerUrl, probeState, testStatus, saving, onreconcile}, Props, buildTestResults(), configureOpen, emitChange(), formattedFieldOptions, genericFields, handleParamChange() (+80 more)
 
-### Community 398 - "SimulationHorizonField.svelte"
-Cohesion: 0.12
-Nodes (19): boundsError(), DAYS_PER_MONTH, DAYS_PER_YEAR, HORIZON_MAX_DAYS, HORIZON_MIN_DAYS, HorizonError, HorizonParse, HorizonParts (+11 more)
+### Community 398 - "FixContext"
+Cohesion: 0.20
+Nodes (7): FixContext, _Anomaly, _Event, EventTypesFix, _Linked, _table_exists(), _unknown_events()
 
-### Community 399 - "L4WhatIf.svelte"
-Cohesion: 0.11
-Nodes (20): add(), addable, close(), DISTANCE, HINT_KEYS, L4_TOOL_ANALYSIS, L4_TOOLS, L4_TOOLS_STORAGE_KEY (+12 more)
+### Community 399 - "Danske Bank Plugin & Report Sets"
+Cohesion: 0.02
+Nodes (77): add_business_days(), assign(), assignments(), best_assignment(), build_timeline(), by_day(), compatible(), contained_rows() (+69 more)
+
+### Community 400 - "PluginNotConfiguredModal.svelte"
+Cohesion: 0.10
+Nodes (24): isCallLimitVariable(), NotConfiguredCase, notConfiguredCase(), ProviderReadiness, configuring, fields, kase, labels (+16 more)
 
 ### Community 401 - "bulkTodos.ts"
-Cohesion: 0.15
-Nodes (15): FieldTodoLike, hasBlockingCostTodo(), ImportedCostBasis, initialCostBasisMode(), isPossibleSplitTodo(), POSSIBLE_SPLIT_REASON, possibleSplitEntries(), PossibleSplitEntry (+7 more)
+Cohesion: 0.07
+Nodes (37): applyRewardFill(), FieldTodoLike, hasBlockingCostTodo(), hasManualCost(), ImportedCostBasis, initialCostBasisMode(), initialModeBeforeTypeRule(), isPossibleSplitTodo() (+29 more)
 
-### Community 404 - "Command-Line Tools"
-Cohesion: 0.13
-Nodes (14): Command-Line Tools, Apply migrations (db upgrade/current/check/currencies; server stopped), db create-clean (deletes all data), Post-migration fixes (autoincrement, orphan_pair_halves, event_types), Start the server (dev.py server, --workers auto = max(1, 2(n-1))), user create / user list (admin by default; password rules; no @ in username), user init-settings (add missing global settings), user invite (one-time link, 7 days, secret after #) (+6 more)
+### Community 402 - "TornadoChart.svelte"
+Cohesion: 0.06
+Nodes (42): HtmlCell, assetNameCellHtml(), assetNameColumn(), compareNames, barHtml(), columns, hasContribution, hasReturn (+34 more)
+
+### Community 404 - "growthChartData.ts"
+Cohesion: 0.06
+Nodes (55): aggregateCandleMetric(), AggregatedBrokerPnl, AggregatedCandleMetric, AggregatedLookupEntry, AggregatedMetric, aggregateFlowMetric(), aggregateMetric(), alignFlowToDates() (+47 more)
 
 ### Community 407 - "Performance Metrics (doc)"
-Cohesion: 0.18
-Nodes (16): Dashboard KPI card help links (Period P&L, Returns, Net Worth), Performance Metrics (doc), Practical example TWRR +80% vs ROI -9.11% vs MWRR -16.99%, Outgoing adjustments: no value, realize -C, no capital change, Daily states as steps (date/through, one point per stretch without news), POST /portfolio/report, Annualized MWRR (XIRR, NPV = 0), Cumulative MWRR = (1+r)^(days/365) - 1 (+8 more)
+Cohesion: 0.06
+Nodes (43): Dashboard KPI card help links (Period P&L, Returns, Net Worth), Performance Metrics (doc), Practical example TWRR +80% vs ROI -9.11% vs MWRR -16.99%, Unrealized = NAV - Book, Annualized MWRR (XIRR, NPV = 0), Cumulative MWRR = (1+r)^(days/365) - 1, MWRR / XIRR (doc), mwrr_line of true points (+35 more)
 
-### Community 408 - "autoincrement.py"
-Cohesion: 0.21
-Nodes (7): _Anomaly, _autoincrement_sql(), AutoincrementFix, _index_sqls(), _normalised(), _table_sql(), PostMigrationError
+### Community 411 - "riskPanelController.svelte.ts"
+Cohesion: 0.05
+Nodes (57): answeredRefresh, {assetId, assetType, parametricPrices, dateStart, dateEnd, targetCurrency, refreshVersion = 0, onsynced}, planPrices, positionState, positionValue, Props, HoldingRow, loadAssetPositionValue() (+49 more)
 
-### Community 413 - "End-to-End Tests (e2e)"
+### Community 412 - "LotsAnalysisPanel"
+Cohesion: 0.07
+Nodes (45): LotsAnalysisPanel.svelte (frontend consumer), POST /portfolio/lots/analysis, Lots Analysis: the charts, computeMarkerOverlayRects() hit targets, Gantt marker tooltips, lotBubbleRadius() bubble size, markerLabelKind(), marketPriceLine() (market price line) (+37 more)
+
+### Community 413 - "SectorSearchSelect.svelte"
+Cohesion: 0.14
+Nodes (18): allSectorOptions, allSectorKeys, filteredKeys, handleChange(), loadSectors(), Props, sectorOptions, sectorsLoaded (+10 more)
+
+### Community 414 - "instanceBlockState.ts"
 Cohesion: 0.16
-Nodes (17): End-to-End Tests (e2e), attachChartReady() (frontend/src/lib/utils/chartReady.ts) data-chart-ready, cheetah-grid-global-probe baseline entry, POST /transactions/commit answers 200 with rolled-back batch (check committed), CSP collector (cspViolations fixture, e2e/fixtures/csp.ts), cspFailOnUnknown option, ImageEditModal data-edit-ready signal, E2E_CSP_COLLECTOR=0 kill switch (+9 more)
+Nodes (10): blocked, instanceBlock, stopFollowing, INSTANCE_AWAITING_RESTORE_CODE, INSTANCE_BLOCKED_CODE, INSTANCE_BLOCKED_STATUS, INSTANCE_RESTORE_INTERRUPTED_CODE, instanceBlockState (+2 more)
 
-### Community 414 - "resolveProviderError.ts"
-Cohesion: 0.24
-Nodes (14): formatResumeTime(), InterpolationValue, interpolationValues(), probeRateLimitMessage(), ProbeRefusal, probeRefusal(), ProviderErrorLike, resolveProviderError() (+6 more)
+### Community 415 - "RebalancerAllocationTable.svelte"
+Cohesion: 0.04
+Nodes (60): allRefs, close(), ColumnItem, columnItems, dropdownRef, dropdownStyle, handleReset(), open (+52 more)
 
-### Community 415 - "DataTablePagination.svelte"
-Cohesion: 0.12
-Nodes (14): canNextPage, canPrevPage, currentPage, dropdownPanel, dropdownPosition, dropdownRef, goToPage(), handlePageInputBlur() (+6 more)
+### Community 417 - "Planner: one score objective for both Tools"
+Cohesion: 0.03
+Nodes (75): PlannerEntryLimitInput, Cell, _apply_automatic_for(), assert_executable(), _Balances, executable_order(), _fraction(), PlanNotExecutableError (+67 more)
 
 ### Community 418 - "refreshCandidates"
-Cohesion: 0.21
-Nodes (18): checkAndPromptIdentifier(), confirmAddIdentifier(), mergeSearchKeys(), onCardMerged(), refreshCandidates(), resolveAsset(), resolveAssetManual(), reuseExistingForCreate() (+10 more)
+Cohesion: 0.12
+Nodes (24): demotedValues(), IdentifierField, IdentifierPending, mergeOther(), needsPrimaryChoice(), normIdentifier(), otherContains(), pendingIdentifier() (+16 more)
 
-### Community 419 - "AssetSetCorrelationSection.svelte"
-Cohesion: 0.08
-Nodes (21): {assetIds, assetLabels, assetTypes, dateStart, dateEnd, targetCurrency, refreshVersion = 0}, controller, errorCodes, health, matrixMetadata, metadata, output, Props (+13 more)
+### Community 419 - "AssetSetComparisonLevels.svelte"
+Cohesion: 0.03
+Nodes (85): appliedRiskFreePercent, {assetIds, assetLabels, assetIcons, dateStart, dateEnd, targetCurrency, benchmarkId, refreshVersion = 0, benchmarkPending = false, benchmarkPicker}, benchmarkApplies, comparison, dailyVar, drawdown, kpi, l1Errors (+77 more)
 
-### Community 420 - "Backups: Sealed Backups"
+### Community 420 - "CheckHelp.svelte"
+Cohesion: 0.06
+Nodes (39): RFC-6068, SetupLinkNotice, setupLinkNotice(), supportHref(), CHECK_GUIDES, CHECK_HELP, checkGuidePath(), CheckHelp (+31 more)
+
+### Community 421 - "🇮🇹 BDI — Banca d'Italia"
+Cohesion: 0.06
+Nodes (32): baseCurrencyIsoCode / currencyIsoCode asymmetry (400 when reversed), 🇮🇹 BDI — Banca d'Italia, Static icon /icons/fx/bdi.png, Banca d'Italia dailyTimeSeries REST endpoint (terze valute), Frankfurter open-source project (reference request shape), ⚙️ How It Works, latestRates catalogue rule (drop N.A., keep XDR, add EUR), ⚠️ Limitations (+24 more)
+
+### Community 422 - "InvestEngineBrokerProvider"
+Cohesion: 0.10
+Nodes (3): InvestEngineBrokerProvider, _parse_investengine_date(), _parse_security()
+
+### Community 423 - "DataTableToolbar.svelte"
+Cohesion: 0.11
+Nodes (14): BulkActionInfo, dangerActions, floating, getActionLabel(), getShownLabel(), nameOf(), offWithReason(), openMenu (+6 more)
+
+### Community 424 - "Declaring Plugin Settings (guide page)"
 Cohesion: 0.18
-Nodes (13): Backups with restic or Backrest, Secure backup (.lfbk, password-encrypted, scrypt 32 MiB), Backups: Sealed Backups, age encryption tool, backup keygen / age-keygen key pair (off the server), LIBREFOLIO_BACKUP_RECIPIENTS (one or two age1 keys), Open one by hand (tar + age -d), Open a sealed backup (--identity-file; Settings needs .lfbk + password) (+5 more)
+Nodes (15): BoundSettings (self.settings), Declaring Plugin Settings (guide page), FAMILY_RULES (per-family user scope / secrets), justETF preferred_currency field, MAX_SAFE_INTEGER integer limit (2^53-1), PluginSettingField, pluginSettings.<family>.<code> i18n keys (label_key, description_key, missing_key), SettingOption (+7 more)
 
-### Community 424 - "Coverage Model"
-Cohesion: 0.17
-Nodes (12): Coverage Model, apply_subprocess_coverage_env (COVERAGE_PROCESS_START), Coverage run as slow-environment stress test, --coverage [py|js|all] flag, coverage-report gap analyzer (--lang js categories), _ensure_frontend_build() instrumented build check, _finalize_js_coverage() (scripts/test_runner/_coverage.py), frontend/scripts/js-coverage-report.js (+4 more)
+### Community 425 - "Assets Page (user guide)"
+Cohesion: 0.02
+Nodes (59): Rolling signals use the shared risk-free rate, Rolling risk signals (volatility, Sharpe, semi-deviation, Omega, beta, return), Assets Page (user guide), Broker Transactions Tab (user guide), Brokers (user guide), Broker (account at brokerage, bank or exchange), Account details card, Broker Configuration & Info (user guide) (+51 more)
 
-### Community 425 - "Brokers (user guide)"
-Cohesion: 0.13
-Nodes (14): Broker (account at brokerage/bank/exchange), Broker icon resolution order, Broker page tabs (Overview, Positions, Risk, Transactions, Info), Brokers (user guide), Initial Balances (one Deposit per currency dated today), Account details card, Broker Configuration & Info (user guide), Share Broker panel (Info tab) (+6 more)
+### Community 426 - "price_marks.py"
+Cohesion: 0.04
+Nodes (36): TransactionLike, BoundaryLeg, _pairs_across(), partner_ids_to_load(), _read(), _read_arrival(), read_arrivals_at_scope_boundary(), read_transfers_at_scope_boundary() (+28 more)
 
-### Community 426 - "trade_amount.py"
-Cohesion: 0.26
-Nodes (5): amount_from_unit_price(), _round_to_scale(), unit_price_from_amount(), unit_price_on_quote_axis(), normalize_quote_base_quantity()
+### Community 427 - "cache.py"
+Cohesion: 0.02
+Nodes (62): _run_provider_in_thread(), minor_unit_factor(), clear_all_caches(), close_all_caches(), get_cache_stats(), get_ttl_cache(), list_caches(), NamedCache (+54 more)
 
-### Community 429 - "currencyGraphStore.ts"
-Cohesion: 0.18
-Nodes (13): cachedFxProviders, CurrencyGraph, findConversionPaths(), fxProvidersVersion, getCurrencyGraph(), FxPairConfig, isCurrenciesLoaded(), buildCurrencyGraph() (+5 more)
+### Community 428 - "🦎 CoinGecko Provider (`coingecko`)"
+Cohesion: 0.12
+Nodes (20): Instance call limit (plugin_call_counters, AssetCallLimitError), Known gap: library sleeps 14 s in provider thread on 429, 🏷️ Attribution, CoinGecko enricher (shared account), COINGECKO_ID identifier type, CoinGecko provider, 🦎 CoinGecko Provider (`coingecko`), services/coingecko/sdk.py SDK door (+12 more)
 
-### Community 435 - "Period PnL (doc)"
-Cohesion: 0.17
-Nodes (18): Unrealized = NAV - Book, Internal transfers in broker lines (Internal_b flow on arrival day), Three-pool cash model (Growth Chart decomposition), Exchange result on foreign cash (booked like FEE/gain into pools), Internal transfer term T(a,b) splitting result between sender and receiver, Period contribution per position (section 7), Realized gain/loss on disposal (section 8), Three-pool cash model per broker (K_b, R_b, W) (section 6) (+10 more)
+### Community 429 - "currencyGraph.ts"
+Cohesion: 0.12
+Nodes (23): buildConfiguredCurrencyGraph(), buildCurrencyGraph(), ChainStep, distancesTo(), EdgeAttributes, findAllPaths(), dfs(), moves() (+15 more)
 
-### Community 436 - "Adding a Currency Pair (user guide)"
-Cohesion: 0.13
-Nodes (15): Sync All / Reload All, No Provider (manual prices in Data Editor), Notices and Missing Data (Add FX pair button), Adding a Currency Pair (user guide), Backup routes (#1, #2 fallback order), Direct conversion route, Full history download on save, No route: manual rates only (+7 more)
+### Community 430 - "pageBusy.svelte.ts"
+Cohesion: 0.14
+Nodes (21): begin(), BusyOptions, BusyToken, end(), join(), PAGE_BUSY_TIMEOUT_MS, pageBusy, pending (+13 more)
 
-### Community 437 - "Dashboard Risk Tab (user guide)"
-Cohesion: 0.20
-Nodes (16): A bad day / Thirty bad days (CVaR 5%), Am I Being Paid for This Risk? block, Compared with benchmark and risk/return line, Which of these are the same bet? (correlation matrix), Am I as Diversified as I Think? block, Drawdown at risk / Average beyond threshold, Effective number of positions / diversification ratio, Historical replay (+8 more)
-
-### Community 438 - "api_docs.py"
-Cohesion: 0.17
-Nodes (6): install_api_docs(), Library, redoc_init(), redoc_page(), swagger_init(), swagger_page()
-
-### Community 440 - "run_lock.py"
-Cohesion: 0.22
-Nodes (5): _release(), _release_if_taken(), run_lock_path(), scheduler_run_lock(), _try_acquire()
-
-### Community 441 - "providerComparisonQueue.ts"
-Cohesion: 0.29
-Nodes (9): openComparison(), releaseHeldComparison(), asksSameQuestion(), ComparisonDecision, decideComparison(), IdentifierQuestion, identifierQuestion(), normalise() (+1 more)
-
-### Community 442 - "BoundaryDateModal.svelte"
+### Community 431 - "Price Resolver: single valuation-mark source (developer page)"
 Cohesion: 0.15
-Nodes (14): boundaryDate, boundaryDates, buildDisabledDates(), disabledDates, GapInfo, handleCancel(), handleConfirm(), handleKeydown() (+6 more)
+Nodes (22): AssetPriceSeries, build_asset_price_series(), DailyStateBuilder, Price Resolver: single valuation-mark source (developer page), estimated flag vs price_backward_fill staleness, Intraday open/high/low on exact MARKET days and synthetic P&L candles, MarkSource ladder (MARKET, TRADE_AVG, CARRIED, MISSING), ResolvedMark (+14 more)
 
-### Community 443 - "createProviderProbeState"
-Cohesion: 0.26
-Nodes (17): isRealProbeError(), createProviderProbeState(), beginMetadata(), cancelMetadata(), cancelPending(), clearProbe(), configure(), dispose() (+9 more)
+### Community 433 - "positionsSeriesController.ts"
+Cohesion: 0.15
+Nodes (16): positionLineId(), PositionsSeriesQuery, PositionsSeriesResponse, buildPositionsSeriesQuery(), ChartMemory, createPositionsSeriesController(), answerTicked(), ask() (+8 more)
+
+### Community 435 - "Documentation Checks and Gallery"
+Cohesion: 0.05
+Nodes (40): Docker Images and Tags, Build provenance attestation (Sigstore, keyless OIDC), docker/metadata-action, Full image variant (WebP screenshots), ghcr.io/librefolio/librefolio, Light image variant (DOCS_VARIANT=light), Multi-arch manifest check (amd64 + arm64), Image tags per run (X.Y.Z, X.Y.Z-light, latest, nightly) (+32 more)
+
+### Community 436 - "portfolioStore.svelte.ts"
+Cohesion: 0.05
+Nodes (44): data, AllocationHistoryDimensions, ApiReturnType, CacheKey, DataQualityReport, _error, fetchHistory(), fetchReport() (+36 more)
+
+### Community 437 - "MeasurePanel.svelte"
+Cohesion: 0.06
+Nodes (37): addMeasureFromChartData(), addPoint(), allSummaryColumns, {
+        chartData,
+        overlaySignals = [],
+        onmeasureschange,
+        onmeasuremodechange,
+        viewMode = 'absolute',
+        mainSignalInfo = {label: 'Main', isCrown: true},
+        displayCurrency: displayCurrencyProp,
+        displayCurrencyFlag: displayCurrencyFlagProp,
+        mainCurrency: mainCurrencyProp,
+        mainCurrencyFlag: mainCurrencyFlagProp,
+        measurementUnit = 'price',
+        preserveUnavailableMeasures = false,
+        storageKeyPrefix = 'measure-summary',
+    }, clearMeasures(), compactDelta(), emitRendered(), expandedIds (+29 more)
+
+### Community 438 - "Source: Plan C3 - PendingOp Refactor (DraftRow -> PendingOp tagged union)"
+Cohesion: 0.04
+Nodes (67): guardEditableRows(), SelectionNotify, SelectionTranslate, splitEditableRows(), TxFields, txStore pattern (single source of truth for transactions), createOpFromClone keeps the source row's date (T3), deriveStatus: status always derived from diff vs txStore (+59 more)
+
+### Community 440 - "GenericCSVBrokerProvider"
+Cohesion: 0.05
+Nodes (6): _date_formats(), GenericCSVBrokerProvider, parse_date(), parse_decimal(), _unreadable_date_notice(), UnreadableDateError
+
+### Community 441 - "TabBar.svelte"
+Cohesion: 0.12
+Nodes (11): buttonRefs, containerRef, Fade, fade, FADE_CLASSES, fadeWidth(), labelRefs, Props (+3 more)
+
+### Community 442 - "allocationLabels.ts"
+Cohesion: 0.10
+Nodes (27): barWidth, hasExcludedRows, names, PERSONAL, Props, {view, testId}, assetNames, chips (+19 more)
+
+### Community 443 - "stepSeries.ts"
+Cohesion: 0.09
+Nodes (38): attachDaySnap(), attached, DaySnapChart, dayOf(), paramsAtDay(), seriesOf(), StepParam, StepSeriesLike (+30 more)
+
+### Community 444 - "responsiveXAxis.ts"
+Cohesion: 0.08
+Nodes (34): AxisDateFormats, axisDateFormats(), format(), axisLabelFont(), AxisLabelFormatterExtra, AxisLabelMeasure, axisLabelMeasure(), buildCategoryAxisFormatter() (+26 more)
 
 ### Community 445 - "RiskReturnLevel.svelte"
+Cohesion: 0.02
+Nodes (112): addMonthsClamped(), AssetSetBenchmarkPoint, AssetSetCalculationWindow, assetSetCalculationWindow(), AssetSetChartPoint, AssetSetHurtRow, AssetSetMoveColumn, AssetSetMoveRow (+104 more)
+
+### Community 446 - "importPairs.ts"
+Cohesion: 0.31
+Nodes (7): amountOf(), completePairsOnly(), freshLinkFor(), ImportPairs, linkedPairs(), pairKey(), DEGIRO plugin (column-position reading)
+
+### Community 447 - "_Reader"
+Cohesion: 0.03
+Nodes (14): ScalableDepositProvider, ScalableBrokerProvider, accepts(), _account(), _index(), parse(), _plugin_context(), read_file() (+6 more)
+
+### Community 448 - "Decision: one standard button for the whole app"
 Cohesion: 0.04
-Nodes (75): built, AREA_SCALE_BY_SYMBOL, buildScatterOption(), capitalMarketLine(), capitalMarketLineAnchor(), colorForRole(), isPlaceable(), MAX_SYMBOL_PX (+67 more)
+Nodes (54): ContextMenuItem, clamp(), FINGER_GAP_PX, FingerMenuPosition, fingerMenuPosition(), Size, VIEWPORT_PAD_PX, attachDescription() (+46 more)
 
-### Community 446 - "Import Todo Signals"
-Cohesion: 0.12
-Nodes (14): amountOf(), completePairsOnly(), freshLinkFor(), ImportPairs, linkedPairs(), pairKey(), setPairSelected(), buildFinalTxList() (+6 more)
-
-### Community 450 - "Dashboard (user guide)"
-Cohesion: 0.16
-Nodes (9): Broker card scaled by ownership share, Cash Balances panel, Dashboard AI Export (Data Snapshot or analysis task), Dashboard (user guide), Dashboard tabbed layout (Overview, Positions, Risk, Transactions), Data Quality Banner, Transfers between brokers at different shares notice, Non-ISO currency codes warning (+1 more)
-
-### Community 451 - "Files & Uploads (user guide)"
-Cohesion: 0.17
-Nodes (15): Broker Transactions (user guide), Broker Transactions tab, Import Wizard (BRIM, Broker Report Import Module), Unsupported broker: plugin request or write a BRIM plugin, Uploaded Reports (per broker), Default Import Plugin field, Backups tab (admin), Broker Reports tab (+7 more)
-
-### Community 452 - "Dashboard Charts (user guide)"
-Cohesion: 0.18
-Nodes (12): Abs mode (Purchase Cost, Returns, Capital areas; NAV vs Deposited Capital), Allocation By Asset (weight-ordered colours, closed positions in history), Asset Allocation panel (By Type, Sector, Geographic, By Asset; Now/History), Candle width 1D-1Y (calendar periods, partial faded), Dashboard Charts (user guide), Cash as Liquidity slice, P&L mode (Total P&L), Portfolio Growth chart (+4 more)
-
-### Community 453 - "FX Synchronization"
+### Community 449 - "scatterChartHelpers.ts"
 Cohesion: 0.15
-Nodes (15): Pair Detail Page (FX), Pair detail toolbar (period, AI Export, Providers, Sync, Reload), Measure mode (two-point measurement on chart), FX Measures Panel, Whole-period measurement (+ button), Manual pair (no route, Sync disabled), Filter by currency / second currency, Deleting a pair deletes its rates (+7 more)
+Nodes (18): built, AREA_SCALE_BY_SYMBOL, buildScatterOption(), byRole(), capitalMarketLine(), capitalMarketLineAnchor(), colorForRole(), isPlaceable() (+10 more)
 
-### Community 454 - "FX Providers overview"
-Cohesion: 0.18
-Nodes (15): Conversion route (direct or chain), Create intermediate pairs option (chain route), FX Pair Provider Configuration (Edit Pair Providers), Bank of England (BOE) FX provider, Discontinued ECB currencies keep past rates (BGN, HRK, RUB), European Central Bank (ECB) FX provider, Federal Reserve FRED FX provider, FRED mixed quote direction (USD per unit vs unit per USD) (+7 more)
+### Community 450 - "responseContracts.ts"
+Cohesion: 0.14
+Nodes (13): AiExportAnalysisId, AI_EXPORT_RESPONSE_CONTRACTS, AiExportFollowUpsResponseContract, AiExportResponseContractIdentity, AiExportResponseContractSection, AiExportResponseContractTemplate, AiExportSectionsResponseContract, drawdownContext (+5 more)
 
-### Community 455 - "EventTypesFix"
-Cohesion: 0.19
-Nodes (6): _Anomaly, _Event, EventTypesFix, _Linked, _table_exists(), _unknown_events()
-
-### Community 456 - "apply_cleanup"
-Cohesion: 0.19
-Nodes (6): apply_cleanup(), CleanupPolicy, KeptBackup, list_kept(), plan_cleanup(), _read_kept()
-
-### Community 457 - "AssetModalIdentifiers.svelte"
-Cohesion: 0.10
-Nodes (24): columnKey(), columnsToIdentifierRows(), IdentifierColumns, identifierValue(), nextAvailableIdentifierType(), withElectedPrimary(), withIdentifier(), closeIdentifierPrimary() (+16 more)
-
-### Community 458 - "saveEdit"
-Cohesion: 0.20
-Nodes (15): confirmSaveWithoutTest(), doSave(), formFields(), handleSave(), providerAssignment(), saveCreate(), saveEdit(), buildProviderAssignItem() (+7 more)
-
-### Community 459 - "CalendarMonth.svelte"
-Cohesion: 0.23
-Nodes (15): CalendarHighlights, formatISO(), getDayClasses(), getDayState(), getMonthGrid(), isDisabled(), isFuture(), isInRange() (+7 more)
-
-### Community 460 - "stylesheets.ts"
-Cohesion: 0.19
-Nodes (15): COLOR_TOKEN_RE, applyRule(), applySheet(), applyStylesheets(), hits, isRootRule(), LiteralRule, propertyMatches() (+7 more)
-
-### Community 463 - "POST /api/v1/assets/prices/current (reader + intra-day writer)"
-Cohesion: 0.25
-Nodes (8): _count_actual_price_changes, PriceQueryOperations.get_current_prices_bulk, #pollLivePriceOnce live poll (assetDetailLive.svelte.ts), POST /api/v1/assets/prices/current (reader + intra-day writer), FAHistoricalData.events, history_end capped at yesterday (refresh.py), Scheduled Investment provider planned events, _upsert_asset_events
-
-### Community 464 - "Every BRIMParseError carries a code"
+### Community 451 - "FxTable.svelte"
 Cohesion: 0.12
-Nodes (12): test_brim_parse_error_codes.py, BRIMCombinedTable, BRIMParseError, Gap-fix 409 ledger_unreadable, POST /brokers/import/gap-fix, History start H0 (history_start/apply_history), parse_failed 400 detail object, resolveParseFailureMessage (parseFailure.ts) (+4 more)
+Nodes (23): invertedCards, isCardInverted(), setCardInverted(), bulkToggleInversion(), columns, {data = [], loading = false, visiblePeriods = [], dateStart, dateEnd, onsync, onrefresh, ondelete, onselectionchange, oninversionchange, selectionActions}, deltaColorClass(), formatDelta() (+15 more)
 
-### Community 466 - "Portfolio Engine - Mathematical Model (doc)"
-Cohesion: 0.19
-Nodes (16): Book Value (doc), Incomplete cost flag (OCB counts known part only), Open Cost Basis OCB = sum q x WAC (historical rates), Dust threshold epsilon = 1e-5 units, One daily replay (replay range vs frame), Performance metrics Layer 2 (computed after daily states), Portfolio aggregation NAV/Book/UGL (section 5), Portfolio Engine - Mathematical Model (doc) (+8 more)
+### Community 452 - "FXRateLimitedError (HTTP 429 with Retry-After)"
+Cohesion: 0.15
+Nodes (14): BOE - Bank of England provider, BOE IADB XUDL..S series ('<currency> into Sterling'), _check_csv() response check (DATE,<series> header), test_fx_boe_quotes.py, UK Open Government Licence, FXRateLimitedError (HTTP 429 with Retry-After), FXServiceError, Paused Providers (core pauses a provider after 429) (+6 more)
 
-### Community 467 - "Positions & Analysis (user guide)"
+### Community 453 - "Frequently Asked Questions (FAQ)"
+Cohesion: 0.04
+Nodes (53): Frequently Asked Questions (FAQ), Free and open-source under AGPL-3.0, How to create an account (Register here or invitation link), Forgot password (email reset link or administrator), FX rates not updating (scheduler, provider configured, ECB/FED/BOE/SNB reachable, sync), Asset prices not updating (Scheduler Enabled, valid identifiers, provider up), Install as a Progressive Web App, Trackable asset classes (stocks, ETFs, funds, bonds, crypto, crowdfunding/P2P, commodities, real estate, cash) (+45 more)
+
+### Community 454 - "Swiss National Bank (SNB) FX provider"
+Cohesion: 0.67
+Nodes (3): SNB monthly average dated 1st with backward-fill, SNB multi-unit quotation (per 100 units) normalization, Swiss National Bank (SNB) FX provider
+
+### Community 455 - "onchange"
+Cohesion: 0.02
+Nodes (103): handleDayClick(), {checked, mixed, onchange, size = 'md', semantics = 'switch', label, labelledby, testId, dim = true, disabled = false, class: extra = '', onclick, ...rest}, knobPosition, press(), Props, trackClass, addTag(), dropdownOpen (+95 more)
+
+### Community 456 - "retention.py"
+Cohesion: 0.08
+Nodes (17): effective_stored_value(), remove_stale_decrypt_folders(), sweep_backup_leftovers(), decrypt_folders(), kept_backups(), backups_dir(), is_kept_name(), kept_dir() (+9 more)
+
+### Community 457 - "PluginSettingsModal.svelte"
+Cohesion: 0.10
+Nodes (25): loadLabels(), fetchPluginEntry(), fetchPluginSettings(), entrySearchText(), entryTitle(), fieldDescription(), fieldLabel(), normalised() (+17 more)
+
+### Community 458 - "assetPayload.ts"
+Cohesion: 0.06
+Nodes (45): Props, IdentifierRow, confirmSaveWithoutTest(), doSave(), formFields(), handleCurrencyChangeConfirmed(), handleSave(), providerAssignment() (+37 more)
+
+### Community 459 - "🗺️ Using the planner"
+Cohesion: 0.20
+Nodes (10): 💼 Assets and positions {: #assets-and-positions }, 🏦 Brokers, 💰 Cash, 💱 FX (only when needed), ✅ Review, copies, and the wait, 🔀 Routing, 🎬 Scenario, 🧠 Strategy {: #strategy } (+2 more)
+
+### Community 460 - ".parse"
+Cohesion: 0.05
+Nodes (15): _executed_fills(), _extract_currency_from_account(), _fee_notice(), _Fill, _fill_of(), InvestimentalBrokerProvider, _number_or_zero(), _order_start_shown() (+7 more)
+
+### Community 461 - "spawn_worker.py"
+Cohesion: 0.05
+Nodes (22): clear_simulation_cache(), _peak_rss_bytes(), _resolve_handler(), SpawnWorkerCrashedError, SpawnWorkerError, SpawnWorkerPool, SpawnWorkerQueueFullError, SpawnWorkerRemoteError (+14 more)
+
+### Community 462 - "SelectionPanel.svelte"
+Cohesion: 0.14
+Nodes (18): ResolvedSelectionAction, resolveSelectionAction(), resolveSelectionActions(), SelectionToolbarAction, selectionToolbarActions(), ShownSelectionAction, text(), SCROLLING (+10 more)
+
+### Community 463 - "Modals"
 Cohesion: 0.22
-Nodes (13): % mode (MWRR cumulative, TWRR, ROI), Avg. Cost / Market Price chart with lot bubbles, Delta1 / Delta1% columns, FIFO Lots Analysis panel, Holdings (Portfolio) view, Lot Detail modal (TRANSFER+/TRANSFER-), Lot Life & Custody timeline, Lots panel warnings (missing data, inconsistent transactions, valued at cost) (+5 more)
+Nodes (17): buildRequiredFxPairs() page sync, Modals, AssetSyncModal, Backdrop closes only when press and release both on backdrop, buttonsFit action (fit or not footer layout), ConfirmModal, ConfirmModal variants default/danger/warning, Discard-draft flow (onCancel only closes, draft kept) (+9 more)
 
-### Community 468 - "Getting Started guide"
-Cohesion: 0.19
-Nodes (14): FX AI Export (snapshot, FX Pair Analysis, FX Exposure Impact), Administrator password-reset link, Contextual guides, Import first broker statement via Import Wizard, Forgot password email reset link (30 minutes), Getting Started guide, Invitation link registration, Login rate limit (10 per 15 min per account, 50 per IP) (+6 more)
+### Community 464 - "Frontend session caches (1.4): shared mechanics and map of who keeps what"
+Cohesion: 0.08
+Nodes (29): resetPortfolioCache(), markStale(): keep rows, next load asks again; load() rejects on failure (PERF-2), Frontend session caches (1.4): shared mechanics and map of who keeps what, E2E: a write through page.request is someone else (seen only after Refresh/Reload), A failure is never kept; a stale entry stays, Two invalidation kinds: mark old and keep (SWR) vs forget (FX, rolling returns), Portfolio bus ages entries (mutation, refresh, prices), Concurrent readers share one pending request per key (+21 more)
 
-### Community 469 - "004_release_1_2_0_schema.py"
-Cohesion: 0.19
-Nodes (6): _assets_columns(), downgrade(), upgrade(), _upgrade_asset_benchmark(), _upgrade_onboarding_progress(), Alembic revision 004_release_1_2_0_schema
+### Community 465 - "L4Rates.svelte"
+Cohesion: 0.11
+Nodes (22): durationSourceName(), enricherNamesVersion, ensureEnricherNames(), direction, move, output, percent, Props (+14 more)
+
+### Community 466 - "Price Resolution (doc)"
+Cohesion: 0.08
+Nodes (29): Book Value (doc), Incomplete cost flag (OCB counts known part only), Open Cost Basis OCB = sum q x WAC (historical rates), Portfolio aggregation NAV / Book / UGL, Position state MV/CB/UGL with dust threshold ε=1e-5, WAC iterative pool update (q̂, ĉ) in C*, Cash(t) per broker per currency at rate of t, Market value MV(t) via mark x fx at t (+21 more)
+
+### Community 467 - "SocialShareModal.svelte"
+Cohesion: 0.06
+Nodes (39): reserveShareTab(), ShareTab, paths, {platform, size = 24}, closePendingTab(), copyAndGo(), copyError, copyErrorKind (+31 more)
+
+### Community 468 - "JS Coverage Collection"
+Cohesion: 0.21
+Nodes (9): JS Coverage Collection, js-coverage-report.js (merge, remap, filter into one report), Vitest unit level, one directory per launch (LF_VITEST_COVERAGE_DIR), Atomic worker file writes (every 20 tests, .tmp rename), The Playwright Coverage Fixture, jsCoverage auto fixture (reads window.__coverage__ at teardown), jsCoverageSink (worker-scoped running sum, one file per worker), LF_COV_TIMING stopwatches and js-coverage-probe.mjs (+1 more)
+
+### Community 469 - "Simulation and Optimization Workers"
+Cohesion: 0.06
+Nodes (22): duration_price_change(), Adding a Risk Analytic, Code-keyed service decisions: available_observations, requires_valid_composition, stress branches, Recipe: folder, discovery, declaration, inputs, refuse don't crash, output, client types, heavy work, words, tests, Risk test suites map (services risk-all, schemas risk, api risk, plugin gates), Risk Data Quality and Eligibility, Exclusions (missing_price, no_price_source, missing_fx, ...) and assets_excluded warnings, Scenario catalogue: built-in YAML (invalid stops app) + optional host files (+14 more)
 
 ### Community 470 - "stage_peek.py"
+Cohesion: 0.21
+Nodes (7): admin_avatar(), admin_avatar_addresses(), _admin_row(), _copy(), StageAdminNotFoundError, StageCopyGoneError, verify_admin_password()
+
+### Community 471 - "Asset Types (financial theory page)"
+Cohesion: 0.18
+Nodes (16): ETFs (asset type) doc, Accumulating vs Distributing ETFs, ETF asset type and six subtypes, ETF NAV vs market price (premium/discount), Tracking error, Asset type as one classification label per asset, Base asset types (STOCK, ETF, BOND, CRYPTO, FUND, CROWDFUND, HOLD, COMMODITY, REAL_ESTATE, INDEX, OTHER), Container view vs content view (roll-up map c) (+8 more)
+
+### Community 472 - "TradeRepublicBrokerProvider"
+Cohesion: 0.07
+Nodes (7): TradeRepublicBrokerProvider, _day(), is_transactions_export(), _number(), parse(), _Row, TransactionsExportParser
+
+### Community 473 - "Buttons (component family page)"
+Cohesion: 0.06
+Nodes (39): data-lf-press attribute, Guide anchors on a Button (bind:element + guideAnchors.register), Hand-written controls: buttonClasses() + use:pressable, OTHER_ROLES (gate-exempt literal roles), Not Buttons and Hand-Written Controls, pressable options not exposed by Button (wordVisible, off, partTips, explainOnly, onlongpress, guide), Button component (Button.svelte), button.css (finger target, no callout, spinner) (+31 more)
+
+### Community 474 - "password_policy.py"
+Cohesion: 0.20
+Nodes (7): failed_rules(), password_rules_public(), PasswordRule, _rules(), rules_with_minimum_length(), archive_password_problems(), archive_password_rules()
+
+### Community 475 - "L2Diversification.svelte"
+Cohesion: 0.06
+Nodes (37): NEAR_IDENTICAL, assetLabels, concentration, {contributionResult, correlationResult = null, assetNames = {}, loading = false, visibleRows = 8}, correlation, effectiveAssetsReading, expanded, hasRedundantPair (+29 more)
+
+### Community 476 - "confirm-email-change/+page.svelte"
 Cohesion: 0.23
-Nodes (6): admin_avatar(), _admin_row(), _copy(), StageAdminNotFoundError, StageCopyGoneError, verify_admin_password()
+Nodes (15): checkEmailChangeLink(), confirmOwnerEmailChange(), readEmailChangeRefusal(), check(), confirm(), forgetKeptLink(), keepLink(), newEmail (+7 more)
 
-### Community 472 - "connectionSecurity.ts"
-Cohesion: 0.20
-Nodes (14): classifyHost(), classifyIPv4(), classifyIPv6(), CONNECTION_SECURITY_DOCS_PATH, ConnectionInput, ConnectionLevel, ConnectionReason, connectionSecurityDocsUrl() (+6 more)
+### Community 477 - "About tab"
+Cohesion: 0.29
+Nodes (8): In-app changelog modal (foldable releases, search, version chips), Donation popup after sign-in, Legal notice card (not financial advice, ToS, privacy), About tab, Support LibreFolio card (Buy Me a Coffee, share buttons), System information grid with copy-for-issue, Tools panel and Tool diagnostics (execution pool snapshot), What's new after an update window
 
-### Community 476 - "Scalable Capital Import Guide"
-Cohesion: 0.20
-Nodes (14): BRIMRefusal, cannot_parse_detail, check_file_with_plugin, GET /files/{file_id}/plugin-check endpoint, Plugin name/description i18n fragment, Scalable Capital plugins (_scalable.py), Scalable Capital broker plugin (broker account), Scalable Capital Import Guide (+6 more)
-
-### Community 477 - "Settings About tab"
-Cohesion: 0.21
-Nodes (14): Settings About tab, In-app changelog modal, Check for updates, Donation popup after sign-in, Plugin diagnostics (Asset, FX, BRIM, Signals registries), Share on social network dialog (Copy and go), Support LibreFolio card (Buy Me a Coffee), System information grid with copy-for-issue (+6 more)
-
-### Community 478 - "ticket_registry.py"
-Cohesion: 0.22
-Nodes (5): _create(), _ensure_regular_file(), record(), registry_path(), TicketRegistryError
-
-### Community 479 - ".__call__"
-Cohesion: 0.15
-Nodes (3): ActivityMiddleware, request_kind(), _with_response_headers()
-
-### Community 481 - "fetchAndCompareMetadata"
-Cohesion: 0.15
-Nodes (16): quoteBaseNote(), fieldToIdType(), mergeOtherIdentifierValues(), applyComparisonAction(), askIdentifierPrimary(), fetchAndCompareMetadata(), handleAskProvider(), handleAskProviderSection() (+8 more)
-
-### Community 482 - "connectionSecurityStore.ts"
-Cohesion: 0.21
-Nodes (12): browserVerdict(), connectionSecurity, ConnectionSecurityState, LocationLike, refreshConnectionSecurity(), RefreshConnectionSecurityOptions, resetConnectionSecurity(), state (+4 more)
-
-### Community 483 - "Asset Global shows no money; the guard must be a net, not a grep"
-Cohesion: 0.19
-Nodes (12): assetSetLevels.ts L1°/L3° helpers with no currency parameter, formatScopedCurrencyAmount scope guard (— for non-portfolio), A grep for € is not a guard, maskCurrencyParts keeps currency and sign under privacy, Global privacy mask blinds the money net (pinned off), Risk scope with empty values / null scope value (scope.py), showMoney={false} in AssetSetReplaySection / L4Replay, Net test 'prints no money, even when the API hands it some' (risk-lab.spec.ts) (+4 more)
-
-### Community 484 - "Native-cash ledger — compute_native_cash() (financial_math/native_cash.py)"
-Cohesion: 0.05
-Nodes (26): calculate_mwrr() (financial_math/returns.py), period_mwrr() / period_mwrr_series() (returns.py), Brent's method / bisection bracketing, test_mwrr_verified_root.py, CONVERSION_DUST (1e-9) threshold, effective_share() — the single ownership-share rule, NativeCash.exchange_results(date_from, date_to), B4 — foreign cash never revalued (+18 more)
-
-### Community 488 - "Test Walkthrough"
-Cohesion: 0.10
-Nodes (30): Database Layer Tests (db), DB schema, constraint and persistence tests, External Services Tests (external), AssetRateLimitedError (RATE_LIMITED) no retry, BRIM plugin sub-commands (danske-bank, credit-agricole, degiro; local samples), Provider filtering (--providers / --exclude-providers -> pytest -k), _run_provider_in_thread() (core), yfinance retry logic (_YF_MAX_RETRIES, exponential backoff) (+22 more)
-
-### Community 489 - "FIFO Engine - Lot Lifecycle & Matching Model (doc)"
-Cohesion: 0.16
-Nodes (13): Lot Life & Custody timeline chart, Lots in another currency: closure legs converted at own dates, LotsAnalysisService, Chronological event processing (BUY/SELL/Adjustment/SPLIT/Transfer), FIFO Engine - Lot Lifecycle & Matching Model (doc), FIFO Lot Engine developer manual (developer/backend/transactions/fifo_lot_engine.md), FIFO matching (oldest open lot first, per broker), Lot (one acquisition batch with own identity) (+5 more)
-
-### Community 490 - "Weighted Average Cost (WAC) (doc)"
-Cohesion: 0.16
-Nodes (13): WAC iterative update (acquisition/reduction/split, section 4), Gross recorded income (signed DIVIDEND/INTEREST, no TAX/FEE), negative_net_income unavailability reason, Trailing 365-date window [T-364, T] independent of report start, YOC vs market dividend yield, cash yield, CAGR, current yield, YTM, Yield on Cost (YOC) (doc), cost_basis_mode auto (sender's WAC stored as override), Cost basis override (transfers/adjustments) (+5 more)
-
-### Community 491 - "Installation with Docker (User)"
-Cohesion: 0.19
-Nodes (11): Data backup of LibreFolio-data folder, docker-compose.yml and .env setup (GHCR image), Installation with Docker (User), Migration failure recovery (restore backup, pin version), Multi-arch image (amd64, arm64), Local and remote network access (port 6040, Tailscale), WUD and Diun update notifiers, Automatic update with Watchtower (nicholas-fedor fork) (+3 more)
-
-### Community 492 - "Transaction Form (user guide)"
+### Community 478 - "ToolDiagnosticsPanel.svelte"
 Cohesion: 0.13
-Nodes (14): Bulk workspace (Apply / Save All), Linked Event / new event from transaction, Paired transactions (Asset Transfer, Cash Transfer, Currency Exchange), Positive input, form applies sign, Single transaction types (Buy, Sell, Dividend, Interest, Deposit, Withdrawal, Fee, Tax, Adjustment), Total or unit price toggle, Transaction Form (user guide), Validate now (two-phase client check before server) (+6 more)
+Nodes (14): ToolDiagnosticsResponse, toolDocumentationPath(), toolErrorMessage(), degraded, DiscoveryReason, errorCopy, numberFormat, Policy (+6 more)
+
+### Community 479 - "_target_reference"
+Cohesion: 0.23
+Nodes (11): _target_reference(), AiExportAssetSnapshotRequest, AiExportAssetTargetReference, AiExportBrokerSnapshotRequest, AiExportBrokerTargetReference, AiExportFxPairTargetReference, AiExportFxSnapshotRequest, AiExportPortfolioSnapshotRequest (+3 more)
+
+### Community 480 - "Each plugin a folder with its own translations; i18n catalogues split by subsystem"
+Cohesion: 0.08
+Nodes (30): Bash reads scripts incrementally by byte offset, cmd_api_sync (dev.py), cmd_fe_build (dev.py), Each plugin a folder with its own translations; i18n catalogues split by subsystem, scripts/i18n_catalog.py builder (build, check, where), D-4: build falls back to English with a warning; repo audit strict, U-2: generated i18n catalogue, read-only and stamped (.generated sha256), Key owner: plugin, else longest-prefix subsystem, else base (+22 more)
+
+### Community 481 - "Asset Modal & Metadata Compare"
+Cohesion: 0.02
+Nodes (192): computeHasProvider(), computeProviderDirty(), defaultQuoteBaseQuantity(), groupImportNotices(), ImportNotice, isQuoteBaseQuantityInvalid(), proposeQuoteBase(), ProviderFields (+184 more)
+
+### Community 482 - "TransactionCompareModal.svelte"
+Cohesion: 0.14
+Nodes (13): apply(), cellIsOutlier(), CompareCell, CompareColumn, CompareField, fieldDiffers(), kept, majorityCmp() (+5 more)
+
+### Community 483 - "YieldOnCostCell.svelte"
+Cohesion: 0.10
+Nodes (32): currencyHtml(), availableText, availableTooltip(), formatDate(), fxLines(), FxProvenance, label(), labelWithValues() (+24 more)
+
+### Community 484 - "utcMs"
+Cohesion: 0.16
+Nodes (16): ArrowHold, HOLD_REPEATS_BEFORE_ESCALATION, dateArrowStep(), daysInMonth(), hold, LADDER, resetDateArrowHold(), shiftIsoDate() (+8 more)
+
+### Community 485 - "._discover_modules"
+Cohesion: 0.20
+Nodes (3): _load_module_from_file(), _load_plugin_folder(), _plugin_entry_name()
+
+### Community 486 - "labelShrink.ts"
+Cohesion: 0.21
+Nodes (14): frameWidth(), partsBesideLabel(), remeasure(), remeasureActions(), applyLinearShrink(), applyScale(), captureNaturalFontSizePx(), DEFAULT_LABEL_SHRINK_FLOOR (+6 more)
+
+### Community 487 - "calculate() (one call of the engine)"
+Cohesion: 0.07
+Nodes (34): AskedDayRates, asset_groups.py (Globale view), build_allocation_view() (Allocazione tab), change_days.py, DailyStateBuilder, DerivedViewsBuilder, portfolio/ sub-package, ScopeAwareTransactionClassifier (+26 more)
+
+### Community 488 - "CSP collector (cspViolations fixture)"
+Cohesion: 0.24
+Nodes (11): cheetah-grid-global-probe baseline entry, CSP baseline (csp-baseline.json ratchet), CSP collector (cspViolations fixture), E2E_CSP_COLLECTOR=0 kill switch, noInlineEventHandlers.gate.test.ts, admin-users spec (AUSR-E cases), Cloud smoke (CLOUD_SMOKE_SPECS, named_only, managed lane), csp-collector.spec.ts (+3 more)
+
+### Community 489 - "addDays"
+Cohesion: 0.19
+Nodes (15): columns, emitChange(), filteredMaturationOptions(), handleAddEvent(), handleAddPeriod(), handleDeleteEvent(), handleEventFieldChange(), handleRangeChange() (+7 more)
+
+### Community 490 - "Where Live Prices Are Polled"
+Cohesion: 0.10
+Nodes (40): Live Updates: Pause, Resume and Backoff, Activity tracker (getActivityTracker), cadence.ts constants, LiveUpdatesStatus pill (Updates paused), PollOutcome and exponential backoff, startActivePolling, Asset Detail Live Poll, #applyLiveChartHead (+32 more)
+
+### Community 491 - "Installation with Docker (user)"
+Cohesion: 0.05
+Nodes (23): Compose files: docker-compose.prod.yml (GHCR) vs repository docker-compose.yml (local build), dev.py install (pipenv, npm ci, frontend npm ci, Playwright Chromium), First registered account becomes administrator, Host Installation (Pipenv), pipenv install --dev (Python environment), Host prerequisites: Python 3.13, Node.js 24+, Pipenv, LibreFolio Home Page (landing), Feature deep dives (Dashboard, Brokers, Transactions, Assets, Forex, Tools) (+15 more)
+
+### Community 492 - "16 test categories (7 backend, 9 frontend)"
+Cohesion: 0.05
+Nodes (40): AI Export test stack (api, services, schemas, utils, front-ai-export), API Endpoint Tests (api) walkthrough, Fixture users reseed (_api_fixture_users_missing), db test actions (populate_registry), Database Layer Tests (db) walkthrough, Migration 005/006 tests, Post-migration fixes tests (AUTOINCREMENT, orphan pairs, event_types), attachChartReady / expectChartCanvas (+32 more)
 
 ### Community 493 - "003_scheduler_timezone.py"
 Cohesion: 0.26
 Nodes (7): _convert_time_csv(), downgrade(), _format_time_csv(), _parse_time_csv(), _rewrite_scheduler_times(), upgrade(), _zone()
 
+### Community 494 - "Global Settings (admin guide)"
+Cohesion: 0.16
+Nodes (15): user init-settings (add missing global settings), LIBREFOLIO_DEFAULT_LANGUAGE / CURRENCY / TIMEZONE (hold until first admin save), scheduler_state.json (last run, pending retry), Weekly asset profile read (enrichers, Saturday 03:00), Global Settings edit lock (unlock, Save / Save All, discard dialog), Global Settings (admin guide), Market Data Scheduler (current price refresh, history sync, catch-up), Pause length: exponential doubling, Retry-After, jitter, half-open probe (+7 more)
+
 ### Community 495 - "._proxy_to_logger"
-Cohesion: 0.21
-Nodes (4): add_log_level(), LibreFolioBoundLogger, _line_request_id(), _reported_exception()
-
-### Community 496 - "average_cost_lines.py"
-Cohesion: 0.27
-Nodes (5): BrokerWACHistoryPoint, CumulativeWACHistoryPoint, average_cost_points(), build_broker_wac_history(), build_cumulative_wac_history()
-
-### Community 501 - "KPI Cards (user guide)"
-Cohesion: 0.26
-Nodes (11): Hide amounts (privacy mode), P&L Income view (Dividend, Interest, Fees, Deposit, Purchase Cost new/reinvested), KPI Cards (user guide), Card 3 - Net Worth (Market Value, Purchase Cost, Cash, Deposited Capital), Dash means no value (TWRR/MWRR undefined), Card 1 - Period P&L (NAV_end - NAV_start - net flows), Card 2 - Returns (Timing effect, ROI, TWRR, MWRR), Timing effect = MWRR cumulative - TWRR (+3 more)
-
-### Community 505 - "_build_in_subprocess"
 Cohesion: 0.17
-Nodes (5): _build_in_subprocess(), build_market_holidays(), _child_main(), shutdown_market_holidays(), _stop()
+Nodes (5): add_log_level(), _configure_structlog(), LibreFolioBoundLogger, _line_request_id(), _reported_exception()
 
-### Community 506 - "importNotices.ts"
-Cohesion: 0.23
-Nodes (11): CustomCell, noticeCounts(), noticeCountsCell(), NoticeSeverity, noticeSeverity(), noticeSortValue(), NoticeTally, SeverityCarrier (+3 more)
+### Community 496 - "backupJob.svelte.ts"
+Cohesion: 0.11
+Nodes (15): backupBusyJob(), getInstanceBackupJob(), InstanceBackupJob, startInstanceBackup(), BACKUP_ADOPTED_STORAGE_KEY, BACKUP_JOB_STORAGE_KEY, BackupFailure, BackupJobApi (+7 more)
+
+### Community 497 - "F-047 — Transaction List Page"
+Cohesion: 0.02
+Nodes (109): {broker, brokers: _brokers = [], size = 16, showName = true, showRole = false, role = null, tooltip = null, tooltipPosition = 'top', rootClass = '', nameClass = ''}, name, Props, resolvedBroker, brokerOptions, {brokers, value = $bindable(null), placeholder = '', disabled = false, disabledIds = new Set(), dropdownPosition = 'auto', maxVisibleItems = 6, createLabel = '', onCreateNew, onchange}, BrokerSelectItem, handleChange() (+101 more)
+
+### Community 498 - "Source: the broker imports of release 1.4 (BRIM plugins)"
+Cohesion: 0.06
+Nodes (43): DirectaBrokerProvider, BRIM: unknown rows are listed, never guessed, RowSkips shared helper (rows_not_recognized / rows_unreadable), Signs are read, never flipped (XTB CASH_SIGN), Decision: BRIM dates are the day the broker writes; a time zone the file does not name is never guessed, Deblock Timezone column applied via zoneinfo; blank/unknown zone → unreadable row, Future importer pattern: naive local time copies Revolut X, zone column copies Deblock, Rule 9: every transaction on its operation date; future-dated rows not booked (+35 more)
+
+### Community 499 - "ChangelogModal.svelte"
+Cohesion: 0.02
+Nodes (95): admins, chapterMatches(), chapters, checkedVersion, checkMessage(), CheckState, checkState, escapeRegExp() (+87 more)
+
+### Community 500 - "🇨🇦 BOC — Bank of Canada"
+Cohesion: 0.13
+Nodes (12): _is_date_within_sync_range() in fx/sync.py (sync drops days after end), 🇨🇦 BOC — Bank of Canada, CLOSED_AFTER (31 days) closed-series catalogue rule, ↔️ Direction and Unit, ⚙️ How It Works, ⚠️ Limitations, 💰 Supported Currencies, ⚖️ Terms and robots.txt (+4 more)
+
+### Community 501 - "dashboardViewStore.ts"
+Cohesion: 0.47
+Nodes (8): DashboardView, defaults(), normalized(), readDashboardView(), resetDashboardView(), sessionStore(), storageKey(), writeDashboardView()
+
+### Community 503 - "DataTable Component page"
+Cohesion: 0.05
+Nodes (48): Cell content types (CellContent), Excel-style column filters (DataTableColumnFilter), ColumnDef<T> (column definition), Date filter (DateFilter, DateRangePicker without presets), escapeHtml ($lib/utils/core/escapeHtml.ts), Header help and header action (headerTooltip, headerTooltipUrl, headerAction), htmlSink.gate.test.ts / htmlInterpolation.gate.test.ts, matchesColumnFilter (dataTableLogic.ts) (+40 more)
+
+### Community 505 - "market_calendar.py"
+Cohesion: 0.10
+Nodes (9): _build_and_store(), _build_in_subprocess(), build_market_holidays(), _child_main(), ensure_market_holidays(), is_market_closed_repeat(), shutdown_market_holidays(), start_market_holiday_prewarm() (+1 more)
 
 ### Community 507 - "yaml.ts"
-Cohesion: 0.29
-Nodes (9): arrayPath(), JsonSafePrimitive, JsonSafeValue, normalizeArray(), normalizeJsonSafeValue(), normalizeObject(), normalizeValue(), objectPath() (+1 more)
+Cohesion: 0.15
+Nodes (15): createBacktickFence(), escapeMarkdownInlineLabel(), FencedSectionOptions, INLINE_MARKDOWN_CHARACTERS, renderFencedSection(), arrayPath(), JsonSafePrimitive, JsonSafeValue (+7 more)
+
+### Community 508 - "SimpleSelect.svelte"
+Cohesion: 0.09
+Nodes (24): activeDescendantId, closeDropdown(), componentId, computedPosition, containerRef, defaultAccessibleLabel, dropdownMaxHeight, dropdownWidth (+16 more)
 
 ### Community 509 - "onboardingRouteSettlement.ts"
-Cohesion: 0.20
-Nodes (9): applySnapshot(), BootstrapState, createOnboardingRouteSettlementCoordinator(), OnboardingRouteSettlementCoordinator, OnboardingRouteSettlementInput, OnboardingRouteSnapshot, OwnedOnboardingRouteSettlementInput, settleOnboardingRoute() (+1 more)
+Cohesion: 0.18
+Nodes (11): applySnapshot(), BootstrapState, createOnboardingRouteSettlementCoordinator(), assertOwner(), OnboardingRouteSettlementCoordinator, OnboardingRouteSettlementInput, OnboardingRouteSnapshot, OwnedOnboardingRouteSettlementInput (+3 more)
+
+### Community 510 - "RestoreFlowController"
+Cohesion: 0.17
+Nodes (6): backupErrorCode(), backupFailureCode(), RestoreStage, closeSteps(), RestoreFlowController, Props
+
+### Community 511 - "SemiDonutChart.svelte"
+Cohesion: 0.03
+Nodes (109): buildCandleSeriesData(), buildOhlcQuad(), computePercentageBase(), formatCandlePrice(), formatVolume(), hasRenderableVolume(), isBullishBar(), parseCandleTooltipValue() (+101 more)
+
+### Community 512 - "UI Atoms"
+Cohesion: 0.09
+Nodes (29): displayValue, isHydrated, Props, TWEEN_HYDRATION_CONTEXT, {value, format = (v: number) => formatFixed(v, 2), duration = 900, loading = false, class: className = ''}, Animation basics (charts), CHART_ANIMATION_CONFIG, Chart DOM persistence rule (+21 more)
+
+### Community 513 - "Styling & Design System (developer docs)"
+Cohesion: 0.11
+Nodes (31): Pie charts and the world map, categoryColor (chartCategories.ts), doublePress.ts (DOUBLE_PRESS_MS), familyShade (chartShades.ts, OKLab mixing), GeographyMap, Pointing from a table (pointed prop, highlight/showTip actions), Two-ring allocation pie (buildAllocationRings, allocationRings.ts), worldMap.ts loadWorldMap() / registeredWorldMap() (+23 more)
+
+### Community 514 - "Plugin Settings tab"
+Cohesion: 0.04
+Nodes (48): 🔎 Bind It to a Coin, 🪙 Credits {: #credits }, <img src="https://www.coingecko.com/favicon.ico" alt=""> CoinGecko, ⚠️ Limits, 💶 Market Capitalisation Currency {: #market-cap-currency }, 📅 One Year of History {: #one-year }, 🔗 Related, 🏠 Self-Hosted Instances {: #self-hosted } (+40 more)
+
+### Community 515 - "Developer Workflow & Admin Users Docs"
+Cohesion: 0.02
+Nodes (161): LinkState, Command-Line Tools (dev.py admin), Currency codes that are not ISO 4217 (db currencies), Two accounts with the same email apart from case (1.3 migration stops), autoincrement fix (ids never reused; orphan broker report folders removed), event_types fix (normalise or delete unknown asset event types), orphan_pair_halves fix (lone transfer legs -> opening position / deposit / ADJUSTMENT-out), Post-migration fixes (run at every start after migrations) (+153 more)
+
+### Community 517 - "Account Link Pages"
+Cohesion: 0.10
+Nodes (37): Link Page Cards, AuthCard, AuthPageFrame, Account link revocation conditions, LinkPageStatus (checking/expired/consumed/revoked/unknown/missing/closed/error), LinkStatusCard, POST /api/v1/auth/password-reset, POST /api/v1/auth/setup (+29 more)
 
 ### Community 518 - "Lint Gates & Code Policy"
-Cohesion: 0.32
-Nodes (8): Lint Gates & Code Policy, Audit 08, ensure_json_safe (validator, backend/app/utils/json_utils.py), TransactionService.execute_batch refactor (TransactionBatchContext + batch stage modules), _json_safe_details (sanitizer, services/assets/core.py), PLC0415 import-outside-toplevel gate, S110 try-except-pass gate, TODO(P2-refactor) marker
+Cohesion: 0.24
+Nodes (13): Lint Gates & Code Policy, C901 policy: flat packers vs real complexity, dev.py lint --dead-code (vulture + knip), ensure_json_safe (validator, backend/app/utils/json_utils.py), TransactionService.execute_batch refactor (TransactionBatchContext + batch stage modules), Frontend source gates (*.gate.test.ts Vitest), _json_safe_details (sanitizer, services/assets/core.py), PLC0415 import-outside-toplevel gate (+5 more)
 
-### Community 519 - "Price Resolution (doc)"
-Cohesion: 0.26
-Nodes (9): Valuation price mark(a,t) (section 2), Unified price resolver chain (valuation-price-chain), Valuation source confidence table, AssetPriceSeries.resolve(t) unified resolver, Daily tier cascade MARKET -> TRADE_AVG -> CARRIED -> MISSING, Estimated (TRADE-origin) vs stale (BackwardFillInfo days_back), 14-day grace valuation warnings (last transaction price / valued at cost), Price Resolution (doc) (+1 more)
+### Community 519 - "WorkspaceIntent pattern"
+Cohesion: 0.04
+Nodes (51): byParentChoice mark, Charge Actions in the Workspace (developer doc), Clone carries the structure (cloneChargesUnder, isUntouchedClone), createChargesDeleteFlow (pages delete flow, deletePlan), Delete a parent, keep its charges, Link in the workspace (bulkLinkSelection, linkInBulk), All-new group moves together (syncNewGroup), Open in the workspace (handleFormOpenTransaction, joinBaseline) (+43 more)
 
-### Community 520 - "Plugin Settings tab"
-Cohesion: 0.27
-Nodes (11): Borsa Italiana Preferred language search preference, Configure from asset dialog and Search Online, Configured / To configure badge, Crown marking a fund's own NAV currency, JustETF Preferred currency search preference, One plugin one form (atomic Save, client validation), Write-only plugin secrets (encrypted), Plugin Settings tab (+3 more)
+### Community 520 - "attachOverflowMarquee"
+Cohesion: 0.25
+Nodes (11): attachOverflowMarquee(), clearRaf(), clearTimer(), scheduleWait(), step(), stopLoop(), syncOverflowState(), attachOverflowMarqueeToDescendants() (+3 more)
 
-### Community 522 - "mask_query_credentials"
-Cohesion: 0.18
-Nodes (4): _is_credential_name(), mask_query_credentials(), _QueryCredentialFilter, _ReportedExceptionFilter
+### Community 521 - "Settings page runtime (settings/[...path]/+page.svelte)"
+Cohesion: 0.16
+Nodes (11): Tab Registry and Settings Page (doc), page.tabs.test.ts (SPAGE), Scrollable TabBar (both settings bars), securityChecks store (attentionCount, ensureLoaded), Settings page runtime (settings/[...path]/+page.svelte), SETTINGS_TAB_GROUPS / administration group, settingsBar(), settingsPaths.ts (SETTINGS_TAB_PATHS, settingsTabHref, settingsPlaceOf) (+3 more)
 
-### Community 523 - "providerImpact.ts"
-Cohesion: 0.22
-Nodes (10): asRecord(), count(), IMPACT_DIALOG, impactValues(), KIND_OF_REASON, loadProviderImpact(), ProviderChange, ProviderImpact (+2 more)
+### Community 522 - "rebuildAndEmit"
+Cohesion: 0.17
+Nodes (13): confirmBulkDeleteMulti(), confirmBulkDeleteSingle(), confirmDelete(), confirmSplit(), groupContiguousIndices(), handleBoundaryConfirm(), handleBoundaryConfirmMulti(), handleBulkDelete() (+5 more)
+
+### Community 523 - "Datapoint Editor Components"
+Cohesion: 0.31
+Nodes (13): Datapoint Editor Components, PriceDataImportModal / EventDataImportModal, CsvEditor (separator detection, header by name, matchKey duplicates), DataEditor (inline tabular editor), DataExportModal, DataImportModal, ErasableNumberCell (CLEARED_CELL), eventSaveErrorMessage() (eventSaveError.ts) (+5 more)
+
+### Community 524 - "currencyGraph.scaleFixture.ts"
+Cohesion: 0.29
+Nodes (12): BCB_ONLY, BDI_TARGETS, firstCodes(), provider(), todayProviders(), real(), UNIVERSE, wave1PlusCbrProviders() (+4 more)
 
 ### Community 525 - "assets/[id]/+page.ts"
-Cohesion: 0.18
+Cohesion: 0.15
 Nodes (4): csr, prerender, csr, prerender
 
 ### Community 526 - "F-008 i18n System EN/IT/FR/ES"
+Cohesion: 0.05
+Nodes (43): currentUser, getUserStorage(), getUserStorageKey(), setUserStorage(), Decision: i18n key rationalization, intentional duplicates, Option A: aggressive DRY (rejected), common.close vs dataEditor.col.close, Dynamic prefix keys (assets.types.*) must stay (+35 more)
+
+### Community 527 - "Transaction Form"
+Cohesion: 0.06
+Nodes (42): Swissquote BRIM provider (broker_swissquote), Broker lines treat internal transfers as neutral, Onboarding and guides replay, Delete account (sole-owner brokers deleted), Bulk workspace, Post-import banners (red, amber, dates, splits), Linked charges in the workspace, Merge transfer halves banner (Max delta days) (+34 more)
+
+### Community 528 - "growthLadderAxis.ts"
+Cohesion: 0.09
+Nodes (32): CANDLE_MIN_SLOT_PX, DAY_RUNGS, dayOf(), emptyPlan(), estimateLadderLabelWidthPx(), formatDay(), formatterCache, LABEL_FORMATS (+24 more)
+
+### Community 529 - "Money primitives (formatCurrencyAmountPlain/Html)"
+Cohesion: 0.17
+Nodes (12): CurrencyAmount.svelte (runes child), ECharts formatters read privacy flag in render $effect, Legacy components freeze masked output (R20), maskable / maskCurrencyParts / maskFormattedNumber, maskableQuantity (call-site quantity classification), Money primitives (formatCurrencyAmountPlain/Html), moneyRenderSites.test.ts anti-regression gate (REGISTRY, SAFE_CALL), PAC allocator planner/format.ts privacy adapter (+4 more)
+
+### Community 530 - "Generic CSV Provider (broker_generic_csv)"
+Cohesion: 0.13
+Nodes (19): ROW_SKIPS_PENDING, date_order values (day_first, month_first, …), date_order user plugin setting, Generic CSV Provider (broker_generic_csv), HEADER_MAPPINGS / _detect_columns, Per-unit inherited cost basis (needs_cost_basis_todo), LLM conversion-script tip, P2P lending split of principal and interest (+11 more)
+
+### Community 531 - "SettingSpec"
+Cohesion: 0.17
+Nodes (4): _global_spec(), global_, user, SettingSpec
+
+### Community 532 - "RestoreReportModal.svelte"
+Cohesion: 0.05
+Nodes (32): restoreAdminAvatarUrl(), RestoreStageReport, confirmationMatches(), confirmationWords(), pickConfirmationWord(), avatarAddresses, brokenAvatars, canConfirm (+24 more)
+
+### Community 533 - "growthChartSeries.ts"
+Cohesion: 0.09
+Nodes (36): AggregatedResolutionData, AggregationInputs, BucketInfo, CandleSeriesPoint, PctSeriesKey, SeriesPoint, brokerColor(), buildGrowthFullSeries() (+28 more)
+
+### Community 534 - "Phase 07 Part 4 Round 6 Plan C2: Bugfix + Pair Desc/Tags Validation + Test Coverage"
+Cohesion: 0.07
+Nodes (31): Decision: End-of-day balance check (order-independent), Daily-point policy (one price and balance per day), FormModal context starvation (single-row validate), _validate_broker_balances (balances.py), Decision: FormModal sends bulk context to /validate, DEFERRABLE FK link_uuid -> related_transaction_id, Total rollback on any violation; per-broker EDITOR and balance check, Legacy mismatched pairs merged visibly on edit ([auto-merged] note, tag union) (+23 more)
+
+### Community 535 - "Enricher contract (guide page)"
+Cohesion: 0.13
+Nodes (22): Enricher abstract methods (recognize, read, page_url, test_cases, search), EnricherBinding (identifier_type, identifier, params), Enricher class attributes (code, terms, voices, default_priority, test_only...), Enricher contract (guide page), EnricherTerms (OPEN, PRICE_SOURCE, SELF_HOSTED, PERSONAL_FILE), MySourceEnricher implementation example, The page of a binding (page_url, page_urls()), Enricher binding parameters (params_schema, EnricherParamsForm) (+14 more)
+
+### Community 536 - "validation_errors.py"
+Cohesion: 0.20
+Nodes (3): install_validation_error_handler(), _without_input(), Stock 422 handler echoed input, non-finite value gave 500
+
+### Community 537 - "linked-charges-child-to-parent.md"
 Cohesion: 0.04
-Nodes (39): Decision: i18n key rationalization with intentional duplicates, Dynamic prefix keys (assets.types.*) must stay intact, reasonText exhaustive switch over RiskEligibilityReason, Decision: plugins as folders, translations split by subsystem, utils gate-i18n-catalog (test_i18n_catalog_gate.py), utils gate-plugin-i18n-ownership (rules R1–R4), test_plugin_layout_gate.py layout guard, Limit: a plugin mounted at runtime has no frontend translations until rebuild (+31 more)
+Nodes (55): buttonsFit(), report(), ButtonsFitParams, ButtonsLayout, ButtonTone, fitsInRow(), measureButtonsLayout(), RANK (+47 more)
 
-### Community 528 - "Deposited Capital, Total PnL and Cash Pools (doc)"
-Cohesion: 0.24
-Nodes (11): Capital Baseline (external cash flows + in-kind capital), cumulative_external_cash_flow (ROI/TWRR/MWRR input series), Deposited Capital, Total PnL and Cash Pools (doc), Filtered views: orphan legs as in-kind/external capital, InKindCapital (adjustments at cost, orphan transfers at market value), Total PnL = NAV - CapitalBaseline, Value in transit (stays in sender's line), Market value MV(t) via mark x fx at t (+3 more)
+### Community 538 - "optionFilter.ts"
+Cohesion: 0.29
+Nodes (11): fieldRank(), filterOptions(), firstSelectable(), iconMatches(), isSelectable(), lastSelectable(), matches(), matchRank() (+3 more)
 
-### Community 529 - "Profile tab"
-Cohesion: 0.25
-Nodes (10): First registered user becomes administrator, Administration tab group (Global Settings, Users, Backup, Email, Security), Settings overview, Tabs overflow horizontal scroll, Change password modal, Delete account (brokers solely owned are deleted), Profile edit lock, Password rules (8 chars, upper, lower, digit, special) (+2 more)
+### Community 539 - "Plugin Settings (overview page)"
+Cohesion: 0.29
+Nodes (11): bound_settings_for(), bound_settings_for_batch(), BRIM parse settings (parse_file_offloaded resolves, worker binds), call_provider() / call_fx_provider() boundary, configure_instance(), configured_provider() / configured_fx_provider(), Plugin Settings (overview page), NOT_CONFIGURED refusal before any I/O (+3 more)
 
-### Community 537 - "Frontend Tests Overview (Playwright)"
-Cohesion: 0.27
-Nodes (9): Front-FX Tests, FX Playwright spec suite (list, detail, add-pair, editor, sync, api, settings), Frontend Tests Overview (Playwright), Frontend automated setup (build, test backend, populate, teardown), Test backend popups off (LIBREFOLIO_DISABLE_DONATION_POPUP, LIBREFOLIO_DISABLE_WHATS_NEW), Frontend flags (--headed, --debug, --ui, --list, --coverage), Playwright UI Mode (--ui), Front-User Tests (+1 more)
+### Community 541 - "PluginDiscoveryError"
+Cohesion: 0.18
+Nodes (4): DuplicatePluginCodeError, PluginDiscoveryError, PluginDiscoveryFailure, PluginRegistryError
 
-### Community 539 - "Connection Security (user guide)"
-Cohesion: 0.33
-Nodes (8): Security warnings for administrators (dot + count), Connection: local network, Connection: not secure, Connection: secure (HTTPS, localhost, Tailscale), Connection security indicator (sidebar), Connection Security (user guide), How to connect securely (HTTPS address), Tailscale ranges (100.64.0.0/10, fd7a:115c:a1e0::/48, .ts.net)
+### Community 542 - "BaseModel"
+Cohesion: 0.04
+Nodes (22): BRIMAbsorbedRow, BRIMAssetCandidate, BRIMAssetCandidatesRequest, BRIMAssetMapping, BRIMAssetNotice, BRIMCombinedTable, BRIMCoverage, BRIMDuplicateCheckRequest (+14 more)
 
-### Community 543 - "API Endpoint Tests (api)"
-Cohesion: 0.32
-Nodes (6): API Endpoint Tests (api), AI Export test stack (api/services/schemas/utils/front-ai-export), Fixture users e2e_test_admin / e2e_test_user (db populate), MOCKFX / MOCKFX_FAIL test FX providers, SQLite busy_timeout left at zero (product defect found), fx-providers sub-command (ECB, FED, BOE, SNB, MANUAL, MOCKFX)
+### Community 543 - "🇿🇦 SARB — South African Reserve Bank"
+Cohesion: 0.06
+Nodes (30): 🇰🇷 BOK — Bank of Korea, BOK ITEMS static table (43 currencies, JPY/IDR/VND per 100), ↔️ Direction, Unit and Items, ECOS table 731Y001 arbitraged rates against won, ECOS RESULT codes (INFO-200, INFO-100, ERROR-602), FXNotConfiguredError ('to configure'), ⚠️ Limitations, 📦 Request Budget (+22 more)
 
-### Community 545 - "attachOverflowMarquee"
-Cohesion: 0.54
-Nodes (8): attachOverflowMarquee(), clearRaf(), clearTimer(), scheduleWait(), step(), stopLoop(), syncOverflowState(), attachAll()
+### Community 544 - "assetTypes.ts"
+Cohesion: 0.06
+Nodes (37): entryOf(), groups, Props, {value = $bindable(''), testId, placeholder = '', onchange}, typeBadgeClass(), typeBadgeHtml(), ASSET_TYPE_CONTENT_ICON, ASSET_TYPE_FAMILY (+29 more)
 
-### Community 546 - "imageErrorFallback.ts"
-Cohesion: 0.32
-Nodes (7): FALLBACK_TEXT_ATTRIBUTE, FALLBACKS_ATTRIBUTE, HIDE_ON_ERROR_ATTRIBUTE, installed, nextFallback(), onImageError(), startImageErrorFallback()
+### Community 545 - "price_sampling.py"
+Cohesion: 0.09
+Nodes (12): bucket_of(), choose_resolution(), fill_counts(), resolve_sample_references(), sample_dates(), sample_reference_detail(), SampleReferenceError, _span() (+4 more)
+
+### Community 546 - "ToolHost.svelte"
+Cohesion: 0.08
+Nodes (37): alignCatalogGeneration(), fetchToolCatalog(), invalidateToolCatalogCache(), peekToolCatalog(), waitForCaller(), getToolAccountState(), acceptReload(), account (+29 more)
 
 ### Community 547 - "chunkReload.ts"
 Cohesion: 0.32
 Nodes (6): CHUNK_RELOAD_KEY, CHUNK_RELOAD_WINDOW_MS, ChunkReloadOptions, installChunkReload(), reloadOnceForChunkError(), usableStorage()
 
-### Community 550 - "Image Crop Tool"
-Cohesion: 0.32
-Nodes (8): Auto-hiding page header, User Manual index, Crop presets (Avatar 200px, Icon 64px, Custom), Crop frame, zoom, rotate, flip and round preview, Image Crop Tool, Crop output settings (format, quality, size), Cropped picture is shared (Files page uploads are personal), Avatar (shared picture)
+### Community 548 - "portfolio/wac.py"
+Cohesion: 0.02
+Nodes (80): determine_target_currency(), compute_wac_iterative(), wac_pool_holding(), _wac_pool_rows(), _wac_qualifying_txs(), WacPoolHolding, NothingToAverageError, TransactionAutoCostMixin (+72 more)
 
-### Community 551 - "legendTooltipHtml"
-Cohesion: 0.33
-Nodes (7): getProviderDescByCode(), getProviderDescription(), getProviderName(), getProviderWarning(), getRouteWarnings(), legendTooltipHtml(), providerTooltipHtml()
+### Community 550 - "ReportSetCard.svelte"
+Cohesion: 0.07
+Nodes (32): parseIsoPeriod(), barInfo(), compareIso(), defaultNote, detectedPlugin, fileOf(), gapInfo(), hasTimelineGaps (+24 more)
 
-### Community 552 - "FX Signals Panel"
-Cohesion: 0.33
-Nodes (6): Data comparison (FX Pair, Asset Comparison), Rolling Return mode signal restriction, Signal card status icons (info, amber, red warnings), FX Signals Panel, Synthetic benchmarks (Linear, Compound, Sine Wave), FX card view modes (Abs, %, Rolling Return)
+### Community 551 - "Responsive date axis"
+Cohesion: 0.15
+Nodes (21): Responsive date axis, axisLabelMeasure / axisLabelFont, buildCategoryAxisFormatter, buildResponsiveXAxisPolicy() (responsiveXAxis.ts), buildTimeAxisFormatter, categoryAxisLabelPatch(), Compact vs wide axis (480 px / 24 px per point), timeAxisGridRight() right inset (+13 more)
 
-### Community 553 - "User Preferences tab"
-Cohesion: 0.33
-Nodes (6): Chart line shape (browser-local), Language decides number and date formatting, What privacy mode does not cover (AI Export, downloads, devtools), Reset to instance default, Theme (Light, Dark, Auto), User Preferences tab
+### Community 552 - "The span as a detector"
+Cohesion: 0.31
+Nodes (10): test_asset_id fixture, test_delete_linked_without_pair, The span as a detector, v1 fetched_at per-second burst detector (retired, R2-96), False positive on an authorising gate costs more than a false negative (R2-101), Gate defect family R2-100 / R2-107 / R2-112, N's rounded-close detector (retired, R2-97), Rule: a detector proven only on the case it must catch is not proven (R2-100) (+2 more)
 
-### Community 554 - "currencyChangeErrors.ts"
-Cohesion: 0.47
-Nodes (5): asRecord(), count(), SENTENCE_KEYS, Translate, wipeRefusalMessage()
+### Community 553 - "Files & Uploads page"
+Cohesion: 0.08
+Nodes (32): Email change requires current password, sameEmail() A-Z case fold, Chart line shape (Segments, Steps, Smooth curve), File access, size and type limits, Backups tab (admin), Broker Reports tab, Files & Uploads page, Read-only PDF preview (password stays in browser) (+24 more)
 
-### Community 555 - "getCachedFxProviders"
-Cohesion: 0.33
-Nodes (6): buildSearchText(), computeRoutes(), getChainGroupStepCounts(), usedProviders, getCachedFxProviders(), getFxProviderIconUrl()
+### Community 554 - "Run cache and campaign semantics (--fresh-run, --resume, third state)"
+Cohesion: 0.05
+Nodes (27): Reading coverage: rate versus volume, coverage-summary.json: lines and branches apart, Incomplete coverage run is red; a low number never is, Uncovered long tail inside already-covered files, Run cache and campaign semantics (--fresh-run, --resume, third state), Bare run (neither flag) merges results into existing cache, Campaign file .campaign.json, --cov-clean-backend / -backend-e2e / -js flags (+19 more)
+
+### Community 555 - "startActivePolling"
+Cohesion: 0.07
+Nodes (39): ActivePollingOptions, ActivePollingState, isFailure(), notBeforeOf(), PollOutcome, startActivePolling(), clearTimers(), dueAt() (+31 more)
+
+### Community 556 - "ErasableNumberCell.svelte"
+Cohesion: 0.22
+Nodes (10): CLEARED_CELL, commit(), draft, editing, handleEraseClick(), handleKeyDown(), isCleared, isNotSet (+2 more)
 
 ### Community 557 - "Problem: AI export used ticker/ISIN as primary asset label instead of name"
-Cohesion: 0.40
-Nodes (4): Problem: AI export used ticker/ISIN as primary asset label instead of name, disambiguateAssetName / findCollidingAssetIds (type/currency/broker disambiguation), Naming rule in sharedInstructions.ts preamble (successor), symbol ?? name compact-label fallback bug
+Cohesion: 0.33
+Nodes (5): identifiers map replaces symbol (name, not ticker), Problem: AI export used ticker/ISIN as primary asset label instead of name, disambiguateAssetName / findCollidingAssetIds (type/currency/broker disambiguation), Naming rule in sharedInstructions.ts preamble (successor), symbol ?? name compact-label fallback bug
 
-### Community 566 - "emitSelection"
+### Community 558 - "getRouteWarnings"
+Cohesion: 0.27
+Nodes (11): getProviderDescByCode(), getProviderDescription(), getProviderName(), getProviderWarning(), getProviderWarningLevel(), getRouteWarningLevel(), getRouteWarnings(), legendTooltipHtml() (+3 more)
+
+### Community 559 - "Tool plugin contract (guide page)"
+Cohesion: 0.10
+Nodes (33): Profile catalogue value shapes (normalize_value, ProfileShape), A field in a Tool plugin (keyed by tool code), Tool batches and per-item outcomes, Tool codec generation (schema_export.py, generate-tools-client.mjs), Tool process-local diagnostics, Tool API and result contract (guide page), Tool platform error codes, Tool progress phases (report_progress, ToolComputeProgress) (+25 more)
+
+### Community 561 - "uiPreferences.ts"
+Cohesion: 0.24
+Nodes (9): loadSettings(), effectiveUiPreference(), FALLBACK_UI_PREFERENCE_DEFAULTS, followsGlobalUiPreference(), ownUiPreference(), SettingsLike, uiPreferenceDefault(), UiPreferenceKey (+1 more)
+
+### Community 562 - "ECharts gotchas met by the Dashboard charts"
+Cohesion: 0.08
+Nodes (23): ECharts gotchas met by the Dashboard charts, Every axis gets the policy formatter in the app language (ECharts 6 {level}), CANDLE_MIN_SLOT_PX (8 px) minimum bucket slot for separators, Chart formatters: locale minus sign, signDisplay exceptZero, dataZoom start/end are percentages of time on a time axis (Z2), Dividend gold #b08d00 / #facc15 meets WCAG 1.4.11 3:1, Edge tick prints raw bound: round ticks only, showMinLabel false, fitTooltipToWidth / buildFittedTooltipRow: tooltip capped to chart width on phones (+15 more)
+
+### Community 564 - "scan-colors.mjs colour scanner"
+Cohesion: 0.18
+Nodes (7): The Colour Catalogue (doc), color.js (shared Node/browser colour parsing), scan-colors.mjs colour scanner, engine/categories.ts (category engine), verify-export.mjs (ok/moved/missing, anchor.status), designer-lab-apply skill, Comments masked by scanners (maskComments / mask_comments)
+
+### Community 565 - "Database Schema"
+Cohesion: 0.10
+Nodes (36): Database Schema, Design philosophy (normalization, constraints, JSON), Logical data flow, PRAGMA trusted_schema=OFF per connection, Migrations, Step 6: unique lower(email) index, ensure_database_exists() startup migration, 005_release_1_3_0_schema (eight steps) (+28 more)
+
+### Community 566 - "Readiness, caching, groups and call limits (guide page)"
+Cohesion: 0.14
+Nodes (23): Enricher test suites, Calls on a shared account (count_shared_call), Call usage block (PluginCallUsage.svelte), Plugin settings catalogue entry, Configure dialog (PluginSettingsModal), Plugin settings API and interface (guide page), PluginSettingsForm, Not-configured window (PluginNotConfiguredModal) (+15 more)
+
+### Community 567 - "Coverage Model"
+Cohesion: 0.18
+Nodes (11): Coverage cleaning flags (--cov-clean-backend, --cov-clean-js), Coverage Model, The six coverage reports (htmlcov-backend, htmlcov-backend-e2e, htmlcov, coverage-js unit/e2e/combined), coverage-summary.json (lf-coverage-summary/1), The Quotable Run, durations.json (lf-durations/1), Coverage numbers are a note, not a gate, coverage-report analyser (rank untested code, py and js) (+3 more)
+
+### Community 569 - "financial_math/yield_on_cost.py"
+Cohesion: 0.06
+Nodes (47): YieldOnCostFxProvenance, YieldOnCostProvenance, YieldOnCostResult, YieldOnCostStatus, YieldOnCostUnavailableReason, income_value(), IncomeValue, is_in_kind_income() (+39 more)
+
+### Community 570 - "ContextMenu.svelte"
+Cohesion: 0.03
+Nodes (71): adjustedX, adjustedY, currentX, currentY, fingerPlace, flipX, flipY, focusableItems() (+63 more)
+
+### Community 571 - "PositionsReturnChart.svelte"
+Cohesion: 0.09
+Nodes (33): buildOption(), buildSeries(), chartContainer, chartState, closedText(), dashOf, disposeChart(), drawn (+25 more)
+
+### Community 572 - "Onboarding: the Contextual Import Guide"
+Cohesion: 0.08
+Nodes (37): iconSize, Props, {warnings, notes, size = 'sm'}, Duplicates in the Import Wizard, Batch Duplicate Resolver (duplicates step), carryResolverChoices (recheck carry-over), Dedup signature (buildDedupKey + dedupKeysMatch), Final duplicate recheck (handleImport) (+29 more)
+
+### Community 574 - "FX Providers (user guide index)"
+Cohesion: 0.08
+Nodes (41): Bank of Canada (BOC) FX provider, BOC indicative rates and IDR/KRW rounding (⚠️ note), Bank of Canada (BOC) provider page, Bank of England (BOE) FX provider, BOE euro rate series fix in LibreFolio 1.4 (resync needed), Bank of England (BOE) provider page, Bank of Ghana (BOG) FX provider, Bank of Ghana (BOG) provider page (+33 more)
+
+### Community 576 - "AssetTable.svelte"
+Cohesion: 0.05
+Nodes (47): ASSET_BROWSE_PANEL_ORDER, AssetBrowsePosition, AssetPanelId, AssetScope, assetScope(), BrowseAsset, browseNeighbours(), clearAssetTableOrder() (+39 more)
+
+### Community 620 - "AllocationPanel.svelte"
+Cohesion: 0.06
+Nodes (27): allocationByAsset, allocationByAssetItems, allocationByGeo, allocationByGeoAmounts, allocationByGeoMap, allocationBySector, allocationByType, allocationHistoryAsset (+19 more)
+
+### Community 634 - "auth.ts"
+Cohesion: 0.11
+Nodes (21): AuthCheckResult, authError, createAuthStore(), beginAuthOperation(), isCurrentAuthOperation(), initialState, isAccountDisabled(), isAuthenticated (+13 more)
+
+### Community 681 - "GapFixStep.svelte"
+Cohesion: 0.06
+Nodes (34): {badges}, label(), Props, roleName(), tooltip(), activeByGroup, activePointOf(), checkpointTitle() (+26 more)
+
+### Community 683 - "get_setting_value"
+Cohesion: 0.27
+Nodes (4): _convert_value(), get_max_upload_mb(), get_session_ttl_hours(), get_setting_value()
+
+### Community 686 - "Aphra Customisations"
+Cohesion: 0.05
+Nodes (46): SUPPORTED_LOCALES, Build resolves every relative file URL, javascripts/nav-enhance.js, Aphra Customisations, Base URL override (APHRA_BASE_URL), Per-step model swapping, Shared analysis across languages, Strip <think> reasoning blocks (+38 more)
+
+### Community 687 - "BRIM Providers List"
+Cohesion: 0.04
+Nodes (66): Merged transfers and exchanges dedup, Avanza BRIM provider (broker_avanza), Bitvavo BRIM provider (broker_bitvavo), BUX BRIM provider (broker_bux), Coinbase BRIM provider (broker_coinbase), Danske Bank BRIM provider (broker_danske_bank), Directa SIM BRIM provider (broker_directa), Disnat BRIM provider (broker_disnat) (+58 more)
+
+### Community 688 - "🇬🇭 BOG — Bank of Ghana"
+Cohesion: 0.07
+Nodes (28): SLL -> SLE conversion (SLL_PER_SLE 1000), 🇬🇭 BOG — Bank of Ghana, BOG PAIRS direction map (CURGHS vs GHSCUR), ↔️ Direction and Unit, GET then POST in one httpx.AsyncClient session (cookies), ⚙️ How It Works, ⚠️ Limitations, 📦 Request Budget (+20 more)
+
+### Community 689 - "EmphasisText.svelte"
+Cohesion: 0.33
+Nodes (5): emphasisLines(), EmphasisPiece, lines, Props, {text}
+
+### Community 690 - "Server Startup & Lifespan"
+Cohesion: 0.02
+Nodes (78): download_file(), OwnerAssignmentError, initialize_global_settings(), prewarm(), shutdown_pool(), _assign_restored_owner(), _check_configuration(), _initialize_global_settings() (+70 more)
+
+### Community 691 - "IdentifierPrimaryChooser (elect the leading identifier)"
+Cohesion: 0.08
+Nodes (17): assetGrouping.ts (union-find groups + overrides), AssetMergeModal, POST /api/v1/assets/merge (single transaction, dry_run), assetSimilarity.ts similarity engine, compareAssets() (SimilarityLink strong/weak), compareMetadata() (assetMetadataComparison.ts), decideComparison() (providerComparisonQueue.ts: drop/hold/open), IdentifierPrimaryChooser (elect the leading identifier) (+9 more)
+
+### Community 693 - "<img src="https://www.banxico.org.mx/favicon.ico" alt=""> Banco de México (BANXICO)"
+Cohesion: 0.29
+Nodes (6): 📊 Capabilities, 🔑 Getting the API token {: #token }, <img src="https://www.banxico.org.mx/favicon.ico" alt=""> Banco de México (BANXICO), 📝 Important Notes, 🔧 Specifications, 💰 Supported Currencies
+
+### Community 694 - "<img src="https://ecos.bok.or.kr/favicon.ico" alt="" width="32"> Bank of Korea (BOK)"
+Cohesion: 0.29
+Nodes (6): 📊 Capabilities, 🔑 Getting the API key {: #key }, <img src="https://ecos.bok.or.kr/favicon.ico" alt="" width="32"> Bank of Korea (BOK), 📝 Important Notes, 🔧 Specifications, 💰 Supported Currencies
+
+### Community 695 - "<img src="https://bank.gov.ua/frontend/icon/favicon-32x32.png" alt=""> National Bank of Ukraine (NBU)"
+Cohesion: 0.29
+Nodes (6): 📊 Capabilities, <img src="https://bank.gov.ua/frontend/icon/favicon-32x32.png" alt=""> National Bank of Ukraine (NBU), 📝 Important Notes, 📅 One Rate for Every Day, 🔧 Specifications, 💰 Supported Currencies
+
+### Community 697 - "PAC allocator overview page"
+Cohesion: 0.06
+Nodes (42): PAC FX step page, FX rate per pair (Auto / Manual), Conversion spread s: D·x(1−s), Rate consistency: no conversion may create value, Zero/infinite stored rate skipped for previous valid, PAC allocator overview page, Copied / Manual / Modified value provenance, PAC Reading the result page (+34 more)
+
+### Community 699 - "importNotices.ts"
+Cohesion: 0.29
+Nodes (9): CustomCell, noticeCounts(), noticeCountsCell(), NoticeSeverity, noticeSeverity(), noticeSortValue(), NoticeTally, SeverityCarrier (+1 more)
+
+### Community 700 - "Database models"
+Cohesion: 0.05
+Nodes (34): columns, identity, {open = $bindable(false), title, resolveName, onimport, onclose}, Props, Single migration strategy (001_initial.py, superseded), ./dev.py db create-clean (fresh installs and test DBs only), Incremental Alembic migrations with upgrade/downgrade (post-release), One Alembic migration per release (00N_release_x_y_z_schema.py) (+26 more)
+
+### Community 701 - "LinkedStackedBar.svelte"
+Cohesion: 0.31
+Nodes (7): active, LinkedBarMarker, LinkedSegment, LinkedStackedBarTestIds, pointed, Props, {segments, barClass, barLabel, legendClass, itemClass = '', dotClass = 'h-2.5 w-2.5 rounded-full border border-lf-subtle', activeItemClass = 'bg-lf-hover', minSegmentPx = 0, testIds, row, between, marker = null}
+
+### Community 702 - "BRIM Plugin Guide"
+Cohesion: 0.16
+Nodes (16): BRIMRefusal, The BRIM plugin contract, BRIMProvider ABC methods (can_parse, parse, provider_code), BRIM plugin with a setting (date_order, read in parse only), BRIM Plugin Guide, Broker metadata lock (RLock + fcntl.flock per broker), can_parse claims only what parse reads, compatible_plugins lifecycle (plugins_signature per app version) (+8 more)
+
+### Community 703 - "Remotion Video Promo"
+Cohesion: 0.24
+Nodes (7): Interactive Pros/Cons Slider, 'Is LibreFolio right for you?' static fit comparison (.lf-fit-*), Remotion Video Promo, Source Code v0.9.0 Batch, E2E gallery overhaul (72 screenshots, empty states), Interactive pros/cons slider on MkDocs homepage, Remotion video promo project (later moved out of repo)
+
+### Community 704 - "Source: Phase 0/25 — Workstream K: asset taxonomy and selects, then 15 follow-up lots"
+Cohesion: 0.08
+Nodes (23): sanitizeHtml(), htmlSink gate (sanitizeHtml / DOMPurify path), clipboardSink gate, Decision: HTML sinks, escape at the source, sanitise only mixed markup, Stored XSS in AssetTable Name column (v1.1.0), htmlInterpolation.gate.test.ts (sources and i18n catalogues), htmlSink.gate.test.ts ({@html} sinks, REVIEWED_SINKS keyed by content), inlineMath.ts escapeHtml variant keeps apostrophe for KaTeX prime (+15 more)
+
+### Community 705 - "lineShape.ts"
+Cohesion: 0.09
+Nodes (25): {
+        colorByBaseline = $bindable(true),
+        areaFill = $bindable(true),
+        gridLines = $bindable(true),
+        staleGradient = $bindable(true),
+        yAxisMode = $bindable<'auto' | 'include0' | 'custom'>('auto'),
+        yAxisMin = $bindable<number | undefined>(),
+        yAxisMax = $bindable<number | undefined>(),
+        onchange,
+        axisRows,
+        onaxischange,
+        lineShape = 'segments',
+        lineShapeFollowsGlobal = false,
+        onlineshapechange,
+        disabledFields = new Set<string>(),
+    }, effectiveAxisRows, emitChange(), Props, updateAxis(), applyLineShape(), ApplyLineShapeOptions, DEFAULT_LINE_SHAPE (+17 more)
+
+### Community 706 - "Decision: FX route search, shortest routes plus next length, in a Web Worker, 200 per group"
+Cohesion: 0.36
+Nodes (7): Decision: FX route search, shortest routes plus next length, in a Web Worker, 200 per group, currencyRoutes.worker.ts stateless Web Worker (WorkerPool of one), findAllPaths() pruned DFS with BFS distance bound, hasChainOfLength() stops at the first chain, FxProviderSelect discards answers for a pair no longer shown, Q6 options A-D (accept, depth-4-if-empty, depth 3, Web Worker), ROUTE_DEPTH_CAP = 4
+
+### Community 707 - "portfolioTransactions.svelte.ts"
+Cohesion: 0.14
+Nodes (11): orEmpty(), PortfolioTransactions, PortfolioTransactionsInputs, entries, heldPortfolioTransactions(), keepPortfolioTransactions(), PortfolioTransactionsList, Props (+3 more)
+
+### Community 708 - "SchedulerLogModal.svelte"
+Cohesion: 0.07
+Nodes (22): copyErrorToClipboard(), entries, entryKey(), expandedKeys, fetchEntries(), filteredEntries, filterJob, filterStatus (+14 more)
+
+### Community 709 - "BRIM Settings"
+Cohesion: 0.10
+Nodes (25): BRIM parse pool (lazy ProcessPoolExecutor, min(cpu,4)), broker_metadata_lock (thread lock + flock), Browser connection limit heuristic (mapWithConcurrency), BRIM Concurrency and Off-loading (developer page), gate-event-loop-io, _like_to_regex (% in bond names), Opt-in parse pool warm-up (LIBREFOLIO_BRIM_PREWARM, brim_prewarm_enabled), search_asset_candidates_bulk (+17 more)
+
+### Community 710 - "🇨🇿 CNB — Czech National Bank"
+Cohesion: 0.12
+Nodes (13): Sync 120 s wait on route legs + FX_SYNC_TIMEOUT_MS interface wait, 🇨🇿 CNB — Czech National Bank, CNB daily.txt catalogue, CNB year.txt one file per year (blocks with own headers), ↔️ Direction and Unit, ⚙️ How It Works, ⚠️ Limitations, 📦 Request Budget (+5 more)
+
+### Community 711 - "compute_gap_fix"
+Cohesion: 0.13
+Nodes (8): _cash_rows(), compute_gap_fix(), _explain(), _in_memory(), _position_proposals(), _present_counter(), _refuse_non_iso_cash(), _state_at()
+
+### Community 712 - "PDF preview is a viewer only, with local engine and fonts"
+Cohesion: 0.15
+Nodes (12): NO_PDF_REPORTS, PdfPreviewReports, PdfPreviewState, pdfPreviewState(), PdfPreviewTile, PDF preview is a viewer only, with local engine and fonts, EmbedPDF viewer on PDFium WebAssembly, PDF viewer fallback loop (viewer started 11 times) (+4 more)
+
+### Community 713 - "guideAnchors.svelte.ts"
+Cohesion: 0.09
+Nodes (17): createGuideAnchorAction(), createGuideAnchorRegistry(), bump(), clear(), get(), register(), guideAnchor, GuideAnchorBinding (+9 more)
+
+### Community 714 - "seed_runs.py"
+Cohesion: 0.11
+Nodes (12): _child(), _Entry, _run_here(), _run_in_processes(), run_seeds(), _Runs, SeedRun, SeedRunMode (+4 more)
+
+### Community 715 - "<img src="https://www.bcb.gov.br/favicon.ico" alt=""> Banco Central do Brasil (BCB)"
+Cohesion: 0.15
+Nodes (12): 📊 Capabilities, <img src="https://www.bcb.gov.br/favicon.ico" alt=""> Banco Central do Brasil (BCB), 📝 Important Notes, BCB PTAX closing bulletin (~150 currencies vs USD), 🔧 Specifications, 💰 Supported Currencies, 📊 Capabilities, 📝 Important Notes (+4 more)
+
+### Community 716 - "<img src="https://www.bcra.gob.ar/wp-content/uploads/cropped-favicon-bcra-192x192.png" alt="" width="32"> Banco Central de la República Argentina (BCRA)"
+Cohesion: 0.29
+Nodes (6): 📊 Capabilities, BCRA Comunicación A 3500 USD reference rate, <img src="https://www.bcra.gob.ar/wp-content/uploads/cropped-favicon-bcra-192x192.png" alt="" width="32"> Banco Central de la República Argentina (BCRA), 📝 Important Notes, 🔧 Specifications, 💰 Supported Currencies
+
+### Community 717 - "<img src="https://estadisticas.bcrp.gob.pe/favicon.ico" alt="" width="32"> Banco Central de Reserva del Perú (BCRP)"
+Cohesion: 0.29
+Nodes (6): 📊 Capabilities, <img src="https://estadisticas.bcrp.gob.pe/favicon.ico" alt="" width="32"> Banco Central de Reserva del Perú (BCRP), 📝 Important Notes, BCRP interbank USD sell rate, 🔧 Specifications, 💰 Supported Currencies
+
+### Community 718 - "DataEditor.svelte"
+Cohesion: 0.10
+Nodes (28): appendedCount, bulkActions, {columns, rows = $bindable([]), readonly: isReadonly = false, importModal, exportModal, onchange, defaultRowValues = {}, importMatchKeys = []}, dataTableRef, deletedCount, dirtyRows, dtColumns, dtRowActions (+20 more)
+
+### Community 719 - "<img src="https://www.bnr.ro/favicon.ico" alt="" width="32"> National Bank of Romania (BNR)"
+Cohesion: 0.29
+Nodes (6): 📊 Capabilities, <img src="https://www.bnr.ro/favicon.ico" alt="" width="32"> National Bank of Romania (BNR), 📝 Important Notes, BNR daily reference rates vs RON (39 currencies), 🔧 Specifications, 💰 Supported Currencies
+
+### Community 720 - "<img src="https://www.bankofcanada.ca/wp-content/themes/ews-build-2024/img/favicon/favicon-32x32.png" alt=""> Bank of Canada (BOC)"
+Cohesion: 0.33
+Nodes (5): 📊 Capabilities, <img src="https://www.bankofcanada.ca/wp-content/themes/ews-build-2024/img/favicon/favicon-32x32.png" alt=""> Bank of Canada (BOC), 📝 Important Notes, 🔧 Specifications, 💰 Supported Currencies
+
+### Community 721 - "<img src="https://www.bog.gov.gh/wp-content/uploads/2020/08/logo-150x150.png" alt="" width="32"> Bank of Ghana (BOG)"
+Cohesion: 0.33
+Nodes (5): 📊 Capabilities, <img src="https://www.bog.gov.gh/wp-content/uploads/2020/08/logo-150x150.png" alt="" width="32"> Bank of Ghana (BOG), 📝 Important Notes, 🔧 Specifications, 💰 Supported Currencies
+
+### Community 722 - "<img src="https://www.boi.org.il/favicon.ico" alt="" width="32"> Bank of Israel (BOI)"
+Cohesion: 0.33
+Nodes (5): 📊 Capabilities, <img src="https://www.boi.org.il/favicon.ico" alt="" width="32"> Bank of Israel (BOI), 📝 Important Notes, 🔧 Specifications, 💰 Supported Currencies
+
+### Community 723 - "<img src="https://cpx.cbc.gov.tw/favicon.ico" alt="" width="32"> Central Bank of the Republic of China (Taiwan) (CBC)"
+Cohesion: 0.33
+Nodes (5): 📊 Capabilities, <img src="https://cpx.cbc.gov.tw/favicon.ico" alt="" width="32"> Central Bank of the Republic of China (Taiwan) (CBC), 📝 Important Notes, 🔧 Specifications, 💰 Supported Currencies
+
+### Community 724 - "<img src="https://www.centralbank.go.ke/wp-content/uploads/2016/09/NewLogoCBK-150x150.png" alt="" width="32"> Central Bank of Kenya (CBK)"
+Cohesion: 0.33
+Nodes (5): 📊 Capabilities, <img src="https://www.centralbank.go.ke/wp-content/uploads/2016/09/NewLogoCBK-150x150.png" alt="" width="32"> Central Bank of Kenya (CBK), 📝 Important Notes, 🔧 Specifications, 💰 Supported Currencies
+
+### Community 725 - "<img src="https://www.cbn.gov.ng/favicon.ico" alt="" width="32"> Central Bank of Nigeria (CBN)"
+Cohesion: 0.33
+Nodes (5): 📊 Capabilities, <img src="https://www.cbn.gov.ng/favicon.ico" alt="" width="32"> Central Bank of Nigeria (CBN), 📝 Important Notes, 🔧 Specifications, 💰 Supported Currencies
+
+### Community 726 - "<img src="https://www.cnb.cz/export/system/modules/org.opencms.apollo/resources/img/favicon_120.png" alt="" width="32"> Czech National Bank (CNB)"
+Cohesion: 0.33
+Nodes (5): 📊 Capabilities, <img src="https://www.cnb.cz/export/system/modules/org.opencms.apollo/resources/img/favicon_120.png" alt="" width="32"> Czech National Bank (CNB), 📝 Important Notes, 🔧 Specifications, 💰 Supported Currencies
+
+### Community 727 - "<img src="https://nbp.pl/favicon.ico" alt="" width="32"> Narodowy Bank Polski (NBP)"
+Cohesion: 0.33
+Nodes (5): 📊 Capabilities, <img src="https://nbp.pl/favicon.ico" alt="" width="32"> Narodowy Bank Polski (NBP), 📝 Important Notes, 🔧 Specifications, 💰 Supported Currencies
+
+### Community 728 - "<img src="https://www.norges-bank.no/Static/Favicons/favicon-32x32.png" alt=""> Norges Bank (NORGES)"
+Cohesion: 0.33
+Nodes (5): 📊 Capabilities, <img src="https://www.norges-bank.no/Static/Favicons/favicon-32x32.png" alt=""> Norges Bank (NORGES), 📝 Important Notes, 🔧 Specifications, 💰 Supported Currencies
+
+### Community 729 - "<img src="https://www.rbi.org.in/favicon.ico" alt="" width="32"> Reserve Bank of India (RBI)"
+Cohesion: 0.33
+Nodes (5): 📊 Capabilities, <img src="https://www.rbi.org.in/favicon.ico" alt="" width="32"> Reserve Bank of India (RBI), 📝 Important Notes, 🔧 Specifications, 💰 Supported Currencies
+
+### Community 730 - "<img src="https://www.resbank.co.za/favicon.ico" alt="" width="32"> South African Reserve Bank (SARB)"
+Cohesion: 0.33
+Nodes (5): 📊 Capabilities, <img src="https://www.resbank.co.za/favicon.ico" alt="" width="32"> South African Reserve Bank (SARB), 📝 Important Notes, 🔧 Specifications, 💰 Supported Currencies
+
+### Community 731 - "<img src="https://www.superfinanciera.gov.co/info/superfinancierav8/web/portal/img/favicon.png" alt="" width="32"> TRM Colombia (TRM)"
+Cohesion: 0.33
+Nodes (5): 📊 Capabilities, <img src="https://www.superfinanciera.gov.co/info/superfinancierav8/web/portal/img/favicon.png" alt="" width="32"> TRM Colombia (TRM), 📝 Important Notes, 🔧 Specifications, 💰 Supported Currencies
+
+### Community 732 - "SignalVisualLegend.svelte"
+Cohesion: 0.09
+Nodes (25): LINE_TYPES, MARKER_OPTIONS, MARKER_SYMBOLS_END, MARKER_SYMBOLS_START, popoverOpen, Props, {style, onstylechange, simplified = false, hideLineType = false, hideWidth = false}, componentDescription() (+17 more)
+
+### Community 733 - "EventCreateMiniModal.svelte"
+Cohesion: 0.08
+Nodes (24): amountDecimals(), amountOverBudget, confirmDiscardOpen, currencyInfo, deltaDays, editingId, error, eventAmount (+16 more)
+
+### Community 734 - "api/index.ts"
+Cohesion: 0.04
+Nodes (52): BackupFormat, BackupKind, downloadAssetBackup(), downloadBackup(), downloadFxRatesBackup(), extractFilename(), triggerBrowserDownload(), ApiError (+44 more)
+
+### Community 735 - "DateRangePicker (presets, fill presets)"
+Cohesion: 0.29
+Nodes (10): dateRangeStore.svelte.ts (period in sessionStorage), Date Picker Components, CalendarMonth, DateRangePicker (presets, fill presets), No range of a single day (pendingDate, isAcceptableDate, waitingTypedDate), Open ends and min/max sentinels (resolveDateSentinel), SingleDatePicker, Core UI Components overview (+2 more)
+
+### Community 736 - "KpiDivergingFlowBar.svelte"
+Cohesion: 0.22
+Nodes (7): clampedDeposit, clampedWithdraw, {
+        label,
+        value,
+        numericValue,
+        formatValue,
+        tooltip = '',
+        tooltipHtml = '',
+        depositPct,
+        withdrawPct,
+        signedPct,
+        valueColor = 'text-lf-secondary',
+        positiveColor = SIGN_BAR.kpi.gain,
+        negativeColor = SIGN_BAR.kpi.loss,
+        barHeight = 'h-1.5',
+        layout = 'stacked',
+        inlineColumns = 'minmax(7rem,1fr) minmax(10rem,2fr) 5rem',
+        scrollLabel = false,
+        valueClass = '',
+        testId,
+        valueTestId,
+    }, leftPct, Props, rightPct, usesFlowPair
+
+### Community 737 - "🇮🇳 RBI — Reserve Bank of India"
+Cohesion: 0.07
+Nodes (24): LIBREFOLIO_FX_PROVIDERS_ENABLED (paid cloud turns restrictive providers off), 🇮🇱 BOI — Bank of Israel, ↔️ Direction and Unit, ⚙️ How It Works, ⚠️ Limitations, 📦 Request Budget, BOI SDMX RER_{CUR}_ILS series in one request (CSV), ⚖️ Terms (+16 more)
+
+### Community 738 - "Front-Utility Tests walkthrough"
+Cohesion: 0.12
+Nodes (17): Privacy masking (developer doc), exclusive_because (units that cannot share the DB), MOCKFX / MOCKFX_FAIL mock providers, Playwright fullyParallel parallelism, Serial blocks with a written reason, front-fx actions (14 Playwright specs), Front-FX Tests walkthrough, fx-unit Vitest (EditBuffer, TimeSeriesStore, fxStoreRegistry) (+9 more)
+
+### Community 739 - "RiskCardGrid.svelte"
+Cohesion: 0.25
+Nodes (8): autoFitColumns, columns, grid, measure(), {minWidth = '16rem', testId, children}, minWidthPx(), Props, templateColumns
+
+### Community 740 - "🇧🇷 BCB — Banco Central do Brasil"
+Cohesion: 0.11
+Nodes (14): 🇧🇷 BCB — Banco Central do Brasil, _fx_fetch_cache provider cache (ttl 300 s), ⚠️ Limitations, 📏 Measured, Open Data Commons ODbL licence (PTAX dataset), PTAX bulletin feed C (CSV per currency, ChkMoeda id), python-bcb open-source project (reference), SERIES fixed ChkMoeda id table (152 currencies) (+6 more)
+
+### Community 741 - "Decision: one rule for FX gaps (CP-11)"
+Cohesion: 0.13
+Nodes (8): missing_pair_infos(), Decision: one rule for FX gaps (CP-11), formatCurrencyPairHtml, fx_days_back reader, is_stale / first_stale_day / missing_pair_infos replace four copies, Risk first-day probe stays strict, UI names missing pair, Stale rate: warn everywhere, no limit (CP-11a), CP-11: missing FX rate excludes and warns (fx_issues), never forward-fills
+
+### Community 742 - "assetSearchSections.ts"
+Cohesion: 0.36
+Nodes (8): DEFAULT_SEARCH_PRIORITY, hasPremium(), isPremium(), orderSearchResults(), providerOf(), RankedProvider, searchRank(), splitSearchResults()
+
+### Community 743 - "[...path]/+page.svelte"
+Cohesion: 0.08
+Nodes (27): SETTINGS_TAB_GROUPS, SETTINGS_TABS, settingsBar(), SettingsBarEntry, SettingsPlace, settingsPlaceOf(), SettingsTab, SettingsTabContext (+19 more)
+
+### Community 744 - "ToolAboutPanel.svelte"
+Cohesion: 0.11
+Nodes (25): resolveToolRenderer(), account, {active = false}, busy, catalog, catalogError, catalogErrorCopy, catalogLoading (+17 more)
+
+### Community 745 - "EventReconciliationCreateModal.svelte"
+Cohesion: 0.11
+Nodes (23): createMissingEvents(), linkChosenEvent(), plainEventAmount(), ReconciliationRow, chosen, failed, link(), linking (+15 more)
+
+### Community 746 - "connectionSecurity.ts"
+Cohesion: 0.10
+Nodes (26): browserVerdict(), connectionSecurity, ConnectionSecurityState, LocationLike, refreshConnectionSecurity(), RefreshConnectionSecurityOptions, resetConnectionSecurity(), state (+18 more)
+
+### Community 747 - "Decision: enricher reads, Realign, Sync and join"
+Cohesion: 0.07
+Nodes (29): _dumps(), _ensure_row(), _loads(), save_config(), update_state(), _with_confirmations(), Decision: enricher reads, Realign, Sync and join, TTL cache thread imported lazily (forkserver preload chain) (+21 more)
+
+### Community 748 - "🇷🇴 BNR — National Bank of Romania"
+Cohesion: 0.07
+Nodes (27): XDR - IMF special drawing right (SDR), BNR multiplier attribute (per 100 units), 🇷🇴 BNR — National Bank of Romania, BNR XML ten-day file and yearly files (curs.bnr.ro), ↔️ Direction and Unit, Former currencies served for history (BGN, HRK, SKK), ⚙️ How It Works, ⚠️ Limitations (+19 more)
+
+### Community 750 - "AI Export Components & Datasets"
+Cohesion: 0.02
+Nodes (82): build_analysis_registry(), CatalogVisibility, AssetFxRegistryError, build_asset_fx_analysis_registry(), build_asset_fx_component_registry(), build_asset_fx_dataset_registry(), _default_placeholders(), DuplicateReplacementComponentIdError (+74 more)
+
+### Community 751 - "Registry Pattern and Plugin System"
+Cohesion: 0.09
+Nodes (27): Asset Plugin Contract, AssetSourceProvider ABC methods (required, recommended, optional), Provider attribution (FAProviderAttribution), Call counting against instance limits (AssetCallLimitError), History points rules (exchange day, history_starts, no sign check), params_schema provider parameters (dynamic form, never a secret), Asset provider settings_fields (system and user scopes), BRIM auto-discovery (folder name = provider_code, broker_ prefix) (+19 more)
+
+### Community 753 - "CsvEditor.svelte"
+Cohesion: 0.09
+Nodes (25): {columns, identity, value = $bindable(''), readonly: isReadonly = false, minHeight = '200px', placeholder = '', onvalidchange, oninput, onchange}, DatedParsedRow, detectedSeparator, errorCount, expectedHeader, handleInput(), hasDuplicates, HeaderMap (+17 more)
+
+### Community 754 - "Users API & Registration"
+Cohesion: 0.02
+Nodes (100): protection_refusal(), require_admin(), _account_link_read(), _admin_user_read(), create_invite(), create_password_reset_link(), delete_account(), _invite_read() (+92 more)
+
+### Community 755 - "Accounts, Tokens & Bootstrap Admin"
+Cohesion: 0.01
+Nodes (142): AdminBootstrapConfig, owner_admin_email(), AccountToken, AccountTokenPurpose, get_async_engine(), EmailInstanceConfig, AccountLinkView, is_profile_change() (+134 more)
+
+### Community 756 - "DataImportModal.svelte"
+Cohesion: 0.09
+Nodes (23): CsvColumnDef, CsvIdentityDef, ParsedRow, canImport, csvValue, doClose(), domainError, errorCount (+15 more)
+
+### Community 757 - "ExactQuantityInput.svelte"
+Cohesion: 0.08
+Nodes (25): canShowSignColor, DecimalValidity, decimalValidity, displayValue(), editable, handleDecimalChange(), lastFormatKey, lastIncomingValue (+17 more)
+
+### Community 758 - "FileUploader.svelte"
+Cohesion: 0.10
+Nodes (24): accept, BLOCKED_EXTENSIONS, clearAll(), clearFiles(), dispatch, _DispatchEvents, editedIndices, editFile() (+16 more)
+
+### Community 759 - "saveAll"
+Cohesion: 0.31
+Nodes (9): applyPersistedSideEffect(), failureMessage(), fieldLabel(), isModified(), saveAll(), saveField(), savePayload(), syncPersistedPreferences() (+1 more)
+
+### Community 760 - "sync_pairs_bulk"
+Cohesion: 0.03
+Nodes (97): FXSyncLegDetail, FXSyncPairResult, BOE _check_csv, FredQuote, FredSeries, _collect_leg_rates(), _compute_multi_step(), _compute_single_step() (+89 more)
+
+### Community 761 - "SearchSelect.svelte"
+Cohesion: 0.11
+Nodes (25): activeOptionId, closeDropdown(), computedPosition, containerRef, dropdownStyle, dynamicMaxHeight, filteredOptions, firstSelectable() (+17 more)
+
+### Community 762 - "BRIM Sample Reports README"
+Cohesion: 0.08
+Nodes (21): BRIM Sample Reports README, Crédit Agricole report sets (securities + account, gap checkpoint), Danske Bank report sets (custody XLSX + cash CSV, gap checkpoint), Fineco plugin (variants A and B, commission FEE rows), Generic CSV plugin (broker_generic_csv) samples, Scalable Capital plugins (broker_scalable, broker_scalable_deposit), Trade Republic plugin (transaction export, legacy Dutch CSV), XTB plugin (history report workbook) (+13 more)
+
+### Community 763 - "reviewDefaultPluginMismatches"
+Cohesion: 0.25
+Nodes (8): askMismatch(), fetchRefusalReason(), moveUploadedFile(), removePendingFileById(), removeUploadedFile(), reviewDefaultPluginMismatches(), pluginName(), pluginView()
+
+### Community 764 - "Provider Calls (developer page)"
+Cohesion: 0.11
+Nodes (27): AssetRateLimitedError, asset_cache_key() (settings fingerprint, param hash), call_provider() single provider-call boundary, configured_provider(code, user_id), cooldown_scope_for() pause scope, assets/core.py five caches, Provider Calls (developer page), _prewarm_provider_caches() (+19 more)
+
+### Community 765 - "FX Architecture"
+Cohesion: 0.10
+Nodes (22): latest_range_end(), _preload_fx_rates(), FX Conversion, Unlimited backward fill, convert_bulk(), POST /api/v1/fx/currencies/convert (convert_currency_bulk), RateNotFoundError, Convert request limits (MAX_BULK_ITEMS, MAX_BULK_ITEM_DAYS) (+14 more)
+
+### Community 767 - "Risk engine workers: advanced tuning"
+Cohesion: 0.22
+Nodes (7): RISK_SIMULATION_IDLE_TIMEOUT_SECONDS / RISK_OPTIMIZATION_IDLE_TIMEOUT_SECONDS, RISK_SIMULATION_QUEUE_CAPACITY / RISK_OPTIMIZATION_QUEUE_CAPACITY, RISK_SIMULATION_TIMEOUT_SECONDS / RISK_OPTIMIZATION_TIMEOUT_SECONDS, RISK_SIMULATION_WORKERS / RISK_OPTIMIZATION_WORKERS, Risk engine workers: advanced tuning, LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS, UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN
+
+### Community 768 - "What the enricher core does (guide page)"
+Cohesion: 0.33
+Nodes (9): Latest changes and Dimentica (DELETE /assets/profile), What the enricher core does (guide page), Voice-by-voice merge and confirmed map, Enricher read cache (one hour, enricher_read), Enricher reads: weekly, Refresh, Ask (read_bindings), Recognize cascade (recognize_cascade, STRONG_IDENTIFIER_TYPES), Now not up to date (STALE_AFTER_DAYS 30, volatile voices), Too many requests: two-round weekly retry with held voices (+1 more)
+
+### Community 769 - "Cache Registry & Admin Endpoints"
+Cohesion: 0.39
+Nodes (8): Cache Registry & Admin Endpoints, Cache admin endpoints (/settings/cache/*), Caches outside the registry (PreviewCache, web_link_finder), FX rate writes clear portfolio_layer2 and portfolio_blob, get_ttl_cache(), NamedCache, Registered named caches (search_*, asset_*_fetch, portfolio_*, fx_*, justetf_*), theine (W-TinyLFU TTL cache)
+
+### Community 770 - "secret_masking.py"
+Cohesion: 0.10
+Nodes (13): active_secrets(), _chain(), exception_renders_secret(), _forms(), mask_event_dict(), mask_exception(), mask_text(), _mask_value() (+5 more)
+
+### Community 805 - "Risk API and Localization"
+Cohesion: 0.22
+Nodes (7): Analytic i18n fragment risk_plugins/<code>/i18n with --into, Risk API and Localization, errorDisplayCode: resource_limit_<remedy> display codes, Result metadata as provenance (observed annualization n×365/calendar days), Four risk routes: /catalog, /scenario-catalog, /query, /eligibility, RiskQueryRequest (scope, date_range, mode, up to 32 analytics with instance_id), RiskWarning code + English message + message_i18n_key; names/count added by service
+
+### Community 819 - "positionsRolling.ts"
+Cohesion: 0.14
+Nodes (16): buildRollingQuery(), createPositionsRollingController(), answerWanted(), ask(), patch(), show(), memoryKey(), PositionsRollingController (+8 more)
+
+### Community 820 - "portfolioMutation.ts"
+Cohesion: 0.10
+Nodes (32): onPricesCaughtUp(), markRiskStale(), ensureAssetPriceRangeLoaded(), getAssetPriceStore(), storeKey(), stores, asRecord(), currentPricesChanged() (+24 more)
+
+### Community 821 - "Broker as top-level container for transactions"
+Cohesion: 0.67
+Nodes (3): BRIM pipeline: detect -> parse -> stage -> commit, Broker as top-level container for transactions, Broker sharing tiers Owner / Editor / Viewer
+
+### Community 822 - "openRegistrationNoticeFor() (pure notice builder)"
+Cohesion: 0.19
+Nodes (11): busy + busyLabel (spinner, aria-busy), appBootstrap.load() / resolveDestination(), isLocalHost() (localHost.ts), OnboardingBootstrapBlock / Banner (blocked vs degraded bootstrap), Open-Registration Warning (instance notice), openRegistrationNoticeFor() (pure notice builder), After the Login, Post-login onboarding gate (+3 more)
+
+### Community 823 - "scripts/i18n_catalog.py (catalogue generator)"
+Cohesion: 0.07
+Nodes (26): base/<lang>.json generic vocabulary source, scripts/i18n_catalog.py (catalogue generator), load_catalog(lang, fallback=False) for backend tests, Plugin i18n fragment (backend/app/services/<family>/<plugin>/i18n), pluginSettings namespace shared by subsystem and plugins, Subsystem i18n source with prefixes.txt (26 subsystems), utils gate-plugin-i18n-ownership, dev.py i18n absorb (three-way catalogue merge) (+18 more)
+
+### Community 824 - "Toolbar & Responsive Layout"
+Cohesion: 0.33
+Nodes (8): Toolbar & Responsive Layout, labelShrink.ts linear label auto-shrink (75% floor), Four layout tiers oneRow/denseRow/stackFilters/oneColumn, Per-page toolbar thresholds (portfolioScopeProfile), responsiveLayout.svelte.ts (thresholds -> layoutMode), Semantic flags filtersStacked / isStacked / actionsStacked, TabBar edge fade (data-fade CSS mask, FADE_CLASSES), TabBar scrollable (revealActiveTab)
+
+### Community 825 - "Trading212BrokerProvider"
+Cohesion: 0.08
+Nodes (5): _parse_trading212_datetime(), _parse_trading212_number(), _parse_trading212_timestamp(), _split_shares(), Trading212BrokerProvider
+
+### Community 826 - "BackupCleanupPanel.svelte"
+Cohesion: 0.09
+Nodes (21): cleanupSaveCode(), getInstanceStorage(), saveCleanupSettings(), saveStorageLimit(), storageLimitSaveCode(), canSave, changed, errorCode (+13 more)
+
+### Community 828 - "API Reference (index)"
+Cohesion: 0.13
+Nodes (24): Swagger/ReDoc/OpenAPI only in debug or test mode, BRIM import endpoints (/brokers/import/files, upload, plugins), Cookie session login via POST /api/v1/auth/login, Test mode on port 6041, API Testing with cURL, Health/ready/info endpoints (/system/health, /system/ready, /system/info), GET/PUT /settings/user (ui_preferences key by key), address_not_found() redirect (static_site.py) (+16 more)
+
+### Community 829 - "build_data_quality_report"
+Cohesion: 0.09
+Nodes (21): build_data_quality_report(), LotsAnalysisPanel banner owner (lots-banner origin), INVALID_SPLIT_RATIO (warning), MISSING_FX_MARKET (warning), MISSING_FX_RATES (warning, real and MANUAL groups), MISSING_PRICE (error), MWRR_NOT_CALCULABLE (info), NAV_INCOMPLETE (info) (+13 more)
+
+### Community 830 - "App & UI State (doc)"
+Cohesion: 0.08
+Nodes (27): DeferredAppPopups.svelte (What's new > donation > update queue), Donation prompt (record_login_and_maybe_show_popup), What's new since your last version, Dashboard page (/dashboard, five tabs), KpiSection (PortfolioSummary KPI cards, pnl_change_1d, timing effect), PositionsPanel (holdings/performance x table/map), Changelog window store (changelogModal), Chart Settings store (per-user, fx/assets scopes) (+19 more)
+
+### Community 832 - "CryptoComBrokerProvider"
+Cohesion: 0.02
+Nodes (20): is_fiat_currency(), BitvavoBrokerProvider, _is_settled(), _parse_bitvavo_datetime(), CoinTrackingBrokerProvider, create_fee(), get_asset_id(), _normalise_symbol() (+12 more)
+
+### Community 833 - "identifier_shape.py"
+Cohesion: 0.32
+Nodes (3): _expand(), isin_shaped(), lei_shaped()
+
+### Community 834 - "AboutTab.svelte"
+Cohesion: 0.08
+Nodes (15): assetProviders, DependencyInfo, EnricherInfo, failedIconUrls, fxProviders, importPlugins, installedEnrichers, installedSignals (+7 more)
+
+### Community 835 - "Multi-report plugins (report sets) (guide page)"
+Cohesion: 0.13
+Nodes (25): Credit Agricole vs Danske report-set differences, Cash in flight (trade date vs value date), Danske position proofs E1-E4, Report sets: zones and truth points (guide page), POST /brokers/import/gap-fix (BRIMGapFixRequest/Response), History start H0 (history_start, apply_history), 409 ledger_unreadable gap-fix refusal (UnreadableLedgerError, non-ISO cash), Report-set pairing (value date, amount, currency, direction; one to one) (+17 more)
+
+### Community 836 - "Signal Plugin Guide (index)"
+Cohesion: 0.14
+Nodes (24): AI Export temporal contract (ai_export_temporal_rules), Adding a signal plugin checklist, Building a Signal Plugin (guide page), Signal plugin folder and translation space, Signal parameter metadata (x-suffix, x-control, x-affects-outputs), Typical Price signal plugin example, Signal aggregation profiles (select_point, band_envelope), Signal catalog visibility (catalog_visible) (+16 more)
+
+### Community 837 - "./dev.py test services provider-errors suite"
+Cohesion: 0.11
+Nodes (18): ./dev.py test services provider-errors suite, ./dev.py test external fx-providers --providers <CODE>, 🇵🇪 BCRP — Banco Central de Reserva del Perú, ↔️ Direction and Unit, ⚙️ How It Works, ⚠️ Limitations, BCRPData series PD04638PD (interbank USD sell, S/ per US$), 📦 Request Budget (+10 more)
+
+### Community 838 - "Frontend Pages (doc)"
+Cohesion: 0.08
+Nodes (25): guideCopy.test.ts (no step announces another guide), onboardingApi.ts (strict Zod client), /api/v1/settings/onboarding endpoints (complete/skip, expected_version, 409), Onboarding Backend (doc), registerClientSessionReset (per-account singleton reset), onboarding.svelte.ts controller (server progress + localStorage positions), onboardingGuide engine singleton, Onboarding Guides index (doc) (+17 more)
+
+### Community 839 - "chartSignalContract.ts"
+Cohesion: 0.25
+Nodes (7): CalendarReturnPointContext, CalendarReturnPointStatus, MarkerType, RenderedSignal, SignalAggregationProfile, SignalConfig, SignalStyle
+
+### Community 840 - "Broker Roles and Rules"
+Cohesion: 0.43
+Nodes (8): Broker Roles and Rules, BrokerAccessMixin (brokers/access.py), BrokerUserAccess table, effective_share() aggregation scaling, Last-owner rule, VIEWER / EDITOR / OWNER role matrix, Broker self-management (leave, self-demote), Ownership share (share_percentage)
+
+### Community 841 - "BRIMDuplicateLevel"
+Cohesion: 0.29
+Nodes (3): BRIMDuplicateLevel, BRIMFileStatus, BRIMMatchConfidence
+
+### Community 842 - "DisnatBrokerProvider"
+Cohesion: 0.11
+Nodes (6): _clean_cell(), DisnatBrokerProvider, _normalize_cash_sign(), _normalize_currency(), _parse_disnat_date(), _parse_disnat_number()
+
+### Community 844 - "ConnectionSecurityIndicator.svelte"
+Cohesion: 0.04
+Nodes (51): attention, attentionText, checksState, closeDetails(), closeFromReason(), {collapsed = false, onExpand = () => {}}, detailsOpen, focusInDetails (+43 more)
+
+### Community 845 - "EditBuffer pattern (DataRow status tracking)"
+Cohesion: 0.23
+Nodes (11): Props, ColumnDef, DataRow, GapRow, RowStatus, EditBuffer pattern (DataRow status tracking), Bulk save sends only rows with status != 'original', CSV import flow (CsvEditor -> DataImportModal -> appended DataRows) (+3 more)
+
+### Community 846 - "designer-lab/contrast.ts"
+Cohesion: 0.11
+Nodes (24): changedVarValue(), composite(), contrastRatio(), contrastRows(), after(), before(), declaredPairs(), Lookup (+16 more)
+
+### Community 847 - "BrokerForm.svelte"
+Cohesion: 0.11
+Nodes (20): dispatch, _DispatchEvents, getTodayDate(), handleCancel(), handleSubmit(), initialBalances, initialData, loading (+12 more)
+
+### Community 848 - "StorageBar.svelte"
+Cohesion: 0.08
+Nodes (23): advancedOpen, advancedRoot, barSegments, barState, canSave, errorCode, failed, FILL (+15 more)
+
+### Community 849 - "Accepted is not arrived (silent no-op option)"
+Cohesion: 0.12
+Nodes (14): Two Playwright launch paths (_run_playwright vs run_playwright_group) and apply_e2e_workers, Never import a mutable global flag by name, Accepted is not arrived (silent no-op option), --coverage never reached frontend E2E runs (stale _COVERAGE_MODE import), coverage-report --category overwrote the parent subcommand dest (argparse collision), Problem: E2E_WORKERS reached only one Playwright launcher, _common.apply_e2e_workers(env), E2E_WORKERS environment variable (+6 more)
+
+### Community 850 - "stepValue"
+Cohesion: 0.38
+Nodes (7): clampToBounds(), commit(), handleBlur(), handleKeyup(), restoreDomValue(), stepBase(), stepValue()
+
+### Community 851 - "Frontend Components overview"
+Cohesion: 0.38
+Nodes (7): Modal scroll lock counter (modalScrollLockCount), Frontend Components overview, App Header (Header.svelte scroll hide/pin state machine), Component guidelines (ModalBase, runes, escapeHtml, privacy formatters, $t), Core UI vs Features component layers, Header pinned conditions (focus, menus, modal open, guide), mobile-menu-security-dot
+
+### Community 852 - "Shared State: Whoever Commits, Cleans Up"
+Cohesion: 0.48
+Nodes (5): Shared State: Whoever Commits, Cleans Up, New is not mine (never delete everything new since a snapshot), Owned disposable account (openOwnedAccount, cleanupOwnedAccount), Row inflation and deflation of the transaction table, trackTransactionWrites tracker (db-cleanup.ts)
+
+### Community 855 - "geographyMapHelpers.ts"
+Cohesion: 0.10
+Nodes (14): registerWorldMap(), buildGeoNameMaps(), ChoroplethPoint, GeoFeatureCollection, GeoLabelCountryInfo, GeoLabelDeps, GeoLabelParams, GeoNameMaps (+6 more)
+
+### Community 856 - "writeTextToClipboard"
+Cohesion: 0.10
+Nodes (20): reportClicked(), rowActions, handleCopyLink(), copyCurrentText(), copySystemInfo(), copyLink(), copyRequest(), legacyCopy() (+12 more)
+
+### Community 857 - "ProviderComparisonModal.svelte"
+Cohesion: 0.11
+Nodes (10): DIFF_FIELD_SECTIONS, formatDistribution(), groupedItems, handleApply(), isIdentifierField(), items, {open = $bindable(false), differences = [], assetName = '', zIndex = 70, title, description, onapply, oncancel}, Props (+2 more)
+
+### Community 858 - "positionsSeries.ts"
+Cohesion: 0.10
+Nodes (20): colourOf, assetColorRanks(), assetIdOfLineId(), AssetSliceLike, brokerOf(), ChartPoint, LINE_DASHES, LineDash (+12 more)
+
+### Community 860 - "Storage Models (developer page)"
+Cohesion: 0.12
+Nodes (28): Backup upload/restore limits (LIBREFOLIO_BACKUP_MAX_UPLOAD_MB / MAX_RESTORE_MB), Profile Defaults (developer page), ENVIRONMENT_PROFILE_DEFAULTS table (section-module variables), LIBREFOLIO_PROFILE (selfhosted / managed), profile_default(name, fallback), PROFILE_DEFAULTS table (Settings fields), Settings._apply_profile_defaults (model_validator), SETTINGS_REGISTRY (developer page) (+20 more)
+
+### Community 861 - "Returns and Price Changes"
+Cohesion: 0.12
+Nodes (18): Rebalancer Maximum acceptable cost (2·λ·d²/F), @financial-math-exception JSDoc tag, financialMathExceptions.gate.test.ts, MeasureSignal MIN_ANNUALIZATION_DAYS parity, txTradeAmount trade amount (BigInt exact), Returns and Price Changes, fixed_period_changes() / FIXED_PERIODS, float_price_return() (+10 more)
+
+### Community 862 - "._read_file_head"
+Cohesion: 0.01
+Nodes (9): AvanzaBrokerProvider, BUXBrokerProvider, CoinbaseBrokerProvider, FinpensionBrokerProvider, FreetradeBrokerProvider, ParqetBrokerProvider, RelaiBrokerProvider, SaxoBrokerProvider (+1 more)
+
+### Community 863 - "providerHelpers.ts"
+Cohesion: 0.11
+Nodes (21): askIdentifierPrimary(), AssetProviderIndex, assetProviderIndex, assetProviders(), assetProvidersVersion, DEFAULT_PROVIDER_COLOR, emptyIndex(), formatProviderText() (+13 more)
+
+### Community 864 - "brokerOperatingProfile.ts"
+Cohesion: 0.11
+Nodes (21): amount(), ConversionMode, DEFAULT_CONVERSION_MODE, documentFee(), documentRow(), emptyFee(), FeeDraft, feeDraft() (+13 more)
+
+### Community 865 - "Exposing Securely (Tailscale)"
+Cohesion: 0.11
+Nodes (23): GET /api/v1/system/ready (200 ready / 503 database or migrations behind/ahead), Exposure Levels 1-4, Level 1: Private point-to-point VPN, Level 2: Subnet router, MagicDNS and custom domains (public A record, split DNS), Exposing Securely (Tailscale), Step 0: Install Tailscale (disable key expiry on the server), Tailscale (WireGuard mesh VPN) (+15 more)
+
+### Community 867 - "Talking to the import wizard (BRIM guide page)"
+Cohesion: 0.15
+Nodes (20): Matured bonds: close at par, surplus as INTEREST, Crypto: the fiat leg decides the type (REWARD, cashless ADJUSTMENT), Signs and pairs (BRIM guide page), Linked pairs from a plugin (link_uuid, FX_CONVERSION legs), model_bond_maturity helper (_brim_io), Linked pair batch validation (resolve_create_links, _validate_linked_pair), TransactionType sign conventions (enforced by test suite), A linked pair in the import wizard (one row, From/To, implied rate) (+12 more)
+
+### Community 868 - "Current Quotes and Today's OHLC (developer page)"
+Cohesion: 0.19
+Nodes (17): Current values read in bulk (bulk_current.py, group stamp), Database fallback (db:last_known), Current Quotes and Today's OHLC (developer page), get_current_prices_bulk() / POST /assets/prices/current, Group stamp (expiry, members, notes), _live_quote_item(), Single-flight asyncio.Lock per group, storable_current_value() quote check (+9 more)
+
+### Community 869 - "Sampled Price Series (price query sampling)"
+Cohesion: 0.13
+Nodes (21): align_signal_series(), _bucket_last_rows() SQLite bucket read, choose_resolution(), chooseStaticResolution() in LineChart, compactMaxPoints() 1.3 points per pixel, Sampled Price Series (price query sampling), downsampleRenderedSignal() browser reduction, FAPriceQueryItem sampling fields (max_points, resolution, sample_like, key) (+13 more)
+
+### Community 870 - "BRIM Plugin notes"
+Cohesion: 0.09
+Nodes (26): DEGIRO Account Statement plugin (_layout), DEGIRO row classification (_WORD_RULES), BRIM Plugin notes, eToro Account Activity plugin, Intesa Sanpaolo plugin, Intesa movements list, Intesa portfolio snapshot seed (patrimonio), Degiro BRIM provider (broker_degiro) (+18 more)
+
+### Community 871 - "SNB — Swiss National Bank FX provider"
+Cohesion: 0.08
+Nodes (20): SNB — Swiss National Bank FX provider, SNB currency map class-level cache from dimensions endpoint, SNB devkum dataset (monthly averages M0), HTTP 429 -> FXRateLimitedError -> provider paused, CC BY-SA 4.0 terms, attribution to SFC, ↔️ Direction and Unit, ⚙️ How It Works, ⚠️ Limitations (+12 more)
+
+### Community 872 - "instanceNotices registry (show/hide/dismiss/clear)"
+Cohesion: 0.11
+Nodes (19): Instance notices (developer doc), InstanceNotices.svelte (rendered once in app shell layout), instanceNotices registry (show/hide/dismiss/clear), NOTICE_CLASSES / ICON_CLASSES colour roles, Notice severity ordering (danger, warning, info), Open-registration warning notice (accounts.openRegistration), Price catch-up notice (Updating prices), registerClientSessionReset (reset on account change) (+11 more)
+
+### Community 873 - "writeRefusal.ts"
+Cohesion: 0.17
+Nodes (19): asRecord(), bulkRefusalMessage(), finite(), Translate, asRecord(), DateLabel, finite(), listed() (+11 more)
+
+### Community 875 - "BRIM Workflow"
+Cohesion: 0.05
+Nodes (62): broker_fineco (Movimenti Dossier Titoli), Fineco plugin, fineco_incomplete_rows notice, _brim_io.looks_like_bond, model_bond_maturity above-par split, _net_of_commission, Only settled rows (fineco_not_yet_settled), Fineco plugin_version 1.6.0 data history (+54 more)
+
+### Community 876 - "Live prices and price refresh: how it is tested"
+Cohesion: 0.13
+Nodes (19): Updating Prices (price-refresh) doc, createPriceRefresh(deps), instanceNotices registry, notifyPricesCaughtUp() {kind:'prices'}, liveUpdates.priceRefresh instance notice, priceRefresh tracker (priceRefresh.ts), Live prices and price refresh: how it is tested, activityTracker.test.ts (+11 more)
+
+### Community 877 - "svelte-i18n"
+Cohesion: 0.07
+Nodes (28): check_frontend_needs_build() staleness check, Generated i18n catalogue (en/it/fr/es.json), .generated sha256 stamp, The Catalogue and Its Sources (doc), dev.py i18n build/check (--strict, --against), Managing Translations with dev.py i18n (doc), Four UI languages (en default, it, fr, es), frontend/src/lib/i18n/index.ts (register catalogues) (+20 more)
+
+### Community 878 - "Consolidated Passes"
+Cohesion: 0.24
+Nodes (10): Backend consolidated pass (one pytest per category, JUnit read back), consolidated:<category> run-cache namespace for --resume, Consolidated Passes, A unit missing from the report counts as failed, Playwright project grouping (desktop/mobile, ALL_PROJECTS), Test Runner Architecture, Ordered run passes (_run_passes: setups, shared backend, parallel, consolidated, serial, coverage), Runner separation: what exists / how grouped / how run (+2 more)
+
+### Community 879 - "saveAll"
+Cohesion: 0.53
+Nodes (6): getSettingLabel(), refreshInstanceConfig(), saveAll(), saveErrorMessage(), saveSetting(), syncGlobalSettingsStore()
+
+### Community 880 - "holding_window.py"
+Cohesion: 0.16
+Nodes (7): closed_position_window(), closing_move(), exits_in(), oldest_open_lot_date(), _open_lots(), quantity_moves(), QuantityMove
+
+### Community 881 - "dateRangeStore.svelte.ts"
+Cohesion: 0.12
+Nodes (21): QuickPreset, createDateRangeController(), onDateRangeChange(), DateRangeActivePreset, DateRangeController, defaultRange(), _end, getEnd() (+13 more)
+
+### Community 882 - "UserLimitChoicePage.svelte"
+Cohesion: 0.08
+Nodes (21): busy, canConfirm, Choice, choice, chosen, confirm(), ERROR_KEYS, errorCode() (+13 more)
+
+### Community 883 - "eventSaveError.ts"
+Cohesion: 0.16
+Nodes (14): {events, onuse, onedit, oncancel}, Props, typeOptions, ErrorResponse, EventRefusal, eventRefusal(), eventSaveErrorMessage(), existingAmountText() (+6 more)
+
+### Community 884 - "Data Directory on Disk"
+Cohesion: 0.13
+Nodes (19): Data Directory on Disk, get_data_dir() / ensure_data_dirs(), secrets/instance.key, Data directory layout table, Rotating JSON logs, PDF font cache, .restore folder, scheduler_state.json and .scheduler.lock (+11 more)
+
+### Community 885 - "Dashboard Risk tab (frontend)"
+Cohesion: 0.13
+Nodes (17): Dashboard Risk tab (frontend), buildReturnHistogram() (holdsCut / belowCut), createRiskPanelController, How does it move? (HowItMoves.svelte), L1 How much can it hurt?, L2 Diversification, L3 Being paid (L3Benchmark / L3RiskAdjusted), L4 What if? (replay, shock, rates, simulation) (+9 more)
+
+### Community 887 - "geo.py"
+Cohesion: 0.07
+Nodes (10): iso2_to_flag_emoji(), normalize_country_keys(), normalize_country_to_iso3(), get_babel_locale(), parse_decimal_value(), _build_currency_to_countries_map(), _build_currency_to_flag_map(), list_currencies() (+2 more)
+
+### Community 888 - "isUnclaimedSetting"
 Cohesion: 0.50
-Nodes (4): addRoute(), emitSelection(), handleReorder(), removeRoute()
+Nodes (5): filteredSettings, getCategoryForSetting(), getClaimedCategoryForSetting(), hasUnclaimedSettings, isUnclaimedSetting()
 
-### Community 571 - "matchesSearch"
-Cohesion: 0.67
-Nodes (3): chainGroups, filteredDirect, matchesSearch()
+### Community 889 - "getCurrencyGraph"
+Cohesion: 0.60
+Nodes (4): getCurrencyGraph(), providerListForGraph(), readinessOf(), refreshFxProviderReadiness()
 
-### Community 574 - "maskFormattedNumber"
-Cohesion: 0.67
-Nodes (3): GrowthChart.svelte formatters, maskFormattedNumber, shortMoney (PerformanceChart)
+### Community 890 - "Image Crop Tool"
+Cohesion: 0.40
+Nodes (5): Crop presets (Avatar 200px, Icon 64px, Custom), Crop frame, zoom, rotate, flip and round preview, Image Crop Tool, Crop output settings (format, quality, size), Cropped picture is shared (Files page uploads are personal)
 
-### Community 575 - "ExactDecimalInput"
+### Community 892 - "enricher_providers/justetf/plugin.py"
+Cohesion: 0.05
+Nodes (26): enrichers_enabled(), cfi_voices(), instrument_voices(), InvalidIsin, RateLimited, _choice(), _country(), _decimal() (+18 more)
+
+### Community 893 - "bulkBatches.ts"
+Cohesion: 0.13
+Nodes (20): BULK_ITEM_DAYS_BUDGET, BULK_MAX_ITEMS, BULK_RANGE_SPAN_DAYS, BULK_SIGNAL_MARGIN_DAYS, BULK_SPLIT_MAX_DEPTH, BulkAnswer, BulkBatch, BulkDaysRefusal (+12 more)
+
+### Community 895 - "SelectOption"
+Cohesion: 0.12
+Nodes (12): Props, Props, SelectOption, handleChange(), Props, stringValue, userOptions, {users, value = $bindable(null), placeholder = '', disabled = false, loading = false, dropdownPosition = 'auto', maxVisibleItems = 6, testId, onchange} (+4 more)
+
+### Community 897 - "BrokerModal.svelte"
+Cohesion: 0.11
+Nodes (13): error, formTouched, handleSubmit(), {isOpen = false, mode = 'create', brokerId = null, zIndex = 50, tourPreview = false, initialData = {}, onclose, oncreated, onupdated}, loading, localizeDuplicateName(), profileDraft, profileState (+5 more)
+
+### Community 899 - "L4WhatIf.svelte"
+Cohesion: 0.12
+Nodes (19): add(), addable, close(), DISTANCE, HINT_KEYS, L4_TOOL_ANALYSIS, L4_TOOLS, L4_TOOLS_STORAGE_KEY (+11 more)
+
+### Community 900 - "resolveFormItems.ts"
+Cohesion: 0.31
+Nodes (9): FormModalItems, InaccessiblePartner, isInaccessible(), MinimalPendingOp, orientPair(), resolveFormItemsForView(), resolveFormItemsFromOps(), validatePair() (+1 more)
+
+### Community 901 - "filterState.ts"
+Cohesion: 0.09
+Nodes (22): buildTransactionsFiltersUrl(), parseTransactionFilters(), TransactionFilterMap, getCsvNumberParam(), getCsvStringParam(), getOptionalNumberParam(), getOptionalQueryParam(), setCsvParam() (+14 more)
+
+### Community 903 - "Sync rates (sync_fx_pair, sync_stale_fx)"
+Cohesion: 0.12
+Nodes (16): fixShape() category layout (all, each-asset, each-pair, none), DataQualityBanner grouped mode, LotDataQualityBanner (lots panel), fx.rates.synced event (stillMissing, stillStale), onDataChanged / refreshVersion bump, STALE_FX client row (staleFxIssue()), Sync prices (sync_asset_prices, start: resume), Sync rates (sync_fx_pair, sync_stale_fx) (+8 more)
+
+### Community 904 - "portfolioMutation signal bus (mutation / refresh / prices)"
+Cohesion: 0.09
+Nodes (24): Step-managed onboarding flows (import_guide, transaction_bulk_guide), Broker detail page (/brokers/[id]), Charge flows (Link / Unlink / Delete), FX pair detail page (/fx/[pair], canonical slug), Linked charges folded in TransactionsTable (countsOnPage), createTransactionsWriter (portfolio-view transactions writer), TimeSeriesStore (getMissingIntervals, merge, markFetched, markStale), allocationCache (Allocation tab cache) (+16 more)
+
+### Community 905 - "Shared Test Backend"
+Cohesion: 0.15
+Nodes (15): .coverage_data/ on-disk layout, Coverage archives (.coverage_data/00_archive, mode-change labels), Python Coverage Data, _finalize_coverage (fold server parts, write HTML reports), Incremental coverage runs (--cov-append accumulation), .coverage_data/parts/server/ (test backend coverage parts), Python Coverage in Child Processes, Shutdown grace window (30 s under coverage, 10 s plain) (+7 more)
+
+### Community 906 - "Returns & Growth Rates"
+Cohesion: 0.07
+Nodes (39): Application helper tests (decimal, datetime, day-count, roi-utils, caches, rate-window), Utility Module Tests (utils category), runtime-isolation unit (lane port/data-dir contract), Runner and tooling units (dev.py, docs hooks, translation, backup CLI), Return annualization pitfalls, Annualized log return (linear scaling), Day count conventions (Actual/365 used by LibreFolio), Returns & Growth Rates (+31 more)
+
+### Community 907 - "Linked Charges in the Form (user guide)"
+Cohesion: 0.08
+Nodes (31): Workspace selection bar (Promote pair, link charges), Charges linked: RITENUTA, SPESE STACCO CEDOLA, CAPITAL GAIN, Fees inside trade totals → linked Fee (≤15 € or 1 %), DEGIRO charges linked by Order Id; dividend tax by day and product, Directa SIM import guide, Directa charge linking (Riferimento ordine, Rit. withholdings), Directa CSV/XLSX export (max 3,000 rows), «Rit.provento etf» imported as Tax (+23 more)
+
+### Community 910 - "PortfolioBannerActions"
+Cohesion: 0.15
+Nodes (7): {actions}, fxParts, Props, PortfolioBannerActions, PortfolioBannerInputs, {issues, actions}, Props
+
+### Community 912 - "tools/registry.ts"
+Cohesion: 0.13
+Nodes (17): getCompiledToolContract(), inspectToolCompatibility(), VerifiedToolCatalog, VerifiedToolDescriptor, bindRenderer, compiledRegistry, compiledRendererRegistrations, CompiledToolRendererRegistration (+9 more)
+
+### Community 913 - "TransactionActionModal.svelte"
+Cohesion: 0.10
+Nodes (21): {mode, value, base}, Props, shown, borderColor, brkrs, confirmLabel, {open, mode, transaction = null, partner = null, targetTypeLabel = '', targetType = '', loading = false, onConfirm, onCancel}, Props (+13 more)
+
+### Community 914 - "fxCreationSync.ts"
+Cohesion: 0.14
+Nodes (14): classifyFxSyncOutcome(), completionListeners, finishFxPairCreation(), formatFxSyncResult(), FX_SYNC_TIMEOUT_MS, FxCreationSyncListener, FxPairCreatedDetail, FxPairCreationContext (+6 more)
+
+### Community 915 - "Async I/O Rule (Event Loop Safety)"
+Cohesion: 0.24
+Nodes (9): Async I/O Rule (Event Loop Safety), Provider thread isolation (F-060), Light sync endpoints defined as def, Source: Phase 0/05 — the clean audit of August 2026, One async-I/O violation in ~74k lines, coverage 90.48%, Second audit (folder 08): 31 of 32 fixes held, test all could not pass by construction, Features shown but never wired (e.g. /auth/register ignoring registration switch) (+1 more)
+
+### Community 916 - "Storing Rates"
+Cohesion: 0.13
+Nodes (14): Storing Rates, delete_rates_bulk(), MAX_BULK_WRITE_ITEMS (10,000), OR_TERMS_PER_QUERY chunks (500), Stored rate dates (latest_stored_date, no first date), upsert_rates_bulk(), Route pair normalized, not validated, What the Column Keeps (fx_rates.rate) (+6 more)
+
+### Community 917 - "New onboarding guide checklist (10 steps)"
+Cohesion: 0.13
+Nodes (16): onboardingGuideCatalog.contract.test.ts, New onboarding guide checklist (10 steps), get_onboarding_progress() lazy pending insert, _grandfather_onboarding_for_test_users / disposable onboarding accounts, ONBOARDING_FLOW_VERSIONS / ONBOARDING_FLOW_STEPS, user_onboarding_progress / user_onboarding_step_progress tables, onboarding_service.py (flow registry and transitions), allowedModalDepth and modalScrollLockCount (+8 more)
+
+### Community 921 - "allocationRings.ts"
+Cohesion: 0.13
+Nodes (14): AllocationHierarchyEntry, AllocationHierarchyOptions, AllocationHierarchyResult, buildAllocationHierarchy(), sameKey(), AllocationRingDataOptions, AllocationRingDatum, AllocationRingItem (+6 more)
+
+### Community 922 - "SelectPopover.svelte"
+Cohesion: 0.14
+Nodes (10): dropdownPlacement(), alignEnd, fixedStyle, {open = $bindable(false), trigger, children, panelClass = '', testId, rootClass = 'relative inline-flex', placement}, panel, place(), Props, root (+2 more)
+
+### Community 923 - "ButtonLab.svelte"
+Cohesion: 0.12
+Nodes (17): autoBox, autoLayout, busy, columns, detailsOpen, LabRow, log, LogEntry (+9 more)
+
+### Community 926 - "Column Types: Decimals, Timestamps, Enums"
+Cohesion: 0.31
+Nodes (9): Column Types: Decimals, Timestamps, Enums, Decimal input limits (decimal_limit_issue), Enum columns as plain VARCHAR without CHECK, FX rate storage bounds, Decimal exponent bound (+/-100), Never SUM in SQL, Provider value truncation and skipping, RealDecimal column type (+1 more)
+
+### Community 927 - "undoAll"
 Cohesion: 0.67
-Nodes (3): decimalDigitCounts / parseDecimalInput.ts, ExactDecimalInput, ExactQuantityInput
+Nodes (3): discardAndLock(), toggleLock(), undoAll()
+
+### Community 928 - "Designer Lab (doc index)"
+Cohesion: 0.11
+Nodes (20): Designer Lab Availability: Debug Builds Only (doc), Chart Categories (doc), Chart categories contract C1-C4, chartCategories.ts categoryColor(), --lf-cat-* asset type and cash roles, lf:chart-colors-change redraw signal (C4), sequenceColor / familyShade / growthBrokerColor reach, Designer Lab Developer Notes (doc) (+12 more)
+
+### Community 929 - "riskTypes.ts"
+Cohesion: 0.09
+Nodes (29): buildSimulationProvenance(), pushDays(), pushEnum(), dayCount(), EFFECT_FIELDS, entryText(), enumValue(), Props (+21 more)
+
+### Community 930 - "conversion.py"
+Cohesion: 0.04
+Nodes (41): FXPeriodChange, FXPeriodChangesRequest, FXPeriodChangesResult, FXRangeChange, DailyStateBuilder._stale_fx_pair(), range_change(), RangeChange, RateNotFoundError (+33 more)
+
+### Community 931 - "BoundaryDateModal.svelte"
+Cohesion: 0.15
+Nodes (14): boundaryDate, boundaryDates, buildDisabledDates(), disabledDates, GapInfo, handleCancel(), handleConfirm(), handleKeydown() (+6 more)
+
+### Community 932 - "CellDateRange.svelte"
+Cohesion: 0.13
+Nodes (14): anchorEl, daysToYMD(), gracePopoverStyle, handleDateChange(), handleGraceDaysBlur(), handleYMDBlur(), localD, localGraceDays (+6 more)
+
+### Community 933 - "ReducedPriceCache"
+Cohesion: 0.18
+Nodes (6): countsOf(), ReducedEntry, ReducedPriceCache, reducedPrices, ReducedSeries, TargetEntry
+
+### Community 937 - "storageLimit.ts"
+Cohesion: 0.21
+Nodes (10): isRecord(), STORAGE_LIMIT_CODE, STORAGE_LIMIT_SETTINGS_HREF, storageLimitMessage(), storageLimitMessageOfError(), storageLimitNumbersOf(), StorageLimitViewer, Translate (+2 more)
+
+### Community 939 - "Asset Pricing & Metadata Architecture (developer page)"
+Cohesion: 0.13
+Nodes (24): AssetProviderRegistry, _apply_patch_item(), Assets bulk edit UI (assetBulkEdit.ts, AssetBulkEditModal.svelte), assetPatchResult.ts (reads committed), _check_patch_items() (assetNotFound, indexWithTransactions, assetNameTaken, assetFamilyChange), Asset Patch: All or Nothing (developer page), FABulkAssetPatchResponse (committed, issues, warnings), AssetCRUDService.patch_assets_bulk() all-or-nothing (+16 more)
+
+### Community 942 - "Configuration Checks (security page)"
+Cohesion: 0.04
+Nodes (72): plugin_system_settings / plugin_user_settings tables, Accounts checks (accounts.login_limit, accounts.owner_email_change), buildCheckReport() support report, checkGuides.json (guide vs support help map), ConfigCheck (check_id, severity, i18n_key, detail, summary), Configuration Checks (security page), log_configuration_audit() (configuration-checks startup step), Managed profile switches checks (frame_protection, csp_report_only) (+64 more)
+
+### Community 944 - "🇵🇱 NBP — Narodowy Bank Polski"
+Cohesion: 0.12
+Nodes (13): 404 'Brak danych' = no table in window, ↔️ Direction and Unit, ⚙️ How It Works, ⚠️ Limitations, 🇵🇱 NBP — Narodowy Bank Polski, NBP tables A (daily, 32) and B (weekly, 116), 📦 Request Budget, ⚖️ Terms (+5 more)
+
+### Community 945 - "Feedback & Notifications"
+Cohesion: 0.18
+Nodes (17): Button behaviour, label and display, hideWord / hideWordBelow (WORD_HIDDEN_BELOW), label and display modes (text, icon-text, icon, auto), pressable.svelte.ts (use:pressable, lf-pressing), Shared button behaviour (tap acts, long press names), shortLabel (ChartToolbar toggles), wordVisible() name bubble only when word out of view, Feedback & Notifications (+9 more)
+
+### Community 946 - "Security tab"
+Cohesion: 0.21
+Nodes (15): registerClientSessionReset('priceRefresh'), Security tab, attentionCount / attentionSeverity, CheckHelp (guide / contact support), The sidebar's security dot, connection-security.spec.ts (ADOT-E-01..05), ConnectionSecurityIndicator (sidebar line dot), data-security-checks root signal (off/pending/ready/error) (+7 more)
+
+### Community 950 - "HelpMenu.svelte"
+Cohesion: 0.16
+Nodes (13): handleClickOutside(), handleInstall(), isAndroid, isIos, isOpen, isStandalone, menuRef, {onOpenChange = () => {}} (+5 more)
+
+### Community 951 - "CalendarMonth.svelte"
+Cohesion: 0.23
+Nodes (15): CalendarHighlights, formatISO(), getDayClasses(), getDayState(), getMonthGrid(), isDisabled(), isFuture(), isInRange() (+7 more)
+
+### Community 953 - "FileGrid.svelte"
+Cohesion: 0.14
+Nodes (7): canPreview(), copiedFileId, {files = [], mode = 'browse', cardSize = 'full', showSearch = true, showActions = true, selectedFileId = null, previewSize = '240x240', onselect, ondblselect, ondelete, oncopyLink, onpreview, onscopechange}, filteredFiles, handleCardDblClick(), Props, searchQuery
+
+### Community 954 - "createLazyReportRetry"
+Cohesion: 0.17
+Nodes (5): createLazyReportRetry(), cancel(), forget(), LAZY_REPORT_RETRY_DELAYS_MS, LazyReportRetry
+
+### Community 955 - "contracts.ts"
+Cohesion: 0.12
+Nodes (15): catalogBrand, catalogs, CompiledToolContract, descriptorBrand, DescriptorContext, descriptors, ToolBatchMetrics, ToolCatalogResponse (+7 more)
+
+### Community 956 - "importChargeNames.ts"
+Cohesion: 0.23
+Nodes (14): chargeParents(), chargesUnderParents(), place(), completeChargeNames(), keyOf(), MAX_SPLIT_LEGS, nameOf(), Names (+6 more)
+
+### Community 957 - "toastStore.svelte.ts"
+Cohesion: 0.18
+Nodes (12): AppEvent, NotifyOptions, ring, DEFAULT_DURATION, dismiss(), items, show(), stripHtmlForLog() (+4 more)
+
+### Community 958 - "workerPool.ts"
+Cohesion: 0.15
+Nodes (14): findConversionPaths(), computeRoutePaths(), CurrencyRoutesRequest, findRoutePathsOffThread(), getCurrencyRoutesPool(), QueuedTask, WorkerErrorResponseMessage, WorkerFactory (+6 more)
+
+### Community 959 - "priceProcessingPool.ts"
+Cohesion: 0.21
+Nodes (12): FAPriceQueryResult, PriceProcessingRequest, PriceProcessingResponse, ProcessedAssetResult, RawPriceQueryResultItem, getPoolSizeHint(), getPriceProcessingPool(), itemWeight() (+4 more)
+
+### Community 960 - "Copies off the Server"
+Cohesion: 0.04
+Nodes (62): After a restore: passwords, reactivation, links, secrets, email, Making a secure backup: password_required, password_too_weak, password_mismatch, instance key unusable, Make a Backup from Settings > Administration > Backup, Back up the instance card (Clear / Secure, Create backup, Download), One backup at a time: card behaviour with a backup already running, Make a Backup from the Command Line, backup create (--output, prints SHA-256, archive 0600), Backup password as a Docker secret (/run/secrets/backup_password) (+54 more)
+
+### Community 961 - "Data Flow: Price Query (developer page)"
+Cohesion: 0.22
+Nodes (17): live_range_changes() range_change on live quote, Fixed-Period Changes (developer page), fixed_period_changes() (financial math layer), get_period_changes_bulk() / POST /assets/prices/period-changes, period_changes_request_refusal() (max 5 as_of days), PeriodChangesLedger (frontend in-flight requests), Whole-range change (range_change, reference_date), Backward fill logic (backward_fill_info) (+9 more)
+
+### Community 962 - "🇺🇦 NBU — National Bank of Ukraine"
+Cohesion: 0.12
+Nodes (12): ↔️ Direction and Unit, ⚙️ How It Works, ⚠️ Limitations, NBU_Exchange/exchange_site range endpoint, 🇺🇦 NBU — National Bank of Ukraine, NOT_CURRENCIES metals (XAU, XAG, XPT, XPD), _parse_row(): rate_per_unit or rate/units, 💰 Supported Currencies (+4 more)
+
+### Community 966 - "🇦🇷 BCRA — Banco Central de la República Argentina"
+Cohesion: 0.13
+Nodes (13): 🇦🇷 BCRA — Banco Central de la República Argentina, ↔️ Direction, Codes and the Two Dollar Rates, BCRA Estadisticas Cambiarias v1.0 API (documented OpenAPI), ⚙️ How It Works, ⚠️ Limitations, REF (A 3500) official reference dollar rate, 📦 Request Budget, ⚖️ Terms (+5 more)
+
+### Community 967 - "DataQualityBanner Component (doc index)"
+Cohesion: 0.16
+Nodes (12): Component Modes and Severity (doc), DataQualityBanner flat mode, STATUS_TONES / DATA_QUALITY_TONE (toneClasses.ts), CTA (Call-to-Action) System (doc), DataQualityBanner Component (doc index), Active IssueCodes (doc), Asset Detail issues (buildAssetDetailIssues, FX_PAIR_*), IssueCode enum (schemas/portfolio/data_quality.py) (+4 more)
+
+### Community 968 - "Inventory and Isolation Classes"
+Cohesion: 0.24
+Nodes (11): check-orphans (launched-path reachability), Inventory and Isolation Classes, Four isolation classes (PURE, READ, WRITE-SCOPED, WRITE-GLOBAL), SIDE_EFFECTING actions neutralised (db create, db populate), setup / setup_exclusive / setup_needed category metadata, Registry and Adding a Test Action, in_all / named_only opt-outs, populate_registry category hooks (+3 more)
+
+### Community 969 - "004_release_1_2_0_schema.py"
+Cohesion: 0.21
+Nodes (6): _assets_columns(), downgrade(), upgrade(), _upgrade_asset_benchmark(), _upgrade_onboarding_progress(), Alembic revision 004_release_1_2_0_schema
+
+### Community 970 - "model_validator"
+Cohesion: 0.10
+Nodes (8): get_ai_export_catalog(), AiExportCatalogResponse, AiExportHistoryCoverage, AiExportPeriod, AiExportSnapshotResponse, _bounded_period_request(), _fx_history_coverage(), _years_before()
+
+### Community 971 - "BaseDistribution"
+Cohesion: 0.18
+Nodes (4): BaseDistribution, FAGeographicArea, FASectorArea, Geography/sector distribution weights stored as fractions summing to 1 (4 decimals, ROUND_HALF_EVEN)
+
+### Community 976 - "CompactDurationBadge.svelte"
+Cohesion: 0.16
+Nodes (11): {amount = $bindable(3), unit = $bindable('years'), editing = $bindable(false), active = false, options, customLabel, min = 1, max, buttonTestId, amountTestId, unitTestId, buttonElement = $bindable(), editorElement = $bindable(null), isAllowed, onapply}, applyDraftIfValid(), draftAmount, draftUnit, DurationUnit, isDraftValid(), previousDraftAmount, previousDraftUnit (+3 more)
+
+### Community 977 - "handleFieldKeydown"
+Cohesion: 0.32
+Nodes (12): applyAndFollow(), applyRangeDate(), commitTypedField(), concreteIso(), fieldIso(), fieldValue(), handleFieldKeydown(), isAcceptableDate() (+4 more)
+
+### Community 978 - "AllocationMatrix.svelte"
+Cohesion: 0.09
+Nodes (23): ExcludableBucket, focusClass(), classColumn, classColumnWidth, columnLabel(), excludable, names, scrolled (+15 more)
+
+### Community 979 - "Yahoo Finance provider (yfinance)"
+Cohesion: 0.27
+Nodes (11): CoinGecko bulk current (one request, up to 100), _acquire_history_data() (auto_adjust=False), Crypto -EUR twin tickers (_with_euro_twins), _map_history_prices(), minor_unit_factor() / MINOR_UNIT_FACTORS, _parse_dividend_events() / _parse_split_events(), Quote base suggestion (GBp -> 100), _quote_from_info() shared mapping (+3 more)
+
+### Community 980 - "Email Service (SMTP)"
+Cohesion: 0.05
+Nodes (83): The Email API (api/v1/email.py), /api/v1/email router (require_admin for admin routes), GET /email/status (EmailStatusResponse), email in GET /api/v1/system/instance (EmailInstanceConfig available/links), POST /email/email-change/check, POST /email/email-change/confirm, POST /email/links, POST /email/test (+75 more)
+
+### Community 981 - "Developer Manual (index)"
+Cohesion: 0.14
+Nodes (22): FX Rates & Routes (schema), fx_conversion_routes table, fx_rates table, FX data supply chains, MANUAL sentinel provider, FX Configuration & Routing, Direct vs chain routes (chain_steps), FX Route Endpoints (+14 more)
+
+### Community 982 - "Chart settings and axis scales"
+Cohesion: 0.10
+Nodes (31): Chart settings and axis scales, Axis scale modes Auto / Include 0 / Custom, Baseline colour on cards (colorByBaseline, baselineValue), buildFxCalendarQuery() (reducedFxQuery.ts), buildPriceYAxis(), buildReducedQuery() (reducedPriceQuery.ts), Rolling return on list cards (calendarByCard / calendarBySlug), ChartPrimaryView: absolute / percentage / calendar-return (+23 more)
+
+### Community 983 - "Risk Lab: sections"
+Cohesion: 0.15
+Nodes (12): RiskPanelHeader, Risk Lab: sections, clusterOrder() average-linkage on 1-|rho|, Correlation section (lower triangle heatmap), correlationBand() (high/inverse/near-identical), labQualityAction(), Loss table (L1 degree), Move table (How did each one move?) (+4 more)
+
+### Community 984 - "Account deletion and account errors"
+Cohesion: 0.30
+Nodes (12): Account deletion and account errors, AccountDeletionDialog, accountErrors.ts (describeAccountError, accountErrorText), Deactivate instead? (admin mode), Deletion preview (brokers deleted/left, unpaired transfers), LAST_ADMIN / LAST_ADMIN_DELETION, Typed-username confirmation, Profile tab (+4 more)
+
+### Community 985 - "GlobalSettingsTab (admin only)"
+Cohesion: 0.23
+Nodes (13): Global Settings tab, CachePanel (theine cache registry status), GlobalSettingsTab (admin only), Registration mode setting (LIBREFOLIO_REGISTRATION lock), Space limit storage_limit_mb (LIBREFOLIO_STORAGE_LIMIT_MB lock), Settings components overview, Administration group (Global, Users, Backup, Email, Security), SETTINGS_TABS registry (+5 more)
+
+### Community 986 - "virtual:lf-testid-index (test id indexing, recordPrefix)"
+Cohesion: 0.28
+Nodes (7): Designer Lab release guard (lf-designer-lab marker), designerLabPlugin() Vite plugin (virtual modules), designerLabImports.gate.test.ts, Alt+Shift+D picking shortcut, PickedElement facts (picker/describe.ts), Picking mode veil (picker/overlay.ts), Element picker limits
+
+### Community 987 - "Scheduler, Executor and --workers"
+Cohesion: 0.19
+Nodes (9): Coverage Swap and Worker Parts, Empty finished part removed with a warning, Late parts from spawn children and the resource tracker, .coverage_data/unit_durations.json, Compare coverage per file, not on the total, Scheduler, Executor and --workers, E2E_WORKERS in the shell wins, uncapped, Executor per-worker environment (_worker_env, own COVERAGE_FILE) (+1 more)
+
+### Community 989 - "TRANSFER pair: same asset, exactly opposite Decimal quantities"
+Cohesion: 0.18
+Nodes (9): Backlog C-42: CASH_TRANSFER / FX_CONVERSION pair constraints, Editor rule: findPromoteMatch opposite means qA !== 0 && qA === -qB, pairAssetMismatch / pairQuantityMismatch errors, Red tests R42a, R42b and green G42, DEPOSIT/WITHDRAWAL soft linking (superseded by CASH_TRANSFER), FX_CONVERSION is intra-broker (one broker, two currencies), link_uuid pairing of linked transactions, pairTypeNotLinkable: link_uuid only for the three pair types (1.4) (+1 more)
+
+### Community 990 - "Problem: stale VERSION file shadows git describe"
+Cohesion: 0.13
+Nodes (11): core.ignorecase=true made Git confuse backupList.test.ts with BackupList.test.ts, Problem: fast-forward blocked by a dirty shared file, Problem: git merge died with 'stash failed' on locked index, index.lock race with IDE/fsmonitor, Git 2.53 merge save_state() runs git stash create, Train 71b merge retry up to 5 times, After a history rewrite, publish the tags first and the branches second, Problem: runner catalogue merge is not a line union (+3 more)
+
+### Community 993 - "AssetModalIdentifiers.svelte"
+Cohesion: 0.19
+Nodes (11): nextAvailableIdentifierType(), addIdentifierRow(), identifierBulkActions, identifierColumns, identifierRowActions, idTypeOptions, otherIdentifiers, removeIdentifierRow() (+3 more)
+
+### Community 994 - "assetDetailLive.svelte.ts"
+Cohesion: 0.24
+Nodes (4): mergeChartPointsIncremental(), AssetDetailLive, AssetDetailLiveInput, LIVE_PRICE_FLASH_DECAY_MS
+
+### Community 995 - "livePriceService.ts"
+Cohesion: 0.23
+Nodes (12): invalidateRisk(), computeDirection(), fetchCurrentPrices(), headerOf(), livePollFailure(), livePollOutcome(), LivePriceDirection, LivePriceResult (+4 more)
+
+### Community 996 - "tools/client.ts"
+Cohesion: 0.11
+Nodes (21): clonePlainJson(), ExpectedBatch, ResultContext, snapshotRequest(), ToolCatalogReadOptions, ToolItemResult, ToolReadOptions, ToolRunOptions (+13 more)
+
+### Community 997 - "messageFigures.ts"
+Cohesion: 0.36
+Nodes (12): formatFigure(), formatFigureFallback(), formatMessageFigures(), formatMoneyFigure(), formatMoneyFigureAnyCurrency(), formatPriceFigure(), formatQuantityFigure(), isoCurrency() (+4 more)
+
+### Community 999 - "Tool isolated execution (guide page)"
+Cohesion: 0.20
+Nodes (15): Tool batch admission (_admit, queue_full), Engine window (claim_engine_window, ToolEngineWindow), ToolExecutionContext (checkpoint), Clamping an operation (effective_operation), Descendant cleanup (OwnedProcessTree), Tool isolated execution (guide page), ToolExecutor supervisor (lanes, tickets, capacity), Tool worker handshake (ready frame, start ACK) (+7 more)
+
+### Community 1000 - "Financial Math Layer"
+Cohesion: 0.27
+Nodes (13): Financial Math — Guards and Tests, compound_growth() closed-form daily compounding (LRU memo), Frontend exceptions gate (financialMathExceptions.gate.test.ts, @financial-math-exception), Interest primitives guard (calculate_day_count_fraction, calculate_simple_interest in interest.py), Layer guard (test_layer_boundaries.py, ast scan), Old homes that must not exist (utils/financial, price_resolver, fifo_lot_engine, portfolio_engine ...), SPLIT rows guard (AssetEventType.SPLIT only in splits.py and event_suggestions.py), Financial math targeted test selectors (+5 more)
+
+### Community 1002 - "BrokerFilterSelect.svelte"
+Cohesion: 0.18
+Nodes (9): {brokers, selectedIds, active, onselect}, label, open, panelEl, placeMenu(), position, Props, toggleMenu() (+1 more)
+
+### Community 1008 - "echartsTreemapZoomGuard.ts"
+Cohesion: 0.22
+Nodes (5): attachTreemapZoomGuard(), handler(), resolveMaxScale(), TreemapZoomGuardHandle, TreemapZoomGuardOptions
+
+### Community 1009 - "loadChartData"
+Cohesion: 0.05
+Nodes (44): apiPricesToAssetPricePoints(), AssetPricePoint, computeDerivedPriceState(), DerivedBase, DerivedChartPoint, DerivedPriceState, DURATION_LABEL_KEYS, DurationLabelTranslate (+36 more)
+
+### Community 1012 - "createTransactionsWriter"
+Cohesion: 0.31
+Nodes (7): createTransactionsWriter(), clearSelection(), cloneSelected(), deleteSelected(), editableSelection(), editSelected(), openBulk()
+
+### Community 1013 - "eventTypes.ts"
+Cohesion: 0.18
+Nodes (11): typeLabel(), typeLabel(), defaultEventTypeForTx(), EVENT_TYPES_ALL, EVENT_TYPES_FOR_ADJUSTMENT, EVENT_TYPES_TX_COMPATIBLE, EventTypeOption, eventTypesForTx() (+3 more)
+
+### Community 1014 - "Decision: generic DataEditor component set"
+Cohesion: 0.17
+Nodes (12): BufferChangeCallback, EditSource, PendingEdit, TimeSeriesPoint, TransactionBulkModal (per-row role by tx.id > 0), Decision: generic DataEditor component set, DataEditor.svelte and DataEditorTypes (RowStatus model), RowStatus 'original' | 'edited' | 'deleted' | 'appended' with _originalValues revert (+4 more)
+
+### Community 1020 - "Risk Lab: selection and requests"
+Cohesion: 0.22
+Nodes (7): Risk UI: Correlation and Dashboard Risk tabs, AssetSetRiskPanel (Correlation lab), Risk Lab: selection and requests, Eligibility in the lab (parked ineligible assets), LabAssetPicker (AssetPickerPanel multi mode), Requests and the shared window (one calendar per request), resolveInitialSelectionWithSource() (persisted/mine/fallback)
+
+### Community 1021 - "./dev.py i18n audit (formats, --duplicates, exit status)"
+Cohesion: 0.20
+Nodes (9): dataQuality.* i18n namespace, TestReportSentences (every message_i18n_key has a sentence), i18n Audit and Gates (doc), ./dev.py i18n audit (formats, --duplicates, exit status), Key family members proof (narrow family, one import hop), i18n gates (gate-i18n-catalog, gate-plugin-i18n-ownership, gate-i18n-usage), scripts/i18n_usage.py classify(), Template key shapes (one slot per runtime segment) (+1 more)
+
+### Community 1027 - "monthOrder"
+Cohesion: 0.20
+Nodes (10): handleFieldFocus(), leftNextMonth(), monthOrder(), openCalendar(), rightPrevMonth(), setLeftMonth(), setLeftYear(), setRightMonth() (+2 more)
+
+### Community 1030 - "Brokers & Transactions (schema)"
+Cohesion: 0.22
+Nodes (18): Brokers & Transactions (schema), Batch Auto-WAC staging, broker_user_access (roles), brokers table, parent_transaction_id charge link, cost_basis_override snapshot (Auto-WAC), Currency as ISO 4217 string, no FK, Implied FX rate of FX_CONVERSION (+10 more)
+
+### Community 1032 - "🇹🇼 CBC — Central Bank of the Republic of China (Taiwan)"
+Cohesion: 0.20
+Nodes (9): 🇹🇼 CBC — Central Bank of the Republic of China (Taiwan), ↔️ Direction and Unit, ⚙️ How It Works, ⚠️ Limitations, 📦 Request Budget, 💰 Supported Currencies, ⚖️ Terms, 🧪 Tests (+1 more)
+
+### Community 1037 - "ExactEvaluatorError"
+Cohesion: 0.22
+Nodes (4): ExactEvaluatorError, ExactPolicyContractError, ExactReplayRejectedError, ExactScenarioContractError
+
+### Community 1039 - "addDays"
+Cohesion: 0.28
+Nodes (9): addDays(), computeCustomStart(), computeStartDate(), discardDraft(), effectivePreset, handleCustomApply(), handleDayClick(), handlePresetClick() (+1 more)
+
+### Community 1040 - "scheduleSerialization.ts"
+Cohesion: 0.18
+Nodes (10): deserializeEvents(), deserializeRows(), serialize(), AssetEventRow, deserializeEvents(), deserializeSchedule(), ScheduleRow, SerializedLateInterest (+2 more)
+
+### Community 1042 - "unifiedLotsTableHelpers.ts"
+Cohesion: 0.04
+Nodes (60): filterStates(), findBroker(), formatLotQuantity(), formatLotQuantityCell(), formatLotQuantityMasked(), LotState, PrimaryLotState, primaryState() (+52 more)
+
+### Community 1045 - "BRIM Plugin Registration (guide page)"
+Cohesion: 0.23
+Nodes (13): brimPlugins.<code>.name/description i18n keys, BRIMRefusal plugin_name in UI language, BRIM Plugin Registration (guide page), docs_url (internal /mkdocs slug or external URL), FALLBACK_PLUGIN_PRIORITY_LIMIT (broker icon chain), gate-plugin-i18n-ownership gate, icon_url favicon and CORP check, ImportPluginSelect (+5 more)
+
+### Community 1047 - "priceRefresh.observe"
+Cohesion: 0.22
+Nodes (6): check() status poll GET /system/price-refresh, priceRefresh.observe(), PriceRefreshStatusError, startActivePolling(), zodios-client response interceptor, activePolling.test.ts
+
+### Community 1049 - "measureAndFill"
+Cohesion: 0.25
+Nodes (8): anyRowWrapped(), greedyFillCount(), greedyFillShared(), measureAndFill(), scheduleMeasure(), shedOneJolly(), sumWidths(), verifyNoWrap()
+
+### Community 1050 - "assetDetailFxRequirements.ts"
+Cohesion: 0.25
+Nodes (4): AssetDetailIssuesInput, FxRequirementAsset, RequiredFxPairInfo, RequiredFxPairsInput
+
+### Community 1051 - "storageBar.ts"
+Cohesion: 0.29
+Nodes (7): InstanceStorage, share(), StorageBarModel, storageBarModel(), StorageMode, StorageSegment, StorageSegmentId
+
+### Community 1052 - "Props"
+Cohesion: 0.25
+Nodes (5): Props, PositionsRollingState, HistoryPointLike, PositionKey, PositionsSeriesController
+
+### Community 1053 - "An absence sentinel wearing a datum's clothes"
+Cohesion: 0.16
+Nodes (11): buildFxTooltipData(), computeSpread(), FxConversionInfo, FxSpreadInfo, FxTooltipData, An absence sentinel wearing a datum's clothes, Backend signal runs split at null values (J-21), Two absences: no point vs point without a rate (+3 more)
+
+### Community 1054 - "tabUrl.ts"
+Cohesion: 0.32
+Nodes (7): buildTabUrl(), buildTabUrlFromLocation(), getOptionalTabParam(), getResolvedTabParam(), handleAssetDetailTabChange(), handleAssetTabChange(), openInfoTab()
+
+### Community 1059 - "LinkShare panel"
+Cohesion: 0.39
+Nodes (7): Account links: invitations, reset links, LinkShare, checkAddress() address probe, InviteDialog, LINK_SHARE_ACTIONS registry (send-by-email), LinkShare panel, Probe verdicts (1x1 match, 2x1 mismatch, unverifiable), ResetLinkDialog
+
+### Community 1065 - "TargetSampleLoader"
+Cohesion: 0.33
+Nodes (3): targetSampleKey(), TargetSampleLoader, TargetSampleRequest
+
+### Community 1067 - "staleFxIssue.ts"
+Cohesion: 0.33
+Nodes (5): pairKey(), pairsStillStale(), STALE_FX_ACTION, STALE_FX_CODE, StaleFxPairLike
+
+### Community 1068 - "settingsPaths.ts"
+Cohesion: 0.29
+Nodes (5): SETTINGS_FIELD_PARAM, SETTINGS_GROUP_PATHS, SETTINGS_ROOT, SETTINGS_TAB_PATHS, SettingsTabPathId
+
+### Community 1069 - "observeToolAccount"
+Cohesion: 0.33
+Nodes (6): observeToolAccount(), publish(), resolvedRenderer(), mountToolComponent(), destroy(), reportCleanupFailure()
+
+### Community 1076 - "Preferences tab"
+Cohesion: 0.48
+Nodes (7): Preferences tab, Default Currency (base_currency), defaultDisplayCurrency derived store, OnboardingReplaySection, originalValues / editedValues / globalDefaults tracking, PreferencesTab, Replay per flow / Replay all (armReplay)
+
+### Community 1078 - "NoInputEchoRoute"
+Cohesion: 0.22
+Nodes (3): NoInputEchoRoute, no_echo_handler(), handler()
+
+### Community 1080 - "closeCalendar"
+Cohesion: 0.33
+Nodes (6): closeCalendar(), flushTypedRange(), handleClickOutside(), handleFieldBlur(), handleKeydown(), insidePicker()
+
+### Community 1081 - "dropdownPosition.ts"
+Cohesion: 0.40
+Nodes (5): clamp(), DROPDOWN_TRIGGER_GAP, DROPDOWN_VIEWPORT_MARGIN, DropdownPosition, getFixedDropdownPosition()
+
+### Community 1082 - "Email Rate Limits (developer page)"
+Cohesion: 0.14
+Nodes (20): ADDRESS_BUDGET per client address, client_rate_key() / rate_limit_address(), Email Rate Limits (developer page), INSTANCE_BUDGET hourly email budget, mailbox_budget_key() (alias folding), SlidingWindowLimiter (rate_window.py), confirm_email(), Verification Links (email developer page) (+12 more)
+
+### Community 1083 - "priceRefresh.ts (Updating prices… notice)"
+Cohesion: 0.33
+Nodes (6): POST /api/v1/assets/prices/current (bulk current price, a write), Live Prices, portfolio bus: prices (silent reload of views), GET /system/price-refresh, priceRefresh.ts (Updating prices… notice), startActivePolling() shared poller
+
+### Community 1090 - "schedulerRetry.ts"
+Cohesion: 0.50
+Nodes (4): ahead(), PendingSchedulerRetry, pendingSchedulerRetry(), SchedulerJobRetryFields
+
+### Community 1102 - "loadAssetEditData"
+Cohesion: 0.50
+Nodes (3): loadAssetEditData(), openAssetInspector(), handleEditAsset()
+
+### Community 1103 - "headerScroll.ts"
+Cohesion: 0.83
+Nodes (3): clampDocumentScrollY(), getDocumentScrollMaxY(), getDocumentScrollY()
+
+### Community 1117 - "TweenedCell.svelte"
+Cohesion: 0.11
+Nodes (21): keyedRows, uniqueRowKeys(), lastKey, Props, setTableMotion(), shown, TABLE_MOTION_CONTEXT, TABLE_MOTION_MAX_ROWS (+13 more)
 
 ## Ambiguous Edges - Review These
-- `change_days()` → `compute_native_cash()`  [AMBIGUOUS]
-  LibreFolio_devWiki/wiki/entities/native-cash.md · relation: calls
-- `quote_day_points()` → `Backend signal runs (J-21)`  [AMBIGUOUS]
-  LibreFolio_devWiki/wiki/concepts/absence-sentinel-vs-nullable-type.md · relation: references
-- `AiExportMenu.svelte` → `C-12: AiExportMenu capture-phase Escape without stopPropagation (open)`  [AMBIGUOUS]
-  LibreFolio_devWiki/wiki/problems/modal-layers-escape-and-backdrop.md · relation: references
 - `resolveOps()` → `ResolvedOp`  [AMBIGUOUS]
   LibreFolio_devWiki/wiki/concepts/centralized-tx-payload.md · relation: references
+- `queryRisk has three outcomes (response, throw, discard=null); loadBase handled two` → `Live-price POST -> portfolio mutation -> invalidateRisk bumps cache generation`  [AMBIGUOUS]
+  LibreFolio_devWiki/wiki/problems/discarded-risk-answer-read-as-empty.md · relation: conceptually_related_to
 - `D-S1 derived combined file (combine(members) -> BRIMCombinedTable)` → `FALLBACK_PLUGIN_PRIORITY_LIMIT = 50 / isFallbackPlugin`  [AMBIGUOUS]
   LibreFolio_devWiki/wiki/decisions/broker-icon-order-dedicated-plugin-first.md · relation: conceptually_related_to
-- `Assert on identity, never on rendered text` → `Tests are not evidence of key use`  [AMBIGUOUS]
-  LibreFolio_devWiki/wiki/problems/i18n-audit-false-dead-and-false-used.md · relation: conceptually_related_to
-- `Detection: grep expect() comparing rendered text to a dotted i18n path` → `Three verdicts: used / not verified / dead (used needs proof)`  [AMBIGUOUS]
-  LibreFolio_devWiki/wiki/problems/i18n-audit-false-dead-and-false-used.md · relation: conceptually_related_to
-- `An id that leaves the database must never be reissued` → `buildRiskRequest (sortedNumbers asset_ids)`  [AMBIGUOUS]
-  LibreFolio_devWiki/wiki/problems/reused-ids-after-delete.md · relation: conceptually_related_to
-- `model_bond_maturity (bond maturity above par split)` → `financial_math layer: one home for every financial calculation (decision 10)`  [AMBIGUOUS]
-  mkdocs_src/docs/developer/backend/brim/architecture.md · relation: conceptually_related_to
-- `Multi-leg broker rows` → `broker_credit_agricole report-set plugin (2.0.0)`  [AMBIGUOUS]
-  mkdocs_src/docs/developer/backend/brim/generic_csv.md · relation: references
-- `SlidingWindowLimiter (utils/runtime/rate_window.py)` → `Yahoo rate-limit detection (_is_rate_limited, _yf_with_retry -> AssetRateLimitedError)`  [AMBIGUOUS]
-  mkdocs_src/docs/developer/backend/assets/provider_yahoo_finance.md · relation: semantically_similar_to
-- `Cross-process flock run lock (.scheduler.lock)` → `One shared test server per run`  [AMBIGUOUS]
-  LibreFolio_devWiki/wiki/entities/test-runner.md · relation: semantically_similar_to
-- `The Key Check D6 (instance_key_check.py)` → `Sealed Backups (.tar with age-encrypted password)`  [AMBIGUOUS]
-  mkdocs_src/docs/developer/architecture/security.md · relation: conceptually_related_to
-- `Coverage isolation & swap pipeline (_coverage.py)` → `Istanbul JS coverage pipeline (vitest + window.__coverage__)`  [AMBIGUOUS]
-  mkdocs_src/docs/developer/test-walkthrough/runner_architecture.md · relation: conceptually_related_to
-- `currencyGraphStore.ts (session-cached graph)` → `registerClientSessionReset (clientSession.ts)`  [AMBIGUOUS]
-  mkdocs_src/docs/developer/frontend/fx-chain-algorithm.md · relation: conceptually_related_to
-- `Reachable path: live-price POST → portfolio mutation → invalidateRisk() cache generation bump` → `R2-62: 16/16 ok correlation matrix shown as No results`  [AMBIGUOUS]
-  LibreFolio_devWiki/wiki/problems/discarded-risk-answer-read-as-empty.md · relation: conceptually_related_to
-- `Chart two-level settings (global + per-pair)` → `FX dual view (card grid + table)`  [AMBIGUOUS]
-  LibreFolio_devWiki/wiki/features/F-021.md · relation: conceptually_related_to
-- `Rule: decompose additively inside one run and assert the identity; compose across assets per day, then aggregate over time` → `Library only where our maths duplicates it badly; own code where it composes; correctness decides`  [AMBIGUOUS]
-  LibreFolio_devWiki/wiki/decisions/risk-library-versus-own-maths.md · relation: semantically_similar_to
+- `BRIM Sample Reports README` → `Doubleword.ai (Aphra cloud LLM, wrongly filed as BRIM parser)`  [AMBIGUOUS]
+  LibreFolio_devWiki/wiki/sources/wiki-audit-2026-06-18.md · relation: conceptually_related_to
 
 ## Knowledge Gaps
-- **1018 isolated node(s):** `RFC-6068`, `string`, `boolean`, `number`, `string` (+1013 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 15584 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **147 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **1659 isolated node(s):** `RFC-6068`, `imageSrc`, `brokerId`, `broker`, `broker` (+1654 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 20889 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **253 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `StrictModel` connect `Asset Source Providers & Schemas` to `BRIM Broker Import Plugins`, `Asset Services & API Core`, `Portfolio Service & Financial Math`, `BRIM Gap Fix & Utilities`, `Risk Plugins & Schemas`, `BRIM Framework & Report Sets`, `Email Verification & Delivery`, `model_validator`, `Signal Plugins`, `FX Sync & Rate Providers`, `portfolio_income.py`, `Asset Events, Splits & Yield`, `v1/uploads.py`, `PAC Portfolio Allocation Source`, `FX Conversion & Price Stores`, `loader.py`, `User Registration & Limits`, `Portfolio Optimization`, `Hosting Panel & Instance Block`, `Authentication & Sessions`, `Backup & Restore API`, `assets/period_changes.py`, `AI Export Portfolio & Broker`, `Signal Execution & Currencies`, `Lots Analysis Service`, `AI Export Registries & Specs`, `AI Export Technical Payloads`, `App Lifespan & Readiness`, `Risk Quant Metrics & Simulation`, `AI Export Snapshot Runtime`, `broker_cost_efficiency.py`, `Risk Service & Data Quality`, `AI Export Technical Context`, `container_registry.py`, `BRIM Report-Set Providers`, `PAC Allocator Requests`, `market_series.py`, `executor.py`, `AI Export FX Payloads`, `BuildScope`, `Plugin Settings Service`, `broker_concentration_context.py`, `drawdown_context.py`, `asset_core.py`, `portfolio/data_quality.py`, `scheduled_investment/plugin.py`?**
-  _High betweenness centrality (0.038) - this node is a cross-community bridge._
-- **Are the 148 inferred relationships involving `Currency` (e.g. with `_currency_code()` and `convert_currency_bulk()`) actually correct?**
-  _`Currency` has 148 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `RFC-6068`, `string`, `boolean` to the rest of the system?**
-  _1018 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `BRIM Broker Import Plugins` be split into smaller, more focused modules?**
-  _Cohesion score 0.004086063145048201 - nodes in this community are weakly interconnected._
-- **Why does `Currency` connect `BRIM Broker Import Plugins` to `Asset Services & API Core`, `DerivedViewsBuilder`, `Portfolio Service & Financial Math`, `Asset Source Providers & Schemas`, `BRIM Gap Fix & Utilities`, `Risk Plugins & Schemas`, `histories.py`, `model_validator`, `FX Sync & Rate Providers`, `portfolio_income.py`, `Asset Events, Splits & Yield`, `Native Cash & Ledger Totals`, `PAC Portfolio Allocation Source`, `FX Conversion & Price Stores`, `assets/period_changes.py`, `field_validator`, `AI Export Portfolio & Broker`, `Signal Execution & Currencies`, `Lots Analysis Service`, `AI Export Technical Payloads`, `broker_cost_efficiency.py`, `Risk Service & Data Quality`, `Portfolio Engine & WAC Docs`, `BRIM Report-Set Providers`, `PAC Allocator Requests`, `market_series.py`, `_StatementReader`, `_Reader`, `AI Export FX Payloads`, `BuildScope`, `broker_concentration_context.py`, `asset_core.py`, `scheduled_investment/plugin.py`?**
-  _High betweenness centrality (0.035) - this node is a cross-community bridge._
+- **Why does `Asset Interactive Chart (user guide)` connect `Frequently Asked Questions (FAQ)` to `24 technical indicators (trend, momentum, volatility, volume, risk)`, `LazyImage.svelte`, `Enrichers: Where the Profile Data Comes From (user guide)`, `Feature Registry`, `Asset Data Editor`?**
+  _High betweenness centrality (0.030) - this node is a cross-community bridge._
+- **Are the 152 inferred relationships involving `Currency` (e.g. with `_currency_code()` and `_validate_currency_field()`) actually correct?**
+  _`Currency` has 152 INFERRED edges - model-reasoned connections that need verification._
+- **What connects `RFC-6068`, `imageSrc`, `brokerId` to the rest of the system?**
+  _1659 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `BRIM Plugin Contract & Registry` be split into smaller, more focused modules?**
+  _Cohesion score 0.014536340852130326 - nodes in this community are weakly interconnected._
+- **Why does `Registry Pattern and Plugin System` connect `Registry Pattern and Plugin System` to `Assets & Pricing (database schema)`, `Broker Modals`, `Developer Workflow & Admin Users Docs`, `cache.py`, `🦎 CoinGecko Provider (`coingecko`)`, `AI Export Component Runtime`, `BRIM Providers List`, `FX Providers & Provider Registry`, `Generic CSV Provider (broker_generic_csv)`, `Simulation and Optimization Workers`, `Developer Manual (index)`, `Support LibreFolio (Contribute)`, `BRIM Plugin Guide`?**
+  _High betweenness centrality (0.023) - this node is a cross-community bridge._
 
 ### Low-confidence Hints
 _AMBIGUOUS edges — the extractor was unsure. Verify before acting on these._
 
-- **What is the exact relationship between `change_days()` and `compute_native_cash()`?**
-  _Edge tagged AMBIGUOUS (relation: calls) - confidence is low._
-- **What is the exact relationship between `quote_day_points()` and `Backend signal runs (J-21)`?**
+- **What is the exact relationship between `resolveOps()` and `ResolvedOp`?**
   _Edge tagged AMBIGUOUS (relation: references) - confidence is low._
+- **What is the exact relationship between `queryRisk has three outcomes (response, throw, discard=null); loadBase handled two` and `Live-price POST -> portfolio mutation -> invalidateRisk bumps cache generation`?**
+  _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._

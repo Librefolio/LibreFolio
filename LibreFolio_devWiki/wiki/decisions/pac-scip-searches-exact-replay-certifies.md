@@ -7,6 +7,8 @@ updated: 2026-10-06
 tags: [backend, pac-allocator, tools, scip, optimization, proof, exact-arithmetic, oracle, testing, release-1.2, workstream-d]
 related:
   - features/F-107
+  - features/F-108
+  - decisions/planner-one-score-objective
   - decisions/pac-lexicographic-fixed-l2-objective
   - decisions/pac-rounding-against-the-plan
   - problems/pac-scip-tolerance-misreported-proof
@@ -15,6 +17,14 @@ related:
 ---
 
 # Decision: SCIP proposes and proves; the exact replay certifies
+
+> **Update of 2026-12-04 (project 67).** Since 1.4 both planner Tools run **three searches** per request, each with
+> its own random seed, and merge them (`backend/app/services/pac_allocator/seed_runs.py`, `proof.merge_seeded_runs`):
+> a plan is proven only when at least two closed runs agree with it, and «infeasible, proven» needs two runs saying so.
+> A single run's SCIP status is no longer the published proof on its own. What stays: in production only SCIP searches,
+> the exact replay certifies every number, the oracle is test-only. The objective the stages minimise is now
+> [[decisions/planner-one-score-objective]]; same data may give different plans —
+> [[problems/planner-same-request-different-plans]].
 
 ## Context
 
@@ -37,7 +47,7 @@ e vincoli, ma in produzione oracolo non deve MAI essere usato e si assume che la
 
 - **SCIP's status is the proof**: `optimal` on every stage of the cascade means proven optimal; `infeasible` on the
   first stage means proven infeasible; a time or node limit publishes the best plan found as **Optimality not
-  proven**.
+  proven** (since 1.4 «Local optimum (within X)» — [[decisions/planner-proof-labels-local-optimum-margin]]).
 - **The exhaustive oracle is test-only** (`85ff3b18d`, 2026-09-28): moved to
   `backend/test_scripts/test_services/_pac_exhaustive_oracle.py` as an agreement gate on small domains
   (`test_solver_incumbent_equals_exhaustive_oracle_optimum`); `test_exhaustive_oracle_is_test_only` fails if a
@@ -83,4 +93,4 @@ e vincoli, ma in produzione oracolo non deve MAI essere usato e si assume che la
 | Replay rejection → `execution_failed` | `backend/app/services/pac_allocator/planner.py` |
 | Test-only oracle | `backend/test_scripts/test_services/_pac_exhaustive_oracle.py` |
 | Oracle agreement and the import guard | `backend/test_scripts/test_services/test_pac_planner_solver.py`, `backend/test_scripts/test_services/test_pac_planner_planner.py` |
-| Round 5 plan (§2, D-X1; Passo F) | `LibreFolio_developer_journal/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacRound5PostMerge.prompt.md` |
+| Round 5 plan (§2, D-X1; Passo F) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00PacRound5PostMerge.prompt.md` |

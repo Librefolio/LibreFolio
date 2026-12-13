@@ -3,7 +3,7 @@ title: "Phase 0 / 02 — Risk Analysis replanned and rebuilt (the riskfolio inte
 category: source
 source_type: plan
 date_ingested: 2026-10-12
-original_path: LibreFolio_developer_journal/Release_2/Phase_0/02_riskfolioIntegration/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/
 tags: [phase0, release2, risk, riskfolio, quantlib, levels, lab, dashboard, paused, release-1.2]
 related:
   - features/F-110
@@ -58,7 +58,7 @@ the other parts are ingested in steps R1–R6.
 
 | Role | Path |
 |------|------|
-| Folder README (open items, restart guide, code map) | `LibreFolio_developer_journal/Release_2/Phase_0/02_riskfolioIntegration/README.md` |
-| Decisions and open questions | `LibreFolio_developer_journal/Release_2/Phase_0/02_riskfolioIntegration/04-decisioni-e-questioni-aperte.md` |
+| Folder README (open items, restart guide, code map) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/README.md` |
+| Decisions and open questions | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/04-decisioni-e-questioni-aperte.md` |
 | Engine | `backend/app/services/risk/service.py` |
 | Levels panel | `frontend/src/lib/features/risk/levels/RiskLevelsPanel.svelte` |

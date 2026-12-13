@@ -1,14 +1,16 @@
 # 📝 Transaction Staging State
 
-This document describes how LibreFolio manages the transient staging state of transactions in the frontend before they are committed in bulk to the database.
+How the frontend stages transactions before committing them in bulk to the database.
 
 ---
 
 ## 🏗️ Architecture Overview
 
-The staging state acts as a local in-memory sandbox where users can add, edit, clone, split, promote, and delete transactions. Rather than immediately saving changes, the operations are staged in the `TransactionBulkModal` as a list of operations. 
-
-The workspace is `TransactionBulkModal.svelte`. It owns the staging state, the validation and the commit, and renders its banners and its toolbar through `TxBulkBanners` and `TxBulkToolbar` (`frontend/src/lib/features/transactions/bulk/`), which read that state as props, write back only what they bind, and call the modal's handlers.
+The bulk workspace is an in-memory sandbox where the user adds, edits, clones, splits, promotes and deletes
+transactions. Nothing is saved at once: each change is a staged operation in `TransactionBulkModal.svelte`, which owns
+the staging state, the validation and the commit. It renders its banners and toolbar through `TxBulkBanners` and
+`TxBulkToolbar` (`frontend/src/lib/features/transactions/bulk/`), which read that state as props, write back only what
+they bind, and call the modal's handlers.
 
 ```mermaid
 ---
@@ -36,400 +38,35 @@ graph TD
 
 ---
 
-## 🏷️ The `PendingOp` Tagged Union
+## 📚 Pages
 
-LibreFolio represents each staged row as a `PendingOp`. It is implemented as a TypeScript **discriminated (tagged) union**, declared with `DraftFields` in `features/transactions/bulk/txBulkTypes.ts` and held by `TransactionBulkModal.svelte`, that separates metadata from pure transaction data fields (`DraftFields`).
-
-### State Schema
-
-```typescript
-interface DraftFields {
-    broker_id: number;
-    asset_id: number | null;
-    type: TransactionTypeCode;
-    date: string;
-    quantity: string;
-    cash: { code: string; amount: string; } | null;
-    tags: string[];
-    description: string;
-    asset_event_id: number | null;
-    cost_basis_override: { code: string; amount: string; } | null;
-    cost_basis_mode: 'auto' | 'manual' | null; // UI-only; null = not applicable to this type/side
-}
-
-type PendingOp = (
-    | { op: 'create'; } // Brand new row
-    | { op: 'edit'; txId: number; markedDelete: boolean; addedViaPicker?: boolean; } // Existing DB row
-) & {
-    tempId: string;
-    createdSeq: number; // Keeps new rows of the same day in the order they were added
-    fields: DraftFields;
-    pairedWith?: string; // Set on the hidden partner op: the tempId of its visible row
-    link_uuid?: string | null; // Shared pairing UUID for transfers & conversions
-    inaccessible?: boolean; // Read-only marker for a partner on an inaccessible broker
-    promoteFromType?: TransactionTypeCode | null; // Pre-promote type sent to the backend by a mixed promote
-    _wacCache?: WacResultEntry | null; // Transient WAC result returned by validate
-    wacCurrencyHint?: string | null; // WAC target currency; null = backend decides
-    todos?: ImportTodo[]; // Import field todos (see below)
-};
-```
-
-A linked pair is two ops: the visible row and a hidden partner whose `pairedWith` points to it.
-
-`quantity` and `cash.amount` are decimal strings held in the workspace's sign convention: a value
-whose type rule demands a negative — a `SELL`'s quantity; the cash of a `BUY`, a `WITHDRAWAL`, a
-`FEE` or a `TAX` — is held as its magnitude, and `applySignRules()` puts the sign back in every
-payload built for validate and commit (`buildCreatePayload()` and `buildUpdateDiff()`, in
-`lib/features/transactions/txPayloadHelpers.ts`). Every other value is held as given; under a
-`nonzero` rule, such as a `TRANSFER` leg's or an `ADJUSTMENT`'s quantity, its sign is information.
-The conversion is `magnitudeForRule(value, rule)` (same file, W-B65): under the `negative` rule a
-negative value becomes its magnitude, its digits exact, trailing zeros dropped, never in exponent
-notation (`-0.00000001` → `0.00000001`, `-0.020000` → `0.02`); anything else comes back as given —
-a magnitude, a zero, a text that is no plain decimal, any value of another rule. It is idempotent,
-and the inverse of `applySign()` on the `negative` rule. A saved row, or a clone of one, is read
-in through it (`fieldsFromTx`), its cash exactly, no longer through `Number`; an imported row
-takes the same convention in `txCreateItemToPendingOp`, which still reads its cash, whatever the
-rule, through `Number`.
-
-On **Apply** the Form pushes back a create-shaped payload, signed as a create is sent
-(`buildCreatePayload()`, or `buildDualCreatePayloads()` for a pair). `applyFormPayload()` copies it
-into the row's `DraftFields`, reads the signed quantity to derive `cost_basis_mode`, and as its
-last step brings the quantity and the cash back to the workspace's convention with
-`magnitudeForRule()`. Every Apply goes through it — a new row, an edited one, both halves of a
-pair — so an untouched Apply gives the quantity and the cash back as the row held them (W-B65).
-Before, the row kept the signed values: an untouched Apply on a one-satoshi `SELL` showed
-`-0.00000001` in its cell, and closing the workspace asked to discard, though the row stayed
-`original` (see *Derived Row Status* below).
+- 🏷️ **[Pending Operations and Row Status](transaction-draft/pending-ops.md)** — the `PendingOp` union, the sign
+  convention, the derived status, the close guard
+- 🗺️ **[Opening the Workspace: `WorkspaceIntent`](transaction-draft/workspace-intent.md)** — how pages open the
+  workspace, and the Transactions page's selection
+- ✂️ **[Split, Promote and Promote Suggestions](transaction-draft/split-promote.md)** — pairs in the workspace, the
+  green banner, the 💡, **Merge all**
+- 📤 **[Validation, Import Todos and Commit](transaction-draft/validation-commit.md)** — auto-validation, the gates of
+  **Save All**, `ImportTodo`, the batch
+- 🧾 **[Linked Charges in the Workspace](transaction-draft/charges.md)** — charges as operations, reads on entry, the
+  grouped grid
+- 🔗 **[Charge Actions in the Workspace](transaction-draft/charge-actions.md)** — group sync, clone, delete a parent,
+  «Open», «Link»
 
 ---
 
-## ⚡ Core Design Principles
+## 🗺️ The `WorkspaceIntent` Pattern {: #workspace-intent }
 
-### 1. Zero-Copy Originals
-For edits (`op: 'edit'`), the staging state **never** stores a copy of the database row. The single source of truth is always the `txStore`. The original values are read live on-demand via `txStoreGet(op.txId)`. This ensures that if the transaction is modified elsewhere, the staging state remains in sync without stale data risks.
-
-### 2. Derived Row Status
-Row status is calculated dynamically at runtime. It is never stored as an editable property. The helper function `deriveStatus(op)` computes it instantly based on Svelte reactivity:
-
-| Operation Mode | Condition | Derived Status | Description |
-|----------------|-----------|----------------|-------------|
-| `op.op === 'create'` | Always | `new` | A newly appended transaction row |
-| `op.op === 'edit'` | `markedDelete === true` | `delete` | Row marked to be removed |
-| `op.op === 'edit'` | `fields` match `txStoreGet(txId)` | `original` | Unchanged row |
-| `op.op === 'edit'` | `fields` differ from `txStoreGet(txId)` | `edited` | Row has local modifications |
-
-The comparison goes through `collectUpdate()` → `buildUpdateDiff()`, which signs the draft and the
-saved row alike (`applySignRules()`) and compares their decimals exactly (`fieldEq()`): a
-magnitude held for a `negative` rule matches the signed value saved, so the sign convention never
-shows in the status.
-
-The close guard is stricter. Closing the workspace — ✕, **Cancel**, Escape or a click on the
-backdrop — goes through `requestClose()`, which first asks *Discard Changes?* when
-`hasUnsavedChanges()` finds that `serializeOps(ops)` differs from `initialOpsKey`, the key
-`serializeOps()` (`lib/features/transactions/bulk/bulkDisplay.ts`) took when the rows were seeded.
-The key is the JSON of every op, hidden partners included: its `DraftFields` as held (not through
-`applySignRules()`) and its other keys. It leaves out `tempId` and `createdSeq`, names `pairedWith`
-and `link_uuid` by the rows they point at, and sorts object keys, so a reset (`resetRow`,
-`resetAll`), which rebuilds the saved rows under new identities, reads no change. Unlike the
-status, it compares values as held: a signed value where the row held a magnitude is a change. And
-`JSON.stringify` keeps a key set to `null` but drops an absent one, so an Apply whose payload
-carries no WAC currency (`_wac_currency_hint: null`) deletes the op's `wacCurrencyHint`
-(`patchRowFromForm`, and the partner in `patchDualRowFromForm`) instead of writing `null`: both
-mean that the backend decides (`opToTxFields()` uses the hint only when it holds a currency), and
-a row starts without the key. Before W-B65 it wrote `null`, and every such Apply, even on a
-`DEPOSIT`, asked to discard.
-
----
-
-## ✂️ Split & Promote Integration
-
-The tagged union structure of `PendingOp` simplifies complex composite operations in Svelte:
-
-* **Split** (`handleSplitRow`) breaks a linked pair (`TRANSFER`, `CASH_TRANSFER`, `FX_CONVERSION`)
-  into two independent rows; nothing is deleted.
-  - A pair **merged in the workspace** and not saved yet — an entry of `pendingPromotes`, two
-    saved rows or a saved and a new one — is not split: its merge is undone, whichever row the
-    pair shows (`undoPendingPromote`, J-67). Each row takes its source type back (a saved row's
-    from the store, `txStoreGet(txId).type`; a new row's `promoteFromType`) and its quantity and
-    cash back in the workspace's sign convention (`magnitudeForRule()`, as `fieldsFromTx` reads
-    them), the new row's `link_uuid` is cleared, both rows are visible, and the entry leaves
-    `pendingPromotes`: the save sends neither the promote nor a split, where a mixed merge's save
-    used to be refused (`promoteRefNotFound`). The description and the tags chosen for the merge
-    stay. Two new rows merged are no such entry: they split as a **new** pair.
-  - A **saved** pair is queued in `pendingSplits` as `{id_a, id_b}`; the backend splits it at
-    commit. Meanwhile the partner op loses `pairedWith` and becomes a visible row next to its
-    former main row.
-  - A **new** pair is split locally: both ops lose their link and take the standalone types of
-    `SPLIT_TYPE_MAP` (the client mirror of the backend's split rules, e.g. `WITHDRAWAL` and
-    `DEPOSIT` for `FX_CONVERSION`).
-* **Promote** (`executePromote`) links two independent rows (e.g. a `WITHDRAWAL` and a `DEPOSIT`)
-  into a pair of the matching type; both ops take the target type and collapse into one paired
-  row, the receiving op becoming the hidden partner (`collapseIntoPaired`). Before the type
-  changes, every branch below moves the sign into the values (`applySignRules()`, under each
-  row's own type rule), so a `WITHDRAWAL`'s cash, held as its magnitude, turns negative: the
-  target is free-sign (`CASH_TRANSFER`, `FX_CONVERSION`), and `collapseIntoPaired` picks the row
-  to show by the sign of its cash — the paying one, its cash negative, on the *From:* line of the
-  pair's cells, the receiving one on *To:* (J-67; before, only a merge of two new rows did). For
-  a merge with a saved row the save does not depend on it: a saved row is not sent as an update
-  (`resolveOps()` skips the ids in `pendingPromotes`), and a new row is created under its source
-  type (`promoteFromType`), whose rule signs it again — `applySign()` is idempotent.
-  - Two **saved** rows are queued in `pendingPromotes` (`{id_a, id_b}`) for the backend.
-  - Two **new** rows simply share a fresh `link_uuid`.
-  - A **mixed** pair (one saved, one new) is queued as `{id_a, link_uuid_b}`, and the new row keeps
-    its pre-promote type in `promoteFromType`, because the backend derives the target from the
-    two source types.
-
-`e2e/transactions/tx-bulk-promote-split.spec.ts` pins both (J-67): a saved `WITHDRAWAL` merged
-with a new `DEPOSIT` shows the withdrawal on *From:* (F1), its cash negative (F2); **Split pair**
-on a new `WITHDRAWAL` merged with a saved `DEPOSIT`, before the save, gives each row its type
-back, and the save creates the withdrawal alone, with no update and no promote (F3); G guards
-two new rows, merged, split and saved as two creates.
-
-### 💡 Promote suggestions {: #promote-suggestions }
-
-The workspace looks for the two halves of a transfer or an exchange and offers to promote them
-(`TransactionBulkModal.svelte`, with the pure helpers of `lib/features/transactions/bulk/promoteSuggest.ts`):
-
-* **The green banner** (`promote-suggest-banner`) lists `bannerSuggestions`: pairs of standalone
-  rows that are both in the workspace — two new rows, two saved rows, or a new row and a saved one
-  (`mixedPromotePairs`). The two dates are at most *Max Δ days* apart (`maxDeltaDays`, 0–14), and
-  `findPromoteMatch` finds a rule on the context `buildPromoteCtx` reads from the two rows: its
-  broker, currency, asset and quantity constraints hold — the quantities exactly opposite for an
-  asset transfer — and the target type accepts the rows' event links (`eventA`/`eventB`, each
-  row's `asset_event_id`). No promote target accepts one, so a row linked to an asset event, such
-  as an `ADJUSTMENT` linked to a split, is never offered. The two sides must also cancel exactly:
-  a cash transfer's amounts (`cashAmountsCancel`), and an asset transfer's quantities of one asset
-  (`assetQuantitiesCancel`, in `promoteSuggest.ts`). Both helpers give each value the sign its
-  type implies, then compare the decimal strings exactly, as the backend compares `Decimal`s: a
-  relative tolerance of 1e-9 would let a one-cent difference through above about 10 million, a
-  pair the backend refuses. It shows the first five pairs, and `promotePairOrder`
-  (`promoteHelpers.ts`, J-66) tells which row of a pair pays: the one whose cash, signed by its type
-  (`buildSignedCash`, its sign read exactly by `exactDecimalSign`, as `cashAmountsCancel` reads it),
-  is negative — a `WITHDRAWAL` pays whether the workspace holds its cash as its magnitude (the sign
-  convention above: `fieldsFromTx`, `txCreateItemToPendingOp`, and since W-B65 `applyFormPayload()`)
-  or signed — and never a row without cash, or whose amount is no plain decimal. Five readers share
-  that answer: the banner's order, the paying row first when the other one receives (`swapped`); the
-  implied rate shown for an exchange, from that row to the other (`from` → `to`, `to` ÷ `from` in
-  `computeFxConversionInfo`); the market rate it is compared with, fetched in the same direction on
-  the paying row's date (the `fxMarketCache` effect); the `left` of **Merge all** (*All left*), the
-  row the banner lists first (`mergeAllSuggestions`); and the **Merge** dialog, which shows that row
-  first, its text first in the combined description it opens with (`triggerPromoteFromSuggestion`;
-  `executePromote` still gets the rows in the suggestion's order) — all but the dialog used to read
-  the stored amount, where a `WITHDRAWAL` held as its magnitude never paid and the pair could show
-  backwards. `executePromote` asks `findPromoteMatch` again before it promotes, so its refusals
-  hold for every promote of the workspace: **Merge**, **Merge all**, and the selection toolbar's
-  promote button (`selectedForPromote`, `promote-toolbar-confirm`), which also asks
-  `cashAmountsCancel` of a cash transfer and `assetQuantitiesCancel` of an asset transfer.
-* **The 💡 button** (`tx-bulk-suggest-import`, and the row action `suggest`) lists
-  `importableSuggestions`: saved transactions that `POST /transactions/promote-suggest` proposes as
-  the other half of a row, and that are not in the workspace yet. The search runs debounced on the
-  standalone saved rows and on the new rows that have a type, a broker, a date and an amount or a
-  quantity, asked about under a negative id (`newRowSuggestId`). It uses the banner's *Max Δ days*
-  window: the slider's value (`maxDeltaDays`) goes as `tolerance_days`, and the backend searches
-  each row's date ± that many days, so 0 means the same day only. A row dated at the calendar's
-  edge (0001-01-01, 9999-12-31) gets its window cut there (`shift_date()`, W-B71) and simply finds
-  nothing; it used to fail the whole search. The window is part of the search
-  key, so moving the slider starts a new search, debounced like any other change. Each input also
-  carries the row's `asset_event_id` (`TXPromoteSuggestInput`, where `null` or `0` means not
-  linked): the backend skips, for a linked row, every rule whose target type refuses the link —
-  today all of them, so the row gets an empty list — and never returns a saved row linked to an
-  event as a candidate for such a rule, so the 💡 never offers a pair that an event link would keep
-  from merging. The 💡 opens `TransactionPickerModal` on those candidates; once one is added, the
-  banner offers the pair.
-* **Merge** (`promote-suggest-link-<idx>`) promotes one pair: `executePromote` at once, or
-  `PromoteMergeModal` first, showing the two rows in the banner's order (`promotePairOrder`), when
-  they differ in description or tags. Where the descriptions differ, the dialog counts the merged
-  one under its textarea (`promote-merge-desc-counter`, `data-state` `ok` or `over`), in code points
-  as Python's `len()` counts them (`textLength()` and `TX_DESCRIPTION_MAX_LENGTH`, 500, in
-  `promoteHelpers.ts`). Past 500 — 500 itself fits — the textarea is `aria-invalid`, a message
-  names the limit (`promote-merge-desc-too-long`) and **Confirm promotion**
-  (`promote-merge-confirm`) is disabled: the backend would refuse the merged notes with
-  `string_too_long` (W-B70).
-* **Merge all (N)** (`promote-suggest-merge-all`, when `mergeAllPairs` holds more than one pair)
-  opens `PromoteAllModal.svelte` (`promote-all-modal`), which asks one `PromoteAllStrategy` for every
-  pair, `merge` preselected at each opening: `left` (*All left*, the description and tags of the
-  row the banner lists first), `right` (*All right*, those of the other row) or `merge` (*Combine*:
-  `mergeStrings` of the two descriptions and `mergeTagSets` of the tags, `PromoteMergeModal`'s
-  default). `mergeAllPairs` is the banner's pairs in their order (all of them, not only the five
-  shown), without any pair that shares a row with an earlier one: when two suggestions share a
-  row, only the first is kept and the row is merged once. *N*, and the count the dialog shows, is
-  `mergeAllPairs.length`: the pairs to merge, not the suggestions. `mergeAllSuggestions` then walks
-  `mergeAllPairs`; it skips a pair whose rows no longer match a rule, or with a row already merged
-  (`isPaired`), and passes `executePromote` what `resolvePromoteAllFields(strategy, left, right)`
-  (`promoteHelpers.ts`) returns: `{}` when the two rows agree on description and tags, otherwise
-  the chosen side's values or both combined. With `merge`, a pair whose combined description would
-  pass 500 characters gets `null` instead: it is left unpromoted, for **Merge** and its dialog,
-  and never saved with one side's notes only. After the walk, `notify()` counts those pairs in a
-  warning toast (`transactions.promote.mergeAllLeftTooLong`) and the app event
-  `tx.bulk.promote-all.left-for-manual-merge`, detail `{pairs}` (W-B70).
-* **The save gate.** `requestCommit` first counts the suggestions nobody looked at
-  (`unseenSuggestionCount`): the 💡 candidates until the picker has been opened once
-  (`suggestPickerSeen`), and the banner's pairs until a click lands anywhere in the banner
-  (`promoteBannerSeen`, an `onclickcapture`). With any left, **Save All** opens *Suggestions you
-  have not looked at* (`tx-bulk-unseen-suggestions`) instead of saving. **Save anyway** marks both
-  as seen and goes on to the [warnings gate](#validation-resolution-lifecycle)
-  (`requestCommitPastSuggestions`). **Show the suggestions** — and closing the dialog — opens the
-  picker when it was never opened and has candidates, and otherwise marks the banner as seen and
-  scrolls it into view. Both flags reset only when the workspace opens again.
-
-`PromoteAllModal.test.ts` (Vitest, jsdom) pins the dialog: the three answers, *Combine* by default
-and again at every opening, and cancelling. `e2e/transactions/tx-import-scalable-transfers.spec.ts`
-runs the whole path on two Scalable exports: the banner's **Merge** (S1), the 💡 and a new + saved
-pair (S2), the save gate (S3) and **Merge all** (S4). The 500-character limit (W-B70) is pinned by
-`promoteHelpers.test.ts` (`textLength()`, `resolvePromoteAllFields()`), `PromoteMergeModal.test.ts`
-(the counter and the disabled confirmation) and `e2e/transactions/tx-bulk-promote-cost-basis.spec.ts`
-(PC7: **Merge all** merges the pair that fits and leaves the one past it, with the toast and the app
-event).
-
----
-
-## 📤 Validation & Commit Pipeline
-
-Staged operations undergo a two-phase validation before they are persisted:
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User as User / UI
-    participant BulkModal as TransactionBulkModal
-    participant FormModal as TransactionFormModal
-    participant Backend as Backend API
-
-    %% Phase 1: Local & Staging Validation
-    Note over User, FormModal: Phase 1: Editing & Local Validation
-    User->>FormModal: Edit transaction fields
-    FormModal->>FormModal: Local checks (required fields, exact quantity, sign rules)
-    FormModal->>BulkModal: Push the row on Apply (onPushDraft)
-
-    %% Phase 2: Server-Side Validation
-    Note over BulkModal, Backend: Phase 2: Server-Side Validation
-    BulkModal->>Backend: POST /transactions/validate (Staged Ops)
-    Backend->>Backend: Run Access Checks & Balance Walk
-    Backend-->>BulkModal: Return Validation Issues & WAC Previews
-    BulkModal->>User: Display inline warnings & WAC indicators
-
-    %% Phase 3: Commit Batch
-    Note over User, Backend: Phase 3: Atomic Batch Commit
-    User->>BulkModal: Click Save All
-    BulkModal->>Backend: POST /transactions/commit (creates, updates, deletes, splits, promotes)
-    Backend->>Backend: Access Check & execute_batch() inside DB Transaction
-    Backend-->>BulkModal: Return Commit Result (Success)
-    BulkModal->>BulkModal: onCommitted(response), then close
-    BulkModal->>User: Host page reloads its data
-```
-
-### 1. Local Sanity Checks
-Before a row reaches the workspace, the single-row form checks what it can know locally: the
-fields its type requires, the exact quantity and the sign rules (see
-[Client-Side Validation](../components/features/transaction-form.md#client-side-validation)).
-
-### 2. Server-Side Validation (`/transactions/validate`)
-LibreFolio defers all deep ledger validation (such as checking if a sale results in a negative cash or asset balance) to the backend.
-
-* **Auto-validation**: while the workspace holds at most 50 operations (`AUTO_VALIDATE_THRESHOLD`,
-  hidden partners included) and at least one row is ready for validation, every edit schedules a
-  run, debounced by `createValidateScheduler` (500 ms by default); an idle run also fires after
-  60 s without changes.
-* **Manual validation**: above that threshold the automatic runs stop, and once more than 50 rows
-  are visible the toolbar says so (*Auto-validate is OFF … press ⚡️ Validate now before commit*).
-  The **⚡ Validate now** button works at any size.
-* **Import hand-over**: the rows handed over by the Import Wizard (`onImportBatch`) are validated
-  once right away, whatever their number (`scheduler.trigger('manual')`), so even a large import
-  shows its issues without a click. Later edits follow the two rules above.
-
-### 3. Batch Commit (`/transactions/commit`)
-**Save All** passes two gates first (`requestCommit`): the [suggestions nobody looked at](#promote-suggestions),
-then the warning todos ([below](#validation-resolution-lifecycle)).
-
-Then `resolveOps()` turns `PendingOp[]` into create, update and delete operations, and `buildBatchPayload()` assembles them, together with the queued splits and promotes, into a single atomic batch:
-
-* **Creates**: Array of brand-new transaction data (a pair contributes both legs).
-* **Updates**: Key-value diffs containing only modified fields vs the original `txStore` data.
-* **Deletes**: List of transaction IDs marked for deletion.
-* **Splits** / **Promotes**: the pairs queued in `pendingSplits` and `pendingPromotes`.
-
-Empty lists are left out of the payload. When the server refuses the batch (`committed: false`),
-the workspace stays open with the issues; on success it calls `onCommitted` and closes.
-
----
-
-## 🗺️ The `WorkspaceIntent` Pattern
-
-To keep components decoupled and avoid passing large, stale arrays of transaction objects, LibreFolio uses a declarative routing pattern to open the bulk transaction workspace. 
-
-Instead of passing copies of data, the calling component (such as the transactions page or toolbar) sets a reactive `intent` property on the `TransactionBulkModal`:
-
-```typescript
-export type WorkspaceIntent = 
-  | { action: 'create'; }                      // Open empty grid to add new rows
-  | { action: 'import'; }                      // Mount BRIM wizard to parse files
-  | { action: 'edit'; txIds: number[]; }       // Edit specific existing rows
-  | { action: 'delete'; txIds: number[]; }     // Pre-mark specific rows for deletion
-  | { action: 'clone'; txIds: number[]; };     // Copy existing rows, keeping their dates
-```
-
-Upon receiving the intent, `TransactionBulkModal` resolves the actual row data directly from `txStore` (the Single Source of Truth) using the provided transaction IDs. This ensures the modal always operates on the most up-to-date ledger state.
-
----
-
-## 📥 `ImportTodo` (BRIM Staging Integration)
-
-When running a file import (`action: 'import'`), LibreFolio's backend BRIM parser plugins might accept a transaction but leave some fields incomplete if they cannot be computed automatically (e.g. cost basis on complex corporate mergers). These are returned to the frontend as a list of `field_todos` (`BRIMFieldTodo` schema).
-
-On the frontend, these are loaded into the bulk modal grid as an array of `ImportTodo` objects
-(`lib/features/transactions/txPayloadHelpers.ts`) linked to the staging row:
-
-```typescript
-export interface ImportTodo {
-    field: string;                  // The field requiring manual input (e.g. 'cost_basis_override')
-    severity: 'blocker' | 'warning'; // blocker = prevents saving; warning = to verify before saving
-    reasonCode: string;             // Machine-readable code (e.g., 'stock_merger')
-    message: string;                // Human-readable fallback message
-    evidence?: BrimEvidence[];      // Source-data tables backing the todo (raw rows + plugin comment)
-    context?: Record<string, unknown>; // Numbers behind the todo
-}
-```
-
-### Validation & Resolution Lifecycle:
-1. **Highlighting:** A row with a blocker todo gets the `row-todo-blocker` row class. Above the
-   grid, two folded banners list the open todos: the blockers in red (each with its evidence
-   tables) and the warnings (*auto-derived fields to verify*). Each entry shows the row number and
-   the todo's message.
-2. **Going to the row:** clicking an entry calls `jumpToTodoRow()`, which pages the grid to that
-   row and highlights it through `DataTable.navigateToRowId()` — the same mechanism as a
-   validation issue. The highlight clears on the next row click or key press in the table. A todo
-   of a hidden partner leads to its visible row (`pairedWith`); a row filtered out of the table
-   gives a warning toast instead (*The affected rows are hidden by the table filters.*).
-3. **Blocker Prevention:** If any row has a todo with `severity: 'blocker'`, the **Save All** button
-   is disabled and its tooltip reads *Complete all required fields before saving*.
-4. **Warnings gate:** with warning todos left, **Save All** — once past the
-   [suggestions gate](#promote-suggestions) — opens *Verify auto-derived fields?*, listing them,
-   with **Save anyway** and **Review**.
-5. **Resolution:** the user opens the row in the nested `TransactionFormModal` (double-click or the
-   row action) and applies it. Applying re-checks the row's todos with `remainingTodos()`
-   (`lib/features/transactions/bulk/bulkTodos.ts`): a todo is resolved when its field now holds a value.
-   A missing cost basis has a second answer: Auto (WAC) mode, where the backend computes the cost.
-   Applying the form with **Auto** selected clears the "enter the cost" todo
-   (`cost_basis_override`) even when Auto was already the mode, because `remainingTodos()` looks
-   only at the row's resulting `cost_basis_mode`. Once its last blocker is resolved, the row no
-   longer holds **Save All** back.
-
-### 🧹 Selection on the Transactions page {: #transactions-selection }
-
-The Transactions page (`routes/(app)/transactions/+page.svelte`) empties its selection — the
-table's checkboxes and the toolbar's `selectedRows` — with `clearSelection()` after every operation
-that ran: any save from the bulk workspace (add, edit, clone, delete, import) through
-`handleBulkCommitted`, and a successful link (promote) or unlink (split) of a pair. The rows the
-selection pointed at may have changed or disappeared. Cancelling — closing the workspace without
-saving, or dismissing a confirmation — keeps the selection. The **Refresh** button also clears it,
-together with the filters.
+Pages open the workspace with a `WorkspaceIntent`:
+[Opening the Workspace](transaction-draft/workspace-intent.md#workspace-intent). Charges as workspace operations are in
+[Linked Charges in the Workspace](transaction-draft/charges.md); deleting a parent and keeping its charges is in
+[Charge Actions](transaction-draft/charge-actions.md#delete-parent-keep-charges).
 
 ---
 
 ## 🔗 Related
 
-- ⚖️ **[Backend Transactions Service](../../backend/transactions/service.md)** — Batch commit endpoint and execution pipeline
+- ⚖️ **[Backend Transactions Service](../../backend/transactions/service/index.md)** — Batch commit endpoint and execution pipeline
 - ✂️ **[Backend Split & Promote](../../backend/transactions/split_promote.md)** — Split and promote rules
 - 🔒 **[Backend Balance Validation](../../backend/transactions/balance_validation.md)** — Balance walk validation rules
 - ✏️ **[Transaction Form Feature](../components/features/transaction-form.md)** — Single item editor modal and form schemas
-

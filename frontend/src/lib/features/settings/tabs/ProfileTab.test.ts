@@ -4,7 +4,9 @@
  *
  * The account panel: username, e-mail, avatar, and the two irreversible actions
  * (change password, delete account). It takes no props; everything that decides
- * its behaviour comes from the `currentUser` store, one GET for the avatar, the
+ * its behaviour comes from the `currentUser` store, the avatar of the session's
+ * settings (one GET only when `userSettings.current()` has none to give; the answer
+ * is adopted by the session, PERF-1), the
  * deletion preview its dialog asks for on opening, and the three writes it
  * issues — all controllable from here.
  *
@@ -21,10 +23,13 @@
  *
  * On not asserting translated text. `$lib/i18n` is mocked with an identity
  * translator, so labels render as their own i18n *key*. The per-row Save/Undo
- * buttons carry `title="common.save"` / `"common.undo"` — a key, stable in
- * EN/IT/FR/ES, never a sentence. Where the component echoes a raw server string
+ * buttons are named `common.save` / `common.undo` (the standard `Button`'s
+ * `label`, project 85) — a key, stable in EN/IT/FR/ES, never a sentence. Where the component echoes a raw server string
  * (`e.response.data.detail`) the assertion is on that string, because it is the
  * test's own fixture and not a catalogue entry.
+ *
+ * A saved profile or avatar changes what the user directory says of this account,
+ * so both make the session's directory be read again (PERF-1).
  *
  * What it deliberately does NOT assert:
  *   - `PasswordChangeModal` and `ImagePickerWrapper` internals. Each is its own
@@ -47,8 +52,10 @@ import type {SupportedLocale} from '$lib/i18n';
 
 vi.mock('$lib/i18n', () => {
     const identity = readable((key: string) => key);
+    // The same translator, but a text asked with values carries them after its key, so a test can read what was passed
+    const withValues = readable((key: string, options?: {values?: Record<string, unknown>}) => (options?.values ? `${key} ${JSON.stringify(options.values)}` : key));
     return {
-        _: identity,
+        _: withValues,
         t: identity,
         locale: writable('en'),
         date: readable((v: unknown) => String(v)),
@@ -88,15 +95,41 @@ vi.mock('$lib/stores/app/notify.svelte', () => ({notify: (...args: unknown[]) =>
 
 const checkAuth = vi.fn(async () => undefined);
 const logout = vi.fn(async () => undefined);
-const user = writable<{username: string; email: string; created_at?: string} | null>(null);
+const user = writable<{username: string; email: string; created_at?: string; pending_email_change?: {email: string; expires_at: string} | null} | null>(null);
 vi.mock('$lib/stores/app/auth', () => ({
     auth: {checkAuth: () => checkAuth(), logout: () => logout()},
     currentUser: {subscribe: (run: (v: unknown) => void) => user.subscribe(run)},
 }));
 
+// The session's settings: `null` until a case holds some, the built-in ones the real store falls back to when the server
+// could not be read, or settings «Aggiorna» has aged: `get()` still answers those, `current()` answers none of the three.
+// Which signals age them, and what makes them current again, is `settings.test.ts`'s.
+const sessionSettings = await vi.hoisted(async () => {
+    const {get, writable} = await import('svelte/store');
+    const held = writable<Record<string, unknown> | null>(null);
+    const fallback = {language: 'en', base_currency: 'EUR', avatar_url: null};
+    const age = {aged: false};
+    const current = () => {
+        const value = get(held);
+        return value === fallback || age.aged ? null : value;
+    };
+    return {held, read: () => get(held), current, age, fallback};
+});
 const setDirect = vi.fn();
-const storeSnapshot = vi.fn<() => Record<string, unknown> | null>(() => null);
-vi.mock('$lib/stores/app/settings', () => ({userSettings: {setDirect: (...a: unknown[]) => setDirect(...a), get: () => storeSnapshot()}}));
+vi.mock('$lib/stores/app/settings', () => ({
+    userSettings: {
+        subscribe: (run: (value: unknown) => void) => sessionSettings.held.subscribe(run),
+        get: () => sessionSettings.read(),
+        current: () => sessionSettings.current(),
+        setDirect: (value: Record<string, unknown>) => {
+            setDirect(value);
+            sessionSettings.age.aged = false;
+            sessionSettings.held.set(value);
+        },
+    },
+    isFallbackUserSettings: (value: unknown) => value === sessionSettings.fallback,
+}));
+vi.mock('$lib/components/ui/media/ImagePickerWrapper.svelte', async () => ({default: (await import('$test/ImagePickerStub.svelte')).default}));
 
 const goto = vi.fn(async (_path: string) => undefined);
 vi.mock('$app/navigation', () => ({goto: (path: string) => goto(path)}));
@@ -111,6 +144,7 @@ vi.mock('$lib/stores/app/language', () => ({currentLanguage: appLanguage}));
 
 import ProfileTab from './ProfileTab.svelte';
 import {zodiosApi} from '$lib/api';
+import {transitionClientSession} from '$lib/stores/app/clientSession';
 // The real interface-locale store, derived from the mocked `currentLanguage` above (`appLanguage`).
 import {uiLocaleStore} from '$lib/stores/app/uiLocale';
 
@@ -119,6 +153,9 @@ import {uiLocaleStore} from '$lib/stores/app/uiLocale';
 const settingsGet = () => vi.mocked(zodiosApi.get_user_settings_endpoint_api_v1_settings_user_get as never) as ReturnType<typeof vi.fn>;
 const settingsPut = () => vi.mocked(zodiosApi.update_user_settings_endpoint_api_v1_settings_user_put as never) as ReturnType<typeof vi.fn>;
 const profilePut = () => vi.mocked(zodiosApi.update_profile_api_v1_auth_profile_put as never) as ReturnType<typeof vi.fn>;
+// The two routes of the change of address that waits for its link (project 71, step 2.4).
+const cancelPending = () => vi.mocked(zodiosApi.cancel_pending_email_change_api_v1_auth_profile_email_change_delete as never) as ReturnType<typeof vi.fn>;
+const resendPending = () => vi.mocked(zodiosApi.resend_pending_email_change_api_v1_auth_profile_email_change_resend_post as never) as ReturnType<typeof vi.fn>;
 const deleteMe = () => vi.mocked(zodiosApi.delete_own_account_api_v1_auth_users_me_delete as never) as ReturnType<typeof vi.fn>;
 // What the deletion dialog asks on opening (lot A6b), and the administrator's pair it must never use from here.
 const previewMe = () => vi.mocked(zodiosApi.preview_own_account_deletion_api_v1_auth_users_me_deletion_preview_get as never) as ReturnType<typeof vi.fn>;
@@ -149,7 +186,7 @@ function deferred<T>(): {promise: Promise<T>; resolve: (value: T) => void; rejec
     return {promise, resolve, reject};
 }
 
-/** Mount and wait for the avatar GET issued on mount to have settled. */
+/** Mount, the session holding no settings, and wait for the avatar GET issued on mount to have settled. */
 async function mount() {
     const utils = render(ProfileTab);
     await waitFor(() => expect(settingsGet()).toHaveBeenCalled());
@@ -194,7 +231,7 @@ async function typeEmailPassword(value: string) {
  */
 function fieldButtons(testId: 'profile-username' | 'profile-email', action: 'save' | 'undo'): HTMLElement[] {
     const row = screen.getByTestId(testId).closest('.setting-row') as HTMLElement;
-    return within(row).queryAllByTitle(`common.${action}`);
+    return within(row).queryAllByRole('button', {name: `common.${action}`});
 }
 
 function error(): HTMLElement | null {
@@ -210,7 +247,8 @@ beforeEach(() => {
     profilePut().mockResolvedValue({} as never);
     deleteMe().mockResolvedValue({} as never);
     previewMe().mockResolvedValue(OWN_PREVIEW as never);
-    storeSnapshot.mockReturnValue(null);
+    sessionSettings.held.set(null);
+    sessionSettings.age.aged = false;
 });
 
 afterEach(() => {
@@ -1718,5 +1756,394 @@ describe('ProfileTab — the e-mail row follows the server (A-28, A-36)', () => 
 
         await waitFor(() => expect(profilePut()).toHaveBeenCalledTimes(1));
         expect(profilePut()).toHaveBeenCalledWith({email: 'Alice@example.com', current_password: CURRENT_PASSWORD});
+    });
+});
+
+// =========================================================================
+describe('ProfileTab — a change of address that waits for its link (project 71, step 2.8)', () => {
+    const WAITING = {email: 'anan.rossi@example.org', expires_at: '2026-11-13T14:30:00Z'};
+
+    beforeEach(() => {
+        // `clearAllMocks` keeps the implementations a test set: every one starts from the plain answers
+        checkAuth.mockReset().mockImplementation(async () => undefined);
+        cancelPending()
+            .mockReset()
+            .mockResolvedValue(undefined as never);
+        resendPending()
+            .mockReset()
+            .mockResolvedValue({email: WAITING.email, expires_at: WAITING.expires_at} as never);
+    });
+    const box = () => screen.queryByTestId('profile-email-pending');
+    const notified = () => notify.mock.calls.map((call) => (call[0] as {name: string}).name);
+
+    /** Alice, unlocked, asking for another address with her password: what a save of the e-mail row sends. */
+    async function askForAddress(address = 'anan.rossi@example.org') {
+        await mountUnlocked();
+        await type(email(), address);
+        await typeEmailPassword(CURRENT_PASSWORD);
+    }
+
+    it('PTU-01 shows the box under the e-mail row while a change waits — locked or not — and none otherwise', async () => {
+        await mount();
+        expect(box()).toBeNull();
+
+        user.set({username: 'alice', email: 'alice@example.com', pending_email_change: WAITING});
+
+        await waitFor(() => expect(box()).toBeInTheDocument());
+        expect(screen.getByTestId('profile-email-pending-address')).toHaveTextContent(WAITING.email);
+        expect(box()?.getAttribute('data-expires-at')).toBe(WAITING.expires_at);
+        // The row keeps the address the account really has
+        expect(email()).toHaveValue('alice@example.com');
+        expect(email()).toBeDisabled();
+        const row = screen.getByTestId('profile-email').closest('.setting-row') as HTMLElement;
+        expect(row.parentElement?.contains(box())).toBe(true);
+        expect(row.contains(box())).toBe(false);
+    });
+
+    it('PTU-02 a «pending» answer of the e-mail save is not «saved»: the field goes back, an info toast says where the link went', async () => {
+        profilePut().mockResolvedValue({email_change: 'pending'} as never);
+        await askForAddress('a&b@example.org');
+
+        await fireEvent.click(fieldButtons('profile-email', 'save')[0]);
+
+        await waitFor(() => expect(notified()).toContain('settings.profile.email.pending'));
+        expect(email()).toHaveValue('alice@example.com');
+        expect(fieldButtons('profile-email', 'save')).toHaveLength(0);
+        expect(emailPassword()).toBeNull();
+        const toast = notify.mock.calls.map((call) => call[0] as {name: string; toast?: {variant: string; message: string}}).find((event) => event.name === 'settings.profile.email.pending');
+        expect(toast?.toast?.variant).toBe('info');
+        expect(toast?.toast?.message).toContain('a&amp;b@example.org');
+        expect(toast?.toast?.message).not.toContain('a&b@example.org');
+        expect(toast?.toast?.message).toContain('settings.emailPending.sent');
+        expect(notified()).not.toContain('settings.profile.saved');
+        expect(checkAuth).toHaveBeenCalled();
+    });
+
+    it('PTU-03 «applied» (and an answer without the field) is a save, as before', async () => {
+        profilePut().mockResolvedValue({email_change: 'applied'} as never);
+        await askForAddress();
+
+        await fireEvent.click(fieldButtons('profile-email', 'save')[0]);
+
+        await waitFor(() => expect(notified()).toContain('settings.profile.saved'));
+        expect(notified()).not.toContain('settings.profile.email.pending');
+    });
+
+    it('PTU-04 save all: the username is saved, the address waits — each in its own words', async () => {
+        profilePut().mockImplementation((async (payload: {email?: string}) => (payload.email ? {email_change: 'pending'} : {email_change: null})) as never);
+        await askForAddress();
+        await type(username(), 'alice2');
+
+        await fireEvent.click(screen.getByTestId('profile-save-all'));
+
+        await waitFor(() => expect(notified()).toContain('settings.profile.email.pending'));
+        expect(notified()).toContain('settings.profile.saved');
+        expect(notified()).not.toContain('settings.profile.save.partial');
+        expect(username()).toHaveValue('alice2');
+        expect(email()).toHaveValue('alice@example.com');
+        const saved = notify.mock.calls.map((call) => call[0] as {name: string; detail: {saved?: string[]; failed?: string[]}}).find((event) => event.name === 'settings.profile.saved');
+        expect(saved?.detail.saved).toEqual(['username']);
+    });
+
+    it('PTU-05 save all with the address alone: only the info toast, no «saved» summary', async () => {
+        profilePut().mockResolvedValue({email_change: 'pending'} as never);
+        await askForAddress();
+
+        await fireEvent.click(screen.getByTestId('profile-save-all'));
+
+        await waitFor(() => expect(notified()).toContain('settings.profile.email.pending'));
+        expect(notified()).not.toContain('settings.profile.saved');
+        expect(email()).toHaveValue('alice@example.com');
+    });
+
+    it.each([
+        ['EMAIL_RATE_LIMITED', 429],
+        ['EMAIL_DELIVERY_FAILED', 502],
+        ['EMAIL_UNAVAILABLE', 409],
+        ['EMAIL_LINKS_UNAVAILABLE', 409],
+    ])('PTU-06 %s is worded by the tab, with its code; the address and the password typed stay for another try', async (code) => {
+        profilePut().mockRejectedValue(axiosError({error_code: code, message: 'server words'}));
+        await askForAddress();
+
+        await fireEvent.click(fieldButtons('profile-email', 'save')[0]);
+
+        await waitFor(() => expect(error()).toBeInTheDocument());
+        expect(error()?.getAttribute('data-error-code')).toBe(code);
+        expect(error()).not.toHaveTextContent('server words');
+        expect(email()).toHaveValue('anan.rossi@example.org');
+        expect(emailPassword()).toHaveValue(CURRENT_PASSWORD);
+        expect(notified()).not.toContain('settings.profile.email.pending');
+    });
+
+    it('PTU-07 «Cancel the request» calls the route, then reads the account again, and says so', async () => {
+        user.set({username: 'alice', email: 'alice@example.com', pending_email_change: WAITING});
+        await mount();
+        const calls: string[] = [];
+        cancelPending().mockImplementation((async () => void calls.push('cancel')) as never);
+        checkAuth.mockImplementation((async () => void calls.push('checkAuth')) as never);
+
+        await fireEvent.click(screen.getByTestId('profile-email-pending-cancel'));
+
+        await waitFor(() => expect(notified()).toContain('settings.profile.email.cancelled'));
+        expect(calls).toEqual(['cancel', 'checkAuth']);
+    });
+
+    it('PTU-08 «Send again» calls the route, reads the account again (the new expiry) and tells it with an info toast', async () => {
+        user.set({username: 'alice', email: 'alice@example.com', pending_email_change: WAITING});
+        await mount();
+        resendPending().mockResolvedValue({email: WAITING.email, expires_at: '2026-11-14T14:30:00Z'} as never);
+
+        await fireEvent.click(screen.getByTestId('profile-email-pending-resend'));
+
+        await waitFor(() => expect(notified()).toContain('settings.profile.email.resent'));
+        expect(resendPending()).toHaveBeenCalledTimes(1);
+        expect(checkAuth).toHaveBeenCalled();
+        const event = notify.mock.calls.map((call) => call[0] as {name: string; toast?: {variant: string}}).find((e) => e.name === 'settings.profile.email.resent');
+        expect(event?.toast?.variant).toBe('info');
+    });
+
+    it.each([
+        ['EMAIL_RATE_LIMITED', 'EMAIL_RATE_LIMITED', false],
+        ['EMAIL_DELIVERY_FAILED', 'EMAIL_DELIVERY_FAILED', false],
+        ['EMAIL_UNAVAILABLE', 'EMAIL_UNAVAILABLE', false],
+        ['EMAIL_TAKEN', 'EMAIL_TAKEN', true],
+    ])('PTU-09 «Send again» refused with %s: the banner carries %s; the account is read again only when the request is gone (%s)', async (code, shown, readsAgain) => {
+        user.set({username: 'alice', email: 'alice@example.com', pending_email_change: WAITING});
+        await mount();
+        resendPending().mockRejectedValue(axiosError({error_code: code, message: 'server words'}));
+
+        await fireEvent.click(screen.getByTestId('profile-email-pending-resend'));
+
+        await waitFor(() => expect(error()).toBeInTheDocument());
+        expect(error()?.getAttribute('data-error-code')).toBe(shown);
+        expect(checkAuth).toHaveBeenCalledTimes(readsAgain ? 1 : 0);
+    });
+
+    it('PTU-10 nothing waits any more (404 EMAIL_CHANGE_NOT_PENDING): no banner, the account is read again so the box goes', async () => {
+        user.set({username: 'alice', email: 'alice@example.com', pending_email_change: WAITING});
+        await mount();
+        resendPending().mockRejectedValue(axiosError({error_code: 'EMAIL_CHANGE_NOT_PENDING', message: 'x'}));
+        checkAuth.mockImplementation((async () => user.set({username: 'alice', email: 'alice@example.com', pending_email_change: null})) as never);
+
+        await fireEvent.click(screen.getByTestId('profile-email-pending-resend'));
+
+        await waitFor(() => expect(box()).toBeNull());
+        expect(error()).toBeNull();
+    });
+
+    it('PTU-11 the box waits (data-busy) while a request of its own runs, and the tab reports the same', async () => {
+        user.set({username: 'alice', email: 'alice@example.com', pending_email_change: WAITING});
+        await mount();
+        const running = deferred<unknown>();
+        resendPending().mockReturnValue(running.promise as never);
+
+        await fireEvent.click(screen.getByTestId('profile-email-pending-resend'));
+
+        await waitFor(() => expect(box()?.getAttribute('data-busy')).toBe('true'));
+        expect(screen.getByTestId('profile-email-pending-cancel')).toBeDisabled();
+        running.resolve({email: WAITING.email, expires_at: WAITING.expires_at});
+        await waitFor(() => expect(box()?.getAttribute('data-busy')).toBe('false'));
+    });
+});
+
+// =========================================================================
+describe('ProfileTab — the avatar comes from the settings the session holds (PERF-1)', () => {
+    const HELD = 'https://example.test/held.png';
+    const SERVER = 'https://example.test/server.png';
+    /** The URL `ImagePickerStub` picks. */
+    const PICKED = 'https://example.test/icons/my%20logo.png';
+    const avatar = () => within(screen.getByTestId('profile-avatar')).queryByRole('img');
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    beforeEach(() => {
+        settingsGet().mockResolvedValue({avatar_url: SERVER} as never);
+    });
+
+    it('shows the avatar the session holds, and asks the server nothing', async () => {
+        sessionSettings.held.set({language: 'en', base_currency: 'EUR', avatar_url: HELD});
+
+        render(ProfileTab);
+
+        await waitFor(() => expect(avatar()).toHaveAttribute('src', HELD));
+        await flush();
+        expect(settingsGet()).not.toHaveBeenCalled();
+    });
+
+    it('shows the placeholder for held settings without an avatar, and asks nothing', async () => {
+        sessionSettings.held.set({language: 'en', base_currency: 'EUR', avatar_url: null});
+
+        render(ProfileTab);
+        await flush();
+
+        expect(settingsGet()).not.toHaveBeenCalled();
+        expect(avatar()).toBeNull();
+    });
+
+    it.each(['nothing yet', 'the built-in fallback'] as const)('asks the server when the session holds %s', async (held) => {
+        sessionSettings.held.set(held === 'nothing yet' ? null : sessionSettings.fallback);
+
+        await mount();
+
+        await waitFor(() => expect(avatar()).toHaveAttribute('src', SERVER));
+        expect(settingsGet()).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks the server once «Aggiorna» has aged what the session holds, and shows the answer', async () => {
+        sessionSettings.held.set({language: 'en', base_currency: 'EUR', avatar_url: HELD});
+        sessionSettings.age.aged = true;
+
+        render(ProfileTab);
+        await flush();
+
+        expect(settingsGet(), 'the aged settings were shown as current').toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(avatar()).toHaveAttribute('src', SERVER));
+    });
+
+    it.each(['nothing yet', 'the built-in fallback', 'settings «Aggiorna» has aged'] as const)('the session adopts the answer asked for when it holds %s', async (state) => {
+        const aged = {language: 'en', base_currency: 'EUR', avatar_url: HELD, future_field: 'kept'};
+        const before = state === 'nothing yet' ? null : state === 'the built-in fallback' ? sessionSettings.fallback : aged;
+        sessionSettings.held.set(before);
+        sessionSettings.age.aged = state === 'settings «Aggiorna» has aged';
+        const answer = {language: 'it', base_currency: 'USD', avatar_url: SERVER};
+        settingsGet().mockResolvedValue(answer as never);
+
+        render(ProfileTab);
+        await flush();
+
+        expect(setDirect, 'the answer was shown and dropped').toHaveBeenCalledTimes(1);
+        // Over what was held: a key the answer does not carry is kept.
+        expect(setDirect).toHaveBeenCalledWith({...before, ...answer});
+        expect(sessionSettings.current(), 'what was just read is current').toEqual({...before, ...answer});
+        await waitFor(() => expect(avatar()).toHaveAttribute('src', SERVER));
+    });
+
+    it('opened again after it had to ask, it asks nothing more', async () => {
+        const first = render(ProfileTab);
+        await waitFor(() => expect(avatar()).toHaveAttribute('src', SERVER));
+        expect(settingsGet()).toHaveBeenCalledTimes(1);
+        first.unmount();
+
+        render(ProfileTab);
+        await flush();
+
+        expect(settingsGet(), 'the tab asked again for what it had just read').toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(avatar()).toHaveAttribute('src', SERVER));
+    });
+
+    it('a read that fails leaves the session as it was', async () => {
+        sessionSettings.held.set(sessionSettings.fallback);
+        settingsGet().mockRejectedValue(axiosError('boom'));
+
+        render(ProfileTab);
+        await flush();
+
+        expect(settingsGet()).toHaveBeenCalledTimes(1);
+        expect(setDirect).not.toHaveBeenCalled();
+        expect(sessionSettings.read()).toBe(sessionSettings.fallback);
+    });
+
+    it('an answer that arrives after the account changed is not adopted', async () => {
+        transitionClientSession('profile-tab-late-a');
+        const late = deferred<unknown>();
+        settingsGet().mockReturnValue(late.promise as never);
+        render(ProfileTab);
+        await flush();
+        expect(settingsGet(), 'precondition: the read is out').toHaveBeenCalledTimes(1);
+
+        // The real store resets itself on this; the stand-in is emptied by hand.
+        transitionClientSession('profile-tab-late-b');
+        sessionSettings.held.set(null);
+        late.resolve({language: 'it', base_currency: 'USD', avatar_url: SERVER});
+        await flush();
+
+        expect(setDirect, 'one account was handed the settings of another').not.toHaveBeenCalled();
+        expect(sessionSettings.read()).toBeNull();
+    });
+
+    /** The tab asks the server, and the user saves another avatar before the answer is there. The answer is older. */
+    async function savedWhileAsking(held: Record<string, unknown>, aged: boolean) {
+        sessionSettings.held.set(held);
+        sessionSettings.age.aged = aged;
+        const late = deferred<unknown>();
+        settingsGet().mockReturnValue(late.promise as never);
+        await mountUnlocked();
+        await fireEvent.click(screen.getByTestId('profile-avatar-trigger'));
+        await fireEvent.click(screen.getByTestId('stub-icon-pick'));
+        await waitFor(() => expect(notify).toHaveBeenCalledWith(expect.objectContaining({name: 'settings.profile.avatar.saved'})));
+        expect(sessionSettings.current(), 'control: the save made the session current').toMatchObject({avatar_url: PICKED});
+        expect(avatar()).toHaveAttribute('src', PICKED);
+
+        late.resolve({language: 'en', base_currency: 'EUR', avatar_url: SERVER});
+        await flush();
+        expect(settingsGet()).toHaveBeenCalledTimes(1);
+    }
+
+    it.each(['the built-in fallback', 'settings «Aggiorna» has aged'] as const)('an avatar saved while the question was out stays in the session (it held %s)', async (state) => {
+        const fallback = state === 'the built-in fallback';
+
+        await savedWhileAsking(fallback ? sessionSettings.fallback : {language: 'en', base_currency: 'EUR', avatar_url: HELD}, !fallback);
+
+        expect(setDirect, 'only the save wrote to the session').toHaveBeenCalledTimes(1);
+        expect(sessionSettings.read()).toMatchObject({avatar_url: PICKED});
+    });
+
+    it('an avatar saved while the question was out stays the one on screen', async () => {
+        await savedWhileAsking({language: 'en', base_currency: 'EUR', avatar_url: HELD}, true);
+
+        expect(avatar(), 'the older answer was put back on screen').toHaveAttribute('src', PICKED);
+    });
+
+    it('an avatar saved here is the one shown when the tab is opened again, with nothing asked', async () => {
+        sessionSettings.held.set({language: 'en', base_currency: 'EUR', avatar_url: HELD});
+        const first = render(ProfileTab);
+        await fireEvent.click(screen.getByTestId('profile-edit-toggle'));
+        await fireEvent.click(await screen.findByTestId('profile-avatar-trigger'));
+        await fireEvent.click(screen.getByTestId('stub-icon-pick'));
+        await waitFor(() => expect(notify).toHaveBeenCalledWith(expect.objectContaining({name: 'settings.profile.avatar.saved'})));
+        first.unmount();
+
+        render(ProfileTab);
+
+        await waitFor(() => expect(avatar()).toHaveAttribute('src', PICKED));
+        await flush();
+        expect(settingsGet()).not.toHaveBeenCalled();
+    });
+});
+
+// =========================================================================
+describe('ProfileTab — a saved profile makes the user directory be read again (PERF-1)', () => {
+    const USER_DIRECTORY = '$lib/stores/reference/userDirectory';
+    const searchUsers = () => vi.mocked(zodiosApi.search_users_endpoint_api_v1_users_search_get as never) as ReturnType<typeof vi.fn>;
+    const userDirectory = () => import(/* @vite-ignore */ USER_DIRECTORY) as Promise<{loadUserDirectory: () => Promise<unknown>}>;
+    let accounts = 0;
+
+    beforeEach(() => {
+        transitionClientSession(`profile-tab-directory-${++accounts}`);
+        searchUsers().mockResolvedValue({items: []} as never);
+    });
+
+    async function saved(name: string) {
+        await waitFor(() => expect(notify).toHaveBeenCalledWith(expect.objectContaining({name})));
+    }
+
+    it.each(['a username saved on its row', 'a username saved with «save all»', 'a saved avatar'] as const)('after %s the next reader asks the directory again', async (write) => {
+        const directory = await userDirectory();
+        await directory.loadUserDirectory();
+        await directory.loadUserDirectory();
+        expect(searchUsers(), 'precondition: the session holds the directory').toHaveBeenCalledTimes(1);
+        await mountUnlocked();
+
+        if (write === 'a saved avatar') {
+            await fireEvent.click(screen.getByTestId('profile-avatar-trigger'));
+            await fireEvent.click(screen.getByTestId('stub-icon-pick'));
+            await saved('settings.profile.avatar.saved');
+        } else {
+            await type(username(), 'alice2');
+            await fireEvent.click(write === 'a username saved on its row' ? fieldButtons('profile-username', 'save')[0] : screen.getByTestId('profile-save-all'));
+            await saved('settings.profile.saved');
+        }
+
+        await directory.loadUserDirectory();
+        expect(searchUsers()).toHaveBeenCalledTimes(2);
     });
 });

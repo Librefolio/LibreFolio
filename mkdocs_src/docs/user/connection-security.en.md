@@ -106,7 +106,7 @@ your router. On a phone, a red dot on the menu button warns you even while the s
 
 👉 **What to do:** avoid this address. If you run the server, give LibreFolio an
 [HTTPS address](#https-address) and stop exposing plain HTTP. Then change your password:
-**Settings** → [**Profile**](settings/profile.md) → **Change Password**. This also signs out every other device
+**Settings** → [**Profile**](settings/profile/index.md) → **Change Password**. This also signs out every other device
 signed in to your account.
 
 ??? info "🔍 When a connection counts as not secure"
@@ -129,7 +129,7 @@ one of two ways:
   devices of your tailnet, and Funnel a public one that needs no Tailscale on your devices. See
   [Exposing Securely](../admin/service_exposure.md).
 - **A reverse proxy** with a TLS certificate, such as Caddy, Traefik or Nginx: see
-  [Advanced Docker](../admin/docker_advanced.md).
+  [Advanced Docker](../admin/docker_advanced/index.md).
 
 Then follow a few good habits:
 
@@ -162,13 +162,20 @@ of your instance need your attention: the errors and warnings that **Settings** 
 - **On a phone**, the sidebar hides behind the menu button, so the button carries the dot too: red
   with an error, or when the connection is [not secure](#connection-not-secure), amber with warnings
   only. Open the menu to see the line.
+- **The session cookie.** On an `https://` address whose session cookie is not marked `Secure`,
+  the details show one more warning, not counted by the dot or the link: LibreFolio does not know
+  about the HTTPS. See [Checking Connection Security](../admin/connection_checks.md).
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="security" data-name="connection-indicator-attention" alt="The connection line of an administrator with security findings: a red dot on the shield, and in the open details the link giving the count of errors and warnings" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 The dot follows the **Security** tab: information is never counted, so with only information, or
 nothing at all, there is no dot. LibreFolio reads the checks once, when it opens in your browser:
 after you fix something on the server and restart it, reload the page, or click **Check again** on
 the tab. Other users never see the dot or the link, and their browser never asks for the checks.
 What each check means, and how to fix it: «Security» in
-[Global Settings](../admin/settings.md#security-tab).
+[Global Settings](../admin/settings/security_tab.md#security-tab).
 
 ---
 
@@ -201,8 +208,8 @@ Whatever the indicator shows, the advice stays the same: use the HTTPS address.
   public HTTPS address
 - 🔍 **[Checking Connection Security](../admin/connection_checks.md)** — For administrators: the
   HTTPS address, the session cookie and the reverse proxy
-- 🐳 **[Advanced Docker](../admin/docker_advanced.md)** — Compose file, environment variables,
+- 🐳 **[Advanced Docker](../admin/docker_advanced/index.md)** — Compose file, environment variables,
   reverse proxy
-- 📝 **[Configuration](../admin/configuration.md)** — Every option of the `.env` file
+- 📝 **[Configuration](../admin/configuration/index.md)** — Every option of the `.env` file
 - 📦 **[Installation with Docker](installation.md)** — Local and remote access after installing
 - 📱 **[Install as App (PWA)](pwa.md)** — Needs an HTTPS address

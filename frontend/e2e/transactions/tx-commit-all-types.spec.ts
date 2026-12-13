@@ -794,11 +794,14 @@ test.describe('Cost Basis Override', () => {
         const cbInput = page.getByTestId('tx-form-cost-basis-input-amount');
         await expect(cbInput).toBeVisible({timeout: 3_000});
 
-        // The help tooltip's trigger — the info icon — published by WacPreviewSection as
-        // `<section testid>-help`: no CSS class, no walking up the DOM.
+        // The label explains itself (85 BTN-9, R1): `<section testid>-help` is the label, a button named by its words and
+        // described by its help — no ⓘ beside it.
         const help = page.getByTestId('tx-form-cost-basis-help');
         await expect(help).toBeVisible({timeout: 2_000});
-        await expect(help.locator('svg')).toBeVisible();
+        await expect(help).toHaveRole('button');
+        await expect(help).toHaveAccessibleName(/\S/);
+        await expect(help).toHaveAccessibleDescription(/\S/);
+        await expect(help.locator('svg'), 'no ⓘ beside the label').toHaveCount(0);
     });
 
     test('ADJUSTMENT empty cost_basis → payload sends null (not empty object)', async ({page}) => {

@@ -23,12 +23,13 @@ schemas are in ``backend/app/schemas/prices.py``.
 # Postpones evaluation of type hints to improve imports and performance. Also avoid circular import issues.
 from __future__ import annotations
 
-from typing import Dict, List, Optional
+from enum import StrEnum
+from typing import Any, Dict, List, Optional
 
 from pydantic import ConfigDict, Field, field_validator
 
 from backend.app.db.models import AssetType, IdentifierType
-from backend.app.schemas.assets.metadata import FAClassificationParams
+from backend.app.schemas.assets.enrichers import FAEnricherBinding, check_enricher_codes
 from backend.app.schemas.common import (
     BaseBulkResponse,
     BaseDeleteResult,
@@ -38,6 +39,7 @@ from backend.app.schemas.common import (
     iso_currency_code,
 )
 from backend.app.utils.asset.identifier import normalize_other_identifiers
+from backend.app.utils.json_utils import ensure_json_safe
 
 
 # ============================================================================
@@ -71,8 +73,10 @@ class FAAssetCreateItem(StrictModel):
     is_benchmark: bool = Field(False, description="Offer this asset as a comparison benchmark in risk and chart selectors")
     user_url: Optional[str] = Field(None, description="User-defined URL (notes, external dashboard, etc.)")
 
-    # Classification metadata (optional)
-    classification_params: Optional[FAClassificationParams] = Field(None, description="Asset classification metadata")
+    # The asset profile (plan 68, B3): written in the same transaction as the asset; the description, the countries and
+    # the sectors are its voices (the old ``classification_params`` is refused since D7a)
+    enrichers: Optional[Dict[str, FAEnricherBinding]] = Field(None, description="Enricher code → binding; the order of the keys is the priority")
+    profile: Optional[Dict[str, Any]] = Field(None, description="Profile voice → value written by hand (null: left empty on purpose)")
 
     # Identifier fields (one per IdentifierType) - optional
     identifier_isin: Optional[str] = Field(None, max_length=12, description="ISIN code (12 chars)")
@@ -87,6 +91,18 @@ class FAAssetCreateItem(StrictModel):
     @classmethod
     def normalize_identifier_other(cls, v) -> Optional[List[str]]:
         return normalize_other_identifiers(v)
+
+    @field_validator("enrichers")
+    @classmethod
+    def enricher_codes(cls, v: Optional[Dict[str, FAEnricherBinding]]) -> Optional[Dict[str, FAEnricherBinding]]:
+        """Every key an enricher code, installed or not (plan B2: a binding to an enricher turned off stays)."""
+        return check_enricher_codes(v)
+
+    @field_validator("profile", mode="before")
+    @classmethod
+    def profile_json_safe(cls, v: Any) -> Any:
+        """Free-form JSON (H-32): no number that is not finite, anywhere inside; the error names the path, never the value."""
+        return ensure_json_safe(v, "profile")
 
     @field_validator("currency")
     @classmethod
@@ -211,7 +227,6 @@ class FAinfoResponse(StrictModel):
     is_benchmark: bool = Field(False, description="Asset is offered as a comparison benchmark")
     user_url: Optional[str] = Field(None, description="User-defined URL (notes, external dashboard, etc.)")
     provider_code: Optional[str] = Field(None, description="Provider code if assigned (e.g. 'yfinance')")
-    has_metadata: bool = Field(..., description="Whether asset has classification metadata")
 
     # Usage counters (F15) — drive the "your assets / other users' assets / under
     # analysis" panels on the global assets page. `tx_count_own` counts only
@@ -269,6 +284,8 @@ class FABulkAssetDeleteResponse(BaseBulkResponse[FAAssetDeleteResult]):
 class FAAssetPatchItem(StrictModel):
     """Single asset patch item for bulk update operations.
 
+    Each item carries its own fields: one request may set a different configuration on every asset.
+
     Merge logic:
     - Field present in patch (even if None): UPDATE or BLANK
     - Field absent in patch: IGNORE (keep existing value)
@@ -277,10 +294,8 @@ class FAAssetPatchItem(StrictModel):
     - A list replaces the whole list; an empty list clears it
     - None: IGNORE (keep existing value)
 
-    For classification_params:
-    - If None or an empty object: Set DB column to NULL
-    - Otherwise: Replace provided fields atomically, preserve omitted fields
-    - Explicit null subfields remove only that classification block
+    The description, the countries and the sectors are voices of ``profile`` (plan 68); the old ``classification_params``
+    is refused (422) since D7a.
     """
 
     asset_id: int = Field(..., description="Asset ID to update")
@@ -291,7 +306,8 @@ class FAAssetPatchItem(StrictModel):
     asset_type: Optional[AssetType] = Field(None, description="Update asset type (STOCK, ETF, BOND, etc.)")
     icon_url: Optional[str] = Field(None, description="Update icon URL (None = clear)")
     quote_base_quantity: Optional[int] = Field(None, description="Update quote base quantity")
-    classification_params: Optional[FAClassificationParams] = Field(None, description="Update classification (None = clear)")
+    enrichers: Optional[Dict[str, FAEnricherBinding]] = Field(None, description="Replace the enricher bindings (code → binding, the order is the priority); null or {} clears them; absent = unchanged")
+    profile: Optional[Dict[str, Any]] = Field(None, description="Profile voices written by hand: a value writes it, null leaves it empty on purpose, an absent voice is untouched")
     active: Optional[bool] = Field(None, description="Update active status")
     is_benchmark: Optional[bool] = Field(None, description="Update benchmark availability")
     user_url: Optional[str] = Field(None, description="Update user-defined URL (None = clear)")
@@ -322,6 +338,18 @@ class FAAssetPatchItem(StrictModel):
     def currency_uppercase(cls, v: Optional[str]) -> Optional[str]:
         """An ISO 4217 alphabetic code, upper-case: never a name or a number (E-18)."""
         return iso_currency_code(v) if v else None
+
+    @field_validator("enrichers")
+    @classmethod
+    def enricher_codes(cls, v: Optional[Dict[str, FAEnricherBinding]]) -> Optional[Dict[str, FAEnricherBinding]]:
+        """Every key an enricher code, installed or not (plan B2: a binding to an enricher turned off stays)."""
+        return check_enricher_codes(v)
+
+    @field_validator("profile", mode="before")
+    @classmethod
+    def profile_json_safe(cls, v: Any) -> Any:
+        """Free-form JSON (H-32): no number that is not finite, anywhere inside; the error names the path, never the value."""
+        return ensure_json_safe(v, "profile")
 
     @field_validator("quote_base_quantity", mode="before")
     @classmethod
@@ -359,8 +387,41 @@ class FAAssetPatchResult(StrictModel):
     updated_fields: Optional[List[OldNew[str | None]]] = Field(None, description="List of fields updated: [{info: field, old: old_value, new: new_value}]")
 
 
+class FAAssetPatchCode(StrEnum):
+    """Codes of the issues and warnings of an asset patch batch; the frontend translates them."""
+
+    ASSET_NOT_FOUND = "assetNotFound"
+    INDEX_WITH_TRANSACTIONS = "indexWithTransactions"
+    ASSET_NAME_TAKEN = "assetNameTaken"
+    ASSET_FAMILY_CHANGE = "assetFamilyChange"
+    PATCH_FAILED = "patchFailed"
+    PROFILE_VALUE_INVALID = "profileValueInvalid"
+    PROFILE_SOURCE_CHANGED = "profileSourceChanged"
+
+
+class FAAssetPatchIssue(StrictModel):
+    """One issue (blocking) or warning (never blocking) of an asset patch batch, tied to one item of the request."""
+
+    asset_id: int = Field(..., description="Asset ID of the item")
+    index: int = Field(..., ge=0, description="Position of the item in the request list")
+    code: FAAssetPatchCode = Field(..., description="Code the frontend translates")
+    message: str = Field(..., description="English description, for logs and API clients")
+    params: Optional[Dict[str, Any]] = Field(None, description="Values for the translated message (indexWithTransactions: tx_count; assetNameTaken: name; assetFamilyChange: from, to)")
+    field: Optional[str] = Field(None, description="Patch field that caused it (e.g. 'asset_type'), None when the whole item is concerned")
+
+
 class FABulkAssetPatchResponse(BaseBulkResponse[FAAssetPatchResult]):
-    """Bulk asset patch response (partial success allowed)."""
+    """Bulk asset patch response: all or nothing.
+
+    - ``committed``: True only when every item was saved. Any issue saves nothing, and then every ``results[i].success``
+      is False.
+    - ``issues``: blocking problems; ``warnings``: remarks that never stop a save and correct nothing.
+    - A dry run (``POST /assets/validate``) answers ``committed=False`` and the results it would have saved.
+    """
+
+    committed: bool = Field(..., description="Whether the batch was committed to the DB")
+    issues: List[FAAssetPatchIssue] = Field(default_factory=list, description="Blocking issues: any of them saves nothing")
+    warnings: List[FAAssetPatchIssue] = Field(default_factory=list, description="Non-blocking warnings: they never stop a save, nothing is corrected")
 
 
 # ============================================================================

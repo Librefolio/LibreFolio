@@ -1,6 +1,7 @@
 <script lang="ts">
     import {createEventDispatcher} from 'svelte';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
     import {zodiosApi} from '$lib/api';
     import {Lock, Mail, User} from 'lucide-svelte';
     import PasswordInput from '$lib/components/ui/input/PasswordInput.svelte';
@@ -254,20 +255,12 @@
             </div>
 
             <!-- Register Button -->
-            <button class="w-full bg-lf-action text-lf-on-action font-bold py-3 rounded-lg shadow-md hover:bg-lf-action-hover transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed mt-2" data-testid="register-submit" disabled={loading} type="submit">
-                {#if loading}
-                    {$_('common.loading')}
-                {:else}
-                    {$_('auth.register')}
-                {/if}
-            </button>
+            <Button label={$_('auth.register')} variant="primary" size="lg" type="submit" busy={loading} busyLabel={$_('common.loading')} class="mt-2" data-testid="register-submit" />
 
             <!-- Login Link -->
             <div class="text-center pt-2 text-xs text-lf-secondary">
                 <span>{$_('auth.hasAccount')} </span>
-                <button class="font-bold text-lf-link hover:underline" data-testid="goto-login" on:click={() => dispatch('gotoLogin', {})} type="button">
-                    {$_('auth.loginHere')}
-                </button>
+                <Button label={$_('auth.loginHere')} variant="link" size="sm" dense onclick={() => dispatch('gotoLogin', {})} data-testid="goto-login" />
             </div>
         </form>
     </div>

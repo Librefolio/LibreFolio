@@ -40,5 +40,5 @@ As part of Phase 09 (Dashboard), LibreFolio introduces proper financial performa
 ## Source files
 | File |
 |------|
-| `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-09-subplan/plan_financial_algorithms.md` |
+| `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/plan_financial_algorithms.md` |
 | `backend/app/services/financial_math/returns.py` |

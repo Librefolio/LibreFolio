@@ -85,7 +85,7 @@ $$
 * Es ideal para comparaciones a largo plazo (por ejemplo, comparar tu rendimiento con una tasa de interés bancaria anual o con el CAGR).
 * **Advertencia de volatilidad:** En períodos cortos (por ejemplo, unos pocos días o semanas), la rentabilidad anualizada puede ser muy volátil y mostrar porcentajes extremos porque las matemáticas extrapolan la rentabilidad de una ventana pequeña a un año completo de 365 días.
 
-LibreFolio construye los flujos de efectivo de la MWRR a partir de las variaciones de la línea base de capital, no de filas de depósitos exclusivamente en efectivo. Por lo tanto, el capital de AJUSTE/TRANSFERENCIA valorado en especie se trata como capital aportado en lugar de como un rendimiento de inversión repentino. Un ajuste saliente no tiene valor: no devuelve nada al inversor y no constituye un flujo de efectivo ([Capital depositado — Ajustes salientes](deposited-capital.md#outgoing-adjustments)).
+LibreFolio construye los flujos de efectivo de la MWRR a partir de las variaciones de la línea base de capital, no de filas de depósitos exclusivamente en efectivo. Por lo tanto, el capital de AJUSTE/TRANSFERENCIA valorado en especie se trata como capital aportado en lugar de como un rendimiento de inversión repentino. Un ajuste saliente no tiene valor: no devuelve nada al inversor y no constituye un flujo de efectivo ([Capital depositado — Ajustes salientes](deposited-capital/outgoing-adjustments.md#outgoing-adjustments)).
 
 ### 📊 MWRR acumulada {: #cumulative-mwrr }
 La MWRR acumulada representa la rentabilidad total equivalente durante el período seleccionado, obtenida al capitalizar la tasa anualizada durante la duración real de esa ventana.
@@ -99,7 +99,7 @@ $$
 **Fórmula de la tasa diaria (con raíz):**
 
 $$
-\text{MWRR}_{\text{acumulada}} = (1 + r_d)^{\text{días}} - 1 \quad \text{donde} \quad r_d = \sqrt{1 + r} - 1
+\text{MWRR}_{\text{acumulada}} = (1 + r_d)^{\text{días}} - 1 \quad \text{donde} \quad r_d = \sqrt[365]{1 + r} - 1
 $$
 
 Ambas fórmulas son matemáticamente equivalentes. Sin embargo, desde el punto de vista computacional, se prefiere la fórmula directa que usa $r$ (sin raíces) una vez encontrada la tasa anualizada $r$, ya que la exponenciación directa es más simple y eficiente de calcular para el software.
@@ -155,11 +155,16 @@ $$
 LibreFolio muestra estas métricas de rendimiento en el panel:
 
 ### 📊 Gráfico de porcentajes (`%`)
-Las series representadas usan la **MWRR acumulada**, la **TWRR acumulada** y el **ROI simple**. Esto permite una comparación visual directa y en paralelo, ya que las tres series comienzan en 0 % y representan el progreso total durante el período seleccionado.
+
+<div class="screenshot-container chart-crop-container" style="max-width: 900px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="main-pct" alt="Gráfico de crecimiento — Modo porcentual: las líneas MWRR, TWRR y ROI desde 0 % al inicio del período">
+</div>
+
+Las series representadas usan la **MWRR acumulada**, la **TWRR acumulada** y el **ROI simple**. Las tres empiezan en 0 % y muestran el progreso total durante el período seleccionado, por lo que se comparan una al lado de la otra.
 
 ### 📐 La línea de MWRR está formada por puntos reales {: #mwrr-line }
 
-A diferencia de la TWRR y el ROI, la MWRR cambia incluso en un día en el que no ocurre nada: el tiempo pasa y, con varios flujos, no existe una forma cerrada que la extienda de un día al siguiente. Por lo tanto, en el informe de la cartera no se almacena en los [pasos diarios](index.md#daily-states-as-steps) del historial, sino en su propia serie, `mwrr_line`, cuyos puntos son **valores reales**: cada uno es la MWRR del período que termina en su día, resuelta en ese día, anualizada y acumulada, con la misma regla que las tarjetas (ver más abajo). La línea tiene un punto al inicio y al final de cada paso del historial, más uno al final de cada mes calendario dentro de los pasos de más de 62 días (como máximo 24 por paso); su primer punto es 0. Nada entre dos puntos se estima ni se almacena: el gráfico los une.
+A diferencia de la TWRR y el ROI, la MWRR cambia incluso en un día en el que no ocurre nada: el tiempo pasa y, con varios flujos, no existe una forma cerrada que la extienda de un día al siguiente. Por lo tanto, en el informe de la cartera no se almacena en los [pasos diarios](daily-replay.md#daily-states-as-steps) del historial, sino en su propia serie, `mwrr_line`, cuyos puntos son **valores reales**: cada uno es la MWRR del período que termina en su día, resuelta en ese día, anualizada y acumulada, con la misma regla que las tarjetas (ver más abajo). La línea tiene un punto al inicio y al final de cada paso del historial, más uno al final de cada mes calendario dentro de los pasos de más de 62 días (como máximo 24 por paso); su primer punto es 0. Nada entre dos puntos se estima ni se almacena: el gráfico los une.
 
 ### 🧾 Tarjetas de KPI
 * **ROI simple** (Métrica principal para la rentabilidad absoluta).

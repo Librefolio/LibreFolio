@@ -186,7 +186,7 @@ describe('GlobalSettingsTab — require_email_verification', () => {
             expect(toggle(), `after «${step}»: still usable before the save`).toBeEnabled();
             expect(within(row()).queryByText('email.verification.settingNeedsEmail'), `after «${step}»: no needs-email hint before the save`).toBeNull();
         }
-        await fireEvent.click(within(row()).getByTitle('common.save'));
+        await fireEvent.click(within(row()).getByRole('button', {name: 'common.save'}));
 
         await waitFor(() => expect(axiosPatch).toHaveBeenCalledTimes(1));
         expect(axiosPatch.mock.calls[0][1]).toEqual({items: [{key: KEY, value: 'false'}]});
@@ -205,7 +205,7 @@ describe('GlobalSettingsTab — require_email_verification', () => {
         await mountUnlocked('false');
 
         await fireEvent.click(toggle());
-        await fireEvent.click(within(row()).getByTitle('common.save'));
+        await fireEvent.click(within(row()).getByRole('button', {name: 'common.save'}));
 
         await waitFor(() => expect(screen.getByTestId('info-banner-error')).toHaveTextContent('email.verification.settingUnavailable'));
         expect(axiosPatch).toHaveBeenCalledTimes(1);

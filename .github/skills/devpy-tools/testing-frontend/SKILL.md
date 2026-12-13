@@ -34,6 +34,15 @@ frontend/
 
 ## How to Run
 
+> **Scope of a run (developer decision, 11/11/2026).** A workstream runs only the suites of the files it touched and
+> their direct neighbours: the runner actions for those files, Vitest of those files, the E2E of the pages it changed,
+> `front check` after a move. Never `all-backend`, `all-frontend` or a whole category for a checkpoint: the coordinator
+> runs the full suites on the merged result, and only once enough changes have piled up across several subsystems
+> since the previous full run. A red found after a merge is fixed then: testing everything every time costs hours
+> and rarely finds a bug that the targeted suites missed. Only runs that start the shared backend or Playwright take
+> `flock /tmp/librefolio-heavy.lock`; docs builds (`mkdocs build`, `check-links`), pure pytest and Vitest do not.
+
+
 ```bash
 # Frontend test categories (via dev.py)
 ./dev.py test front-utility all         # auth, settings, files, select, image-crop
@@ -463,7 +472,7 @@ ask**: it is an interface decision, not a test detail.
 **A section that is not there yet is the same trap without a sleep.** When a block is rendered
 conditionally on data fetched at runtime, its absence carries **two meanings at once** — unsupported,
 or not loaded yet — so waiting for it to appear asks *"has the network finished?"* while reading like
-*"is this supported?"*. `RiskAnalysisPanel` gates every section on a capability catalog and publishes
+*"is this supported?"*. `RiskLevelsPanel` gates every section on a capability catalog and publishes
 `data-catalog="pending|ready"`; specs wait on the gate, then assert on what is behind it. Anything
 still missing at that point is a genuine red.
 

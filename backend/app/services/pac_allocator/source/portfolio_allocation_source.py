@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.db.models import Asset, Broker, BrokerUserAccess, PriceHistory, UserRole
-from backend.app.schemas.portfolio import (
+from backend.app.schemas.portfolio.planner_source import (
     PlannerSourceSection,
     PortfolioPlannerCurrentDistribution,
     PortfolioPlannerSourceFxQuote,
@@ -17,7 +17,7 @@ from backend.app.schemas.portfolio import (
     PortfolioPlannerSourceSnapshot,
     PortfolioPlannerWacContext,
 )
-from backend.app.services.pac_allocator.source.classifications import build_planner_classifications
+from backend.app.services.pac_allocator.source.classifications import build_planner_classifications, load_profile_classifications
 from backend.app.services.pac_allocator.source.distribution import build_planner_current_distribution
 from backend.app.services.pac_allocator.source.entities import build_planner_assets, build_planner_brokers, build_planner_cash_balances, build_planner_holdings, build_planner_prices, observed_currencies_by_broker
 from backend.app.services.pac_allocator.source.fx_quotes import build_planner_fx_quotes
@@ -26,7 +26,7 @@ from backend.app.services.pac_allocator.source.loaders import load_cash_by_broke
 from backend.app.services.pac_allocator.source.wac import build_planner_wac_contexts
 from backend.app.utils.datetime_utils import utcnow
 
-_PLANNER_SOURCE_REVISION = "1.0.0"
+_PLANNER_SOURCE_REVISION = "1.1.0"
 
 
 class PortfolioPlannerSourceAccessError(PermissionError):
@@ -95,7 +95,7 @@ def _build_planner_provenance(
                 provenance_id=WAC_PROVENANCE_ID,
                 kind="domain_copy",
                 domain="wac",
-                source_ref="portfolio_service.compute_wac_iterative",
+                source_ref="wac.compute_wac_iterative",
                 source_label=None,
                 captured_at=captured_at,
             )
@@ -286,6 +286,8 @@ async def build_portfolio_planner_source(
     classifications = (
         build_planner_classifications(
             candidate_assets,
+            # The sector and geography of the asset profile on the planner's day (plan 68, D4)
+            profile=await load_profile_classifications(session, (asset.id for asset in candidate_assets if asset.id is not None), request.as_of),
             issues=issues,
         )
         if "classifications" in requested_sections

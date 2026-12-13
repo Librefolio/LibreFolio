@@ -3,7 +3,7 @@ title: "SP-C Bugfix Chain (11 plans) — BulkModal + Suggest + WAC Preview"
 category: source
 source_type: plan
 date_ingested: 2026-06-02
-original_path: LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/PlanD-R2/SP-C-BulkModalSuggestUX/
+original_path: LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/PlanD-R2/SP-C-BulkModalSuggestUX/
 tags: [transactions, bulk-modal, suggest, wac, frontend, backend]
 related:
   - sources/r2-sp-c-bulkmodal-suggest-ux
@@ -184,7 +184,7 @@ Components that display computed data should be **controlled** (props-in, callba
 | FormModal (WAC preview, dual-form) | `frontend/src/lib/features/transactions/form/TransactionFormModal.svelte` |
 | WacPreviewSection (controlled) | `frontend/src/lib/features/transactions/wac/WacPreviewSection.svelte` |
 | PromoteMergeModal | `frontend/src/lib/features/transactions/bulk/PromoteMergeModal.svelte` |
-| FX store registry (lookupFxRate) | `frontend/src/lib/stores/fxStoreRegistry.ts` |
+| FX store registry (lookupFxRate) | `frontend/src/lib/features/fx/fxStoreRegistry.ts` |
 | TX types (PendingOp, DraftFields) | `frontend/src/lib/features/transactions/types.ts` |
 | TX schemas (WACPreviewItem, etc.) | `backend/app/schemas/transactions/transactions.py` |
 | TX service (compute_wac_iterative) | `backend/app/services/transactions/transaction_service.py` |
@@ -201,7 +201,7 @@ Components that display computed data should be **controlled** (props-in, callba
 ## Original Plan Files
 
 > *Path note (2026-11-07 lint)*: the plans were archived without an `SP-C-Bugfix/` folder — they sit in
-> `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/PlanD-R2/SP-C-BulkModalSuggestUX/`
+> `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round6/PlanD-R2/SP-C-BulkModalSuggestUX/`
 > (and its `WacPreview/`); the `...` below stands for that folder.
 
 | # | Plan | Path |

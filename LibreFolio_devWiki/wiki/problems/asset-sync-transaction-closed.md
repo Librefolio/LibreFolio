@@ -151,4 +151,4 @@ async def bulk_op(items, session):
 | Fixed implementation | `backend/app/services/assets/refresh.py` (bulk_refresh_prices) |
 | Bulk sync endpoint (`sync_prices_bulk`) | `backend/app/api/v1/assets/prices.py` |
 | Test suite | `backend/test_scripts/test_services/test_asset_source_refresh.py` |
-| Source plan | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-06-subplan/Bugfix-Step2/plan-phase06Step2cSyncDeleteRefactor.prompt.md` |
+| Source plan | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-06-subplan/Bugfix-Step2/plan-phase06Step2cSyncDeleteRefactor.prompt.md` |

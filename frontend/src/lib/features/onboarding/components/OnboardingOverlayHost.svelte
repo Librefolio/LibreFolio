@@ -303,6 +303,14 @@
             allowedModalDepth: 0,
             pointer: 'cursor',
         },
+        'broker.detail.allocation': {
+            anchorId: 'broker.detail.allocation',
+            titleKey: 'onboarding.brokerDetailGuide.steps.allocation.title',
+            descriptionKey: 'onboarding.brokerDetailGuide.steps.allocation.description',
+            hostRoute: '/brokers/',
+            allowedModalDepth: 0,
+            pointer: 'cursor',
+        },
         'broker.detail.transactions': {
             anchorId: 'broker.detail.transactions',
             titleKey: 'onboarding.brokerDetailGuide.steps.transactions.title',
@@ -495,8 +503,9 @@
             allowedModalDepth: 0,
             pointer: 'cursor',
         },
+        // The step keeps its id (stored in the users' progress); since plan 68 E3E4b it points at the «Profilo» tab
         'asset.detail.metadata': {
-            anchorId: 'asset.detail.metadata',
+            anchorId: 'asset.detail.profile',
             titleKey: 'onboarding.assetDetailGuide.steps.metadata.title',
             descriptionKey: 'onboarding.assetDetailGuide.steps.metadata.description',
             hostRoute: '/assets/',

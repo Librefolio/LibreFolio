@@ -21,7 +21,7 @@ All provider calls go through `_run_provider_in_thread()` in `assets/core.py` �
 | Cache | TTL | Scope |
 |-------|-----|-------|
 | `asset_history_fetch` | 15 min | Smart range per-date |
-| `asset_current_fetch` | 2 min | Frontend polling |
+| `asset_current_fetch` | 2 min, or the provider's interval (`current_min_refresh_seconds`) | Frontend polling |
 | `asset_metadata_fetch` | 30 min | Explicit refresh |
 | `search_queries` | 15 min | Exact query dedup |
 | `search_results` | 24h | Individual items |
@@ -37,6 +37,7 @@ All provider calls go through `_run_provider_in_thread()` in `assets/core.py` �
 | **borsa_italiana** | `borsa_italiana/plugin.py` | ISIN (IT0003128367) | None | ✅ |
 | **cssscraper** | `css_scraper/plugin.py` | Web page URL | `{current_css_selector, currency, decimal_format?}` | ❌ |
 | **scheduled_investment** | `scheduled_investment/plugin.py` | asset_id | `FAScheduledInvestmentSchedule` | ❌ |
+| **coingecko** | `coingecko/plugin.py` | CoinGecko id (bitcoin), `COINGECKO_ID` | `{vs_currency}` | ✅ (needs the `coingecko` group's API key) |
 | **mockprov** | `mockprov/plugin.py` | any | None | ✅ (testing only, hidden from UI) |
 
 ## Adding a New Provider
@@ -45,7 +46,7 @@ All provider calls go through `_run_provider_in_thread()` in `assets/core.py` �
    docstring only, no re-export) and `plugin.py` (the code); helpers private to it go beside as `_*.py`
 2. Extend `AssetSourceProvider`
 3. Decorate with `@register_provider(AssetProviderRegistry)` (`AssetProviderRegistry` from `services/assets/registry.py`, the
-   decorator from `services/provider_registry.py`)
+   decorator from `services/platform/provider_registry.py`)
 4. Implement required abstract methods
 5. Set `params_schema` property if provider needs extra config. Its UI texts (`assets.providerParams.my_provider.*`) live
    in the provider's own `i18n/` fragment: `./dev.py i18n add <key> --en … --it … --fr … --es …
@@ -58,5 +59,6 @@ All provider calls go through `_run_provider_in_thread()` in `assets/core.py` �
    `pluginSettings.asset.my_provider.*` in the same fragment. A personal field cannot be `required`. **Never put a
    secret in `get_asset_url()`, in `cooldown_scope()`, or in a request whose host comes from `identifier` or
    `provider_params`**: any user can probe with any of them, and an asset URL is shown to users (the probe withholds
-   one that shows a secret). Details: `mkdocs_src/docs/developer/architecture/patterns/plugin_settings.md`
+   one that shows a secret). Details: `mkdocs_src/docs/developer/architecture/patterns/plugin_settings/` (`index.md`;
+   fields and scopes in `declaring.md`; the secret rules in `secrets.md#secret-rules`)
 

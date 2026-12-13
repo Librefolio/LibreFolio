@@ -14,7 +14,7 @@ them by their names: there is nothing to map by hand.
 
 1. **Prepare the file.** Save it as `.csv` (from Excel, save a copy as CSV). Its first row names the
    columns, as in the [column reference](#column-reference); other columns are ignored.
-2. **Upload it** in the **[Import Wizard](how-to.md)** and assign it to its broker.
+2. **Upload it** in the **[Import Wizard](how-to/index.md)** and assign it to its broker.
 3. **Check the plugin** in **Select Files**: if **Generic CSV** is not already chosen, pick it in
    the file's **Plugin** column.
 4. **Parse and review.** Each row becomes a transaction.
@@ -48,6 +48,8 @@ them by their names: there is nothing to map by hand.
 - **The bulk workspace asks for a cost on an `ADJUSTMENT` row**: enter the cost of **one** unit,
   not the total value of the position. Only a row that adds units asks for it: one that removes
   units (a negative quantity) has no value.
+- **The bulk workspace asks for a value on a `REWARD` row**: enter the value of **one** unit on the day you received
+  it, not the total. The file has no column for it, so every reward asks.
 
 ### 📅 Date format {: #day-month-order }
 
@@ -80,8 +82,8 @@ twentieth such row one note counts the rest.
 
 !!! tip "Parse the file again after changing it"
 
-    A file you already parsed keeps the dates it was read with. After you change the setting, the file
-    shows the notice that it must be **parsed again**: parse it again, then review the rows.
+    A file you already parsed keeps the dates it was read with. After you change the setting, the file's
+    status in the wizard reads **Stale**: press **Re-parse** (or **Re-parse all**), then review the rows.
 
 ---
 
@@ -105,12 +107,15 @@ These are the columns LibreFolio recognises in a Generic CSV file. Column names 
 | **`quantity`** | Required for BUY/SELL/ADJUSTMENT | `quantità`, `qty`, `shares`, `azioni`, `units`, `unità`, `amount_shares`, `num_shares` | Number of units. **Negative for SELL, positive for BUY.** |
 | **`amount`** | Required for most types | `importo`, `value`, `cash`, `cash_amount`, `total`, `totale`, `net_amount`, `gross_amount`, `price` | Cash impact. **Negative when cash leaves, positive when cash enters.** Empty for ADJUSTMENT. |
 | **`currency`** | Optional (defaults to EUR) | `valuta`, `ccy`, `curr`, `currency_code`, `divisa`, `währung` | ISO 4217 currency code. EUR applies only when the file has no currency column: if it has one, fill it on every row with an `amount`, or that row is skipped. |
-| **`asset`** | Required for BUY/SELL/DIVIDEND/ADJUSTMENT | `symbol`, `ticker`, `isin`, `asset_id`, `instrument`, `strumento`, `security`, `titolo`, `name`, `nome` | Ticker, ISIN, or a consistent name string for unlisted assets |
+| **`asset`** | Required for BUY/SELL/DIVIDEND/ADJUSTMENT/REWARD | `symbol`, `ticker`, `isin`, `asset_id`, `instrument`, `strumento`, `security`, `titolo`, `name`, `nome` | Ticker, ISIN, or a consistent name string for unlisted assets |
 | **`description`** | Optional | `descrizione`, `notes`, `memo`, `note`, `details`, `dettagli`, `comment`, `commento` | Free text notes |
 
 ### 🏷️ Valid `type` values
 
-`BUY` · `SELL` · `DIVIDEND` · `INTEREST` · `DEPOSIT` · `WITHDRAWAL` · `FEE` · `TAX` · `ADJUSTMENT`
+`BUY` · `SELL` · `DIVIDEND` · `INTEREST` · `DEPOSIT` · `WITHDRAWAL` · `FEE` · `TAX` · `ADJUSTMENT` · `REWARD`
+
+A `REWARD` is a reward received in units of an asset (staking, an airdrop): a positive `quantity`, no `amount`. It is also
+read as `reward`, `rewards`, `staking`, `staking reward`, `airdrop` or `premio`.
 
 !!! warning "Not supported: TRANSFER, FX_CONVERSION, CASH_TRANSFER"
 
@@ -121,6 +126,6 @@ These are the columns LibreFolio recognises in a Generic CSV file. Column names 
 
 ## 🔗 Related
 
-- 🧙 **[How to Import](how-to.md)** — the Import Wizard, step by step
+- 🧙 **[How to Import](how-to/index.md)** — the Import Wizard, step by step
 - 🏦 **[Supported Brokers](index.md)** — check first whether your broker has its own importer
 - 🛠️ **[Generic CSV technical specification](../../../developer/backend/brim/generic_csv.md)** — the full format, for scripts and developers

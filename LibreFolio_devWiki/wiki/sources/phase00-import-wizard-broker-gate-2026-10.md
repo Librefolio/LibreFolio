@@ -3,7 +3,7 @@ title: "Phase 0 / 44 — the import wizard waits for the broker list (workstream
 category: source
 source_type: plan
 date_ingested: 2026-10-12
-original_path: LibreFolio_developer_journal/Release_2/Phase_0/44_importWizardBrokerGate/plan-phase00ImportWizardBrokerGate.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/44_importWizardBrokerGate/plan-phase00ImportWizardBrokerGate.prompt.md
 tags: [phase0, release2, workstream-i, import-wizard, svelte5, testing, m-16]
 related:
   - problems/import-wizard-next-before-brokers-loaded
@@ -45,7 +45,7 @@ post-1.2 backlog and the closing notes of plan 41 (`aa12286e1`).
 
 | Role | Path |
 |------|------|
-| Plan 44 | `LibreFolio_developer_journal/Release_2/Phase_0/44_importWizardBrokerGate/plan-phase00ImportWizardBrokerGate.prompt.md` |
-| Post-1.2 backlog, section I (F-AI (b)) | `LibreFolio_developer_journal/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
-| Plan 41, the closing notes | `LibreFolio_developer_journal/Release_2/Phase_0/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md` |
+| Plan 44 | `LibreFolio_developer_journal/librefolio/Release_2/phases/44_importWizardBrokerGate/plan-phase00ImportWizardBrokerGate.prompt.md` |
+| Post-1.2 backlog, section I (F-AI (b)) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
+| Plan 41, the closing notes | `LibreFolio_developer_journal/librefolio/Release_2/phases/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md` |
 | The wizard | `frontend/src/lib/features/transactions/import/ImportWizardModal.svelte` |

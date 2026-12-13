@@ -25,11 +25,11 @@
     import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
     import {attachChartReady} from '$lib/utils/chartReady';
     import {_ as t} from '$lib/i18n';
-    import type {RenderedSignal} from '$lib/charts/signals';
+    import type {RenderedSignal} from '$lib/components/charts/chartSignalContract';
     import type {LineDataPoint} from './LineChart.svelte';
     import {COLORS, noteArrowMarkers, updateArrowRotations} from './lineChartHelpers';
     import {toRgba} from '$lib/theme/colorAlpha';
-    import {signalLabelToHtml} from '$lib/charts/signalLabel';
+    import {signalLabelToHtml} from '$lib/components/charts/signalLabel';
     import {assignOverlaySignalAxes, buildPriceYAxis, buildSecondaryYAxes, buildOverlaySignalSeries, buildDataZoom, computeRightMargin, getChartColors} from './chartCoreHelpers';
     import {scheduleFirstRenderStabilityFix, tooltipPositionSide} from './echartsTooltipHelpers';
     import {attachDataZoomTouchPan, type DataZoomTouchPanHandle} from './echartsDataZoomTouchPan';
@@ -575,7 +575,7 @@
                 if (p.seriesName === 'Volume') {
                     const vol: number = p.value ?? 0;
                     const volFmt = formatVolume(vol);
-                    html += `<div style="color:${neutrals.tooltip.candlestickBox.muted};font-size:11px;margin-top:3px">Vol: ${volFmt}</div>`;
+                    html += `<div style="color:${neutrals.tooltip.candlestickBox.muted};font-size:11px;margin-top:3px">${escapeHtml($t('signals.dataFields.volume'))}: ${volFmt}</div>`;
                     continue;
                 }
 

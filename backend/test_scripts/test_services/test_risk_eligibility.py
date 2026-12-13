@@ -32,16 +32,18 @@ setup_test_database()
 from backend.app.db.models import Asset, AssetType, FxRate, PriceHistory  # noqa: E402
 from backend.app.db.session import get_async_engine  # noqa: E402
 from backend.app.schemas.common import DateRangeModel  # noqa: E402
-from backend.app.schemas.portfolio import DataQualityStatus  # noqa: E402
-from backend.app.schemas.risk import (  # noqa: E402
-    RiskEligibilityLevel,
-    RiskEligibilityReason,
+from backend.app.schemas.portfolio.data_quality import DataQualityStatus  # noqa: E402
+from backend.app.schemas.risk.scope import (  # noqa: E402
     RiskEligibilityRequest,
     RiskEligibilityResponse,
+    RiskQueryRequest,
+)
+from backend.app.schemas.risk.vocabulary import (  # noqa: E402
+    RiskEligibilityLevel,
+    RiskEligibilityReason,
     RiskErrorCode,
     RiskHistoricalReplayExclusionReason,
     RiskHistoricalReplayExclusionTreatment,
-    RiskQueryRequest,
     RiskResultStatus,
 )
 from backend.app.services.platform.data_quality_thresholds import RISK_MIN_OBSERVATIONS, STALE_PRICE_THRESHOLD_DAYS  # noqa: E402
@@ -52,6 +54,7 @@ from backend.app.services.risk.eligibility import (  # noqa: E402
     PriceWindowFacts,
     analysis_eligibility,
     common_quoted_range,
+    first_fx_rate_dates,
     load_price_window_facts,
     period_limits_coverage,
     replay_coverage,
@@ -483,8 +486,9 @@ async def test_price_window_facts_read_each_assets_own_quotes(window_assets):
         first_quote_in_window=LOADER_START,
         first_quote_ever=LOADER_START - days(10),
         last_quote_ever=LOADER_END + days(5),
+        currency="EUR",
     )
-    assert facts_by_asset[ids["empty"]] == PriceWindowFacts(first_quote=None, last_quote=None, last_quote_before_start=None, quotes_in_window=0, fx_available=True)
+    assert facts_by_asset[ids["empty"]] == PriceWindowFacts(first_quote=None, last_quote=None, last_quote_before_start=None, quotes_in_window=0, fx_available=True, currency="EUR")
     # Quoted only after the window: nothing in or before it, but a history all the same.
     assert facts_by_asset[ids["after_only"]] == PriceWindowFacts(
         first_quote=None,
@@ -495,6 +499,7 @@ async def test_price_window_facts_read_each_assets_own_quotes(window_assets):
         first_quote_in_window=None,
         first_quote_ever=LOADER_END + days(10),
         last_quote_ever=LOADER_END + days(20),
+        currency="EUR",
     )
 
 
@@ -527,15 +532,20 @@ async def test_price_window_facts_need_a_rate_at_both_ends_of_the_window(window_
         assert before_any_rate[ids["no_rate"]].quotes_in_window == len(every_day(LOADER_START, LOADER_END))
         assert before_any_rate[ids["probed"]].fx_available is False
         assert before_any_rate[ids["full"]].fx_available is True
+        # CP-11 (risk message): the pair and when a rate exists; no rate stored at all, so no date
+        assert (before_any_rate[ids["probed"]].currency, before_any_rate[ids["probed"]].fx_first_rate_date) == (PROBED_CURRENCY, None)
 
         # A rate from inside the window converts the end but not the start.
         await store_rate(LOADER_START + days(5))
-        assert (await read())[ids["probed"]].fx_available is False
+        starts_late = (await read())[ids["probed"]]
+        assert starts_late.fx_available is False
+        assert starts_late.fx_first_rate_date == LOADER_START + days(5)
 
         # A rate from before the window converts both ends.
         await store_rate(LOADER_START - days(3))
         after_both = await read()
         assert after_both[ids["probed"]].fx_available is True
+        assert after_both[ids["probed"]].fx_first_rate_date is None  # converts: nothing to say
         assert after_both[ids["no_rate"]].fx_available is False
     finally:
         # Whoever writes, cleans up: only the rates this test stored.
@@ -1136,6 +1146,7 @@ async def test_weekend_repeats_are_carries_not_quotes_in_the_window_facts(seven_
         first_quote_in_window=date(2025, 4, 7),
         first_quote_ever=date(2025, 4, 5),
         last_quote_ever=date(2025, 5, 4),
+        currency="EUR",
     )
     # The seven-day ETF is quoted on weekdays only. Without a holiday table, Good Friday and Easter
     # Monday are flat weekdays, so quotes. The first row, a Saturday, has no row before it: a quote.
@@ -1148,6 +1159,7 @@ async def test_weekend_repeats_are_carries_not_quotes_in_the_window_facts(seven_
         first_quote_in_window=date(2025, 4, 7),
         first_quote_ever=date(2025, 4, 5),
         last_quote_ever=date(2025, 5, 2),
+        currency="EUR",
     )
 
 
@@ -1296,3 +1308,29 @@ async def test_an_eligibility_request_awaits_the_holiday_table_once_for_both_rea
     assert len(seen["loader"]) == 2
     assert len(seen["ensure"]) == 1
     assert seen["loader"] == [table, table]
+
+
+@pytest.mark.asyncio
+async def test_a_currency_s_first_rate_is_the_first_usable_row_of_the_pair_stored_either_way_round():
+    """RN-16c (the consultant, 17/11/2026): the simulation's first useful day reads the same rows the series preparation
+    converts with — the direct pair, whichever way round it is stored (`unit_rate_steps`), and only its usable rates (a
+    legacy row outside `usable_fx_rate_bounds` is a missing rate there, so it is here). A chain route's sync stores its
+    rates as that direct pair too (`fx/sync.py`), so a currency reached through a third one has the same rows."""
+    usable_day, unusable_day = date(2024, 6, 3), date(2023, 1, 2)
+    stored_ids: list[int] = []
+    async with session() as db:
+        # Stored as EUR/NGN: asked as NGN → EUR, the pair the other way round.
+        for day, rate in ((unusable_day, Decimal("0")), (usable_day, Decimal("1650.5"))):
+            row = FxRate(base="EUR", quote=ANALYSIS_FX_CURRENCY, date=day, rate=rate, source="MANUAL")
+            db.add(row)
+            await db.flush()
+            stored_ids.append(row.id)
+        await db.commit()
+    try:
+        async with session() as db:
+            first = await first_fx_rate_dates(db, currencies={ANALYSIS_FX_CURRENCY, "EUR"}, target_currency="EUR")
+        assert first == {ANALYSIS_FX_CURRENCY: usable_day}
+    finally:
+        async with session() as db:
+            await db.execute(delete(FxRate).where(FxRate.id.in_(stored_ids)))
+            await db.commit()

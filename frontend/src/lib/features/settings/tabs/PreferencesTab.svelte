@@ -2,6 +2,7 @@
     import {_, type SupportedLocale} from '$lib/i18n';
     import {availableLanguages, currentLanguage} from '$lib/stores/app/language';
     import {userSettings} from '$lib/stores/app/settings';
+    import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
     import {applyTheme, type ThemePreference} from '$lib/stores/app/themeStore';
     import {FALLBACK_UI_PREFERENCE_DEFAULTS, ownUiPreference, uiPreferenceDefault} from '$lib/stores/app/uiPreferences';
     import type {UserSettings} from '$lib/types';
@@ -131,7 +132,11 @@
         isLoading = true;
         error = null;
         try {
-            const response = await zodiosApi.get_user_settings_endpoint_api_v1_settings_user_get();
+            // What the session holds from the server is current (every write of the app updates it) until «Aggiorna»; else ask.
+            const held = userSettings.current();
+            const generation = getClientSessionGeneration();
+            const response = held ?? (await zodiosApi.get_user_settings_endpoint_api_v1_settings_user_get());
+            if (!isClientSessionCurrent(generation)) return;
 
             debug.log('PreferencesTab', 'loadSettings response', response);
             // The interface preferences come with their defaults (lot UIP): the user's own value, or null for the default.
@@ -143,7 +148,7 @@
                 chart_line_shape: ownUiPreference(response, 'chart_line_shape') ?? null,
             };
             editedValues = {...originalValues};
-            userSettings.setDirect({...userSettings.get(), ...response} as UserSettings);
+            if (held === null) userSettings.setDirect({...userSettings.get(), ...response} as UserSettings);
         } catch (e) {
             debug.error('PreferencesTab', 'loadSettings failed', e);
         } finally {

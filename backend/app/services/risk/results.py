@@ -13,28 +13,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.db.models import Asset
 from backend.app.schemas.common import DateRangeModel
-from backend.app.schemas.portfolio import (
-    DataQualityReport,
-    DataQualityStatus,
-    PortfolioReportResponse,
-)
-from backend.app.schemas.risk import (
-    AssetRiskScope,
-    PreparedAssetSeriesSet,
-    RiskAnalyticRequest,
-    RiskAnalyticResult,
-    RiskError,
-    RiskErrorCode,
-    RiskExcludedAsset,
-    RiskMode,
-    RiskQueryRequest,
-    RiskResultMetadata,
-    RiskResultStatus,
-    RiskReturnBasis,
-    RiskScopeKind,
-    RiskStressMethod,
-    RiskWarning,
-)
+from backend.app.schemas.portfolio.data_quality import DataQualityReport, DataQualityStatus
+from backend.app.schemas.portfolio.report import PortfolioReportResponse
+from backend.app.schemas.risk.results import RiskAnalyticResult, RiskError, RiskExcludedAsset, RiskResultMetadata, RiskWarning
+from backend.app.schemas.risk.scope import AssetRiskScope, RiskAnalyticRequest, RiskQueryRequest
+from backend.app.schemas.risk.series import PreparedAssetSeriesSet
+from backend.app.schemas.risk.vocabulary import RiskErrorCode, RiskMode, RiskResultStatus, RiskReturnBasis, RiskScopeKind, RiskStressMethod
 from backend.app.services.financial_math.returns import observed_annualization
 from backend.app.services.financial_math.series_steps import value_at
 from backend.app.services.risk.base import (
@@ -46,12 +30,15 @@ from backend.app.services.risk.metrics import (
     current_buy_and_hold_returns,
     period_returns_from_cumulative,
 )
-from backend.app.services.risk.plan import AnalyticPlan, is_hypothetical_plan, reads_the_twrr_alone
+from backend.app.services.risk.plan import AnalyticPlan, reads_no_price_series, reads_the_twrr_alone
 from backend.app.services.risk.scope import ScopeInputs, scope_exclusions, scope_reference
 
 # What the scope says about its per-asset composition: the assets left without a series, and a
 # zero-return residual that includes value in transit. Neither enters the portfolio TWRR.
 _COMPOSITION_WARNING_CODES = frozenset({"assets_excluded", "zero_risk_residual_includes_in_transit"})
+# RN-11: what the per-asset preparation says about its own window. A TWRR reader measures another series, and a
+# hypothetical shock no window at all, so neither carries them.
+_HISTORY_WINDOW_WARNING_CODES = frozenset({"analysis_starts_late", "short_history"})
 
 
 def _days(first: date, last: date) -> Iterator[date]:
@@ -138,6 +125,44 @@ def warning_asset_ids(warning: RiskWarning) -> list[int]:
     if raw is None and "asset_id" in warning.details:
         raw = [warning.details["asset_id"]]
     return [asset_id for asset_id in (raw or []) if isinstance(asset_id, int) and not isinstance(asset_id, bool)]
+
+
+def history_window_warnings(prepared: PreparedAssetSeriesSet, requested_range: DateRangeModel) -> list[RiskWarning]:
+    """The late start of the prepared series, as warnings (RN-11, Q14, D383).
+
+    The preparation flags it (`market_series.py`): `baseline_inside_requested_range` when no complete
+    day lies before the requested start — a start on a Saturday has its Friday, so it raises nothing —
+    and `short_history:<id>` for each asset with no point before it. Two warnings, neither degrading:
+    the day the analysis really starts (the start of the analysed range, so the sentence and the
+    level's box say the same day) and the assets whose history begins inside the period, named by
+    `with_warning_asset_names`.
+    """
+    flags = set(prepared.warnings)
+    warnings: list[RiskWarning] = []
+    if "baseline_inside_requested_range" in flags and prepared.effective_range is not None:
+        start = prepared.effective_range.start.isoformat()
+        warnings.append(
+            RiskWarning(
+                code="analysis_starts_late",
+                message_i18n_key="risk.warnings.analysis_starts_late",
+                message_params={"start": start},
+                message=f"The analysis starts on {start}: there is no complete day of prices before the requested start.",
+                details={"start": start, "requested_start": requested_range.start.isoformat()},
+                degrades_result=False,
+            )
+        )
+    short_ids = sorted(int(flag.split(":", 1)[1]) for flag in flags if flag.startswith("short_history:") and flag.split(":", 1)[1].isdigit())
+    if short_ids:
+        warnings.append(
+            RiskWarning(
+                code="short_history",
+                message_i18n_key="risk.warnings.short_history",
+                message="Some assets have no price before the requested start: their history begins inside the period.",
+                details={"asset_ids": short_ids},
+                degrades_result=False,
+            )
+        )
+    return warnings
 
 
 def assets_excluded_warnings(excluded_assets: tuple[RiskExcludedAsset, ...]) -> list[RiskWarning]:
@@ -236,6 +261,7 @@ def build_execution_context(
     )
     execution_warnings = list(scope_inputs.warnings)
     execution_warnings.extend(assets_excluded_warnings(excluded_assets))
+    execution_warnings.extend(history_window_warnings(prepared, request.date_range))
 
     primary_baseline_date: Optional[date] = None
     primary_return_dates: tuple[date, ...] = ()
@@ -354,6 +380,9 @@ def available_observations(
         "asset_set_comparison",
     }:
         return context.prepared_series.n_observations if context.prepared_series is not None else 0
+    if plan.request.analytic_code == "rate_shock":
+        # RN-25: the price change comes from the profile's duration, not from a return series.
+        return None
     if plan.request.analytic_code == "stress":
         if getattr(plan.params, "method", None) == RiskStressMethod.HYPOTHETICAL:
             return None
@@ -391,11 +420,11 @@ def success_result(
     data_quality = plan_data_quality(plan, context)
     context_warnings = context.execution_warnings
     context_exclusions = context.excluded_assets
-    if is_hypothetical_plan(plan):
-        context_warnings = tuple(warning for warning in context_warnings if warning.code != "assets_excluded")
+    if reads_no_price_series(plan):
+        context_warnings = tuple(warning for warning in context_warnings if warning.code != "assets_excluded" and warning.code not in _HISTORY_WINDOW_WARNING_CODES)
         context_exclusions = ()
     elif reads_the_twrr_alone(plan, context):
-        context_warnings = tuple(warning for warning in context_warnings if warning.code not in _COMPOSITION_WARNING_CODES)
+        context_warnings = tuple(warning for warning in context_warnings if warning.code not in _COMPOSITION_WARNING_CODES | _HISTORY_WINDOW_WARNING_CODES)
         context_exclusions = ()
     warnings = dedupe_warnings(
         (
@@ -436,7 +465,7 @@ def result_metadata(
         annualization_factor = None
 
     analyzed_range = computation.analyzed_range if computation is not None and computation.analyzed_range is not None else context_analyzed_range(context)
-    context_exclusions = () if is_hypothetical_plan(plan) or reads_the_twrr_alone(plan, context) else context.excluded_assets
+    context_exclusions = () if reads_no_price_series(plan) or reads_the_twrr_alone(plan, context) else context.excluded_assets
     computation_exclusions = computation.excluded_assets if computation is not None else ()
     exclusions = dedupe_exclusions(
         (

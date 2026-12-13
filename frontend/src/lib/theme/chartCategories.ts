@@ -191,7 +191,7 @@ export const CATEGORY_SEQUENCE: readonly CategoryRef[] = ['STOCK', 'ETF', 'BOND'
  * The countries of the geography history, by rank among the classified ones (§1.4): fourteen categories of the two
  * tables, so a country follows the designer's choice for the colour it shares with a type or a sector. Where a type
  * and a sector have the same colour, the type. The unclassified countries keep their own colour
- * ({@link isUnclassifiedCountry}). Read with {@link sequenceColor}.
+ * ({@link isUnclassifiedCountry}). Read with {@link countryColors}.
  */
 export const COUNTRY_SEQUENCE: readonly CategoryRef[] = [
     typeRef('ETF'),
@@ -274,4 +274,15 @@ export function sequenceColor(sequence: readonly CategoryRef[], rank: number, da
 export function isUnclassifiedCountry(key: string): boolean {
     const normalised = lookupKey(key);
     return normalised === 'UNKNOWN' || normalised === 'OTHER';
+}
+
+/**
+ * The colours of countries drawn in the order `keys` gives (GR5, §1.4): the n-th classified country takes
+ * {@link COUNTRY_SEQUENCE} at rank n through {@link sequenceColor}, a shade of it past the fourteenth; the unclassified
+ * ones (`Unknown`, `Other`) the Unknown colour, without taking a rank. A country has no colour of its own: the order
+ * decides, so two charts that must agree are handed the same order (the geography history, the profile's bars).
+ */
+export function countryColors(keys: readonly string[], dark: boolean, poles: ShadePoles, scope?: Element | null): Map<string, string> {
+    let rank = 0;
+    return new Map(keys.map((key) => [key, isUnclassifiedCountry(key) ? categoryColor('sector', 'Unknown', dark, scope) : sequenceColor(COUNTRY_SEQUENCE, rank++, dark, poles, scope)]));
 }

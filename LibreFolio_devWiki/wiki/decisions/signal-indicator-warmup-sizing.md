@@ -40,4 +40,4 @@ and pins the extreme periods in tests; the same idea, for drawdowns, is [[decisi
 |------|------|
 | KAMA (`minimum_points`) | `backend/app/services/signal_plugins/kama/plugin.py` |
 | ADX (warm-up) | `backend/app/services/signal_plugins/adx/plugin.py` |
-| Journal | `LibreFolio_developer_journal/Release_2/phases/01_signalMigration/plan-phase00SignalsBackendMigrationImplementation.prompt.md` |
+| Journal | `LibreFolio_developer_journal/librefolio/Release_2/phases/01_signalMigration/plan-phase00SignalsBackendMigrationImplementation.prompt.md` |

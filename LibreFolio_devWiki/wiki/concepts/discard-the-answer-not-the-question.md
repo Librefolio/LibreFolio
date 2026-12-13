@@ -121,6 +121,15 @@ Plan: `plan-phase00PerformanceChartsBugfix-EventsOnCacheHit.prompt.md` (`phases/
 On the risk panels, a complete answer was once rendered as «No results»:
 [[problems/discarded-risk-answer-read-as-empty]].
 
+## When a moved signature keeps the answers
+
+Not every input changes every answer. A change of the **risk-free rate alone** (D-24, 2026-12-01) keeps the on-demand
+answers on screen: the shock, the replay and the simulation do not read the rate, and nor do the comparison's beta and
+correlation. The comparison also carries the benchmark's Sharpe, so it is kept as stale and asked again by its owner; its
+answer replaces it, and a failure or a discard drops it as for any other question. The test is the controller's
+`rateFreeSignature()`: the signature without the rate, unchanged across the move. Keep an answer only where the input
+that moved provably does not reach it, checked on the analytic's code, never by memory.
+
 ## How to spot the shape
 
 - an `$effect` or a guard that **resets state** on a signature change;
@@ -137,7 +146,7 @@ In each case, ask: *if the input arrives late, does the user's intention survive
 | Session generation + resetters | `frontend/src/lib/stores/app/clientSession.ts` |
 | In-flight slot release | `frontend/src/lib/features/risk/riskStore.svelte.ts` — `releaseWhenSettled` |
 | Signature reset + relaunch (since `4573c9e2a`, 2026-09-18: `applyBaseSignature`, the panel only wires it) | `frontend/src/lib/features/risk/riskPanelController.svelte.ts` |
-| Risk panel (`data-catalog`) | `frontend/src/lib/features/risk/RiskAnalysisPanel.svelte` |
+| Risk panel (`data-catalog`) | `frontend/src/lib/features/risk/levels/RiskLevelsPanel.svelte` |
 | Async add guarded by `data-busy` | `frontend/src/lib/components/ui/input/DistributionEditor.svelte` |
-| Dirty-preserving rebuild | `frontend/src/lib/components/assets/AssetDataEditorSection.svelte` |
+| Dirty-preserving rebuild | `frontend/src/lib/features/assets/AssetDataEditorSection.svelte` |
 | Chart reload call sites; `requestedStart` re-sync (case 5) | `frontend/src/routes/(app)/assets/[id]/+page.svelte` |

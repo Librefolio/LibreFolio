@@ -30,6 +30,7 @@ from backend.app.config import get_settings
 from backend.app.config.accounts import registration_mode_pinned
 from backend.app.config.backup import STORAGE_LIMIT_VARIABLE, storage_limit_pinned
 from backend.app.db.models import GlobalSetting, UserSettings
+from backend.app.db.session import begin_writes
 from backend.app.schemas.settings import (
     GLOBAL_SETTINGS_DEFAULTS,
     SETTINGS_REGISTRY,
@@ -218,8 +219,12 @@ async def update_user_settings(user_id: int, updates: UserSettingsUpdate, sessio
 
     ``updates.ui_preferences`` merges key by key (``merged_ui_preferences``); a write that would leave the column over
     ``UI_PREFERENCES_MAX_BYTES`` raises ``UIPreferencesTooLargeError`` and saves nothing.
+
+    Read, merge and write run in one write transaction (``begin_writes``): a concurrent call — another tab, device or
+    server process — waits for SQLite's write lock and reads the row this one left. So two calls that set different
+    preferences keep both, two that set the same one leave the last, and two that create the row do not collide.
     """
-    # Get existing settings
+    await begin_writes(session, UserSettings)
     result = await session.execute(select(UserSettings).where(UserSettings.user_id == user_id))
     settings = result.scalar_one_or_none()
 

@@ -1,4 +1,4 @@
-# 🔄 ![](../../../static/icons/transactions/transfer.png){: width="32" style="vertical-align: middle;" } Asset Transfer
+# ![](../../../static/icons/transactions/transfer.png){: width="32" style="vertical-align: middle;" } Asset Transfer
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="transactions" data-name="form-modal-transfer" alt="Transaction Form — TRANSFER">
@@ -32,7 +32,7 @@ Common scenarios:
 
 !!! info "Cost Basis Preservation"
 
-    When transferring assets, the **original cost basis** should be preserved. The transfer itself is not a taxable event in most jurisdictions (though rules vary). LibreFolio allows an optional **cost basis override** on the receiving side.
+    When transferring assets, the **original cost basis** should be preserved. The transfer itself is not a taxable event in most jurisdictions (though rules vary). In LibreFolio the receiving leg (quantity > 0) must carry a cost basis, and a Transfer without one is refused (`costBasisRequired`). By default it is the automatic cost (the sender's weighted average cost), and you may replace it with a manual **cost basis override**. The giving leg takes none.
 
     See **[📊 Weighted Average Cost (WAC)](../../technical-analysis/performance-metrics/weighted-average-cost.md)** for how the automatic cost basis is computed.
 

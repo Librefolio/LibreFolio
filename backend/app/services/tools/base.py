@@ -6,7 +6,7 @@ import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import ClassVar
+from typing import ClassVar, Protocol
 
 from pydantic import BaseModel, TypeAdapter
 
@@ -21,10 +21,12 @@ class ToolDefinitionError(ValueError):
 
 
 class ToolExecutionError(RuntimeError):
-    def __init__(self, code: ToolErrorCode, *, retryable: bool = False):
+    def __init__(self, code: ToolErrorCode, *, retryable: bool = False, reason: str | None = None):
         super().__init__(code)
         self.code = code
         self.retryable = retryable
+        # Where a ``worker_crashed`` was raised, one of the executor's ``CRASH_REASONS``: for the server log, never the wire.
+        self.reason = reason
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,6 +38,12 @@ class ToolEngineWindow:
     post_engine_reserve_ms: int
 
 
+class ToolProgressChannel(Protocol):
+    """Where a child's progress messages go (lot V1 of project 67): the worker's pipe to its parent."""
+
+    def report(self, phase: str, step: int | None = None, total: int | None = None) -> None: ...
+
+
 @dataclass(frozen=True, slots=True)
 class ToolExecutionContext:
     execution_id: str
@@ -43,6 +51,14 @@ class ToolExecutionContext:
     hard_deadline: float
     cancelled: Callable[[], bool]
     engine_timeout_ms: int = 4_000
+    progress: ToolProgressChannel | None = None
+
+    def report_progress(self, phase: str, step: int | None = None, total: int | None = None) -> None:
+        """Tell the platform the calculation is in ``phase`` (one the operation declares), optionally at ``step`` of
+        ``total``. Never a datum of the scenario or the result, never a percentage. It never blocks, raises or slows the
+        calculation: a message the platform does not accept is dropped, and without a channel it does nothing."""
+        if self.progress is not None:
+            self.progress.report(phase, step, total)
 
     def checkpoint(self) -> None:
         if self.cancelled():
@@ -85,6 +101,10 @@ class ToolService:
     output_type: object
     name_i18n_key: str | None = None
     description_i18n_key: str | None = None
+    #: The operations' limits by the machine's usable CPUs (TURNI of project 67): rows of (fewest CPUs, operations), from one
+    #: CPU up. The platform picks the row when it builds its executor (``catalog.operations_for``); a row changes only the
+    #: time limits of ``operations``. Empty: ``operations`` hold on every machine.
+    operations_by_usable_cpus: tuple[tuple[int, tuple[ToolOperationPolicy, ...]], ...] = ()
 
     def input_adapter(self) -> TypeAdapter:
         return TypeAdapter(self.input_type)

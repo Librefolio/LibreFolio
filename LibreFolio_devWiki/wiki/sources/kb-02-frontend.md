@@ -3,7 +3,7 @@ title: "Knowledge Base: Frontend Reference"
 category: source
 source_type: knowledge_base
 date_ingested: 2026-04-24
-original_path: LibreFolio_developer_journal/knowledge_base/02_frontend.md
+original_path: LibreFolio_developer_journal/librefolio/knowledge_base/02_frontend.md
 tags: [frontend, sveltekit, stores, components, signals, charts, i18n]
 related_features: [F-004, F-008, F-021, F-033, F-037, F-071, F-072]
 ---
@@ -69,14 +69,14 @@ None — all major patterns already in wiki. This source consolidates component 
 
 | Role | Path |
 |------|------|
-| Source KB file | `LibreFolio_developer_journal/knowledge_base/02_frontend.md` |
+| Source KB file | `LibreFolio_developer_journal/librefolio/knowledge_base/02_frontend.md` |
 | Routes | `frontend/src/routes/(app)/` |
 | Components | `frontend/src/lib/components/` |
 | Stores | `frontend/src/lib/stores/` |
-| Signal Library | `frontend/src/lib/charts/signals/` |
+| Signal Library | `frontend/src/lib/features/signals/` |
 | Charts | `frontend/src/lib/components/charts/` |
-| Asset components | `frontend/src/lib/components/assets/` |
-| FX components | `frontend/src/lib/components/fx/` |
+| Asset components | `frontend/src/lib/features/assets/` |
+| FX components | `frontend/src/lib/features/fx/` |
 | API client | `frontend/src/lib/api/` |
 | i18n files | `frontend/src/lib/i18n/base/{en,it,fr,es}.json` |
 | Design system | `frontend/src/app.css` |

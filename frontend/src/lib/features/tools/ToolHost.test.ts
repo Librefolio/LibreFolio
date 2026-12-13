@@ -35,7 +35,7 @@ const descriptor = {
     name_i18n_key: null,
     operations: [{operation: 'analyze'}],
     output_schema: {},
-    ui: {kind: 'custom', component_key: 'pac-allocator', version: '1.0.0'},
+    ui: {kind: 'custom', component_key: 'pac-allocator', version: '2.0.0'},
 } as const;
 
 const catalog = {
@@ -186,6 +186,8 @@ describe('ToolHost', () => {
 
         render(ToolHost, {toolCode: 'pac_allocator'});
         await waitFor(() => expect(screen.getByTestId('tool-host')).toHaveAttribute('data-state', 'ready'));
+        // A busy `Button` stops its clicks (67 BTN-1): the first load's busy token must be released first.
+        await waitFor(() => expect(screen.getByTestId('tool-host-refresh')).toHaveAttribute('data-busy', 'false'));
 
         await fireEvent.click(screen.getByTestId('tool-host-refresh'));
         expect(screen.getByTestId('tool-host-reload-confirm')).toBeInTheDocument();

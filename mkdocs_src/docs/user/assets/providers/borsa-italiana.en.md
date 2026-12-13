@@ -3,6 +3,11 @@
 **Borsa Italiana** is the Milan stock exchange, run by Euronext. This provider reads prices, price
 history and instrument details from its public website — no account or API key needed.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="assets" data-name="provider-borsa-italiana" alt="The Provider section of the asset dialog with Borsa Italiana chosen"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 ## 🔍 What It Offers
 
 - **Current price**: the last market price. For a mutual fund, its NAV — only when it is dated
@@ -14,8 +19,10 @@ history and instrument details from its public website — no account or API key
   description. Indices are left out, as you cannot buy them. No result?
   LibreFolio also looks for a matching Borsa Italiana page on the web, unless your administrator
   has turned this off.
-- **Details**: name, type, currency, a sector and a description (market, issuer, maturity, coupon);
-  the ticker for stocks; for funds, the ISIN, the fund's features and its costs.
+- **Details**: name, type and currency; the ticker for stocks; the ISIN for funds. The description,
+  the sector and the country, and a bond's coupons and maturity, are the asset's
+  [profile data](../detail/profile/index.md), which the Borsa Italiana enricher
+  reads from the same pages.
 
 It covers what Borsa Italiana lists — Italian stocks, ETFs and ETCs (ETFplus), bonds (MOT,
 ExtraMOT, EuroTLX) and closed-end funds (MIV) — plus mutual funds and SICAVs.
@@ -25,12 +32,10 @@ ExtraMOT, EuroTLX) and closed-end funds (MIV) — plus mutual funds and SICAVs.
 - **Currency** is the one Borsa Italiana quotes the prices in: EUR for ETFs and ETCs on ETFplus,
   even when the fund itself is denominated in USD; USD for a bond traded in dollars on EuroTLX. If
   LibreFolio cannot read it, it leaves your currency as it is — check it before saving.
-- **Type**: ETFs, ETCs and ETNs all arrive as plain **ETF**. If you know what the fund holds,
-  refine it (for example **Equity ETF** or **Commodity ETF**): a later
-  [check against the provider's data](../create-edit.md#provider-data-comparison) keeps your choice.
-- **Bonds** get the sector **Government Bonds** or **Corporate Bonds** (supranational issuers:
-  **Financials**) and, when the issuer is recognised, its country — *United States of America*
-  becomes **USA**.
+- **Type**: ETFs arrive as plain **ETF**, while ETCs and ETNs (the site's single "ETC/ETN" label)
+  arrive as **Commodity ETF**, an approximation for an ETN on an index or a currency. If you know
+  what the fund holds, refine it (for example **Equity ETF**): a later
+  [check against the provider's data](../create-edit/provider.md#provider-data-comparison) keeps your choice.
 
 ## ✏️ Set It Up
 
@@ -80,7 +85,7 @@ you choose.
 
 It is a personal setting: it changes only your own searches, never a price or an asset you already
 have, and the **Language** of an asset you set up by hand stays yours to pick. See
-[Plugin Settings](../../settings/plugins.md#search-preferences).
+[Plugin Settings](../../settings/plugins/search-preferences.md#search-preferences).
 
 ## 🧾 Mutual Funds and NAV
 
@@ -103,5 +108,5 @@ the fund's page shows it.
 - 📋 **[Assets Overview](../index.md)** — Manage your asset library
 - 🏦 **[Asset Providers](./index.md)** — Other data sources
 - 📡 **[justETF](./justetf.md)** — Alternative source for ETF data
-- 🧩 **[Plugin Settings](../../settings/plugins.md)** — Your preferred language in search
+- 🧩 **[Plugin Settings](../../settings/plugins/index.md)** — Your preferred language in search
 - 🛠️ **For developers: [Borsa Italiana Provider](../../../developer/backend/assets/provider_borsa_italiana.md)** — Requests, page parsing and field mapping

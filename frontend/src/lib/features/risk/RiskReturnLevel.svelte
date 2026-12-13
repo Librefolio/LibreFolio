@@ -52,7 +52,10 @@
     import {assetNameColumn, figureCell} from './assetSetTable';
     import {formatShare} from './levels/shareFormat';
     import {headerWidth, measureHeaderTitle, outsideParts, pointIdOf, referenceRowsFirst, riskReturnNotes, rowIdForPoint, rowIdOf, type RiskReturnCapabilities, type RiskReturnOutside, type RiskReturnRow} from './riskReturnLevel';
+    import {headerFontsSettled} from './headerFonts.svelte';
     import '$lib/theme/components/table.css';
+    import {withRateKey} from './riskFreeRate';
+    import RiskFigureCell from './RiskFigureCell.svelte';
 
     interface Props {
         /** One per asset, in the order the page opens them in. */
@@ -147,6 +150,11 @@
         correlation: 'risk.assetSet.levels.l3.columnHelp.correlation',
     };
 
+    /** The help of a column: Sharpe and Sortino count from the risk-free rate the answers were charged (RN-21), and say so when there is one. */
+    function helpKey(id: ValueColumn): string {
+        return id === 'sharpe' || id === 'sortino' ? withRateKey(HELP_KEYS[id], riskFreeRate) : HELP_KEYS[id];
+    }
+
     /** The columns a page may leave `undefined` per row: the ratios, measured by a query of their own. */
     const RATIO_COLUMNS: ReadonlySet<ValueColumn> = new Set<ValueColumn>(['sortino', 'sharpe', 'beta', 'correlation']);
 
@@ -193,12 +201,14 @@
      */
     function valueColumn(id: ValueColumn, figure: (row: T) => number | null | undefined, text: (value: number) => string): ColumnDef<T> {
         const fullTitleKey = FULL_TITLE_KEYS[id];
+        // Measured again once the page's fonts are in: before, the canvas draws the fallback face (RN-09).
+        void headerFontsSettled();
         const width = headerWidth($t(TITLE_KEYS[id]), measureHeaderTitle);
         return {
             id,
             header: () => $t(TITLE_KEYS[id]),
             ...(fullTitleKey ? {displayName: () => $t(fullTitleKey)} : {}),
-            headerTooltip: () => (fullTitleKey ? $t('risk.levels.l3.table.namedHelp', {values: {name: $t(fullTitleKey), help: $t(HELP_KEYS[id])}}) : $t(HELP_KEYS[id])),
+            headerTooltip: () => (fullTitleKey ? $t('risk.levels.l3.table.namedHelp', {values: {name: $t(fullTitleKey), help: $t(helpKey(id))}}) : $t(helpKey(id))),
             type: 'number',
             align: 'right',
             width,
@@ -226,6 +236,8 @@
                     return {type: 'html', html: `<span class="${VALUE_CLASS}" data-testid="${testId}" data-measured="false" data-calculated="false">\u2014</span>`};
                 }
                 const value = raw ?? null;
+                // D-24: a measured figure moves from its old value to the new one; a blank stays the dash that explains itself
+                if (value !== null) return {type: 'custom', component: RiskFigureCell, props: {value, format: text, figureKey: `${rowIdOf(row)}|${id}`, testId, class: VALUE_CLASS}};
                 return figureCell(`<span class="${VALUE_CLASS}" data-testid="${testId}" data-measured="${value !== null}">${value === null ? '\u2014' : text(value)}</span>`, value !== null, () => $t('risk.assetSet.levels.blankNote'));
             },
         };
@@ -296,26 +308,30 @@
 
 <div class="space-y-4">
     {#if title}
-        <h4 class="text-sm font-medium text-lf-secondary">{title}</h4>
+        <h4 class="text-sm font-medium text-lf-secondary" data-testid="{testIdPrefix}-title">{title}</h4>
     {/if}
 
     <div bind:this={tableWrapper} class="risk-return-table" data-testid="{testIdPrefix}-table" data-row-count={assetRowCount} data-reference-count={addedRowCount}>
-        <DataTable
-            bind:this={tableRef}
-            data={orderedRows}
-            {columns}
-            getRowId={rowIdOf}
-            getRowClass={rowTint}
-            {storageKey}
-            enableSelection={true}
-            selectionMode="single"
-            onSelectionChange={(ids) => (selectedRowId = ids.length > 0 ? ids[0] : null)}
-            enableActions={false}
-            enableColumnFilters={false}
-            defaultPageSize={RISK_PAGE_SIZE}
-            pageSizeOptions={RISK_PAGE_SIZES}
-            enableContextMenu={false}
-        />
+        <!-- Drawn again once the page's fonts are in (RN-09), as L1°'s table: DataTable takes its column widths
+             when it is created. Once, at most. -->
+        {#key headerFontsSettled()}
+            <DataTable
+                bind:this={tableRef}
+                data={orderedRows}
+                {columns}
+                getRowId={rowIdOf}
+                getRowClass={rowTint}
+                {storageKey}
+                enableSelection={true}
+                selectionMode="single"
+                onSelectionChange={(ids) => (selectedRowId = ids.length > 0 ? ids[0] : null)}
+                enableActions={false}
+                enableColumnFilters={false}
+                defaultPageSize={RISK_PAGE_SIZE}
+                pageSizeOptions={RISK_PAGE_SIZES}
+                enableContextMenu={false}
+            />
+        {/key}
     </div>
 
     {#if afterTable}

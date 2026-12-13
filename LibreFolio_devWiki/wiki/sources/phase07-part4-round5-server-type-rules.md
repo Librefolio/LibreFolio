@@ -3,7 +3,7 @@ title: "Phase 7 Part 4 Round 5 — Server-Driven Type Rules + Dual-Transaction F
 category: source
 source_type: plan
 date_ingested: 2026-05-28
-original_path: LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round4-5/plan-phase07-transaction-Part4_Round5_ServerDrivenTypeRules.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round4-5/plan-phase07-transaction-Part4_Round5_ServerDrivenTypeRules.prompt.md
 tags: [phase07, transactions, frontend, backend, type-rules, auto-sign, dual-form, transactionTypeStore, dark-mode, pair-form-layout, unified-bulk]
 related: [sources/phase07-part4-round4-unified-pipeline, features/F-046, features/F-047, features/F-048, decisions/server-driven-type-rules, decisions/dual-transaction-form-design]
 merged_from: [sources/phase07-part4-round5]
@@ -50,5 +50,5 @@ Replaced 3 hardcoded frontend files (`transactionTypeRules.ts`, `transactionType
 | Transaction picker | `frontend/src/lib/features/transactions/bulk/TransactionPickerModal.svelte` |
 | Types endpoint | `backend/app/api/v1/transactions.py` — `GET /transactions/types` |
 | Type metadata schemas | `backend/app/schemas/transactions/type_metadata.py` — `TXTypeMetadata`, `EventTypeMetadata`, `TXTypesResponse` |
-| Original plan | `LibreFolio_developer_journal/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round4-5/plan-phase07-transaction-Part4_Round5_ServerDrivenTypeRules.prompt.md` |
+| Original plan | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-07-subplan/Parte4/Round4-5/plan-phase07-transaction-Part4_Round5_ServerDrivenTypeRules.prompt.md` |
 

@@ -73,6 +73,8 @@ EXPECTED_INTERNAL_DATASET_IDS = (
     "portfolio.asset_snapshot",
     "portfolio.asset_comparison",
     "portfolio.drawdown_context",
+    "portfolio.risk_evidence",  # 78 L8a
+    "portfolio.volatility_evidence",  # 78 R4
     "portfolio.income_evidence",
     "portfolio.technical",
     "portfolio.fifo",
@@ -117,6 +119,8 @@ EXPECTED_PUBLIC_ANALYSIS_MAPPING = {
     "portfolio.rebalancing": (("portfolio.overview_and_history",), ()),
     "portfolio.performance_market_drivers": (("portfolio.overview_and_history",), ()),
     "portfolio.fiscal_lots": (("portfolio.overview_and_history", "portfolio.fifo"), ()),
+    "portfolio.protection_strategies": (("portfolio.overview_and_history", "portfolio.risk_evidence"), ()),
+    "portfolio.market_regime": (("portfolio.overview_and_history", "portfolio.risk_evidence", "portfolio.volatility_evidence"), ()),
     "broker.review": (("broker.overview_and_history",), ()),
     "broker.performance_market_drivers": (("broker.overview_and_history",), ()),
     "broker.fiscal_lots": (("broker.overview_and_history", "broker.fifo"), ()),
@@ -151,14 +155,14 @@ def analysis_registry(dataset_registry: DatasetRegistry) -> AnalysisRegistry:
 
 class TestDatasetCatalog:
     def test_expected_dataset_counts(self):
-        assert EXPECTED_DATASET_COUNT == 40
+        assert EXPECTED_DATASET_COUNT == 42
         assert EXPECTED_PUBLIC_DATASET_COUNT == 8
         assert len(PUBLIC_DATASETS) == 8
 
     def test_dataset_registry_has_public_and_internal_entries(self, dataset_registry: DatasetRegistry):
-        assert len(dataset_registry) == 40
+        assert len(dataset_registry) == 42
         assert len(dataset_registry.for_visibility(CatalogVisibility.PUBLIC)) == 8
-        assert len(dataset_registry.for_visibility(CatalogVisibility.INTERNAL)) == 32
+        assert len(dataset_registry.for_visibility(CatalogVisibility.INTERNAL)) == 34
 
     def test_dataset_ids_and_visibility_match_v1_contract(self, dataset_registry: DatasetRegistry):
         actual_ids = {spec.dataset_id for spec in dataset_registry}
@@ -180,15 +184,16 @@ class TestDatasetCatalog:
 
 
 class TestIntegratedComponentCatalog:
-    def test_production_registry_has_all_67_real_components_in_frozen_order(
+    def test_production_registry_has_all_72_real_components_in_frozen_order(
         self,
         component_registry: ComponentRegistry,
     ):
+        """D5 (plan 68): asset.profile is the 68th component (before D5: 67); 78 L8a adds two risk evidence components, L8b the third, R4 the recent volatility."""
         expected_order = tuple(spec.component_id for spec in ALL_FOUNDATION_COMPONENTS)
 
-        assert len(ALL_FOUNDATION_COMPONENTS) == 67
-        assert len(ALL_REAL_COMPONENTS) == 67
-        assert len(ALL_COMPONENTS) == 67
+        assert len(ALL_FOUNDATION_COMPONENTS) == 72
+        assert len(ALL_REAL_COMPONENTS) == 72
+        assert len(ALL_COMPONENTS) == 72
         assert component_registry.canonical_order == expected_order
         assert tuple(spec.component_id for spec in ALL_COMPONENTS) == expected_order
         assert all(spec.output_model is not FoundationComponentPayload for spec in component_registry)
@@ -209,18 +214,19 @@ class TestIntegratedComponentCatalog:
             assert real.builder is not placeholder.builder
 
     @pytest.mark.parametrize("component_id", ["portfolio.provenance", "broker.provenance"])
-    def test_provenance_components_are_version_3_on_both_sides_of_the_catalog(
+    def test_provenance_components_are_version_4_on_both_sides_of_the_catalog(
         self,
         component_registry: ComponentRegistry,
         component_id: str,
     ):
         """D12(a), issue #32: the provenance semantics moved to the single average cost (version 2);
         J-17: the valuation hierarchy names ESTIMATED_AT_COST and an ADJUSTMENT is never a price
-        (version 3) — on the real spec AND on its frozen placeholder, which the replacement validation
+        (version 3); 79 STK-5: a REWARD is an acquisition at its value on receipt, also income, moving no
+        cash (version 4) — on the real spec AND on its frozen placeholder, which the replacement validation
         requires to be equal. The payload shape does not change: schema_version stays 1. Pins the
         numbers, so a bump on one side only cannot stay green.
 
-        Before J-17: version 2 on the three sides."""
+        Before J-17: version 2 on the three sides; before 79 STK-5: version 3."""
         placeholder = next(spec for spec in ALL_FOUNDATION_COMPONENTS if spec.component_id == component_id)
         real = next(spec for spec in ALL_REAL_COMPONENTS if spec.component_id == component_id)
         registered = component_registry.get(component_id)
@@ -234,9 +240,9 @@ class TestIntegratedComponentCatalog:
             "registered version": registered.version,
             "schema_version": real.schema_version,
         } == {
-            "placeholder version": 3,
-            "real version": 3,
-            "registered version": 3,
+            "placeholder version": 4,
+            "real version": 4,
+            "registered version": 4,
             "schema_version": 1,
         }
 
@@ -271,18 +277,20 @@ class TestIntegratedComponentCatalog:
             "schema_version": 1,
         }
 
-    @pytest.mark.parametrize("component_id", ["portfolio.fifo_summary", "broker.fifo_summary"])
-    def test_fifo_summary_components_are_version_3_on_both_sides_of_the_catalog(
+    @pytest.mark.parametrize(("component_id", "version"), [("portfolio.fifo_summary", 4), ("broker.fifo_summary", 3)])
+    def test_fifo_summary_components_are_versioned_on_both_sides_of_the_catalog(
         self,
         component_registry: ComponentRegistry,
         component_id: str,
+        version: int,
     ):
         """MF-E1 (T-B8): an asset's open value and unrealized P&L sum the same open lots, those valued in
         full, so the FIFO summary components move to version 3 — on the real spec AND on its frozen
         placeholder, which the replacement validation requires to be equal. The payload shape does not
         change: schema_version stays 1. Pins the numbers, so a bump on one side only cannot stay green.
 
-        Before MF-E1: version 2 on the three sides."""
+        Before MF-E1: version 2 on the three sides. 78 Q: the portfolio's counts the user's share of each broker
+        in its lots, version 4; the broker's keeps the whole broker, version 3."""
         placeholder = next(spec for spec in ALL_FOUNDATION_COMPONENTS if spec.component_id == component_id)
         real = next(spec for spec in ALL_REAL_COMPONENTS if spec.component_id == component_id)
         registered = component_registry.get(component_id)
@@ -296,9 +304,9 @@ class TestIntegratedComponentCatalog:
             "registered version": registered.version,
             "schema_version": real.schema_version,
         } == {
-            "placeholder version": 3,
-            "real version": 3,
-            "registered version": 3,
+            "placeholder version": version,
+            "real version": version,
+            "registered version": version,
             "schema_version": 1,
         }
 
@@ -306,7 +314,7 @@ class TestIntegratedComponentCatalog:
         "component_id",
         ["portfolio.drawdown_summary", "portfolio.asset_drawdown_snapshot", "broker.drawdown_summary", "asset.drawdown_summary"],
     )
-    def test_drawdown_components_are_version_2_on_both_sides_of_the_catalog(
+    def test_drawdown_components_versions_on_both_sides_of_the_catalog(
         self,
         component_registry: ComponentRegistry,
         component_id: str,
@@ -316,7 +324,9 @@ class TestIntegratedComponentCatalog:
         placeholder, which the replacement validation requires to be equal. The payload shape does not change:
         schema_version stays 1. Pins the numbers, so a bump on one side only cannot stay green.
 
-        Before MF-D2: version 1 on the three sides."""
+        Before MF-D2: version 1 on the three sides. 78 L10: `portfolio.drawdown_summary` measures the export's brokers
+        instead of every accessible one, a builder change: version 3, the one bump of release 1.4 (1.3.0 shipped 2)."""
+        expected_version = 3 if component_id == "portfolio.drawdown_summary" else 2
         placeholder = next(spec for spec in ALL_FOUNDATION_COMPONENTS if spec.component_id == component_id)
         real = next(spec for spec in ALL_REAL_COMPONENTS if spec.component_id == component_id)
         registered = component_registry.get(component_id)
@@ -332,9 +342,9 @@ class TestIntegratedComponentCatalog:
             "registered version": registered.version,
             "schema_version": real.schema_version,
         } == {
-            "placeholder version": 2,
-            "real version": 2,
-            "registered version": 2,
+            "placeholder version": expected_version,
+            "real version": expected_version,
+            "registered version": expected_version,
             "schema_version": 1,
         }
 
@@ -349,7 +359,11 @@ class TestIntegratedComponentCatalog:
     ):
         """T-U9 + MF-C2 + F-AI (b) (wave 6): the allocation, concentration and effect-row components move to version 2 — on the real spec AND on
         its frozen placeholder, which the replacement validation requires to be equal. The payload shape does not change:
-        schema_version stays 1. `broker.allocation_concentration` carries no slice and stays at version 1."""
+        schema_version stays 1. `broker.allocation_concentration` carries no slice and stays at version 1. 78 L10b: the
+        comparison's portfolio side becomes the owned brokers, whole, and a broker not owned is unavailable: a builder
+        change, so `broker.concentration_comparison` is at version 3, the one bump of release 1.4 (1.3.0 shipped 2). 78 L6 S7:
+        `portfolio.allocations_cash` adds the cash per broker, version 3 likewise."""
+        expected_version = 3 if component_id in {"broker.concentration_comparison", "portfolio.allocations_cash"} else 2
         placeholder = next(spec for spec in ALL_FOUNDATION_COMPONENTS if spec.component_id == component_id)
         real = next(spec for spec in ALL_REAL_COMPONENTS if spec.component_id == component_id)
         registered = component_registry.get(component_id)
@@ -357,24 +371,66 @@ class TestIntegratedComponentCatalog:
         validate_portfolio_broker_replacements(PORTFOLIO_BROKER_COMPONENTS, placeholders=ALL_FOUNDATION_COMPONENTS)
         assert registered is real
         assert {"placeholder": placeholder.version, "real": real.version, "registered": registered.version, "schema_version": real.schema_version} == {
-            "placeholder": 2,
-            "real": 2,
-            "registered": 2,
+            "placeholder": expected_version,
+            "real": expected_version,
+            "registered": expected_version,
             "schema_version": 1,
         }
         untouched = next(spec for spec in ALL_REAL_COMPONENTS if spec.component_id == "broker.allocation_concentration")
         assert untouched.version == 1
 
 
+class TestAssetProfileWiring:
+    """D5 (plan 68): `asset.identity` moves to version 2 (no classification) and the new `asset.profile` v1 joins the
+    catalog — its placeholder and its real spec equal, required by the three asset datasets right after identity.
+    Dataset versions do not change (public ones stay at `AI_EXPORT_SELECTION_VERSION`, pinned above)."""
+
+    def test_identity_is_version_2_on_both_sides_of_the_catalog(self, component_registry: ComponentRegistry):
+        placeholder = next(spec for spec in ALL_FOUNDATION_COMPONENTS if spec.component_id == "asset.identity")
+        real = next(spec for spec in ALL_REAL_COMPONENTS if spec.component_id == "asset.identity")
+        registered = component_registry.get("asset.identity")
+
+        validate_asset_fx_replacements(ASSET_FX_COMPONENTS, placeholders=ALL_FOUNDATION_COMPONENTS)
+        assert registered is real
+        assert {"placeholder": placeholder.version, "real": real.version, "registered": registered.version} == {"placeholder": 2, "real": 2, "registered": 2}
+
+    def test_profile_is_registered_and_its_real_spec_equals_its_placeholder(self, component_registry: ComponentRegistry):
+        placeholder = next((spec for spec in ALL_FOUNDATION_COMPONENTS if spec.component_id == "asset.profile"), None)
+        real = next((spec for spec in ALL_REAL_COMPONENTS if spec.component_id == "asset.profile"), None)
+        assert placeholder is not None, "components.catalog has no asset.profile placeholder"
+        assert real is not None, "no real asset.profile spec among the real components"
+        assert "asset.profile" in component_registry
+        registered = component_registry.get("asset.profile")
+
+        assert registered is real
+        assert real.output_model is not FoundationComponentPayload
+        expected = (1, frozenset({Domain.ASSET}), (), PeriodBehavior.WINDOWED, None)
+        assert (placeholder.version, placeholder.domains, placeholder.dependencies, placeholder.period_behavior, placeholder.aggregator) == expected
+        assert (real.version, real.domains, real.dependencies, real.period_behavior, real.aggregator) == expected
+
+    @pytest.mark.parametrize("dataset_id", ["asset.overview", "asset.position_and_history", "asset.market_history"])
+    def test_profile_is_required_right_after_identity(self, dataset_registry: DatasetRegistry, dataset_id: str):
+        spec = dataset_registry.get(dataset_id)
+
+        assert "asset.profile" in spec.required_component_ids
+        assert "asset.profile" not in spec.optional_component_ids
+        order = list(spec.section_order)
+        assert "asset.profile" in order
+        assert order.index("asset.profile") == order.index("asset.identity") + 1
+
+    def test_profile_reaches_asset_all_data_as_required(self, dataset_registry: DatasetRegistry):
+        assert "asset.profile" in dataset_registry.get("asset.all_data").required_component_ids
+
+
 class TestAnalysisCatalog:
     def test_expected_analysis_counts(self):
-        assert EXPECTED_ANALYSIS_COUNT == 11
-        assert EXPECTED_PUBLIC_ANALYSIS_COUNT == 11
-        assert len(PUBLIC_ANALYSES) == 11
+        assert EXPECTED_ANALYSIS_COUNT == 13
+        assert EXPECTED_PUBLIC_ANALYSIS_COUNT == 13
+        assert len(PUBLIC_ANALYSES) == 13
 
     def test_analysis_registry_is_public_only(self, analysis_registry: AnalysisRegistry):
-        assert len(analysis_registry) == 11
-        assert len(analysis_registry.for_visibility(CatalogVisibility.PUBLIC)) == 11
+        assert len(analysis_registry) == 13
+        assert len(analysis_registry.for_visibility(CatalogVisibility.PUBLIC)) == 13
         assert analysis_registry.for_visibility(CatalogVisibility.INTERNAL) == ()
 
     def test_analysis_ids_match_public_mapping(self, analysis_registry: AnalysisRegistry):
@@ -400,6 +456,11 @@ class TestAnalysisCatalog:
         assert analysis_registry.get("broker.review").dataset_order == ("broker.overview_and_history",)
         assert analysis_registry.get("portfolio.fiscal_lots").dataset_order == ("portfolio.overview_and_history", "portfolio.fifo")
 
+    def test_fiscal_lots_suggest_no_additional_export(self, analysis_registry: AnalysisRegistry):
+        """78 L5a: a tax answer does not change with the technical history, so neither fiscal analysis suggests one."""
+        for analysis_id in ("portfolio.fiscal_lots", "broker.fiscal_lots"):
+            assert analysis_registry.get(analysis_id).additional_export_suggestions == ()
+
     def test_analyses_with_suggestions_have_valid_same_domain_dataset_ids(self, analysis_registry: AnalysisRegistry, dataset_registry: DatasetRegistry):
         for spec in analysis_registry:
             suggestions = spec.additional_export_suggestions
@@ -420,7 +481,7 @@ class TestAnalysisCatalog:
         catalog = AiExportSnapshotService.get_catalog()
         assert catalog.catalog_version == AI_EXPORT_CATALOG_VERSION
         assert len(catalog.datasets) == 8
-        assert len(catalog.analyses) == 11
+        assert len(catalog.analyses) == 13
         assert {entry.id for entry in catalog.datasets} == set(EXPECTED_PUBLIC_DATASET_IDS)
         assert {entry.id for entry in catalog.analyses} == set(EXPECTED_PUBLIC_ANALYSIS_MAPPING)
         for entry in catalog.analyses:

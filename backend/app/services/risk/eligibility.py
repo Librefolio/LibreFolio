@@ -30,9 +30,10 @@ from typing import AbstractSet, Iterable, Mapping, Optional, Sequence
 from sqlalchemy import and_, case, func, not_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.app.db.models import Asset, PriceHistory
+from backend.app.db.models import Asset, FxRate, PriceHistory
+from backend.app.db.precision import usable_fx_rate_bounds
 from backend.app.schemas.common import Currency
-from backend.app.schemas.risk import RiskEligibilityLevel, RiskEligibilityReason, RiskHistoricalReplayExclusionReason
+from backend.app.schemas.risk.vocabulary import RiskEligibilityLevel, RiskEligibilityReason, RiskHistoricalReplayExclusionReason
 from backend.app.services.fx.conversion import convert_bulk
 from backend.app.services.platform.data_quality_thresholds import RISK_MIN_OBSERVATIONS, STALE_PRICE_THRESHOLD_DAYS
 
@@ -62,6 +63,10 @@ class PriceWindowFacts:
     """Earliest quote of the asset's whole history, even after the window."""
     last_quote_ever: Optional[date] = None
     """Latest quote of the asset's whole history, even after the window."""
+    currency: Optional[str] = None
+    """The asset's currency: the start of the conversion `fx_available` speaks of; None when the asset has none."""
+    fx_first_rate_date: Optional[date] = None
+    """When `fx_available` is False: the date of the earliest rate stored for the pair, either way round; None when no rate is stored at all."""
 
 
 def _days(later: date, earlier: date) -> int:
@@ -266,10 +271,13 @@ async def load_price_window_facts(
 
     currencies = dict((await session.execute(select(Asset.id, Asset.currency).where(Asset.id.in_(ids)))).all())
     fx_ok: dict[str, bool] = {}
+    fx_first_rate: dict[str, Optional[date]] = {}
     for currency in sorted({code for code in currencies.values() if code and code != target_currency}):
         probes = [(Currency(code=currency, amount=1), target_currency, window_start), (Currency(code=currency, amount=1), target_currency, window_end)]
         results, _errors = await convert_bulk(session, probes, raise_on_error=False)
         fx_ok[currency] = all(result is not None for result in results)
+        if not fx_ok[currency]:
+            fx_first_rate[currency] = await _first_rate_date(session, currency, target_currency)
 
     facts: dict[int, PriceWindowFacts] = {}
     for asset_id in ids:
@@ -284,5 +292,32 @@ async def load_price_window_facts(
             first_quote_in_window=first_in,
             first_quote_ever=first_ever,
             last_quote_ever=last_ever,
+            currency=currency,
+            fx_first_rate_date=fx_first_rate.get(currency) if currency else None,
         )
     return facts
+
+
+async def first_fx_rate_dates(session: AsyncSession, *, currencies: Iterable[str], target_currency: str) -> dict[str, Optional[date]]:
+    """The earliest usable stored rate of each currency's pair with ``target_currency`` (RN-16b: a holding's first useful
+    day for the simulation is the later of its first price and its first rate). None when none is stored.
+
+    The same rows the series preparation converts with (RN-16c, the consultant): the direct pair, whichever way round it
+    is stored, and only its usable rates (``usable_fx_rate_bounds``, as ``unit_rate_steps`` reads them). A chain route's
+    sync stores its rates as that direct pair too (``fx/sync.py``, ``_storable_chain_rates``), so a currency reached
+    through a third one has the same rows from the day the chain was computed: this date is the first day the
+    preparation can convert."""
+    smallest_rate, first_refused_rate = usable_fx_rate_bounds()
+    first: dict[str, Optional[date]] = {}
+    for currency in sorted(set(currencies)):
+        if currency == target_currency:
+            continue
+        base, quote = sorted((currency, target_currency))
+        first[currency] = (await session.execute(select(func.min(FxRate.date)).where(FxRate.base == base, FxRate.quote == quote, FxRate.rate >= smallest_rate, FxRate.rate < first_refused_rate))).scalar_one_or_none()
+    return first
+
+
+async def _first_rate_date(session: AsyncSession, currency: str, target_currency: str) -> Optional[date]:
+    """The date of the earliest rate stored for the pair of ``currency`` and ``target_currency``, whichever way round it is stored; None when none is."""
+    base, quote = sorted((currency, target_currency))
+    return (await session.execute(select(func.min(FxRate.date)).where(FxRate.base == base, FxRate.quote == quote))).scalar_one_or_none()

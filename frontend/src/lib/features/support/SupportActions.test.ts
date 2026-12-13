@@ -101,3 +101,42 @@ describe('SupportActions — callbacks', () => {
         expect(onCoffeeClick).not.toHaveBeenCalled();
     });
 });
+
+/**
+ * 85 BTN-8a: the round share buttons keep the platform's colours (a hand-written button in the gate's EXCEPTIONS) and take
+ * the standard behaviour: a resting mouse shows their name, the same `aria-label` names them, a click shares.
+ */
+describe('SupportActions — the share buttons name themselves (85 BTN-8a)', () => {
+    it('a rest on a share button shows its name; its name is its aria-label', async () => {
+        mount();
+        const platform = SOCIAL_SHARE_ORDER[0];
+        const button = screen.getByTestId(`support-share-${platform}`);
+        const name = button.getAttribute('aria-label') ?? '';
+        expect(name, 'barrier: named after the platform').toContain(SOCIAL_SHARE_CONFIG[platform].label);
+        expect(button).toHaveAccessibleName(name);
+        const enter = new MouseEvent('pointerenter', {bubbles: false});
+        Object.defineProperty(enter, 'pointerType', {value: 'mouse'});
+        button.dispatchEvent(enter);
+        expect((await screen.findByTestId('tooltip-content', {}, {timeout: 3_000})).textContent).toContain(name);
+    });
+
+    it('a long press names it and does not share; a tap shares', async () => {
+        const {onShare} = mount();
+        const platform = SOCIAL_SHARE_ORDER[0];
+        const button = screen.getByTestId(`support-share-${platform}`);
+        const touch = (type: string) => {
+            const event = new MouseEvent(type, {bubbles: true, cancelable: true, clientX: 10, clientY: 10});
+            Object.defineProperty(event, 'pointerType', {value: 'touch'});
+            button.dispatchEvent(event);
+        };
+        touch('pointerdown');
+        expect(await screen.findByTestId('tooltip-content', {}, {timeout: 3_000})).toBeInTheDocument();
+        touch('pointerup');
+        await fireEvent.click(button);
+        expect(onShare, 'the release after a long press does not share').not.toHaveBeenCalled();
+        touch('pointerdown');
+        touch('pointerup');
+        await fireEvent.click(button);
+        expect(onShare).toHaveBeenCalledExactlyOnceWith(platform);
+    });
+});

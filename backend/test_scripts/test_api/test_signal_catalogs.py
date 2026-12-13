@@ -9,10 +9,9 @@ import uuid
 import httpx
 import pytest
 
-from backend.app.api.v1.assets.prices import list_asset_signal_catalog
-from backend.app.api.v1.fx.currencies import list_fx_signal_catalog
+from backend.app.api.v1.signals.catalog import list_asset_signal_catalog, list_fx_signal_catalog
 from backend.app.config import get_settings
-from backend.app.schemas.signals import SignalCatalogResponse
+from backend.app.schemas.signals.result import SignalCatalogResponse
 from backend.test_scripts.test_server_helper import _TestingServerManager
 
 settings = get_settings()
@@ -39,6 +38,8 @@ ASSET_CODES = {
     "MFI",
     "RISK_DRAWDOWN",
     "RISK_ROLLING_BETA",
+    "RISK_ROLLING_DOWNSIDE_DEVIATION",
+    "RISK_ROLLING_OMEGA",
     "RISK_ROLLING_SHARPE",
     "RISK_ROLLING_VOLATILITY",
     # Developer's decision 29 (CP-10a): ONE Rolling Return, measured in calendar days. The
@@ -65,7 +66,7 @@ FX_CODES = {
 async def create_user_and_login(
     client: httpx.AsyncClient,
 ) -> None:
-    username = f"signal_catalog_{int(time.time() * 1000)}_" f"{uuid.uuid4().hex[:6]}"
+    username = f"signal_catalog_{int(time.time() * 1000)}_{uuid.uuid4().hex[:6]}"
     password = "TestPass123!"
     register = await client.post(
         f"{API_BASE}/auth/register",
@@ -232,5 +233,5 @@ async def test_catalog_handlers_have_no_db_or_history_dependency():
 
     asset = await list_asset_signal_catalog(_current_user=object())
     fx = await list_fx_signal_catalog(_current_user=object())
-    assert len(asset.items) == 22
+    assert len(asset.items) == 24  # RN-22: the rolling semi-deviation and the rolling Omega
     assert len(fx.items) == 10  # Z-29fx: the calendar rolling return joined the FX catalog

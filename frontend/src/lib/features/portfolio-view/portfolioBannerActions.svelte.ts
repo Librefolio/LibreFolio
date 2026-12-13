@@ -7,7 +7,8 @@
  * state lives here and both call `openFxPairModal`. `syncLoading` is what the view's `aria-busy` reads.
  *
  * Everything the actions need from the view comes in as a getter or a callback (`PortfolioBannerInputs`): the view stays the
- * owner of the report and of the counter that makes the open panels ask again.
+ * owner of the report and of the counter that makes the open panels ask again. The lots panel's banner (project 69, L4)
+ * builds its own instance on its own answer: its issues, its reload, `origin: 'lots-banner'`.
  */
 import {goto} from '$app/navigation';
 import {zodiosApi} from '$lib/api';
@@ -17,8 +18,9 @@ import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
 import {invalidate} from '$lib/stores/portfolio/portfolioStore.svelte';
 import {invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
 import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
-import {buildAssetSyncToast, buildFxSyncToast} from '$lib/utils/sync/syncToastHelpers';
+import {buildAssetSyncToast, buildFxSyncToast, historyStartsSummary} from '$lib/utils/sync/syncToastHelpers';
 import {buildMissingFxRatesSyncRequest} from '$lib/utils/sync/syncRange';
+import {asFxSyncBusy, fxSyncBusyText, guardedFxSync} from '$lib/features/fx/fxSyncGuard.svelte';
 import {fxPairHtml} from '$lib/utils/providerHelpers';
 import {extractErrorMessage} from '$lib/utils/trySave';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
@@ -41,6 +43,8 @@ export interface PortfolioBannerInputs {
     /** New rates or prices: the open lots and risk panels ask again too, as after «Aggiorna». */
     onDataChanged: () => void;
     translate: (key: string, options?: Record<string, unknown>) => string;
+    /** Who raised the sync, in the `fx.rates.synced` event: `dashboard-banner` (the default) or `lots-banner`. */
+    origin?: string;
 }
 
 export class PortfolioBannerActions {
@@ -84,9 +88,11 @@ export class PortfolioBannerActions {
             let response: FxSyncResponse | undefined;
             let transportError: string | undefined;
             try {
-                response = await zodiosApi.sync_rates_api_v1_fx_currencies_sync_post(request, {timeout: FX_SYNC_TIMEOUT_MS});
+                response = await guardedFxSync(request.pairs, () => zodiosApi.sync_rates_api_v1_fx_currencies_sync_post(request, {timeout: FX_SYNC_TIMEOUT_MS}));
             } catch (error) {
-                transportError = extractErrorMessage(error, t('prices.sync.failedDefault'));
+                // One sync per pair at a time (81 U35): a pair already syncing is said as that, not as a failure of the sync.
+                const busy = asFxSyncBusy(error);
+                transportError = busy ? fxSyncBusyText(t, busy) : extractErrorMessage(error, t('prices.sync.failedDefault'));
             }
             if (!current()) return;
             const {requestedResults, operationErrors, outcome, variant: outcomeVariant} = classifyFxSyncOutcome(request.pairs, response, transportError);
@@ -137,7 +143,7 @@ export class PortfolioBannerActions {
             }
             notify({
                 name: 'fx.rates.synced',
-                detail: {origin: 'dashboard-banner', pairs: request.pairs, start: request.start, end: request.end, outcome, stillMissing, stillStale: stillStale.length > 0},
+                detail: {origin: inputs.origin ?? 'dashboard-banner', pairs: request.pairs, start: request.start, end: request.end, outcome, stillMissing, stillStale: stillStale.length > 0},
                 toast: {variant, message},
             });
         } finally {
@@ -178,11 +184,16 @@ export class PortfolioBannerActions {
                 assetIds.map((asset_id) => ({asset_id, date_range: {start: 'resume', end: inputs.periodEnd()}})),
                 {timeout: 120 * 1000},
             );
-            for (const result of ((response as any)?.results ?? []) as any[]) {
+            const results = ((response as any)?.results ?? []) as any[];
+            // Many assets: their first-day lines become one (project 76, P2b), not one long line in each toast
+            const many = results.length > 1;
+            for (const result of results) {
                 const name = assetNames[assetIds.indexOf(result?.asset_id)] ?? `#${result?.asset_id}`;
-                const toast = buildAssetSyncToast(result, escapeHtml(name), inputs.translate);
+                const toast = buildAssetSyncToast(result, escapeHtml(name), inputs.translate, {historyNote: !many});
                 toasts[toast.variant](toast.message);
             }
+            const summary = many ? historyStartsSummary(results, inputs.translate) : '';
+            if (summary) toasts.info(summary);
             invalidate();
             // The open lots and risk panels ask again too, as after «Aggiorna»: new prices change their figures.
             inputs.onDataChanged();

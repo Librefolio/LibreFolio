@@ -1,0 +1,120 @@
+# 📦 Crear una copia de seguridad {: #create-an-archive }
+
+**Dónde: terminal del servidor, carpeta de LibreFolio** (Docker: [dentro del contenedor](docker.md#backup-docker)).
+
+```bash
+# Keep an archive in its own folder of <data dir>/backups/, and print its SHA-256
+pipenv run ./dev.py backup create
+
+# Copy it into another folder instead, which must already exist
+pipenv run ./dev.py backup create -o /mnt/nas/librefolio/
+
+# Or give the archive a name of your own
+pipenv run ./dev.py backup create -o /mnt/nas/librefolio/before-update.zip
+
+# A secure archive (.lfbk): the password is asked twice
+pipenv run ./dev.py backup create --encrypt -o /mnt/nas/librefolio/
+```
+
+Resultado: el archivo zip, en el lugar elegido con las opciones de abajo, y su suma de comprobación impresa.
+
+---
+
+## ⚙️ Opciones {: #create-options }
+
+### `-o`, `--output PATH` {: #create-output }
+
+**La copia de seguridad se copia allí**, y no se queda nada en `backups/`. Una carpeta existente recibe la copia con su nombre predeterminado; cualquier otra ruta, incluso con una `/` final, es el archivo de la copia, que no debe existir y nunca se renombra.
+
+**Predeterminado**: **la copia se queda en el servidor**, en una carpeta propia dentro de `backups/`: `backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip` (momento, origen `cli`, código corto). No se copia ni se mueve nada. Aparece en **Configuración › Administración › Copia de seguridad** y en la limpieza automática: [Copias de seguridad conservadas en el servidor](../backup_restore/kept.md#kept-backups).
+
+La ruta se comprueba antes de que empiece la copia: el comando debe poder escribir allí.
+
+```mermaid
+flowchart LR
+    B["Construida en<br/>backups/.jobs/"] --> O{"¿Se indicó -o?"}
+    O -- no --> K["Conservada en su carpeta<br/>de backups/"]
+    O -- sí --> M{"¿-o la recibe?"}
+    M -- sí --> X["Movida allí"]
+    M -- no --> L["Archivo suelto<br/>en backups/, exit 1"]
+    L -. backups/ refuses too .-> J["Se queda en .jobs/:<br/>muévela en menos de una hora"]
+```
+
+Cada copia se construye primero dentro de `backups/`, diga lo que diga `-o`: por eso `backups/` debe ser una carpeta real con espacio, incluso cuando la copia va a otro disco.
+
+### `--encrypt` {: #create-encrypt }
+
+Un [archivo seguro](secure.md#backup-secure) `.lfbk`, con la contraseña pedida dos veces en el terminal.
+
+**Predeterminado**: desactivado, un archivo zip.
+
+### `--password-file FILE`, `--password-stdin` {: #create-password }
+
+Un archivo seguro con la contraseña de un archivo o de la entrada estándar, sin `--encrypt`.
+
+**Predeterminado**: desactivado. De dónde puede venir la contraseña: [Un archivo seguro](secure.md#secure-password).
+
+### `--recipient age1…`, `--sealed` {: #create-sealed }
+
+Un [archivo sellado](sealed.md#backup-sealed) `.tar`, sin contraseña que dar.
+
+**Predeterminado**: desactivado.
+
+---
+
+## 💡 Conviene saber {: #create-good-to-know }
+
+- ✅ Termina con `✅ Backup written: <path>`, el tamaño, el tiempo empleado y `SHA-256: <checksum>`: compara esa suma de comprobación con la del archivo una vez que esté en otro disco. Código de salida `0` cuando la copia está donde la pediste, advertencias incluidas; `1` en caso contrario.
+- 🟢 El servidor sigue funcionando, y escribiendo: la base de datos se copia con `VACUUM INTO` de SQLite, una instantánea consistente, y luego la copia pasa la comprobación de integridad y la de claves externas.
+- 🏷️ El nombre es el momento en que empieza la copia, en UTC: `librefolio-backup-20261015-121500.zip` (`.lfbk` para un archivo seguro). Un nombre que ya existe en una carpeta de `--output` pasa a `…-2.zip`, luego `-3`: una copia nunca reemplaza a un archivo.
+- 🚦 Una copia a la vez: si hay otra en curso, el comando se detiene y te pide que lo intentes de nuevo más tarde.
+- 🔒 Sin contraseña, la copia no se cifra: se escribe con `0600`, solo para su propietario. Consérvala, junto con cada copia, tan privada como el directorio de datos. El comando te lo recuerda: `🔒 The archive holds every user's data: keep it private.`
+
+??? info "💽 Espacio, y un `-o` que falla"
+
+    - **Espacio**: se comprueba antes de escribir, en `backups/` del directorio de datos, incluso con `-o`: aproximadamente el doble de la base de datos, más los archivos, más un pequeño margen. Si es insuficiente, o un disco o una cuota se llena durante la copia → `❌ Backup failed (backup_no_space): not enough free space`.
+    - Con `-o` en otro disco, el espacio allí se comprueba una vez construida la copia y conocido su tamaño. Las carpetas que faltan de `-o` se crean solo al mover, así que una copia fallida no deja una carpeta vacía.
+    - **Un `-o` que no puede recibir la copia terminada**: apareció mientras tanto un archivo con ese nombre, carpetas que no se pueden crear, el otro disco lleno, un error de escritura. La copia se queda en `backups/` como un archivo suelto, fuera de la lista de copias conservadas y nunca la elimina la limpieza automática. Código de salida `1`.
+    - Un movimiento que falla a mitad no deja ningún archivo parcial.
+    - **`backups/` debe ser una carpeta real**, nunca un enlace a un NAS u otro disco: cada copia se construye allí, incluso con `-o`. Un enlace, o un archivo, en su lugar → `❌ <data dir>/backups is not a plain folder (a link, or a file): …`.
+    - Un archivo seguro termina con `🔐 Encrypted with your password: only that password opens it, and LibreFolio cannot recover a lost one.`
+
+??? note "⚠️ Advertencias y errores — qué significan los mensajes"
+
+    **Advertencias**: la copia de seguridad se escribe de todos modos.
+
+    - `The database failed its integrity check` o `The database has foreign-key violations`: la base de datos está en la copia de seguridad tal cual; `backup inspect` muestra el resultado de la comprobación.
+    - `Left out (<n>): links, special files, files or folders that could not be read, or files removed during the backup`, luego las entradas, como máximo 50: no están en la copia de seguridad. Nunca se siguen los enlaces, incluso cuando una carpeta entera como `custom-uploads/` es un enlace a otro disco.
+    - `The instance key cannot be used: the secure backup was made without it, so saved provider keys must be entered again after a restore`: un [archivo seguro](secure.md#backup-secure) sin la clave.
+
+    **No donde lo pediste**: la copia de seguridad se escribe, código de salida `1`.
+
+    - `⚠️ <reason>: the archive was written to <path> instead`, luego las líneas habituales: `-o` no pudo recibir la copia de seguridad, que está en `backups/` como un archivo suelto, fuera de la lista de copias conservadas. Muévela donde quieras.
+    - `❌ <reason>: the archive stays in <path>. Move it within the hour: the next backup after that removes it.`: `backups/` tampoco pudo recibirla. Está en la carpeta de trabajo, dentro de `backups/.jobs/`, que la primera copia o el primer inicio de LibreFolio después de esa hora elimina: muévela antes de entonces.
+
+    **Errores**: no se escribe ninguna copia de seguridad, código de salida `1`.
+
+    - `❌ No data directory at <path>` o `❌ No database at <path>: nothing to back up`: el comando usa el [directorio de datos](../filesystem.md) con el que está configurado LibreFolio; comprueba `LIBREFOLIO_DATA_DIR`.
+    - `❌ <path> already exists: choose another name or folder`, `❌ <path> is not a folder: choose another path` (un archivo ocupa el lugar donde la ruta necesita una carpeta) o `❌ cannot write into <folder>: choose another folder, or run the command as a user who can`: `-o` no puede recibir la copia de seguridad. La copia no ha empezado.
+    - `❌ <data dir>/backups is not a plain folder (a link, or a file): …`: vuelve a convertir `backups/` en una carpeta real. `❌ The backup could not run in <data dir>/backups: <reason>`: la carpeta de trabajo no se puede preparar allí, por ejemplo porque el directorio de datos no es escribible.
+    - `❌ Backup failed (backup_no_space): not enough free space`: no hay espacio suficiente al empezar, o un disco o una cuota se llenó durante la copia, incluso a mitad de un archivo. Libera espacio en el disco del directorio de datos.
+    - `❌ Backup failed (backup_failed): the cause is in the log above`: cualquier otro error, por ejemplo un error de lectura a mitad de un archivo que se está copiando en la copia.
+    - Parte de un archivo no se puede sacar de un zip, así que se detiene toda la copia; un archivo que falla antes de la copia se deja fuera con la advertencia de arriba.
+
+## 🗃️ Dónde se guardan las copias de seguridad {: #backup-kept }
+
+El comando y la aplicación dejan las copias terminadas en `backups/`, una carpeta para cada una: `librefolio-backup-<date>-<time>-<origin>-<id>`, origen `cli` para el comando y `ui` para la aplicación.
+
+`backups/.jobs/` contiene una copia en curso, una que falló y la de un panel de alojamiento hasta que el panel la elimina, como máximo una hora después de su final.
+
+| Qué hacer con ellas | Dónde |
+| --- | --- |
+| Listarlas, descargarlas y eliminarlas | **Configuración › Administración › Copia de seguridad**, o **Archivos › Copias de seguridad** (solo administradores): [Copias de seguridad conservadas en el servidor](../backup_restore/kept.md#kept-backups) |
+| Eliminar las más antiguas por sí solas, nunca la más reciente: tamaño total y antigüedad máxima, ambos opcionales | [Limpieza automática](../backup_restore/kept.md#backup-cleanup). El comando las aplica después de cada copia, como hace la aplicación |
+| Comprobar o restaurar una copia de seguridad conservada desde la línea de comandos | `backup inspect` o `backup restore`, con la ruta impresa por `backup create` |
+
+💽 Una copia en el disco de tus datos no es una copia de seguridad real: copia esa copia de seguridad a otro disco o usa `--output`.
+
+??? info "Datos de una versión anterior"
+
+    Una carpeta cuyo origen es `panel` contiene la copia de un panel de alojamiento conservada por una versión anterior: la lista la muestra como **Panel de alojamiento** ([En el disco](../backup_restore/kept.md#on-disk)).

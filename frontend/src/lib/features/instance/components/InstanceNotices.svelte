@@ -5,8 +5,9 @@
   role, written whole in `NOTICE_CLASSES` and `ICON_CLASSES`, so the colour gates see every class.
 -->
 <script lang="ts">
-    import {AlertCircle, AlertTriangle, Info, X} from 'lucide-svelte';
+    import {AlertCircle, AlertTriangle, Info} from 'lucide-svelte';
     import {_} from '$lib/i18n';
+    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import {instanceNotices, type InstanceNoticeSeverity} from '../instanceNotices.svelte';
 
     const NOTICE_CLASSES: Record<InstanceNoticeSeverity, string> = {
@@ -21,12 +22,6 @@
         danger: 'mt-0.5 h-4 w-4 shrink-0 text-lf-danger',
     };
 
-    /** The dismiss button's hover, a step down the family (designer, round 3: no opacity on it). */
-    const DISMISS_CLASSES: Record<InstanceNoticeSeverity, string> = {
-        info: 'hover:bg-lf-info-line',
-        warning: 'hover:bg-lf-warning-line',
-        danger: 'hover:bg-lf-danger-line',
-    };
     const ICONS = {info: Info, warning: AlertTriangle, danger: AlertCircle};
 </script>
 
@@ -43,15 +38,8 @@
                     {/if}
                 </p>
                 {#if notice.dismissible}
-                    <button
-                        type="button"
-                        class="shrink-0 rounded p-0.5 {DISMISS_CLASSES[notice.severity]} focus-visible:outline focus-visible:outline-2 focus-visible:outline-lf-focus"
-                        aria-label={$_('common.close')}
-                        data-testid="instance-notice-dismiss"
-                        onclick={() => instanceNotices.dismiss(notice.id)}
-                    >
-                        <X class="h-4 w-4" aria-hidden="true" />
-                    </button>
+                    <!-- The ✕ on the notice's tint: the fill's text, the hover a step down the family (BUTTON_TONES.tint). -->
+                    <CloseButton size="xs" tint={notice.severity} onclick={() => instanceNotices.dismiss(notice.id)} data-testid="instance-notice-dismiss" />
                 {/if}
             </div>
         {/each}

@@ -14,27 +14,12 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from backend.app.config import DEFAULT_TEST_DATA_DIR
 from backend.app.schemas.common import DateRangeModel
-from backend.app.schemas.signals import (
-    SignalAggregationProfile,
-    SignalAiExportTemporalRule,
-    SignalAxisRole,
-    SignalAxisSpec,
-    SignalCategory,
-    SignalComputation,
-    SignalDomain,
-    SignalExecutionContext,
-    SignalInputRequirements,
-    SignalLineSeries,
-    SignalOutputSpec,
-    SignalPriceField,
-    SignalSeriesKind,
-    SignalTemporalClass,
-    SignalUnit,
-    SignalValuePoint,
-    SignalWarmupRequirement,
-)
-from backend.app.services import provider_registry as registry_module
-from backend.app.services.provider_registry import DuplicatePluginCodeError, PluginDiscoveryError, register_plugin
+from backend.app.schemas.signals.inputs import SignalExecutionContext, SignalInputRequirements, SignalWarmupRequirement
+from backend.app.schemas.signals.outputs import SignalAxisSpec, SignalLineSeries, SignalOutputSpec, SignalValuePoint
+from backend.app.schemas.signals.result import SignalAiExportTemporalRule, SignalComputation
+from backend.app.schemas.signals.vocabulary import SignalAggregationProfile, SignalAxisRole, SignalCategory, SignalDomain, SignalPriceField, SignalSeriesKind, SignalTemporalClass, SignalUnit
+from backend.app.services.platform import provider_registry as registry_module
+from backend.app.services.platform.provider_registry import DuplicatePluginCodeError, PluginDiscoveryError, register_plugin
 from backend.app.services.signals.base import SignalPlugin
 from backend.app.services.signals.registry import SignalPluginRegistry
 
@@ -45,7 +30,8 @@ from backend.app.services.signals.registry import SignalPluginRegistry
 CALENDAR_SIGNAL_CODE = "ASSET_CALENDAR_ROLLING_RETURN"
 REMOVED_SIGNAL_CODE = "RISK_ROLLING_RETURN"
 CALENDAR_REPRESENTATIVE_WINDOWS = (1, 7, 14, 30, 60, 90, 365, 1095)
-PUBLIC_SIGNAL_COUNT = 22
+# RN-22 added the rolling semi-deviation and the rolling Omega.
+PUBLIC_SIGNAL_COUNT = 24
 
 
 class DemoParams(BaseModel):
@@ -685,8 +671,8 @@ def test_catalog_visibility_partitions_the_registry_and_nothing_is_hidden_any_mo
     exactly the visible half of the registered plugins. Since decision 29 the
     hidden half is empty: the calendar plugin, the one hidden executable, is
     public, and the observation-count rolling return it replaces is no longer
-    registered — one plugin out, one in, so the 22-entry public overlay count
-    holds and the registry shrinks to it."""
+    registered — one plugin out, one in, so the public overlay count held
+    and the registry shrank to it (24 entries since RN-22's two risk signals)."""
     registered_codes = set(SignalPluginRegistry.list_plugin_codes())
     catalog_codes = {definition.signal_code for definition in SignalPluginRegistry.list_definitions()}
     visible_codes = {code for code in registered_codes if SignalPluginRegistry.get_plugin(code).catalog_visible}

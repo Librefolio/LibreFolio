@@ -36,20 +36,21 @@
  *  - The lab's «+» comes in as a raw snippet (`createRawSnippet`), and the bound value as accessors
  *    over a `reactiveBox`, for the reasons `TreeSelect.test.ts` gives.
  */
-import {beforeAll, describe, expect, expectTypeOf, it, vi} from 'vitest';
+import {afterEach, beforeAll, beforeEach, describe, expect, expectTypeOf, it, vi} from 'vitest';
 import {createRawSnippet} from 'svelte';
 import {existsSync, readdirSync, readFileSync} from 'node:fs';
 import {dirname, join, relative, resolve, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-import {fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
+import {longPress, touch} from '$test/longPress';
 import {reactiveBox} from '$test/runes.svelte';
 import type {EligibilityView} from '$lib/features/risk/eligibility';
 import type {AssetInfo} from '$lib/stores/reference/assetStore';
 import {OVERFLOW_MARQUEE_SELECTOR} from '$lib/actions/scrollOnOverflow';
 import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
 import AssetPickerPanel from './AssetPickerPanel.svelte';
-import {applyFilters, assetSearchText, assetSelectOrder, dropdownPlacement, foldForSearch, pickerRows, toggleVisibleRows, visibleRowsAllChecked, type PickerAsset, type PickerSection, type PickerVerdict, type SelectionFilters} from './assetPicker';
+import {applyFilters, assetSearchText, assetSelectOrder, dropdownPlacement, foldForSearch, pickerRows, READABLE_PANEL_WIDTH, toggleVisibleRows, visibleRowsAllChecked, type PickerAsset, type PickerSection, type PickerVerdict, type SelectionFilters} from './assetPicker';
 import {filterOptions} from './optionFilter';
 
 /**
@@ -416,6 +417,70 @@ describe('dropdownPlacement', () => {
             }
         }
     });
+
+    describe('with a readable width (testlist 03/12: a narrow trigger on a wide screen left the name four letters)', () => {
+        const READABLE = {...AUTO, readableWidth: READABLE_PANEL_WIDTH} as const;
+
+        it('pins the readable width at 32rem', () => {
+            expect(READABLE_PANEL_WIDTH).toBe(512);
+        });
+
+        it('opens a narrow trigger at the readable width on a desktop, a wide one at its own width', () => {
+            expect(dropdownPlacement(at(100, 40, 200), DESKTOP, READABLE).width).toBe(512);
+            expect(dropdownPlacement(at(100, 40, 600), DESKTOP, READABLE).width).toBe(600);
+        });
+
+        it('keeps a trigger at the readable width exactly that wide', () => {
+            expect(dropdownPlacement(at(100, 40, 512), DESKTOP, READABLE).width).toBe(512);
+        });
+
+        it('takes minWidth when it is the larger floor', () => {
+            expect(dropdownPlacement(at(100, 40, 200), DESKTOP, {position: 'auto', minWidth: 700, readableWidth: READABLE_PANEL_WIDTH}).width).toBe(700);
+        });
+
+        it('slides a widened panel back inside a 1280 viewport when its trigger sits near the right edge', () => {
+            // 1150 + 512 would cross 1280: pulled back to 1280 - 512 - 8.
+            const placement = dropdownPlacement(at(100, 1150, 120), DESKTOP, READABLE);
+            expect(placement).toMatchObject({width: 512, left: 760});
+            expect(placement.left).toBeGreaterThanOrEqual(8);
+            expect(placement.left + placement.width).toBeLessThanOrEqual(1272);
+        });
+
+        it('changes nothing on a phone: the same placement as without the option', () => {
+            const phone = {width: 375, height: 667};
+            expect(dropdownPlacement(at(100, 200, 120), phone, READABLE)).toMatchObject({width: 280, left: 87});
+            expect(dropdownPlacement(at(100, 200, 120), phone, READABLE)).toEqual(dropdownPlacement(at(100, 200, 120), phone, AUTO));
+        });
+
+        it('starts at 640 px of viewport: 639 is unchanged, 640 widened', () => {
+            const narrowDesk = {width: 639, height: 800};
+            const smBreakpoint = {width: 640, height: 800};
+            expect(dropdownPlacement(at(100, 40, 200), narrowDesk, READABLE)).toEqual(dropdownPlacement(at(100, 40, 200), narrowDesk, AUTO));
+            expect(dropdownPlacement(at(100, 40, 200), narrowDesk, READABLE).width).toBe(280);
+            expect(dropdownPlacement(at(100, 40, 200), smBreakpoint, READABLE).width).toBe(512);
+        });
+
+        it('is still clamped to the viewport less 16 px when the readable width does not fit', () => {
+            // 640 - 16 = 624: a 700 px floor cannot be met, the cap wins, and the panel starts 8 px in.
+            const placement = dropdownPlacement(at(100, 40, 200), {width: 640, height: 800}, {position: 'auto', minWidth: 280, readableWidth: 700});
+            expect(placement).toMatchObject({width: 624, left: 8});
+        });
+
+        it('keeps 8 px from both edges on any screen', () => {
+            for (const viewportWidth of [250, 320, 375, 639, 640, 768, 1280, 1920]) {
+                for (const left of [-50, 0, 8, 100, 300, 1000, 1800]) {
+                    for (const width of [100, 280, 400, 600]) {
+                        const placement = dropdownPlacement(at(100, left, width), {width: viewportWidth, height: 800}, READABLE);
+                        const where = `viewport ${viewportWidth}, trigger at ${left}, ${width} wide`;
+                        expect(placement.left, where).toBeGreaterThanOrEqual(8);
+                        expect(placement.left + placement.width, where).toBeLessThanOrEqual(viewportWidth - 8);
+                        if (viewportWidth >= 640) expect(placement.width, where).toBe(Math.min(Math.max(width, READABLE_PANEL_WIDTH), viewportWidth - 16));
+                        else expect(placement, where).toEqual(dropdownPlacement(at(100, left, width), {width: viewportWidth, height: 800}, AUTO));
+                    }
+                }
+            }
+        });
+    });
 });
 
 /**
@@ -450,10 +515,10 @@ async function openFilterMenu(scope: HTMLElement, prefix: string, kind: FilterKi
     return within(scope).getByTestId(menu);
 }
 
-/** A menu's options by value: what carries a pressed state. The menu's button, panel and "clear" share the prefix and carry none. */
+/** A menu's options by value: what carries a selected state (85 BTN: `role="option"` + `aria-selected`, where it was `aria-pressed`). The menu's button, panel and "clear" share the prefix and carry none. */
 function menuOptions(menu: HTMLElement, prefix: string, kind: FilterKind): Map<string, HTMLElement> {
     const stem = `${prefix}-filter-${kind}-`;
-    const options = [...menu.querySelectorAll<HTMLElement>(`[data-testid^="${stem}"][aria-pressed]`)];
+    const options = [...menu.querySelectorAll<HTMLElement>(`[data-testid^="${stem}"][aria-selected]`)];
     return new Map(options.map((option): [string, HTMLElement] => [(option.getAttribute('data-testid') ?? '').slice(stem.length), option]));
 }
 
@@ -472,9 +537,9 @@ function menuCounts(menu: HTMLElement, prefix: string, kind: FilterKind): Record
 async function toggleFilter(scope: HTMLElement, prefix: string, kind: FilterKind, value: string): Promise<void> {
     const menu = await openFilterMenu(scope, prefix, kind);
     const option = within(menu).getByTestId(`${prefix}-filter-${kind}-${value}`);
-    const wasOn = option.getAttribute('aria-pressed') === 'true';
+    const wasOn = option.getAttribute('aria-selected') === 'true';
     await fireEvent.click(option);
-    expect(option).toHaveAttribute('aria-pressed', wasOn ? 'false' : 'true');
+    expect(option).toHaveAttribute('aria-selected', wasOn ? 'false' : 'true');
 }
 
 // ─── mode="multi": the lab's «+» ─────────────────────────────────────────────────────────────
@@ -686,6 +751,40 @@ describe('AssetPickerPanel, mode="multi": the lab’s «+»', () => {
         expect(meridian).toHaveAttribute('aria-selected', 'true');
     });
 
+    // 85 BTN-0c, D16: the ⚠'s tooltip is only a hover (`insideControl`); its old wrapper stopped the click.
+    it('a click on the ⚠ itself checks the row, as a click on the row does', async () => {
+        mountMulti();
+        const panel = await openMulti();
+        const meridian = multiRow(panel, 16);
+        expect(meridian).not.toHaveAttribute('aria-selected', 'true');
+        await fireEvent.click(within(meridian).getByTestId(`${MULTI}-warning-16`));
+        expect(meridian).toHaveAttribute('aria-selected', 'true');
+        expect(checkedIds(panel)).toContain(16);
+    });
+
+    // 85 BTN-0c, D16: the ⚠ speaks to the mouse alone; the row gives its texts to the finger and to a screen reader.
+    it('a long press on a warning row shows its texts and checks nothing; a row with no warning stays an ordinary press', async () => {
+        mountMulti();
+        const panel = await openMulti();
+        const meridian = multiRow(panel, 16);
+        const text = await longPress(meridian);
+        for (const warning of WARN_TEXTS) expect(text).toContain(warning);
+        expect(meridian, 'the long press explains, it does not check').not.toHaveAttribute('aria-selected', 'true');
+        expect(meridian).toHaveAccessibleDescription(new RegExp(WARN_TEXTS.join('\\s')));
+        await fireEvent.keyDown(document, {key: 'Tab'});
+        meridian.focus();
+        await waitFor(() => expect(document.querySelector('[role="tooltip"]')?.textContent, 'Tab shows them').toContain(WARN_TEXTS[0]));
+        expect(meridian, 'its name is still the row alone').not.toHaveAccessibleName(new RegExp(WARN_TEXTS[0]));
+
+        const plain = multiRow(panel, 11);
+        expect(plain).not.toHaveAttribute('aria-describedby');
+        touch(plain, 'pointerdown');
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        touch(plain, 'pointerup');
+        await fireEvent.click(plain);
+        expect(plain, 'nothing to explain: the press is the row’s').toHaveAttribute('aria-selected', 'true');
+    });
+
     it('lists the ruled-out assets read-only, with their reasons, under the caller’s label', async () => {
         const {onadd} = mountMulti();
         const panel = await openMulti();
@@ -762,7 +861,7 @@ describe('AssetPickerPanel, mode="multi": the lab’s «+»', () => {
         expect(clear()).toBeNull();
         expect(listedIds(panel)).toEqual([14, 11, 16, 15, 13]);
         for (const kind of ['type', 'currency'] as const) {
-            for (const option of menuOptions(await openFilterMenu(panel, MULTI, kind), MULTI, kind).values()) expect(option).toHaveAttribute('aria-pressed', 'false');
+            for (const option of menuOptions(await openFilterMenu(panel, MULTI, kind), MULTI, kind).values()) expect(option).toHaveAttribute('aria-selected', 'false');
         }
     });
 
@@ -783,7 +882,7 @@ describe('AssetPickerPanel, mode="multi": the lab’s «+»', () => {
         expect(checkedIds(panel)).toEqual([]);
         expect(multiConfirm(panel)).toBeDisabled();
         expect(listedIds(panel), 'EUR is still on').toEqual([11, 16, 15]);
-        expect(menuOptions(await openFilterMenu(panel, MULTI, 'currency'), MULTI, 'currency').get('EUR')).toHaveAttribute('aria-pressed', 'true');
+        expect(menuOptions(await openFilterMenu(panel, MULTI, 'currency'), MULTI, 'currency').get('EUR')).toHaveAttribute('aria-selected', 'true');
         expect(within(panel).getByTestId(`${MULTI}-filters-clear`)).toBeInTheDocument();
     });
 
@@ -845,6 +944,19 @@ describe('AssetPickerPanel, mode="multi": the lab’s «+»', () => {
         await fireEvent.click(multiConfirm(panel));
         expect(onadd).toHaveBeenCalledExactlyOnceWith([14, 15]);
         expect(screen.queryByTestId(`${MULTI}-panel`)).toBeNull();
+    });
+
+    // 85 BTN-2c: Cancel is a standard Button with a test id of its own; it closes and adds nothing, the checks dropped.
+    it('Cancel closes the panel and adds nothing', async () => {
+        const {onadd} = mountMulti();
+        const panel = await openMulti();
+        await fireEvent.click(multiRow(panel, 13));
+        expect(multiConfirm(panel), 'barrier: something is checked').not.toBeDisabled();
+        const cancel = within(panel).getByTestId(`${MULTI}-cancel`);
+        expect(cancel.tagName).toBe('BUTTON');
+        await fireEvent.click(cancel);
+        expect(screen.queryByTestId(`${MULTI}-panel`)).toBeNull();
+        expect(onadd).not.toHaveBeenCalled();
     });
 
     it('confirms on Enter in the search, and does nothing on Enter with nothing checked', async () => {
@@ -950,6 +1062,8 @@ interface SingleMount {
     searchText?: (candidate: PickerAsset) => string;
     loading?: boolean;
     disabled?: boolean;
+    createLabel?: string;
+    onCreateNew?: () => void;
 }
 
 function mountSingle({value = null, ...options}: SingleMount = {}) {
@@ -1241,6 +1355,33 @@ describe('AssetPickerPanel, mode="single": SearchSelect’s drop-in', () => {
             expect(onchange).toHaveBeenCalledExactlyOnceWith(22);
         });
 
+        // 85 BTN-0c, D16: a click on the ⚠ is the option's click.
+        it('a click on the ⚠ itself chooses the option', async () => {
+            const {onchange} = mountSingle();
+            await openSingle();
+            await fireEvent.click(within(choice(22)).getByTestId(`${SINGLE}-warning-22`));
+            expect(onchange).toHaveBeenCalledExactlyOnceWith(22);
+        });
+
+        it('a long press on a warning option shows its texts and chooses nothing', async () => {
+            const {onchange} = mountSingle();
+            await openSingle();
+            expect(await longPress(choice(22))).toContain(WARN_TEXTS[0]);
+            expect(onchange).not.toHaveBeenCalled();
+            expect(choice(22)).toHaveAccessibleDescription(WARN_TEXTS[0]);
+        });
+
+        it('the arrows read the ⚠ too: the search points at the option they stand on', async () => {
+            mountSingle();
+            await openSingle();
+            const search = within(singleRoot()).getByTestId(`${SINGLE}-search`);
+            for (let step = 0; step < 10 && choice(22).dataset.highlighted !== 'true'; step++) await fireEvent.keyDown(search, {key: 'ArrowDown'});
+            expect(choice(22), 'barrier: the arrows reached the warned option').toHaveAttribute('data-highlighted', 'true');
+            expect(choice(22).id).not.toBe('');
+            expect(search).toHaveAttribute('aria-activedescendant', choice(22).id);
+            expect(document.getElementById(choice(22).id)).toHaveAccessibleDescription(WARN_TEXTS[0]);
+        });
+
         it('has no blocked section, and no blocked label, when nothing is ruled out', async () => {
             mountSingle({verdicts: new Map([[22, SINGLE_VERDICTS.get(22)!]])});
             await openSingle();
@@ -1528,6 +1669,92 @@ describe('AssetPickerPanel, mode="single": SearchSelect’s drop-in', () => {
             expect(textOf(marquee)).toBe('QRY · Quarry Resources');
             expect(marquee).toHaveAttribute('title', textOf(marquee));
         });
+    });
+});
+
+// ─── Single mode's optional create action (RN-12) ────────────────────────────────────────────
+
+// The transaction form keeps its «New asset» when its field moves onto the panel (the consultant, 17/11/2026: A1
+// replaces a picker, it removes no flow). The action is `AssetSelect`'s pair, `createLabel` with `onCreateNew`: without
+// both, nothing is drawn, so the benchmark picker, the lab and the signals' comparison asset stay as they are.
+describe('AssetPickerPanel, mode="single": the optional create action', () => {
+    const CREATE_LABEL = 'probe: create an asset';
+    const createAction = (): HTMLElement | null => within(singleRoot()).queryByTestId(`${SINGLE}-create-new`);
+
+    it('draws no action without the pair, nor with the label alone', async () => {
+        mountSingle();
+        await openSingle();
+        expect(createAction()).toBeNull();
+        cleanup();
+
+        mountSingle({createLabel: CREATE_LABEL});
+        await openSingle();
+        expect(createAction()).toBeNull();
+    });
+
+    it('with the pair, shows the label at the foot of the open list, and a press closes the list and asks once, choosing nothing', async () => {
+        const onCreateNew = vi.fn();
+        const {onchange, bound} = mountSingle({value: 21, createLabel: CREATE_LABEL, onCreateNew});
+        await openSingle();
+
+        const action = createAction();
+        expect(action).not.toBeNull();
+        expect(textOf(action!)).toBe(CREATE_LABEL);
+
+        await fireEvent.click(action!);
+
+        expect(onCreateNew).toHaveBeenCalledOnce();
+        expect(onchange).not.toHaveBeenCalled();
+        expect(bound.value).toBe(21);
+        expectSingleClosed();
+    });
+});
+
+// ─── Single mode: reopening right after a close, as SearchSelect (RN-12) ─────────────────────
+
+// The 200 ms guard exists for the ghost click that follows a tap; a mouse or keyboard close never blocks the next
+// opening (`SearchSelect.reopen.test.ts`, §16.4). The panel armed it on every close, so the transaction form, which
+// picks one asset after another, found the list shut. Time is the subject: the clock is frozen, and only the test moves it.
+describe('AssetPickerPanel, mode="single": reopening right after a close', () => {
+    const T0 = Date.UTC(2026, 10, 17, 8, 0, 0);
+
+    beforeEach(() => {
+        vi.useFakeTimers({toFake: ['Date']});
+        vi.setSystemTime(T0);
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    async function press(target: HTMLElement, device: 'mouse' | 'touch'): Promise<void> {
+        await fireEvent.pointerDown(target, {pointerType: device});
+        await fireEvent.click(target);
+    }
+
+    it('mouse: a click on the trigger at the very instant of a mouse choice opens the list again', async () => {
+        mountSingle();
+        await openSingle();
+        await press(choice(21), 'mouse');
+        expectSingleClosed();
+
+        await press(singleTrigger(), 'mouse');
+
+        expect(singleTrigger()).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('touch: the ghost click right after a tap choice is ignored, a tap after the window opens the list', async () => {
+        mountSingle();
+        await openSingle();
+        await press(choice(21), 'touch');
+        expectSingleClosed();
+
+        await fireEvent.click(singleTrigger());
+        expect(singleTrigger(), 'the ghost click at +0 ms').toHaveAttribute('aria-expanded', 'false');
+
+        vi.setSystemTime(T0 + 250);
+        await press(singleTrigger(), 'touch');
+        expect(singleTrigger()).toHaveAttribute('aria-expanded', 'true');
     });
 });
 

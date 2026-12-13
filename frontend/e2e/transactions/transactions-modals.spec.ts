@@ -1006,7 +1006,7 @@ test.describe('Transactions', () => {
             const totalButton = page.getByTestId('tx-form-entry-mode-amount');
             const unitPriceButton = page.getByTestId('tx-form-entry-mode-unit-price');
             await expect(selector).toBeVisible({timeout: 5_000});
-            await expect(totalButton).toHaveAttribute('aria-pressed', 'true');
+            await expect(totalButton).toHaveAttribute('aria-checked', 'true');
 
             // The same field, read two ways: one input, no second price field.
             const cashAmount = page.getByTestId('tx-form-cash-amount');
@@ -1019,10 +1019,10 @@ test.describe('Transactions', () => {
 
             // Switch to Unit price and type the number the way the locale writes it: 83,40 is a price, the total follows.
             await unitPriceButton.click();
-            await expect(unitPriceButton).toHaveAttribute('aria-pressed', 'true');
-            await expect(totalButton).toHaveAttribute('aria-pressed', 'false');
+            await expect(unitPriceButton).toHaveAttribute('aria-checked', 'true');
+            await expect(totalButton).toHaveAttribute('aria-checked', 'false');
             await fillCashAmount(page, '83,40');
-            await expect(unitPriceButton, 'typing the number does not change how it is read').toHaveAttribute('aria-pressed', 'true');
+            await expect(unitPriceButton, 'typing the number does not change how it is read').toHaveAttribute('aria-checked', 'true');
             const derived = page.getByTestId('tx-form-cash-derived');
             await expect(derived).toHaveAttribute('data-mode', 'total', {timeout: 3_000});
             await expect(derived).toHaveAttribute('data-value', '1000.8');
@@ -1030,14 +1030,14 @@ test.describe('Transactions', () => {
             // Back to Total: the text of the input is the same one, now it is the total, and the form shows the unit price (83.4 / 12).
             const written = await cashAmount.inputValue();
             await totalButton.click();
-            await expect(totalButton).toHaveAttribute('aria-pressed', 'true');
+            await expect(totalButton).toHaveAttribute('aria-checked', 'true');
             await expect(cashAmount).toHaveValue(written);
             await expect(derived).toHaveAttribute('data-mode', 'unit_price', {timeout: 3_000});
             await expect(derived).toHaveAttribute('data-value', '6.95');
 
             // Edit the total: 1000.9 / 12 is 83.408333333333 (12 decimals).
             await fillCashAmount(page, '1000.9');
-            await expect(totalButton).toHaveAttribute('aria-pressed', 'true');
+            await expect(totalButton).toHaveAttribute('aria-checked', 'true');
             await expect(derived).toHaveAttribute('data-mode', 'unit_price');
             await expect(derived).toHaveAttribute('data-value', '83.408333333333', {timeout: 3_000});
 
@@ -1056,7 +1056,7 @@ test.describe('Transactions', () => {
             await page.getByTestId('tx-form-quantity').fill('1000');
 
             await page.getByTestId('tx-form-entry-mode-unit-price').click();
-            await expect(page.getByTestId('tx-form-entry-mode-unit-price')).toHaveAttribute('aria-pressed', 'true');
+            await expect(page.getByTestId('tx-form-entry-mode-unit-price')).toHaveAttribute('aria-checked', 'true');
             await fillCashAmount(page, '98,5');
             const derived = page.getByTestId('tx-form-cash-derived');
             await expect(derived).toHaveAttribute('data-mode', 'total', {timeout: 3_000});
@@ -1064,7 +1064,7 @@ test.describe('Transactions', () => {
 
             // Read the other way: a total of 985.5 over 1000 units is 98.55 per 100.
             await page.getByTestId('tx-form-entry-mode-amount').click();
-            await expect(page.getByTestId('tx-form-entry-mode-amount')).toHaveAttribute('aria-pressed', 'true');
+            await expect(page.getByTestId('tx-form-entry-mode-amount')).toHaveAttribute('aria-checked', 'true');
             await fillCashAmount(page, '985.5');
             await expect(derived).toHaveAttribute('data-mode', 'unit_price');
             await expect(derived).toHaveAttribute('data-value', '98.55', {timeout: 3_000});

@@ -1,6 +1,6 @@
 ---
 name: design-system
-description: "Use this skill whenever you create or change any frontend UI (a component, a page, a dialog, a form, a badge, a chart), choose a colour, or touch the light or dark theme. It is the LibreFolio design system: the two themes «Stone and Sage» (light) and «Slate and Sage» (dark), every colour role and when to use it (both themes' values in palette.md), the shared colour folder frontend/src/lib/theme/, and the rules (roles only, no dark:, WCAG contrast, focus, tooltips, gain and loss, categories and asset type badges, toasts and banners and how serious a problem is, charts, how to get a new role). To convert legacy palette classes or touch the colour ratchet baseline, use theme-roles."
+description: "Use this skill whenever you create or change any frontend UI (a component, a page, a dialog, a form, a badge, a chart), choose a colour, or touch the light or dark theme. It is the LibreFolio design system: the two themes «Stone and Sage» (light) and «Slate and Sage» (dark), every colour role and when to use it (both themes' values in palette.md), the shared colour folder frontend/src/lib/theme/, and the rules (roles only, no dark:, WCAG contrast, focus, tooltips, gain and loss, categories and asset type badges, toasts and banners and how serious a problem is, the button variants and their roles, tables that scroll inside their card on a phone, charts, how to get a new role). To convert legacy palette classes or touch the colour ratchet baseline, use theme-roles."
 ---
 
 # LibreFolio design system: two themes, one palette, the rules
@@ -32,11 +32,11 @@ themes, and every later change of the designer, with no `dark:` at all.
   focus green, a step brighter in dark, for focus, links and selected controls; amber for warnings and the donation
   link; a violet for the AI functions; four state families with explicit tints.
 - **Where they come from:** the designer's round 2, 15/10/2026
-  ([`designer-feedback/2026-10-15-round2-palette/`](../../../../../LibreFolio_developer_journal/Release_2/Phase_1/10_colorSystem/designer-feedback/2026-10-15-round2-palette/README.md)),
+  ([`designer-feedback/2026-10-15-round2-palette/`](../../../../../LibreFolio_developer_journal/librefolio/Release_2/Phase_1/10_colorSystem/designer-feedback/2026-10-15-round2-palette/README.md)),
   approved whole by the developer (D-T17), with his later corrections (D-T18, D-T23–D-T26). The English names are the
   ones of the `CHANGELOG.md`; `tokens.css` keeps the Italian ones in its comments.
 - **Round 3, 17/10/2026**
-  ([`designer-feedback/2026-10-17-round3-grafici/decisioni.md`](../../../../../LibreFolio_developer_journal/Release_2/Phase_1/10_colorSystem/designer-feedback/2026-10-17-round3-grafici/decisioni.md)),
+  ([`designer-feedback/2026-10-17-round3-grafici/decisioni.md`](../../../../../LibreFolio_developer_journal/librefolio/Release_2/Phase_1/10_colorSystem/designer-feedback/2026-10-17-round3-grafici/decisioni.md)),
   approved by the developer with the designer: the colours of the categories (the charts, and the asset types'
   badges on the roles `--lf-cat-*`), the toasts as tints, the chips inside a banner, how serious a problem is; and
   her confirmation of the state values of round 2.
@@ -238,7 +238,7 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
   `text-lf-muted-on-inverse`. **Never `text-lf-danger` inside a tooltip:** on the inverted surface it fails.
 - The gate keeps each `--lf-X-on-inverse` equal to the other theme's `--lf-X`.
 - `src/lib/components/ui/feedback/Tooltip.svelte` draws the surface, the text and the raised shadow. HTML built for a
-  tooltip (`src/lib/utils/currency/fxConversionHelper.ts`, `src/lib/components/assets/providerProbe.ts`) uses the same
+  tooltip (`src/lib/features/fx/fxConversionHelper.ts`, `src/lib/features/assets/providerProbe.ts`) uses the same
   roles in its `style`, as `var(--lf-…-on-inverse)`.
 
 ### 7. Gain and loss are not success and error
@@ -312,6 +312,73 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
   `X-on-soft` at rest, never at `opacity-60`, with the focus ring of rule 8. A link inside a banner is `text-lf-link`,
   underlined.
 - **A notice with no box** (the BRIM notices, on the card) is measured on the card, never on a tint it does not draw.
+
+### 13. Buttons: one recipe, the variants and their roles
+
+- **Every button takes its look from `buttonClasses()`** (`src/lib/components/ui/button/buttonClasses.ts`), through
+  `Button` or directly where a component cannot reach. Its colours are literals of roles; a state's colours come from
+  `BUTTON_TONES` and `STATUS_TONES.bannerChip` of `lib/theme/toneClasses.ts`, imported, never copied. `class` on a
+  `Button` carries size and position only: a colour there is refused by the button gate, because the colour gate cannot
+  see a class passed as a property. The behaviour and the gate: `frontend.instructions.md`, «Buttons».
+- **The variants**, by what the button does:
+
+  | `variant` | Roles | When |
+  |---|---|---|
+  | `primary` | `bg-lf-action` `text-lf-on-action`, hover `bg-lf-action-hover` | the one main action of a dialog or a page |
+  | `secondary` (default) | `border-lf-input` `bg-lf-card` `text-lf-secondary`, hover `bg-lf-hover` `text-lf-primary` | every other action with a word |
+  | `ghost` | `text-lf-muted`, hover `bg-lf-hover` `text-lf-secondary` | a light action, an icon in a row; a muted one |
+  | `ghost-strong` | `text-lf-secondary`, hover `bg-lf-hover` `text-lf-primary` | a light action that reads as text (the header's controls) |
+  | `danger` | `text-lf-danger`, hover `bg-lf-danger-soft` `text-lf-danger-on-soft` | a destructive action in a light place: a delete icon, a «Reset all» |
+  | `danger-solid` | `bg-lf-danger-solid` `text-lf-on-danger-solid`, hover `bg-lf-danger-hover` | the confirmation of a destructive change (`ConfirmModal` with `danger`) |
+  | `warning` | `bg-lf-warning` `text-lf-on-status`, hover `bg-lf-warning-hover` | the confirmation of a warning (`ConfirmModal` with `warning`, «Discard and close») |
+  | `ai` | `bg-lf-ai` `text-lf-on-ai`, hover `bg-lf-ai/90` (the palette has no hover step of the accent) | an action of the AI accent (Q11): AI Export's «Prepare», «Copy anyway», «Copy the ready text». A choice inside the AI panel is a segment with `tone="ai"` (below) |
+  | `link`, `link-muted` | `text-lf-link` (underlined on hover); `text-lf-muted`, the link's colour on hover | a link written as a button; the guide's icon (`DocsLink`) |
+  | `chip` | `STATUS_TONES.bannerChip[tone]`: `bg-lf-card`, an edge in the state, the text in `X-on-soft` | a control inside a banner; `tone` is mandatory |
+  | `bar-ghost`, `bar-solid`, `bar-link` | the sidebar's own roles (`text-lf-bar-text`, `bg-lf-bar-logout`, `text-lf-bar-muted`) | only on the green sidebar, with the bar's focus colour |
+
+- **`tone`** gives a state's colour: `ghost` in it (`BUTTON_TONES.ghost`), the chip of a banner, the fill of a pressed
+  toggle. **`tint`** is what the button stands on: a state's fill (the ✕ of a toast or a banner: the fill's text, the
+  hover a step down) or `current`, a fill of another colour whose text it inherits.
+- **`outline`** (with `pressed`): a toggle drawn by its edge, on `bg-lf-card` `border-lf-input` `text-lf-primary`, off
+  `bg-lf-panel` `border-lf-subtle` `text-lf-muted`. Use it for the legend of a chart, where each button is one of its
+  lines and the line's colour is its swatch; a filter with a swatch elsewhere stays a `pressed` toggle. Never with
+  `segment` or `tone`.
+- **`tone="ai"`** (a segment only): pressed `bg-lf-card` `text-lf-ai` with the card's shadow, on the panel's track. Use
+  it for a choice inside the AI panel (category, detail level, period); anywhere else it throws.
+- **A toggle** (`pressed`) replaces the variant: pressed `border-lf-checked bg-lf-checked text-lf-on-checked`, idle the
+  secondary edge in muted text. **A segment** has no border, so the width never moves: alone `bg-lf-panel`, pressed
+  `bg-lf-checked`; joined in a `ButtonGroup` `bg-lf-card` and muted, with the group's border and dividers in
+  `border-lf-subtle`.
+- **Shapes, not colours**: `pill`, `compact` (one step less padding), `dense` (a 24 px finger target), `inline` (in a
+  line of text), `truncate` or `wrap`, and `spread` (a button as wide as its row, with `class="w-full"`: the content
+  from the left edge, the ▾ of `expanded` or `menu` at the right). `dashed` is the row that adds something or shows
+  more, on `secondary` and `chip` only: dashed means «add», never «off».
+- **A colour that belongs to the data is content, not the button's fill**: a lot state or a series in a filter is a
+  swatch in `leading` beside the word, and the button keeps its variant (a toggle `pressed`, `outline` in a chart's legend). The official colours of an
+  external brand (`supportLinks.ts`) are the one case no variant draws: those buttons stay hand-written, in the gate's
+  `EXCEPTIONS`.
+- **Off and busy** are drawn by the base for every variant: `opacity-50` and the not-allowed cursor, the hover colours
+  only on a live button (`not-disabled:not-aria-disabled:hover:`). Never a grey of its own for an off button.
+- **The focus** is the page's `outline-lf-focus`, outside the button, inside it on a segment; on the sidebar the bar's
+  `outline-lf-bar-focus`, inside (rule 8).
+
+### 14. Tables on a narrow screen: they scroll inside their card
+
+Developer decision, 04/12/2026: on a phone a table keeps its columns and **scrolls sideways inside its card**, now and
+for good. The tables are built for it.
+
+- **A column's minimum width is the width it keeps on a phone.** `ColumnDef.minWidth` of `DataTable` (or the minimum
+  width of a plain table's column) is the narrowest width at which the column still reads. On a narrow screen the table
+  keeps it, grows as wide as its columns need, and the card's table wrapper scrolls (`overflow-x: auto`). Choosing a
+  `minWidth` is choosing how wide the table gets on a phone.
+- **The card scrolls, never the page.** The page never scrolls sideways; every table lies inside the page; a table that
+  fits its card keeps fitting it; a wider one scrolls inside its own card. Examples: in the Rebalancer at 375 px the card
+  is 292 px wide, the orders 811 px and the ledger 630 px, and both scroll inside the card, as «Maximum acceptable cost»
+  and the allocation do.
+- **No phone layout of its own for a table.** Do not hide columns, wrap cells to fit or draw a second layout to avoid the
+  scroll. A table that a phone really cannot use is a design question for the developer, not a fix to make alone.
+- **What a test checks:** the page's sideways overflow is 0, every table lies inside the page, a wide table's wrapper
+  scrolls (`scrollWidth > clientWidth`): as `e2e/tools/rebalancer-phone-layout.spec.ts` does.
 
 ## Charts
 
@@ -398,15 +465,15 @@ draw. Owner: DV.
 
 The sources:
 - **T:** the decisions table of the plan
-  [`T-tokensTheme/plan-phase01TokensTheme.prompt.md`](../../../../../LibreFolio_developer_journal/Release_2/Phase_1/10_colorSystem/T-tokensTheme/plan-phase01TokensTheme.prompt.md);
+  [`T-tokensTheme/plan-phase01TokensTheme.prompt.md`](../../../../../LibreFolio_developer_journal/librefolio/Release_2/Phase_1/10_colorSystem/T-tokensTheme/plan-phase01TokensTheme.prompt.md);
 - **the designer's round 2:**
-  [`designer-feedback/2026-10-15-round2-palette/README.md`](../../../../../LibreFolio_developer_journal/Release_2/Phase_1/10_colorSystem/designer-feedback/2026-10-15-round2-palette/README.md),
+  [`designer-feedback/2026-10-15-round2-palette/README.md`](../../../../../LibreFolio_developer_journal/librefolio/Release_2/Phase_1/10_colorSystem/designer-feedback/2026-10-15-round2-palette/README.md),
   with its analysis `analisi.md`;
 - **the designer's round 3:**
-  [`designer-feedback/2026-10-17-round3-grafici/decisioni.md`](../../../../../LibreFolio_developer_journal/Release_2/Phase_1/10_colorSystem/designer-feedback/2026-10-17-round3-grafici/decisioni.md);
+  [`designer-feedback/2026-10-17-round3-grafici/decisioni.md`](../../../../../LibreFolio_developer_journal/librefolio/Release_2/Phase_1/10_colorSystem/designer-feedback/2026-10-17-round3-grafici/decisioni.md);
 - **the programme:**
-  [`plan-phase00ColorSystemThemeLab.prompt.md`](../../../../../LibreFolio_developer_journal/Release_2/Phase_1/10_colorSystem/plan-phase00ColorSystemThemeLab.prompt.md);
-- **DV:** [`DV-chartColors/plan-phase00ChartColors.prompt.md`](../../../../../LibreFolio_developer_journal/Release_2/Phase_1/10_colorSystem/DV-chartColors/plan-phase00ChartColors.prompt.md).
+  [`plan-phase00ColorSystemThemeLab.prompt.md`](../../../../../LibreFolio_developer_journal/librefolio/Release_2/Phase_1/10_colorSystem/plan-phase00ColorSystemThemeLab.prompt.md);
+- **DV:** [`DV-chartColors/plan-phase00ChartColors.prompt.md`](../../../../../LibreFolio_developer_journal/librefolio/Release_2/Phase_1/10_colorSystem/DV-chartColors/plan-phase00ChartColors.prompt.md).
 
 | Code | Decision | Source |
 |---|---|---|

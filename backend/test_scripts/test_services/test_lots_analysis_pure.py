@@ -29,13 +29,15 @@ from types import SimpleNamespace
 
 import pytest
 
-import backend.app.schemas.portfolio as portfolio_module
+import backend.app.schemas.portfolio.lots as portfolio_module
 import backend.app.services.financial_math.lots.conversions as conversions_module
 import backend.app.services.financial_math.lots.histories as histories_module
 import backend.app.services.financial_math.lots.prices as prices_module
+import backend.app.services.portfolio.lots_analysis_service as lots_service_module
 from backend.app.db.models import PriceHistory, Transaction, TransactionType
 from backend.app.schemas.common import Currency
-from backend.app.schemas.portfolio import BrokerWACHistoryPoint, CumulativeWACHistoryPoint, IssueCode, LotAnalysisType, LotsAnalysisResponse, LotTimelineEventKind
+from backend.app.schemas.portfolio.data_quality import IssueCode, IssueSeverity
+from backend.app.schemas.portfolio.lots import BrokerWACHistoryPoint, CumulativeWACHistoryPoint, LotAnalysisType, LotsAnalysisCommon, LotsAnalysisResponse, LotsMethodAnalysis, LotTimelineEventKind
 from backend.app.schemas.wac import WACMissingPairInfo
 from backend.app.services.financial_math.average_cost import (
     AverageCost,
@@ -46,11 +48,12 @@ from backend.app.services.financial_math.average_cost import (
     _fold_average_costs,
     _ResolvedConversion,
 )
+from backend.app.services.financial_math.fifo import models as fifo_models
 from backend.app.services.financial_math.fifo.engine import run_fifo_lot_engine
-from backend.app.services.financial_math.fifo.models import FifoEngineResult, FifoEvent, FifoInputTransaction, FifoLot, FragmentInterval, LotClosure
+from backend.app.services.financial_math.fifo.models import EconomicAllocationGroup, FifoDataQualityIssue, FifoEngineResult, FifoEvent, FifoInputTransaction, FifoLot, FragmentInterval, LotClosure, LotMatchingMethod, RewardAllocation, RewardMerge
 from backend.app.services.financial_math.lots.average_cost_lines import ALL_BROKERS, average_cost_points, build_broker_wac_history, build_cumulative_wac_history
 from backend.app.services.financial_math.lots.conversions import FxRateResolver, collect_fx_needs, collect_performance_fx_needs
-from backend.app.services.financial_math.lots.economic_events import build_cost_economic_events, build_engine_transactions, build_income_economic_events
+from backend.app.services.financial_math.lots.economic_events import build_cost_economic_events, build_engine_transactions, build_income_economic_events, withheld_economics
 from backend.app.services.financial_math.lots.histories import (
     PerformanceSourceContext,
     adjustment_cash_flow_cost,
@@ -67,7 +70,7 @@ from backend.app.services.financial_math.lots.histories import (
 from backend.app.services.financial_math.lots.prices import opening_reference_price
 from backend.app.services.financial_math.lots.scope_boundary import BoundaryLeg
 from backend.app.services.financial_math.price_marks import AssetPriceSeries, ObservationKind, PriceObservation, build_asset_price_series
-from backend.app.services.lots_analysis_service import LotsAnalysisService, _parse_transfer_pair_id
+from backend.app.services.portfolio.lots_analysis_service import LotsAnalysisService, _lot_opening_kinds, _parse_transfer_pair_id, _rewards_at_no_cost
 
 # --------------------------------------------------------------------------- #
 # Builders
@@ -392,6 +395,28 @@ class TestFxRateResolver:
         resolver.need("USD", date(2024, 1, 1))
         resolver.need("USD", date(2024, 1, 1))
         assert resolver._needs == [("USD", date(2024, 1, 1))]
+
+    # -- CP-11a: a rate read from an old stored row is listed, the value stays ---- #
+
+    @pytest.mark.asyncio
+    async def test_stale_pairs_lists_a_rate_older_than_the_threshold_and_leaves_the_value(self, monkeypatch):
+        """USD's last stored row is 8 days before the last day (stale, threshold 7), GBP's is 7 days before (not stale): only USD is listed,
+        with its row and its age, and the amount converts as it did."""
+        from backend.test_scripts.fx_steps_double import steps_double
+
+        last = date(2026, 10, 28)
+        row_of = {"USD": date(2026, 10, 20), "GBP": date(2026, 10, 21)}
+        monkeypatch.setattr(conversions_module, "unit_rate_steps", steps_double(lambda source, _destination, day: min(day, row_of[source]), lambda _s, _d, _day: Decimal("0.9")))
+        resolver = FxRateResolver("EUR")
+        for currency in ("USD", "GBP", "EUR"):
+            resolver.need_days(currency, last - timedelta(days=3), last)
+        await resolver.load(None)
+
+        stale = resolver.stale_pairs(last)
+
+        assert [(item.pair, item.last_rate_date, item.stale_days) for item in stale] == [("USD/EUR", date(2026, 10, 20), 8)]
+        assert resolver.convert(D("100"), "USD", last) == D("90.0")
+        assert resolver.stale_pairs(date(2026, 10, 27)) == []  # USD is 7 days old on the 27th: not yet stale
 
     # -- B3a: a conversion that fails is recorded, never replaced ------------ #
 
@@ -2037,6 +2062,61 @@ class TestTheTransferRowsOfASameDayMove:
         assert rows == [{"kind": "TRANSFER_ARRIVE", "lot": 1, "date": _J68_DAY, "broker": 2, "source": None, "destination": None, "fragment": f"lot:1/transfer:{_J68_PAIR}/to:2", "transaction": _J68_PAIR}]
 
 
+class TestTheOpeningRowOfARewardInKind:
+    """STK-2b (project 79): a REWARD opens its lot under its own timeline kind, no longer as the BUY it stands for.
+
+    The opening row (``_build_opening_and_split_rows``) takes the engine event's kind; ``REWARD`` is a member of
+    ``LotTimelineEventKind`` and of the custody kinds, so the reward's row reaches the event history and the custody
+    history alike. Before STK-2b the row was a BUY (STK-1): the frontend had no REWARD marker yet.
+    """
+
+    _DAY = date(2024, 3, 15)
+
+    def test_the_kind_exists_in_the_timeline_enum(self):
+        assert LotTimelineEventKind("REWARD") is LotTimelineEventKind.REWARD
+        assert str(LotTimelineEventKind.REWARD) == "REWARD"
+
+    def test_a_reward_is_a_custody_kind_as_a_buy_is(self):
+        """The custody history keeps the rows whose kind is in ``_CUSTODY_KINDS``: a reward's lot must show where it opened."""
+        assert LotTimelineEventKind.REWARD in lots_service_module._CUSTODY_KINDS
+        assert LotTimelineEventKind.BUY in lots_service_module._CUSTODY_KINDS
+
+    def test_the_opening_row_of_a_reward_event_is_kind_reward(self):
+        """A hand-built engine result: one REWARD event of 3 units at 10 EUR, its lot 1. Its one row is REWARD, with the
+        event's quantity, price and broker."""
+        lot = _lot(1, opening_date=self._DAY, original_quantity=D("3"), opening_unit_price=D("10"), original_cost=D("30"), open_quantity=D("3"))
+        event = FifoEvent(kind="REWARD", date=self._DAY, transaction_id=1, broker_id=1, quantity=D("3"), unit_price=D("10"))
+        result = _engine_result(lots=[lot], events=[event])
+
+        rows = _svc()._build_lot_event_rows(engine_result=result, selected_ids=[1], fx_resolver=_resolver("EUR"), lots_by_id={1: lot})
+
+        assert [(row.kind, row.lot_id, row.transaction_id, row.date, row.quantity, row.unit_price, row.broker_id) for row in rows] == [
+            (LotTimelineEventKind.REWARD, 1, 1, self._DAY, D("3"), D("10"), 1),
+        ]
+
+    def test_guard_a_buy_event_still_opens_as_buy(self):
+        """GUARD: the kind is the event's own — a BUY on the same lot reads BUY, so the REWARD above is not a blanket rename."""
+        lot = _lot(1, opening_date=self._DAY, original_quantity=D("3"), opening_unit_price=D("10"), original_cost=D("30"), open_quantity=D("3"))
+        event = FifoEvent(kind="BUY", date=self._DAY, transaction_id=1, broker_id=1, quantity=D("3"), unit_price=D("10"))
+
+        rows = _svc()._build_lot_event_rows(engine_result=_engine_result(lots=[lot], events=[event]), selected_ids=[1], fx_resolver=_resolver("EUR"), lots_by_id={1: lot})
+
+        assert [row.kind for row in rows] == [LotTimelineEventKind.BUY]
+
+    def test_through_the_engine_a_reward_transaction_opens_its_lot_with_a_reward_row(self):
+        """The engine as the service runs it: a REWARD row of 3 units valued 10 EUR each (cost_basis_override) opens lot 1,
+        and the lot history's opening row of that lot is REWARD."""
+        reward = _tx(1, tx_type=TransactionType.REWARD, tx_date=self._DAY, quantity=D("3"), amount=D("0"), currency="EUR", cost_basis_override=D("10"), cost_basis_currency="EUR")
+        result = _engine_run(reward)
+        # Precondition: the engine classified it as a REWARD and opened its lot.
+        assert [event.kind for event in result.classified_events] == ["REWARD"]
+        assert [lot.lot_id for lot in result.lots] == [1]
+
+        rows = _svc()._build_lot_event_rows(engine_result=result, selected_ids=[1], fx_resolver=_resolver("EUR"), lots_by_id={lot.lot_id: lot for lot in result.lots})
+
+        assert [(row.kind, row.transaction_id, row.quantity, row.unit_price) for row in rows if row.lot_id == 1] == [(LotTimelineEventKind.REWARD, 1, D("3"), D("10"))]
+
+
 class TestSmallBuilders:
     def test_known_cumulative_proceeds_of_a_short_lot_uses_the_lot_total(self):
         """A short's proceeds arrived at opening, not at each closure."""
@@ -2281,7 +2361,7 @@ class TestWacHistoryBuilders:
 class TestEmptyResponse:
     def test_an_empty_response_still_carries_the_request_metadata(self):
         """Returned when the user has no brokers in scope, or the asset was never traded."""
-        response = _svc()._empty_response(
+        empty = _svc()._empty_response(
             asset_id=7,
             target_currency="EUR",
             requested_analyses=[LotAnalysisType.LOT_SUMMARY],
@@ -2293,6 +2373,7 @@ class TestEmptyResponse:
             computed_date_to=date(2024, 6, 1),
             status="COMPLETE",
         )
+        response = empty.reading(LotMatchingMethod.FIFO)
         assert (response.asset_id, response.calculation_status, response.calculation_metadata.broker_ids) == (7, "COMPLETE", [])
         assert response.data_quality.issues == []
 
@@ -4287,3 +4368,995 @@ class TestGapFlowsInThePerformanceHistory:
         assert (contract[1][1], contract[1][2]) == (D("0"), D("0")), "precondition: the oracle gives the stated figures"
 
         assert _e2_history(_e2_engine_book(rows, {1: False}), days, ["100", None, "100"]) == [contract[0], (days[1], None, None), contract[1]]
+
+
+# --------------------------------------------------------------------------- #
+# Project 69, L3a — both matching methods in one request (D1b, D11)
+# --------------------------------------------------------------------------- #
+
+
+class _StepsWithAHole:
+    """A unit-rate reader with one flat rate from the first day of the calendar on, except on ``hole``: no rate that day.
+
+    A stored rate is carried forward from its first row (``unit_rate_steps``), so a day with no rate after a day with one
+    cannot come from the database: there, «one method COMPLETE, the other DEGRADED» does not happen. Different gaps per
+    method do, when a pair has no row before the dates the methods ask: both are DEGRADED, with different dates. The hole
+    stands for a conversion one method asks and the other never does."""
+
+    def __init__(self, rate: Decimal, hole: date | None = None) -> None:
+        self.rate = rate
+        self.hole = hole
+        self.days = (date(1, 1, 1),)
+        self.values = (rate,)
+
+    def at(self, day: date) -> Decimal | None:
+        return None if day == self.hole else self.rate
+
+
+def _stub_rate_readers(monkeypatch, readers: dict[str, _StepsWithAHole]) -> list[dict[tuple[str, str], list[tuple[date, date]]]]:
+    """``conversions.unit_rate_steps`` replaced by the readers given, by source currency; the list it fills with each call."""
+    calls: list[dict[tuple[str, str], list[tuple[date, date]]]] = []
+
+    async def unit_rate_steps(_session, requests):
+        calls.append({pair: list(windows) for pair, windows in requests.items()})
+        return {pair: readers[pair[0]] for pair in requests if pair[0] in readers}
+
+    monkeypatch.setattr(conversions_module, "unit_rate_steps", unit_rate_steps)
+    return calls
+
+
+def _gap_dates(resolver: FxRateResolver) -> list[tuple[str, list[date]]]:
+    return [(gap.pair, sorted(gap.dates)) for gap in resolver.missing_pairs()]
+
+
+class TestFxRateResolverReadOnlyCopy:
+    """L3a (consultant's opinion on L3, (c)): one load on the union of what the methods ask, then one read-only copy per
+    method. The copy reads the rates already loaded, starts with the gaps already recorded and keeps its own; it asks and
+    loads nothing. ``need_days`` reads an identical window once: the market series asks it once per method."""
+
+    _DAY = date(2024, 1, 10)
+
+    @pytest.mark.asyncio
+    async def test_an_identical_window_asked_twice_is_read_once(self, monkeypatch):
+        calls = _stub_unit_rate_steps(monkeypatch, {"USD": D("1.25")})
+        resolver = FxRateResolver("EUR")
+        resolver.need_days("USD", self._DAY, self._DAY + timedelta(days=9))
+        resolver.need_days("USD", self._DAY, self._DAY + timedelta(days=9))
+        resolver.need_days("USD", self._DAY, self._DAY + timedelta(days=10))
+        await resolver.load(None)
+        assert calls == [{("USD", "EUR"): [(self._DAY, self._DAY + timedelta(days=9)), (self._DAY, self._DAY + timedelta(days=10))]}]
+
+    @pytest.mark.asyncio
+    async def test_a_copy_reads_the_loaded_rates_and_keeps_its_own_gaps(self, monkeypatch):
+        """The base resolver loads USD and GBP (GBP has no rate) and records the GBP gap of the 10th: both copies start with
+        it. One copy converts on a day nobody asked: its gap is its own, the other copy and the base never see it."""
+        _stub_unit_rate_steps(monkeypatch, {"USD": D("1.25"), "GBP": None})
+        base = FxRateResolver("EUR")
+        base.need("USD", self._DAY)
+        base.need("GBP", self._DAY)
+        await base.load(None)
+        assert base.convert(D("1"), "GBP", self._DAY) is None, "precondition: GBP has no rate"
+        first, second = base.read_only_copy(), base.read_only_copy()
+
+        assert first.convert(D("100"), "USD", self._DAY) == D("125.00")
+        assert first.convert(D("100"), "USD", self._DAY + timedelta(days=1)) is None
+        assert _gap_dates(first) == [("GBP/EUR", [self._DAY]), ("USD/EUR", [self._DAY + timedelta(days=1)])]
+        assert _gap_dates(second) == [("GBP/EUR", [self._DAY])]
+        assert _gap_dates(base) == [("GBP/EUR", [self._DAY])]
+
+    @pytest.mark.asyncio
+    async def test_a_copy_asks_and_loads_nothing(self, monkeypatch):
+        _stub_unit_rate_steps(monkeypatch, {"USD": D("1.25")})
+        base = FxRateResolver("EUR")
+        base.need("USD", self._DAY)
+        await base.load(None)
+        copy = base.read_only_copy()
+        with pytest.raises(RuntimeError):
+            copy.need("USD", self._DAY + timedelta(days=1))
+        with pytest.raises(RuntimeError):
+            copy.need_days("USD", self._DAY, self._DAY + timedelta(days=1))
+        with pytest.raises(RuntimeError):
+            await copy.load(None)
+
+    def test_a_copy_is_made_after_the_load(self):
+        """A rate asked and not loaded yet would be missing in every copy: the copy is refused until the load."""
+        base = FxRateResolver("EUR")
+        base.need("USD", self._DAY)
+        with pytest.raises(RuntimeError):
+            base.read_only_copy()
+
+
+def _service_on_rows(monkeypatch, rows: list[Transaction], *, shorting: bool = False) -> LotsAnalysisService:
+    """The service on in-memory rows: asset 7 in EUR, broker 1 alone in scope, no price, split, income or cost."""
+    service = LotsAnalysisService(db=_SessionWithTheAsset(SimpleNamespace(id=7, display_name="X", currency="EUR", quote_base_quantity=1)))
+    loaded = {
+        "_get_scope_broker_ids": [1],
+        "_load_transactions": sorted(rows, key=lambda row: (row.date, row.id)),
+        "_load_split_ratios": {},
+        "_load_broker_shorting": {1: shorting},
+        "_load_prices": [],
+        "_load_income_transactions": [],
+        "_load_cost_transactions": [],
+    }
+    for name, value in loaded.items():
+        monkeypatch.setattr(service, name, _loader_returning(value))
+    # Project 66, M1b: the facts of the loaded charges' parents, read by id (none here). Not strict until the loader
+    # exists — TestALinkedFeeWhoseTradeIsAfterTheEnd stubs it strictly.
+    monkeypatch.setattr(service, "_load_linked_parents", _loader_returning({}), raising=False)
+    # The gap report classifies a missing rate by the configured pairs: none here (a read of the session otherwise).
+    monkeypatch.setattr(lots_service_module, "load_configured_fx_pair_sets", _loader_returning((set(), set())))
+    return service
+
+
+class TestBothMatchingMethods:
+    """L3a: one request computes the methods asked for (D1b) and answers them side by side (D11): the common parts once,
+    ``methods[method]`` with everything the replay decides, each with its own status and data quality."""
+
+    _JAN_10, _FEB_10, _MAR_1 = date(2024, 1, 10), date(2024, 2, 10), date(2024, 3, 1)
+
+    @pytest.mark.asyncio
+    async def test_a_rate_only_one_method_asks_degrades_that_method_only(self, monkeypatch):
+        """Lot 1 is bought in USD, lot 2 in GBP; 5 units are sold on 1 Mar. FIFO closes part of lot 1, LIFO part of lot 2, so
+        the Gantt asks the USD rate of 1 Mar in FIFO only. With no USD rate that day FIFO is DEGRADED with that gap, and
+        LIFO, which never asked it, stays COMPLETE (opinion on L3, (b): the conversion gaps are per method). A reader with
+        a hole stands in for the database, where a later day always carries an earlier rate: there the gaps can differ by
+        method only before a pair's first row, and then both methods are DEGRADED (see ``_StepsWithAHole``)."""
+        rows = [
+            _tx(1, tx_date=self._JAN_10, quantity=D("10"), amount=D("-1000"), currency="USD"),
+            _tx(2, tx_date=self._FEB_10, quantity=D("10"), amount=D("-900"), currency="GBP"),
+            _tx(3, tx_type=TransactionType.SELL, tx_date=self._MAR_1, quantity=D("-5"), amount=D("600"), currency="EUR"),
+        ]
+        _stub_rate_readers(monkeypatch, {"USD": _StepsWithAHole(D("0.9"), hole=self._MAR_1), "GBP": _StepsWithAHole(D("1.1"))})
+        response = await _service_on_rows(monkeypatch, rows).get_lots_analysis_methods(
+            user_id=1,
+            asset_id=7,
+            broker_ids=[1],
+            date_from=None,
+            date_to=_MAR_20,
+            target_currency="EUR",
+            selected_lot_ids=None,
+            requested_analyses=[LotAnalysisType.GANTT_TOPOLOGY],
+            matching_methods=[LotMatchingMethod.FIFO, LotMatchingMethod.LIFO],
+        )
+
+        fifo, lifo = response.methods[LotMatchingMethod.FIFO], response.methods[LotMatchingMethod.LIFO]
+        fifo_starts = {(segment.lot_id, segment.start_date) for segment in fifo.gantt_segments or []}
+        lifo_starts = {(segment.lot_id, segment.start_date) for segment in lifo.gantt_segments or []}
+        assert (1, self._MAR_1) in fifo_starts and (1, self._MAR_1) not in lifo_starts, f"precondition: only FIFO splits lot 1 on 1 Mar: {fifo_starts} / {lifo_starts}"
+        assert (fifo.calculation_status, [(gap.pair, sorted(gap.dates)) for gap in fifo.data_quality.missing_fx_pairs]) == ("DEGRADED", [("USD/EUR", [self._MAR_1])])
+        assert (lifo.calculation_status, lifo.data_quality.missing_fx_pairs) == ("COMPLETE", [])
+
+    def test_an_empty_scope_answers_every_method_asked(self):
+        """No broker in scope or no transaction: each method asked has its block, COMPLETE with an empty report, in the order
+        asked; the common parts carry the methods in the metadata."""
+        response = _svc()._empty_response(
+            asset_id=7,
+            target_currency="EUR",
+            requested_analyses=[LotAnalysisType.LOT_SUMMARY],
+            broker_ids=[],
+            selected_lot_ids=None,
+            requested_date_from=None,
+            requested_date_to=date(2024, 6, 1),
+            computed_date_from=None,
+            computed_date_to=date(2024, 6, 1),
+            status="COMPLETE",
+            matching_methods=[LotMatchingMethod.LIFO, LotMatchingMethod.FIFO],
+        )
+        assert list(response.methods) == [LotMatchingMethod.LIFO, LotMatchingMethod.FIFO]
+        assert response.calculation_metadata.matching_methods == [LotMatchingMethod.LIFO, LotMatchingMethod.FIFO]
+        for block in response.methods.values():
+            assert (block.calculation_status, block.data_quality.issues, block.lots, block.asset_orphan_income) == ("COMPLETE", [], None, D("0"))
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("methods", "message"),
+        [
+            pytest.param([], "matching_methods must not be empty", id="empty"),
+            pytest.param([LotMatchingMethod.FIFO, LotMatchingMethod.FIFO], "matching_methods must not repeat a method", id="repeated"),
+        ],
+    )
+    async def test_an_empty_or_repeated_method_list_is_rejected_before_any_query(self, methods, message):
+        with pytest.raises(ValueError, match=message):
+            await _svc().get_lots_analysis_methods(
+                user_id=1,
+                asset_id=7,
+                broker_ids=None,
+                date_from=None,
+                date_to=None,
+                target_currency="EUR",
+                selected_lot_ids=None,
+                requested_analyses=[LotAnalysisType.LOT_SUMMARY],
+                matching_methods=methods,
+            )
+
+    def test_the_single_method_reading_is_the_common_parts_and_one_block(self):
+        """The flat reading the Python callers keep (AI Export stays FIFO, D7) is derived, never a second model kept by
+        hand: its fields are the common ones and a block's, each once, and ``reading`` fills them from the two."""
+        common, block = set(LotsAnalysisCommon.model_fields), set(LotsMethodAnalysis.model_fields)
+        assert not common & block
+        assert set(LotsAnalysisResponse.model_fields) == common | block
+        response = _svc()._empty_response(
+            asset_id=7,
+            target_currency="EUR",
+            requested_analyses=[LotAnalysisType.LOT_SUMMARY],
+            broker_ids=[3],
+            selected_lot_ids=None,
+            requested_date_from=None,
+            requested_date_to=date(2024, 6, 1),
+            computed_date_from=None,
+            computed_date_to=date(2024, 6, 1),
+            status="COMPLETE",
+            matching_methods=[LotMatchingMethod.FIFO, LotMatchingMethod.LIFO],
+        )
+        reading = response.reading(LotMatchingMethod.LIFO)
+        assert isinstance(reading, LotsAnalysisResponse)
+        assert (reading.asset_id, reading.calculation_metadata.broker_ids, reading.calculation_status) == (7, [3], "COMPLETE")
+        with pytest.raises(KeyError):
+            _svc()._empty_response(
+                asset_id=7,
+                target_currency="EUR",
+                requested_analyses=[LotAnalysisType.LOT_SUMMARY],
+                broker_ids=[],
+                selected_lot_ids=None,
+                requested_date_from=None,
+                requested_date_to=None,
+                computed_date_from=None,
+                computed_date_to=None,
+                status="COMPLETE",
+                matching_methods=[LotMatchingMethod.FIFO],
+            ).reading(LotMatchingMethod.LIFO)
+
+
+# --------------------------------------------------------------------------- #
+# Project 66, M1 — a charge linked to a trade goes on that trade's lots
+# --------------------------------------------------------------------------- #
+
+
+class TestTheCostEventsCarryTheirParent:
+    def test_build_cost_economic_events_copies_the_parent_transaction(self):
+        """The engine finds a charge's trade through the event: the builder copies ``parent_transaction_id`` as it is."""
+        linked = _tx(2, tx_type=TransactionType.FEE, quantity=D("0"), amount=D("-5"))
+        linked.parent_transaction_id = 1
+        unlinked = _tx(3, tx_type=TransactionType.TAX, quantity=D("0"), amount=D("-2"))
+        events = build_cost_economic_events(cost_transactions=[linked, unlinked], fx_resolver=_resolver("EUR"), asset_currency="EUR", target_currency="EUR")
+
+        assert [(event.transaction_id, event.parent_transaction_id) for event in events] == [(2, 1), (3, None)]
+
+    def test_income_events_carry_no_parent(self):
+        """An income is never a charge, so its event has no parent. A charge linked to it carries the link (M2, LINKED_INCOME:
+        ``TestALinkedFeeOnItsIncome``), never the income."""
+        [event] = build_income_economic_events(
+            income_transactions=[_tx(1, tx_type=TransactionType.DIVIDEND, quantity=D("0"), amount=D("50"))],
+            fx_resolver=_resolver("EUR"),
+            asset_currency="EUR",
+            target_currency="EUR",
+        )
+
+        assert event.parent_transaction_id is None
+
+
+class TestALinkedFeeInBothMatchingMethods:
+    """get_lots_analysis_methods on in-memory rows: a FEE linked to a SELL lands on the lots each method's SELL closed."""
+
+    _JAN_10, _FEB_10, _MAR_1, _MAR_5 = date(2024, 1, 10), date(2024, 2, 10), date(2024, 3, 1), date(2024, 3, 5)
+
+    @pytest.mark.asyncio
+    async def test_the_fee_follows_the_closures_of_each_method(self, monkeypatch):
+        """Lots 1 (10 Jan) and 2 (10 Feb), 10 units sold on 1 Mar: FIFO closes lot 1, LIFO lot 2. The FEE of 5 Mar is linked
+        to the SELL. Today it takes OPEN_LOTS_FALLBACK and lands on the lot each method left open — the other one."""
+        rows = [
+            _tx(1, tx_date=self._JAN_10, quantity=D("10"), amount=D("-1000")),
+            _tx(2, tx_date=self._FEB_10, quantity=D("10"), amount=D("-900")),
+            _tx(3, tx_type=TransactionType.SELL, tx_date=self._MAR_1, quantity=D("-10"), amount=D("1200")),
+        ]
+        fee = _tx(4, tx_type=TransactionType.FEE, tx_date=self._MAR_5, quantity=D("0"), amount=D("-5"))
+        fee.parent_transaction_id = 3
+        service = _service_on_rows(monkeypatch, rows)
+        monkeypatch.setattr(service, "_load_cost_transactions", _loader_returning([fee]))
+
+        response = await service.get_lots_analysis_methods(
+            user_id=1,
+            asset_id=7,
+            broker_ids=[1],
+            date_from=None,
+            date_to=_MAR_20,
+            target_currency="EUR",
+            selected_lot_ids=None,
+            requested_analyses=[LotAnalysisType.LOT_SUMMARY],
+            matching_methods=[LotMatchingMethod.FIFO, LotMatchingMethod.LIFO],
+        )
+
+        for method, closed_lot, open_lot in ((LotMatchingMethod.FIFO, 1, 2), (LotMatchingMethod.LIFO, 2, 1)):
+            block = response.methods[method]
+            fees = {lot.lot_id: lot.allocated_fees for lot in block.lots or []}
+            assert (fees.get(closed_lot), fees.get(open_lot)) == (D("5"), D("0")), method
+            assert [(group.rule, group.source_transaction_ids) for group in block.economic_allocation_groups or []] == [("LINKED_TRADE", [4])], method
+            assert block.asset_orphan_fees == D("0"), method
+
+
+# --------------------------------------------------------------------------- #
+# Project 66, M1b — a charge linked to a trade after the end of the analysis waits, orphan
+# --------------------------------------------------------------------------- #
+
+_AFTER_RANGE = "ASSET_COST_LINKED_PARENT_AFTER_RANGE"
+
+
+def _linked_parent(day: date, tx_type: str = "BUY", broker_id: int = 1):
+    """The facts of a charge's parent the service reads (M1b): resolved on the module when called, so this file collects
+    before ``LinkedParent`` exists and only the tests that need it are red."""
+    return fifo_models.LinkedParent(date=day, type=tx_type, broker_id=broker_id)
+
+
+class TestTheCostEventsCarryTheirParentFacts:
+    def test_build_cost_economic_events_copies_the_parent_facts(self):
+        """The service hands the builder the parents it read (id → facts); the builder copies each charge's onto its event:
+        none for an unlinked charge, none for a parent the map does not hold. ``parent_transaction_id`` stays as it is."""
+        facts = _linked_parent(date(2024, 3, 12))
+        linked = _tx(2, tx_type=TransactionType.FEE, quantity=D("0"), amount=D("-5"))
+        linked.parent_transaction_id = 1
+        unknown = _tx(3, tx_type=TransactionType.TAX, quantity=D("0"), amount=D("-2"))
+        unknown.parent_transaction_id = 9
+        unlinked = _tx(4, tx_type=TransactionType.FEE, quantity=D("0"), amount=D("-1"))
+        events = build_cost_economic_events(cost_transactions=[linked, unknown, unlinked], fx_resolver=_resolver("EUR"), asset_currency="EUR", target_currency="EUR", parents={1: facts})
+
+        assert [(event.transaction_id, event.parent_transaction_id, event.parent) for event in events] == [(2, 1, facts), (3, 9, None), (4, None, None)]
+
+    def test_without_a_map_no_cost_event_knows_its_parent(self):
+        linked = _tx(2, tx_type=TransactionType.FEE, quantity=D("0"), amount=D("-5"))
+        linked.parent_transaction_id = 1
+        [event] = build_cost_economic_events(cost_transactions=[linked], fx_resolver=_resolver("EUR"), asset_currency="EUR", target_currency="EUR")
+
+        assert (event.parent_transaction_id, event.parent) == (1, None)
+
+
+class TestTheAfterRangeIssueIsAnOrphanWarning:
+    """``_build_data_quality_report`` on the engine's issue: a WARNING with its message key, and — as an orphan code — its
+    amount stated in its own currency when the charge has no rate (the real ``withheld_economics`` marks the group)."""
+
+    def _group(self) -> EconomicAllocationGroup:
+        # The waiting group of a FEE of 9 VND: no rate, so the engine was handed the native placeholder as target.
+        return EconomicAllocationGroup(
+            economic_type="FEE",
+            asset_id=7,
+            broker_id=1,
+            date=date(2024, 3, 10),
+            native_currency="VND",
+            target_currency="EUR",
+            rule="LINKED_TRADE",
+            source_transaction_ids=(4,),
+            native_pool_total=D("9"),
+            target_pool_total=D("9"),
+            operation_allocations=(),
+            native_orphan=D("9"),
+            target_orphan=D("9"),
+        )
+
+    def _issue(self) -> FifoDataQualityIssue:
+        return FifoDataQualityIssue(
+            code=_AFTER_RANGE,
+            transaction_id=4,
+            broker_id=1,
+            params={"economic_type": "FEE", "as_of_date": "2024-03-10", "target_amount": D("9"), "target_currency": "EUR", "parent_transaction_id": 2, "parent_date": "2024-03-12"},
+        )
+
+    @pytest.mark.parametrize(("unconvertible", "stated"), [pytest.param({4}, (D("9"), "VND"), id="without-rate"), pytest.param(set(), (D("9"), "EUR"), id="with-rate")])
+    def test_the_issue_is_a_warning_with_its_key_and_its_amount_in_a_known_currency(self, unconvertible, stated):
+        groups = [self._group()]
+        withheld = withheld_economics(groups, unconvertible_event_ids=unconvertible, unconvertible_trade_ids=set(), trade_currency_by_id={})
+        [issue] = _svc()._build_data_quality_report([self._issue()], groups, withheld).issues
+
+        assert (issue.code, issue.severity, issue.message_i18n_key) == (_AFTER_RANGE, IssueSeverity.WARNING, "dataQuality.assetCostLinkedParentAfterRange")
+        params = issue.message_params
+        assert (params["transaction_id"], params["broker_id"], params["economic_type"], params["as_of_date"]) == (4, 1, "FEE", "2024-03-10")
+        assert (params["target_amount"], params["target_currency"]) == stated
+        assert (params["parent_transaction_id"], params["parent_date"]) == (2, "2024-03-12")
+
+
+class TestALinkedFeeWhoseTradeIsAfterTheEnd:
+    """get_lots_analysis_methods on in-memory rows: the service reads the parent the trades loader never returns (it stops at
+    the end) and hands its facts to the engine, which leaves the FEE waiting in both matching methods."""
+
+    _JAN_10, _MAR_10, _MAR_11, _MAR_12 = date(2024, 1, 10), date(2024, 3, 10), date(2024, 3, 11), date(2024, 3, 12)
+
+    @pytest.mark.asyncio
+    async def test_the_parent_facts_reach_the_engine_and_the_wait_is_reported(self, monkeypatch):
+        """Lot 1 of 10 Jan is open; FEE 4 of 10 Mar is linked to BUY 2 of 12 Mar; the analysis ends on 11 Mar, so the trades
+        loader returns lot 1 only. Without the parent's facts the FEE would take OPEN_LOTS_FALLBACK onto lot 1 (M1)."""
+        fee = _tx(4, tx_type=TransactionType.FEE, tx_date=self._MAR_10, quantity=D("0"), amount=D("-5"))
+        fee.parent_transaction_id = 2
+        service = _service_on_rows(monkeypatch, [_tx(1, tx_date=self._JAN_10, quantity=D("10"), amount=D("-1000"))])
+        monkeypatch.setattr(service, "_load_cost_transactions", _loader_returning([fee]))
+        # Strict: the loader of the parents' facts must exist (M1b), and it answers with BUY 2's.
+        monkeypatch.setattr(service, "_load_linked_parents", _loader_returning({2: _linked_parent(self._MAR_12)}))
+
+        response = await service.get_lots_analysis_methods(
+            user_id=1,
+            asset_id=7,
+            broker_ids=[1],
+            date_from=None,
+            date_to=self._MAR_11,
+            target_currency="EUR",
+            selected_lot_ids=None,
+            requested_analyses=[LotAnalysisType.LOT_SUMMARY],
+            matching_methods=[LotMatchingMethod.FIFO, LotMatchingMethod.LIFO],
+        )
+
+        for method in (LotMatchingMethod.FIFO, LotMatchingMethod.LIFO):
+            block = response.methods[method]
+            assert {lot.lot_id: lot.allocated_fees for lot in block.lots or []} == {1: D("0")}, method
+            groups = [(group.rule, group.source_transaction_ids, group.operation_allocations, group.native_orphan, group.target_orphan) for group in block.economic_allocation_groups or []]
+            assert groups == [("LINKED_TRADE", [4], [], D("5"), D("5"))], method
+            assert block.asset_orphan_fees == D("5"), method
+            assert block.data_quality is not None, method
+            issues = [issue for issue in block.data_quality.issues if issue.code == _AFTER_RANGE]
+            assert len(issues) == 1, (method, block.data_quality.issues)
+            assert (issues[0].severity, issues[0].message_i18n_key) == (IssueSeverity.WARNING, "dataQuality.assetCostLinkedParentAfterRange"), method
+            expected = {"transaction_id": 4, "broker_id": 1, "economic_type": "FEE", "as_of_date": "2024-03-10", "target_amount": D("5"), "target_currency": "EUR", "parent_transaction_id": 2, "parent_date": "2024-03-12"}
+            assert {name: issues[0].message_params.get(name) for name in expected} == expected, method
+            assert "ASSET_COST_NO_ELIGIBLE_LOTS" not in {issue.code for issue in block.data_quality.issues}, method
+
+
+# --------------------------------------------------------------------------- #
+# Project 66, M2 — a charge linked to an income goes on the lots that earned it
+# --------------------------------------------------------------------------- #
+# The rule and the code are strings: the file collects before the service knows them.
+
+_LINKED_INCOME = "LINKED_INCOME"
+_INCOME_ORPHAN = "ASSET_COST_LINKED_INCOME_NO_ELIGIBLE_LOTS"
+
+
+def _lot_weights(group) -> list[tuple[int, Decimal]]:
+    """(lot id, weight) of every lot allocation of an audit group of the response, in its order."""
+    return [(allocation.lot_id, allocation.weight) for operation in group.operation_allocations for allocation in operation.lot_allocations]
+
+
+class TestALinkedFeeOnItsIncome:
+    """get_lots_analysis_methods on in-memory rows: the income loader, the charges loader and the parents' read hand the
+    engine a FEE linked to a DIVIDEND; in both matching methods it lands on the lots each method left holding the day
+    before the dividend, as the dividend does."""
+
+    _JAN_10, _FEB_10, _MAR_1, _MAR_10, _MAR_11, _MAR_12, _MAR_13 = date(2024, 1, 10), date(2024, 2, 10), date(2024, 3, 1), date(2024, 3, 10), date(2024, 3, 11), date(2024, 3, 12), date(2024, 3, 13)
+
+    def _held(self) -> list[Transaction]:
+        """Lots 1 (10 Jan) and 2 (10 Feb), 10 units each; 5 units sold on 1 Mar: FIFO leaves 5 + 10, LIFO 10 + 5."""
+        return [
+            _tx(1, tx_date=self._JAN_10, quantity=D("10"), amount=D("-1000")),
+            _tx(2, tx_date=self._FEB_10, quantity=D("10"), amount=D("-900")),
+            _tx(3, tx_type=TransactionType.SELL, tx_date=self._MAR_1, quantity=D("-5"), amount=D("600")),
+        ]
+
+    async def _analysis(self, monkeypatch, rows: list[Transaction], *, income: list[Transaction], fee: Transaction, parents: dict, date_to: date):
+        service = _service_on_rows(monkeypatch, rows)
+        monkeypatch.setattr(service, "_load_income_transactions", _loader_returning(income))
+        monkeypatch.setattr(service, "_load_cost_transactions", _loader_returning([fee]))
+        monkeypatch.setattr(service, "_load_linked_parents", _loader_returning(parents))
+        return await service.get_lots_analysis_methods(
+            user_id=1,
+            asset_id=7,
+            broker_ids=[1],
+            date_from=None,
+            date_to=date_to,
+            target_currency="EUR",
+            selected_lot_ids=None,
+            requested_analyses=[LotAnalysisType.LOT_SUMMARY],
+            matching_methods=[LotMatchingMethod.FIFO, LotMatchingMethod.LIFO],
+        )
+
+    def _fee(self, day: date, amount: Decimal = D("-3")) -> Transaction:
+        fee = _tx(4, tx_type=TransactionType.FEE, tx_date=day, quantity=D("0"), amount=amount)
+        fee.parent_transaction_id = 5
+        return fee
+
+    @pytest.mark.asyncio
+    async def test_the_fee_follows_the_lots_that_earned_the_dividend_in_each_method(self, monkeypatch):
+        """Dividend 5 of 30 € on 10 Mar; BUY 6 opens lot 6 on 12 Mar; FEE 4 of 3 € on 13 Mar is linked to the dividend.
+        Before M2 the FEE took PREVIOUS_DAY_TRADES onto lot 6; now FIFO 1 / 2 and LIFO 2 / 1, lot 6 nothing — the shares
+        and the lots of the dividend's own ASSET_INCOME_HOLDINGS group, in one INCOME operation naming it."""
+        dividend = _tx(5, tx_type=TransactionType.DIVIDEND, tx_date=self._MAR_10, quantity=D("0"), amount=D("30"))
+        rows = [*self._held(), _tx(6, tx_date=self._MAR_12, quantity=D("10"), amount=D("-1000"))]
+        response = await self._analysis(monkeypatch, rows, income=[dividend], fee=self._fee(self._MAR_13), parents={5: _linked_parent(self._MAR_10, "DIVIDEND")}, date_to=_MAR_20)
+
+        for method, expected in ((LotMatchingMethod.FIFO, {1: D("1"), 2: D("2"), 6: D("0")}), (LotMatchingMethod.LIFO, {1: D("2"), 2: D("1"), 6: D("0")})):
+            block = response.methods[method]
+            fees = {lot.lot_id: lot.allocated_fees for lot in block.lots or []}
+            assert {lot: fees.get(lot) for lot in expected} == expected, method
+            groups = block.economic_allocation_groups or []
+            [income] = [group for group in groups if 5 in group.source_transaction_ids]
+            [linked] = [group for group in groups if 4 in group.source_transaction_ids]
+            assert income.rule == "ASSET_INCOME_HOLDINGS", method
+            assert (linked.rule, linked.source_transaction_ids, linked.date) == (_LINKED_INCOME, [4], self._MAR_13), method
+            assert [(operation.context, operation.operation_transaction_id) for operation in linked.operation_allocations] == [("INCOME", 5)], method
+            assert _lot_weights(linked) == _lot_weights(income), method
+            assert (linked.target_orphan, block.asset_orphan_fees) == (D("0"), D("0")), method
+
+    @pytest.mark.asyncio
+    async def test_a_fee_whose_dividend_is_after_the_end_waits(self, monkeypatch):
+        """Dividend 5 of 12 Mar, after the end (11 Mar): the income loader stops at the end and never returns it, the parents'
+        read does. FEE 4 of 10 Mar waits, as M1b: an empty LINKED_INCOME group and the after-range warning, in both
+        methods. Before M2: OPEN_LOTS_FALLBACK onto the lots left open."""
+        response = await self._analysis(monkeypatch, self._held(), income=[], fee=self._fee(self._MAR_10), parents={5: _linked_parent(self._MAR_12, "DIVIDEND")}, date_to=self._MAR_11)
+
+        for method in (LotMatchingMethod.FIFO, LotMatchingMethod.LIFO):
+            block = response.methods[method]
+            assert {lot.lot_id: lot.allocated_fees for lot in block.lots or []} == {1: D("0"), 2: D("0")}, method
+            groups = [(group.rule, group.source_transaction_ids, group.operation_allocations, group.native_orphan, group.target_orphan) for group in block.economic_allocation_groups or []]
+            assert groups == [(_LINKED_INCOME, [4], [], D("3"), D("3"))], method
+            assert block.asset_orphan_fees == D("3"), method
+            assert block.data_quality is not None, method
+            issues = [issue for issue in block.data_quality.issues if issue.code == _AFTER_RANGE]
+            assert len(issues) == 1, (method, block.data_quality.issues)
+            assert (issues[0].severity, issues[0].message_i18n_key) == (IssueSeverity.WARNING, "dataQuality.assetCostLinkedParentAfterRange"), method
+            expected = {"transaction_id": 4, "broker_id": 1, "economic_type": "FEE", "as_of_date": "2024-03-10", "target_amount": D("3"), "target_currency": "EUR", "parent_transaction_id": 5, "parent_date": "2024-03-12"}
+            assert {name: issues[0].message_params.get(name) for name in expected} == expected, method
+
+    @pytest.mark.asyncio
+    async def test_a_fee_linked_to_an_orphan_dividend_is_an_orphan_warning(self, monkeypatch):
+        """Lot 1 is bought on the dividend's day (10 Mar): nothing was held on 9 Mar, so the dividend is orphan, and so is
+        FEE 4 of 13 Mar linked to it (D12) — with its own warning, dated on the FEE and naming the dividend (§8). Before M2
+        the FEE took OPEN_LOTS_FALLBACK onto lot 1."""
+        dividend = _tx(5, tx_type=TransactionType.DIVIDEND, tx_date=self._MAR_10, quantity=D("0"), amount=D("30"))
+        rows = [_tx(1, tx_date=self._MAR_10, quantity=D("10"), amount=D("-1000"))]
+        response = await self._analysis(monkeypatch, rows, income=[dividend], fee=self._fee(self._MAR_13), parents={5: _linked_parent(self._MAR_10, "DIVIDEND")}, date_to=_MAR_20)
+
+        for method in (LotMatchingMethod.FIFO, LotMatchingMethod.LIFO):
+            block = response.methods[method]
+            assert {lot.lot_id: lot.allocated_fees for lot in block.lots or []} == {1: D("0")}, method
+            [linked] = [group for group in block.economic_allocation_groups or [] if 4 in group.source_transaction_ids]
+            assert (linked.rule, linked.operation_allocations, linked.native_orphan, linked.target_orphan) == (_LINKED_INCOME, [], D("3"), D("3")), method
+            assert (block.asset_orphan_fees, block.asset_orphan_income) == (D("3"), D("30")), method
+            assert block.data_quality is not None, method
+            codes = {issue.code for issue in block.data_quality.issues}
+            assert "ASSET_COST_NO_ELIGIBLE_LOTS" not in codes, method
+            issues = [issue for issue in block.data_quality.issues if issue.code == _INCOME_ORPHAN]
+            assert len(issues) == 1, (method, block.data_quality.issues)
+            assert (issues[0].severity, issues[0].message_i18n_key) == (IssueSeverity.WARNING, "dataQuality.assetCostLinkedIncomeNoEligibleLots"), method
+            expected = {"transaction_id": 4, "broker_id": 1, "economic_type": "FEE", "as_of_date": "2024-03-13", "target_amount": D("3"), "target_currency": "EUR", "parent_transaction_id": 5, "parent_date": "2024-03-10"}
+            assert {name: issues[0].message_params.get(name) for name in expected} == expected, method
+
+
+class TestTheLinkedIncomeOrphanIssueIsAnOrphanWarning:
+    """``_build_data_quality_report`` on the engine's new issue (§8): a WARNING with its message key, and — as an orphan
+    code — its amount stated in its own currency when the charge has no rate (the real ``withheld_economics`` marks it)."""
+
+    def _group(self) -> EconomicAllocationGroup:
+        # The orphan group of a FEE of 9 VND linked to an orphan dividend: no rate, so the engine was handed the native
+        # placeholder as target.
+        return EconomicAllocationGroup(
+            economic_type="FEE",
+            asset_id=7,
+            broker_id=1,
+            date=date(2024, 3, 13),
+            native_currency="VND",
+            target_currency="EUR",
+            rule=_LINKED_INCOME,
+            source_transaction_ids=(4,),
+            native_pool_total=D("9"),
+            target_pool_total=D("9"),
+            operation_allocations=(),
+            native_orphan=D("9"),
+            target_orphan=D("9"),
+        )
+
+    def _issue(self) -> FifoDataQualityIssue:
+        return FifoDataQualityIssue(
+            code=_INCOME_ORPHAN,
+            transaction_id=4,
+            broker_id=1,
+            params={"economic_type": "FEE", "as_of_date": "2024-03-13", "target_amount": D("9"), "target_currency": "EUR", "parent_transaction_id": 5, "parent_date": "2024-03-10"},
+        )
+
+    @pytest.mark.parametrize(("unconvertible", "stated"), [pytest.param({4}, (D("9"), "VND"), id="without-rate"), pytest.param(set(), (D("9"), "EUR"), id="with-rate")])
+    def test_the_issue_is_a_warning_with_its_key_and_its_amount_in_a_known_currency(self, unconvertible, stated):
+        groups = [self._group()]
+        withheld = withheld_economics(groups, unconvertible_event_ids=unconvertible, unconvertible_trade_ids=set(), trade_currency_by_id={})
+        [issue] = _svc()._build_data_quality_report([self._issue()], groups, withheld).issues
+
+        assert (issue.code, issue.severity, issue.message_i18n_key) == (_INCOME_ORPHAN, IssueSeverity.WARNING, "dataQuality.assetCostLinkedIncomeNoEligibleLots")
+        params = issue.message_params
+        assert (params["transaction_id"], params["broker_id"], params["economic_type"], params["as_of_date"]) == (4, 1, "FEE", "2024-03-13")
+        assert (params["target_amount"], params["target_currency"]) == stated
+        assert (params["parent_transaction_id"], params["parent_date"]) == (5, "2024-03-10")
+
+
+# --------------------------------------------------------------------------- #
+# Project 79, STK-3 — «spread rewards across lots» (reward_allocation MERGED)
+# --------------------------------------------------------------------------- #
+
+_STK3_REWARD_DAY = date(2024, 3, 1)
+_STK3_ANALYSES = [
+    LotAnalysisType.LOT_SUMMARY,
+    LotAnalysisType.EVENT_HISTORY,
+    LotAnalysisType.INCOME_EVENTS,
+    LotAnalysisType.BROKER_WAC_HISTORY,
+    LotAnalysisType.CUMULATIVE_WAC_HISTORY,
+    LotAnalysisType.PERFORMANCE_HISTORY,
+]
+
+
+def _stk3_reward(tx_id: int = 3, *, quantity: str = "20", unit_value: str = "0.50", currency: str = "EUR") -> Transaction:
+    """A REWARD as stored: units in, amount 0, no cash currency, its value a unit in cost_basis_*."""
+    return _tx(tx_id, tx_type=TransactionType.REWARD, tx_date=_STK3_REWARD_DAY, quantity=D(quantity), amount=D("0"), currency=None, cost_basis_override=D(unit_value), cost_basis_currency=currency)
+
+
+def _stk3_golden() -> list[Transaction]:
+    """Plan §5 in 2024: lot 1, 500 @0.30 (150 EUR); lot 2, 500 @0.60 (300 EUR); REWARD 3 of 20 units at 0.50 on 1 Mar."""
+    return [
+        _tx(1, tx_date=date(2024, 1, 10), quantity=D("500"), amount=D("-150"), currency="EUR"),
+        _tx(2, tx_date=date(2024, 2, 10), quantity=D("500"), amount=D("-300"), currency="EUR"),
+        _stk3_reward(),
+    ]
+
+
+async def _stk3_analysis(monkeypatch, rows: list[Transaction], allocation: RewardAllocation):
+    """get_lots_analysis_methods on the rows (FIFO, EUR, up to 20 Mar, no price): the common parts and the FIFO block."""
+    response = await _service_on_rows(monkeypatch, rows).get_lots_analysis_methods(
+        user_id=1,
+        asset_id=7,
+        broker_ids=[1],
+        date_from=None,
+        date_to=_MAR_20,
+        target_currency="EUR",
+        selected_lot_ids=None,
+        requested_analyses=_STK3_ANALYSES,
+        matching_methods=[LotMatchingMethod.FIFO],
+        reward_allocation=allocation,
+    )
+    return response, response.methods[LotMatchingMethod.FIFO]
+
+
+def _stk3_last_wac(points) -> tuple[Decimal, Decimal]:
+    """(wac, pool quantity) of the step holding the reading day."""
+    [last] = [point for point in points if point.date <= _MAR_20 <= point.through]
+    return last.wac, last.pool_qty
+
+
+class TestRewardAllocationMergedService:
+    """STK-3 through the whole service on in-memory rows (``_service_on_rows``): each MERGED reading is set beside its
+    OWN_LOT twin on the same rows, so an absence in MERGED (no income, no capital flow) is one OWN_LOT shows present."""
+
+    @pytest.mark.asyncio
+    async def test_the_allocation_is_echoed_in_the_metadata(self, monkeypatch):
+        merged, _ = await _stk3_analysis(monkeypatch, _stk3_golden(), RewardAllocation.MERGED)
+        own, _ = await _stk3_analysis(monkeypatch, _stk3_golden(), RewardAllocation.OWN_LOT)
+        assert (merged.calculation_metadata.reward_allocation, own.calculation_metadata.reward_allocation) == (RewardAllocation.MERGED, RewardAllocation.OWN_LOT)
+
+    @pytest.mark.asyncio
+    async def test_the_empty_scope_echoes_it_too(self, monkeypatch):
+        response = await _service_on_rows(monkeypatch, []).get_lots_analysis_methods(
+            user_id=1,
+            asset_id=7,
+            broker_ids=[1],
+            date_from=None,
+            date_to=_MAR_20,
+            target_currency="EUR",
+            selected_lot_ids=None,
+            requested_analyses=[LotAnalysisType.LOT_SUMMARY],
+            matching_methods=[LotMatchingMethod.FIFO],
+            reward_allocation=RewardAllocation.MERGED,
+        )
+        assert response.calculation_metadata.reward_allocation is RewardAllocation.MERGED
+
+    def test_the_default_is_own_lot(self):
+        response = _svc()._empty_response(
+            asset_id=7,
+            target_currency="EUR",
+            requested_analyses=[LotAnalysisType.LOT_SUMMARY],
+            broker_ids=[],
+            selected_lot_ids=None,
+            requested_date_from=None,
+            requested_date_to=_MAR_20,
+            computed_date_from=None,
+            computed_date_to=_MAR_20,
+            status="COMPLETE",
+        )
+        assert response.calculation_metadata.reward_allocation is RewardAllocation.OWN_LOT
+
+    @pytest.mark.asyncio
+    async def test_the_lots_grow_at_their_cost_and_the_reward_opens_none(self, monkeypatch):
+        _, block = await _stk3_analysis(monkeypatch, _stk3_golden(), RewardAllocation.MERGED)
+        assert block.calculation_status == "COMPLETE", block.data_quality
+        lots = {lot.lot_id: lot for lot in block.lots}
+        assert set(lots) == {1, 2}, "the reward opened a lot of its own"
+        assert (lots[1].original_quantity, lots[1].open_quantity, lots[1].original_cost) == (D("510"), D("510"), D("150"))
+        assert (lots[2].original_quantity, lots[2].open_quantity, lots[2].original_cost) == (D("510"), D("510"), D("300"))
+        assert abs(lots[1].opening_unit_price - D("150") / D("510")) < D("1e-18")
+        assert abs(lots[2].opening_unit_price - D("300") / D("510")) < D("1e-18")
+
+    @pytest.mark.asyncio
+    async def test_one_reward_merge_row_per_lot_and_no_reward_opening_row(self, monkeypatch):
+        _, block = await _stk3_analysis(monkeypatch, _stk3_golden(), RewardAllocation.MERGED)
+        rows = [(row.lot_id, row.kind, row.date, row.quantity, row.unit_price, row.ratio, row.broker_id) for row in block.lot_events if row.transaction_id == 3]
+        assert sorted(rows) == [
+            (1, LotTimelineEventKind.REWARD_MERGE, _STK3_REWARD_DAY, D("10"), None, D("1.02"), 1),
+            (2, LotTimelineEventKind.REWARD_MERGE, _STK3_REWARD_DAY, D("10"), None, D("1.02"), 1),
+        ]
+
+    @pytest.mark.asyncio
+    async def test_no_reward_income_in_merged_where_own_lot_books_it(self, monkeypatch):
+        _, merged = await _stk3_analysis(monkeypatch, _stk3_golden(), RewardAllocation.MERGED)
+        _, own = await _stk3_analysis(monkeypatch, _stk3_golden(), RewardAllocation.OWN_LOT)
+        # Presence barrier: the same rows in OWN_LOT book the 10 EUR, 5 on each lot held the day before
+        assert [(event.type, event.transaction_id, event.amount) for event in own.income_events] == [("REWARD", 3, D("10.00"))]
+        assert {lot.lot_id: lot.asset_income for lot in own.lots if lot.lot_id in (1, 2)} == {1: D("5.00"), 2: D("5.00")}
+        assert [event for event in merged.income_events if event.type == "REWARD"] == []
+        assert {lot.lot_id: lot.asset_income for lot in merged.lots} == {1: D("0"), 2: D("0")}
+        assert not [group for group in merged.economic_allocation_groups or [] if 3 in group.source_transaction_ids]
+
+    @pytest.mark.asyncio
+    async def test_the_average_cost_lines_count_the_reward_at_no_cost(self, monkeypatch):
+        """MERGED: 450 EUR over 1 020 units; OWN_LOT: 460 over 1 020 (the reward's 10 EUR is a cost there)."""
+        merged, _ = await _stk3_analysis(monkeypatch, _stk3_golden(), RewardAllocation.MERGED)
+        own, _ = await _stk3_analysis(monkeypatch, _stk3_golden(), RewardAllocation.OWN_LOT)
+        for name in ("broker_wac_history", "cumulative_wac_history"):
+            merged_wac, merged_qty = _stk3_last_wac(getattr(merged, name))
+            own_wac, own_qty = _stk3_last_wac(getattr(own, name))
+            assert merged_qty == own_qty == D("1020"), name
+            assert abs(merged_wac - D("450") / D("1020")) < D("1e-18"), (name, merged_wac)
+            assert abs(own_wac - D("460") / D("1020")) < D("1e-18"), (name, own_wac)
+
+    @pytest.mark.asyncio
+    async def test_the_performance_history_counts_no_capital_for_a_merged_reward(self, monkeypatch):
+        """No price: the lots are marked at the last trade, 0.60. On 1 Mar 1 020 units are worth 612. MERGED keeps 450 of
+        capital, ROI 162 / 450 = 0.36; OWN_LOT adds the reward's 10, ROI 152 / 460 = 0.330435."""
+        _, merged = await _stk3_analysis(monkeypatch, _stk3_golden(), RewardAllocation.MERGED)
+        _, own = await _stk3_analysis(monkeypatch, _stk3_golden(), RewardAllocation.OWN_LOT)
+
+        def roi_on_reading_day(block) -> Decimal:
+            [point] = [point for point in block.performance_history if point.date <= _MAR_20 <= point.through]
+            return point.roi
+
+        assert roi_on_reading_day(own) == (D("152") / D("460")).quantize(D("0.000001"))
+        assert roi_on_reading_day(merged) == D("0.36")
+
+    @pytest.mark.asyncio
+    async def test_an_airdrop_keeps_a_lot_of_its_own_at_no_cost_with_an_info_issue(self, monkeypatch):
+        _, block = await _stk3_analysis(monkeypatch, [_stk3_reward()], RewardAllocation.MERGED)
+        [lot] = block.lots
+        assert (lot.lot_id, lot.original_quantity, lot.original_cost, lot.opening_unit_price, lot.asset_income) == (3, D("20"), D("0"), D("0"), D("0"))
+        [opening] = [row for row in block.lot_events if row.lot_id == 3]
+        assert (opening.kind, opening.transaction_id, opening.quantity, opening.unit_price) == (LotTimelineEventKind.REWARD, 3, D("20"), D("0"))
+        [issue] = [issue for issue in block.data_quality.issues if issue.code == IssueCode.REWARD_NOT_MERGED_NO_OPEN_LOT]
+        assert (issue.severity, issue.message_i18n_key, issue.message_params["transaction_id"]) == (IssueSeverity.INFO, "dataQuality.rewardNotMergedNoOpenLot", 3)
+        assert block.calculation_status == "COMPLETE"
+        assert block.income_events == []
+
+    @pytest.mark.asyncio
+    async def test_guard_the_own_lot_airdrop_raises_no_such_issue(self, monkeypatch):
+        _, block = await _stk3_analysis(monkeypatch, [_stk3_reward()], RewardAllocation.OWN_LOT)
+        assert IssueCode.REWARD_NOT_MERGED_NO_OPEN_LOT not in {issue.code for issue in block.data_quality.issues}
+        [lot] = block.lots
+        assert lot.original_cost == D("10.00")
+
+
+class TestTheTimelineRowsOfAMergedReward:
+    """``_build_lot_event_rows`` on a hand-built MERGED result: reward 3 merged into lots 1 and 2 (lot 2 not selected),
+    reward 4 found no lot and opened lot 4 — its REWARD_MERGE event reads as the opening row of kind REWARD."""
+
+    def _result(self) -> tuple[FifoEngineResult, dict[int, FifoLot]]:
+        day, airdrop_day = date(2024, 3, 1), date(2024, 3, 5)
+        lots = [
+            _lot(1, original_quantity=D("110"), opening_unit_price=D("1000") / D("110"), original_cost=D("1000"), open_quantity=D("110")),
+            _lot(2, original_quantity=D("110"), opening_unit_price=D("1000") / D("110"), original_cost=D("1000"), open_quantity=D("110")),
+            _lot(4, opening_date=airdrop_day, original_quantity=D("7"), opening_unit_price=D("0"), original_cost=D("0"), open_quantity=D("7")),
+        ]
+        events = [
+            FifoEvent(kind="REWARD_MERGE", date=day, transaction_id=3, broker_id=1, quantity=D("20"), unit_price=D("0")),
+            FifoEvent(kind="REWARD_MERGE", date=airdrop_day, transaction_id=4, broker_id=1, quantity=D("7"), unit_price=D("0")),
+        ]
+        merges = [
+            RewardMerge(transaction_id=3, date=day, broker_id=1, lot_id=1, added_quantity=D("10"), ratio=D("1.1")),
+            RewardMerge(transaction_id=3, date=day, broker_id=1, lot_id=2, added_quantity=D("10"), ratio=D("1.1")),
+        ]
+        result = replace(_engine_result(lots=lots, events=events), reward_allocation=RewardAllocation.MERGED, reward_merges=merges)
+        return result, {lot.lot_id: lot for lot in lots}
+
+    def test_merge_rows_for_the_selected_lots_and_the_fallback_opening_row(self):
+        result, lots_by_id = self._result()
+        rows = _svc()._build_lot_event_rows(engine_result=result, selected_ids=[1, 4], fx_resolver=_resolver("EUR"), lots_by_id=lots_by_id)
+        got = sorted((row.lot_id, row.kind, row.transaction_id, row.quantity, row.unit_price, row.ratio) for row in rows)
+        assert got == [
+            (1, LotTimelineEventKind.REWARD_MERGE, 3, D("10"), None, D("1.1")),
+            (4, LotTimelineEventKind.REWARD, 4, D("7"), D("0"), None),
+        ]
+
+    def test_a_merged_reward_opens_no_row_of_its_own(self):
+        """Reward 3's event is not a lot: no opening row under its id, only the merge rows on the lots it joined."""
+        result, lots_by_id = self._result()
+        rows = _svc()._build_lot_event_rows(engine_result=result, selected_ids=[1, 2, 4], fx_resolver=_resolver("EUR"), lots_by_id=lots_by_id)
+        assert {row.lot_id for row in rows if row.transaction_id == 3} == {1, 2}
+        assert all(row.kind is LotTimelineEventKind.REWARD_MERGE for row in rows if row.transaction_id == 3)
+
+
+class TestRewardsAtNoCost:
+    """``_rewards_at_no_cost``: the MERGED view's average-cost lines read every REWARD at no cost; the other rows go on as
+    they are, and the rows handed in are not changed."""
+
+    def test_only_the_rewards_are_zeroed(self):
+        buy = _tx(1, tx_date=date(2024, 1, 10), quantity=D("500"), amount=D("-150"))
+        adjustment = _tx(2, tx_type=TransactionType.ADJUSTMENT, quantity=D("5"), amount=D("0"), currency=None, cost_basis_override=D("90"), cost_basis_currency="EUR")
+        reward = _stk3_reward()
+        out = _rewards_at_no_cost([buy, adjustment, reward])
+        assert out[0] is buy and out[1] is adjustment
+        assert isinstance(out[2], FifoInputTransaction)
+        assert (out[2].id, out[2].type, out[2].quantity, out[2].cost_basis_override, out[2].cost_basis_currency) == (3, "REWARD", D("20"), D("0"), "EUR")
+        assert reward.cost_basis_override == D("0.50"), "the stored row was changed"
+
+    def test_a_reward_already_an_engine_input_is_zeroed_too(self):
+        engine_input = FifoInputTransaction.from_transaction(_stk3_reward())
+        [out] = _rewards_at_no_cost([engine_input])
+        assert (out.cost_basis_override, engine_input.cost_basis_override) == (D("0"), D("0.50"))
+
+
+class TestTheRewardNotMergedIssueIsInfo:
+    def test_info_severity_and_its_key(self):
+        issue = FifoDataQualityIssue(code="REWARD_NOT_MERGED_NO_OPEN_LOT", transaction_id=4, lot_id=4, broker_id=1)
+        withheld = withheld_economics([], unconvertible_event_ids=set(), unconvertible_trade_ids=set(), trade_currency_by_id={})
+        [report_issue] = _svc()._build_data_quality_report([issue], [], withheld).issues
+        assert (report_issue.code, report_issue.severity, report_issue.message_i18n_key) == (IssueCode.REWARD_NOT_MERGED_NO_OPEN_LOT, IssueSeverity.INFO, "dataQuality.rewardNotMergedNoOpenLot")
+        assert (report_issue.message_params["transaction_id"], report_issue.message_params["broker_id"]) == (4, 1)
+
+    def test_the_engine_status_ignores_it(self):
+        info = FifoDataQualityIssue(code="REWARD_NOT_MERGED_NO_OPEN_LOT", transaction_id=4)
+        degrading = FifoDataQualityIssue(code="ASSET_INCOME_NO_ELIGIBLE_LOTS", transaction_id=5)
+        assert replace(_engine_result(), issues=[info]).analysis_status == "COMPLETE"
+        assert replace(_engine_result(), issues=[info, degrading]).analysis_status == "DEGRADED"
+
+
+class TestTheFallbackLotOfAMergedRewardAsksItsRate:
+    """``collect_fx_needs`` (EVENT_HISTORY): the opening row of the lot a REWARD_MERGE opened is in that lot's currency, so
+    its rate is asked; a REWARD_MERGE that joined other lots opened none, and asks none."""
+
+    def test_the_fallback_lot_in_usd_asks_the_usd_rate_of_its_day(self):
+        day = date(2024, 3, 5)
+        resolver = _resolver("EUR")
+        TestCollectFxNeeds()._call(
+            resolver,
+            analyses=[LotAnalysisType.EVENT_HISTORY],
+            lots_by_id={4: _lot(4, opening_date=day, currency="USD", original_cost=D("0"), opening_unit_price=D("0"))},
+            selected_ids=[4],
+            events=[FifoEvent(kind="REWARD_MERGE", date=day, transaction_id=4, broker_id=1, quantity=D("7"), unit_price=D("0"))],
+        )
+        assert ("USD", day) in resolver._needs
+
+    def test_guard_a_merged_reward_asks_no_lot_rate(self):
+        day = date(2024, 3, 5)
+        resolver = _resolver("EUR")
+        TestCollectFxNeeds()._call(
+            resolver,
+            analyses=[LotAnalysisType.EVENT_HISTORY],
+            lots_by_id={1: _lot(1, currency="USD")},
+            selected_ids=[1],
+            events=[FifoEvent(kind="REWARD_MERGE", date=day, transaction_id=3, broker_id=1, quantity=D("7"), unit_price=D("0"))],
+        )
+        assert ("USD", day) not in resolver._needs
+
+
+# --------------------------------------------------------------------------- #
+# Project 79, STK-2c — the kind of the event that opened each lot (LotSummarySchema.opening_kind)
+# --------------------------------------------------------------------------- #
+
+
+async def _stk2c_lots(monkeypatch, rows: list[Transaction], allocation: RewardAllocation = RewardAllocation.OWN_LOT, *, shorting: bool = False) -> dict[int, object]:
+    """The FIFO block's lot summaries, by lot id, of the whole service on in-memory rows (LOT_SUMMARY only, up to 20 Mar)."""
+    response = await _service_on_rows(monkeypatch, rows, shorting=shorting).get_lots_analysis_methods(
+        user_id=1,
+        asset_id=7,
+        broker_ids=[1],
+        date_from=None,
+        date_to=_MAR_20,
+        target_currency="EUR",
+        selected_lot_ids=None,
+        requested_analyses=[LotAnalysisType.LOT_SUMMARY],
+        matching_methods=[LotMatchingMethod.FIFO],
+        reward_allocation=allocation,
+    )
+    block = response.methods[LotMatchingMethod.FIFO]
+    return {lot.lot_id: lot for lot in block.lots}
+
+
+class TestTheOpeningKindOfALot:
+    """STK-2c (project 79): every lot summary carries the kind of the event that opened it, ``opening_kind``.
+
+    The Lots table groups the lots a REWARD opened at one broker (``opening_kind == REWARD``), so the field must name the
+    reward and nothing else: a BUY lot reads BUY, an ADJUSTMENT +qty ADJUSTMENT_IN, a short lot SELL. In the MERGED view a
+    reward that found a lot opened none; one that found no lot held the day before opened a lot of its own, which reads
+    REWARD although its engine event is a REWARD_MERGE. Source: ``_lot_opening_kinds``, the first classified event of the
+    lot's opening transaction — the same source as the timeline's opening row (``TestTheOpeningRowOfARewardInKind``).
+    """
+
+    @pytest.mark.asyncio
+    async def test_a_buy_an_adjustment_in_and_a_reward_each_open_their_lot_under_their_own_kind(self, monkeypatch):
+        """OWN_LOT: BUY 1 on 10 Jan, ADJUSTMENT +5 (2) on 15 Mar, REWARD 3 on 1 Mar — three lots, three kinds."""
+        lots = await _stk2c_lots(monkeypatch, [_tx(1), _adjustment_in_at_90(), _stk3_reward()])
+        assert {lot_id: lot.opening_kind for lot_id, lot in lots.items()} == {
+            1: LotTimelineEventKind.BUY,
+            2: LotTimelineEventKind.ADJUSTMENT_IN,
+            3: LotTimelineEventKind.REWARD,
+        }
+
+    @pytest.mark.asyncio
+    async def test_a_short_lot_reads_sell(self, monkeypatch):
+        """Broker 1 allows shorting: 10 sold short on 10 Jan open a SHORT lot, whose opening event is the SELL."""
+        short = _tx(1, tx_type=TransactionType.SELL, quantity=D("-10"), amount=D("1000"))
+        lots = await _stk2c_lots(monkeypatch, [short], shorting=True)
+        [lot] = lots.values()
+        # Precondition: the engine opened a short lot, not a refused sale
+        assert lot.direction == "SHORT"
+        assert lot.opening_kind is LotTimelineEventKind.SELL
+
+    @pytest.mark.asyncio
+    async def test_merged_the_lots_the_reward_joined_stay_buy_and_it_opens_none(self, monkeypatch):
+        """MERGED on the STK-3 golden book: the reward joined lots 1 and 2, which keep their BUY; there is no lot 3."""
+        lots = await _stk2c_lots(monkeypatch, _stk3_golden(), RewardAllocation.MERGED)
+        assert {lot_id: lot.opening_kind for lot_id, lot in lots.items()} == {1: LotTimelineEventKind.BUY, 2: LotTimelineEventKind.BUY}
+
+    @pytest.mark.asyncio
+    async def test_guard_own_lot_on_the_same_book_the_reward_is_a_lot_of_kind_reward(self, monkeypatch):
+        """GUARD for the test above: the same rows in OWN_LOT give the reward its lot, of kind REWARD."""
+        lots = await _stk2c_lots(monkeypatch, _stk3_golden(), RewardAllocation.OWN_LOT)
+        assert {lot_id: lot.opening_kind for lot_id, lot in lots.items()} == {
+            1: LotTimelineEventKind.BUY,
+            2: LotTimelineEventKind.BUY,
+            3: LotTimelineEventKind.REWARD,
+        }
+
+    @pytest.mark.asyncio
+    async def test_merged_a_reward_with_no_lot_held_the_day_before_opens_a_lot_of_kind_reward(self, monkeypatch):
+        """MERGED, an airdrop alone: its event is a REWARD_MERGE, its fallback lot reads REWARD, never REWARD_MERGE."""
+        lots = await _stk2c_lots(monkeypatch, [_stk3_reward()], RewardAllocation.MERGED)
+        [lot] = lots.values()
+        assert (lot.lot_id, lot.opening_kind) == (3, LotTimelineEventKind.REWARD)
+
+    def test_the_hand_built_merged_fallback_through_the_lot_summaries(self):
+        """``_build_lot_summaries`` on a hand-built MERGED result: lot 4 opened by REWARD_MERGE 4 reads REWARD, lot 1 opened
+        by BUY 1 reads BUY; the merge of reward 3 into lot 1 does not change lot 1's kind."""
+        day, airdrop_day = date(2024, 3, 1), date(2024, 3, 5)
+        lots = [
+            _lot(1, opening_transaction_id=1),
+            _lot(4, opening_transaction_id=4, opening_date=airdrop_day, original_quantity=D("7"), opening_unit_price=D("0"), original_cost=D("0"), open_quantity=D("7")),
+        ]
+        events = [
+            FifoEvent(kind="BUY", date=date(2024, 1, 10), transaction_id=1, broker_id=1, quantity=D("100"), unit_price=D("10")),
+            FifoEvent(kind="REWARD_MERGE", date=day, transaction_id=3, broker_id=1, quantity=D("20"), unit_price=D("0")),
+            FifoEvent(kind="REWARD_MERGE", date=airdrop_day, transaction_id=4, broker_id=1, quantity=D("7"), unit_price=D("0")),
+        ]
+        result = replace(_engine_result(lots=lots, fragments=[_fragment(1), _fragment(4, fragment_id="frag-4", start_date=airdrop_day, quantity=D("7"))], events=events), reward_allocation=RewardAllocation.MERGED)
+        summaries = _svc()._build_lot_summaries(
+            engine_result=result,
+            lots_by_id={lot.lot_id: lot for lot in lots},
+            selected_ids=[1, 4],
+            fx_resolver=_resolver("EUR"),
+            market_prices={date(2024, 3, 10): D("12")},
+            price_series=_series(_quote(date(2024, 1, 10), D("10"))),
+            closures_by_lot={},
+            income_by_lot={},
+            fees_by_lot={},
+            taxes_by_lot={},
+            estimated_mode=False,
+            quote_base_quantity=1,
+            analysis_end=_MAR_20,
+        )
+        assert {row.lot_id: row.opening_kind for row in summaries} == {1: LotTimelineEventKind.BUY, 4: LotTimelineEventKind.REWARD}
+
+    def test_a_lot_whose_opening_transaction_has_no_event_reads_none(self):
+        """No classified event for the lot's opening transaction (the hand-built default): unknown, not a guess."""
+        row = TestBuildLotSummaries()._call()
+        assert row.opening_kind is None
+
+
+class TestLotOpeningKinds:
+    """``_lot_opening_kinds`` alone: the first classified event of each transaction, REWARD_MERGE read as REWARD."""
+
+    def _event(self, kind: str, transaction_id: int) -> FifoEvent:
+        return FifoEvent(kind=kind, date=date(2024, 3, 1), transaction_id=transaction_id, broker_id=1, quantity=D("1"), unit_price=D("1"))
+
+    def test_the_first_event_of_a_transaction_wins(self):
+        result = _engine_result(events=[self._event("SELL", 5), self._event("BUY", 5)])
+        assert _lot_opening_kinds(result) == {5: LotTimelineEventKind.SELL}
+
+    def test_reward_merge_reads_as_reward(self):
+        result = _engine_result(events=[self._event("REWARD_MERGE", 4), self._event("REWARD", 6), self._event("ADJUSTMENT_IN", 7)])
+        assert _lot_opening_kinds(result) == {4: LotTimelineEventKind.REWARD, 6: LotTimelineEventKind.REWARD, 7: LotTimelineEventKind.ADJUSTMENT_IN}
+
+    def test_no_events_no_kinds(self):
+        assert _lot_opening_kinds(_engine_result()) == {}

@@ -345,9 +345,30 @@ def configure_test_runtime(
     os.environ["LIBREFOLIO_TEST_DATA_DIR"] = str(resolved_data_dir)
     ensure_test_lane_id()
     os.environ["LIBREFOLIO_TEST_MODE"] = "1"
+    # The Rebalancer's three run seeds, fixed for every test process and the test server (lot SEEDS of project 67): a
+    # test compares two runs of one request. Always these three: the drop above removed any value of the shell or .env.
+    os.environ["LIBREFOLIO_PLANNER_SEEDS"] = "11,22,33"
     os.environ["PIPENV_DONT_LOAD_ENV"] = "1"
+    _default_lane_tmpdir(resolved_port)
 
     return resolved_port, resolved_data_dir
+
+
+def _default_lane_tmpdir(port: int) -> None:
+    """A lane's temporary files go to ``~/.cache/librefolio-test-tmp/<port>``, not to the shared ``/tmp``.
+
+    ``/tmp`` is often RAM: pytest's ``tmp_path`` archives and Playwright's scratch files filled it. An explicit
+    ``TMPDIR`` (a lane that already chose its own folder) is left alone; the port names the lane, as it does for
+    the data folder, so two lanes never share one.
+    """
+    if os.environ.get("TMPDIR"):
+        return
+    folder = Path.home() / ".cache" / "librefolio-test-tmp" / str(port)
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return  # unwritable home: keep the system default rather than stop the run
+    os.environ["TMPDIR"] = str(folder)
 
 
 def configure_server_runtime(
@@ -494,6 +515,24 @@ def run_command(cmd: list, cwd: Optional[Path] = None, env: Optional[dict] = Non
         return result.returncode, result.stdout, result.stderr
     except Exception as e:
         return 1, "", str(e)
+
+
+#: Node's old-space heap, in MB, for the frontend's whole-project jobs: svelte-check, the vite build and the test
+#: runner's builds and workers. Node's default (about 4 GB) is too small for svelte-check on the whole project since
+#: 1.4: it dies with «Ineffective mark-compacts near heap limit» after minutes of garbage collection.
+NODE_HEAP_MB = 8192
+
+
+def node_heap_env(env: Optional[dict] = None) -> dict:
+    """The environment for a frontend job, with ``NODE_OPTIONS`` raised to ``NODE_HEAP_MB``.
+
+    A limit already written in ``NODE_OPTIONS`` (from ``env``, else from the process) wins: the caller chose it.
+    Returns only the variables to add, for ``run_command_live(env=…)``.
+    """
+    current = (env or {}).get("NODE_OPTIONS", os.environ.get("NODE_OPTIONS", ""))
+    if "max-old-space-size" in current:
+        return dict(env or {})
+    return {**(env or {}), "NODE_OPTIONS": f"{current} --max-old-space-size={NODE_HEAP_MB}".strip()}
 
 
 def run_command_live(cmd: list, cwd: Optional[Path] = None, env: Optional[dict] = None) -> int:

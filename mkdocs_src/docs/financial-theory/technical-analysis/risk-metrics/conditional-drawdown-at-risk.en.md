@@ -2,7 +2,7 @@
 
 Conditional Drawdown at Risk averages the drawdowns that did breach the Drawdown at Risk threshold, answering how deep the fall goes once it goes past that point.
 
-[Drawdown at Risk](drawdown-at-risk.md) says **where the drawdown tail begins**. This says **how deep it goes** — the same step [Conditional Value at Risk](conditional-value-at-risk.md) takes beyond [Value at Risk](value-at-risk.md), taken on the drawdown series instead of the loss series.
+[Drawdown at Risk](drawdown-at-risk.md) says **where the drawdown tail begins**. This says **how deep it goes** — the same step [Conditional Value at Risk](conditional-value-at-risk.md) takes beyond [Value at Risk](value-at-risk/index.md), taken on the drawdown series instead of the loss series.
 
 The word *averages* in that opening sentence is doing more work than it looks. It is a **weighted** average, and the weight is fixed by the confidence level rather than by how many observations happen to land in the tail. That distinction is the subject of most of this page, because the shortcut it rules out is a plausible one.
 
@@ -49,7 +49,7 @@ The normalisation above is $\alpha T$: a **fixed** quantity determined by the co
 
 ## 🪤 The Same Trap, in the Opposite Sense {: #the-same-trap-in-the-opposite-sense }
 
-This is the same shape of mistake the [Conditional Value at Risk](conditional-value-at-risk.md) page describes for the loss tail: a plausible uniform average, wrong by a fraction of a percent, in the same direction — understating the tail. And it is governed by the **same arithmetic quantity**, $(1 - c) \cdot T$, that the [Value at Risk](value-at-risk.md#what-the-correction-changes) page already sets out.
+This is the same shape of mistake the [Conditional Value at Risk](conditional-value-at-risk.md) page describes for the loss tail: a plausible uniform average, wrong by a fraction of a percent, in the same direction — understating the tail. And it is governed by the **same arithmetic quantity**, $(1 - c) \cdot T$, that the [Value at Risk](value-at-risk/order-statistic.md#what-the-correction-changes) page already sets out.
 
 !!! warning "The same quantity, the opposite meaning — do not carry one rule over to the other"
 
@@ -57,7 +57,7 @@ This is the same shape of mistake the [Conditional Value at Risk](conditional-va
 
     | Measure | When $(1 - c) \cdot T$ is a whole number |
     |---|---|
-    | [Value at Risk](value-at-risk.md#what-the-correction-changes) | the two conventions **diverge** — the figure moves by a whole observation |
+    | [Value at Risk](value-at-risk/order-statistic.md#what-the-correction-changes) | the two conventions **diverge** — they pick observations one apart |
     | **Conditional Drawdown at Risk** | the shortcut **happens to be right** — the two forms agree exactly |
 
     Divisibility is the condition in both cases; it just selects disagreement in one and agreement in the other.
@@ -111,7 +111,7 @@ Read it as *how far below the peak things go once they go past the threshold* �
 
 !!! warning "It is bounded by the history it was given"
 
-    Averaging the drawdown tail does not conjure declines the portfolio never lived through. A window containing no severe episode yields a mild tail, honestly reported. A [Historical Replay](historical-replay.md) or a [Hypothetical Shock](hypothetical-shock.md) is how a scenario outside the window enters the analysis.
+    Averaging the drawdown tail does not conjure declines the portfolio never lived through. A window containing no severe episode yields a mild tail, honestly reported. A [Historical Replay](historical-replay/index.md) or a [Hypothetical Shock](hypothetical-shock.md) is how a scenario outside the window enters the analysis.
 
 ---
 
@@ -119,7 +119,7 @@ Read it as *how far below the peak things go once they go past the threshold* �
 
 - 📉 **[Drawdown at Risk](drawdown-at-risk.md)** — the threshold this figure averages beyond
 - 🌊 **[Conditional Value at Risk](conditional-value-at-risk.md)** — the same severity step, taken on the loss series
-- 📉 **[Value at Risk](value-at-risk.md)** — where the divisibility rule is set out in full
+- 📉 **[Value at Risk](value-at-risk/index.md)** — where the divisibility rule is set out in full
 - 📉 **[Max Drawdown](max-drawdown.md)** — the single deepest fall, rather than an average over the tail
 - 🩹 **[Ulcer Index](ulcer-index.md)** — depth and duration together, without a confidence level
-- 🧪 **[Data Quality](data-quality.md)** — the window and observation count the tail was drawn from
+- 🧪 **[Data Quality](data-quality/index.md)** — the window and observation count the tail was drawn from

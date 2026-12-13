@@ -15,10 +15,11 @@
     import {CHART_INIT_THEME} from '$lib/components/charts/chartFont';
     import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
     import {attachChartReady} from '$lib/utils/chartReady';
-    import {ExternalLink, Layers, RotateCcw} from 'lucide-svelte';
-    import {goto} from '$app/navigation';
+    import {RotateCcw} from 'lucide-svelte';
+    import {assetMenuItems, runAssetAction} from './assetActions';
     import {_} from '$lib/i18n';
-    import ContextMenu, {type ContextMenuItem} from '$lib/components/ui/ContextMenu.svelte';
+    import ContextMenu from '$lib/components/ui/ContextMenu.svelte';
+    import {Button} from '$lib/components/ui/button';
     import {buildTooltipTheme, buildTooltipRow, buildTooltipHeader, buildTooltipDivider, scheduleFirstRenderStabilityFix} from '$lib/components/charts/echartsTooltipHelpers';
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
@@ -45,6 +46,8 @@
         nav_weight_percent?: string | (string | null)[] | null;
         gain_loss?: string | (string | null)[] | null;
         gain_loss_percent?: string | (string | null)[] | null;
+        /** The brokers the row stands for (project 74): several for an asset summed over them («Globale»). */
+        broker_ids?: number[];
     }
 
     /** One group's unrealized G/L as the backend gives it (`summary.holding_groups`, W8): asset_type null is the whole broker. */
@@ -55,9 +58,11 @@
         holdingGroups?: HoldingGroup[];
         displayCurrency?: string;
         onAnalyze?: (assetId: number) => void;
+        /** «Globale» (project 74): one tile per asset over its brokers, the tree has no broker level (type → asset). */
+        globalView?: boolean;
     }
 
-    let {holdings = [], holdingGroups = [], displayCurrency = 'EUR', onAnalyze}: Props = $props();
+    let {holdings = [], holdingGroups = [], displayCurrency = 'EUR', onAnalyze, globalView = false}: Props = $props();
 
     let chartWrapper: HTMLDivElement | undefined = $state(undefined);
     let chartContainer: HTMLDivElement | undefined = $state(undefined);
@@ -378,13 +383,14 @@
             const brokerInfo = bid ? getBrokerInfo(bid) : null;
             const bName = safeString(h.broker_name) || brokerInfo?.name || 'Unknown';
             const aType = h.asset_type || 'Unknown';
-            const brokerKey = bid != null ? `broker_${bid}` : `broker_name_${bName}`;
+            // «Globale»: every holding under one root, whose type nodes become the tree (no broker level)
+            const brokerKey = globalView ? 'global' : bid != null ? `broker_${bid}` : `broker_name_${bName}`;
 
             if (!brokerMap.has(brokerKey)) {
-                const brokerIconUrl = getBrokerIconUrl(brokerInfo);
+                const brokerIconUrl = globalView ? null : getBrokerIconUrl(brokerInfo);
                 brokerMap.set(brokerKey, {
-                    name: bName,
-                    brokerId: bid,
+                    name: globalView ? '' : bName,
+                    brokerId: globalView ? null : bid,
                     iconUrl: brokerIconUrl,
                     iconRichKey: brokerIconUrl ? `broker_${sanitizeRichKeySegment(bid ?? bName)}` : null,
                     value: 0,
@@ -429,7 +435,13 @@
                     assetId: h.asset_id,
                     name: h.asset_name,
                     brokerId: bid,
-                    broker: bName,
+                    // «Globale»: the tile's header names every broker that holds the asset
+                    broker: globalView
+                        ? (h.broker_ids ?? [])
+                              .map((id) => getBrokerInfo(id)?.name ?? '')
+                              .filter(Boolean)
+                              .join(' · ') || bName
+                        : bName,
                     type: translateAssetType(aType),
                     value: val,
                     weight,
@@ -440,10 +452,11 @@
         }
 
         // A group the backend did not send has no G/L: no figure, never a sum made up here.
-        const groupKey = (brokerId: number, assetType: string | null) => JSON.stringify([brokerId, assetType]);
-        const groups = new Map(holdingGroups.map((group) => [groupKey(group.broker_id, safeString(group.asset_type)), group]));
+        const groupKey = (brokerId: number | null, assetType: string | null) => JSON.stringify([brokerId, assetType]);
+        const groups = new Map(holdingGroups.map((group) => [groupKey(safeNumber(group.broker_id), safeString(group.asset_type)), group]));
         function groupGainLoss(brokerId: number | null, assetType: string | null): {gl: number | null; glPct: number | null} {
-            const group = brokerId == null ? undefined : groups.get(groupKey(brokerId, assetType));
+            // «Globale»: the backend's groups are the asset types over every broker (broker null)
+            const group = brokerId == null && !globalView ? undefined : groups.get(groupKey(brokerId, assetType));
             return {gl: safeDecimal(safeCurrency(group?.gain_loss)?.amount), glPct: safeDecimal(group?.gain_loss_percent)};
         }
 
@@ -468,6 +481,10 @@
                         glPct: typeGroup.glPct,
                     },
                 });
+            }
+            if (globalView) {
+                tree.push(...children);
+                continue;
             }
             const brokerGroup = groupGainLoss(brokerNode.brokerId, null);
             tree.push({
@@ -707,20 +724,16 @@
             x={contextMenu.x}
             y={contextMenu.y}
             anchorEl={contextMenu.anchorEl}
-            items={[
-                {id: 'view-asset', label: $_('brokers.lots.viewAsset') || 'View Asset', icon: ExternalLink as unknown as ContextMenuItem['icon']},
-                {id: 'analyze-lots', label: $_('brokers.lots.analyze') || 'Analyze Lots', icon: Layers as unknown as ContextMenuItem['icon']},
-            ] satisfies ContextMenuItem[]}
+            items={assetMenuItems($_)}
             onAction={(id) => {
                 if (!contextMenu) return;
-                if (id === 'view-asset') void goto(`/assets/${contextMenu.assetId}`);
-                else if (id === 'analyze-lots') onAnalyze?.(contextMenu.assetId);
+                runAssetAction(id, contextMenu.assetId, onAnalyze);
                 contextMenu = null;
             }}
             onClose={() => (contextMenu = null)}
         />
     {/if}
-    <button type="button" class="absolute top-1 right-1 p-1 rounded bg-lf-card/80 border border-lf-subtle text-lf-muted hover:text-lf-secondary hover:bg-lf-card transition-colors" onclick={resetView} title={$_('dashboard.resetZoom')} data-testid="exposure-treemap-reset-zoom">
-        <RotateCcw size={12} />
-    </button>
+    <div class="absolute top-1 right-1">
+        <Button size="xs" display="icon" icon={RotateCcw} label={$_('dashboard.resetZoom')} onclick={resetView} data-testid="exposure-treemap-reset-zoom" />
+    </div>
 </div>

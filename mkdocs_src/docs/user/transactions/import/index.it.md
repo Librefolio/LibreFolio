@@ -1,6 +1,6 @@
 # 📥 Importazione da Broker (BRIM)
 
-**BRIM** (Broker Report Import Module) importa le tue transazioni dai file che il tuo broker ti permette di scaricare, così non devi digitarle. Per eseguire un'importazione, segui la **[Guida all'importazione](how-to.md)**.
+**BRIM** (Broker Report Import Module) importa le tue transazioni dai file che il tuo broker ti permette di scaricare, così non devi digitarle. Per eseguire un'importazione, segui la **[Guida all'importazione](how-to/index.md)**.
 
 ---
 
@@ -8,10 +8,10 @@
 
 Scegli il tuo broker per vedere quale file esportare e a cosa fare attenzione. Gli importatori ancora in fase di maturazione hanno un'etichetta:
 
-- 🔬 **Alpha** — nuovo: aspettati imperfezioni e controlla ogni riga;
-- 🧪 **Beta** — testato con file di esempio: i casi insoliti potrebbero sfuggire.
+- 🔬 **Alpha** — una prima versione, costruita con un utente che condivide export veri e aiuta a rifinirla: controlla ogni riga;
+- 🧪 **Beta** — costruito con file di esempio trovati online, senza un utente che li confermi: i casi insoliti potrebbero sfuggire.
 
-Gli importatori senza etichetta sono ben testati e affidabili per i formati che supportano.
+Gli importatori senza etichetta sono costruiti su export veri di utenti e ne coprono i casi senza dubbi.
 
 <div class="grid cards" style="margin-top: 1.5rem; margin-bottom: 2rem;">
     <a href="ibkr/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
@@ -54,7 +54,7 @@ Gli importatori senza etichetta sono ben testati e affidabili per i formati che 
             <img src="https://assets.revolut.com/assets/favicons/favicon-32x32.png" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon di Revolut">
             <span class="card-title" style="margin: 0;">Revolut</span>
         </div>
-        <span class="card-desc">🧪 Beta · Estratto conto CSV</span>
+        <span class="card-desc">Estratto conto CSV</span>
     </a>
     <a href="coinbase/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
         <div style="display: flex; align-items: center; gap: 0.75rem;">
@@ -131,21 +131,21 @@ Gli importatori senza etichetta sono ben testati e affidabili per i formati che 
     <img src="https://www.intesasanpaolo.com/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon di Intesa Sanpaolo">
     <span class="card-title" style="margin: 0;">Intesa Sanpaolo</span>
     </div>
-    <span class="card-desc">🧪 Beta · Movimenti o snapshot del patrimonio, CSV o XLSX</span>
+    <span class="card-desc">🔬 Alpha · Movimenti o snapshot del patrimonio, CSV o XLSX</span>
     </a>
     <a href="credit_agricole/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
     <img src="https://www.credit-agricole.it/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon di Crédit Agricole">
     <span class="card-title" style="margin: 0;">Crédit Agricole</span>
     </div>
-    <span class="card-desc">Movimenti del conto, CSV o XLSX, più un'esportazione opzionale dei titoli per la cronologia antecedente a 2 anni</span>
+    <span class="card-desc">Movimenti titoli e movimenti del conto, ciascuno CSV o XLSX, caricati insieme come un unico set di report (l'esportazione del conto copre al massimo 2 anni e deve essere coperta da quella dei titoli)</span>
     </a>
     <a href="danske-bank/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
     <img src="https://danskebank.fi/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon di Danske Bank">
     <span class="card-title" style="margin: 0;">Danske Bank</span>
     </div>
-    <span class="card-desc">🔬 Alpha · Conto di risparmio azionario finlandese: il file XLSX dei titoli e il CSV della liquidità, caricati insieme come un unico set di report</span>
+    <span class="card-desc">Conto di risparmio azionario finlandese: il file XLSX dei titoli e il CSV della liquidità, caricati insieme come un unico set di report</span>
     </a>
     <a href="scalable/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
@@ -159,14 +159,14 @@ Gli importatori senza etichetta sono ben testati e affidabili per i formati che 
     <img src="https://traderepublic.com/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon di Trade Republic">
     <span class="card-title" style="margin: 0;">Trade Republic</span>
     </div>
-    <span class="card-desc">🧪 Beta · Cronologia delle transazioni CSV</span>
+    <span class="card-desc">Il CSV «Esportazione transazioni», anche risalvato da Excel</span>
     </a>
     <a href="xtb/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
     <img src="https://www.xtb.com/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon di XTB">
     <span class="card-title" style="margin: 0;">XTB</span>
     </div>
-    <span class="card-desc">🧪 Beta · Cronologia delle transazioni CSV</span>
+    <span class="card-desc">🔬 Alpha · Report della cronologia (Excel)</span>
     </a>
     <a href="parqet/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
@@ -210,6 +210,13 @@ Gli importatori senza etichetta sono ben testati e affidabili per i formati che 
     </div>
     <span class="card-desc">🧪 Beta · Cronologia delle transazioni CSV (crypto)</span>
     </a>
+    <a href="deblock/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
+    <div style="display: flex; align-items: center; gap: 0.75rem;">
+    <img src="https://www.deblock.com/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon di Deblock">
+    <span class="card-title" style="margin: 0;">Deblock</span>
+    </div>
+    <span class="card-desc">🔬 Alpha · CSV mensile delle transazioni crypto</span>
+    </a>
     <a href="cointracking/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
     <img src="https://cointracking.info/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon di CoinTracking">
@@ -249,16 +256,19 @@ Gli importatori senza etichetta sono ben testati e affidabili per i formati che 
 
 !!! tip "Lettere accentate, il simbolo € e i punti e virgola"
 
-    I file scritti dalle banche o risalvati con Excel su Windows vengono letti correttamente, comprese le lettere accentate, il simbolo € e le colonne separate da punti e virgola (LibreFolio comprende le codifiche UTF-8, Windows-1252 e Latin-1). Tuttavia, carica i tuoi file così come li hai scaricati quando puoi: alcune pagine broker, come [Danske Bank](danske-bank.md), lo richiedono espressamente.
+    I file scritti dalle banche o risalvati con Excel su Windows vengono letti correttamente, comprese le lettere accentate, il simbolo € e le colonne separate da punti e virgola (LibreFolio comprende le codifiche UTF-8, Windows-1252 e Latin-1). Tuttavia, carica i tuoi file così come li hai scaricati quando puoi: alcune pagine broker, come [Danske Bank](danske-bank/index.md), lo richiedono espressamente.
 
 ---
 
 ## 🗂️ Mappatura degli asset {: #asset-mapping }
 
-Ogni titolo nel tuo report deve essere associato a un asset della tua libreria. LibreFolio lo fa
-da solo quando esattamente un asset è adatto; per gli altri scegli l'asset — o crealo, compilato
-dal report — nel pannello **Risolvi Asset** del passaggio [Revisione](how-to.md#review). Fino
-ad allora la riga mostra **✗ Non risolto** e l'importazione attende.
+Ogni titolo nel tuo report deve essere associato a un asset della tua libreria. LibreFolio lo fa da solo quando esattamente un asset è adatto.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="brokers" data-name="import-wizard-step4-resolution" alt="Il pannello Risolvi Asset del passaggio Revisione, 1 asset non risolto: una scheda per ogni titolo letto dal report, AAPL, TSLA e NVDA associati a un asset della libreria, UNETF con il campo di ricerca vuoto" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+Per gli altri scegli l'asset, o lo crei compilato dal report, nel pannello **Risolvi Asset** del passaggio [Revisione](how-to/review.md). Fino ad allora la riga mostra **✗ Non risolto** e l'importazione attende.
 
 ---
 
@@ -270,22 +280,24 @@ data, quantità e importo, ignorando piccole differenze di arrotondamento.
 - Se anche la descrizione corrisponde, la riga è un **⚠ Probabile dup** e arriva non spuntata.
 - Se la descrizione differisce, è un **ℹ Possibile dup** e rimane spuntata per un tuo controllo.
 
-Le copie tra i file che importi insieme sono gestite allo stesso modo, e il passaggio [Duplicati](how-to.md#only-when-needed) ti permette di scegliere quale copia mantenere. Puoi sempre spuntare o togliere la spunta a una riga da solo.
+Le copie tra i file che importi insieme sono gestite allo stesso modo, e il passaggio [Duplicati](how-to/extra-steps.md) ti permette di scegliere quale copia mantenere. Puoi sempre spuntare o togliere la spunta a una riga da solo.
 
 ---
 
 ## ⛔ Prima della data di apertura del broker {: #before-opening }
 
-Se un broker ha una **data di apertura**, le righe datate prima non possono essere importate; il giorno di apertura
-stesso va bene. Se la data è sbagliata, correggila nel passaggio
-[Revisione](how-to.md#opening-date) e le righe vengono ricontrollate. Qualunque sia la data di apertura,
-le date delle transazioni possono risalire fino all'anno 1 e arrivare a domani: una riga datata prima del 1900 chiede una conferma (di solito è un refuso), una riga datata dopo domani è rifiutata quando salvi le righe importate, con un messaggio come *Data: Non oltre il 2026-10-18*, se oggi è il 17 ottobre 2026.
+Se un broker ha una **data di apertura**, le righe datate prima non possono essere importate; il giorno di apertura stesso va bene. Se la data è sbagliata, correggila nel passaggio [Revisione](how-to/review.md#opening-date) e le righe vengono ricontrollate.
+
+Qualunque sia la data di apertura, le date delle transazioni vanno dall'anno 1 a domani:
+
+- una riga datata prima del 1900 chiede una conferma: di solito è un refuso;
+- una riga datata dopo domani è rifiutata quando salvi le righe importate, con un messaggio come *Data: Non oltre il 2026-10-18* se oggi è il 17 ottobre 2026.
 
 ---
 
 ## 🔗 Correlati
 
-- 🧙 **[Come importare](how-to.md)** — la procedura guidata di importazione, passo dopo passo
+- 🧙 **[Come importare](how-to/index.md)** — la procedura guidata di importazione, passo dopo passo
 - 📋 **[Transazioni](../index.md)** — visualizza e gestisci le transazioni importate
 - 🏦 **[Broker](../../brokers/index.md)** — configura prima i tuoi conti broker
 - 🗂️ **[File](../../files/index.md)** — i report del broker che hai caricato

@@ -61,17 +61,18 @@ the work with the page's own controls, and the guide follows.
 6. Cover it: unit tests for catalog or controller changes, and an E2E that walks every step on
    desktop and mobile with a disposable account. Update the E2E specs that list the flows by hand.
 7. Update the user flow table and, when a rule changes, the developer docs
-   (`mkdocs_src/docs/developer/frontend/onboarding.md`, *Adding or changing a guide*).
+   (`mkdocs_src/docs/developer/frontend/onboarding/add-a-guide.md`, *Adding or changing a guide*).
 
 ## 📚 Where to find the technical details
 
 This skill is intentionally **high-level and durable**. For the current contract, read:
 
-- **Developer docs** — start from `mkdocs_src/docs/developer/frontend/onboarding.md` (the
-  fifteen flows, architecture, layout gate, anchors and stalls, browser-stored positions and
-  replays, backend endpoints, accounts older than 1.2.0, and the add-a-guide checklist). For the
-  Import guide specifics: `…/components/features/import-wizard.md#import-guide-wiring` and
-  `#guide-anchor-stall`; for the Settings replay UI: `…/components/features/settings.md`.
+- **Developer docs** — start from `mkdocs_src/docs/developer/frontend/onboarding/index.md` (the
+  sixteen flows, architecture), then its sub-pages: `login-to-first-guide.md` (layout gate),
+  `contextual-guides.md` (anchors and stalls), `progress.md` (browser-stored positions and replays),
+  `backend.md` (endpoints, accounts older than 1.2.0), `add-a-guide.md` (the checklist). For the
+  Import guide specifics: `…/components/features/import-wizard/onboarding-guide.md#import-guide-wiring` and
+  `#guide-anchor-stall`; for the Settings replay UI: `…/components/features/settings/preferences.md`.
 - **User docs** — `mkdocs_src/docs/user/settings/preferences.en.md` (*Onboarding and guides*).
 - **Reference code** — `frontend/src/lib/features/onboarding/` (guide controller, catalog,
   anchors), `frontend/src/lib/stores/app/onboarding.svelte.ts` (progress and stored replays),
@@ -79,7 +80,7 @@ This skill is intentionally **high-level and durable**. For the current contract
   `backend/app/services/accounts/onboarding_service.py` (flow registry and versions).
 - **Reference tests** — `frontend/e2e/onboarding-guides.spec.ts` with
   `frontend/e2e/fixtures/onboarding-accounts.ts`, and `frontend/e2e/onboarding-tour.spec.ts`.
-- **History and decisions** — `../LibreFolio_developer_journal/Release_2/Phase_0/21_onboarding/`.
+- **History and decisions** — `../LibreFolio_developer_journal/librefolio/Release_2/Phase_0/21_onboarding/`.
 
 Do not rely on this page for names or signatures — they change; the code and the developer docs
 are kept current.

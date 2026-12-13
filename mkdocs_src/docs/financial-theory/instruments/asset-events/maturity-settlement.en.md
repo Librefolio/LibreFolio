@@ -74,8 +74,11 @@ Once a maturity settlement event is recorded in LibreFolio:
     Assets priced by the **Scheduled Investment** provider can be configured with
     **Late Interest**: after the last scheduled period ends, a configurable grace
     period (in days) applies first, then a penalty rate keeps accruing beyond
-    maturity until settlement. In that case the price series does not stop at
-    maturity — see [Scheduled Investment provider](../../../user/assets/providers/scheduled-investment.md#late-interest).
+    maturity. In that case the price series does not stop at maturity. The
+    series ends only if the late-interest configuration has **generate interest**
+    on: the provider then adds a `MATURITY_SETTLEMENT` on the last late
+    maturation date and the series stops after it. Without it, accrual never
+    ends — see [Scheduled Investment provider](../../../user/assets/providers/scheduled-investment.md#late-interest).
 
 ---
 
@@ -84,11 +87,11 @@ Once a maturity settlement event is recorded in LibreFolio:
 In LibreFolio, a `MATURITY_SETTLEMENT` event is recorded with:
 
 - **Date**: The maturity date
-- **Amount**: The face value / principal amount returned
+- **Amount**: The amount returned on that day (typically the face value / principal; see the Scheduled Investment note below for how the provider sets it)
 - **Currency**: The currency of settlement
 - **Notes**: Optional description (e.g., "10Y Treasury bond matured")
 
-For the **Scheduled Investment** provider, the maturity date is configured in the provider settings. The price calculation formula recognizes that no further accrual occurs after maturity:
+For the **Scheduled Investment** provider there is no separate maturity-date setting: the maturity date is the `end_date` of the **last schedule period**. The provider auto-creates a `MATURITY_SETTLEMENT` on that date only if the last period has **generate interest** on and **late interest** is off. Its amount is what is left after that day's coupon: the principal when the final coupon is paid on that day (the coupon is a separate `INTEREST` event), or the accrued value of that day when no coupon is paid. With a settlement in place, no further accrual occurs after maturity:
 
 $$
 \text{price}(d) = \begin{cases}
@@ -96,6 +99,8 @@ $$
 \text{settlement\\_amount} & \text{if } d \geq \text{maturity}
 \end{cases}
 $$
+
+Without that settlement (last period with generate interest off, or late interest on without its own generate interest), the formula does not apply and no settlement event exists.
 
 ---
 

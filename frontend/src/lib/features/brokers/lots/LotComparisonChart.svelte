@@ -7,6 +7,8 @@
     import {z} from 'zod';
     import {schemas} from '$lib/api';
     import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
     import {CHART_ANIMATION_CONFIG, namedPoint} from '$lib/components/charts/echartsAnimationConfig';
     import {buildDataZoom, getChartZoomWindow} from '$lib/components/charts/chartCoreHelpers';
     import {attachDataZoomTouchPan, type DataZoomTouchPanHandle} from '$lib/components/charts/echartsDataZoomTouchPan';
@@ -40,6 +42,8 @@
         formatAxisCurrency as sharedFormatAxisCurrency,
         formatAxisPercent,
         incomeEventColor as sharedIncomeEventColor,
+        isLotIncomeKind,
+        type LotIncomeKind,
         logicalRangeFromBuckets,
         lotColor as sharedLotColor,
         lotIdFromSeriesId,
@@ -77,7 +81,7 @@
     type ReturnUnit = 'abs' | 'pct';
 
     export type LotIncomeEvent = {
-        type: 'DIVIDEND' | 'INTEREST';
+        type: LotIncomeKind;
         date: string;
         broker_id: number | null;
         /** `null` when the income has no rate to the target currency. */
@@ -87,6 +91,8 @@
 
     interface Props {
         selectedLots: ReadonlyArray<LotSummarySchema>;
+        /** The matching method on screen (project 69): it names the realized P&L of the tooltip. */
+        matchingMethod?: string;
         /** The value history as steps: each point holds from its `date` to its `through` (D-P4). */
         valueHistory: ReadonlyArray<LotValueHistoryPoint>;
         returnHistory: ReadonlyArray<LotReturnHistoryPoint>;
@@ -171,7 +177,7 @@
     const LOT_INCOME_MARKER_SERIES_ID = 'lot-income-markers';
     const AGGREGATE_RETURN_SERIES_ID = 'return-aggregate';
 
-    let {selectedLots = [], valueHistory: valueSteps = [], returnHistory: returnSteps = [], range = null, brokers = [], currency, xAxisRange = null, incomeEvents = []}: Props = $props();
+    let {selectedLots = [], valueHistory: valueSteps = [], returnHistory: returnSteps = [], range = null, brokers = [], currency, xAxisRange = null, incomeEvents = [], matchingMethod = 'FIFO'}: Props = $props();
 
     /**
      * The histories are steps; the chart reads points with one date each, summed and grouped by date. So they become the points of their
@@ -456,13 +462,13 @@
         comprehensiveValue: translateOr($_, 'brokers.lots.aggregateComprehensiveValue', 'Comprehensive value'),
         aggregateOpeningValue: translateOr($_, 'brokers.lots.aggregateOpeningValue', 'Opening value'),
         aggregateReturn: translateOr($_, 'brokers.lots.aggregateReturn', 'Aggregate return'),
-        fifoPnl: translateOr($_, 'brokers.lots.fifoPnl', 'FIFO P&L'),
+        fifoPnl: translateOr((key) => $_(key, {values: {method: matchingMethod}}), 'brokers.lots.fifoPnl', `${matchingMethod} P&L`),
         totalPnl: translateOr($_, 'brokers.lots.totalPnl', 'Total P&L'),
         totalReturn: translateOr($_, 'brokers.lots.totalReturn', 'Total return'),
         yAuto: translateOr($_, 'brokers.lots.yAxisAuto', 'Auto'),
         yFromZero: translateOr($_, 'brokers.lots.yAxisFromZero', 'From 0'),
-        returnUnitAbs: translateOr($_, 'brokers.lots.returnUnitAbs', 'Abs'),
-        returnUnitPercent: translateOr($_, 'brokers.lots.returnUnitPercent', '%'),
+        returnUnitAbs: translateOr($_, 'chart.viewAbsoluteShort', 'Abs'),
+        returnUnitPercent: translateOr($_, 'chart.viewPercentageShort', '%'),
         returnPctUndefined: translateOr($_, 'brokers.lots.returnPctUndefined', 'Not definable (opening value ≤ 0)'),
         openReturn: translateOr($_, 'brokers.lots.openReturn', 'Open Return'),
         selectLots: translateOr($_, 'brokers.lots.selectLotsToCompare', 'Select one or more lots to compare'),
@@ -471,6 +477,7 @@
         estimatedAtCostLegend: translateOr($_, 'brokers.lots.estimatedAtCostLegend', 'Dashed neutral lines use value estimated at cost.'),
         incomeDividend: translateOr($_, 'brokers.lots.incomeMarkerDividend', 'Dividend'),
         incomeInterest: translateOr($_, 'brokers.lots.incomeMarkerInterest', 'Interest'),
+        incomeReward: translateOr($_, 'brokers.lots.incomeMarkerReward', 'Reward'),
         incomeType: translateOr($_, 'brokers.lots.incomeMarkerType', 'Type'),
         incomeDate: translateOr($_, 'brokers.lots.incomeMarkerDate', 'Transaction date'),
         incomeBroker: translateOr($_, 'brokers.lots.incomeMarkerBroker', 'Broker'),
@@ -502,7 +509,7 @@
     const hasEstimatedAtCostLots = $derived.by(() => visibleLots.some((lot) => lot.valueSource === 'ESTIMATED_AT_COST'));
 
     const incomeMarkerEvents = $derived.by(() =>
-        (incomeEvents ?? []).filter((event): event is LotIncomeEvent => (event?.type === 'DIVIDEND' || event?.type === 'INTEREST') && !!event.date).sort((left, right) => left.date.localeCompare(right.date) || left.type.localeCompare(right.type) || (left.broker_id ?? -1) - (right.broker_id ?? -1)),
+        (incomeEvents ?? []).filter((event): event is LotIncomeEvent => isLotIncomeKind(event?.type) && !!event.date).sort((left, right) => left.date.localeCompare(right.date) || left.type.localeCompare(right.type) || (left.broker_id ?? -1) - (right.broker_id ?? -1)),
     );
 
     const valuePointsByLotId = $derived.by(() => {
@@ -637,7 +644,7 @@
     });
 
     function incomeEventTypeLabel(type: LotIncomeEvent['type']): string {
-        return type === 'DIVIDEND' ? modeLabels.incomeDividend : modeLabels.incomeInterest;
+        return type === 'DIVIDEND' ? modeLabels.incomeDividend : type === 'REWARD' ? modeLabels.incomeReward : modeLabels.incomeInterest;
     }
 
     /** A distribution's total; «—» when it has no rate to the target currency. */
@@ -1395,85 +1402,27 @@
         <div class="ml-auto flex w-full flex-col items-end gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
             <div class="order-last flex flex-wrap items-center justify-end gap-2 sm:order-none">
                 {#if mode === 'value'}
-                    <div class="flex overflow-hidden rounded-lg border border-lf-subtle text-xs font-medium" data-testid="lot-comparison-value-yaxis-toggle">
-                        <button
-                            type="button"
-                            class="px-3 py-1 transition-colors {!valueYFromZero ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                            onclick={() => (valueYFromZero = false)}
-                            aria-pressed={!valueYFromZero}
-                            data-testid="lot-comparison-value-yaxis-auto"
-                        >
-                            {modeLabels.yAuto}
-                        </button>
-                        <button
-                            type="button"
-                            class="border-l border-lf-subtle px-3 py-1 transition-colors {valueYFromZero ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                            onclick={() => (valueYFromZero = true)}
-                            aria-pressed={valueYFromZero}
-                            data-testid="lot-comparison-value-yaxis-zero"
-                        >
-                            {modeLabels.yFromZero}
-                        </button>
-                    </div>
+                    <ButtonGroup label={$_('chartSettings.yAxisScale')} data-testid="lot-comparison-value-yaxis-toggle">
+                        <Button label={modeLabels.yAuto} size="sm" compact pressed={!valueYFromZero} onclick={() => (valueYFromZero = false)} data-testid="lot-comparison-value-yaxis-auto" />
+                        <Button label={modeLabels.yFromZero} size="sm" compact pressed={valueYFromZero} onclick={() => (valueYFromZero = true)} data-testid="lot-comparison-value-yaxis-zero" />
+                    </ButtonGroup>
                 {:else}
-                    <div class="flex overflow-hidden rounded-lg border border-lf-subtle text-xs font-medium" data-testid="lot-comparison-return-abs-pct-toggle">
-                        <button
-                            type="button"
-                            class="px-3 py-1 transition-colors {returnUnit === 'abs' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                            onclick={() => (returnUnit = 'abs')}
-                            aria-pressed={returnUnit === 'abs'}
-                            data-testid="lot-comparison-return-abs"
-                        >
-                            {modeLabels.returnUnitAbs}
-                        </button>
-                        <button
-                            type="button"
-                            class="border-l border-lf-subtle px-3 py-1 transition-colors {returnUnit === 'pct' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                            onclick={() => (returnUnit = 'pct')}
-                            aria-pressed={returnUnit === 'pct'}
-                            data-testid="lot-comparison-return-pct"
-                        >
-                            {modeLabels.returnUnitPercent}
-                        </button>
-                    </div>
+                    <ButtonGroup label={$_('chart.viewGroup')} data-testid="lot-comparison-return-abs-pct-toggle">
+                        <Button label={$_('chart.showAbsolute')} shortLabel={modeLabels.returnUnitAbs} size="sm" compact pressed={returnUnit === 'abs'} onclick={() => (returnUnit = 'abs')} data-testid="lot-comparison-return-abs" />
+                        <Button label={$_('chart.showPercentage')} shortLabel={modeLabels.returnUnitPercent} size="sm" compact pressed={returnUnit === 'pct'} onclick={() => (returnUnit = 'pct')} data-testid="lot-comparison-return-pct" />
+                    </ButtonGroup>
 
-                    <div class="flex overflow-hidden rounded-lg border border-lf-subtle text-xs font-medium" data-testid="lot-comparison-return-yaxis-toggle">
-                        <button
-                            type="button"
-                            class="px-3 py-1 transition-colors {!returnYFromZero ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                            onclick={() => (returnYFromZero = false)}
-                            aria-pressed={!returnYFromZero}
-                            data-testid="lot-comparison-return-yaxis-auto"
-                        >
-                            {modeLabels.yAuto}
-                        </button>
-                        <button
-                            type="button"
-                            class="border-l border-lf-subtle px-3 py-1 transition-colors {returnYFromZero ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                            onclick={() => (returnYFromZero = true)}
-                            aria-pressed={returnYFromZero}
-                            data-testid="lot-comparison-return-yaxis-zero"
-                        >
-                            {modeLabels.yFromZero}
-                        </button>
-                    </div>
+                    <ButtonGroup label={$_('chartSettings.yAxisScale')} data-testid="lot-comparison-return-yaxis-toggle">
+                        <Button label={modeLabels.yAuto} size="sm" compact pressed={!returnYFromZero} onclick={() => (returnYFromZero = false)} data-testid="lot-comparison-return-yaxis-auto" />
+                        <Button label={modeLabels.yFromZero} size="sm" compact pressed={returnYFromZero} onclick={() => (returnYFromZero = true)} data-testid="lot-comparison-return-yaxis-zero" />
+                    </ButtonGroup>
                 {/if}
             </div>
 
-            <div class="order-first flex overflow-hidden rounded-lg border border-lf-subtle text-xs font-medium sm:order-none" data-testid="lot-comparison-mode-toggle">
-                <button type="button" class="px-3 py-1 transition-colors {mode === 'value' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}" onclick={() => (mode = 'value')} aria-pressed={mode === 'value'} data-testid="lot-comparison-mode-value">
-                    {modeLabels.value}
-                </button>
-                <button
-                    type="button"
-                    class="border-l border-lf-subtle px-3 py-1 transition-colors {mode === 'return' ? 'bg-lf-checked text-lf-on-checked' : 'bg-lf-card text-lf-muted hover:bg-lf-hover'}"
-                    onclick={() => (mode = 'return')}
-                    aria-pressed={mode === 'return'}
-                    data-testid="lot-comparison-mode-return"
-                >
-                    {modeLabels.return}
-                </button>
-            </div>
+            <ButtonGroup label={$_('brokers.lots.modeGroup')} class="order-first sm:order-none" data-testid="lot-comparison-mode-toggle">
+                <Button label={modeLabels.value} size="sm" compact pressed={mode === 'value'} onclick={() => (mode = 'value')} data-testid="lot-comparison-mode-value" />
+                <Button label={modeLabels.return} size="sm" compact pressed={mode === 'return'} onclick={() => (mode = 'return')} data-testid="lot-comparison-mode-return" />
+            </ButtonGroup>
         </div>
     </div>
 
@@ -1496,7 +1445,7 @@
         </div>
         {#if mode === 'value' && hasEstimatedAtCostLots}
             <p class="flex items-center gap-2 text-[11px] text-lf-muted" data-testid="lot-comparison-estimated-at-cost-legend">
-                <span class="h-0 w-8 border-t border-dashed border-lf-input"></span>
+                <span class="h-0 w-8 border-t border-dashed" style:border-color={valueEstimatedLineColor()} data-testid="lot-comparison-estimated-at-cost-swatch"></span>
                 <span>{modeLabels.estimatedAtCostLegend}</span>
             </p>
         {/if}

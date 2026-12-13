@@ -45,10 +45,12 @@ const discriminatedSchemas = [
     'RiskAssetSetDrawdownOutput',
     'RiskAssetSetReturnOutput',
     'RiskAssetSetComparisonOutput',
+    'RiskRateShockOutput',
     'RiskHistoricalReplayScenario',
     'RiskHypotheticalShockScenario',
     'SchedulerLogCurrentPriceEntry',
     'SchedulerLogHistorySyncEntry',
+    'SchedulerLogProfileReadEntry',
     'PortfolioPlannerSourceRootPath',
     'PortfolioPlannerSourceSectionPath',
     'PortfolioPlannerSourceEntityPath',
@@ -58,6 +60,10 @@ const discriminatedSchemas = [
     'PortfolioPlannerSourceMoneyParam',
     'PortfolioPlannerSourceDateParam',
     'PortfolioPlannerSourceEntityRefParam',
+    'BrokerProfileWholeQuantityMode',
+    'BrokerProfileAmountMode',
+    'BrokerProfileNoFeeCap',
+    'BrokerProfileAmountFeeCap',
 ];
 
 let source = await readFile(generatedClient, 'utf8');
@@ -91,6 +97,7 @@ const requiredLiteralDiscriminators = [
     ['RiskAssetSetDrawdownOutput', 'kind', 'drawdown_set'],
     ['RiskAssetSetReturnOutput', 'kind', 'risk_return_set'],
     ['RiskAssetSetComparisonOutput', 'kind', 'comparison_set'],
+    ['RiskRateShockOutput', 'kind', 'rate_shock'],
 ];
 
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

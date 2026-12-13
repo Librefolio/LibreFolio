@@ -16,7 +16,7 @@
  */
 
 import type {BrokerLike} from './brokerColors';
-import {zodiosApi} from '$lib/api';
+import {importPluginCatalogue} from '$lib/stores/reference/pluginCatalogues';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {isFallbackPlugin} from '$lib/utils/brim/pluginKind';
 
@@ -40,36 +40,39 @@ export interface BrokerIconHtmlOptions {
 }
 
 // ============================================================================
-// Plugin icon cache — loaded lazily on first need, shared for the session.
+// Plugin icons — read off the session's import-plugin list.
 // ============================================================================
 
-let _pluginIconCache: Map<string, string> | null = null;
-/** Generic fallback plugins (`isFallbackPlugin`): their icon comes after the portal's favicon. */
-let _fallbackPluginCodes = new Set<string>();
-let _pluginIconLoading: Promise<void> | null = null;
+interface PluginIcons {
+    from: unknown;
+    icons: Map<string, string>;
+    /** Generic fallback plugins (`isFallbackPlugin`): their icon comes after the portal's favicon. */
+    fallbacks: Set<string>;
+}
 
-/** Ensure plugin icon cache is populated. Safe to call multiple times. */
+let pluginIconIndex: PluginIcons = {from: undefined, icons: new Map(), fallbacks: new Set()};
+
+/** The icons of the list held now, indexed once per answer: the old ones stand until a new answer lands, none after an account change. */
+function pluginIcons(): PluginIcons {
+    const plugins = importPluginCatalogue.peek();
+    if (plugins === pluginIconIndex.from) return pluginIconIndex;
+    const index: PluginIcons = {from: plugins, icons: new Map(), fallbacks: new Set()};
+    for (const p of plugins ?? []) {
+        const rawIcon = p?.icon_url as string | null | undefined;
+        if (rawIcon && p.code) index.icons.set(p.code, rawIcon);
+        if (p?.code && isFallbackPlugin(p)) index.fallbacks.add(p.code);
+    }
+    pluginIconIndex = index;
+    return index;
+}
+
+/** Have the plugin icons (the session's list). Never rejects: a failed read is asked again by the next call (W6-8). */
 export async function ensurePluginIconsLoaded(): Promise<void> {
-    if (_pluginIconCache) return;
-    if (_pluginIconLoading) return _pluginIconLoading;
-    _pluginIconLoading = (async () => {
-        try {
-            const plugins = await zodiosApi.list_plugins_api_v1_brokers_import_plugins_get();
-            _pluginIconCache = new Map();
-            _fallbackPluginCodes = new Set();
-            for (const p of plugins) {
-                const rawIcon = p?.icon_url as string | null | undefined;
-                if (rawIcon && p.code) _pluginIconCache.set(p.code, rawIcon);
-                if (p?.code && isFallbackPlugin(p)) _fallbackPluginCodes.add(p.code);
-            }
-        } catch {
-            // Nothing is cached after a failure, so the next call asks again (the API client already logged it); an empty cache would hide the icons until a reload (W6-8).
-            _pluginIconCache = null;
-        } finally {
-            _pluginIconLoading = null;
-        }
-    })();
-    return _pluginIconLoading;
+    try {
+        await importPluginCatalogue.load();
+    } catch {
+        // The API client already logged it.
+    }
 }
 
 /**
@@ -79,14 +82,14 @@ export async function ensurePluginIconsLoaded(): Promise<void> {
  */
 export function getPluginIconUrl(pluginCode: string | null | undefined): string | null {
     const normalizedCode = normalizeBrokerIconField(pluginCode);
-    if (!normalizedCode || !_pluginIconCache) return null;
-    return _pluginIconCache.get(normalizedCode) ?? null;
+    if (!normalizedCode) return null;
+    return pluginIcons().icons.get(normalizedCode) ?? null;
 }
 
 /** Sync lookup — whether a plugin is a generic fallback, once the plugin icon cache is loaded. */
 export function isFallbackPluginCode(pluginCode: string | null | undefined): boolean {
     const normalizedCode = normalizeBrokerIconField(pluginCode);
-    return !!normalizedCode && _fallbackPluginCodes.has(normalizedCode);
+    return !!normalizedCode && pluginIcons().fallbacks.has(normalizedCode);
 }
 
 export function normalizeBrokerIconField(value: unknown): string | null {

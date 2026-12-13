@@ -39,6 +39,16 @@ describe('FoldPanel', () => {
         expect(panel()).toHaveAttribute('data-open', 'false');
     });
 
+    it('draws a count at the right of the title line when given, and nothing when not', () => {
+        const {unmount} = render(FoldPanel, {title: 'Classes', testId: 'fold', children});
+        expect(screen.queryByTestId('fold-count'), 'no count, no element').not.toBeInTheDocument();
+        unmount();
+
+        render(FoldPanel, {title: 'Classes', testId: 'fold', children, count: '1 of 6'});
+        expect(screen.getByTestId('fold-count')).toHaveTextContent('1 of 6');
+        expect(screen.getByTestId('fold-toggle'), 'the count is part of the title line').toContainElement(screen.getByTestId('fold-count'));
+    });
+
     it('can start open, and keeps its body in the page while closed', () => {
         render(FoldPanel, {title: 'Advanced', testId: 'fold', children, open: true});
         expect(panel().open).toBe(true);
@@ -46,5 +56,18 @@ describe('FoldPanel', () => {
 
         render(FoldPanel, {title: 'Advanced', testId: 'fold', children});
         expect(screen.getByTestId('inside'), 'the body stays mounted: a typed value survives a fold').toBeInTheDocument();
+    });
+
+    it('a control sits beside the title line, outside the fold, so it works while the panel is closed; none when not given', () => {
+        const control = createRawSnippet(() => ({render: () => '<button data-testid="all">All</button>'}));
+        const {unmount} = render(FoldPanel, {title: 'Classes', testId: 'fold', children, control});
+        expect(panel().open).toBe(false);
+        expect(panel(), 'not inside the folded details').not.toContainElement(screen.getByTestId('all'));
+        expect(screen.getByTestId('fold-toggle')).toHaveClass('pr-[4.5rem]');
+        unmount();
+
+        render(FoldPanel, {title: 'Classes', testId: 'fold', children});
+        expect(screen.queryByTestId('all')).toBeNull();
+        expect(screen.getByTestId('fold-toggle')).toHaveClass('pr-3');
     });
 });

@@ -497,13 +497,13 @@ async function transferInAuto(page: Page, request: APIRequestContext, owned: Own
         await fillDescription(form, marker);
         // The state under test: Auto, the default, never touched; the amount shown per unit.
         await expect(form.getByTestId('tx-form-cost-basis'), 'the transfer carries a cost basis').toBeVisible();
-        await expect(form.getByTestId('tx-form-cost-basis-toggle-auto'), 'the cost basis is in Auto').toHaveAttribute('aria-pressed', 'true');
-        await expect(form.getByTestId('tx-form-cost-basis-toggle-manual'), 'not in Manual').not.toHaveAttribute('aria-pressed', 'true');
-        await expect(form.getByTestId('tx-form-cost-basis-unit-toggle-unit'), 'the amount is shown per unit').toHaveAttribute('aria-pressed', 'true');
+        await expect(form.getByTestId('tx-form-cost-basis-toggle-auto'), 'the cost basis is in Auto').toHaveAttribute('aria-checked', 'true');
+        await expect(form.getByTestId('tx-form-cost-basis-toggle-manual'), 'not in Manual').toHaveAttribute('aria-checked', 'false');
+        await expect(form.getByTestId('tx-form-cost-basis-unit-toggle-unit'), 'the amount is shown per unit').toHaveAttribute('aria-checked', 'true');
         await expect(form.getByTestId('tx-form-cost-basis-suggestion'), 'the form validated the pair and has an Auto proposal').toBeVisible({timeout: 25_000});
         const amount = form.getByTestId('tx-form-cost-basis-input-amount');
         await expect.poll(async () => (await amount.inputValue()).trim(), {message: 'the form proposes the average of the sending broker, 150 per unit', timeout: 25_000}).toMatch(new RegExp(`^${SENDER_AVERAGE}(?:[.,]0+)?$`));
-        await expect(form.getByTestId('tx-form-cost-basis-toggle-auto'), 'still in Auto: nothing was typed').toHaveAttribute('aria-pressed', 'true');
+        await expect(form.getByTestId('tx-form-cost-basis-toggle-auto'), 'still in Auto: nothing was typed').toHaveAttribute('aria-checked', 'true');
     });
 
     const editorRoot = page.getByTestId('tx-bulk-modal-root');

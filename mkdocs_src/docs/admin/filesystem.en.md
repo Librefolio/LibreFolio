@@ -26,11 +26,13 @@ backend/data/
 │   │   └── ❌ failed/                # Reports that could not be read
 │   ├── 📝 logs/                      # Application log files
 │   ├── 💾 backups/                   # Backups kept by LibreFolio, one folder each
+│   ├── ♻️ .restore/                  # Created by a restore check, not part of any backup
 │   ├── 🎭 scenario_catalog/          # Optional: your own stress scenarios
 │   ├── 🗄️ cache/                     # Safe to delete: PDF preview fonts, fetched again
 │   ├── 🔐 secrets/                   # Created when LibreFolio first needs the key
 │   │   └── 🔑 instance.key           # The instance key: back it up, never change it
-│   └── 📋 scheduler_state.json       # Scheduled syncs: last run, pending retry
+│   ├── 📋 scheduler_state.json       # Scheduled syncs: last run, pending retry
+│   └── 🎫 panel_tickets.sqlite3      # Only with a hosting panel: tickets already used
 │
 └── 🧪 test/                          # Test data (completely isolated)
     ├── 🗃️ sqlite/app.db
@@ -43,13 +45,15 @@ backend/data/
 | --- | --- | --- |
 | 🗃️ `sqlite/` | `app.db`: users, brokers, transactions, assets, prices, FX rates, settings | The server |
 | 🖼️ `custom-uploads/` | Files uploaded in the app (such as those of the **Files** page) and default avatars | The app |
-| 📊 `broker_reports/` | The uploaded broker reports, one `broker_<id>/` folder per broker | The import |
+| 📊 `broker_reports/` | The uploaded broker reports, sorted by status and then by broker | The import |
 | 📝 `logs/` | `librefolio.log` and its weekly archives | The server writes, you read |
 | 💾 `backups/` | The backups kept on the server, one folder each | Backup and restore |
 | 🎭 `scenario_catalog/` | Your own stress scenarios, if you added any | You |
 | 🗄️ `cache/` | Copies that can be downloaded again (`pdf-fonts/`) | The PDF preview |
 | 🔐 `secrets/` | `instance.key`, the instance key | LibreFolio, the first time it needs the key |
+| ♻️ `.restore/` | The archives uploaded for a restore and their opened copies, the restore waiting for the next start | Restore |
 | 📋 `scheduler_state.json` | Last run and pending retry of the scheduled syncs | The scheduled syncs |
+| 🎫 `panel_tickets.sqlite3` | A hosting panel's registry of the tickets it has already accepted (small SQLite file, `0600`) | The server, on first use of a panel ticket |
 
 ---
 
@@ -59,7 +63,7 @@ backend/data/
 
 - 📎 `app.db-wal` and `app.db-shm`: SQLite's working files (WAL mode), present while the server runs. Never copy `app.db` alone while the server is up.
 - 🔒 `app.db.post-migration.lock`: empty file used at startup, leave it in place.
-- 🗑️ `app.db.pre-<fix>-<UTC time>.bak`: copy kept after a failed [post-migration fix](cli_tools.md#post-migration-fixes). Delete it once you no longer need it.
+- 🗑️ `app.db.pre-<fix>-<UTC time>.bak`: copy kept after a failed [post-migration fix](cli_tools/post_migration_fixes.md#post-migration-fixes). Delete it once you no longer need it.
 
 ### 🖼️ `custom-uploads/`
 
@@ -67,7 +71,7 @@ Each file has a random name and a `.json` next to it that describes it: keep the
 
 ### 📊 `broker_reports/`
 
-Inside `broker_<id>/`, a report moves from `uploaded/` to `parsed/` or `failed/`: the original is always in one of the three.
+A report moves from `uploaded/` to `parsed/` or `failed/`: the original is always in one of the three. Inside each of them there is one `broker_<id>/` folder per broker, holding the report as `<uuid>.<ext>` with a `<uuid>.json` next to it.
 
 - **📥 `uploaded/`** — waiting to be read
 - **✅ `parsed/`** — read successfully
@@ -102,6 +106,7 @@ LOG_LEVEL=INFO
     - **Deep FX/price debugging**: `LOG_LEVEL=TRACE` — see every individual data point
 
 **Reading the log.** Each line is a JSON object: message in `event`, level in `level`, time (UTC) in `timestamp`, traceback in `exception`.
+
 A line written during a request carries its `request_id`; when something fails, the same id reaches the browser: `X-Request-Id` header of the response, body of the server error, `[API]` line in the browser's console (developer tools, **Console**).
 
 1. **Ask for the id** from the user who reports the error.
@@ -120,20 +125,28 @@ A line written during a request carries its `request_id`; when something fails, 
 - `fromjson?` skips the lines that are not JSON, such as those of the libraries LibreFolio uses.
 - Archived week: `gzip -dc librefolio.log.2026-10-12.gz | jq -cR …`.
 
+### ♻️ `.restore/`
+
+Created the first time an archive is checked for a restore, as `0700`. It holds the uploaded archives, their opened copies and the restore confirmed for the next start. It is never part of a [backup](backup_restore/index.md): leave it alone.
+
+### 🎫 `panel_tickets.sqlite3`
+
+Present only when a hosting panel opens your instance. It is not in a [backup](backup_restore/index.md) and a restore does not touch it; it can be left out of a manual copy.
+
 ### 🗄️ `cache/`
 
-`pdf-fonts/`: the Chinese, Japanese and Korean fonts the PDF preview downloads at first use when the PDF uses them, see [The Content-Security-Policy](configuration_security.md#csp).
-Deleting it loses nothing; it is not part of a [backup](backup_restore.md).
+`pdf-fonts/`: the Chinese, Japanese and Korean fonts the PDF preview downloads at first use when the PDF uses them, see [The Content-Security-Policy](configuration_security/csp.md#csp).
+Deleting it loses nothing; it is not part of a [backup](backup_restore/index.md).
 
 ### 🔐 `secrets/`
 
-- 🔑 `instance.key` is the [instance key](configuration_secrets.md#instance-key), from which LibreFolio derives its encryption keys. If it is missing, LibreFolio treats it as a first use: it creates a new key and what was encrypted with the old one can no longer be read.
-- 🔒 Folder `0700`, file `0600`, owned by the user that runs LibreFolio. Otherwise the [start log](configuration_security.md#startup-checks) has a warning, or an error if LibreFolio itself cannot open them.
-- ⛔ Never edit, replace or delete the `instance.key` in use. If it is damaged, or if LibreFolio has already replaced a lost key with a new one: stop LibreFolio and put your copy back before anyone enters a plugin secret again, see [The Instance Key](configuration_secrets.md#instance-key).
+- 🔑 `instance.key` is the [instance key](configuration_secrets/instance_key.md#instance-key), from which LibreFolio derives its encryption keys. If it is missing, LibreFolio treats it as a first use: it creates a new key and what was encrypted with the old one can no longer be read.
+- 🔒 Folder `0700`, file `0600`, owned by the user that runs LibreFolio. Otherwise the [start log](configuration_security/startup_checks.md#startup-checks) has a warning, or an error if LibreFolio itself cannot open them.
+- ⛔ Never edit, replace or delete the `instance.key` in use. If it is damaged, or if LibreFolio has already replaced a lost key with a new one: stop LibreFolio and put your copy back before anyone enters a plugin secret again, see [The Instance Key](configuration_secrets/instance_key.md#instance-key).
 - ♻️ When you restore the data directory, put `secrets/` back with it before you start LibreFolio. Never start LibreFolio on restored data without its `secrets/`.
 - ⚙️ With the key in `LIBREFOLIO_INSTANCE_KEY` or `LIBREFOLIO_INSTANCE_KEY_FILE`, LibreFolio does not use this folder.
 
-🔗 For developers: [Data directory on disk](../developer/architecture/database/index.md#data-directory) — every file, its format and the code that writes it, `scenario_catalog/` included.
+🔗 For developers: [Data directory on disk](../developer/architecture/database/data_directory.md#data-directory) — every file, its format and the code that writes it, `scenario_catalog/` included.
 
 ---
 
@@ -152,19 +165,41 @@ LIBREFOLIO_TEST_DATA_DIR=/path/to/test   # test data directory
 - ./LibreFolio-data:/app/backend/data/prod-docker
 ```
 
-The other variables and the `.env` file: [Configuration](configuration.md).
+The other variables and the `.env` file: [Configuration](configuration/index.md).
 
 ---
 
 ## 💾 Backup {: #backup }
 
-The recommended way is a backup archive, made while LibreFolio keeps running: [Backup, Restore and Moving Your Instance](backup_restore.md).
+The recommended way is a backup archive, made while LibreFolio keeps running: [Backup, Restore and Moving Your Instance](backup_restore/index.md).
 
-- **From the command line**, `./dev.py backup create`: one zip of database, uploaded files, broker reports and stress scenarios, by default in a folder of its own inside `<data>/backups/`. See [Back Up the Instance](cli_backup.md#backup) and, for the command in the container, [Back Up with Docker](cli_backup.md#backup-docker).
-- The archive **leaves out `secrets/`**, which you back up separately ([What to Back Up](#what-to-back-up)), unless you make it [secure](backup_restore.md#secure) with `--encrypt`: a secure archive holds the instance key LibreFolio generated.
+```mermaid
+flowchart LR
+    subgraph A [In every backup archive]
+        DB["sqlite/app.db"]
+        UP["custom-uploads/"]
+        BR["broker_reports/"]
+        SC["scenario_catalog/"]
+    end
+    subgraph S [Only in a secure archive]
+        K["secrets/instance.key"]
+    end
+    subgraph N [Never in an archive]
+        L["logs/"]
+        C["cache/"]
+        B["backups/"]
+        R[".restore/"]
+        T["scheduler_state.json<br/>panel_tickets.sqlite3"]
+    end
+```
+
+An archive carries what you could not get back; the rest is rebuilt, or belongs to this server only. The instance key goes only into a secure archive, encrypted with its password.
+
+- **From the command line**, `./dev.py backup create`: one zip of database, uploaded files, broker reports and stress scenarios, by default in a folder of its own inside `<data>/backups/`. See [Back Up the Instance](cli_backup/index.md#backup) and, for the command in the container, [Back Up with Docker](cli_backup/docker.md#backup-docker).
+- The archive **leaves out `secrets/`**, which you back up separately ([What to Back Up](#what-to-back-up)), unless you make it [secure](backup_restore/secure.md#secure) with `--encrypt`: a secure archive holds the instance key LibreFolio generated.
 - The alternative is to copy the data directory by hand, as below.
 
-### 📦 Simple Backup
+### 📦 Copy by Hand {: #copy-by-hand }
 
 1. **Stop the server**, for the consistency of the database.
 2. **From the project folder**, copy the whole data directory:
@@ -176,7 +211,7 @@ The recommended way is a backup archive, made while LibreFolio keeps running: [B
 
     Result: a complete, dated copy of `<data>`.
 
-This copy, like the Docker one below, also includes `backups/`, with every backup LibreFolio keeps there ([Backups Kept on the Server](backup_restore.md#kept-backups)): delete the ones you no longer need first, set the [automatic clean-up](backup_restore.md#backup-cleanup), or leave the folder out.
+This copy, like the Docker one below, also includes `backups/`, with every backup LibreFolio keeps there ([Backups Kept on the Server](backup_restore/kept.md#kept-backups)): delete the ones you no longer need first, set the [automatic clean-up](backup_restore/kept.md#backup-cleanup), or leave the folder out.
 
 ### 🐳 Docker Backup
 
@@ -216,6 +251,8 @@ At minimum, back up:
 
     Save `secrets/` together with the database and keep the copies as private as the database. Never change or delete the instance key in use: what is encrypted with it can no longer be read. When you restore, put `secrets/` back with the data before you start LibreFolio.
 
-    Only the user that runs LibreFolio can open `secrets/`. The same goes for `backups/`, created at the first backup, and `.restore/`, created the first time an archive is checked for a restore: LibreFolio creates both as `0700`, and the archives in `backups/` as `0600`. If `cp` reports `Permission denied` in one of them, for example with Docker when your host user is not the container's, copy as root and keep the permissions: `sudo cp -a`. Deleting an old archive from `backups/` fails the same way: use `sudo rm`.
+    Only the user that runs LibreFolio can open `secrets/`. The same goes for `backups/`, created at the first backup, and `.restore/`, created the first time an archive is checked for a restore: LibreFolio creates both as `0700`, and the archives in `backups/` as `0600`.
+
+    If `cp` reports `Permission denied` in one of them, for example with Docker when your host user is not the container's, copy as root and keep the permissions: `sudo cp -a`. Deleting an old archive from `backups/` fails the same way: use `sudo rm`.
 
 If storage is limited, keep at least `sqlite/app.db`, which holds all the structured data, and the small `secrets/` folder: files and reports can be uploaded again if you still have them.

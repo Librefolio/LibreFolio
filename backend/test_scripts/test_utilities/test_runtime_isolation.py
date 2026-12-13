@@ -873,8 +873,10 @@ class TestTestLaneRunsOnTheInstanceDefaults:
 
     @staticmethod
     def lane_exports(lane) -> dict[str, str]:
-        """What ``configure_test_runtime`` itself sets, among the names these tests look at."""
-        return {"TEST_PORT": str(lane.port), "LIBREFOLIO_TEST_DATA_DIR": str(lane.data_dir.resolve()), "LIBREFOLIO_TEST_MODE": "1"}
+        """What ``configure_test_runtime`` itself sets, among the names these tests look at: the planner's seeds are the
+        lane's own, the test server's (lot SEEDS of project 67), whatever the shell or the dotenv file holds."""
+        seeds = ",".join(str(seed) for seed in test_server_helper_module.TEST_SERVER_PLANNER_SEEDS)
+        return {"TEST_PORT": str(lane.port), "LIBREFOLIO_TEST_DATA_DIR": str(lane.data_dir.resolve()), "LIBREFOLIO_TEST_MODE": "1", "LIBREFOLIO_PLANNER_SEEDS": seeds}
 
     @staticmethod
     def present(names) -> dict[str, str]:
@@ -918,7 +920,9 @@ class TestTestLaneRunsOnTheInstanceDefaults:
         reached_kept, reached_dropped = self.present(kept), self.present(dropped)
         assert configured == (lane.port, lane.data_dir.resolve())
         assert reached_kept == {name: exports.get(name, value) for name, value in kept.items()}, "the kept variables come from the dotenv file, the lane's own values over it: without them the absences below prove nothing"
-        assert not reached_dropped, f"documented variables of the instance reached the lane from the {origin}: {sorted(reached_dropped)}"
+        lane_own = {name: exports[name] for name in sorted(dropped) if name in exports}
+        assert lane_own, "a documented name the runner sets itself must be among the dropped ones: without it the replacement below proves nothing"
+        assert reached_dropped == lane_own, f"documented variables of the instance reached the lane from the {origin}: {sorted(name for name in reached_dropped if reached_dropped[name] != lane_own.get(name))}"
 
     @pytest.mark.parametrize("origin", [pytest.param("dotenv", id="dotenv-file-only"), pytest.param("both", id="dotenv-file-and-shell"), pytest.param("shell", id="shell-only")])
     def test_an_undocumented_librefolio_variable_is_dropped_wherever_it_comes_from(self, lane, origin):
@@ -1291,6 +1295,8 @@ def test_runner_applies_overrides_before_shared_server_and_test_dispatch(runtime
 
     runtime_env.setattr(test_runner_server, "SharedTestServer", CapturingSharedServer)
     runtime_env.setattr(test_runner_cli, "_apply_coverage_mode", lambda *_a, **_kw: snapshot("coverage-build") or True)
+    # The run's frontend build (ensure_run_build) is otherwise real: it rebuilt the checkout's frontend/build.
+    runtime_env.setattr(test_runner_cli._frontend_common, "ensure_run_build", lambda: snapshot("frontend-build") or True)
     runtime_env.setattr(test_runner_cli, "_run_exclusive_setups", lambda _args: snapshot("exclusive-setups") or True)
     runtime_env.setattr(test_runner_cli, "_apply_parallel", lambda _args, _verbose: (snapshot("parallel-tests"), (True, True))[1])
     runtime_env.setattr(test_runner_cli, "dispatch_to_category", lambda *_a: snapshot("test-dispatch") or 0)
@@ -1302,7 +1308,7 @@ def test_runner_applies_overrides_before_shared_server_and_test_dispatch(runtime
     assert test_runner_cli._dispatch_test_command_body(args) == 0
 
     expected_dir = str(cli_base.get_project_root() / "runtime/runner-test-data")
-    assert observed == [(stage, "6128", expected_dir, "1") for stage in ("coverage-build", "exclusive-setups", "shared-server", "parallel-tests", "test-dispatch")]
+    assert observed == [(stage, "6128", expected_dir, "1") for stage in ("coverage-build", "frontend-build", "exclusive-setups", "shared-server", "parallel-tests", "test-dispatch")]
 
 
 def test_run_command_forwards_the_dynamic_database_url_to_the_child_env(runtime_env):
@@ -2533,7 +2539,7 @@ NOT_BUNDLED_SOURCES = {
     "lib/utils/x.spec.ts": "a Vitest file",
     "routes/x/page.test.ts": "a Vitest file",
     "__tests__/component.ts": "a Vitest harness",
-    "lib/charts/__tests__/fixtures/series.json": "a Vitest fixture",
+    "lib/features/signals/__tests__/fixtures/series.json": "a Vitest fixture",
     "__mocks__/$app/navigation.ts": "a Vitest module mock",
 }
 
@@ -2543,7 +2549,7 @@ BUNDLED_SOURCES = {
     "lib/utils/format.ts": "a module",
     "lib/components/App.svelte": "a component",
     "lib/data/currencies.json": "a JSON module",  # not under lib/i18n/base/, where a JSON would make a catalogue due and answer True for that reason
-    "lib/i18n/assets/prefixes.txt": "a subsystem's key prefixes, read by the catalogue generator",
+    "lib/features/assets/i18n/prefixes.txt": "a subsystem's key prefixes, read by the catalogue generator",
     "latest.ts": "'test' in the name, not '.test.'",
     "contest.svelte": "'test' in the name, not '.test.'",
     "lib/utils/x.testing.ts": "'.test' in the name, not '.test.'",
@@ -3173,7 +3179,7 @@ UNLISTED_SAMPLES = [
     "frontend/src/.DS_Store",
     "frontend/static/fonts/noto-color-emoji/.cache_manifest.json",
     "frontend/src/x.test.ts",
-    "frontend/src/lib/charts/__tests__/fixtures/series.json",
+    "frontend/src/lib/features/signals/__tests__/fixtures/series.json",
     "frontend/src/__mocks__/$app/navigation.ts",
     "frontend/src/lib/api/generated.ts",
 ]
@@ -3254,7 +3260,7 @@ class TestFrontendInputsListing:
 
         assert fingerprint(tmp_path) == present, "H-54: the generated catalogues are not in the listing: cmd_fe_build takes the fingerprint before it writes them"
 
-    @pytest.mark.parametrize("relative", ["lib/i18n/assets/en.json", "lib/i18n/base/de.json"], ids=["a-subsystem-source", "a-new-language"])
+    @pytest.mark.parametrize("relative", ["lib/features/assets/i18n/en.json", "lib/i18n/base/de.json"], ids=["a-subsystem-source", "a-new-language"])
     def test_a_catalogue_source_beside_the_generated_ones_changes_the_fingerprint(self, frontend_catalogue, tmp_path, relative):
         # Red before the cure. The near-miss of the subtraction: a source of the catalogue, named like a generated one,
         # is an input of the build like any other. What stays out is the files `generated_catalogs` names, never a name

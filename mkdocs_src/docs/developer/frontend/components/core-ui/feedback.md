@@ -4,7 +4,7 @@ Components for user notifications, contextual information, loading states, and t
 
 ---
 
-## 🔔 ToastContainer
+## 🔔 ToastContainer {: #toastcontainer }
 
 Global container for **toast notifications** (success, error, info, warning). Components never
 mount it: they call the store `toasts` (`lib/stores/app/toastStore.svelte.ts`).
@@ -44,7 +44,7 @@ pages with `entityDetailLinkHtml({kind: 'asset', id} | {kind: 'fx', slug}, label
 
 ---
 
-## ℹ️ InfoBanner { #infobanner }
+## ℹ️ InfoBanner {: #infobanner }
 
 An inline **banner** for contextual information or warnings (`ui/feedback/InfoBanner.svelte`).
 
@@ -61,11 +61,12 @@ sync and import modals, `RegisterCard`.
 
 ---
 
-## 🛡️ DataQualityBanner { #dataqualitybanner }
+## 🛡️ DataQualityBanner {: #dataqualitybanner }
 
-The **unified data quality banner component** for surfacing data warnings across the dashboard, asset detail, and forex detail pages. Replaces ad-hoc inline banners with a standardized `DataQualityIssue` model.
+The **unified data quality banner** for data warnings on the dashboard, the asset detail and the FX detail pages,
+built on one standard model, `DataQualityIssue`.
 
-See [DataQualityBanner Developer Manual](../../data-quality-banner.md) for full documentation.
+See [DataQualityBanner Developer Manual](../../data-quality-banner/index.md) for full documentation.
 
 **Modes**:
 
@@ -74,11 +75,13 @@ See [DataQualityBanner Developer Manual](../../data-quality-banner.md) for full 
 
 **CTA**: actions are emitted via `onaction(action, target, issue)` — the component does not navigate or open modals directly.
 
-**Used by**: Dashboard (`/dashboard`), Asset detail (`/assets/:id`), FX detail (`/fx/:pair`), and the risk panels (`RiskAnalysisPanel`, `AssetSetRiskPanel`, `RiskPanelHeader`).
+**Used by**: Dashboard (`/dashboard`, through `PortfolioView` and `PortfolioBanners`), Asset detail (`/assets/:id`), FX
+detail (`/fx/:pair`), the risk panels (`AssetSetRiskPanel`, `RiskPanelHeader`) and the lots analysis
+(`LotDataQualityBanner`, `LotAnalysisFailedNotice`).
 
 ---
 
-## ⏳ LoadingSpinner
+## ⏳ LoadingSpinner {: #loadingspinner }
 
 A simple **animated spinner** for async loading states (`ui/feedback/LoadingSpinner.svelte`).
 
@@ -90,7 +93,7 @@ A simple **animated spinner** for async loading states (`ui/feedback/LoadingSpin
 
 ---
 
-## 💡 Tooltip
+## 💡 Tooltip {: #tooltip }
 
 **Hover/tap tooltip** with automatic positioning (`ui/feedback/Tooltip.svelte`).
 
@@ -99,11 +102,62 @@ A simple **animated spinner** for async loading states (`ui/feedback/LoadingSpin
 - Positions: `top` (default), `bottom`, `left`, `right` — flips when it would leave the viewport;
   the tooltip is moved to `document.body` and drawn with fixed positioning, so a modal's overflow
   or a parent's opacity never affects it
+- The body is placed in the animation frame after it opens; until then it carries `data-placed="false"` and stays
+  `visibility: hidden` (measurable, never hit by the pointer). Unplaced, it would sit in the top-left corner: a pointer
+  passing there would enter it and cancel the pending hide. A test that needs the placed body waits for `toBeVisible`,
+  or for `data-placed="true"`
 - Plain hover opens after `showDelayMs` (default 500 ms), so crossing the page does not flash
   tooltips; a click, a tap or Enter/Space on the focused trigger opens it at once and pins it
 - A pinned tooltip stays while the pointer is on the trigger or on the tooltip itself; it closes on
   a second click on the trigger, on a click outside, or 30 s after contact ends
+- Escape closes an open tooltip. One Escape closes one layer: a tooltip pinned by its own trigger (a click, a tap,
+  Enter) stops the key, so the dialog around it stays open; one opened by a rest or a focus, or pinned by the click of
+  an `interactiveChild`'s action, lets the key go on
 - `interactiveChild`: when the child is itself a button or a link, the wrapper does not add its own
   `role="button"` and tab stop
+- **Screen reader, the name** (plain mode, where the wrapper is the button): `label` is the trigger's name, for a
+  trigger whose content has none, an icon. Say what it is about, with `common.aboutLabel` («About {label}») beside a
+  field label or a short word for a status sign (`common.note`, `common.warning`, `common.error`), never the help itself
+- **Screen reader, the description**: the help is the description, closed or open: plain text, HTML reduced to its
+  text, a formula read as its MathML. A trigger with words keeps them as its name
+- A hand-built help button (`interactiveChild`) names itself and describes itself with `use:describedBy={help}`
+  (`ui/feedback/describedBy.ts`): the same mechanism as the plain wrapper and `pressable`, a hidden text in `body`
+  listed in `aria-describedby` beside the caller's own ids. Never the whole help as `aria-label`
+- `openOnFocus` (off by default): the tooltip opens at once when the keyboard brings the focus inside the trigger, and
+  closes when it leaves; a focus given by a click does not open it. For an icon whose name is its tooltip (the compact
+  selection bar of a section head)
+- `showIf(trigger)` (absent by default): asked at the moment of opening, by every path; `false` opens nothing. The
+  selection bar uses it to name an action only while its word is hidden
+- `anchor` (absent by default): an element to place the tooltip against, instead of the trigger. The tooltip goes beside
+  it (the asked side, then the other), level with the trigger; with no room on either side, above it, else below it, so
+  it never covers the anchor
+- The row menu passes itself as `anchor`: the reason of a disabled item never hides the other items, even on a phone
 
 **Used by**: Toolbar buttons, icon-only buttons, info badges, `DocsLink`.
+
+---
+
+## 🔎 ExplainLabel {: #explainlabel }
+
+A **text that explains** (`ui/feedback/ExplainLabel.svelte`): the label itself is the trigger, in place of an ⓘ beside
+it. It is a button that only explains (`pressable` with `explainOnly`), with a dotted line under the text. It is never in
+a table head, where `DataTableColumnHeader` does the same job.
+
+- `text` is the visible label and its name; `help` the explanation, shown in the bubble and read as the description
+  (`math` for inline `$…$` LaTeX, which a screen reader hears as its MathML, never as TeX)
+- A resting mouse opens it, a click pins it, a second click closes it; a tap opens and closes it at the release, a finger
+  that moves more than 10 px opens nothing; Enter and Space toggle it, Escape closes it (one layer, as the Tooltip)
+- `guideHref`: «Guide ↗» ends the bubble, and a long press or Shift+Enter opens the guide (`aria-keyshortcuts`)
+- `name`: the word for a symbol or a figure («12↓» → «Downloaded: 12»): the screen reader's name, and the bubble's first
+  line. Without it the bubble names the label only when the label is not all in view
+- `truncate`: one line cut with an ellipsis, for a narrow cell or a legend; the cut is measured when the bubble opens.
+  Without it the text wraps and the dotted line follows every line
+- The button ratchet counts its `<button>` as an exception: a control with no action of its own
+
+**Used by**:
+
+- the About tab, the cost basis of a transaction, the import's fields to complete
+- the scheduled investment (interest type and day count, with their guide), the sync result («12↓», «3Δ»)
+- a broker's operating profile and lot custody, the signal legend and parameters, the risk lab's benchmark
+- the asset window («Active», «Benchmark», other identifiers): a switch keeps the label as its name through `labelledby`
+- the button lab (`/button-lab`, «Texts that explain»)

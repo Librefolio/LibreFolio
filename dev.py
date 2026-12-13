@@ -57,10 +57,10 @@ from scripts.cli_base import (
     get_data_dir,
     get_database_path,
     get_server_host,
-    get_server_port,
     get_server_port_for_db,
     get_test_database_path,
     get_test_server_port,
+    node_heap_env,
     pipenv_prefix,
     print_error,
     print_header,
@@ -346,6 +346,9 @@ def cmd_server(args):
         # MF-SI2: the E2E suites pick search results as one user, two provider probes a pick: the per-user probe limit
         # would refuse them in a parallel run. Off on every lane; its own tests build limiters in-process.
         env["LIBREFOLIO_PROBE_RATE_LIMIT"] = "0"
+        # Plan 68 E8a: at creation the asset window starts «Riconosci» by itself with an ISIN, and the suites and the
+        # gallery create assets with one. Only mockenrich answers on a lane: no suite reaches the real sites.
+        env.setdefault("LIBREFOLIO_ENRICHERS_ENABLED", "mockenrich")
     else:
         env["LIBREFOLIO_TEST_MODE"] = "0"
     if debug_mode:
@@ -372,6 +375,11 @@ def cmd_server(args):
     # steps while the others work. 65 s is the usual browser/proxy figure and
     # outlives any gap inside a test.
     keepalive_args = ["--timeout-keep-alive", "65"] if test_mode else []
+    # uvicorn's supervisor SIGKILLs a worker that does not answer its healthcheck within 5 s. On a loaded box (a coverage
+    # run: instrumented build, coverage server and Playwright in one scope) a test server stalls longer than that, and the
+    # killed worker takes the requests it was serving with it — a page waits on an answer that never comes — and, under
+    # coverage, the data it measured (no .coverage.<pid> on SIGKILL). A test server waits a minute; production keeps 5 s.
+    keepalive_args += ["--timeout-worker-healthcheck", "60"] if test_mode and workers > 1 else []
 
     if coverage_mode:
         # Use 'coverage run --parallel-mode -m uvicorn' to track backend code
@@ -722,6 +730,25 @@ def require_frontend_dependencies(names, *, purpose: str) -> int:
     return 1
 
 
+#: The type check of a plain frontend build: the app's code alone. `frontend/tsconfig.app.json` is `tsconfig.json` less the
+#: test files under src, and the one list of them (SC-1, 01/12/2026): the tests are about a quarter of svelte-check's peak.
+FRONTEND_APP_TSCONFIG = "./tsconfig.app.json"
+#: The whole project, tests included: what `front check` (`npm run check`), a debug build and a build in CI check.
+FRONTEND_FULL_TSCONFIG = "./tsconfig.json"
+
+
+def build_typecheck_tsconfig(debug: bool, environ=None) -> str:
+    """The tsconfig the build's svelte-check reads: the whole project with ``debug`` or in CI, the app's code alone otherwise.
+
+    The test runner and the gallery build in debug, and CI sets ``CI`` or ``GITHUB_ACTIONS``, so the tests are still
+    checked wherever something reads the result; a plain local build gets the lighter check (about 4.0 GB of peak instead
+    of 5.2 GB, measured in journal 86, ``notes/svelte-check-memoria.md``).
+    """
+    environ = os.environ if environ is None else environ
+    in_ci = any(environ.get(name, "").strip().lower() not in ("", "0", "false") for name in ("CI", "GITHUB_ACTIONS"))
+    return FRONTEND_FULL_TSCONFIG if debug or in_ci else FRONTEND_APP_TSCONFIG
+
+
 def cmd_fe_build(args):
     """Build frontend for production."""
     # Before anything that runs npm or npx: the API client generation and svelte-check below go through npx.
@@ -760,16 +787,18 @@ def cmd_fe_build(args):
     stamp_service_worker()
 
     # DIAGNOSTICS FOR GITHUB ACTIONS
-    print(Colors.info("[DEBUG] Running svelte-check..."))
-    run_command_live(["npx", "svelte-check", "--tsconfig", "./tsconfig.json"], cwd=PROJECT_ROOT / "frontend")
+    tsconfig = build_typecheck_tsconfig(args.debug)
+    scope = "the app's code, tests left out" if tsconfig == FRONTEND_APP_TSCONFIG else "the whole project, tests included"
+    print(Colors.info(f"[DEBUG] Running svelte-check on {scope} ({tsconfig})..."))
+    run_command_live(["npx", "svelte-check", "--tsconfig", tsconfig], cwd=PROJECT_ROOT / "frontend", env=node_heap_env())
     print(Colors.info("[DEBUG] END OF DIAGNOSTICS"))
 
     if args.debug:
         print(Colors.success("Building frontend in DEBUG mode (no minify, with sourcemaps)..."))
-        result = run_command_live(["npm", "run", "build:debug"], cwd=PROJECT_ROOT / "frontend")
+        result = run_command_live(["npm", "run", "build:debug"], cwd=PROJECT_ROOT / "frontend", env=node_heap_env())
     else:
         print(Colors.success("Building frontend for production..."))
-        result = run_command_live(["npm", "run", "build"], cwd=PROJECT_ROOT / "frontend")
+        result = run_command_live(["npm", "run", "build"], cwd=PROJECT_ROOT / "frontend", env=node_heap_env())
 
     if result == 0:
         # Record which mode this build was made in, so auto_build_frontend() can detect a
@@ -788,10 +817,10 @@ def cmd_fe_build(args):
 def cmd_fe_check(args):
     """Run svelte-check for type errors."""
     print(Colors.success("Running svelte-check for type errors..."))
-    result = run_command_live(["npm", "run", "check"], cwd=PROJECT_ROOT / "frontend")
+    result = run_command_live(["npm", "run", "check"], cwd=PROJECT_ROOT / "frontend", env=node_heap_env())
     # The E2E specs have their own tsconfig (I-07): svelte-check never sees them.
     print(Colors.success("Running tsc on the E2E specs..."))
-    e2e_result = run_command_live(["npm", "run", "check:e2e"], cwd=PROJECT_ROOT / "frontend")
+    e2e_result = run_command_live(["npm", "run", "check:e2e"], cwd=PROJECT_ROOT / "frontend", env=node_heap_env())
     return result or e2e_result
 
 
@@ -1238,6 +1267,14 @@ def cmd_mkdocs_gallery(args):
     gallery_env["LF_SETUP_DONE"] = "1"
     if test_port:
         gallery_env["TEST_PORT"] = str(test_port)
+    # Scratch files of this lane go to ~/.cache/librefolio-test-tmp/<port>, as in `dev.py test` (WT-T1).
+    if not gallery_env.get("TMPDIR"):
+        lane_tmp = Path.home() / ".cache" / "librefolio-test-tmp" / str(effective_port)
+        try:
+            lane_tmp.mkdir(parents=True, exist_ok=True)
+            gallery_env["TMPDIR"] = str(lane_tmp)
+        except OSError:
+            pass  # unwritable home: keep the system default
 
     # Playwright's webServer starts `dev.py server --test` and waits STARTUP_TIMEOUT_S for it, and that
     # server builds a stale frontend (debug) and MkDocs before it binds. Built here first, in the
@@ -2320,6 +2357,9 @@ def cmd_install(args):
 # =============================================================================
 
 FRONTEND_BUILD_MODE_MARKER = PROJECT_ROOT / "frontend" / "build" / ".build-debug"
+#: The test runner's mark of a build instrumented for JS coverage (scripts/test_runner/_frontend_common.py). Such a
+#: build is a debug build too, so only this file tells it apart from the one a server outside that run should serve.
+FRONTEND_INSTRUMENTED_MARKER = PROJECT_ROOT / "frontend" / "build" / ".coverage-instrumented"
 
 
 def _write_frontend_build_mode_marker(debug: bool) -> None:
@@ -2398,12 +2438,17 @@ def auto_build_frontend(debug=False):
 
     last_debug = _read_frontend_build_mode_marker()
     mode_mismatch = last_debug != debug
+    # An instrumented build left by a coverage run is the wrong kind outside one: the gallery would shoot it, a server
+    # would serve it. A run that collects JS coverage (COVERAGE_JS=1, set by the runner) keeps it.
+    instrumented_left = FRONTEND_INSTRUMENTED_MARKER.exists() and os.environ.get("COVERAGE_JS") != "1"
 
-    if not check_frontend_needs_build() and not mode_mismatch:
+    if not check_frontend_needs_build() and not mode_mismatch and not instrumented_left:
         print(Colors.info("ℹ️  Frontend build is up to date"))
         return None
 
-    if mode_mismatch:
+    if instrumented_left:
+        print(Colors.info("📦 Frontend was last built instrumented for JS coverage, rebuilding a plain one..."))
+    elif mode_mismatch:
         last_label = "unknown" if last_debug is None else ("debug" if last_debug else "production")
         new_label = "debug" if debug else "production"
         print(Colors.info(f"📦 Frontend was last built in {last_label} mode, rebuilding in {new_label} mode..."))
@@ -2603,8 +2648,18 @@ def copy_docs_assets():
             shutil.rmtree(dest_icons)
         shutil.copytree(src_icons, dest_icons)
 
+    # The site draws flags and emoji with the app's two fonts (hooks/lf_flags_font.py copies them, and stops the build
+    # when one is missing). The flags subset is fetched only when absent: a warm cache costs no network request. The
+    # emoji font is checked every time, because a page may have added an emoji: the check reads the sources locally and
+    # rebuilds the file only when the set of emoji changed.
+    if not (PROJECT_ROOT / "frontend" / "static" / "fonts" / "noto-color-emoji" / "noto-color-emoji.0.woff2").is_file():
+        print(Colors.info("🔤 Flag font missing, filling the resource cache..."))
+        update_js_cache()
+    else:
+        update_js_cache(only=["lf-emoji"])
 
-def update_js_cache(strict: bool = False, required_for: str | None = None):
+
+def update_js_cache(strict: bool = False, required_for: str | None = None, only: list[str] | None = None):
     """Update JS library cache.
 
     I1 (02/09): the script exits non-zero when a resource is missing AND has no
@@ -2617,10 +2672,14 @@ def update_js_cache(strict: bool = False, required_for: str | None = None):
     actually ships. A frontend build has no reason to abort over MathJax, which
     only the documentation serves — and on a fresh worktree that abort happens
     before any test can start.
+
+    ``only`` checks just the named resources (the docs build refreshes the emoji font this way).
     """
     command = [*pipenv_prefix(), "python", "scripts/update_js_cache.py"]
     if required_for:
         command += ["--required-for", required_for]
+    for name in only or []:
+        command += ["--only", name]
     result = run_command_live(command, cwd=PROJECT_ROOT)
     if result == 0:
         print_success("JS libraries cached")
@@ -2786,8 +2845,12 @@ Examples:
     fe_p = fe_sub.add_parser("dev", help="Start dev server with HMR")
     fe_p.set_defaults(func=cmd_fe_dev)
 
-    fe_p = fe_sub.add_parser("build", help="Build for production")
-    fe_p.add_argument("--debug", "-d", action="store_true", help="Build in debug mode (no minify, with sourcemaps)")
+    fe_p = fe_sub.add_parser(
+        "build",
+        help="Build for production",
+        description="Build the frontend. Its svelte-check reads tsconfig.app.json (the app's code, tests left out); the whole project, tests included, is checked with --debug or when CI or GITHUB_ACTIONS is set, as `front check` always does.",
+    )
+    fe_p.add_argument("--debug", "-d", action="store_true", help="Build in debug mode (no minify, with sourcemaps); svelte-check covers the tests too")
     fe_p.set_defaults(func=cmd_fe_build)
 
     fe_p = fe_sub.add_parser("check", help="Type check with svelte-check")

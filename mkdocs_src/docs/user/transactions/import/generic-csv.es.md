@@ -14,7 +14,7 @@ por sus nombres: no hay que asignar nada manualmente.
 
 1. **Prepara el archivo.** Guárdalo como `.csv` (desde Excel, guarda una copia como CSV). Su primera fila contiene los nombres de las
    columnas, como en la [referencia de columnas](#column-reference); las demás columnas se ignoran.
-2. **Súbelo** en el **[Asistente de importación](how-to.md)** y asígnalo a su bróker.
+2. **Súbelo** en el **[Asistente de importación](how-to/index.md)** y asígnalo a su bróker.
 3. **Comprueba el plugin** en **Seleccionar archivos**: si **CSV genérico** no está ya elegido, selecciónalo en
    la columna **Plugin** del archivo.
 4. **Analiza y revisa.** Cada fila se convierte en una transacción.
@@ -48,6 +48,8 @@ por sus nombres: no hay que asignar nada manualmente.
 - **El espacio de trabajo masivo pide un coste en una fila `ADJUSTMENT`**: introduce el coste de **una** unidad,
   no el valor total de la posición. Solo lo pide una fila que añade unidades: una que quita
   unidades (una cantidad negativa) no tiene valor.
+- **El espacio de trabajo masivo pide un valor en una fila `REWARD`**: introduce el valor de **una** unidad el día en que
+  la recibiste, no el total. El archivo no tiene una columna para ello, así que toda recompensa lo pide.
 
 ### 📅 Formato de fecha {: #day-month-order }
 
@@ -81,7 +83,8 @@ vigésima fila de este tipo, una sola nota contabiliza las restantes.
 !!! tip "Vuelve a analizar el archivo después de cambiarlo"
 
     Un archivo que ya analizaste conserva las fechas con las que se leyó. Después de cambiar la configuración, el archivo
-    muestra el aviso de que debe **analizarse de nuevo**: vuelve a analizarlo y luego revisa las filas.
+    el estado del archivo en el asistente indica **Obsoleto**: pulsa **Reanalizar** (o **Reanalizar todos**) y luego revisa
+    las filas.
 
 ---
 
@@ -105,12 +108,15 @@ Estas son las columnas que LibreFolio reconoce en un archivo CSV genérico. Los 
 | **`quantity`** | Obligatoria para BUY/SELL/ADJUSTMENT | `quantità`, `qty`, `shares`, `azioni`, `units`, `unità`, `amount_shares`, `num_shares` | Número de unidades. **Negativo para SELL, positivo para BUY.** |
 | **`amount`** | Obligatoria para la mayoría de los tipos | `importo`, `value`, `cash`, `cash_amount`, `total`, `totale`, `net_amount`, `gross_amount`, `price` | Impacto en efectivo. **Negativo cuando sale efectivo, positivo cuando entra efectivo.** Vacío para ADJUSTMENT. |
 | **`currency`** | Opcional (por defecto, EUR) | `valuta`, `ccy`, `curr`, `currency_code`, `divisa`, `währung` | Código de divisa ISO 4217. EUR solo se aplica cuando el archivo no tiene columna de divisa: si la tiene, rellénala en cada fila con un `amount`, o esa fila se omite. |
-| **`asset`** | Obligatoria para BUY/SELL/DIVIDEND/ADJUSTMENT | `symbol`, `ticker`, `isin`, `asset_id`, `instrument`, `strumento`, `security`, `titolo`, `name`, `nome` | Ticker, ISIN o una cadena de texto con un nombre coherente para activos no cotizados |
+| **`asset`** | Obligatoria para BUY/SELL/DIVIDEND/ADJUSTMENT/REWARD | `symbol`, `ticker`, `isin`, `asset_id`, `instrument`, `strumento`, `security`, `titolo`, `name`, `nome` | Ticker, ISIN o una cadena de texto con un nombre coherente para activos no cotizados |
 | **`description`** | Opcional | `descrizione`, `notes`, `memo`, `note`, `details`, `dettagli`, `comment`, `commento` | Notas de texto libre |
 
 ### 🏷️ Valores válidos de `type`
 
-`BUY` · `SELL` · `DIVIDEND` · `INTEREST` · `DEPOSIT` · `WITHDRAWAL` · `FEE` · `TAX` · `ADJUSTMENT`
+`BUY` · `SELL` · `DIVIDEND` · `INTEREST` · `DEPOSIT` · `WITHDRAWAL` · `FEE` · `TAX` · `ADJUSTMENT` · `REWARD`
+
+Un `REWARD` es una recompensa recibida en unidades de un activo (staking, airdrop): una `quantity` positiva, sin `amount`. También
+se lee como `reward`, `rewards`, `staking`, `staking reward`, `airdrop` o `premio`.
 
 !!! warning "No admitidos: TRANSFER, FX_CONVERSION, CASH_TRANSFER"
 
@@ -121,6 +127,6 @@ Estas son las columnas que LibreFolio reconoce en un archivo CSV genérico. Los 
 
 ## 🔗 Relacionados
 
-- 🧙 **[Cómo importar](how-to.md)** — el Asistente de importación, paso a paso
+- 🧙 **[Cómo importar](how-to/index.md)** — el Asistente de importación, paso a paso
 - 🏦 **[Brókers compatibles](index.md)** — comprueba primero si tu bróker tiene su propio importador
 - 🛠️ **[Especificación técnica de CSV genérico](../../../developer/backend/brim/generic_csv.md)** — el formato completo, para scripts y desarrolladores

@@ -15,6 +15,9 @@ description: "Use this skill when the user needs to build, serve, or deploy MkDo
 ./dev.py mkdocs check-links           # Validate cross-boundary links (frontend/backend → docs)
 ```
 
+A full build takes about 2 min and 550 MB. With several sessions on one machine, docs runs take their own lock,
+`/tmp/librefolio-docs.lock` (one at a time), not the heavy lock of the test suites; the gallery stays on the heavy one.
+
 ## Gallery Screenshots
 
 Generate automatic screenshots for documentation (light/dark × desktop/mobile × 4 languages):
@@ -92,6 +95,17 @@ Failed tests:
 ./dev.py mkdocs translate-inspect --critique --file directa   # Filter artifacts (--analysis/--critique/--diff, --file, --lang)
 ```
 
+### Workers: as many as the jobs that can run at once (developer decision, 10/12/2026)
+
+Set `--workers` to the largest number of jobs the run can have in flight, never a small fixed number:
+
+- **pages**: pages × languages (e.g. 60 pages into IT, FR, ES → `--workers 180`);
+- **CHANGELOG**: its pieces, which the dry-run prints («52 piece(s)» → `--workers 52`).
+
+Why: every job is an asynchronous call that waits on the provider's queue. A worker spends its time waiting, not
+computing, so few workers only make the jobs queue behind each other locally. The run lasts about as long as its
+slowest job, not the sum of the jobs. A 429 from the provider is handled by the runner (it waits 90 s and retries).
+
 ### Debt triage before translating (standard flow)
 
 Before the user launches the pipeline, triage the debt so the LLM only pays for real
@@ -140,9 +154,36 @@ language with the English page: `translate-validate --file <page>.en.md --lang i
 Besides headings, links, fences and inline code, it checks the Mermaid skeleton (ids, arrows, `style`/`classDef`),
 content tabs (count, proper names, 4-space body), table rows and cells, the sets of variables / `dev.py` commands /
 paths, code that differs by more than comments, nested admonitions and `{: #id }` anchors
-(`mkdocs_src/aphra-pipeline/page_equivalence.py`; developer docs: *Equivalence checks* in the translation pipeline
-page). English equal to Italian and French and Spanish equal to English make the four languages equivalent. Then
+(`mkdocs_src/aphra-pipeline/page_equivalence.py`; developer docs: *Equivalence checks* in
+`mkdocs_src/docs/developer/docs/translation-pipeline/validation.md#equivalence-checks`). English equal to Italian and
+French and Spanish equal to English make the four languages equivalent. Then
 `translate-stamp` the `.en.md`: the translations are real, not debt.
+
+### Closing checks: the same as the release pipeline (developer decision, 12/12/2026)
+
+Any work that touches a translation (a pipeline run, a hand edit in IT/FR/ES, a CHANGELOG line, a page moved or
+split) ends with **every** docs check of `.github/workflows/release.yml`, not only the ones the task seems to need.
+On `dev` these steps only soft-fail (the nightly stays green and lists them in «Soft-failed steps»); on the release
+tag they stop it. Each must pass:
+
+```bash
+./dev.py mkdocs translate-diff --issues-only                  # rc 0: bold markers, math, headings… counted per page
+./dev.py mkdocs translate-validate --hide-localized           # 0 errors (warnings: no new ones)
+V=$(grep -m1 -oE '^## \[[0-9][^]]*' CHANGELOG.md | sed 's/^## \[//')     # newest numbered chapter, if any
+GITHUB_REF=refs/tags/v$V ./dev.py mkdocs translate-validate --file CHANGELOG.md --hide-localized   # 0 errors
+GITHUB_REF=refs/tags/v$V ./dev.py mkdocs translate-diff --issues-only    # rc 0 as if tagged
+./dev.py mkdocs check-links                                   # rc 0
+./dev.py mkdocs build                                         # strict, rc 0, no new WARNING lines
+```
+
+- `translate-diff` and `translate-validate` catch different things: on 12/12/2026 validate was clean and diff found
+  18 pages with one `**` or one formula more or less than English. Run both.
+- **As if tagged**: without a tag the newest CHANGELOG chapter is «open» and its anomalies are information only
+  (`ℹ️ … open chapter`); the tag turns them into errors. The nightly checks only `translate-validate` that way, so the
+  `translate-diff` line above is the one that finds them before the release (1.4.0: one extra bold in Italian).
+- Fix a structural difference in the translation, never in the English page, and keep the translated wording. A
+  difference the English page needs is a new English edit, with its own translation and stamp.
+- Long commands go under `~/.cache/librefolio-test-tmp/docs.sh` (the docs lock).
 
 ### Translation Architecture
 - Strategy: `mkdocs-static-i18n` with suffix (`index.en.md`, `index.it.md`)
@@ -157,5 +198,5 @@ page). English equal to Italian and French and Spanish equal to English make the
 - **Diagrams**: Mermaid inline (no PNG); Mermaid and its ELK layout (`layout: elk`) are served from the site's own pinned copies (`./dev.py cache js`)
 - **Language**: Write in English (translations via pipeline)
 
-See `.github/instructions/mkdocs.instructions.md` for full style guide.
+See skill `docs-style` for the style guide.
 

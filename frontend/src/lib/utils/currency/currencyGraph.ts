@@ -47,8 +47,18 @@ export interface ProviderInfo {
     description_i18n?: Record<string, string>;
     /** Multilingual provider warnings/caveats {lang_code: warning}. Empty = no warning. */
     warning_i18n?: Record<string, string>;
+    /** How serious `warning_i18n` is: 'warning' (⚠️, a data limit that can mislead) or 'info' (ℹ️, a fact worth knowing). */
+    warning_level?: 'info' | 'warning';
     /** URL to documentation page for this provider */
     docs_url?: string | null;
+    /** False when a required setting has no value for the caller (plan 76, N1): every call would answer NOT_CONFIGURED. */
+    configured?: boolean;
+    /** The settings to set, `<group>.<field>` for a shared group's (N1). */
+    missing_settings?: string[];
+    /** Why it is not configured (N2b): `missing_fields` or `invalid_locked_setting`; null when configured. */
+    missing_reason?: string | null;
+    /** The environment variables with an invalid value, outside the managed profile (N2b). */
+    invalid_variables?: string[];
 }
 
 /** Edge attributes stored in the graphology graph. */
@@ -153,6 +163,32 @@ export function findAllPaths(graph: MultiDirectedGraph<Record<string, never>, Ed
     // Same currency — no conversion needed
     if (source === target) return [];
 
+    // Steps from each node to the target, ignoring direction, simple paths and provider uses: a lower bound of what any
+    // valid path needs, so cutting a branch that cannot reach the target within the steps left never drops a path
+    // (lane 75, L2b: with ~180 currencies an unpruned depth-4 walk took 130-200 ms for a pair with one chain).
+    const stepsToTarget = distancesTo(graph, target, maxDepth);
+
+    // Each node's moves, outbound edges first then inbound ones, in the graph's order, keeping only the neighbors that
+    // can still reach the target: built once per node per call (graphology's edge iterators are slow in a hot loop).
+    const movesOf = new Map<string, [neighbor: string, provider: string][]>();
+    function moves(node: string): [string, string][] {
+        let list = movesOf.get(node);
+        if (list === undefined) {
+            list = [];
+            const into = list;
+            // Outbound edges: the NATIVE direction, node → neighbor
+            graph.forEachOutboundEdge(node, (_edgeKey, attrs, _src, tgt) => {
+                if (stepsToTarget.has(tgt)) into.push([tgt, attrs.provider]);
+            });
+            // Inbound edges: the edge is src → node, traversed backwards (node ← src)
+            graph.forEachInboundEdge(node, (_edgeKey, attrs, src) => {
+                if (stepsToTarget.has(src)) into.push([src, attrs.provider]);
+            });
+            movesOf.set(node, list);
+        }
+        return list;
+    }
+
     /**
      * DFS with backtracking.
      *
@@ -171,18 +207,17 @@ export function findAllPaths(graph: MultiDirectedGraph<Record<string, never>, Ed
         // Max depth reached
         if (pathEdges.length >= maxDepth) return;
 
-        /**
-         * Try advancing to a neighbor node via an edge.
-         * Used for both outbound (native) and inbound (reverse) edges.
-         */
-        function tryEdge(neighbor: string, provider: string): void {
+        for (const [neighbor, provider] of moves(currentNode)) {
             // Constraint 1: simple paths only — no revisiting nodes already in the path
             // (target is allowed as the exit condition, it's not in visitedNodes)
-            if (visitedNodes.has(neighbor)) return;
+            if (visitedNodes.has(neighbor)) continue;
+
+            // Pruning: the target is out of reach from this neighbor in the steps left
+            if (pathEdges.length + 1 + stepsToTarget.get(neighbor)! > maxDepth) continue;
 
             // Constraint 2: max 2 uses per provider per path
             const currentUses = providerUseCount.get(provider) ?? 0;
-            if (currentUses >= 2) return;
+            if (currentUses >= 2) continue;
 
             // --- ADVANCE ---
             pathEdges.push({from: currentNode, to: neighbor, provider});
@@ -201,19 +236,6 @@ export function findAllPaths(graph: MultiDirectedGraph<Record<string, never>, Ed
                 providerUseCount.set(provider, currentUses);
             }
         }
-
-        // ── Outbound edges (NATIVE direction: currentNode → neighbor) ──
-        graph.forEachOutboundEdge(currentNode, (_edgeKey, attrs, _src, tgt) => {
-            tryEdge(tgt, attrs.provider);
-        });
-
-        // ── Inbound edges (REVERSE direction: currentNode ← source) ──
-        // The edge in the graph is src→currentNode, but we traverse it backwards.
-        graph.forEachInboundEdge(currentNode, (_edgeKey, attrs, src, _tgt) => {
-            // src = edge origin (e.g. EUR), tgt = currentNode (e.g. USD)
-            // neighbor = src (going towards EUR)
-            tryEdge(src, attrs.provider);
-        });
     }
 
     // Start DFS from source — mark source as visited (can't return to it)
@@ -224,5 +246,113 @@ export function findAllPaths(graph: MultiDirectedGraph<Record<string, never>, Ed
     return validPaths;
 }
 
-// TODO: Web Worker parallelization — profile first, implement only if needed.
-// With ~4 providers × ~25 currencies, DFS completes in <1ms.
+/**
+ * Steps from every node within `maxDepth` of `target` to `target`, edges taken in both directions (a BFS from the
+ * target). A node missing from the map cannot reach the target in `maxDepth` steps.
+ */
+function distancesTo(graph: MultiDirectedGraph<Record<string, never>, EdgeAttributes>, target: string, maxDepth: number): Map<string, number> {
+    const steps = new Map<string, number>([[target, 0]]);
+    let frontier = [target];
+    for (let depth = 1; depth <= maxDepth && frontier.length > 0; depth++) {
+        const next: string[] = [];
+        for (const node of frontier) {
+            graph.forEachNeighbor(node, (neighbor) => {
+                if (!steps.has(neighbor)) {
+                    steps.set(neighbor, depth);
+                    next.push(neighbor);
+                }
+            });
+        }
+        frontier = next;
+    }
+    return steps;
+}
+
+// ============================================================================
+// ROUTE DEPTH (lane 75, L20b, developer decision Q6 of 19/11/2026)
+// ============================================================================
+
+/** The longest chain the route picker ever offers. */
+export const ROUTE_DEPTH_CAP = 4;
+
+/**
+ * Whether a chain of exactly `length` steps joins `source` to `target`, under the constraints of `findAllPaths`
+ * (simple paths, a provider at most twice). Stops at the first chain found: asking whether a level exists never costs
+ * the chains of that level.
+ */
+export function hasChainOfLength(graph: MultiDirectedGraph<Record<string, never>, EdgeAttributes>, source: string, target: string, length: number): boolean {
+    if (!graph.hasNode(source) || !graph.hasNode(target) || source === target || length < 1) return false;
+    const stepsToTarget = distancesTo(graph, target, length);
+    if (!stepsToTarget.has(source)) return false;
+
+    const visited = new Set([source]);
+    const uses = new Map<string, number>();
+    function walk(node: string, taken: number): boolean {
+        if (node === target) return taken === length;
+        if (taken >= length) return false;
+        let found = false;
+        const step = (neighbor: string, provider: string): void => {
+            if (found || visited.has(neighbor)) return;
+            const distance = stepsToTarget.get(neighbor);
+            // The target before the last step ends the chain too early; any node too far cannot make it in time
+            if (distance === undefined || taken + 1 + distance > length || (neighbor === target && taken + 1 !== length)) return;
+            const used = uses.get(provider) ?? 0;
+            if (used >= 2) return;
+            visited.add(neighbor);
+            uses.set(provider, used + 1);
+            found = walk(neighbor, taken + 1);
+            visited.delete(neighbor);
+            if (used === 0) uses.delete(provider);
+            else uses.set(provider, used);
+        };
+        graph.forEachOutboundEdge(node, (_key, attrs, _src, tgt) => step(tgt, attrs.provider));
+        if (!found) graph.forEachInboundEdge(node, (_key, attrs, src) => step(src, attrs.provider));
+        return found;
+    }
+    return walk(source, 0);
+}
+
+/** The levels (chain lengths, 1 … `cap`) of `graph` from `source` to `target` that hold at least one chain, up to two. */
+function firstTwoLevels(graph: MultiDirectedGraph<Record<string, never>, EdgeAttributes>, source: string, target: string, cap: number): number[] {
+    const levels: number[] = [];
+    for (let length = 1; length <= cap && levels.length < 2; length++) {
+        if (hasChainOfLength(graph, source, target, length)) levels.push(length);
+    }
+    return levels;
+}
+
+/**
+ * The depth the route picker searches at (decision Q6): the first level with a chain, then up to the next level with
+ * chains — direct → 2 steps, first at 2 → 3, first at 3 → 4; a gap (direct, none at 2) jumps to the first level after
+ * it with chains. With no next level within `cap`, `cap`. `0` when no chain exists.
+ *
+ * The levels are read on the graph of the configured providers: a pair whose only short chains go through a provider
+ * still to configure keeps its longer usable chains (consultant 75 on Q6). When the configured providers join the pair
+ * by no chain at all, the levels come from the full graph, so the routes to configure are still offered.
+ */
+export function routeSearchDepth(configuredGraph: MultiDirectedGraph<Record<string, never>, EdgeAttributes>, fullGraph: MultiDirectedGraph<Record<string, never>, EdgeAttributes>, source: string, target: string, cap: number = ROUTE_DEPTH_CAP): number {
+    let levels = firstTwoLevels(configuredGraph, source, target, cap);
+    if (levels.length === 0) levels = firstTwoLevels(fullGraph, source, target, cap);
+    if (levels.length === 0) return 0;
+    return levels.length === 2 ? levels[1] : cap;
+}
+
+/** The currency graph of the providers that are configured (`configured !== false`), on the same nodes. */
+export function buildConfiguredCurrencyGraph(providers: ProviderInfo[], allCurrencyCodes: string[]): MultiDirectedGraph<Record<string, never>, EdgeAttributes> {
+    return buildCurrencyGraph(
+        providers.filter((provider) => provider.configured !== false),
+        allCurrencyCodes,
+    );
+}
+
+/**
+ * The chains the route picker offers: every chain of the full graph (configured providers or not) up to the depth of
+ * `routeSearchDepth`, in the order of `findAllPaths`. `[]` when no chain exists.
+ */
+export function findRoutePaths(fullGraph: MultiDirectedGraph<Record<string, never>, EdgeAttributes>, configuredGraph: MultiDirectedGraph<Record<string, never>, EdgeAttributes>, source: string, target: string, cap: number = ROUTE_DEPTH_CAP): ChainStep[][] {
+    const depth = routeSearchDepth(configuredGraph, fullGraph, source, target, cap);
+    return depth === 0 ? [] : findAllPaths(fullGraph, source, target, depth);
+}
+
+// The route picker runs `findRoutePaths` in a Web Worker (`workers/currencyRoutes.worker.ts`, decision Q6): with the
+// wave-2 catalogue a depth-4 search of a pair of majors built ~200 000 chains in 140-175 ms (lane 75, L20).
