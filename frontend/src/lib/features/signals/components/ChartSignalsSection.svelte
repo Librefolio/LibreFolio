@@ -44,6 +44,8 @@
         pointCount: number;
         eventCounts: Record<string, number>;
         firstDate: string | null;
+        /** First day of the signal's input (backend signals, `getSignalInputFirstDate`): no gap warning when it is on or before the range's start. */
+        inputFirstDate?: string | null;
         problem?: SignalProblem;
         comparisonStatusAuthoritative?: boolean;
     }
@@ -229,7 +231,8 @@
                 severity: 'error',
             };
         }
-        if (summary?.firstDate && dateStart && summary.firstDate > dateStart) {
+        const inputCoversStart = !!summary?.inputFirstDate && !!dateStart && summary.inputFirstDate <= dateStart;
+        if (summary?.firstDate && dateStart && summary.firstDate > dateStart && !inputCoversStart) {
             return {
                 message: $t('chartSettings.dataMissingBefore', {values: {date: summary.firstDate}}),
                 severity: 'warning',

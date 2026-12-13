@@ -209,6 +209,36 @@ describe('ChartSignalsSection — typed problem rendering', () => {
     });
 });
 
+describe('ChartSignalsSection — a range that opens on a weekend', () => {
+    beforeEach(async () => {
+        await setupI18n();
+    });
+
+    // 1Y on Sunday 13/12/2026 starts on Saturday 13/12/2025: the series starts on Monday the 15th, the input on Thursday the 11th.
+    const summary = (inputFirstDate: string | null): SignalDataSummary => ({pointCount: 260, eventCounts: {}, firstDate: '2025-12-15', inputFirstDate});
+
+    it('no «data missing» warning when the input covers the first day of the range', async () => {
+        render(ChartSignalsSection, {signals: [SIGNAL], definitions: [], signalSummaries: new Map([[SIGNAL.id, summary('2025-12-11')]]), signalsLoading: false, dateStart: '2025-12-13'});
+
+        await screen.findByText('sma');
+        expect(screen.queryByTestId('signal-issue')).toBeNull();
+    });
+
+    it('the warning stays when the input itself starts after the range', async () => {
+        render(ChartSignalsSection, {signals: [SIGNAL], definitions: [], signalSummaries: new Map([[SIGNAL.id, summary('2025-12-15')]]), signalsLoading: false, dateStart: '2025-12-13'});
+
+        const issue = await screen.findByTestId('signal-issue');
+        expect(issue).toHaveAttribute('data-severity', 'warning');
+    });
+
+    it('the warning stays when the backend does not say where its input starts', async () => {
+        render(ChartSignalsSection, {signals: [SIGNAL], definitions: [], signalSummaries: new Map([[SIGNAL.id, summary(null)]]), signalsLoading: false, dateStart: '2025-12-13'});
+
+        const issue = await screen.findByTestId('signal-issue');
+        expect(issue).toHaveAttribute('data-severity', 'warning');
+    });
+});
+
 describe('ChartSignalsSection — asset comparison mode diagnostics', () => {
     beforeEach(async () => {
         await setupI18n();

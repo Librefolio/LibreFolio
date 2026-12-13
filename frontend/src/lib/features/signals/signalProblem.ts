@@ -265,6 +265,19 @@ export function getSignalProblem(item: SignalInstanceResult | undefined): Signal
     return resolveSignalProblem(item);
 }
 
+/**
+ * The first day the backend found input data for a signal (`availability.input_coverage.first_available_date`; the
+ * latest one when the signal reads several inputs), or null when it does not say. A drawn series that starts after the
+ * range's first day is a real gap only when this day starts after it too: a range opened on a Saturday has no
+ * observed price before Monday, and an indicator draws from the first observed day.
+ */
+export function getSignalInputFirstDate(item: SignalInstanceResult | undefined): string | null {
+    const availability = firstRecord(item?.result?.availability);
+    const raw = firstRecord(availability?.input_coverage)?.first_available_date;
+    const dates = (Array.isArray(raw) ? raw : [raw]).filter((date): date is string => typeof date === 'string' && date !== '');
+    return dates.length > 0 ? dates.sort()[dates.length - 1] : null;
+}
+
 export function getBackendSignalProblem(result: BackendSignalResult): SignalProblem | null {
     const resultError = Array.isArray(result.error) ? result.error.find((error) => error !== null)?.message : result.error?.message;
     return resolveSignalProblem({
