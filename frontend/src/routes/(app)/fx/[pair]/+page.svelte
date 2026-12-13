@@ -45,6 +45,7 @@
     import {
         buildBackendSignalRequestPlan,
         getSignalProblem,
+        getSignalInputFirstDate,
         getLocalSignalDefinitions,
         mapSignalInstanceResults,
         renderedSignalPointCount,
@@ -553,6 +554,7 @@
                     pointCount: renderedSignalPointCount(rendered),
                     eventCounts: {},
                     firstDate: dates[0] ?? null,
+                    inputFirstDate: getSignalInputFirstDate(instanceById.get(cfg.id)),
                     problem: getSignalProblem(instanceById.get(cfg.id)) ?? undefined,
                 });
             } else if (cfg.signalType === 'asset-comparison') {
