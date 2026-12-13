@@ -75,7 +75,7 @@ REQUIRED_SELECTIONS = (
     "portfolio.technical",
 )
 FX_SELECTION = "fx.market_technical"
-DEFAULT_BASELINE = REPOSITORY_ROOT.parent / "LibreFolio_developer_journal" / "librefolio" / "Release_2" / "Phase_0" / "01_signalMigration" / "02_aiExport" / "probe-phase00AiExportTechnicalDensity.json"
+DEFAULT_BASELINE = REPOSITORY_ROOT.parent / "LibreFolio_developer_journal" / "librefolio" / "Release_2" / "phases" / "Phase_1.1-1.2" / "01_signalMigration" / "02_aiExport" / "probe-phase00AiExportTechnicalDensity.json"
 TEMPORAL_CLASS_ORDER = (
     SignalTemporalClass.VERY_FAST,
     SignalTemporalClass.FAST,

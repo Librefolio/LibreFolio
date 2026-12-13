@@ -3,7 +3,7 @@
 Pure: ``run_fifo_lot_engine`` on hand-written rows, and ``read_transfers_at_scope_boundary`` for the view of one broker.
 No DB, no server, no FX.
 
-THE RULES (plan ``Release_2/Phase_2/69_lotsLifo/plan-phase02LotsLifo.prompt.md``, approved 11/11/2026):
+THE RULES (plan ``Release_2/Phase_1.4/69_lotsLifo/plan-phase02LotsLifo.prompt.md``, approved 11/11/2026):
 
 1. The engine takes the method of its replay, ``matching_method``; without one it replays in FIFO, as before.
 2. In LIFO every outflow of a broker takes the most recent lot first: opening date, then lot id, both descending. The
