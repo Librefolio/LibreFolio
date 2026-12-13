@@ -144,19 +144,20 @@ When executing a plan, after completing **EVERY step**, immediately return to th
 
 ### Archive Structure
 
-Since Release 2 the journal is organised by release (`Release_N/`), and the active phase holds one folder per theme:
+Since Release 2 the journal is organised by release (`Release_N/`), and each phase is named after the release it
+builds (developer decision, 13/12/2026): `Phase_1.1-1.2` (1.1 and 1.2), `Phase_1.3`, `Phase_1.4`, `Phase_1.5`… The
+active phase holds one folder per theme:
 
 ```
 Release_N/
-├── Phase_K/                      # ACTIVE release (Phase_1 = 1.3, Phase_2 = 1.4, …)
-│   ├── plan-phaseKK<Release>.prompt.md
+├── Phase_X.Y/                    # ACTIVE release X.Y (today Phase_1.5)
+│   ├── ATTIVITA_INIZIO_X.Y.md    # what the release starts from
 │   ├── 00_coordination/ondataN/  # coordinator papers, one folder per wave
-│   └── NN_<theme>/               # plan-phaseKK<Theme>.prompt.md + notes/
-├── Phase_0/BACKLOG_POST_x.y.md   # single backlog index, dated sign lines per item
+│   └── NN_<theme>/               # plan-phase<X.Y><Theme>.prompt.md + notes/
+├── Phase_1.1-1.2/BACKLOG_POST_1.2.md   # single backlog index, dated sign lines per item
 └── phases/                       # ARCHIVE, original folder names kept
     ├── 00-index.md               # one row per archived folder
-    ├── NN_<stream>/              # archived Phase_0 streams
-    └── Phase_K/NN_<theme>/       # archived folders of a release phase
+    └── Phase_X.Y/NN_<theme>/     # archived folders of a release phase
 ```
 
 A folder is archived only after its open items are verified **on the code**, not on the plan's own ✅; whatever stays open

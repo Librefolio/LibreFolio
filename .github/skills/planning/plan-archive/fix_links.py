@@ -6,7 +6,7 @@ Run it AFTER the `git mv`, from anywhere:
     python3 fix_links.py --journal <journal root> --moved OLD_DIR=NEW_DIR [--moved ...] [--dry-run]
 
 OLD_DIR and NEW_DIR are relative to the journal root (e.g.
-`Release_2/Phase_1=Release_2/phases/Phase_1`). Every `.md` file of the journal is scanned:
+`Release_2/Phase_1.5/NN_theme=Release_2/phases/Phase_1.5/NN_theme`). Every `.md` file of the journal is scanned:
 a link is resolved from where the file USED to be, its target is mapped through the moves,
 and the link is rewritten relative to where the file is NOW. Links whose target does not
 exist after the move were already broken: they are left alone and listed at the end.

@@ -27,22 +27,24 @@ J="$(git rev-parse --path-format=absolute --git-common-dir)/../../LibreFolio_dev
 
 ```
 Release_N/
-├── Phase_K/                       # ACTIVE: the release in progress (Phase_1 = 1.3, Phase_2 = 1.4, …)
+├── Phase_X.Y/                     # ACTIVE: named after the release it builds (Phase_1.5 = 1.5; since 13/12/2026)
 │   ├── README.md                  # live state of the release
-│   ├── plan-phaseKK<Release>.prompt.md
+│   ├── ATTIVITA_INIZIO_X.Y.md     # what the release starts with
+│   ├── RESIDUO_CLOUD.md           # what only the managed service needs
 │   ├── 00_coordination/           # coordinator papers: kickoff, briefs, plans, recaps, testlists
 │   │   └── ondataN/               # one folder per wave
 │   └── NN_<theme>/                # one folder per theme / workstream
-│       ├── plan-phaseKK<Theme>.prompt.md
+│       ├── plan-phase<X.Y><Theme>.prompt.md
 │       └── notes/                 # kickoffs (ondataN-kickoff-X.md), checkpoints, analyses
-├── Phase_0/BACKLOG_POST_x.y.md    # single backlog index, one line per item, dated sign lines
-├── Phase_{K+1}/ATTIVITA_INIZIO_<next>.md   # what the next release starts with
-├── Phase_{K+1}/RESIDUO_CLOUD.md   # what only the managed service needs
+├── Phase_1.1-1.2/BACKLOG_POST_1.2.md   # single backlog index, one line per item, dated sign lines
 └── phases/                        # ARCHIVE: original folder names, never renamed
     ├── 00-index.md                # master index: one table row per archived folder
-    ├── NN_<stream>/               # archived Phase_0 streams (flat)
-    └── Phase_K/NN_<theme>/        # archived folders of a release phase
+    └── Phase_X.Y/NN_<theme>/      # archived folders of a release phase (Phase_1.1-1.2, Phase_1.3, …)
 ```
+
+Phases are named after their release (developer decision, 13/12/2026): `Phase_0` became `Phase_1.1-1.2`, `Phase_1`
+became `Phase_1.3`, `Phase_2` became `Phase_1.4`; the archived `Phase_0` streams moved from the root of `phases/` to
+`phases/Phase_1.1-1.2/`. Old plan file names (`plan-phase00…`, `plan-phase02…`) are history and stay as they are.
 
 `RoadmapV4_UI/` and older roadmaps are history: same idea, with `phases/phase-NN-subplan/` and plan files grouped by
 step. Do not reorganise them.
@@ -100,14 +102,13 @@ release head. Give each item one verdict:
 
 ## 3. Archive
 
-A folder moves only when nothing is APERTO. A whole phase moves as `phases/Phase_K/` once every folder of it has.
+A folder moves only when nothing is APERTO. A whole phase moves as `phases/Phase_X.Y/` once every folder of it has.
 
 1. Stamp each plan of the folder under its title:
    `> ✅ **Verificato sul codice e archiviato il DD/MM/YYYY** (\`<branch>\` = \`<hash>\`): …`.
 2. Move with Git, inside the journal, so history follows:
    ```bash
-   git -C "$J" mv Release_2/Phase_0/41_brokerPnlFlows Release_2/phases/41_brokerPnlFlows
-   git -C "$J" mv Release_2/Phase_1/08_email Release_2/phases/Phase_1/08_email
+   git -C "$J" mv Release_2/Phase_1.5/NN_theme Release_2/phases/Phase_1.5/NN_theme
    ```
    For many moves, write a script in the scratchpad (or `/tmp/libreFolio_archive_<x>.sh`) and run it.
 3. Fix the relative links of the whole journal with the helper next to this file. It resolves each link from where the
@@ -115,7 +116,7 @@ A folder moves only when nothing is APERTO. A whole phase moves as `phases/Phase
    are listed and left alone: their count must not grow.
    ```bash
    python3 .claude/skills/plan-archive/fix_links.py --journal "$J" \
-       --moved Release_2/Phase_1/08_email=Release_2/phases/Phase_1/08_email [--moved …] [--dry-run]
+       --moved Release_2/Phase_1.5/NN_theme=Release_2/phases/Phase_1.5/NN_theme [--moved …] [--dry-run]
    ```
    Paths written in backticks are text, not links: the helper does not touch them. Grep for the old path afterwards.
 4. Update `phases/00-index.md`: one table row per archived folder (what it was, the outcome with a commit, the date),
@@ -125,7 +126,7 @@ A folder moves only when nothing is APERTO. A whole phase moves as `phases/Phase
 ## 4. Residues
 
 What stays APERTO is not decided by the archiver. Write it into one file in the next phase
-(`Phase_{K+1}/DA-DECIDERE-residui-<release>.md`): folder, item, what is missing, a proposal. Proposals are `1.4`
+(`Phase_<next>/DA-DECIDERE-residui-<release>.md`): folder, item, what is missing, a proposal. Proposals are `1.4`
 (a line in `ATTIVITA_INIZIO_*`), `cloud` (`RESIDUO_CLOUD.md`), `futuro` (`TODO_FUTURI.md`) or `scarta`. Once the
 developer has answered, move each item to its home, sign it in the backlog, and archive the folders that are now
 clean.
