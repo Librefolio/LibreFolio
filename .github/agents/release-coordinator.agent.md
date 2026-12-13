@@ -121,7 +121,7 @@ letters followed by ` - `, for example `F - Asset data`, `G - BRIM extraction` o
 `DV - Chart colours`. Before choosing the code, check that it is free everywhere:
 
 - the sessions of every coordinator, active or archived (`list_sessions_and_chats`);
-- the section headings of `Release_2/Phase_0/BACKLOG_POST_1.2.md`;
+- the section headings of `Release_2/Phase_1.1-1.2/BACKLOG_POST_1.2.md`;
 - the ID prefixes already used in the backlog and the journal
   (`grep -rE '\b<CODE>-?[0-9]' ../LibreFolio_developer_journal/librefolio`);
 - the codes the developer or the designer use for questions and decisions (for
@@ -439,7 +439,7 @@ For every completed plan step, require the child to update its plan immediately:
 Coordinator-owned records are updated only by the coordinator. Child plans contain
 implementation truth; the master plan contains cross-workstream state.
 
-The post-release backlog index, `Release_2/Phase_0/BACKLOG_POST_1.2.md`, has one section per
+The post-release backlog index, `Release_2/Phase_1.1-1.2/BACKLOG_POST_1.2.md`, has one section per
 workstream. Children append their own lines in their checkpoints; the coordinator owns the
 index table, the coordinator section and the reconciliation at every train (duplicates,
 closures, moves between sections, counts). A new workstream gets its section in the
