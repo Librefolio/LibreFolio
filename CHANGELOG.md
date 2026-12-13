@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.4.0] - 2026-12-14
 
+**LibreFolio 1.4 «Navigator»** is the release about what you own: what is inside each asset, how your portfolio is spread, and how to bring it back where you want it.
+
+- 🧬 **Asset profiles**: a new Profile tab on every asset, with its key figures, identifiers, countries and sectors, read by enrichers (ESMA, Borsa Italiana, CoinGecko) and kept with the history of each data item.
+- 📊 **Allocation**: a new tab on the Dashboard and on every broker's page, to look at your portfolio by Sector, Area, Type or Asset, on just the part you choose.
+- 🎯 **Portfolio rebalancer**: a new tool that brings a portfolio you already hold back towards its target weights, using how your broker takes orders, with minimum and maximum limits (in the PAC allocator too).
+- 🪙 **Crypto**: CoinGecko prices, a «Reward» type for staking and airdrops, and new Revolut X and Deblock imports.
+- 💱 **Exchange rates from 20 more central banks**, from Banca d'Italia and the Bank of Canada to the Reserve Bank of India and Banco de México.
+- 📉 **Risk**: your own risk-free rate, a rates-up-or-down test for bonds, *How does it move?* and risk columns in the asset list.
+- 🤖 **AI Export**: two new Dashboard analyses, Protection Strategies and Market Regime.
+
 ### ✨ Added
 
 #### 📥 Broker imports

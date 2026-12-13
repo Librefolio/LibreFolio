@@ -9,6 +9,16 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 ## [1.4.0] - 2026-12-14
 
+**LibreFolio 1.4 «Navigator»** è la versione di quello che possiedi: cosa c'è dentro ogni asset, come è distribuito il tuo portafoglio e come riportarlo dove vuoi.
+
+- 🧬 **Profili degli asset**: una nuova scheda Profilo su ogni asset, con le sue cifre chiave, gli identificativi, i paesi e i settori, letti dagli arricchitori (ESMA, Borsa Italiana, CoinGecko) e conservati con lo storico di ogni dato.
+- 📊 **Allocazione**: una nuova scheda nella Dashboard e nella pagina di ogni broker, per guardare il portafoglio per Settore, Area, Tipo o Asset, solo sulla parte che scegli.
+- 🎯 **Ribilanciatore**: un nuovo strumento che riporta un portafoglio che già possiedi verso i suoi pesi obiettivo, secondo come il tuo broker accetta gli ordini, con limiti minimi e massimi (anche nell'Allocatore PAC).
+- 🪙 **Cripto**: i prezzi di CoinGecko, un tipo «Premio» per staking e airdrop, e le nuove importazioni di Revolut X e Deblock.
+- 💱 **Tassi di cambio da altre 20 banche centrali**, dalla Banca d'Italia e dalla Bank of Canada alla Reserve Bank of India e al Banco de México.
+- 📉 **Rischio**: il tuo tasso privo di rischio, una prova con i tassi in su o in giù per le obbligazioni, *Come si muove?* e le colonne del rischio nell'elenco degli asset.
+- 🤖 **AI Export**: due nuove analisi della Dashboard, Strategie di protezione e Regime di mercato.
+
 ### ✨ Aggiunto
 
 #### 📥 Importazioni dai broker
