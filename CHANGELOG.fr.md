@@ -9,6 +9,16 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 ## [1.4.0] - 2026-12-14
 
+**LibreFolio 1.4 « Navigator »** est la version de ce que vous possédez : ce qu'il y a dans chaque actif, comment votre portefeuille est réparti et comment le ramener là où vous le voulez.
+
+- 🧬 **Profils des actifs** : un nouvel onglet Profil sur chaque actif, avec ses chiffres clés, ses identifiants, ses pays et ses secteurs, lus par les enrichisseurs (ESMA, Borsa Italiana, CoinGecko) et gardés avec l'historique de chaque donnée.
+- 📊 **Allocation** : un nouvel onglet dans le Tableau de bord et dans la page de chaque courtier, pour regarder votre portefeuille par Secteur, Zone, Type ou Actif, sur la seule partie que vous choisissez.
+- 🎯 **Rééquilibreur de portefeuille** : un nouvel outil qui ramène un portefeuille que vous détenez déjà vers ses poids cibles, selon la façon dont votre courtier prend les ordres, avec des limites minimales et maximales (aussi dans l'Allocateur PAC).
+- 🪙 **Crypto** : les prix de CoinGecko, un type « Récompense » pour le staking et les airdrops, et les nouveaux imports de Revolut X et Deblock.
+- 💱 **Taux de change de 20 banques centrales de plus**, de la Banca d'Italia et de la Bank of Canada à la Reserve Bank of India et au Banco de México.
+- 📉 **Risque** : votre propre taux sans risque, un test de taux en hausse ou en baisse pour les obligations, *Comment évolue-t-il ?* et des colonnes de risque dans la liste des actifs.
+- 🤖 **Export IA** : deux nouvelles analyses du Tableau de bord, Stratégies de protection et Régime de marché.
+
 ### ✨ Ajouté
 
 #### 📥 Imports des courtiers
