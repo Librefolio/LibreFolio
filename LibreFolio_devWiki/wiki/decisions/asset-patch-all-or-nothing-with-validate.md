@@ -102,4 +102,4 @@ per single price, icon or personal URL of many assets at once. The developer wan
 | The verify step | `frontend/src/lib/features/assets/bulk/assetBulkVerify.ts` |
 | E2E | `frontend/e2e/assets/asset-bulk-edit.spec.ts` |
 | Developer page | `mkdocs_src/docs/developer/backend/assets/architecture/asset-patch.md` |
-| Plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/65_assetBulkEdit/plan-phase02AssetBulkEdit.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/65_assetBulkEdit/plan-phase02AssetBulkEdit.prompt.md` |

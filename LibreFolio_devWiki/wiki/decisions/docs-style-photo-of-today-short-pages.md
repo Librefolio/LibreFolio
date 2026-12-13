@@ -105,6 +105,6 @@ group).
 | Path rule pointing to the skill | `.claude/rules/mkdocs.md` |
 | A rewritten developer folder | `mkdocs_src/docs/developer/architecture/security/index.md` |
 | Model of one subject per sub-page | the user guide's FX detail page, split into one sub-page per subject (index: `mkdocs_src/docs/user/index.en.md`) |
-| Analysis and ranking | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/88_docsStyle/analisi-stile-guida-20261209.md` |
-| Pages to review | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/88_docsStyle/pagine-da-rivedere-20261209.md` |
-| Developer manual plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/88_docsStyle/piano-manuale-developer-20261209.md` |
+| Analysis and ranking | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/88_docsStyle/analisi-stile-guida-20261209.md` |
+| Pages to review | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/88_docsStyle/pagine-da-rivedere-20261209.md` |
+| Developer manual plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/88_docsStyle/piano-manuale-developer-20261209.md` |

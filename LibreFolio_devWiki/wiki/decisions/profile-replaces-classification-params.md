@@ -93,4 +93,4 @@ price providers' code that filled it. Since 19/11/2026:
 | The price provider contract (identity only) | `backend/app/services/assets/base.py` |
 | The asset schemas (`profile`, 422 on the old field) | `backend/app/schemas/assets/assets.py` |
 | Plugins never import each other | `backend/test_scripts/test_utilities/test_plugin_layout_gate.py` |
-| The plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/68_assetProfile/plan-phase02AssetProfile.prompt.md` |
+| The plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/68_assetProfile/plan-phase02AssetProfile.prompt.md` |

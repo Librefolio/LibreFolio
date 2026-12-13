@@ -65,5 +65,5 @@ drifted lot by lot. Findings and residues stay in the coordinator's notes and th
 |------|------|
 | Writer agent (fixers) | `.claude/agents/docs-writer.md` |
 | Style rules the fixers follow | `.claude/skills/docs-style/SKILL.md` |
-| Task definition | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/ATTIVITA_FINE_RELEASE_1.4.md` |
-| Outcome and residues | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/00_coordination/F3-esito-20261204.md` |
+| Task definition | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/ATTIVITA_FINE_RELEASE_1.4.md` |
+| Outcome and residues | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/00_coordination/F3-esito-20261204.md` |

@@ -71,4 +71,4 @@ from Export-To-Ghostfolio, DEGIRO and Trade Republic's Dutch CSV): they stay ðŸ§
 | User guide (legend and cards on the import page) | `mkdocs_src/docs/user/index.en.md` |
 | Contract of `RowSkips` adoption | `backend/test_scripts/test_external/test_brim_row_skips.py` |
 | Intesa (left the beta) | `backend/app/services/brim_providers/broker_intesa/plugin.py` |
-| Journal (not checked) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/82_enricherAttach/etichette-brim-20261201.md` |
+| Journal (not checked) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/82_enricherAttach/etichette-brim-20261201.md` |

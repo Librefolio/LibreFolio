@@ -93,4 +93,4 @@ Everything else is shared since SLIP-A2b (`bcfe51665`, 02/12/2026): the score `Î
 | SLIP tests | `backend/test_scripts/test_services/test_pac_planner_slip.py` |
 | PAC Strategy step | `frontend/src/lib/features/tools/pac-allocator/planner/steps/RebalancerStrategyStep.svelte` |
 | Engine developer page | `mkdocs_src/docs/developer/backend/pac_allocator/index.md` |
-| SLIP plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/plan-phase02Step8Slip.prompt.md` |
+| SLIP plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/67_rebalancer/plan-phase02Step8Slip.prompt.md` |

@@ -65,7 +65,7 @@ Option 3, no backend change (`d32c065b8`, `frontend/src/lib/features/risk/assetL
 ## Links
 - [[features/F-112]] (B2), [[features/F-113]] (the Asset Detail tab the figures match).
 - [[concepts/risk-binding-decisions]] — D54.
-- Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/70_riskNext/plan-phase02RiskNext.prompt.md` (RN-23).
+- Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/70_riskNext/plan-phase02RiskNext.prompt.md` (RN-23).
 
 ## Source files
 

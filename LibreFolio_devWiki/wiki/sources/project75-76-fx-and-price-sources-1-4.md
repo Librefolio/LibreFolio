@@ -3,7 +3,7 @@ title: "Projects 75 and 76 — central-bank FX providers and price sources (rele
 category: source
 source_type: plan
 date_ingested: 2026-12-10
-original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_2/75_fxCentralBanks/ and 76_cryptoPrices/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/75_fxCentralBanks/ and 76_cryptoPrices/
 tags: [fx, providers, central-banks, coingecko, crypto, prices, plugins, rate-limit, release-1.4, project-75, project-76]
 related:
   - concepts/central-bank-fx-plugin-rules
@@ -107,4 +107,4 @@ follow-ups until early December.
 | Counters, limits, groups, readiness | `backend/app/services/platform/call_counter.py`, `backend/app/services/plugin_settings/call_limits.py`, `backend/app/services/plugin_settings/groups/coingecko.py`, `backend/app/services/plugin_settings/readiness.py` |
 | BDI icon copy | `frontend/static/icons/fx/bdi.png` |
 | FX provider table | `.claude/rules/backend-providers-fx.md` |
-| Plans (journal) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/75_fxCentralBanks/plan-phase02FxCentralBanks.prompt.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/75_fxCentralBanks/plan-phase02FxCentralBanksOndata2.prompt.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/76_cryptoPrices/plan-phase02CryptoPrices.prompt.md` |
+| Plans (journal) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/75_fxCentralBanks/plan-phase02FxCentralBanks.prompt.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/75_fxCentralBanks/plan-phase02FxCentralBanksOndata2.prompt.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/76_cryptoPrices/plan-phase02CryptoPrices.prompt.md` |

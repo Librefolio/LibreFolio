@@ -3,7 +3,7 @@ title: "Release 1.4 — Risk (project 70) and Allocation (80, 86) completed, the
 category: source
 source_type: plan
 date_ingested: 2026-12-10
-original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_2/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/
 tags: [risk, allocation, dashboard, fx, db, backup, refactor, i18n, e2e, release-1.4, project-70, project-80, project-86]
 related:
   - decisions/risk-free-rate-one-per-reader
@@ -110,16 +110,16 @@ documented here.
 
 | Role | Path |
 |------|------|
-| Risk plan (RN-01…RN-25, progress) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/70_riskNext/plan-phase02RiskNext.prompt.md` |
-| The developer's answers (Q9, Q9 bis, Q19) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/70_riskNext/domande-RISK.md` |
-| Consultant's pending fixes | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/70_riskNext/notes/70-consultant-pending-fixes.md` |
-| Allocation UX plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/86_allocationUx/plan-phase02AllocationUx.prompt.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/86_allocationUx/analisi-filtro-per-tipo.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/86_allocationUx/notes/analisi-split-icone.md` |
-| Allocation frontend state (ALF backlog) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/80_allocationFilters/stato-80F.md` |
-| Backend fixes (D-UTC, FB-24, H-47) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/58_backendFixes/plan-phase02BackendFixes.prompt.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/58_backendFixes/notes/ANALISI-D-UTC-FB-24.md` |
-| Backend reorder and CP-11 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/63_backendReorder/plan-phase02BackendReorder.prompt.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/63_backendReorder/analisi-CP11-buchi-di-cambio-20261111.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/63_backendReorder/analisi-utils-20261111.md` |
-| Frontend reorder | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/64_frontendReorder/plan-phase02FrontendReorder.prompt.md` |
-| E2E hygiene, UX fixes, list cross-compare | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/59_e2eHygiene/plan-phase02E2eHygiene.prompt.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/57_uxFixes/plan-phase02UxFixes.prompt.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/72_listCrossCompare/plan-phase02ListCrossCompare.prompt.md` |
-| i18n audit | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/61_i18nAudit/F1-audit-20261209.md` |
+| Risk plan (RN-01…RN-25, progress) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/70_riskNext/plan-phase02RiskNext.prompt.md` |
+| The developer's answers (Q9, Q9 bis, Q19) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/70_riskNext/domande-RISK.md` |
+| Consultant's pending fixes | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/70_riskNext/notes/70-consultant-pending-fixes.md` |
+| Allocation UX plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/86_allocationUx/plan-phase02AllocationUx.prompt.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/86_allocationUx/analisi-filtro-per-tipo.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/86_allocationUx/notes/analisi-split-icone.md` |
+| Allocation frontend state (ALF backlog) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/80_allocationFilters/stato-80F.md` |
+| Backend fixes (D-UTC, FB-24, H-47) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/58_backendFixes/plan-phase02BackendFixes.prompt.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/58_backendFixes/notes/ANALISI-D-UTC-FB-24.md` |
+| Backend reorder and CP-11 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/63_backendReorder/plan-phase02BackendReorder.prompt.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/63_backendReorder/analisi-CP11-buchi-di-cambio-20261111.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/63_backendReorder/analisi-utils-20261111.md` |
+| Frontend reorder | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/64_frontendReorder/plan-phase02FrontendReorder.prompt.md` |
+| E2E hygiene, UX fixes, list cross-compare | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/59_e2eHygiene/plan-phase02E2eHygiene.prompt.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/57_uxFixes/plan-phase02UxFixes.prompt.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/72_listCrossCompare/plan-phase02ListCrossCompare.prompt.md` |
+| i18n audit | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/61_i18nAudit/F1-audit-20261209.md` |
 | Simulation period | `backend/app/services/risk/simulation_window.py` |
 | New measures | `backend/app/services/risk/metrics.py` |
 | Same-day income order | `backend/app/services/financial_math/portfolio/daily_state.py` |

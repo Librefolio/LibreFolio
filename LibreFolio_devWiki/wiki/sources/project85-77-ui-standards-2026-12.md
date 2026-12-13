@@ -3,7 +3,7 @@ title: "Projects 85, 77, 81, 86 — the interface standards of release 1.4 (butt
 category: source
 source_type: plan
 date_ingested: 2026-12-10
-original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_2/85_buttonStandard/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/85_buttonStandard/
 tags: [frontend, button, tooltip, selection, datatable, context-menu, accessibility, animation, gates, release-1.4, project-85, project-77, project-81, project-86]
 related:
   - decisions/standard-button-tap-acts-long-press-names
@@ -18,7 +18,7 @@ related:
 
 ## Summary
 
-Five journal folders of `Release_2/Phase_2/` built the common interface of 1.4, all designed by one UI consultant
+Five journal folders of `Release_2/Phase_1.4/` built the common interface of 1.4, all designed by one UI consultant
 session (journal only, no code) and executed by lanes:
 
 - **85 `buttonStandard`** (24/11 → 04/12/2026, about 169 commits tagged `(85 …)`): the standard button
@@ -109,6 +109,6 @@ Journal (read for this page): `85_buttonStandard/plan-phase02ButtonStandard.prom
 `85_buttonStandard/plan-phase02ButtonStandardStepInfoLabels.prompt.md`, `77_selectionPanel/plan-phase02SelectionPanel.prompt.md`,
 `81_testlistUx/plan-phase02TestlistUx.prompt.md`, `86_allocationUx/plan-phase02AllocationUx.prompt.md`,
 `86_allocationUx/notes/anim-analisi.md`, `57_uxFixes/plan-phase02UxFixes.prompt.md`, all under
-`LibreFolio_developer_journal/librefolio/Release_2/Phase_2/`; lane notes outside the repository (`85-CHIUSURA.md`,
+`LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/`; lane notes outside the repository (`85-CHIUSURA.md`,
 `SEL-CHIUSURA.md`, `86-CHIUSURA.md`, `85-TRIAGE-tooltip-train16.md`, `85-FIX-1c/1d-CHECKPOINT.md`, `BTN-R-analisi.md`,
 `BTN-R-CHECKPOINT.md`, `85-BTN-areas-report-*.md`).

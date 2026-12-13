@@ -74,4 +74,4 @@ Do not merge them: the lot engine does not see cash, and the portfolio engine do
 | Cash income types | `backend/app/services/financial_math/income.py` |
 | Tests | `backend/test_scripts/test_services/test_financial_math/test_reward_equivalence.py`, `backend/test_scripts/test_services/test_financial/test_portfolio_engine/test_cash_decomposition.py` |
 | Theory (ordering note) | `mkdocs_src/docs/financial-theory/technical-analysis/performance-metrics/portfolio-engine/index.en.md` |
-| Explanation for the developer | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/79_stakingRewards/spiegazione-STK1-1-dividendo-reinvestito.md` |
+| Explanation for the developer | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/79_stakingRewards/spiegazione-STK1-1-dividendo-reinvestito.md` |

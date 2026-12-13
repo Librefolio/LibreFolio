@@ -78,4 +78,4 @@ read, because the order log's figure may differ slightly from the statement.
 | Plugin | `backend/app/services/brim_providers/broker_investimental/plugin.py` |
 | Tests | `backend/test_scripts/test_external/test_brim_investimental.py` |
 | Notice texts (four languages) | `frontend/src/lib/features/transactions/import/i18n/en.json` |
-| Journal (not checked) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/66_feeLinking/lotti-testlist-20261123-FEE.md` («INV-1», «INV-2») |
+| Journal (not checked) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/66_feeLinking/lotti-testlist-20261123-FEE.md` («INV-1», «INV-2») |

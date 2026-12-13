@@ -71,4 +71,4 @@ its five «FX on cash» rows. Nothing was lost: no stored value changed, only wh
 | Cards and headline | `backend/app/services/portfolio/portfolio_service.py` |
 | Scenario tests | `backend/test_scripts/test_services/test_financial/test_portfolio_engine/test_foreign_cash_revaluation.py` |
 | Headline = Σ cards (T1c) | `backend/test_scripts/test_services/test_financial/test_portfolio_service.py` |
-| Plan (§14 B4, §17.3) | `LibreFolio_developer_journal/librefolio/Release_2/phases/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md` |
+| Plan (§14 B4, §17.3) | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md` |

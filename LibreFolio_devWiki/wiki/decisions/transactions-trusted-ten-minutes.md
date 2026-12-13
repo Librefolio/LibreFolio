@@ -92,6 +92,6 @@ server's scheduled sync. That change is never heard here, because it does not pa
 | Tab controller: `stale`, `refreshing`, `onReloadFailed` | `frontend/src/lib/features/portfolio-view/portfolioTransactions.svelte.ts` |
 | Tab: `inert` list and notice | `frontend/src/lib/features/portfolio-view/PortfolioTransactionsTab.svelte` |
 | Store the editors read | `frontend/src/lib/features/transactions/txStore.svelte.ts` |
-| Analysis, who writes transactions, «before» measure | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/00_coordination/PERF-A-PERF5-analisi.md` |
-| Lots 5a, 5a2, 5c | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/00_coordination/PERF-A-PERF5a-CHECKPOINT.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/00_coordination/PERF-A-PERF5a2-CHECKPOINT.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/00_coordination/PERF-A-PERF5c-CHECKPOINT.md` |
-| Developer's answer on the late lock (question 6) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/00_coordination/RECAP-notte-20261210.md` |
+| Analysis, who writes transactions, «before» measure | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/00_coordination/PERF-A-PERF5-analisi.md` |
+| Lots 5a, 5a2, 5c | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/00_coordination/PERF-A-PERF5a-CHECKPOINT.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/00_coordination/PERF-A-PERF5a2-CHECKPOINT.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/00_coordination/PERF-A-PERF5c-CHECKPOINT.md` |
+| Developer's answer on the late lock (question 6) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/00_coordination/RECAP-notte-20261210.md` |

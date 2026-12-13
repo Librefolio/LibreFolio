@@ -3,7 +3,7 @@ title: "Projects 84 and 88, F-3 and the download statistics — documentation an
 category: source
 source_type: plan
 date_ingested: 2026-12-10
-original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_2/88_docsStyle/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/88_docsStyle/
 tags: [docs, mkdocs, docs-style, i18n, aphra, docker, webp, emoji, fonts, statistics, release-1.4, project-84, project-88]
 related:
   - decisions/docs-style-photo-of-today-short-pages
@@ -80,17 +80,17 @@ gallery shots, plus the admin backup quick start.
 
 | Role | Path |
 |------|------|
-| Style analysis | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/88_docsStyle/analisi-stile-guida-20261209.md` |
-| Pages to review | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/88_docsStyle/pagine-da-rivedere-20261209.md` |
-| Developer manual plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/88_docsStyle/piano-manuale-developer-20261209.md` |
-| Site HTML analysis | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/84_dockerWebp/analisi-HTML-sito.md` |
-| Shared menu and English-only manual | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/84_dockerWebp/analisi-menu-condiviso-e-developer.md` |
-| WebP analysis | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/84_dockerWebp/analisi-WEBP.md` |
-| Project 60 plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/60_docsGallery/plan-phase02DocsGallery.prompt.md` |
-| End-of-release tasks | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/ATTIVITA_FINE_RELEASE_1.4.md` |
-| F-3 outcome | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/00_coordination/F3-esito-20261204.md` |
-| Aphra models | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/00_coordination/TRADUZIONE-modelli-aphra-20261204.md` |
-| Aphra run, prepared | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/00_coordination/APHRA-pronto-20261210.md` |
-| Hosted guide archive | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/archivio-guida-hosted/README.md` |
+| Style analysis | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/88_docsStyle/analisi-stile-guida-20261209.md` |
+| Pages to review | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/88_docsStyle/pagine-da-rivedere-20261209.md` |
+| Developer manual plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/88_docsStyle/piano-manuale-developer-20261209.md` |
+| Site HTML analysis | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/84_dockerWebp/analisi-HTML-sito.md` |
+| Shared menu and English-only manual | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/84_dockerWebp/analisi-menu-condiviso-e-developer.md` |
+| WebP analysis | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/84_dockerWebp/analisi-WEBP.md` |
+| Project 60 plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/60_docsGallery/plan-phase02DocsGallery.prompt.md` |
+| End-of-release tasks | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/ATTIVITA_FINE_RELEASE_1.4.md` |
+| F-3 outcome | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/00_coordination/F3-esito-20261204.md` |
+| Aphra models | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/00_coordination/TRADUZIONE-modelli-aphra-20261204.md` |
+| Aphra run, prepared | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/00_coordination/APHRA-pronto-20261210.md` |
+| Hosted guide archive | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/archivio-guida-hosted/README.md` |
 | Style skill | `.claude/skills/docs-style/SKILL.md` |
 | Changelog chapter | `CHANGELOG.md` |

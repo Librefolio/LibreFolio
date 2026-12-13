@@ -116,4 +116,4 @@ how many members the group has.
 | Panel and selector | `frontend/src/lib/features/dashboard/PositionsPanel.svelte`, `frontend/src/lib/components/ui/ViewModeToggle.svelte`, `frontend/src/lib/components/ui/display/BrokerBadgeStack.svelte` |
 | Frontend data | `frontend/src/lib/features/portfolio-view/portfolioDataScope.ts` |
 | Tests | `backend/test_scripts/test_services/test_financial_math/test_asset_groups.py`, `backend/test_scripts/test_api/test_portfolio_group_by_api.py`, `frontend/e2e/portfolio/dashboard-grouping.spec.ts` |
-| Plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/74_dashboardAggregate/plan-phase02DashboardAggregate.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/74_dashboardAggregate/plan-phase02DashboardAggregate.prompt.md` |

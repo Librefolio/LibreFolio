@@ -3,7 +3,7 @@ title: "Projects 78 and 71 — AI Export prompts for 1.4, and the open decisions
 category: source
 source_type: plan
 date_ingested: 2026-12-10
-original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_2/78_aiExportPrompts/ and .../71_openDecisions/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/78_aiExportPrompts/ and .../71_openDecisions/
 tags: [ai-export, prompts, risk, broker-scope, lots, email, e2e, release-1.4, project-78, project-71]
 related:
   - decisions/ai-export-prompts-answer-first
@@ -102,5 +102,5 @@ lane 58's and already merged. Closed 20/11; «never two backups made while block
 | Catalogue counts (13 analyses, 42 datasets, 72 components) | `backend/test_scripts/test_services/test_ai_export_dataset_analysis_catalogs.py` |
 | Email change | `backend/app/services/accounts/email_change.py` |
 | E2E login | `frontend/e2e/fixtures/auth-helpers.ts` |
-| Plan 78 with both closures | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/78_aiExportPrompts/plan-phase02AiExportPrompts.prompt.md` |
-| Plan 71 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/71_openDecisions/plan-phase02OpenDecisions.prompt.md` |
+| Plan 78 with both closures | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/78_aiExportPrompts/plan-phase02AiExportPrompts.prompt.md` |
+| Plan 71 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/71_openDecisions/plan-phase02OpenDecisions.prompt.md` |

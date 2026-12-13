@@ -60,4 +60,4 @@ the other way out.
 | Moved-anchor redirects (admin) | `mkdocs_src/docs/javascripts/moved-anchors.js` |
 | Its check | `backend/test_scripts/test_utilities/test_docs_admin_references.py` |
 | Menu and its translations | `mkdocs_src/mkdocs.yml` |
-| Split notes | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/88_docsStyle/pagine-da-rivedere-20261209.md` |
+| Split notes | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/88_docsStyle/pagine-da-rivedere-20261209.md` |

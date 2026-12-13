@@ -3,7 +3,7 @@ title: "Phase 0 / 41 — broker P&L lines without jumps at transfers, then F: on
 category: source
 source_type: plan
 date_ingested: 2026-10-12
-original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md
 tags: [phase0, release2, workstream-i, lot-41, portfolio-engine, broker-pnl, internal-transfers, broker-cards, native-cash, fx, ai-export]
 related:
   - decisions/native-cash-daily-revaluation
@@ -22,7 +22,7 @@ related:
 
 ## Summary
 
-The plan of workstream I's lot 41 (1 479 lines, 2026-10-10 → 2026-10-12, still in `Phase_0/` at `4bc7be91b`). It
+The plan of workstream I's lot 41 (1 479 lines, 2026-10-10 → 2026-10-12, still in `Phase_1.1-1.2/` at `4bc7be91b`). It
 started from a developer report — «non mi torna che il tratteggiato mostri quelle cifre, dovrebbe mostrare i p&l di
 quei broker, e quelle cifre sono liquidità pura» ("the dashed line should show those brokers' P&L, and those figures
 are plain cash") — and fixed the per-broker P&L lines, which jumped by −X / +X whenever money or securities moved
@@ -80,8 +80,8 @@ the engine (train 32), the broker cards read from the engine (step H, train 35) 
 
 | Role | Path |
 |------|------|
-| The plan (§0–§17) | `LibreFolio_developer_journal/librefolio/Release_2/phases/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md` |
-| Backlog section I | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
+| The plan (§0–§17) | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md` |
+| Backlog section I | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.1-1.2/BACKLOG_POST_1.2.md` |
 | Native cash | `backend/app/services/financial_math/native_cash.py` |
 | Internal flows, transfer legs, revaluation | `backend/app/services/financial_math/portfolio/daily_state.py` |
 | Cards, histories, contributions | `backend/app/services/portfolio/portfolio_service.py` |

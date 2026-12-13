@@ -3,7 +3,7 @@ title: "Phase 0 / 16 — the atomic Tool platform (workstream C), with the capac
 category: source
 source_type: plan
 date_ingested: 2026-10-12
-original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_0/16_toolPlatform/plan-phase00ToolPlatform.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_1.1-1.2/16_toolPlatform/plan-phase00ToolPlatform.prompt.md
 tags: [phase0, release2, workstream-c, workstream-d, tools, plugins, multiprocessing, codegen, capacity]
 related:
   - features/F-106
@@ -65,7 +65,7 @@ days, frozen, then reshaped by its first real consumer before reaching `dev_rele
 
 ## Still open
 
-- The folder stays in `Phase_0/` until `13_pacAllocator` is archived, because D maintains the planner's live
+- The folder stays in `Phase_1.1-1.2/` until `13_pacAllocator` is archived, because D maintains the planner's live
   contract in the hand-off's §0 and links to it from the PAC folder more than twenty times (plan header, 2026-10-09).
 - The user pages, English only at the time, exist today in four languages.
 
@@ -82,10 +82,10 @@ Updated: [[features/registry]], [[domains/infrastructure]], [[features/F-059]], 
 
 | Role | Path |
 |------|------|
-| Platform plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/16_toolPlatform/plan-phase00ToolPlatform.prompt.md` |
-| Review dossier | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/16_toolPlatform/dossier-piattaforma-tool.md` |
-| Integration manifest | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/16_toolPlatform/manifest-integrazione-C.md` |
-| Hand-off to D (§0 live contract) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/16_toolPlatform/handoff-pac-D.md` |
-| Capacity round | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/13_pacAllocator/implementation/plan-phase00Step1Round1-ToolPlatformCapacity.prompt.md` |
+| Platform plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.1-1.2/16_toolPlatform/plan-phase00ToolPlatform.prompt.md` |
+| Review dossier | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.1-1.2/16_toolPlatform/dossier-piattaforma-tool.md` |
+| Integration manifest | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.1-1.2/16_toolPlatform/manifest-integrazione-C.md` |
+| Hand-off to D (§0 live contract) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.1-1.2/16_toolPlatform/handoff-pac-D.md` |
+| Capacity round | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.1-1.2/13_pacAllocator/implementation/plan-phase00Step1Round1-ToolPlatformCapacity.prompt.md` |
 | Executor | `backend/app/services/tools/executor.py` |
 | Developer doc | `mkdocs_src/docs/developer/architecture/patterns/tool_plugins/index.md` |

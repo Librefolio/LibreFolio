@@ -86,9 +86,9 @@ callers in several areas or sits under layers (`config`, `logging_config`, `sche
 ## Links
 - [[decisions/utils-leaf-functions-only]] — the backend `utils/` rule the 11/11 analysis confirmed.
 - [[concepts/svelte5-runes]] — why moving effect-read state is not a pure move.
-- Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/63_backendReorder/plan-phase02BackendReorder.prompt.md`,
-  `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/63_backendReorder/analisi-utils-20261111.md`,
-  `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/64_frontendReorder/plan-phase02FrontendReorder.prompt.md`.
+- Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/63_backendReorder/plan-phase02BackendReorder.prompt.md`,
+  `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/63_backendReorder/analisi-utils-20261111.md`,
+  `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/64_frontendReorder/plan-phase02FrontendReorder.prompt.md`.
 
 ## Source files
 

@@ -3,7 +3,7 @@ title: "Projects 79, 69 and 74 — Rewards in kind, lots in LIFO, the Dashboard'
 category: source
 source_type: plan
 date_ingested: 2026-12-10
-original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_2/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/
 tags: [reward, staking, lots, fifo, lifo, dashboard, aggregation, release-1.4, project-79, project-69, project-74]
 related:
   - decisions/reward-income-in-kind
@@ -20,7 +20,7 @@ related:
 
 ## Summary
 
-Three project folders of the release 1.4 journal (`Release_2/Phase_2/`), with their lane checkpoints:
+Three project folders of the release 1.4 journal (`Release_2/Phase_1.4/`), with their lane checkpoints:
 
 - **`79_stakingRewards/`** (issue #90, 22–26/11/2026): the tax study (`analisi-fiscale-STK.md`), the design plan
   (approved 23/11), the explanation of STK1-1 for the developer and the per-lot status files. Lots STK-1…STK-6 were
@@ -76,11 +76,11 @@ a purchase the same day; ⚠️ Breaking: the response of `POST /api/v1/portfoli
 
 | Role | Path |
 |------|------|
-| Rewards plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/79_stakingRewards/plan-phase02StakingRewards.prompt.md` |
-| Tax study | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/79_stakingRewards/analisi-fiscale-STK.md` |
-| STK1-1 explanation | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/79_stakingRewards/spiegazione-STK1-1-dividendo-reinvestito.md` |
-| STK-3 status | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/79_stakingRewards/stato-79-STK3.md` |
-| LIFO plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/69_lotsLifo/plan-phase02LotsLifo.prompt.md` |
-| LIFO analysis and questions | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/69_lotsLifo/analisi-LIFO.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/69_lotsLifo/domande-LIFO.md` |
-| Global view plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/74_dashboardAggregate/plan-phase02DashboardAggregate.prompt.md` |
+| Rewards plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/79_stakingRewards/plan-phase02StakingRewards.prompt.md` |
+| Tax study | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/79_stakingRewards/analisi-fiscale-STK.md` |
+| STK1-1 explanation | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/79_stakingRewards/spiegazione-STK1-1-dividendo-reinvestito.md` |
+| STK-3 status | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/79_stakingRewards/stato-79-STK3.md` |
+| LIFO plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/69_lotsLifo/plan-phase02LotsLifo.prompt.md` |
+| LIFO analysis and questions | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/69_lotsLifo/analisi-LIFO.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/69_lotsLifo/domande-LIFO.md` |
+| Global view plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/74_dashboardAggregate/plan-phase02DashboardAggregate.prompt.md` |
 | Code | `backend/app/services/financial_math/income.py`, `backend/app/services/financial_math/fifo/engine.py`, `backend/app/services/portfolio/lots_analysis_service.py`, `backend/app/services/financial_math/portfolio/asset_groups.py` |

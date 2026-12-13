@@ -77,4 +77,4 @@ Two repairs to one rule, `solver._empty_fixed_order_face` (the consultant's rule
 | Stop reason | `backend/app/services/pac_allocator/planner_report.py` |
 | Tie-break statuses on the wire | `backend/app/services/pac_allocator/rebalancer_report.py`, `backend/app/schemas/pac_allocator/results.py`, `backend/app/schemas/pac_allocator/rows.py` |
 | Tests | `backend/test_scripts/test_services/test_pac_planner_solver.py`, `backend/test_scripts/test_services/test_pac_planner_cents_outside.py`, `backend/test_scripts/test_services/test_pac_planner_report.py` |
-| SLIP plan, step 0, P, REB-MEASURE | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/plan-phase02Step8Slip.prompt.md` |
+| SLIP plan, step 0, P, REB-MEASURE | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/67_rebalancer/plan-phase02Step8Slip.prompt.md` |

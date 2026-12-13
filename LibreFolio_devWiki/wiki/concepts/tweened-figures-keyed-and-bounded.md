@@ -74,4 +74,4 @@ key, a candidate to become `TweenedCell`). Charts animate through ECharts on the
 | Risk variant | `frontend/src/lib/features/risk/RiskFigureCell.svelte` |
 | Tests | `frontend/src/lib/components/table/TweenedCell.test.ts`, `frontend/src/lib/components/table/DataTable.tween.test.ts` |
 
-Journal: `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/86_allocationUx/notes/anim-analisi.md`.
+Journal: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/86_allocationUx/notes/anim-analisi.md`.

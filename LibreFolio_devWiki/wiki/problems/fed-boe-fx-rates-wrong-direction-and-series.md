@@ -97,4 +97,4 @@ from the moment the Bank changed its page. The live check after the fix: FED 23 
 | BOE address and format tests | `backend/test_scripts/test_services/test_fx_boe_quotes.py` |
 | Route picker note icons | `frontend/src/lib/components/ui/select/FxProviderSelect.svelte` |
 | Developer pages | `mkdocs_src/docs/developer/backend/fx/providers/fed.md`, `mkdocs_src/docs/developer/backend/fx/providers/boe.md` |
-| Research and BOE evidence (journal) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/75_fxCentralBanks/ricerca-FX-banche-centrali.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/75_fxCentralBanks/notes/75-wave0-BOE-evidenza.md` |
+| Research and BOE evidence (journal) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/75_fxCentralBanks/ricerca-FX-banche-centrali.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/75_fxCentralBanks/notes/75-wave0-BOE-evidenza.md` |

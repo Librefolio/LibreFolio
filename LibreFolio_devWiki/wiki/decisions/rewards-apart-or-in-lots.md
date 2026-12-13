@@ -104,4 +104,4 @@ own, so only those can be grouped (`rewardLotGroups.ts`).
 | Panel selector | `frontend/src/lib/features/brokers/lots/LotsAnalysisPanel.svelte`, `frontend/src/lib/features/brokers/lots/LotsAnalysisPanel.rewardAllocation.test.ts` |
 | Engine tests | `backend/test_scripts/test_services/test_financial/test_fifo_reward_merged.py`, `backend/test_scripts/test_services/test_financial/test_fifo_reward.py` |
 | Theory page | `mkdocs_src/docs/financial-theory/instruments/transaction-types/reward.en.md` |
-| Plan (§4, §5, STK-3 answers) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/79_stakingRewards/plan-phase02StakingRewards.prompt.md` |
+| Plan (§4, §5, STK-3 answers) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/79_stakingRewards/plan-phase02StakingRewards.prompt.md` |

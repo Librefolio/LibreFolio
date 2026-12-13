@@ -3,7 +3,7 @@ title: "Release 1.4 performance lanes PERF-A and PERF-B (04–10/12/2026): repea
 category: source
 source_type: plan
 date_ingested: 2026-12-10
-original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_2/00_coordination/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/00_coordination/
 tags: [frontend, cache, performance, stale-while-revalidate, release-1.4, perf, allocation, transactions, signals]
 related:
   - concepts/frontend-session-cache-map
@@ -96,9 +96,9 @@ or skeleton that no longer appears.
 
 | Role | Path |
 |------|------|
-| Inventory and lots | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/00_coordination/PERF-richieste-ripetute-20261204.md` |
-| PERF-5 analysis and checkpoints | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/00_coordination/PERF-A-PERF5-analisi.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/00_coordination/PERF-A-PERF5a-CHECKPOINT.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/00_coordination/PERF-A-PERF5a2-CHECKPOINT.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/00_coordination/PERF-A-PERF5c-CHECKPOINT.md` |
-| Developer answers of 10/12 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/00_coordination/RECAP-notte-20261210.md` |
+| Inventory and lots | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/00_coordination/PERF-richieste-ripetute-20261204.md` |
+| PERF-5 analysis and checkpoints | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/00_coordination/PERF-A-PERF5-analisi.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/00_coordination/PERF-A-PERF5a-CHECKPOINT.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/00_coordination/PERF-A-PERF5a2-CHECKPOINT.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/00_coordination/PERF-A-PERF5c-CHECKPOINT.md` |
+| Developer answers of 10/12 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/00_coordination/RECAP-notte-20261210.md` |
 | Developer manual (bus, listeners, catalogues) | `mkdocs_src/docs/developer/frontend/state/domain-state.md`, `mkdocs_src/docs/developer/frontend/state/reference-state.md` |
 | Bus | `frontend/src/lib/stores/portfolio/portfolioMutation.ts` |
 | Catalogue factory | `frontend/src/lib/stores/reference/referenceCatalogue.ts` |
